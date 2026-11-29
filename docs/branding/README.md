@@ -4,7 +4,7 @@ description: "The icon of HomeDarts for Autodarts: its source, the PNG exports f
 
 # Brand assets
 
-HomeDarts has an icon of its own: a house with a dartboard and a dart in its bull, darts at home. It is part of the project and under its MIT license. Autodarts asked on 2026-10-21 that the project no longer shows its logo, so neither the integration nor the website carries it.
+HomeDarts has an icon of its own: a house with a dartboard and a dart in its bull, darts at home. It is part of the project and under its license, the AGPL-3.0-or-later. Autodarts asked on 2026-10-21 that the project no longer shows its logo, so neither the integration nor the website carries it.
 
 - `icon.svg`: the source, a square of 512 × 512. The navy of the house, `#1d3a57`, is light enough to stand out on a dark background too, so one icon serves both themes.
 

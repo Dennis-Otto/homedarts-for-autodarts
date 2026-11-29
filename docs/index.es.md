@@ -134,7 +134,7 @@ Frente a la aplicación de Autodarts con la extensión Tools for Autodarts, dart
 - **Entidades y eventos en Home Assistant:** un evento para cada dardo, tirada, retirada de dardos, bust, leg y partido, y diecisiete blueprints que hacen algo con ellos desde el principio.
 - **Estadísticas en casa:** medias, mapas de calor, perfiles y un año de historial, guardados en Home Assistant.
 - **También sin diana Autodarts:** en un teclado numérico o con una Granboard por Bluetooth *(experimental)*.
-- **Gratis:** código abierto con licencia MIT, sin versión de pago.
+- **Gratis:** código abierto con licencia AGPL-3.0-or-later, sin versión de pago.
 
 [Coming from another tool](coming-from.md) lo compara todo, con las fuentes, y muestra cómo pasar a HomeDarts *(en inglés)*.
 

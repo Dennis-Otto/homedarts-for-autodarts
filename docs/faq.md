@@ -28,7 +28,7 @@ Lens scores with the camera of a phone or tablet inside the Autodarts app, witho
 
 ### Does it cost anything?
 
-No. The integration is free and open source under the [MIT license](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), with nothing to pay for and no paid tier. [Sponsoring](https://github.com/sponsors/Dennis-Otto) helps the project and is entirely optional.
+No. The integration is free and open source under the [AGPL-3.0-or-later license](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), with nothing to pay for and no paid tier. [Sponsoring](https://github.com/sponsors/Dennis-Otto) helps the project and is entirely optional.
 
 ### Is this an official Autodarts integration?
 

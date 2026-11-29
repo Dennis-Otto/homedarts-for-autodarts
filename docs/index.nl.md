@@ -134,7 +134,7 @@ Anders dan de Autodarts-app met de browserextensie Tools for Autodarts, darts-ca
 - **Entiteiten en gebeurtenissen in Home Assistant:** een gebeurtenis voor elke dart, beurt, verwijdering van de darts, bust, leg en wedstrijd, en zeventien blueprints die er meteen iets mee doen.
 - **Statistieken thuis:** gemiddelden, heatmaps, profielen en een jaar geschiedenis, opgeslagen in Home Assistant.
 - **Ook zonder Autodarts-bord:** op een toetsenblok of met een Granboard via Bluetooth *(experimenteel)*.
-- **Gratis:** open source onder de MIT-licentie, zonder betaalde versie.
+- **Gratis:** open source onder de licentie AGPL-3.0-or-later, zonder betaalde versie.
 
 [Coming from another tool](coming-from.md) vergelijkt alles met bronnen en laat zien hoe je overstapt *(in het Engels)*.
 

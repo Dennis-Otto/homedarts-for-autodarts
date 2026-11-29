@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The checks of this integration alone, which scripts/check.sh runs last: the license
-# terms, every line and branch of the key of the rendered images and of the check of
+# texts, every line and branch of the key of the rendered images and of the check of
 # the release type tested, the rules
 # of ESLint for the JavaScript (eslint.config.mjs), and the tests of the dashboard
 # cards and of the translation bot with Node (100 % of lines, branches and functions
@@ -13,16 +13,24 @@ python3 - <<'PYTHON'
 import hashlib
 from pathlib import Path
 
-for path in ("LICENSE", "custom_components/homedarts/LICENSE"):
-	text = Path(path).read_text(encoding="utf-8")
-	if not text.startswith("MIT License\n") or "Copyright (c)" not in text:
-		raise SystemExit(f"{path}: the MIT license and its copyright must stay.")
-	terms = text[text.index("Permission is hereby granted"):]
-	digest = hashlib.sha256(" ".join(terms.split()).encode()).hexdigest()
-	# The MIT grant and disclaimer, whatever the names and the wrapping.
-	if digest != "fe2a9817987f862eaced948f0468c7f51d2fedfc48c5c505b246a49a3870e9a5":
-		raise SystemExit(f"{path}: the terms differ from the MIT license.")
-print("LICENSE and the copy in the integration carry the MIT terms.")
+# The project is under the AGPL, and the copy in the integration ships it with the
+# package; LICENSE-MIT keeps the MIT notice of the releases up to 2.5.0 and of the
+# code contributed under it.
+agpl = Path("LICENSE").read_text(encoding="utf-8")
+if not agpl.lstrip().startswith("GNU AFFERO GENERAL PUBLIC LICENSE\n") or "Version 3, 19 November 2007" not in agpl:
+	raise SystemExit("LICENSE: the text of the GNU AGPL 3.0 must stay.")
+if Path("custom_components/homedarts/LICENSE").read_text(encoding="utf-8") != agpl:
+	raise SystemExit("custom_components/homedarts/LICENSE: must be a copy of LICENSE.")
+path = "custom_components/homedarts/LICENSE-MIT"
+text = Path(path).read_text(encoding="utf-8")
+if not text.startswith("MIT License\n") or "Copyright (c)" not in text:
+	raise SystemExit(f"{path}: the MIT license and its copyright must stay.")
+terms = text[text.index("Permission is hereby granted"):]
+digest = hashlib.sha256(" ".join(terms.split()).encode()).hexdigest()
+# The MIT grant and disclaimer, whatever the names and the wrapping.
+if digest != "fe2a9817987f862eaced948f0468c7f51d2fedfc48c5c505b246a49a3870e9a5":
+	raise SystemExit(f"{path}: the terms differ from the MIT license.")
+print("LICENSE and its copy in the integration carry the AGPL, and LICENSE-MIT the MIT terms.")
 PYTHON
 
 printf '\n== %s\n' "The key of the rendered images and the release type, with every line and branch tested"

@@ -24,6 +24,7 @@ on:
       - blueprints/automation/homedarts/**
       - custom_components/homedarts/**
       - "!custom_components/homedarts/LICENSE"
+      - "!custom_components/homedarts/LICENSE-MIT"
       - "!custom_components/homedarts/quality_scale.yaml"
       - "!custom_components/homedarts/strings.json"
       # Release-please writes the version into the manifest in its pull request, which
