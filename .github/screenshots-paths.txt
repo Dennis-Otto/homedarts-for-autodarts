@@ -13,6 +13,7 @@ custom_components/homedarts/**
 # What only the release of the integration carries: Home Assistant reads its texts
 # from the translations and the quality scale from the manifest.
 !custom_components/homedarts/LICENSE
+!custom_components/homedarts/LICENSE-MIT
 !custom_components/homedarts/quality_scale.yaml
 !custom_components/homedarts/strings.json
 # The version that a release writes into the manifest: the bot renders after every

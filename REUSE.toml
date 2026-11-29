@@ -6,7 +6,7 @@ version = 1
 path = "**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2026 Trkal and HACSAutodarts contributors", "2026 Dennis Otto", "Contributors to HomeDarts for Autodarts"]
-SPDX-License-Identifier = "MIT"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # The frames of the Granboard in granboard.py are those that two MIT-licensed apps
 # read, gran-app by sobassy and granboard-app by bastiennoel93; see

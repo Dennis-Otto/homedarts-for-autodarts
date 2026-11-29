@@ -62,6 +62,7 @@ INPUTS = (
 SKIPPED = frozenset(
     {
         "custom_components/homedarts/LICENSE",
+        "custom_components/homedarts/LICENSE-MIT",
         "custom_components/homedarts/quality_scale.yaml",
         "custom_components/homedarts/strings.json",
         "tests/e2e/README.md",

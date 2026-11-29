@@ -28,7 +28,7 @@ Lens cuenta los puntos con la cámara de un teléfono o una tableta dentro de la
 
 ### ¿Cuesta algo?
 
-No. La integración es gratis y de código abierto con la [licencia MIT](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), sin nada que pagar y sin versión de pago. [Patrocinar](https://github.com/sponsors/Dennis-Otto) ayuda al proyecto y es totalmente opcional.
+No. La integración es gratis y de código abierto con la [licencia AGPL-3.0-or-later](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), sin nada que pagar y sin versión de pago. [Patrocinar](https://github.com/sponsors/Dennis-Otto) ayuda al proyecto y es totalmente opcional.
 
 ### ¿Es una integración oficial de Autodarts?
 

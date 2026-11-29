@@ -240,4 +240,4 @@ The [release guide](docs/releases.md) describes every step of a release of this 
 What this project asks beyond these rules is in its [development guide](docs/development.md), which the website shows as well: the [requirements of a change](docs/development.md#requirements-for-changes) of the integration, the cards and the blueprints, the [commands of the checks](docs/development.md#tests) with the end-to-end and the browser test, the [translations](docs/development.md#translations) of the integration, the cards and the website, and the [pages of the website](docs/development.md#pages-of-the-website).
 <!-- The text of this project about its releases ends above this line. -->
 
-By contributing, you agree that your contribution is licensed under the MIT license of this project.
+By contributing, you agree that your contribution is licensed under the AGPL-3.0-or-later license of this project.

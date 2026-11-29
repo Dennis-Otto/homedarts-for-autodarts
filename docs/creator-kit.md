@@ -32,7 +32,7 @@ HomeDarts for Autodarts is a free, open-source integration that connects an Auto
 | --- | --- |
 | Name | HomeDarts for Autodarts, HomeDarts for short (`homedarts-for-autodarts`) |
 | Former name | Autodarts, up to version 1.18; Autodarts asked for a name of its own ([From Autodarts to HomeDarts](new-name.md)) |
-| Price | Free, open source under the MIT license |
+| Price | Free, open source under the AGPL-3.0-or-later license |
 | Connection | Local and in real time with the Board Manager on the board PC; no Autodarts account, no cloud |
 | Games | X01 from 101 to 1001, six Cricket games, nine party games and eight training games |
 | Play | Up to four players or two teams of two, handicap start scores, a bot from level 20 to 120, tournaments of three to 32 players |
@@ -143,7 +143,7 @@ HomeDarts for Autodarts: your dartboard in your smart home, with a scoreboard, a
 ```markdown title="Post"
 ![A 301 match on the live card and the scoreboard of HomeDarts for Autodarts](https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/media/hero-en.gif)
 
-I play on an Autodarts board, and I wanted the whole game in Home Assistant, not just the last score. I couldn't find a complete solution, so I built one in my spare time: **HomeDarts for Autodarts**, free and open source under the MIT license.
+I play on an Autodarts board, and I wanted the whole game in Home Assistant, not just the last score. I couldn't find a complete solution, so I built one in my spare time: **HomeDarts for Autodarts**, free and open source under the AGPL-3.0-or-later license.
 
 - **Local and in real time.** It talks to the Board Manager on the board PC in your network: no Autodarts account, no cloud, nothing leaves your home.
 - **A dart machine at home.** X01, six Cricket games, nine party and eight training games, a bot from level 20 to 120 and tournaments, on a full-screen scoreboard for a tablet or TV, with a caller.

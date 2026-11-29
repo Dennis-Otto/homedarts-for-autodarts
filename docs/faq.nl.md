@@ -28,7 +28,7 @@ Lens telt de score met de camera van een telefoon of tablet in de Autodarts-app,
 
 ### Kost het iets?
 
-Nee. De integratie is gratis en open source onder de [MIT-licentie](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE): er valt niets te betalen en er is geen betaalde versie. [Sponsoren](https://github.com/sponsors/Dennis-Otto) helpt het project en is helemaal vrijwillig.
+Nee. De integratie is gratis en open source onder de [licentie AGPL-3.0-or-later](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE): er valt niets te betalen en er is geen betaalde versie. [Sponsoren](https://github.com/sponsors/Dennis-Otto) helpt het project en is helemaal vrijwillig.
 
 ### Is dit een officiële integratie van Autodarts?
 

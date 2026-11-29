@@ -28,7 +28,7 @@ Lens zählt mit der Kamera eines Handys oder Tablets in der Autodarts-App, ohne 
 
 ### Kostet es etwas?
 
-Nein. Die Integration ist kostenlos und quelloffen unter der [MIT-Lizenz](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), ohne etwas zu bezahlen und ohne kostenpflichtige Version. [Sponsoring](https://github.com/sponsors/Dennis-Otto) hilft dem Projekt und ist ganz freiwillig.
+Nein. Die Integration ist kostenlos und quelloffen unter der [Lizenz AGPL-3.0-or-later](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), ohne etwas zu bezahlen und ohne kostenpflichtige Version. [Sponsoring](https://github.com/sponsors/Dennis-Otto) hilft dem Projekt und ist ganz freiwillig.
 
 ### Ist das eine offizielle Autodarts-Integration?
 

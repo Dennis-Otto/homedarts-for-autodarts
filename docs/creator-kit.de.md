@@ -32,7 +32,7 @@ HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Aut
 | --- | --- |
 | Name | HomeDarts for Autodarts, kurz HomeDarts (`homedarts-for-autodarts`) |
 | Früherer Name | Autodarts, bis Version 1.18; Autodarts hat um einen eigenen Namen gebeten ([Von Autodarts zu HomeDarts](new-name.de.md)) |
-| Preis | Kostenlos, Open Source unter der MIT-Lizenz |
+| Preis | Kostenlos, Open Source unter der Lizenz AGPL-3.0-or-later |
 | Verbindung | Lokal und in Echtzeit mit dem Board Manager auf dem Board-PC; kein Autodarts-Konto, keine Cloud |
 | Spiele | X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele |
 | Spielen | Bis zu vier Spieler oder zwei Teams zu zweit, Handicap-Startpunkte, ein Bot von Stufe 20 bis 120, Turniere für drei bis 32 Spieler |
@@ -145,7 +145,7 @@ HomeDarts for Autodarts: dein Dartboard im Smart Home, mit Anzeigetafel, Bot und
 ```markdown title="Beitrag"
 ![Ein 301-Match auf der Live-Karte und der Anzeigetafel von HomeDarts for Autodarts](https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/media/hero-de.gif)
 
-Ich spiele an einem Autodarts-Board und wollte das ganze Spiel in Home Assistant haben, nicht nur die letzte Punktzahl. Eine vollständige Lösung habe ich nicht gefunden, also habe ich in meiner Freizeit eine gebaut: **HomeDarts for Autodarts**, kostenlos und Open Source unter der MIT-Lizenz.
+Ich spiele an einem Autodarts-Board und wollte das ganze Spiel in Home Assistant haben, nicht nur die letzte Punktzahl. Eine vollständige Lösung habe ich nicht gefunden, also habe ich in meiner Freizeit eine gebaut: **HomeDarts for Autodarts**, kostenlos und Open Source unter der Lizenz AGPL-3.0-or-later.
 
 - **Lokal und in Echtzeit.** Die Integration spricht mit dem Board Manager auf dem Board-PC in deinem Netzwerk: kein Autodarts-Konto, keine Cloud, nichts verlässt dein Zuhause.
 - **Ein Dartautomat für zu Hause.** X01, sechs Cricket-Spiele, neun Party- und acht Trainingsspiele, ein Bot von Stufe 20 bis 120 und Turniere, auf einer Anzeigetafel im Vollbild für Tablet oder Fernseher, mit Caller.

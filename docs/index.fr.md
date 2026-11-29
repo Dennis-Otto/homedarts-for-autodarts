@@ -134,7 +134,7 @@ Par rapport à l'application Autodarts avec l'extension Tools for Autodarts, à 
 - **Entités et événements dans Home Assistant :** un événement pour chaque fléchette, volée, retrait, bust, manche et match, et dix-sept blueprints qui en font quelque chose tout de suite.
 - **Statistiques à la maison :** moyennes, cartes de chaleur, profils et un an d'historique, enregistrés dans Home Assistant.
 - **Même sans cible Autodarts :** sur un pavé numérique ou avec une Granboard via Bluetooth *(expérimental)*.
-- **Gratuit :** open source sous licence MIT, sans version payante.
+- **Gratuit :** open source sous licence AGPL-3.0-or-later, sans version payante.
 
 [Coming from another tool](coming-from.md) compare tout, avec les sources, et montre comment passer à HomeDarts *(en anglais)*.
 
