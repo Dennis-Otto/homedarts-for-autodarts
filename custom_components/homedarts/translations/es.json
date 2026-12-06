@@ -1349,14 +1349,23 @@
       "title": "Blueprint no actualizado: {name}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Blueprint no actualizado: {name}",
+            "description": "El archivo `{path}` no coincide con ninguna versión de este blueprint que conozca HomeDarts: lo cambiaste o lo importaste de un estado más reciente del repositorio. Por eso la actualización de la integración lo dejó como está, mientras que la integración trae la versión de {name} que le corresponde.\n\n¿Reemplazar tu archivo por esa versión o conservar tu archivo? Antes de reemplazarlo, HomeDarts vuelve a preguntar.",
+            "menu_options": {
+              "confirm": "Reemplazar mi archivo",
+              "keep": "Conservar mi archivo"
+            }
+          },
           "confirm": {
             "title": "Reemplazar el blueprint",
-            "description": "El archivo `{path}` no coincide con ninguna versión de este blueprint que conozca HomeDarts: lo cambiaste o lo importaste de un estado más reciente del repositorio. Por eso la actualización de la integración lo dejó como está, mientras que la integración trae la versión de {name} que le corresponde.\n\n¿Reemplazar tu archivo por esa versión? Tus cambios en el archivo se pierden; las automatizaciones creadas a partir del blueprint conservan su configuración y se vuelven a cargar. Para conservar tu archivo, ignora este aviso."
+            "description": "El archivo `{path}` no coincide con ninguna versión de este blueprint que conozca HomeDarts: lo cambiaste o lo importaste de un estado más reciente del repositorio. Por eso la actualización de la integración lo dejó como está, mientras que la integración trae la versión de {name} que le corresponde.\n\n¿Reemplazar tu archivo por esa versión? Tus cambios en el archivo se pierden; las automatizaciones creadas a partir del blueprint conservan su configuración y se vuelven a cargar."
           }
         },
         "abort": {
           "not_shipped": "Esta versión de la integración ya no trae este blueprint, así que tu archivo se queda como está.",
-          "write_failed": "Home Assistant no pudo escribir el archivo. Comprueba que se puede escribir en la carpeta de blueprints de tu configuración e inténtalo de nuevo."
+          "write_failed": "Home Assistant no pudo escribir el archivo. Comprueba que se puede escribir en la carpeta de blueprints de tu configuración e inténtalo de nuevo.",
+          "kept": "Tu archivo `{path}` se queda como está, y el aviso pasa a las reparaciones ignoradas, desde donde puedes abrirlo para reemplazar el archivo más adelante. Una versión posterior que cambie este blueprint vuelve a preguntar."
         }
       }
     },
@@ -1364,14 +1373,23 @@
       "title": "Hay una copia de seguridad de {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Hay una copia de seguridad de {board}",
+            "description": "{board} se añadió sin datos guardados, y hay una copia de seguridad de una diana con el mismo ID de diana del {date}, como la que se guardó al eliminar la diana.\n\n¿Restaurar la copia de seguridad o mantener el nuevo comienzo? Antes de restaurarla, HomeDarts vuelve a preguntar.",
+            "menu_options": {
+              "confirm": "Restaurar la copia de seguridad",
+              "keep": "Mantener el nuevo comienzo"
+            }
+          },
           "confirm": {
             "title": "Restaurar la copia de seguridad",
-            "description": "{board} se añadió sin datos guardados, y hay una copia de seguridad de una diana con el mismo ID de diana del {date}, como la que se guardó al eliminar la diana.\n\n¿Restaurarla? La diana se recarga con el entrenamiento, los juegos, los perfiles de jugador con su progreso e insignias, los récords personales y el calendario de la copia de seguridad; lo que ha guardado desde que se añadió se reemplaza. Si ha guardado datos de jugadores desde entonces, primero se guarda una copia de ellos. Para empezar de cero, ignora este aviso."
+            "description": "{board} se añadió sin datos guardados, y hay una copia de seguridad de una diana con el mismo ID de diana del {date}, como la que se guardó al eliminar la diana.\n\n¿Restaurarla? La diana se recarga con el entrenamiento, los juegos, los perfiles de jugador con su progreso e insignias, los récords personales y el calendario de la copia de seguridad; lo que ha guardado desde que se añadió se reemplaza. Si ha guardado datos de jugadores desde entonces, primero se guarda una copia de ellos."
           }
         },
         "abort": {
           "board_unavailable": "La diana ya no está configurada.",
-          "restore_failed": "No se ha podido restaurar la copia de seguridad. La acción homedarts.restore la restaura y explica por qué falla."
+          "restore_failed": "No se ha podido restaurar la copia de seguridad. La acción homedarts.restore la restaura y explica por qué falla.",
+          "kept": "{board} conserva lo que ha guardado desde que se añadió, y el aviso pasa a las reparaciones ignoradas. La copia de seguridad se queda en la carpeta homedarts/backups de la carpeta de medios: la acción homedarts.restore la restaura, y también este aviso si lo abres desde las reparaciones ignoradas."
         }
       }
     },
@@ -1379,14 +1397,23 @@
       "title": "Hay una copia de seguridad de {backup} para {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Hay una copia de seguridad de {backup} para {board}",
+            "description": "{board} se añadió sin datos guardados, y hay una copia de seguridad de {backup} del {date}, una diana sin Autodarts que ya no está configurada. Una diana sin Autodarts recibe un nuevo ID de diana con cada configuración, así que esta es la copia de seguridad más reciente con datos de jugadores de una diana así que no pertenece a ninguna diana, como la que se guardó al eliminarla.\n\n¿Restaurar la copia de seguridad o mantener el nuevo comienzo? Antes de restaurarla, HomeDarts vuelve a preguntar.",
+            "menu_options": {
+              "confirm": "Restaurar la copia de seguridad",
+              "keep": "Mantener el nuevo comienzo"
+            }
+          },
           "confirm": {
             "title": "Restaurar la copia de seguridad",
-            "description": "{board} se añadió sin datos guardados, y hay una copia de seguridad de {backup} del {date}, una diana sin Autodarts que ya no está configurada. Una diana sin Autodarts recibe un nuevo ID de diana con cada configuración, así que esta es la copia de seguridad más reciente con datos de jugadores de una diana así que no pertenece a ninguna diana, como la que se guardó al eliminarla.\n\n¿Restaurarla en {board}? La diana se recarga con el entrenamiento, los juegos, los perfiles de jugador con su progreso e insignias, los récords personales y el calendario de la copia de seguridad; lo que ha guardado desde que se añadió se reemplaza, y las copias de seguridad de {backup} pasan a ser las de {board}. Si ha guardado datos de jugadores desde entonces, primero se guarda una copia de ellos. Para empezar de cero, ignora este aviso."
+            "description": "{board} se añadió sin datos guardados, y hay una copia de seguridad de {backup} del {date}, una diana sin Autodarts que ya no está configurada. Una diana sin Autodarts recibe un nuevo ID de diana con cada configuración, así que esta es la copia de seguridad más reciente con datos de jugadores de una diana así que no pertenece a ninguna diana, como la que se guardó al eliminarla.\n\n¿Restaurarla en {board}? La diana se recarga con el entrenamiento, los juegos, los perfiles de jugador con su progreso e insignias, los récords personales y el calendario de la copia de seguridad; lo que ha guardado desde que se añadió se reemplaza, y las copias de seguridad de {backup} pasan a ser las de {board}. Si ha guardado datos de jugadores desde entonces, primero se guarda una copia de ellos."
           }
         },
         "abort": {
           "board_unavailable": "La diana ya no está configurada.",
-          "restore_failed": "No se ha podido restaurar la copia de seguridad. La acción homedarts.restore la restaura y explica por qué falla."
+          "restore_failed": "No se ha podido restaurar la copia de seguridad. La acción homedarts.restore la restaura y explica por qué falla.",
+          "kept": "{board} conserva lo que ha guardado desde que se añadió, y el aviso pasa a las reparaciones ignoradas. La copia de seguridad de {backup} se queda en la carpeta homedarts/backups de la carpeta de medios: la acción homedarts.restore la restaura, y también este aviso si lo abres desde las reparaciones ignoradas."
         }
       }
     },
@@ -1394,13 +1421,22 @@
       "title": "La diana de HomeDarts {entry} impide transferir la diana de Autodarts {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "La diana de HomeDarts {entry} impide transferir la diana de Autodarts {board}",
+            "description": "La diana de HomeDarts {entry} se configuró de nuevo, mediante la búsqueda o su dirección, para una diana que la diana de Autodarts {board}, de la integración con su nombre antiguo, todavía ocupa. Por eso el cambio a HomeDarts no puede transferir {board}, y sus entidades, estadísticas, entrenamiento y opciones se quedan en la integración antigua.\n\n¿Transferir la diana de Autodarts {board} o dejar ambas dianas como están? Antes de transferirla, HomeDarts vuelve a preguntar.",
+            "menu_options": {
+              "confirm": "Transferir la diana",
+              "keep": "Dejar ambas"
+            }
+          },
           "confirm": {
             "title": "Transferir la diana de Autodarts {board}",
-            "description": "La diana de HomeDarts {entry} se configuró de nuevo, mediante la búsqueda o su dirección, para una diana que la diana de Autodarts {board}, de la integración con su nombre antiguo, todavía ocupa. Por eso el cambio a HomeDarts no puede transferir {board}, y sus entidades, estadísticas, entrenamiento y opciones se quedan en la integración antigua.\n\n¿Eliminar la diana de HomeDarts {entry} y transferir la diana de Autodarts {board}? Esta pasa a ser una diana de HomeDarts con sus ID de entidad, su historial y su entrenamiento, y el cambio a HomeDarts se completa. Lo que la diana de HomeDarts {entry} registró desde su configuración se guarda como copia de seguridad, como al eliminar una diana. Para dejar ambas como están, ignora este aviso."
+            "description": "La diana de HomeDarts {entry} se configuró de nuevo, mediante la búsqueda o su dirección, para una diana que la diana de Autodarts {board}, de la integración con su nombre antiguo, todavía ocupa. Por eso el cambio a HomeDarts no puede transferir {board}, y sus entidades, estadísticas, entrenamiento y opciones se quedan en la integración antigua.\n\n¿Eliminar la diana de HomeDarts {entry} y transferir la diana de Autodarts {board}? Esta pasa a ser una diana de HomeDarts con sus ID de entidad, su historial y su entrenamiento, y el cambio a HomeDarts se completa. Lo que la diana de HomeDarts {entry} registró desde su configuración se guarda como copia de seguridad, como al eliminar una diana."
           }
         },
         "abort": {
-          "nothing_to_take_over": "La diana de la integración Autodarts ya no está configurada, así que no queda nada por transferir."
+          "nothing_to_take_over": "La diana de la integración Autodarts ya no está configurada, así que no queda nada por transferir.",
+          "kept": "Ambas dianas se quedan como están: la diana de Autodarts {board} conserva sus entidades, estadísticas y entrenamiento en la integración con su nombre antiguo, y el aviso pasa a las reparaciones ignoradas, desde donde puedes abrirlo para transferir la diana más adelante."
         }
       }
     },

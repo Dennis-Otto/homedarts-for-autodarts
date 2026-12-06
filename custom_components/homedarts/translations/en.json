@@ -1349,14 +1349,23 @@
       "title": "Blueprint not updated: {name}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Blueprint not updated: {name}",
+            "description": "The file `{path}` matches no version of this blueprint that HomeDarts knows: you changed it, or imported it from a newer state of the repository. So the update of the integration left it as it is, while the integration brings the version of {name} that belongs to it.\n\nReplace your file with that version, or keep your file? Replacing asks once more before it changes anything.",
+            "menu_options": {
+              "confirm": "Replace my file",
+              "keep": "Keep my file"
+            }
+          },
           "confirm": {
             "title": "Replace the blueprint",
-            "description": "The file `{path}` matches no version of this blueprint that HomeDarts knows: you changed it, or imported it from a newer state of the repository. So the update of the integration left it as it is, while the integration brings the version of {name} that belongs to it.\n\nReplace your file with that version? Your changes to the file are lost; the automations made from the blueprint keep their settings and reload. To keep your file, ignore this notice."
+            "description": "The file `{path}` matches no version of this blueprint that HomeDarts knows: you changed it, or imported it from a newer state of the repository. So the update of the integration left it as it is, while the integration brings the version of {name} that belongs to it.\n\nReplace your file with that version? Your changes to the file are lost; the automations made from the blueprint keep their settings and reload."
           }
         },
         "abort": {
           "not_shipped": "This version of the integration no longer brings this blueprint, so your file stays as it is.",
-          "write_failed": "Home Assistant could not write the file. Check that the blueprints folder of your configuration can be written to, and try again."
+          "write_failed": "Home Assistant could not write the file. Check that the blueprints folder of your configuration can be written to, and try again.",
+          "kept": "Your file `{path}` stays as it is, and the notice moves to the ignored repairs, where you can open it to replace the file later. A later release that changes this blueprint asks again."
         }
       }
     },
@@ -1364,14 +1373,23 @@
       "title": "A backup of {board} is available",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "A backup of {board} is available",
+            "description": "{board} was added with nothing stored yet, and there is a backup of a board with the same board ID from {date}, such as the one written when the board was deleted.\n\nRestore the backup, or keep the new start? Restoring asks once more before it replaces anything.",
+            "menu_options": {
+              "confirm": "Restore the backup",
+              "keep": "Keep the new start"
+            }
+          },
           "confirm": {
             "title": "Restore the backup",
-            "description": "{board} was added with nothing stored yet, and there is a backup of a board with the same board ID from {date}, such as the one written when the board was deleted.\n\nRestore it? The board reloads with the training, the games, the player profiles with their progress and badges, the personal bests and the calendar of the backup; what it stored since it was added is replaced. If it stored player data since, that is backed up first. To start anew, ignore this notice."
+            "description": "{board} was added with nothing stored yet, and there is a backup of a board with the same board ID from {date}, such as the one written when the board was deleted.\n\nRestore it? The board reloads with the training, the games, the player profiles with their progress and badges, the personal bests and the calendar of the backup; what it stored since it was added is replaced. If it stored player data since, that is backed up first."
           }
         },
         "abort": {
           "board_unavailable": "The board is no longer set up.",
-          "restore_failed": "The backup could not be restored. The action homedarts.restore restores it and says why it fails."
+          "restore_failed": "The backup could not be restored. The action homedarts.restore restores it and says why it fails.",
+          "kept": "{board} keeps what it stored since it was added, and the notice moves to the ignored repairs. The backup stays in the folder homedarts/backups of the media folder: the action homedarts.restore restores it, and so does this notice when you open it from the ignored repairs."
         }
       }
     },
@@ -1379,14 +1397,23 @@
       "title": "A backup of {backup} is available for {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "A backup of {backup} is available for {board}",
+            "description": "{board} was added with nothing stored yet, and there is a backup of {backup}, a dartboard without Autodarts that is no longer set up, from {date}. A dartboard without Autodarts gets a new board ID with every setup, so this is the newest backup with player data of such a board that no board owns, such as the one written when it was deleted.\n\nRestore the backup, or keep the new start? Restoring asks once more before it replaces anything.",
+            "menu_options": {
+              "confirm": "Restore the backup",
+              "keep": "Keep the new start"
+            }
+          },
           "confirm": {
             "title": "Restore the backup",
-            "description": "{board} was added with nothing stored yet, and there is a backup of {backup}, a dartboard without Autodarts that is no longer set up, from {date}. A dartboard without Autodarts gets a new board ID with every setup, so this is the newest backup with player data of such a board that no board owns, such as the one written when it was deleted.\n\nRestore it into {board}? The board reloads with the training, the games, the player profiles with their progress and badges, the personal bests and the calendar of the backup; what it stored since it was added is replaced, and the backups of {backup} become those of {board}. If it stored player data since, that is backed up first. To start anew, ignore this notice."
+            "description": "{board} was added with nothing stored yet, and there is a backup of {backup}, a dartboard without Autodarts that is no longer set up, from {date}. A dartboard without Autodarts gets a new board ID with every setup, so this is the newest backup with player data of such a board that no board owns, such as the one written when it was deleted.\n\nRestore it into {board}? The board reloads with the training, the games, the player profiles with their progress and badges, the personal bests and the calendar of the backup; what it stored since it was added is replaced, and the backups of {backup} become those of {board}. If it stored player data since, that is backed up first."
           }
         },
         "abort": {
           "board_unavailable": "The board is no longer set up.",
-          "restore_failed": "The backup could not be restored. The action homedarts.restore restores it and says why it fails."
+          "restore_failed": "The backup could not be restored. The action homedarts.restore restores it and says why it fails.",
+          "kept": "{board} keeps what it stored since it was added, and the notice moves to the ignored repairs. The backup of {backup} stays in the folder homedarts/backups of the media folder: the action homedarts.restore restores it, and so does this notice when you open it from the ignored repairs."
         }
       }
     },
@@ -1394,13 +1421,22 @@
       "title": "The HomeDarts board {entry} blocks the takeover of the Autodarts board {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "The HomeDarts board {entry} blocks the takeover of the Autodarts board {board}",
+            "description": "The HomeDarts board {entry} was set up anew, by the search or by its address, for a board that the Autodarts board {board}, of the integration under its old name, still holds. So the switch to HomeDarts can't take {board} over, and its entities, statistics, training and options stay with the old integration.\n\nTake the Autodarts board {board} over, or leave both boards as they are? Taking over asks once more before it changes anything.",
+            "menu_options": {
+              "confirm": "Take the board over",
+              "keep": "Leave both"
+            }
+          },
           "confirm": {
             "title": "Take over the Autodarts board {board}",
-            "description": "The HomeDarts board {entry} was set up anew, by the search or by its address, for a board that the Autodarts board {board}, of the integration under its old name, still holds. So the switch to HomeDarts can't take {board} over, and its entities, statistics, training and options stay with the old integration.\n\nDelete the HomeDarts board {entry} and take the Autodarts board {board} over? It becomes a board of HomeDarts with its entity IDs, its history and its training, and the switch to HomeDarts finishes. What the HomeDarts board {entry} recorded since it was set up is kept as a backup, as when a board is deleted. To leave both as they are, ignore this notice."
+            "description": "The HomeDarts board {entry} was set up anew, by the search or by its address, for a board that the Autodarts board {board}, of the integration under its old name, still holds. So the switch to HomeDarts can't take {board} over, and its entities, statistics, training and options stay with the old integration.\n\nDelete the HomeDarts board {entry} and take the Autodarts board {board} over? It becomes a board of HomeDarts with its entity IDs, its history and its training, and the switch to HomeDarts finishes. What the HomeDarts board {entry} recorded since it was set up is kept as a backup, as when a board is deleted."
           }
         },
         "abort": {
-          "nothing_to_take_over": "The board of the integration Autodarts is no longer set up, so nothing is left to take over."
+          "nothing_to_take_over": "The board of the integration Autodarts is no longer set up, so nothing is left to take over.",
+          "kept": "Both boards stay as they are: the Autodarts board {board} keeps its entities, statistics and training with the integration under its old name, and the notice moves to the ignored repairs, where you can open it to take the board over later."
         }
       }
     },

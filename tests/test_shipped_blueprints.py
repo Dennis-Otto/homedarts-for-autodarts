@@ -29,7 +29,7 @@ from custom_components.homedarts.shipped_blueprints import (
 )
 
 from .local_helpers import BLUEPRINTS, setup_local
-from .test_discovery import confirm_repair
+from .test_start_game_and_quality import fix
 
 ROOT = Path(__file__).parents[1]
 NAMES = sorted(path.name for path in BLUEPRINTS.glob("*.yaml"))
@@ -400,11 +400,48 @@ async def test_the_repair_replaces_a_changed_blueprint(
     await setup_local(hass, aioclient_mock)
     (issue_id,) = repairs(hass)
     calls = async_capture_events(hass, EVENT_CALL_SERVICE)
-    result = await confirm_repair(hass, hass_client, issue_id)
+    result = await fix(hass, hass_client, issue_id, choice="confirm")
     assert result["type"] == "create_entry"
     assert (config / TAKEOUT).read_bytes() == (SHIPPED / TAKEOUT).read_bytes()
     assert reloads(calls) == 1
     assert not repairs(hass)
+
+
+@pytest.mark.installs_blueprints
+async def test_keep_my_file_keeps_a_changed_blueprint_until_a_release_changes_it(
+    hass, hass_client, aioclient_mock, config, tmp_path
+):
+    config.mkdir(parents=True)
+    mine = changed(shipped_text(), "pause\n    music", "stop\n    music")
+    (config / TAKEOUT).write_text(mine, "utf-8")
+    await use_takeout(hass)
+    await setup_local(hass, aioclient_mock)
+    (issue_id,) = repairs(hass)
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+    result = await fix(hass, hass_client, issue_id, choice="keep")
+    assert result["type"] == "abort" and result["reason"] == "kept"
+    assert (
+        result["description_placeholders"]
+        == repairs(hass)[issue_id].translation_placeholders
+    )
+    # The file stays, and its notice moves to the ignored repairs.
+    assert (config / TAKEOUT).read_text("utf-8") == mine
+    assert reloads(calls) == 0
+    assert repairs(hass)[issue_id].dismissed_version is not None
+    await async_install_blueprints(hass)
+    assert repairs(hass)[issue_id].dismissed_version is not None
+    # Opened from the ignored repairs, it asks again.
+    result = await fix(hass, hass_client, issue_id, choice="keep")
+    assert result["reason"] == "kept"
+    # A release that changes the blueprint asks again, with a notice of its own.
+    release = tmp_path / "release"
+    release.mkdir()
+    (release / TAKEOUT).write_text(changed(shipped_text()), "utf-8")
+    with patch.object(shipped_blueprints, "SHIPPED", release):
+        await async_install_blueprints(hass)
+    ((asked, issue),) = repairs(hass).items()
+    assert asked != issue_id and issue.dismissed_version is None
+    assert (config / TAKEOUT).read_text("utf-8") == mine
 
 
 async def start_repair(hass, data: dict | None) -> dict:
@@ -412,8 +449,23 @@ async def start_repair(hass, data: dict | None) -> dict:
     flow.hass = hass
     flow.issue_id = "blueprint_edited_takeout_1"
     result = await flow.async_step_init()
+    assert result["type"] == "menu"
+    assert result["menu_options"] == ["confirm", "keep"]
+    assert result["description_placeholders"] is None
+    result = await flow.async_step_confirm()
+    assert result["step_id"] == "confirm"
     assert result["description_placeholders"] is None
     return await flow.async_step_confirm({})
+
+
+@pytest.mark.installs_blueprints
+async def test_keep_my_file_without_its_notice_keeps_nothing(hass, config):
+    """The notice may be gone meanwhile, as when the file is current again."""
+    flow = await async_create_fix_flow(hass, "blueprint_edited_takeout_1", None)
+    flow.hass, flow.issue_id = hass, "blueprint_edited_takeout_1"
+    result = await flow.async_step_keep()
+    assert result["type"] == "abort" and result["reason"] == "not_shipped"
+    assert not repairs(hass)
 
 
 @pytest.mark.installs_blueprints

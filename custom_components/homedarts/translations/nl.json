@@ -1349,14 +1349,23 @@
       "title": "Blueprint niet bijgewerkt: {name}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Blueprint niet bijgewerkt: {name}",
+            "description": "Het bestand `{path}` komt met geen enkele versie van deze blueprint overeen die HomeDarts kent: je hebt het gewijzigd of uit een nieuwere stand van de repository geïmporteerd. Daarom heeft de update van de integratie het gelaten zoals het is, terwijl de integratie de versie van {name} meebrengt die erbij hoort.\n\nJe bestand door die versie vervangen of je bestand houden? Voor het vervangen vraagt HomeDarts het nog een keer.",
+            "menu_options": {
+              "confirm": "Mijn bestand vervangen",
+              "keep": "Mijn bestand houden"
+            }
+          },
           "confirm": {
             "title": "Blueprint vervangen",
-            "description": "Het bestand `{path}` komt met geen enkele versie van deze blueprint overeen die HomeDarts kent: je hebt het gewijzigd of uit een nieuwere stand van de repository geïmporteerd. Daarom heeft de update van de integratie het gelaten zoals het is, terwijl de integratie de versie van {name} meebrengt die erbij hoort.\n\nJe bestand door die versie vervangen? Je wijzigingen in het bestand gaan verloren; de automatiseringen die van de blueprint zijn gemaakt, behouden hun instellingen en worden opnieuw geladen. Negeer deze melding om je bestand te houden."
+            "description": "Het bestand `{path}` komt met geen enkele versie van deze blueprint overeen die HomeDarts kent: je hebt het gewijzigd of uit een nieuwere stand van de repository geïmporteerd. Daarom heeft de update van de integratie het gelaten zoals het is, terwijl de integratie de versie van {name} meebrengt die erbij hoort.\n\nJe bestand door die versie vervangen? Je wijzigingen in het bestand gaan verloren; de automatiseringen die van de blueprint zijn gemaakt, behouden hun instellingen en worden opnieuw geladen."
           }
         },
         "abort": {
           "not_shipped": "Deze versie van de integratie brengt deze blueprint niet meer mee, dus je bestand blijft zoals het is.",
-          "write_failed": "Home Assistant kon het bestand niet schrijven. Controleer of er in de blueprintmap van je configuratie geschreven kan worden en probeer het opnieuw."
+          "write_failed": "Home Assistant kon het bestand niet schrijven. Controleer of er in de blueprintmap van je configuratie geschreven kan worden en probeer het opnieuw.",
+          "kept": "Je bestand `{path}` blijft zoals het is, en de melding gaat naar de genegeerde reparaties, waar je hem kunt openen om het bestand later te vervangen. Een latere release die deze blueprint wijzigt, vraagt het opnieuw."
         }
       }
     },
@@ -1364,14 +1373,23 @@
       "title": "Er is een back-up van {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Er is een back-up van {board}",
+            "description": "{board} is toegevoegd zonder opgeslagen gegevens, en er is een back-up van een bord met dezelfde bord-ID van {date}, zoals de back-up die werd geschreven toen het bord werd verwijderd.\n\nDe back-up terugzetten of de nieuwe start houden? Voor het terugzetten vraagt HomeDarts het nog een keer.",
+            "menu_options": {
+              "confirm": "De back-up terugzetten",
+              "keep": "De nieuwe start houden"
+            }
+          },
           "confirm": {
             "title": "De back-up terugzetten",
-            "description": "{board} is toegevoegd zonder opgeslagen gegevens, en er is een back-up van een bord met dezelfde bord-ID van {date}, zoals de back-up die werd geschreven toen het bord werd verwijderd.\n\nTerugzetten? Het bord laadt opnieuw met de training, de spellen, de spelersprofielen met hun voortgang en badges, de persoonlijke records en de kalender van de back-up; wat het sinds het toevoegen heeft opgeslagen, wordt vervangen. Heeft het sindsdien spelersgegevens opgeslagen, dan wordt daar eerst een back-up van gemaakt. Om opnieuw te beginnen, negeer je deze melding."
+            "description": "{board} is toegevoegd zonder opgeslagen gegevens, en er is een back-up van een bord met dezelfde bord-ID van {date}, zoals de back-up die werd geschreven toen het bord werd verwijderd.\n\nTerugzetten? Het bord laadt opnieuw met de training, de spellen, de spelersprofielen met hun voortgang en badges, de persoonlijke records en de kalender van de back-up; wat het sinds het toevoegen heeft opgeslagen, wordt vervangen. Heeft het sindsdien spelersgegevens opgeslagen, dan wordt daar eerst een back-up van gemaakt."
           }
         },
         "abort": {
           "board_unavailable": "Het bord is niet meer ingesteld.",
-          "restore_failed": "De back-up kon niet worden teruggezet. De actie homedarts.restore zet hem terug en zegt waarom het mislukt."
+          "restore_failed": "De back-up kon niet worden teruggezet. De actie homedarts.restore zet hem terug en zegt waarom het mislukt.",
+          "kept": "{board} houdt wat het sinds het toevoegen heeft opgeslagen, en de melding gaat naar de genegeerde reparaties. De back-up blijft in de map homedarts/backups van de mediamap: de actie homedarts.restore zet hem terug, en deze melding ook als je hem opent bij de genegeerde reparaties."
         }
       }
     },
@@ -1379,14 +1397,23 @@
       "title": "Er is een back-up van {backup} voor {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Er is een back-up van {backup} voor {board}",
+            "description": "{board} is toegevoegd zonder opgeslagen gegevens, en er is een back-up van {backup} van {date}, een dartbord zonder Autodarts dat niet meer is ingesteld. Een dartbord zonder Autodarts krijgt bij elke installatie een nieuwe bord-ID, dus dit is de nieuwste back-up met spelersgegevens van zo'n bord die bij geen enkel bord hoort, zoals de back-up die werd geschreven toen het werd verwijderd.\n\nDe back-up terugzetten of de nieuwe start houden? Voor het terugzetten vraagt HomeDarts het nog een keer.",
+            "menu_options": {
+              "confirm": "De back-up terugzetten",
+              "keep": "De nieuwe start houden"
+            }
+          },
           "confirm": {
             "title": "De back-up terugzetten",
-            "description": "{board} is toegevoegd zonder opgeslagen gegevens, en er is een back-up van {backup} van {date}, een dartbord zonder Autodarts dat niet meer is ingesteld. Een dartbord zonder Autodarts krijgt bij elke installatie een nieuwe bord-ID, dus dit is de nieuwste back-up met spelersgegevens van zo'n bord die bij geen enkel bord hoort, zoals de back-up die werd geschreven toen het werd verwijderd.\n\nTerugzetten in {board}? Het bord laadt opnieuw met de training, de spellen, de spelersprofielen met hun voortgang en badges, de persoonlijke records en de kalender van de back-up; wat het sinds het toevoegen heeft opgeslagen, wordt vervangen, en de back-ups van {backup} worden die van {board}. Heeft het sindsdien spelersgegevens opgeslagen, dan wordt daar eerst een back-up van gemaakt. Om opnieuw te beginnen, negeer je deze melding."
+            "description": "{board} is toegevoegd zonder opgeslagen gegevens, en er is een back-up van {backup} van {date}, een dartbord zonder Autodarts dat niet meer is ingesteld. Een dartbord zonder Autodarts krijgt bij elke installatie een nieuwe bord-ID, dus dit is de nieuwste back-up met spelersgegevens van zo'n bord die bij geen enkel bord hoort, zoals de back-up die werd geschreven toen het werd verwijderd.\n\nTerugzetten in {board}? Het bord laadt opnieuw met de training, de spellen, de spelersprofielen met hun voortgang en badges, de persoonlijke records en de kalender van de back-up; wat het sinds het toevoegen heeft opgeslagen, wordt vervangen, en de back-ups van {backup} worden die van {board}. Heeft het sindsdien spelersgegevens opgeslagen, dan wordt daar eerst een back-up van gemaakt."
           }
         },
         "abort": {
           "board_unavailable": "Het bord is niet meer ingesteld.",
-          "restore_failed": "De back-up kon niet worden teruggezet. De actie homedarts.restore zet hem terug en zegt waarom het mislukt."
+          "restore_failed": "De back-up kon niet worden teruggezet. De actie homedarts.restore zet hem terug en zegt waarom het mislukt.",
+          "kept": "{board} houdt wat het sinds het toevoegen heeft opgeslagen, en de melding gaat naar de genegeerde reparaties. De back-up van {backup} blijft in de map homedarts/backups van de mediamap: de actie homedarts.restore zet hem terug, en deze melding ook als je hem opent bij de genegeerde reparaties."
         }
       }
     },
@@ -1394,13 +1421,22 @@
       "title": "Het HomeDarts-bord {entry} blokkeert de overname van het Autodarts-bord {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Het HomeDarts-bord {entry} blokkeert de overname van het Autodarts-bord {board}",
+            "description": "Het HomeDarts-bord {entry} is opnieuw ingesteld, via het zoeken of via zijn adres, voor een bord dat het Autodarts-bord {board} van de integratie onder haar oude naam nog bezet. Daardoor kan de overstap naar HomeDarts {board} niet overnemen, en blijven zijn entiteiten, statistieken, training en opties bij de oude integratie.\n\nHet Autodarts-bord {board} overnemen of beide borden laten zoals ze zijn? Voor de overname vraagt HomeDarts het nog een keer.",
+            "menu_options": {
+              "confirm": "Het bord overnemen",
+              "keep": "Beide laten"
+            }
+          },
           "confirm": {
             "title": "Autodarts-bord {board} overnemen",
-            "description": "Het HomeDarts-bord {entry} is opnieuw ingesteld, via het zoeken of via zijn adres, voor een bord dat het Autodarts-bord {board} van de integratie onder haar oude naam nog bezet. Daardoor kan de overstap naar HomeDarts {board} niet overnemen, en blijven zijn entiteiten, statistieken, training en opties bij de oude integratie.\n\nHet HomeDarts-bord {entry} verwijderen en het Autodarts-bord {board} overnemen? Dat wordt een bord van HomeDarts met zijn entiteits-ID's, zijn geschiedenis en zijn training, en de overstap naar HomeDarts wordt afgerond. Wat het HomeDarts-bord {entry} sinds het instellen heeft vastgelegd, blijft bewaard als back-up, zoals bij het verwijderen van een bord. Om beide te laten zoals ze zijn, negeer je deze melding."
+            "description": "Het HomeDarts-bord {entry} is opnieuw ingesteld, via het zoeken of via zijn adres, voor een bord dat het Autodarts-bord {board} van de integratie onder haar oude naam nog bezet. Daardoor kan de overstap naar HomeDarts {board} niet overnemen, en blijven zijn entiteiten, statistieken, training en opties bij de oude integratie.\n\nHet HomeDarts-bord {entry} verwijderen en het Autodarts-bord {board} overnemen? Dat wordt een bord van HomeDarts met zijn entiteits-ID's, zijn geschiedenis en zijn training, en de overstap naar HomeDarts wordt afgerond. Wat het HomeDarts-bord {entry} sinds het instellen heeft vastgelegd, blijft bewaard als back-up, zoals bij het verwijderen van een bord."
           }
         },
         "abort": {
-          "nothing_to_take_over": "Het bord van de integratie Autodarts is niet meer ingesteld, er is dus niets meer over te nemen."
+          "nothing_to_take_over": "Het bord van de integratie Autodarts is niet meer ingesteld, er is dus niets meer over te nemen.",
+          "kept": "Beide borden blijven zoals ze zijn: het Autodarts-bord {board} houdt zijn entiteiten, statistieken en training bij de integratie onder haar oude naam, en de melding gaat naar de genegeerde reparaties, waar je hem kunt openen om het bord later over te nemen."
         }
       }
     },

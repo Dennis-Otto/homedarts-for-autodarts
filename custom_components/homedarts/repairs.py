@@ -1,7 +1,11 @@
 """Repairs the integration can fix itself: calibrate, follow a moved board,
 replace a changed blueprint with the one of the release, restore the backup
 of a board added again, or take over a board of the integration under its
-former name that was set up anew."""
+former name that was set up anew.
+
+The last three change what the user may want to keep, so they ask first: act,
+or keep things as they are. Home Assistant offers no Ignore for a repair with a
+flow of its own, so keeping ignores the notice from within the flow."""
 
 from __future__ import annotations
 
@@ -173,28 +177,62 @@ class BoardMovedFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
-class BlueprintEditedFlow(RepairsFlow):
-    """A blueprint the user changed: replace it with the one of the release once
-    confirmed, or keep it by ignoring the repair."""
+class AskFirstFlow(RepairsFlow):
+    """A repair that asks first: act on the notice (confirm), or keep things as
+    they are (keep).
 
-    def __init__(self, data: dict[str, Any]) -> None:
-        self._file = str(data.get("file", ""))
+    Keep ignores the notice rather than deleting it, which a flow that ends with
+    an entry would do: an ignored notice stays under the ignored repairs, and
+    Home Assistant opens this menu for it again, so the user can still act on it
+    later. The flow is built when the notice is opened, so a notice created by an
+    earlier version asks too.
+    """
+
+    # The abort of keep when the notice is gone, the one of confirm when what it
+    # acts on is gone.
+    gone: str
+
+    def placeholders(self) -> dict[str, str] | None:
+        """The placeholders of the texts of the notice."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        return issue.translation_placeholders if issue else None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        return await self.async_step_confirm()
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["confirm", "keep"],
+            description_placeholders=self.placeholders(),
+        )
+
+    async def async_step_keep(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        # Ignoring a notice that is gone raises a KeyError.
+        if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
+            return self.async_abort(reason=self.gone)
+        ir.async_ignore_issue(self.hass, DOMAIN, self.issue_id, True)
+        return self.async_abort(
+            reason="kept", description_placeholders=self.placeholders()
+        )
+
+
+class BlueprintEditedFlow(AskFirstFlow):
+    """A blueprint the user changed: replace it with the one of the release, or
+    keep it."""
+
+    gone = "not_shipped"
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self._file = str(data.get("file", ""))
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         if user_input is None:
-            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
             return self.async_show_form(
-                step_id="confirm",
-                description_placeholders=issue.translation_placeholders
-                if issue
-                else None,
+                step_id="confirm", description_placeholders=self.placeholders()
             )
         try:
             restored = await async_restore_blueprint(self.hass, self._file)
@@ -205,28 +243,25 @@ class BlueprintEditedFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
-class BackupFlow(RepairsFlow):
-    """A backup of a board added again: restore it once confirmed, or keep the
-    board as it is by ignoring the repair."""
+class BackupFlow(AskFirstFlow):
+    """A backup of a board added again: restore it, or keep the new start."""
+
+    gone = "board_unavailable"
 
     def __init__(self, data: dict[str, Any]) -> None:
         self._data = data
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
-        return await self.async_step_confirm()
+    def placeholders(self) -> dict[str, str]:
+        return {
+            key: str(self._data.get(key, "")) for key in ("board", "date", "backup")
+        }
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         if user_input is None:
             return self.async_show_form(
-                step_id="confirm",
-                description_placeholders={
-                    key: str(self._data.get(key, ""))
-                    for key in ("board", "date", "backup")
-                },
+                step_id="confirm", description_placeholders=self.placeholders()
             )
         entry = self.hass.config_entries.async_get_entry(
             str(self._data.get("entry_id", ""))
@@ -264,28 +299,25 @@ class RestartFlow(RepairsFlow):
         return self.async_show_form(step_id="confirm")
 
 
-class DuplicateFlow(RepairsFlow):
+class DuplicateFlow(AskFirstFlow):
     """A board set up anew while the integration under its former name still
-    holds it: delete the new entry once confirmed, which writes its backup, and
-    take the old one over with its entities, statistics and training."""
+    holds it: delete the new entry, which writes its backup, and take the old one
+    over with its entities, statistics and training, or leave both."""
+
+    gone = "nothing_to_take_over"
 
     def __init__(self, data: dict[str, Any]) -> None:
         self._data = data
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
-        return await self.async_step_confirm()
+    def placeholders(self) -> dict[str, str]:
+        return {key: str(self._data.get(key, "")) for key in ("board", "entry")}
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         if user_input is None:
             return self.async_show_form(
-                step_id="confirm",
-                description_placeholders={
-                    key: str(self._data.get(key, "")) for key in ("board", "entry")
-                },
+                step_id="confirm", description_placeholders=self.placeholders()
             )
         entries = self.hass.config_entries
         old_id = str(self._data.get("old_entry_id", ""))

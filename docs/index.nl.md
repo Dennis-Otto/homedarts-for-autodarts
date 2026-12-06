@@ -204,7 +204,7 @@ Wat elke versie bracht, staat in de [changelog](changelog.md), wat er nog komt i
 
 - **Board Manager 2:** Autodarts 2 zonder scherm (headless), getest tot 2.1.0, en automatisch gevonden.
 - **Board Manager 1:** de klassieke app, getest met 1.0.7.
-- **Autodarts Desktop** op Linux werkt volgens een speler; Autodarts Desktop op Windows en de apparaten van Winmau, zoals Autodarts X, zijn nog niet getest.
+- **Autodarts Desktop** werkt volgens spelers op Linux en op Windows; de apparaten van Winmau, zoals Autodarts X, zijn nog niet getest.
 - **Home Assistant** 2026.8 of nieuwer.
 - **Zonder Autodarts:** elk dartbord, met de darts ingevoerd op een toetsenblok.
 

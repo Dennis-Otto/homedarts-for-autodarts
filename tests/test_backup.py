@@ -151,7 +151,7 @@ async def test_a_deleted_board_comes_back_as_it_was_from_its_backup(
     # In the time zone of Home Assistant, not in that of the machine.
     assert issue.translation_placeholders["date"][:4] == str(dt_util.now().year)
 
-    result = await fix(hass, hass_client, issue.issue_id)
+    result = await fix(hass, hass_client, issue.issue_id, choice="confirm")
     assert result["type"] == "create_entry"
     await hass.async_block_till_done()
     assert offer(hass, again) is None
@@ -210,6 +210,61 @@ async def test_deleting_the_board_removes_the_offer(
     assert offer(hass, again) is None
 
 
+async def test_keep_the_new_start_leaves_the_board_and_its_backup_as_they_are(
+    hass, aioclient_mock, hass_client, media
+):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    await play(hass, entry, "Alex", "Sam")
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    (file,) = backups(media)
+    saved = file.read_bytes()
+
+    # Added again to start anew, the board plays before its notice is opened (#825).
+    again = await add_board(hass, aioclient_mock)
+    issue = offer(hass, again)
+    await play(hass, again, "Kim")
+    result = await fix(hass, hass_client, issue.issue_id, choice="keep")
+    assert result["type"] == "abort" and result["reason"] == "kept"
+    assert result["description_placeholders"]["board"] == again.title
+    # The notice moves to the ignored repairs; the board and the backup stay.
+    issue = offer(hass, again)
+    assert issue is not None and issue.dismissed_version is not None
+    profiles = again.runtime_data.local.games.practice.profiles
+    assert set(profiles.players) == {"kim"}
+    assert backups(media) == [file] and file.read_bytes() == saved
+
+    # Opened from the ignored repairs, it asks again and still restores.
+    result = await fix(hass, hass_client, issue.issue_id, choice="confirm")
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert offer(hass, again) is None
+    profiles = again.runtime_data.local.games.practice.profiles
+    assert set(profiles.players) == {"alex", "sam"}
+
+
+async def test_keep_the_new_start_of_a_board_deleted_meanwhile_keeps_nothing(
+    hass, aioclient_mock, media
+):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    await play(hass, entry, "Alex")
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    again = await add_board(hass, aioclient_mock)
+    issue = offer(hass, again)
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass, flow.issue_id = hass, issue.issue_id
+    result = await flow.async_step_init()
+    assert result["type"] == "menu"
+    assert result["description_placeholders"]["board"] == again.title
+    # The board is deleted while its menu is open.
+    await hass.config_entries.async_remove(again.entry_id)
+    await hass.async_block_till_done()
+    result = await flow.async_step_keep()
+    assert result["type"] == "abort" and result["reason"] == "board_unavailable"
+    assert offer(hass, again) is None
+
+
 async def add_by_hand(hass, name: str):
     """A dartboard without Autodarts set up as a user does, with a new board ID."""
     result = await hass.config_entries.flow.async_init(
@@ -257,7 +312,7 @@ async def test_a_dartboard_without_autodarts_added_again_gets_its_backup(
     assert issue.translation_placeholders["backup"] == "Garage"
     assert issue.data["file"] == str(file)
 
-    result = await fix(hass, hass_client, issue.issue_id)
+    result = await fix(hass, hass_client, issue.issue_id, choice="confirm")
     assert result["type"] == "create_entry"
     await hass.async_block_till_done()
     assert offer(hass, again) is None
@@ -269,6 +324,48 @@ async def test_a_dartboard_without_autodarts_added_again_gets_its_backup(
     assert await hass.config_entries.async_unload(again.entry_id)
     shed = await add_by_hand(hass, "Shed")
     assert offer(hass, shed) is None
+
+
+async def test_keep_the_new_start_leaves_the_backup_of_another_board_where_it_is(
+    hass, hass_client, media
+):
+    garage = await add_by_hand(hass, "Garage")
+    await act(hass, "start_game", game="501", players=["Alex", "Sam"])
+    garage.runtime_data.local.games.practice.players[0].remaining = 40
+    await act(hass, "throw_dart", segment="D20")
+    await act(hass, "next_player")
+    await hass.config_entries.async_remove(garage.entry_id)
+    await hass.async_block_till_done()
+    (file,) = folder_of(media, garage).glob("*.json")
+
+    again = await add_by_hand(hass, "Garage 2")
+    issue = offer(hass, again)
+    assert issue.translation_key == "backup_available_other"
+    result = await fix(hass, hass_client, issue.issue_id, choice="keep")
+    assert result["type"] == "abort" and result["reason"] == "kept"
+    assert result["description_placeholders"] == issue.translation_placeholders
+    issue = offer(hass, again)
+    assert issue.dismissed_version is not None
+    # The backup stays the deleted board's.
+    assert list(folder_of(media, garage).glob("*.json")) == [file]
+    assert not folder_of(media, again).exists()
+
+    # A reload leaves the notice among the ignored ones, and so does an offer of
+    # the backup anew, as after a restart before the board first wrote its stores.
+    assert await hass.config_entries.async_reload(again.entry_id)
+    await hass.async_block_till_done()
+    assert offer(hass, again) == issue
+    await backup.async_offer_backup(hass, again)
+    assert offer(hass, again) == issue
+
+    # Opened from there, it asks again and still restores.
+    result = await fix(hass, hass_client, issue.issue_id, choice="confirm")
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert offer(hass, again) is None
+    profiles = again.runtime_data.local.games.practice.profiles
+    assert profiles.players["alex"].legs_won == 1
+    assert [path.name for path in folder_of(media, again).glob("*.json")] == [file.name]
 
 
 async def test_a_dartboard_without_autodarts_is_offered_no_backup_of_a_board_set_up(
@@ -690,6 +787,9 @@ async def start_repair(hass, data: dict) -> dict:
     flow.hass = hass
     flow.issue_id = "backup_available_entry"
     result = await flow.async_step_init()
+    assert result["type"] == "menu"
+    assert result["menu_options"] == ["confirm", "keep"]
+    result = await flow.async_step_confirm()
     assert result["step_id"] == "confirm"
     return await flow.async_step_confirm({})
 
@@ -1116,7 +1216,7 @@ async def test_an_empty_board_deleted_again_keeps_the_backup_with_data(
         await backup.async_offer_backup(hass, empty)
     issue = offer(hass, empty)
     assert issue is not None and issue.data["file"] == str(first)
-    result = await fix(hass, hass_client, issue.issue_id)
+    result = await fix(hass, hass_client, issue.issue_id, choice="confirm")
     assert result["type"] == "create_entry"
     await hass.async_block_till_done()
     profiles = empty.runtime_data.local.games.practice.profiles
