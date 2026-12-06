@@ -110,7 +110,8 @@ Start the detection when you enter the darts room, stop it when you leave, and g
 | Board Manager 2: Autodarts 2 without a screen (headless) | 2.x | 2.0.0, 2.0.2 and 2.1.0 |
 | Board Manager 1 (classic app) | 1.x | 1.0.7 |
 | Autodarts Desktop on Linux | Works, as reported by a player | 2.0.2 on Ubuntu 24.04 ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) |
-| Autodarts Desktop on Windows and other systems | Not tested yet | – |
+| Autodarts Desktop on Windows | Works, as reported by a player | 2.1.1 on Windows 11 with three cameras ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
+| Autodarts Desktop on other systems | Not tested yet | – |
 | Winmau Autodarts devices such as Autodarts X | Not tested yet | – |
 | Cameras | Any number supported by the Board Manager | 3 |
 | Home Assistant | 2026.8 or newer ([why](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md)) | 2026.8.0 and 2026.9.4 |

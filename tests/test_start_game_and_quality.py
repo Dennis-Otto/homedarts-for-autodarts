@@ -167,14 +167,34 @@ async def test_start_game_needs_two_players_for_killer_and_names_of_their_own(
     assert practice.party.kind == "killer"
 
 
-async def fix(hass, hass_client, issue_id: str, confirm: bool = True) -> dict:
-    """Open a repair as the user interface does, and confirm it."""
+async def fix(
+    hass,
+    hass_client,
+    issue_id: str,
+    confirm: bool = True,
+    choice: str | None = None,
+) -> dict:
+    """Open a repair as the user interface does, and confirm it.
+
+    A repair that asks first opens with a menu, from which `choice` picks
+    "confirm" or "keep"; any other repair must not open with a menu. So a test
+    of either kind can't pass without reaching the step that acts.
+    """
     assert await async_setup_component(hass, "repairs", {})
     client = await hass_client()
     response = await client.post(
         "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
     )
     flow = await response.json()
+    if choice is None:
+        assert flow["type"] != "menu", flow
+    else:
+        assert flow["type"] == "menu", flow
+        assert flow["menu_options"] == ["confirm", "keep"]
+        response = await client.post(
+            f"/api/repairs/issues/fix/{flow['flow_id']}", json={"next_step_id": choice}
+        )
+        flow = await response.json()
     if not confirm or flow["type"] != "form":
         return flow
     assert flow["step_id"] == "confirm"

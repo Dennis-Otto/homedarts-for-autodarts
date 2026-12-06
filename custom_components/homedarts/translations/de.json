@@ -1349,14 +1349,23 @@
       "title": "Blueprint nicht aktualisiert: {name}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Blueprint nicht aktualisiert: {name}",
+            "description": "Die Datei `{path}` gleicht keiner Version dieses Blueprints, die HomeDarts kennt: Du hast sie geändert oder aus einem neueren Stand des Repositorys importiert. Deshalb hat das Update der Integration sie gelassen, wie sie ist, während die Integration die Version von {name} mitbringt, die zu ihr gehört.\n\nDeine Datei durch diese Version ersetzen oder deine Datei behalten? Vor dem Ersetzen fragt HomeDarts noch einmal nach.",
+            "menu_options": {
+              "confirm": "Meine Datei ersetzen",
+              "keep": "Meine Datei behalten"
+            }
+          },
           "confirm": {
             "title": "Blueprint ersetzen",
-            "description": "Die Datei `{path}` gleicht keiner Version dieses Blueprints, die HomeDarts kennt: Du hast sie geändert oder aus einem neueren Stand des Repositorys importiert. Deshalb hat das Update der Integration sie gelassen, wie sie ist, während die Integration die Version von {name} mitbringt, die zu ihr gehört.\n\nDeine Datei durch diese Version ersetzen? Deine Änderungen an der Datei gehen verloren; die Automationen aus dem Blueprint behalten ihre Einstellungen und werden neu geladen. Um deine Datei zu behalten, ignoriere diesen Hinweis."
+            "description": "Die Datei `{path}` gleicht keiner Version dieses Blueprints, die HomeDarts kennt: Du hast sie geändert oder aus einem neueren Stand des Repositorys importiert. Deshalb hat das Update der Integration sie gelassen, wie sie ist, während die Integration die Version von {name} mitbringt, die zu ihr gehört.\n\nDeine Datei durch diese Version ersetzen? Deine Änderungen an der Datei gehen verloren; die Automationen aus dem Blueprint behalten ihre Einstellungen und werden neu geladen."
           }
         },
         "abort": {
           "not_shipped": "Diese Version der Integration bringt diesen Blueprint nicht mehr mit, deshalb bleibt deine Datei, wie sie ist.",
-          "write_failed": "Home Assistant konnte die Datei nicht schreiben. Prüfe, ob der Blueprint-Ordner deiner Konfiguration beschreibbar ist, und versuche es erneut."
+          "write_failed": "Home Assistant konnte die Datei nicht schreiben. Prüfe, ob der Blueprint-Ordner deiner Konfiguration beschreibbar ist, und versuche es erneut.",
+          "kept": "Deine Datei `{path}` bleibt, wie sie ist, und der Hinweis wandert zu den ignorierten Reparaturen; dort kannst du ihn öffnen, um die Datei später zu ersetzen. Ein späteres Release, das diesen Blueprint ändert, fragt erneut."
         }
       }
     },
@@ -1364,14 +1373,23 @@
       "title": "Ein Backup von {board} ist vorhanden",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Ein Backup von {board} ist vorhanden",
+            "description": "{board} wurde ohne gespeicherte Daten hinzugefügt, und es gibt ein Backup eines Boards mit derselben Board-ID vom {date}, etwa das beim Löschen des Boards geschriebene.\n\nDas Backup wiederherstellen oder den Neuanfang behalten? Vor dem Wiederherstellen fragt HomeDarts noch einmal nach.",
+            "menu_options": {
+              "confirm": "Backup wiederherstellen",
+              "keep": "Neuanfang behalten"
+            }
+          },
           "confirm": {
             "title": "Backup wiederherstellen",
-            "description": "{board} wurde ohne gespeicherte Daten hinzugefügt, und es gibt ein Backup eines Boards mit derselben Board-ID vom {date}, etwa das beim Löschen des Boards geschriebene.\n\nWiederherstellen? Das Board lädt neu, mit dem Training, den Spielen, den Spielerprofilen mit Fortschritt und Abzeichen, den persönlichen Bestwerten und dem Kalender des Backups; was es seit dem Hinzufügen gespeichert hat, wird ersetzt. Hat es seitdem Spielerdaten gespeichert, werden diese zuerst gesichert. Um neu anzufangen, ignoriere diesen Hinweis."
+            "description": "{board} wurde ohne gespeicherte Daten hinzugefügt, und es gibt ein Backup eines Boards mit derselben Board-ID vom {date}, etwa das beim Löschen des Boards geschriebene.\n\nWiederherstellen? Das Board lädt neu, mit dem Training, den Spielen, den Spielerprofilen mit Fortschritt und Abzeichen, den persönlichen Bestwerten und dem Kalender des Backups; was es seit dem Hinzufügen gespeichert hat, wird ersetzt. Hat es seitdem Spielerdaten gespeichert, werden diese zuerst gesichert."
           }
         },
         "abort": {
           "board_unavailable": "Das Board ist nicht mehr eingerichtet.",
-          "restore_failed": "Das Backup konnte nicht wiederhergestellt werden. Die Aktion homedarts.restore stellt es wieder her und nennt den Grund, wenn es nicht klappt."
+          "restore_failed": "Das Backup konnte nicht wiederhergestellt werden. Die Aktion homedarts.restore stellt es wieder her und nennt den Grund, wenn es nicht klappt.",
+          "kept": "{board} behält, was es seit dem Hinzufügen gespeichert hat, und der Hinweis wandert zu den ignorierten Reparaturen. Das Backup bleibt im Ordner homedarts/backups des Medienordners: Die Aktion homedarts.restore stellt es wieder her, ebenso dieser Hinweis, wenn du ihn bei den ignorierten Reparaturen öffnest."
         }
       }
     },
@@ -1379,14 +1397,23 @@
       "title": "Ein Backup von {backup} ist für {board} vorhanden",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Ein Backup von {backup} ist für {board} vorhanden",
+            "description": "{board} wurde ohne gespeicherte Daten hinzugefügt, und es gibt ein Backup von {backup} vom {date}, einer Dartscheibe ohne Autodarts, die nicht mehr eingerichtet ist. Eine Dartscheibe ohne Autodarts bekommt mit jeder Einrichtung eine neue Board-ID, darum ist dies das neueste Backup mit Spielerdaten einer solchen Scheibe, das keinem Board gehört, etwa das beim Löschen geschriebene.\n\nDas Backup wiederherstellen oder den Neuanfang behalten? Vor dem Wiederherstellen fragt HomeDarts noch einmal nach.",
+            "menu_options": {
+              "confirm": "Backup wiederherstellen",
+              "keep": "Neuanfang behalten"
+            }
+          },
           "confirm": {
             "title": "Backup wiederherstellen",
-            "description": "{board} wurde ohne gespeicherte Daten hinzugefügt, und es gibt ein Backup von {backup} vom {date}, einer Dartscheibe ohne Autodarts, die nicht mehr eingerichtet ist. Eine Dartscheibe ohne Autodarts bekommt mit jeder Einrichtung eine neue Board-ID, darum ist dies das neueste Backup mit Spielerdaten einer solchen Scheibe, das keinem Board gehört, etwa das beim Löschen geschriebene.\n\nIn {board} wiederherstellen? Das Board lädt neu, mit dem Training, den Spielen, den Spielerprofilen mit Fortschritt und Abzeichen, den persönlichen Bestwerten und dem Kalender des Backups; was es seit dem Hinzufügen gespeichert hat, wird ersetzt, und die Backups von {backup} werden die von {board}. Hat es seitdem Spielerdaten gespeichert, werden diese zuerst gesichert. Um neu anzufangen, ignoriere diesen Hinweis."
+            "description": "{board} wurde ohne gespeicherte Daten hinzugefügt, und es gibt ein Backup von {backup} vom {date}, einer Dartscheibe ohne Autodarts, die nicht mehr eingerichtet ist. Eine Dartscheibe ohne Autodarts bekommt mit jeder Einrichtung eine neue Board-ID, darum ist dies das neueste Backup mit Spielerdaten einer solchen Scheibe, das keinem Board gehört, etwa das beim Löschen geschriebene.\n\nIn {board} wiederherstellen? Das Board lädt neu, mit dem Training, den Spielen, den Spielerprofilen mit Fortschritt und Abzeichen, den persönlichen Bestwerten und dem Kalender des Backups; was es seit dem Hinzufügen gespeichert hat, wird ersetzt, und die Backups von {backup} werden die von {board}. Hat es seitdem Spielerdaten gespeichert, werden diese zuerst gesichert."
           }
         },
         "abort": {
           "board_unavailable": "Das Board ist nicht mehr eingerichtet.",
-          "restore_failed": "Das Backup konnte nicht wiederhergestellt werden. Die Aktion homedarts.restore stellt es wieder her und nennt den Grund, wenn es nicht klappt."
+          "restore_failed": "Das Backup konnte nicht wiederhergestellt werden. Die Aktion homedarts.restore stellt es wieder her und nennt den Grund, wenn es nicht klappt.",
+          "kept": "{board} behält, was es seit dem Hinzufügen gespeichert hat, und der Hinweis wandert zu den ignorierten Reparaturen. Das Backup von {backup} bleibt im Ordner homedarts/backups des Medienordners: Die Aktion homedarts.restore stellt es wieder her, ebenso dieser Hinweis, wenn du ihn bei den ignorierten Reparaturen öffnest."
         }
       }
     },
@@ -1394,13 +1421,22 @@
       "title": "Das HomeDarts-Board {entry} blockiert die Übernahme des Autodarts-Boards {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Das HomeDarts-Board {entry} blockiert die Übernahme des Autodarts-Boards {board}",
+            "description": "Das HomeDarts-Board {entry} wurde über die Suche oder seine Adresse neu eingerichtet, für ein Board, das das Autodarts-Board {board} der Integration unter ihrem alten Namen noch belegt. Deshalb kann der Wechsel zu HomeDarts {board} nicht übernehmen, und seine Entitäten, Statistiken, sein Training und seine Optionen bleiben bei der alten Integration.\n\nDas Autodarts-Board {board} übernehmen oder beide Boards so lassen, wie sie sind? Vor der Übernahme fragt HomeDarts noch einmal nach.",
+            "menu_options": {
+              "confirm": "Board übernehmen",
+              "keep": "Beide lassen"
+            }
+          },
           "confirm": {
             "title": "Autodarts-Board {board} übernehmen",
-            "description": "Das HomeDarts-Board {entry} wurde über die Suche oder seine Adresse neu eingerichtet, für ein Board, das das Autodarts-Board {board} der Integration unter ihrem alten Namen noch belegt. Deshalb kann der Wechsel zu HomeDarts {board} nicht übernehmen, und seine Entitäten, Statistiken, sein Training und seine Optionen bleiben bei der alten Integration.\n\nDas HomeDarts-Board {entry} löschen und das Autodarts-Board {board} übernehmen? Es wird ein Board von HomeDarts, mit seinen Entitäts-IDs, seinem Verlauf und seinem Training, und der Wechsel zu HomeDarts wird abgeschlossen. Was das HomeDarts-Board {entry} seit seiner Einrichtung aufgezeichnet hat, bleibt als Sicherung erhalten, wie beim Löschen eines Boards. Um beide so zu lassen, wie sie sind, ignoriere diesen Hinweis."
+            "description": "Das HomeDarts-Board {entry} wurde über die Suche oder seine Adresse neu eingerichtet, für ein Board, das das Autodarts-Board {board} der Integration unter ihrem alten Namen noch belegt. Deshalb kann der Wechsel zu HomeDarts {board} nicht übernehmen, und seine Entitäten, Statistiken, sein Training und seine Optionen bleiben bei der alten Integration.\n\nDas HomeDarts-Board {entry} löschen und das Autodarts-Board {board} übernehmen? Es wird ein Board von HomeDarts, mit seinen Entitäts-IDs, seinem Verlauf und seinem Training, und der Wechsel zu HomeDarts wird abgeschlossen. Was das HomeDarts-Board {entry} seit seiner Einrichtung aufgezeichnet hat, bleibt als Sicherung erhalten, wie beim Löschen eines Boards."
           }
         },
         "abort": {
-          "nothing_to_take_over": "Das Board der Integration Autodarts ist nicht mehr eingerichtet, es gibt also nichts mehr zu übernehmen."
+          "nothing_to_take_over": "Das Board der Integration Autodarts ist nicht mehr eingerichtet, es gibt also nichts mehr zu übernehmen.",
+          "kept": "Beide Boards bleiben, wie sie sind: Das Autodarts-Board {board} behält seine Entitäten, Statistiken und sein Training bei der Integration unter ihrem alten Namen, und der Hinweis wandert zu den ignorierten Reparaturen; dort kannst du ihn öffnen, um das Board später zu übernehmen."
         }
       }
     },

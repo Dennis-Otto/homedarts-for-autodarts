@@ -309,12 +309,27 @@ async def set_up_twice(hass, hass_storage) -> tuple[MockConfigEntry, MockConfigE
     return old, fresh
 
 
-async def open_repair(hass, hass_client) -> tuple[object, dict]:
-    """Open the repair of the board set up twice, as the user does in the UI."""
+async def open_repair(
+    hass, hass_client, choice: str | None = "confirm"
+) -> tuple[object, dict]:
+    """Open the repair of the board set up twice, as the user does in the UI, and
+    pick `choice` from the menu it asks with first."""
     assert await async_setup_component(hass, "repairs", {})
     client = await hass_client()
     response = await client.post(
         "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": DUPLICATE}
+    )
+    flow = await response.json()
+    assert flow["type"] == "menu"
+    assert flow["menu_options"] == ["confirm", "keep"]
+    assert flow["description_placeholders"] == {
+        "board": "Autodarts (Garage)",
+        "entry": "Garage (new)",
+    }
+    if choice is None:
+        return client, flow
+    response = await client.post(
+        f"/api/repairs/issues/fix/{flow['flow_id']}", json={"next_step_id": choice}
     )
     return client, await response.json()
 
@@ -443,6 +458,43 @@ async def test_the_repair_keeps_the_new_entry_once_the_old_one_is_gone(
     result = await response.json()
     assert result["type"] == "abort"
     assert result["reason"] == "nothing_to_take_over"
+    assert hass.config_entries.async_get_entry(fresh.entry_id) is fresh
+
+
+async def test_leave_both_keeps_both_boards_as_they_are(
+    hass, hass_storage, hass_client
+):
+    old, fresh = await set_up_twice(hass, hass_storage)
+    _, result = await open_repair(hass, hass_client, "keep")
+    assert result["type"] == "abort" and result["reason"] == "kept"
+    assert result["description_placeholders"] == {
+        "board": "Autodarts (Garage)",
+        "entry": "Garage (new)",
+    }
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_get_entry(fresh.entry_id) is fresh
+    assert hass.config_entries.async_get_entry(old.entry_id) is old
+    assert fresh.state is ConfigEntryState.LOADED
+    # The notice moves to the ignored repairs, from which it still takes over.
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, DUPLICATE)
+    assert issue is not None and issue.dismissed_version is not None
+    _, flow = await open_repair(hass, hass_client)
+    assert flow["step_id"] == "confirm"
+
+
+async def test_leave_both_once_the_old_board_is_gone_keeps_nothing(
+    hass, hass_storage, hass_client
+):
+    old, fresh = await set_up_twice(hass, hass_storage)
+    client, flow = await open_repair(hass, hass_client, None)
+    await hass.config_entries.async_remove(old.entry_id)
+    response = await client.post(
+        f"/api/repairs/issues/fix/{flow['flow_id']}", json={"next_step_id": "keep"}
+    )
+    result = await response.json()
+    assert result["type"] == "abort"
+    assert result["reason"] == "nothing_to_take_over"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, DUPLICATE) is None
     assert hass.config_entries.async_get_entry(fresh.entry_id) is fresh
 
 

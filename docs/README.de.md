@@ -180,8 +180,8 @@ Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit dart
 **Home Assistant ab 2026.8** mit [HACS](https://hacs.xyz) und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)), oder ein Granboard in Reichweite des Bluetooth von Home Assistant ([Granboard](https://dennis-otto.github.io/homedarts-for-autodarts/de/granboard.html), experimentell). Ein Autodarts-Konto brauchst du nicht.
 
 - **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet; der klassische **Board Manager 1** funktioniert auch.
-- Laut dem Bericht eines Spielers funktioniert auch **Autodarts Desktop** 2.0.2 unter Linux.
-- Autodarts Desktop unter Windows und Winmau-Autodarts-Geräte wie Autodarts X sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht.
+- Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows.
+- Winmau-Autodarts-Geräte wie Autodarts X sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht.
 
 ## Anleitungen
 
@@ -370,7 +370,8 @@ Die Blueprints sind auf Englisch beschriftet. Die Caller, der Trainings- und der
 | Board Manager 2: Autodarts 2 ohne Bildschirm (Headless) | 2.x | 2.0.0, 2.0.2 und 2.1.0 |
 | Board Manager 1 (klassische App) | 1.x | 1.0.7 |
 | Autodarts Desktop unter Linux | Funktioniert laut Spielerbericht | 2.0.2 unter Ubuntu 24.04 ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) |
-| Autodarts Desktop unter Windows und anderen Systemen | Noch nicht getestet | – |
+| Autodarts Desktop unter Windows | Funktioniert laut Spielerbericht | 2.1.1 unter Windows 11 mit drei Kameras ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
+| Autodarts Desktop unter anderen Systemen | Noch nicht getestet | – |
 | Winmau-Autodarts-Geräte wie Autodarts X | Noch nicht getestet | – |
 | Kameras | Jede Anzahl, die der Board Manager unterstützt | 3 |
 | Home Assistant | ab 2026.8 ([warum](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), auf Englisch) | 2026.8.0 und 2026.9.4 |

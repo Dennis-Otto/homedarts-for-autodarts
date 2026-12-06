@@ -90,6 +90,9 @@ async def confirm_repair(hass, hass_client, issue_id: str) -> dict:
         "/api/repairs/issues/fix", json={"handler": "homedarts", "issue_id": issue_id}
     )
     flow = await response.json()
+    # A repair that asks first opens with a menu: tests/test_start_game_and_quality.py
+    # has fix(), which picks from it.
+    assert flow["type"] == "form", flow
     response = await client.post(f"/api/repairs/issues/fix/{flow['flow_id']}", json={})
     return await response.json()
 

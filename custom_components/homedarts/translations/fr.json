@@ -1314,7 +1314,7 @@
         "step": {
           "confirm": {
             "title": "Redémarrer la détection",
-            "description": "Depuis plus d'une minute, la cible signale devant elle une main qui ne bouge pas, et elle ne détecte aucune fléchette pendant ce temps. La cause probable est un changement de lumière pendant la détection, par exemple un anneau lumineux allumé. Un calibrage n'y change rien\u00A0; arrêter et démarrer la détection, si.\n\nRedémarrer la détection maintenant\u00A0? Retirez d'abord votre main de la cible.\n\nPour que cela ne se reproduise pas, changez la lumière avant de démarrer la détection, ou redémarrez la détection après l'avoir changée."
+            "description": "Depuis plus d'une minute, la cible signale devant elle une main qui ne bouge pas, et elle ne détecte aucune fléchette pendant ce temps. La cause probable est un changement de lumière pendant la détection, par exemple un anneau lumineux allumé. Un calibrage n'y change rien\u00a0; arrêter et démarrer la détection, si.\n\nRedémarrer la détection maintenant\u00a0? Retirez d'abord votre main de la cible.\n\nPour que cela ne se reproduise pas, changez la lumière avant de démarrer la détection, ou redémarrez la détection après l'avoir changée."
           }
         },
         "abort": {
@@ -1349,14 +1349,23 @@
       "title": "Blueprint non mis à jour\u00a0: {name}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Blueprint non mis à jour\u00a0: {name}",
+            "description": "Le fichier `{path}` ne correspond à aucune version de ce blueprint connue de HomeDarts\u00a0: vous l'avez modifié, ou importé depuis un état plus récent du dépôt. La mise à jour de l'intégration l'a donc laissé tel quel, tandis que l'intégration apporte la version de {name} qui lui correspond.\n\nRemplacer votre fichier par cette version ou garder votre fichier\u00a0? Avant de le remplacer, HomeDarts demande encore une fois.",
+            "menu_options": {
+              "confirm": "Remplacer mon fichier",
+              "keep": "Garder mon fichier"
+            }
+          },
           "confirm": {
             "title": "Remplacer le blueprint",
-            "description": "Le fichier `{path}` ne correspond à aucune version de ce blueprint connue de HomeDarts\u00a0: vous l'avez modifié, ou importé depuis un état plus récent du dépôt. La mise à jour de l'intégration l'a donc laissé tel quel, tandis que l'intégration apporte la version de {name} qui lui correspond.\n\nRemplacer votre fichier par cette version\u00a0? Vos modifications du fichier seront perdues\u00a0; les automatisations créées à partir du blueprint conservent leurs paramètres et sont rechargées. Pour garder votre fichier, ignorez ce message."
+            "description": "Le fichier `{path}` ne correspond à aucune version de ce blueprint connue de HomeDarts\u00a0: vous l'avez modifié, ou importé depuis un état plus récent du dépôt. La mise à jour de l'intégration l'a donc laissé tel quel, tandis que l'intégration apporte la version de {name} qui lui correspond.\n\nRemplacer votre fichier par cette version\u00a0? Vos modifications du fichier seront perdues\u00a0; les automatisations créées à partir du blueprint conservent leurs paramètres et sont rechargées."
           }
         },
         "abort": {
           "not_shipped": "Cette version de l'intégration n'apporte plus ce blueprint, votre fichier reste donc tel quel.",
-          "write_failed": "Home Assistant n'a pas pu écrire le fichier. Vérifiez que le dossier des blueprints de votre configuration est accessible en écriture, puis réessayez."
+          "write_failed": "Home Assistant n'a pas pu écrire le fichier. Vérifiez que le dossier des blueprints de votre configuration est accessible en écriture, puis réessayez.",
+          "kept": "Votre fichier `{path}` reste tel quel, et le message passe dans les réparations ignorées, d'où vous pouvez l'ouvrir pour remplacer le fichier plus tard. Une version ultérieure qui modifie ce blueprint redemande."
         }
       }
     },
@@ -1364,14 +1373,23 @@
       "title": "Une sauvegarde de {board} est disponible",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Une sauvegarde de {board} est disponible",
+            "description": "{board} a été ajoutée sans données enregistrées, et il existe une sauvegarde d'une cible avec le même identifiant de cible du {date}, comme celle écrite lors de la suppression de la cible.\n\nRestaurer la sauvegarde ou garder le nouveau départ\u00a0? Avant de la restaurer, HomeDarts demande encore une fois.",
+            "menu_options": {
+              "confirm": "Restaurer la sauvegarde",
+              "keep": "Garder le nouveau départ"
+            }
+          },
           "confirm": {
             "title": "Restaurer la sauvegarde",
-            "description": "{board} a été ajoutée sans données enregistrées, et il existe une sauvegarde d'une cible avec le même identifiant de cible du {date}, comme celle écrite lors de la suppression de la cible.\n\nLa restaurer\u00a0? La cible se recharge avec l'entraînement, les jeux, les profils de joueurs avec leur progression et leurs badges, les records personnels et le calendrier de la sauvegarde\u00a0; ce qu'elle a enregistré depuis son ajout est remplacé. Si elle a enregistré des données de joueurs depuis, elles sont d'abord sauvegardées. Pour repartir de zéro, ignorez ce message."
+            "description": "{board} a été ajoutée sans données enregistrées, et il existe une sauvegarde d'une cible avec le même identifiant de cible du {date}, comme celle écrite lors de la suppression de la cible.\n\nLa restaurer\u00a0? La cible se recharge avec l'entraînement, les jeux, les profils de joueurs avec leur progression et leurs badges, les records personnels et le calendrier de la sauvegarde\u00a0; ce qu'elle a enregistré depuis son ajout est remplacé. Si elle a enregistré des données de joueurs depuis, elles sont d'abord sauvegardées."
           }
         },
         "abort": {
           "board_unavailable": "La cible n'est plus configurée.",
-          "restore_failed": "Impossible de restaurer la sauvegarde. L'action homedarts.restore la restaure et indique pourquoi elle échoue."
+          "restore_failed": "Impossible de restaurer la sauvegarde. L'action homedarts.restore la restaure et indique pourquoi elle échoue.",
+          "kept": "{board} garde ce qu'elle a enregistré depuis son ajout, et le message passe dans les réparations ignorées. La sauvegarde reste dans le dossier homedarts/backups du dossier multimédia\u00a0: l'action homedarts.restore la restaure, tout comme ce message si vous l'ouvrez depuis les réparations ignorées."
         }
       }
     },
@@ -1379,14 +1397,23 @@
       "title": "Une sauvegarde de {backup} est disponible pour {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Une sauvegarde de {backup} est disponible pour {board}",
+            "description": "{board} a été ajoutée sans données enregistrées, et il existe une sauvegarde de {backup} du {date}, une cible sans Autodarts qui n'est plus configurée. Une cible sans Autodarts reçoit un nouvel identifiant de cible à chaque configuration\u00a0: c'est donc la sauvegarde la plus récente avec des données de joueurs d'une telle cible qui n'appartient à aucune cible, comme celle écrite lors de sa suppression.\n\nRestaurer la sauvegarde ou garder le nouveau départ\u00a0? Avant de la restaurer, HomeDarts demande encore une fois.",
+            "menu_options": {
+              "confirm": "Restaurer la sauvegarde",
+              "keep": "Garder le nouveau départ"
+            }
+          },
           "confirm": {
             "title": "Restaurer la sauvegarde",
-            "description": "{board} a été ajoutée sans données enregistrées, et il existe une sauvegarde de {backup} du {date}, une cible sans Autodarts qui n'est plus configurée. Une cible sans Autodarts reçoit un nouvel identifiant de cible à chaque configuration\u00a0: c'est donc la sauvegarde la plus récente avec des données de joueurs d'une telle cible qui n'appartient à aucune cible, comme celle écrite lors de sa suppression.\n\nLa restaurer dans {board}\u00a0? La cible se recharge avec l'entraînement, les jeux, les profils de joueurs avec leur progression et leurs badges, les records personnels et le calendrier de la sauvegarde\u00a0; ce qu'elle a enregistré depuis son ajout est remplacé, et les sauvegardes de {backup} deviennent celles de {board}. Si elle a enregistré des données de joueurs depuis, elles sont d'abord sauvegardées. Pour repartir de zéro, ignorez ce message."
+            "description": "{board} a été ajoutée sans données enregistrées, et il existe une sauvegarde de {backup} du {date}, une cible sans Autodarts qui n'est plus configurée. Une cible sans Autodarts reçoit un nouvel identifiant de cible à chaque configuration\u00a0: c'est donc la sauvegarde la plus récente avec des données de joueurs d'une telle cible qui n'appartient à aucune cible, comme celle écrite lors de sa suppression.\n\nLa restaurer dans {board}\u00a0? La cible se recharge avec l'entraînement, les jeux, les profils de joueurs avec leur progression et leurs badges, les records personnels et le calendrier de la sauvegarde\u00a0; ce qu'elle a enregistré depuis son ajout est remplacé, et les sauvegardes de {backup} deviennent celles de {board}. Si elle a enregistré des données de joueurs depuis, elles sont d'abord sauvegardées."
           }
         },
         "abort": {
           "board_unavailable": "La cible n'est plus configurée.",
-          "restore_failed": "Impossible de restaurer la sauvegarde. L'action homedarts.restore la restaure et indique pourquoi elle échoue."
+          "restore_failed": "Impossible de restaurer la sauvegarde. L'action homedarts.restore la restaure et indique pourquoi elle échoue.",
+          "kept": "{board} garde ce qu'elle a enregistré depuis son ajout, et le message passe dans les réparations ignorées. La sauvegarde de {backup} reste dans le dossier homedarts/backups du dossier multimédia\u00a0: l'action homedarts.restore la restaure, tout comme ce message si vous l'ouvrez depuis les réparations ignorées."
         }
       }
     },
@@ -1394,13 +1421,22 @@
       "title": "La cible HomeDarts {entry} bloque la reprise de la cible Autodarts {board}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "La cible HomeDarts {entry} bloque la reprise de la cible Autodarts {board}",
+            "description": "La cible HomeDarts {entry} a été configurée à nouveau, par la recherche ou par son adresse, pour une cible que la cible Autodarts {board}, de l'intégration sous son ancien nom, occupe encore. Le passage à HomeDarts ne peut donc pas reprendre {board}, et ses entités, statistiques, entraînement et options restent dans l'ancienne intégration.\n\nReprendre la cible Autodarts {board} ou laisser les deux cibles telles quelles\u00a0? Avant la reprise, HomeDarts demande encore une fois.",
+            "menu_options": {
+              "confirm": "Reprendre la cible",
+              "keep": "Laisser les deux"
+            }
+          },
           "confirm": {
             "title": "Reprendre la cible Autodarts {board}",
-            "description": "La cible HomeDarts {entry} a été configurée à nouveau, par la recherche ou par son adresse, pour une cible que la cible Autodarts {board}, de l'intégration sous son ancien nom, occupe encore. Le passage à HomeDarts ne peut donc pas reprendre {board}, et ses entités, statistiques, entraînement et options restent dans l'ancienne intégration.\n\nSupprimer la cible HomeDarts {entry} et reprendre la cible Autodarts {board} ? Celle-ci devient une cible de HomeDarts avec ses identifiants d'entité, son historique et son entraînement, et le passage à HomeDarts se termine. Ce que la cible HomeDarts {entry} a enregistré depuis sa configuration est conservé dans une sauvegarde, comme lors de la suppression d'une cible. Pour laisser les deux telles quelles, ignorez cet avis."
+            "description": "La cible HomeDarts {entry} a été configurée à nouveau, par la recherche ou par son adresse, pour une cible que la cible Autodarts {board}, de l'intégration sous son ancien nom, occupe encore. Le passage à HomeDarts ne peut donc pas reprendre {board}, et ses entités, statistiques, entraînement et options restent dans l'ancienne intégration.\n\nSupprimer la cible HomeDarts {entry} et reprendre la cible Autodarts {board}\u00a0? Celle-ci devient une cible de HomeDarts avec ses identifiants d'entité, son historique et son entraînement, et le passage à HomeDarts se termine. Ce que la cible HomeDarts {entry} a enregistré depuis sa configuration est conservé dans une sauvegarde, comme lors de la suppression d'une cible."
           }
         },
         "abort": {
-          "nothing_to_take_over": "La cible de l'intégration Autodarts n'est plus configurée : il ne reste rien à reprendre."
+          "nothing_to_take_over": "La cible de l'intégration Autodarts n'est plus configurée\u00a0: il ne reste rien à reprendre.",
+          "kept": "Les deux cibles restent telles quelles\u00a0: la cible Autodarts {board} garde ses entités, ses statistiques et son entraînement dans l'intégration sous son ancien nom, et l'avis passe dans les réparations ignorées, d'où vous pouvez l'ouvrir pour reprendre la cible plus tard."
         }
       }
     },
@@ -1491,7 +1527,7 @@
         },
         "fair_start": {
           "name": "Départ équitable",
-          "description": "X01 : chaque joueur part du score que vaut sa moyenne des 30 dernières manches face au joueur le plus fort, qui garde le score de départ du jeu, tout comme un joueur sans manche. Le bot compte pour son niveau, une équipe pour la moyenne de ses deux joueurs. Pas en même temps que les scores de départ."
+          "description": "X01\u00a0: chaque joueur part du score que vaut sa moyenne des 30 dernières manches face au joueur le plus fort, qui garde le score de départ du jeu, tout comme un joueur sans manche. Le bot compte pour son niveau, une équipe pour la moyenne de ses deux joueurs. Pas en même temps que les scores de départ."
         },
         "holes": {
           "name": "Trous de Golf",
