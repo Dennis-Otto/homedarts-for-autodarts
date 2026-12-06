@@ -454,6 +454,52 @@ def test_the_texts_of_a_page_of_the_settings_come_before_the_page():
     assert "ui.common.search" in source("settings_texts")
 
 
+@pytest.mark.parametrize("name", ["config_flow", "manual_setup"])
+def test_a_step_of_the_setup_opens_its_menu_once_the_menu_has_its_texts(name):
+    # A load of other texts overtook those of the setup, and the menu showed its
+    # entries without words: section manual waited 30 s for an entry it never showed
+    # (screenshots-de-failure-1.png of run 47272098788).
+    assert "setup_menu" in called(function(name))
+    assert "/config/integrations" not in source(name)
+    assert "PlaywrightTimeoutError" not in source(name)
+
+
+def test_the_menu_of_the_setup_shows_its_texts_or_says_what_it_shows_instead():
+    text = source("setup_menu")
+    # The question of Home Assistant comes every time, in a dialog of its own, so no
+    # button OK of another dialog is clicked and no wait for it is optional.
+    in_order(
+        text,
+        "page.goto(",
+        "page.locator('dialog-box').get_by_role('button', name='OK', exact=True)",
+        ".click(timeout=",
+        "menu.locator('ha-list-item').first.wait_for(",
+        "page.evaluate(SETUP_TEXTS)",
+        "found.wait_for(",
+        "except PlaywrightTimeoutError as error:",
+        "evaluate(SHOWN_WORDS, timeout=5000) if dialogs.count()",
+        "'no dialog'",
+        "evaluate(SHOWN_WORDS, timeout=5000)",
+        "raise AssertionError(",
+        "from error",
+    )
+    assert "pass" not in text.split()
+    assert assigned("SETUP_MENU").value == "dialog-data-entry-flow step-flow-menu"
+    in_order(
+        assigned("SETUP_TEXTS").value,
+        "typeof app._updateResources !== 'function'",
+        "throw new Error(",
+        "loadBackendTranslation('config', 'homedarts')",
+        "app._updateResources(app.hass.language, {})",
+    )
+    # The words of the dialog come through its shadow roots and slots.
+    in_order(
+        assigned("SHOWN_WORDS").value,
+        "node.shadowRoot",
+        "node.assignedNodes({ flatten: true })",
+    )
+
+
 def test_the_options_of_the_bridge_show_the_address_and_never_save_themselves():
     # Their editor comes last and moves the box. A click that missed it saved the
     # options, online-bridge.png showed "Success" instead of the address, and the board

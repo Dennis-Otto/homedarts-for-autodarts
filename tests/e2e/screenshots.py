@@ -2386,27 +2386,96 @@ def rest_pointer(page: Page) -> None:
     page.evaluate(BLUR)
 
 
-def config_flow(page: Page) -> None:
+# The menu of the setup of HomeDarts, the first step of the dialog that adds an entry.
+SETUP_MENU = "dialog-data-entry-flow step-flow-menu"
+# Home Assistant loads the texts of a setup when the setup starts and shows them with
+# the same update of its texts as the settings' (SETTINGS_TEXTS). A load of other
+# texts that overtakes it, such as the names of the integrations on the page behind
+# the dialog, shows the menu with an arrow and no words in each of its entries, for
+# as long as the page lives, as screenshots-de-failure-1.png of run 47272098788
+# showed. So once the menu is there, its texts are loaded and one more update shows
+# everything Home Assistant holds; a load that overtakes this one shows them too.
+SETUP_TEXTS = """
+async () => {
+  const app = document.querySelector('home-assistant');
+  if (typeof app._updateResources !== 'function') {
+    throw new Error('Home Assistant no longer updates its texts with _updateResources');
+  }
+  await app.hass.loadBackendTranslation('config', 'homedarts');
+  await app._updateResources(app.hass.language, {});
+}
+"""
+# The words that an element shows, through the shadow roots and the slots of its
+# elements, one after the other.
+SHOWN_WORDS = """
+(element) => {
+  const words = [];
+  const walk = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent.trim();
+      if (text) words.push(text);
+      return;
+    }
+    if (node.nodeName === 'STYLE' || node.nodeName === 'SCRIPT') return;
+    const children = node.shadowRoot
+      ? node.shadowRoot.childNodes
+      : node.nodeName === 'SLOT'
+        ? node.assignedNodes({ flatten: true })
+        : node.childNodes;
+    for (const child of children) walk(child);
+  };
+  walk(element);
+  return words.join(' | ');
+}
+"""
+
+
+def setup_menu(page: Page, entry: str) -> Locator:
+    """The entry of the menu of a new setup of HomeDarts with these words, once the
+    menu shows its texts."""
     page.goto(f"{HA}/config/integrations/dashboard/add?domain=homedarts")
-    # An integration that is already set up asks before adding another entry.
-    confirm = page.get_by_role("button", name="OK", exact=True)
+    # Home Assistant asks first whether to set up HomeDarts, in a dialog of its own,
+    # whenever a link starts a setup, whether HomeDarts is set up already or not.
+    page.locator("dialog-box").get_by_role("button", name="OK", exact=True).click(
+        timeout=30000
+    )
+    menu = page.locator(SETUP_MENU)
+    menu.locator("ha-list-item").first.wait_for(timeout=30000)
+    page.evaluate(SETUP_TEXTS)
+    found = menu.get_by_text(entry, exact=True)
     try:
-        confirm.wait_for(timeout=10000)
-        confirm.click()
-    except PlaywrightTimeoutError:
-        pass
+        found.wait_for(timeout=30000)
+    except PlaywrightTimeoutError as error:
+        # What the dialog shows instead, such as entries without words. A dialog that
+        # is gone is said as such, and no look waits long, so that this error and not
+        # a timeout of the look itself names what the page shows.
+        dialogs = page.locator("dialog-data-entry-flow")
+        dialog = (
+            dialogs.first.evaluate(SHOWN_WORDS, timeout=5000)
+            if dialogs.count()
+            else "no dialog"
+        )
+        entries = [
+            item.evaluate(SHOWN_WORDS, timeout=5000)
+            for item in menu.locator("ha-list-item").all()
+        ]
+        raise AssertionError(
+            f"The menu of the setup shows no entry {entry!r}: the dialog shows"
+            f" {dialog!r}, its entries {entries!r}"
+        ) from error
+    return found
+
+
+def config_flow(page: Page) -> None:
     # Never open the network search here: it would list the real boards of this
     # internet connection in a public screenshot.
-    menu = page.get_by_text(
-        "Enter board address" if LANGUAGE == "en" else "Board-Adresse eingeben",
-        exact=True,
+    menu = setup_menu(
+        page, "Enter board address" if LANGUAGE == "en" else "Board-Adresse eingeben"
     )
-    menu.wait_for(timeout=30000)
     # The page of the integrations behind the dialog counts the devices and entities
     # of each of them.
     dialog = page.locator("dialog-data-entry-flow")
-    # The question before may or may not have come, and its button left the
-    # pointer over the menu.
+    # The button of the question before left the pointer over the menu.
     rest_pointer(page)
     page.wait_for_timeout(800)
     dialog_shot(page, dialog, "setup-menu")
@@ -3497,16 +3566,7 @@ MANUAL_TITLE = {"en": "Dartboard without Autodarts", "de": "Dartscheibe ohne Aut
 
 def manual_setup(page: Page) -> None:
     """The form of the setup that adds a dartboard without Autodarts."""
-    page.goto(f"{HA}/config/integrations/dashboard/add?domain=homedarts")
-    confirm = page.get_by_role("button", name="OK", exact=True)
-    try:
-        confirm.wait_for(timeout=10000)
-        confirm.click()
-    except PlaywrightTimeoutError:
-        pass
-    menu = page.get_by_text(MANUAL_MENU[LANGUAGE], exact=True)
-    menu.wait_for(timeout=30000)
-    menu.click()
+    setup_menu(page, MANUAL_MENU[LANGUAGE]).click()
     dialog = page.locator("dialog-data-entry-flow")
     dialog.get_by_text(MANUAL_TITLE[LANGUAGE], exact=True).wait_for(timeout=15000)
     rest_pointer(page)
