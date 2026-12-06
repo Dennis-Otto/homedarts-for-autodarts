@@ -4,6 +4,13 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.5.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.0...v2.5.1) (2026-12-06)
+
+
+### Bug fixes
+
+* **repairs:** ask before restoring a backup, replacing a blueprint or taking a board over ([#835](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/835)) ([8d1d20c](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/8d1d20cd83dd4818e22ae519eee99bd8c1c1490c))
+
 ## [2.5.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.4.1...v2.5.0) (2026-11-23)
 
 ### Features
