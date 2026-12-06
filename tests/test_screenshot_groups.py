@@ -477,7 +477,9 @@ def test_the_menu_of_the_setup_shows_its_texts_or_says_what_it_shows_instead():
         "page.evaluate(SETUP_TEXTS)",
         "found.wait_for(",
         "except PlaywrightTimeoutError as error:",
-        "SHOWN_WORDS",
+        "evaluate(SHOWN_WORDS, timeout=5000) if dialogs.count()",
+        "'no dialog'",
+        "evaluate(SHOWN_WORDS, timeout=5000)",
         "raise AssertionError(",
         "from error",
     )

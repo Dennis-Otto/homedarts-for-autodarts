@@ -2446,10 +2446,18 @@ def setup_menu(page: Page, entry: str) -> Locator:
     try:
         found.wait_for(timeout=30000)
     except PlaywrightTimeoutError as error:
-        # What the dialog shows instead, such as entries without words.
-        dialog = page.locator("dialog-data-entry-flow").first.evaluate(SHOWN_WORDS)
+        # What the dialog shows instead, such as entries without words. A dialog that
+        # is gone is said as such, and no look waits long, so that this error and not
+        # a timeout of the look itself names what the page shows.
+        dialogs = page.locator("dialog-data-entry-flow")
+        dialog = (
+            dialogs.first.evaluate(SHOWN_WORDS, timeout=5000)
+            if dialogs.count()
+            else "no dialog"
+        )
         entries = [
-            item.evaluate(SHOWN_WORDS) for item in menu.locator("ha-list-item").all()
+            item.evaluate(SHOWN_WORDS, timeout=5000)
+            for item in menu.locator("ha-list-item").all()
         ]
         raise AssertionError(
             f"The menu of the setup shows no entry {entry!r}: the dialog shows"
