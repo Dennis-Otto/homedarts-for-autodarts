@@ -1,7 +1,7 @@
 # Home Assistant's own test plugin, with the packages of its Bluetooth, which the
 # Granboard link uses in custom_components/homedarts/granboard.py, and of the usb
 # integration that Bluetooth depends on.
-pytest-homeassistant[bluetooth]==2026.11.2
+pytest-homeassistant[bluetooth]==2026.11.3
 # The plugins of pytest that the test plugin of Home Assistant doesn't bring: the
 # coverage that scripts/check.sh measures, the time limit of each test in
 # pyproject.toml, and the annotations of a failed test in the CI.
@@ -11,7 +11,7 @@ pytest-github-actions-annotate-failures==0.4.2
 ruff==0.17.6
 PyTurboJPEG==2.6.1
 mypy==2.4.1
-hypothesis==6.170.17
+hypothesis==6.170.24
 # Assist, which the voice blueprints talk to in tests/test_voice_blueprints.py, at
 # the versions of the conversation manifest of the Home Assistant above.
 hassil==3.12.1
