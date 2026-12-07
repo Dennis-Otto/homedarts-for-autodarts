@@ -20,7 +20,7 @@ REPOSITORY_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
 PROJECT_NAME="${E2E_PROJECT_NAME:-autodarts_demo}"
 # Keep the image version equal to playwright in requirements-browser.in.
-PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright/python:v1.65.2-noble@sha256:38dd67fc654b56b3cba611e4c8eb71cd33750e1cd29eea2a5dc00b484817a75f"
+PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright/python:v1.65.3-noble@sha256:480ed4660a817474a498c4d4f8cd58871a6d4354e57aa048d8ed53c3f2cc17f6"
 # A Tuesday evening, three days after the highlight photos of the demo.
 export DEMO_TIME="${DEMO_TIME:-2026-09-29T20:30:00+02:00}"
 # How many groups GROUPS in screenshots.py has.
