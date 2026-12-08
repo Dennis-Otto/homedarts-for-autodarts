@@ -12,15 +12,26 @@ Where to go:
 | Hear of every new release | the [announcements](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/categories/announcements), or *Watch* → *Custom* → *Releases* |
 | Report a vulnerability | privately, as described in [SECURITY.md](SECURITY.md) |
 
-Please check the [documentation](docs/README.md) and the [troubleshooting guide](docs/troubleshooting.md) first. For bugs, include the integration version, the Home Assistant version, the Board Manager version, the diagnostics file and the steps to reproduce.
+<<<<<<< before updating
+Please check the [documentation](docs/README.md) and the [troubleshooting guide](docs/troubleshooting.md) first. For bugs, include the integration version, the Home Assistant version, the Board Manager version, the diagnostics file and the steps to reproduce
+=======
+
+Please read the [README](README.md) first. For bugs, include the integration version, the Home Assistant version and the steps to reproduce.
+>>>>>>> after updating
 
 English and German are both welcome. This community project has no guaranteed response times and offers no private operational support. It is not affiliated with Autodarts; problems with the board, its detection or your Autodarts account belong to Autodarts support.
 
 Never post access tokens, board API keys, private network addresses or other personal data.
 
+<!-- The text of this project about its support starts below this line, and every update of the blueprint keeps it. -->
+<!-- The text of this project about its support ends above this line. -->
+
 ## What happens with your issue
 
 Within a few minutes, the repository's issue assistant labels a new issue and posts a first analysis: a summary, the likely cause or the documentation that helps, related issues and, if needed, questions. The assistant currently uses Claude, an AI by Anthropic; it reads the text of the issue and the public repository and can be wrong. The maintainer reads every issue and decides. So that a flood of issues can't run up the cost of the AI, it analyzes only so many issues and answers of people who don't maintain the project a day; past that, an issue waits for the maintainer without an analysis.
+
+<!-- The text of this project about its issues starts below this line, and every update of the blueprint keeps it. -->
+<!-- The text of this project about its issues ends above this line. -->
 
 - **Questions** mark the issue as waiting for you. Answer in a comment or by editing the issue. Without an answer, a reminder follows after 15 days and the issue closes after 30 days; answering reopens it.
 - **A likely duplicate** of an open issue that the maintainer opened or has already triaged gets a notice and closes 3 days later, so the conversation stays in one place; any other likely duplicate is left to the maintainer. If it's something different, write a comment or react to the notice with 👎, and it stays open.
