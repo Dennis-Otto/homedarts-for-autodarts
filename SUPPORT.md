@@ -13,8 +13,9 @@ Where to go:
 | Report a vulnerability | privately, as described in [SECURITY.md](SECURITY.md) |
 
 <<<<<<< before updating
-Please check the [documentation](docs/README.md) and the [troubleshooting guide](docs/troubleshooting.md) first. For bugs, include the integration version, the Home Assistant version, the Board Manager version, the diagnostics file and the steps to reproduce.
+Please check the [documentation](docs/README.md) and the [troubleshooting guide](docs/troubleshooting.md) first. For bugs, include the integration version, the Home Assistant version, the Board Manager version, the diagnostics file and the steps to reproduce
 =======
+
 Please read the [README](README.md) first. For bugs, include the integration version, the Home Assistant version and the steps to reproduce.
 >>>>>>> after updating
 
