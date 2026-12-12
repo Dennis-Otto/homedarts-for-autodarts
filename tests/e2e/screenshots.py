@@ -2388,6 +2388,10 @@ def rest_pointer(page: Page) -> None:
 
 # The menu of the setup of HomeDarts, the first step of the dialog that adds an entry.
 SETUP_MENU = "dialog-data-entry-flow step-flow-menu"
+# An entry of that menu. Home Assistant 2026.12 shows them as ha-list-item-button in
+# an ha-list-base, no longer as ha-list-item, which never came there (#856); the wait
+# for the menu and the error that lists its entries look for the same element.
+SETUP_ENTRY = "ha-list-item-button"
 # Home Assistant loads the texts of a setup when the setup starts and shows them with
 # the same update of its texts as the settings' (SETTINGS_TEXTS). A load of other
 # texts that overtakes it, such as the names of the integrations on the page behind
@@ -2440,7 +2444,7 @@ def setup_menu(page: Page, entry: str) -> Locator:
         timeout=30000
     )
     menu = page.locator(SETUP_MENU)
-    menu.locator("ha-list-item").first.wait_for(timeout=30000)
+    menu.locator(SETUP_ENTRY).first.wait_for(timeout=30000)
     page.evaluate(SETUP_TEXTS)
     found = menu.get_by_text(entry, exact=True)
     try:
@@ -2457,7 +2461,7 @@ def setup_menu(page: Page, entry: str) -> Locator:
         )
         entries = [
             item.evaluate(SHOWN_WORDS, timeout=5000)
-            for item in menu.locator("ha-list-item").all()
+            for item in menu.locator(SETUP_ENTRY).all()
         ]
         raise AssertionError(
             f"The menu of the setup shows no entry {entry!r}: the dialog shows"

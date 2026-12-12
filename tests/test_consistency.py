@@ -541,6 +541,29 @@ def test_playwright_and_its_image_come_at_the_same_time():
     assert rules[0]["minimumReleaseAge"] is None
 
 
+def test_the_home_assistant_of_the_demo_merges_only_after_the_visual_check():
+    # Home Assistant 2026.12 came in the group of the images and merged through
+    # GitHub's auto-merge, which waits for the required checks alone, while the
+    # Visual check, which renders the demo, failed (#845, #856). A group takes its
+    # settings from the update that Renovate sorts first, so the image of the demo
+    # needs a branch of its own, which Renovate merges once every check passes.
+    rules = [
+        rule
+        for rule in renovate_rules()
+        if "tests/e2e/compose.yaml" in rule.get("matchFileNames", [])
+        and "ghcr.io/home-assistant/home-assistant" in rule.get("matchDepNames", [])
+    ]
+    assert len(rules) == 1
+    assert rules[0]["matchFileNames"] == ["tests/e2e/compose.yaml"]
+    assert rules[0]["matchDepNames"] == ["ghcr.io/home-assistant/home-assistant"]
+    assert rules[0]["groupName"] == "Home Assistant of the demo"
+    assert rules[0]["platformAutomerge"] is False
+    assert "automerge" not in rules[0]
+    # The image of the demo is the one that this rule takes out of the images.
+    compose = (ROOT / "tests" / "e2e" / "compose.yaml").read_text(encoding="utf-8")
+    assert "ghcr.io/home-assistant/home-assistant:" in compose
+
+
 # A pull request runs the end-to-end tests only when it changes what they use.
 E2E_WORKFLOW = yaml.safe_load(
     (ROOT / ".github" / "workflows" / "e2e.yml").read_text(encoding="utf-8")

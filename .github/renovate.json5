@@ -16,6 +16,20 @@
       enabled: false,
     },
     {
+      // The demo of the pictures runs the newest Home Assistant, and only the
+      // Visual check renders it in a pull request: Home Assistant 2026.12 drew the
+      // menu of the setup anew, and its update merged through GitHub's auto-merge,
+      // which waits for the required checks alone, while the Visual check failed
+      // (#845, #856). So this image comes in a branch of its own, beside the
+      // images, which Renovate merges itself once every check of the branch passes.
+      // In the group of the images the rule would not reach the branch: a group
+      // takes its settings from the update that Renovate sorts first.
+      matchFileNames: ["tests/e2e/compose.yaml"],
+      matchDepNames: ["ghcr.io/home-assistant/home-assistant"],
+      groupName: "Home Assistant of the demo",
+      platformAutomerge: false,
+    },
+    {
       // Assist's packages in the tests are those of the conversation manifest of
       // the Home Assistant that pytest-homeassistant pins, which
       // tests/test_voice_blueprints.py compares: they move with that Home
