@@ -1225,7 +1225,8 @@ async def test_the_options_keep_own_plans(hass, aioclient_mock):
     placeholders = result["description_placeholders"]
     assert (placeholders["plan"], placeholders["step"]) == ("1 (Evening)", "1")
     assert placeholders["value"] == "501"
-    defaults = {str(key): key.default() for key in result["data_schema"].schema}
+    schema = result["data_schema"].schema
+    defaults = {str(key): key.default() for key in schema if callable(key.default)}
     assert defaults["online_bridge_remote"] is True
     assert defaults["plans"][0]["name"] == "Evening"
 

@@ -6,7 +6,7 @@ description: "Installez HomeDarts for Autodarts avec HACS et ajoutez votre cible
 
 [← Documentation](README.md) · [English](installation.md)
 
-Cette page décrit l'installation et l'ajout d'une cible. La reconfiguration, le passage à Board Manager 2, la mise à jour depuis la version 1.x, le passage depuis l'intégration d'origine et la suppression sont sur la [page en anglais](installation.md#reconfigure).
+Cette page décrit l'installation et l'ajout d'une cible. La reconfiguration, les options de la cible, le passage à Board Manager 2, la mise à jour depuis la version 1.x, le passage depuis l'intégration d'origine et la suppression sont sur la [page en anglais](installation.md#reconfigure).
 
 ## Configuration requise
 

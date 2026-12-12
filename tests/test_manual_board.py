@@ -111,9 +111,14 @@ async def test_a_dartboard_without_autodarts_keeps_own_plans(hass):
     plans = [{"name": "Garage evening", "steps": [{"drill": "doubles", "darts": 30}]}]
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    # Without a board, there is no bridge for online matches: only the plans.
+    # Without a board, there is no bridge for online matches: only the power,
+    # the light and the plans.
     assert result["step_id"] == "init"
-    assert [str(key) for key in result["data_schema"].schema] == ["plans"]
+    assert [str(key) for key in result["data_schema"].schema] == [
+        "power",
+        "light",
+        "plans",
+    ]
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"plans": plans}
     )
@@ -132,7 +137,9 @@ async def test_a_dartboard_without_autodarts_keeps_own_plans(hass):
 
     # The form shows the stored plans again, and an empty list removes them.
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    defaults = {str(key): key.default() for key in result["data_schema"].schema}
+    # The power and the light suggest their value instead, see test_board_controls.py.
+    schema = result["data_schema"].schema
+    defaults = {str(key): key.default() for key in schema if callable(key.default)}
     assert defaults == {"plans": plans}
     await hass.config_entries.options.async_configure(result["flow_id"], {"plans": {}})
     await hass.async_block_till_done()

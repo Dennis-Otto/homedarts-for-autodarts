@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Window } from "happy-dom";
 
 // The browser comes first; the module then waits for Home Assistant's app element.
-import { READY, makeHass, settle, window as page } from "./dom.mjs";
+import { DEVICE, READY, makeHass, settle, window as page } from "./dom.mjs";
 import {
   createElements,
   dashboardStrategy,
@@ -164,6 +164,22 @@ test("the strategy element generates the dashboard of every board", async () => 
     dashboard.views.map((view) => view.path),
     ["live", "scoreboard", "training", "board", "overlay"]
   );
+});
+
+test("the strategy element shows the power and the light that the integration tells", async () => {
+  const Strategy = customElements.get("ll-strategy-dashboard-homedarts");
+  const asked = [];
+  const callWS = (message) => {
+    asked.push(message);
+    return Promise.resolve({ power: "switch.socket" });
+  };
+  const hass = makeHass({ states: READY, callWS });
+  hass.states["switch.socket"] = { entity_id: "switch.socket", state: "off", attributes: {} };
+  const dashboard = await Strategy.generate({}, hass);
+  assert.deepEqual(asked, [{ type: "homedarts/controls", device_id: DEVICE }]);
+  assert.deepEqual(dashboard, dashboardStrategy(hass, {}, { [DEVICE]: { power: "switch.socket" } }));
+  const board = dashboard.views.find((view) => view.path === "board");
+  assert.equal(board.sections[0].cards[0].entity, "switch.socket");
 });
 
 test("every card asks for a board in its own style when there is none", () => {

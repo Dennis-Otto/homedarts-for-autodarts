@@ -484,6 +484,42 @@ async def weekly_report(demo: Scenario) -> None:
     await wait_for(loaded, "the weekly report automation")
 
 
+# The socket of the whole setup and the light of the board, template entities of
+# demo.configuration.yaml, which the options of the board name for the Board view of
+# the automatic dashboard; by their names in the language of the demo.
+CONTROLS = {
+    "power": (
+        "switch.dartboard_socket",
+        {"en": "Dartboard socket", "de": "Steckdose Dartboard"},
+    ),
+    "light": ("light.board_light", {"en": "Board light", "de": "Board-Licht"}),
+}
+
+
+async def controls(demo: Scenario, entry_id: str) -> None:
+    """The power and the light of the board, switched on as for a game."""
+    language = "de" if os.environ.get("DEMO_LANGUAGE") == "de" else "en"
+    for entity_id, names in CONTROLS.values():
+        await demo.ws(
+            "config/entity_registry/update", entity_id=entity_id, name=names[language]
+        )
+        domain = entity_id.split(".", 1)[0]
+        await demo.api(
+            "POST", f"/api/services/{domain}/turn_on", json={"entity_id": entity_id}
+        )
+    flow = await demo.options(entry_id=entry_id)
+    result = await demo.options(
+        flow["flow_id"],
+        **{key: entity_id for key, (entity_id, _) in CONTROLS.items()},
+        online_bridge=False,
+        online_bridge_remote=False,
+    )
+    if result.get("type") != "create_entry":
+        raise RuntimeError(f"The options of the board were not saved: {result}")
+    # The bridge's switches, saved for the first time, reload the board.
+    await wait_for(lambda: demo.entry_is("loaded"), "the board after its options")
+
+
 async def people(demo: Scenario) -> None:
     """Persons with pictures, linked to the players of the demo."""
     for name, color, where in PEOPLE:
@@ -581,6 +617,7 @@ async def main() -> None:
             result = await demo.local_flow("board-mock", PORT)
         entry_id = result["result"]["entry_id"]
         await demo.registries(entry_id)
+        await controls(demo, entry_id)
         if FROZEN:
             # Every change comes over the board socket, in the order the board sends
             # it, never first from a poll whose moment depends on the run.
