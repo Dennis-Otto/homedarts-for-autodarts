@@ -473,18 +473,24 @@ def test_the_menu_of_the_setup_shows_its_texts_or_says_what_it_shows_instead():
         "page.goto(",
         "page.locator('dialog-box').get_by_role('button', name='OK', exact=True)",
         ".click(timeout=",
-        "menu.locator('ha-list-item').first.wait_for(",
+        "menu.locator(SETUP_ENTRY).first.wait_for(",
         "page.evaluate(SETUP_TEXTS)",
         "found.wait_for(",
         "except PlaywrightTimeoutError as error:",
         "evaluate(SHOWN_WORDS, timeout=5000) if dialogs.count()",
         "'no dialog'",
         "evaluate(SHOWN_WORDS, timeout=5000)",
+        "for item in menu.locator(SETUP_ENTRY).all()",
         "raise AssertionError(",
         "from error",
     )
     assert "pass" not in text.split()
     assert assigned("SETUP_MENU").value == "dialog-data-entry-flow step-flow-menu"
+    # Home Assistant 2026.12 shows the entries of the menu as ha-list-item-button in an
+    # ha-list-base; the ha-list-item of before never comes (#856). The element is named
+    # once, so the wait and the error look for the same entries.
+    assert assigned("SETUP_ENTRY").value == "ha-list-item-button"
+    assert "ha-list-item" not in text
     in_order(
         assigned("SETUP_TEXTS").value,
         "typeof app._updateResources !== 'function'",

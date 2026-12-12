@@ -467,6 +467,8 @@ The **Visual check** workflow (`.github/workflows/visual.yml`) renders the image
 
 An image that can't be rendered fails the check, and the other language still gets its report: the summary of its job *compare*, its artifact and the comment, which lists its images and names the language that could not be rendered. The comment workflow starts when a check ends (`workflow_run`), so that it may comment on pull requests from forks as well, but it never checks out or runs their code: it reads only the reports of the check, takes nothing from them but image names and numbers it checks, and writes the comment itself. The check runs only when its files change, so it is no required check.
 
+An update of the Home Assistant that the demo runs, in `tests/e2e/compose.yaml`, comes in a pull request of its own, which Renovate merges only once the visual check has passed as well: GitHub's auto-merge would wait for the required checks alone, and Home Assistant 2026.12, which drew the menu of the setup anew, merged so while the visual check failed.
+
 The same comparison runs locally; it leaves the new images in `docs/images` and the report in `tests/e2e/artifacts/visual/`. Every group of a language takes about as long as on a runner of GitHub, seven to eight minutes, and one group alone renders only its own images:
 
 ```sh

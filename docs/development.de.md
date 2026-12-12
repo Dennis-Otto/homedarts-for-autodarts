@@ -145,6 +145,8 @@ Der Workflow **Visual check** (`.github/workflows/visual.yml`) erzeugt die Bilde
 
 Ein Bild, das sich nicht erzeugen lässt, lässt die Prüfung fehlschlagen, und die andere Sprache bekommt trotzdem ihren Bericht: die Zusammenfassung ihres Jobs *compare*, ihr Artefakt und den Kommentar, der ihre Bilder auflistet und die Sprache nennt, die sich nicht erzeugen ließ. Der Kommentar-Workflow startet, wenn eine Prüfung endet (`workflow_run`), damit er auch Pull Requests aus Forks kommentieren darf, checkt ihren Code aber nie aus und führt ihn nie aus: Er liest nur die Berichte der Prüfung, übernimmt daraus nichts als Bildnamen und Zahlen, die er prüft, und schreibt den Kommentar selbst. Die Prüfung läuft nur, wenn sich ihre Dateien ändern, und ist deshalb keine Pflichtprüfung.
 
+Ein Update des Home Assistant, den die Demo in `tests/e2e/compose.yaml` startet, kommt in einem eigenen Pull Request, den Renovate erst selbst mergt, wenn auch der Visual check bestanden hat: Das Auto-Merge von GitHub wartet nur auf die erforderlichen Prüfungen, und so kam Home Assistant 2026.12, das das Menü der Einrichtung neu zeichnet, in `main`, obwohl der Visual check fehlschlug.
+
 Derselbe Vergleich läuft auch lokal; er lässt die neuen Bilder in `docs/images` und den Bericht in `tests/e2e/artifacts/visual/`. Jede Gruppe einer Sprache braucht etwa so lange wie auf einem Runner von GitHub, sieben bis acht Minuten, und eine Gruppe allein erzeugt nur ihre eigenen Bilder:
 
 ```sh
