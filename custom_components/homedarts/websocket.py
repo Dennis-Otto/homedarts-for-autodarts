@@ -248,7 +248,8 @@ def ws_controls(
         (
             entry
             for entry in hass.config_entries.async_entries(DOMAIN)
-            if (DOMAIN, entry.data[CONF_BOARD_ID]) in identifiers
+            # A version 1 entry that could not migrate yet may have no board.
+            if (DOMAIN, entry.data.get(CONF_BOARD_ID)) in identifiers
         ),
         None,
     )

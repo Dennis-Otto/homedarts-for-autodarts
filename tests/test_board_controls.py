@@ -249,8 +249,12 @@ async def test_the_dashboard_learns_the_power_and_the_light_of_a_board(
 async def test_only_a_board_of_homedarts_has_a_power_and_a_light(
     hass, aioclient_mock, hass_ws_client
 ):
-    await setup_local(hass, aioclient_mock)
+    entry = await setup_local(hass, aioclient_mock)
+    # A version 1 entry that could not migrate yet, while its board was off,
+    # may have no board: it must not hide the controls of the other boards.
+    MockConfigEntry(domain=DOMAIN, data={}, version=1).add_to_hass(hass)
     client = await hass_ws_client(hass)
+    assert (await controls(client, device_id(hass, entry)))["result"] == {}
     unknown = await controls(client, "no-such-device")
     assert unknown["success"] is False
     assert unknown["error"]["code"] == "not_found"
