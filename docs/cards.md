@@ -507,14 +507,14 @@ For every board, the dashboard gets up to six views in its tabs and the stream o
 | **Training** | Chart in a box, `mdi:chart-box-outline` | The training card with the personal bests, the [doubles card](#doubles-card), the daily goal with darts today, the streak and the last personal best, darts per day for the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, practice legs per day, the first 9 average, checkout rate and doubles rate of the practice game, and the training settings: starting sessions automatically and ending them after a pause |
 | **Players** | Group of people, `mdi:account-group` | The [players card](#players-card) and the [leaderboard](#leaderboard-card), once the first named player has a profile |
 | **Game settings** | Sliders, `mdi:tune-variant` | The practice game controls with teams and the Golf, Count-Up, Bermuda, Round the World and Gotcha options, the player names, their start scores and the [tournament](entities.md#tournaments) with its settings and buttons, for what the scoreboard's new game screen leaves out |
-| **Board** | Heart with a pulse line, `mdi:heart-pulse` | The board status card, the board settings, the Board Manager update, the share of darts the board corrected and, on Board Manager 2, its *Calibration problem* and *Calibration error*; a [dartboard without Autodarts](without-autodarts.md) has no such view |
+| **Board** | Heart with a pulse line, `mdi:heart-pulse` | The [power and the light](#power-and-light) of the board when its options name them, the board status card, the board settings, the Board Manager update, the share of darts the board corrected and, on Board Manager 2, its *Calibration problem* and *Calibration error*; a [dartboard without Autodarts](without-autodarts.md) has only the power and the light here, and no such view without them |
 | **Stream overlay** | None | The scoreboard as the [stream overlay](scoreboard.md#stream-overlay) of a browser source in OBS, see-through along the bottom of the picture; the tabs leave it out, and its address is the one of the dashboard with `/overlay` at its end |
 
 | For playing | Players, settings and the board |
 | --- | --- |
 | <img src="images/en/dashboard-live.png" alt="The Live view of the automatic dashboard: the live card with the current visit, its three darts, the last visits, the training session and the board" width="380"><br>**Live** | <img src="images/en/dashboard-players.png" alt="The Players view: the profiles of five players with their averages and personal bests, and their head-to-head records" width="380"><br>**Players** |
 | <img src="images/en/dashboard-scoreboard.png" alt="The Scoreboard view: the scoreboard across the screen with the current visit in large digits, the session figures and the button for a new game" width="380"><br>**Scoreboard** | <img src="images/en/dashboard-games.png" alt="The Game settings view: the controls of the practice game, from the game and the players to the bull-off, beside the player names" width="380"><br>**Game settings** |
-| <img src="images/en/dashboard-training.png" alt="The Training view: the training card with the daily goal, the 3-dart average, the hit map and the statistics" width="380"><br>**Training** | <img src="images/en/dashboard-board.png" alt="The Board view: the board status card with the detection, the Board Manager, the connections and the cameras, beside the board settings, the software update, the correction rate and, on Board Manager 2, the calibration problem and the calibration error" width="380"><br>**Board** |
+| <img src="images/en/dashboard-training.png" alt="The Training view: the training card with the daily goal, the 3-dart average, the hit map and the statistics" width="380"><br>**Training** | <img src="images/en/dashboard-board.png" alt="The Board view: the dartboard socket and the board light, each with its toggle, above the board status card with the detection, the Board Manager, the connections and the cameras, beside the board settings, the software update, the correction rate and, on Board Manager 2, the calibration problem and the calibration error" width="380"><br>**Board** |
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
@@ -538,7 +538,19 @@ To choose the board, the title or the scoreboard's options later, open the dashb
 
 <img src="images/en/strategy-editor.png" alt="The editor of the automatic dashboard with the board and the title" width="608">
 
-If the chosen board is removed from Home Assistant, the dashboard says so instead of showing empty views; choose another board or clear the choice to show every board. To customize the views themselves, choose **Take control** in the menu (⋮) of that editor. Home Assistant then turns the generated views into a normal dashboard that you can edit; it no longer gets the views of later releases, so prefer the dashboard's own settings where they are enough.
+If the chosen board is removed from Home Assistant, the dashboard says so instead of showing empty views; choose another board or clear the choice to show every board. To customize the views themselves, choose **Take control** in the menu (⋮) of that editor. Home Assistant then turns the generated views into a normal dashboard that you can edit; it no longer gets the views of later releases, so prefer the dashboard's own settings where they are enough. The power and the light of the board need no **Take control**: the [options of the board](#power-and-light) name them.
+
+### Power and light
+
+The Board view switches the socket that powers your whole setup and the light of the board, once the options of the board name them:
+
+1. Go to **Settings → Devices & services → HomeDarts for Autodarts** and open **Configure** (the cog) of your board.
+2. Choose the socket's switch under **Power**: a switch, or a toggle helper. Choose the light under **Light**: a light, or the switch of its socket.
+3. Submit.
+
+The Board view of that board then shows each as a tile with its toggle, above the board status card, the power first; the next time the dashboard loads, it has them. Either one is optional, and a dartboard without Autodarts gets a Board view with these tiles alone. Empty a field to take its tile away again. An entity that you remove from Home Assistant later shows no tile, and its tile comes back with it.
+
+The integration never switches them by itself, and the board behaves as before: saving only the power or the light doesn't restart the board. To switch them with the board, such as the light when the detection starts, use an automation, see [Start and stop detection automatically](automations.md#start-and-stop-detection-automatically). A light ring that you switch on while the detection runs can keep the board from seeing darts: [Restart the detection after the light](automations.md#restart-the-detection-after-the-light) is the fix.
 
 ## Home Assistant Cast
 

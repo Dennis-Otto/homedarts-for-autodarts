@@ -43,5 +43,21 @@ websocket_api:
 # Finds boards that announce themselves via mDNS, like Board Manager 2.
 zeroconf:
 
+# The socket of the whole setup and the light of the board, which the options of the
+# board name for the Board view of the automatic dashboard. Without a state of their
+# own, they show what they were switched to; demo.py names them in its language.
+template:
+  - switch:
+      - name: Dartboard socket
+        unique_id: demo_dartboard_socket
+        icon: mdi:power-socket-eu
+        turn_on: []
+        turn_off: []
+    light:
+      - name: Board light
+        unique_id: demo_board_light
+        turn_on: []
+        turn_off: []
+
 logger:
   default: warning

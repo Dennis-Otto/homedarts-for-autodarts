@@ -99,6 +99,14 @@ Home Assistant legt ein Gerät mit dem Namen deines Boards und allen [Entitäten
 
 Board, Entitäten, Verlauf und Dashboards bleiben erhalten. Eine Adresse, die zu einem anderen Board gehört, lehnt die Integration ab.
 
+## Optionen
+
+Öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, dort **Konfigurieren** (das Zahnrad) deines Boards. Jedes Feld ist optional:
+
+- **Strom** und **Licht:** der Schalter der Steckdose, an der dein ganzes Setup hängt, und das Licht des Boards. Die Ansicht *Board* des [automatischen Dashboards](cards.de.md#strom-und-licht) zeigt sie als Kacheln zum Schalten; die Integration schaltet sie nie von selbst. Speicherst du nur diese beiden, startet das Board nicht neu.
+- **Online-Matches von Tools for Autodarts empfangen:** die [Online-Brücke](online-matches.de.md) für Online-Matches, für ein Board in deinem lokalen Netz; eine Dartscheibe ohne Autodarts hat sie nicht.
+- **Eigene Trainingspläne:** deine [Trainingspläne](games.de.md#trainingspläne) in YAML, die auch die Trainingskarte bearbeitet.
+
 ## Von Board Manager 1 auf Board Manager 2 umsteigen
 
 Autodarts ersetzt den klassischen Board Manager durch den Headless **Board Manager 2** und schaltet die alte Version ab, sobald die meisten Spieler umgestiegen sind. Solange ein Board noch Board Manager 1 nutzt, zeigt Home Assistant einen **Reparaturhinweis**.

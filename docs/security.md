@@ -91,6 +91,7 @@ How the integration counters the weaknesses of the [CWE Top 25](https://cwe.mitr
   - the WebSocket command `homedarts/positions`, with which the cards read the dart positions, for logged-in users;
   - the WebSocket command `homedarts/match_summary`, with which the players card reads the summary of a match of the history, for logged-in users;
   - the WebSocket command `homedarts/voice_pack`, with which the scoreboard lists the sounds of a voice pack (at most 10,000 files are looked at), for logged-in users;
+  - the WebSocket command `homedarts/controls`, with which the automatic dashboard reads the entity IDs of the power and the light that the options of a board name, for logged-in users, who see the states of every entity anyway;
   - only while the online bridge is on, one secret webhook address.
 
 ## Residual risks

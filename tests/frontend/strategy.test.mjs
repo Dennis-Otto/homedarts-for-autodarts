@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dashboardStrategy } from "../../custom_components/homedarts/frontend/homedarts-card.js";
+import { boardControls, dashboardStrategy } from "../../custom_components/homedarts/frontend/homedarts-card.js";
 import { CARD_MODULE } from "../../custom_components/homedarts/frontend/homedarts-strategy.js";
 
 const entity = (entity_id, translation_key, device_id) => ({
@@ -514,6 +514,103 @@ test("an entity named like its board alone keeps its own row", () => {
     states: { "number.b_players": { state: "2", attributes: { friendly_name: "Garage " } } },
   });
   assert.deepEqual(config.views.find((view) => view.path === "games").sections[0].cards[1].entities, ["number.b_players"]);
+});
+
+// The states of a power and a light that exist in Home Assistant.
+const switched = (...ids) => Object.fromEntries(ids.map((id) => [id, { entity_id: id, state: "on", attributes: {} }]));
+const boardView = (config, path = "board") => config.views.find((view) => view.path === path);
+const toggleTile = (entity) => ({
+  type: "tile",
+  grid_options: { columns: "full" },
+  entity,
+  features: [{ type: "toggle" }],
+  features_position: "inline",
+});
+
+test("a board without a power or a light keeps its views as they were", () => {
+  const plain = hass(board("dev1", "b"));
+  const before = dashboardStrategy(plain);
+  assert.deepEqual(dashboardStrategy(plain, {}, {}), before);
+  assert.deepEqual(dashboardStrategy(plain, {}, { dev1: {} }), before);
+  assert.deepEqual(boardView(before).sections[0].cards, [
+    { type: "custom:homedarts-status-card", device_id: "dev1", grid_options: { columns: "full" } },
+  ]);
+});
+
+test("the board view shows the power and the light of the options as tiles with their toggle", () => {
+  const entities = board("dev1", "b");
+  const states = switched("switch.socket", "light.board_ring");
+  const cards = (controls) =>
+    boardView(dashboardStrategy({ ...hass(entities), states }, {}, { dev1: controls })).sections[0].cards;
+  const status = { type: "custom:homedarts-status-card", device_id: "dev1", grid_options: { columns: "full" } };
+  // Above the status card, across the section.
+  assert.deepEqual(cards({ power: "switch.socket" }), [toggleTile("switch.socket"), status]);
+  assert.deepEqual(cards({ light: "light.board_ring" }), [toggleTile("light.board_ring"), status]);
+  // Both, the power first, whatever the order of the answer.
+  assert.deepEqual(cards({ light: "light.board_ring", power: "switch.socket" }), [
+    toggleTile("switch.socket"),
+    toggleTile("light.board_ring"),
+    status,
+  ]);
+  // An entity that was removed after it was chosen would only say so: it is left out.
+  assert.deepEqual(cards({ power: "switch.socket", light: "light.gone" }), [toggleTile("switch.socket"), status]);
+  assert.deepEqual(cards({ power: "input_boolean.gone", light: "light.gone" }), [status]);
+  // The settings of the board stay in their own section.
+  const config = dashboardStrategy({ ...hass(entities), states }, {}, { dev1: { power: "switch.socket" } });
+  assert.equal(boardView(config).sections[1].cards[0].type, "heading");
+});
+
+test("several boards show each their own power and light", () => {
+  const config = dashboardStrategy(
+    { ...hass([...board("dev1", "a"), ...board("dev2", "b")]), states: switched("switch.garage", "light.cellar") },
+    {},
+    { dev1: { power: "switch.garage" }, dev2: { light: "light.cellar" } }
+  );
+  assert.equal(boardView(config, "board-1").sections[0].cards[0].entity, "switch.garage");
+  assert.equal(boardView(config, "board-2").sections[0].cards[0].entity, "light.cellar");
+  assert.equal(boardView(config, "board-2").sections[0].cards.length, 2);
+});
+
+test("a dartboard without Autodarts gets a board view of its power and light alone", () => {
+  const entities = [entity("sensor.g_darts", "training_darts", "dev1"), entity("sensor.g_status", "local_status", "dev1")];
+  const states = { ...switched("switch.socket", "light.lamp"), "sensor.g_status": { state: "manual", attributes: {} } };
+  const config = (controls) => dashboardStrategy({ ...hass(entities), states }, {}, { dev1: controls });
+  assert.equal(boardView(config({})), undefined);
+  assert.deepEqual(boardView(config({ power: "switch.socket", light: "light.lamp" })).sections, [
+    { type: "grid", cards: [toggleTile("switch.socket"), toggleTile("light.lamp")] },
+  ]);
+  assert.deepEqual(
+    config({ light: "light.lamp" }).views.map((view) => view.path),
+    ["live", "scoreboard", "training", "board", "overlay"]
+  );
+});
+
+test("the integration tells the power and the light of every board of the dashboard", async () => {
+  const entities = [...board("dev1", "a"), ...board("dev2", "b")];
+  const asked = [];
+  const answers = { dev1: { power: "switch.garage" }, dev2: { power: "switch.cellar", light: "light.cellar" } };
+  const callWS = (message) => {
+    asked.push(message);
+    return Promise.resolve(answers[message.device_id]);
+  };
+  assert.deepEqual(await boardControls({ ...hass(entities), callWS }, {}), answers);
+  assert.deepEqual(asked, [
+    { type: "homedarts/controls", device_id: "dev1" },
+    { type: "homedarts/controls", device_id: "dev2" },
+  ]);
+  // A chosen board alone.
+  asked.length = 0;
+  assert.deepEqual(await boardControls({ ...hass(entities), callWS }, { device_id: "dev2" }), { dev2: answers.dev2 });
+  assert.deepEqual(asked, [{ type: "homedarts/controls", device_id: "dev2" }]);
+});
+
+test("without the answer of the integration the views are those of a board without power and light", async () => {
+  const entities = board("dev1", "b");
+  // A release of the integration before the power and the light knows no such command.
+  const unknown = () => Promise.reject(Object.assign(new Error("Unknown command."), { code: "unknown_command" }));
+  assert.deepEqual(await boardControls({ ...hass(entities), callWS: unknown }, {}), { dev1: {} });
+  // A dashboard on a page without a connection, such as a test of the cards.
+  assert.deepEqual(await boardControls(hass(entities), {}), {});
 });
 
 test("without a browser the strategy's own module only loads", () => {

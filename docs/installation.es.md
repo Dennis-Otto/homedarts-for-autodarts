@@ -6,7 +6,7 @@ description: "Instala HomeDarts for Autodarts con HACS y añade tu diana por su 
 
 [← Documentación](README.md) · [English](installation.md)
 
-Esta página describe la instalación y cómo añadir una diana. La reconfiguración, el paso a Board Manager 2, la actualización desde la versión 1.x, el cambio desde la integración original y la eliminación están en la [página en inglés](installation.md#reconfigure).
+Esta página describe la instalación y cómo añadir una diana. La reconfiguración, las opciones de la diana, el paso a Board Manager 2, la actualización desde la versión 1.x, el cambio desde la integración original y la eliminación están en la [página en inglés](installation.md#reconfigure).
 
 ## Requisitos
 

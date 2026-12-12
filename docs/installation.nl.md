@@ -6,7 +6,7 @@ description: "Installeer HomeDarts for Autodarts met HACS en voeg je bord toe vi
 
 [← Documentatie](README.md) · [English](installation.md)
 
-Deze pagina beschrijft het installeren en het toevoegen van een bord. Het opnieuw configureren, de overstap naar Board Manager 2, de update vanaf versie 1.x, de overstap vanaf de oorspronkelijke integratie en het verwijderen staan op de [Engelse pagina](installation.md#reconfigure).
+Deze pagina beschrijft het installeren en het toevoegen van een bord. Het opnieuw configureren, de opties van het bord, de overstap naar Board Manager 2, de update vanaf versie 1.x, de overstap vanaf de oorspronkelijke integratie en het verwijderen staan op de [Engelse pagina](installation.md#reconfigure).
 
 ## Vereisten
 

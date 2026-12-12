@@ -5989,8 +5989,13 @@ function rowName(hass, entityId, board, section) {
   return name ? name[0].toUpperCase() + name.slice(1) : null;
 }
 
-// What the views of one board share: its entities, their rows and the view names.
-function boardContext(hass, t, deviceId, number, count) {
+// The power and the light of a board, in this order, as its options name them: those that
+// are set and still exist, as a removed entity would leave a tile that only says so.
+const CONTROL_KEYS = ["power", "light"];
+
+// What the views of one board share: its entities, their rows, the view names and the
+// power and the light that its options name.
+function boardContext(hass, t, deviceId, number, count, own = {}) {
   const index = entityIndex(hass, deviceId);
   const id = (key) => index[key]?.[0];
   const device = hass.devices?.[deviceId];
@@ -6019,6 +6024,7 @@ function boardContext(hass, t, deviceId, number, count) {
     suffix: count > 1 ? ` · ${name}` : "",
     slug: count > 1 ? `-${number + 1}` : "",
     card: (type, options = {}) => ({ type: `custom:${type}`, device_id: deviceId, ...options }),
+    controls: CONTROL_KEYS.map((key) => own[key]).filter((entity) => typeof entity === "string" && hass.states?.[entity]),
   };
 }
 
@@ -6211,36 +6217,63 @@ function boardSettings(board) {
 // calibration the board reports.
 const QUALITY_KEYS = ["sensor.correction_rate", "binary_sensor.calibration_problem", "sensor.calibration_error"];
 
-// The status card, the board settings, the software update and the detection quality;
-// a dartboard without Autodarts has none of them.
+// The power and the light of the board as tiles above the status card, each with its toggle
+// beside its name; a tile with a feature inline takes the width of the section anyway.
+const controlTiles = (board) =>
+  board.controls.map((entity) => tile({ entity, features: [{ type: "toggle" }], features_position: "inline" }));
+
+// The power and the light that the options of the board name, the status card, the board
+// settings, the software update and the detection quality; a dartboard without Autodarts
+// has only the power and the light, and no such view without them.
 function boardDashboardView(board) {
-  if (board.state("sensor.local_status")?.state === "manual") return null;
-  const settings = board.rows(boardSettings(board));
-  const maintenance = [{ type: "heading", heading: board.t("board_settings") }];
-  if (settings.length) maintenance.push({ type: "entities", entities: settings });
-  maintenance.push(...board.rows(["update.board_software", ...QUALITY_KEYS]).map(tile));
-  return {
+  const controls = controlTiles(board);
+  const view = {
     title: `${board.t("view_board")}${board.suffix}`,
     path: `board${board.slug}`,
     // The state of the board, not Home Assistant's cog of Settings beside the game settings.
     icon: "mdi:heart-pulse",
     type: "sections",
     max_columns: 2,
+  };
+  if (board.state("sensor.local_status")?.state === "manual") {
+    return controls.length ? { ...view, sections: [{ type: "grid", cards: controls }] } : null;
+  }
+  const settings = board.rows(boardSettings(board));
+  const maintenance = [{ type: "heading", heading: board.t("board_settings") }];
+  if (settings.length) maintenance.push({ type: "entities", entities: settings });
+  maintenance.push(...board.rows(["update.board_software", ...QUALITY_KEYS]).map(tile));
+  return {
+    ...view,
     sections: [
-      { type: "grid", cards: [board.card(STATUS_TYPE, FULL)] },
+      { type: "grid", cards: [...controls, board.card(STATUS_TYPE, FULL)] },
       ...(maintenance.length > 1 ? [{ type: "grid", cards: maintenance }] : []),
     ],
   };
 }
 
-// A complete dashboard for every board: live play, the scoreboard, training, players and maintenance.
-function dashboardStrategy(hass, config = {}) {
+// The boards of the dashboard: the chosen one or all. A board removed since the dashboard
+// was set up must not leave views without entities.
+const strategyDevices = (hass, config) =>
+  (config.device_id ? [config.device_id] : homedartsDevices(hass)).filter((id) => knownDevice(hass, id));
+
+// The power and the light that the options of each board name, by device. They are not in
+// the states that the dashboard gets, so the integration tells them. Without its answer, as
+// from a release before them, the views are those of a board without them.
+async function boardControls(hass, config) {
+  if (typeof hass.callWS !== "function") return {};
+  const devices = strategyDevices(hass, config);
+  const answers = await Promise.all(
+    devices.map((device_id) => hass.callWS({ type: "homedarts/controls", device_id }).catch(() => ({})))
+  );
+  return Object.fromEntries(devices.map((device, number) => [device, answers[number]]));
+}
+
+// A complete dashboard for every board: live play, the scoreboard, training, players and
+// maintenance; `controls` holds the power and the light of each board by device.
+function dashboardStrategy(hass, config = {}, controls = {}) {
   const t = (key) => translate(hass, key);
   const title = config.title || "HomeDarts";
-  // A board removed since the dashboard was set up must not leave views without entities.
-  const devices = (config.device_id ? [config.device_id] : homedartsDevices(hass)).filter((id) =>
-    knownDevice(hass, id)
-  );
+  const devices = strategyDevices(hass, config);
   if (!devices.length) {
     const content = t(config.device_id ? "strategy_board_missing" : "strategy_no_board");
     return { title, views: [{ title: "HomeDarts", cards: [{ type: "markdown", content }] }] };
@@ -6248,7 +6281,7 @@ function dashboardStrategy(hass, config = {}) {
   const options = scoreboardOptions(config);
   const overlay = overlayOptions(config);
   const views = devices.flatMap((deviceId, number) => {
-    const board = boardContext(hass, t, deviceId, number, devices.length);
+    const board = boardContext(hass, t, deviceId, number, devices.length, controls[deviceId]);
     return [
       liveDashboardView(board),
       scoreboardDashboardView(board, options),
@@ -12732,7 +12765,7 @@ function createElements(Base) {
 
   class AutodartsDashboardStrategy extends Base {
     static async generate(config, hass) {
-      return dashboardStrategy(hass, config);
+      return dashboardStrategy(hass, config, await boardControls(hass, config));
     }
 
     static async getConfigElement() {
@@ -12889,6 +12922,7 @@ export {
   cssColor,
   dartKey,
   dashboardStrategy,
+  boardControls,
   deadDarts,
   detectionRunning,
   doubleColor,

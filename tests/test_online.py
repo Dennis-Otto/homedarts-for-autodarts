@@ -242,6 +242,8 @@ async def test_options_switch_the_bridge_on_and_show_the_address(hass, aioclient
     assert result["step_id"] == "init"
     # A new address is offered once there is one.
     assert [str(key) for key in result["data_schema"].schema] == [
+        "power",
+        "light",
         "online_bridge",
         "online_bridge_remote",
         "plans",
@@ -278,6 +280,8 @@ async def test_options_switch_the_bridge_on_and_show_the_address(hass, aioclient
     # external https address.
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert [str(key) for key in result["data_schema"].schema] == [
+        "power",
+        "light",
         "online_bridge",
         "online_bridge_remote",
         "online_bridge_new_address",
@@ -382,8 +386,14 @@ async def test_only_an_entry_with_a_local_board_has_the_bridge(hass, aioclient_m
         fields[entry.entry_id] = [str(key) for key in result["data_schema"].schema]
         hass.config_entries.options.async_abort(result["flow_id"])
     assert fields == {
-        local.entry_id: ["online_bridge", "online_bridge_remote", "plans"],
-        manual.entry_id: ["plans"],
+        local.entry_id: [
+            "power",
+            "light",
+            "online_bridge",
+            "online_bridge_remote",
+            "plans",
+        ],
+        manual.entry_id: ["power", "light", "plans"],
     }
 
 

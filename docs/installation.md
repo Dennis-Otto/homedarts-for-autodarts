@@ -99,6 +99,14 @@ Open **Settings → Devices & services → HomeDarts for Autodarts**, select the
 
 The board, its entities, their history and your dashboards stay as they are. The integration refuses an address that belongs to a different board.
 
+## Options
+
+Open **Settings → Devices & services → HomeDarts for Autodarts** and **Configure** (the cog) of your board. Every field is optional:
+
+- **Power** and **Light:** the switch of the socket that powers your whole setup, and the light of the board. The Board view of the [automatic dashboard](cards.md#power-and-light) shows them as tiles to switch them; the integration never switches them by itself. Saving only these two doesn't restart the board.
+- **Receive online matches from Tools for Autodarts:** the [bridge for online matches](online-matches.md), for a board in your local network; a dartboard without Autodarts doesn't have it.
+- **Own training plans:** your [training plans](games.md#training-plans) in YAML, which the training card edits too.
+
 ## Update from Board Manager 1 to Board Manager 2
 
 Autodarts replaces the classic Board Manager with the headless **Board Manager 2** and will turn the old one off once most players have migrated. Home Assistant shows a **repair notice** as long as a board runs Board Manager 1.
