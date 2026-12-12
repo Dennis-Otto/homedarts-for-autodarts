@@ -17,6 +17,7 @@ Coding agents find these rules in short in [AGENTS.md](AGENTS.md), with the file
 - Name the issue that a pull request fixes with `Fixes #123` in its description. The issue stays open until a release ships the fix and then closes with a link to the release; a fix whose type makes no release, such as `docs`, `ci` or `chore`, closes it at once with a line that says so.
 
 <!-- The text of this project about its requirements for changes starts below this line, and every update of the blueprint keeps it. -->
+What this project asks beyond these rules is in its [development guide](docs/development.md), which the website shows as well: the [requirements of a change](docs/development.md#requirements-for-changes) of the integration, the cards and the blueprints, the [commands of the checks](docs/development.md#tests) with the end-to-end and the browser test, the [translations](docs/development.md#translations) of the integration, the cards and the website, and the [pages of the website](docs/development.md#pages-of-the-website).
 <!-- The text of this project about its requirements for changes ends above this line. -->
 
 ## Tests
@@ -242,8 +243,6 @@ A file that the release ships beside its package, such as the zip of a browser e
 
 <!-- The text of this project about its releases starts below this line, and every update of the blueprint keeps it. -->
 The [release guide](docs/releases.md) describes every step of a release of this project, from the pull request of the release bot to the package that HACS installs.
-
-What this project asks beyond these rules is in its [development guide](docs/development.md), which the website shows as well: the [requirements of a change](docs/development.md#requirements-for-changes) of the integration, the cards and the blueprints, the [commands of the checks](docs/development.md#tests) with the end-to-end and the browser test, the [translations](docs/development.md#translations) of the integration, the cards and the website, and the [pages of the website](docs/development.md#pages-of-the-website).
 <!-- The text of this project about its releases ends above this line. -->
 
 By contributing, you agree that your contribution is licensed under the AGPL-3.0-or-later license of this project.
