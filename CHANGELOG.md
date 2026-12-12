@@ -4,6 +4,13 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.6.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.1...v2.6.0) (2026-12-12)
+
+
+### Features
+
+* show the power and the light of a board on its dashboard ([#860](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/860)) ([c26e736](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/c26e736da323b493c9df81c4a580d23918d77978))
+
 ## [2.5.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.0...v2.5.1) (2026-12-06)
 
 ### Changes
