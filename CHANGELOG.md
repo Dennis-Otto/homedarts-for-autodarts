@@ -4,6 +4,12 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.6.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.1...v2.6.0) (2026-12-12)
+
+### Features
+
+- **The power and the light of a board on the dashboard:** the options of a board, **Configure** under *Settings → Devices & services → HomeDarts for Autodarts*, have two new fields, **Power** for the socket that powers your whole setup and **Light** for the light of the board. The Board view of the HomeDarts dashboard then shows each as a tile with its toggle, above the board status card, so you can switch your setup on without leaving the dashboard and without *Take control*. Both are optional, a dartboard without Autodarts gets a Board view with these tiles too, and a board without them keeps its views as they are. HomeDarts never switches them by itself, and saving only these two doesn't restart the board ([#859](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/859)).
+
 ## [2.5.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.0...v2.5.1) (2026-12-06)
 
 ### Changes
