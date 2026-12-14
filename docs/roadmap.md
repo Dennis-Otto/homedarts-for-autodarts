@@ -195,7 +195,7 @@ Released as 1.18.0 on 19 October 2026; the [changelog](https://github.com/Dennis
 | Topic | What it brings | Status |
 | --- | --- | --- |
 | **Groups and qualifiers** | *Tournament groups* and *Tournament qualifiers per group* join the tournament settings: *Start tournament* and `homedarts.start_tournament` play groups and a knockout with them, and the new game screen takes them as its defaults ([tournaments](entities.md#tournaments)) | Done |
-| **In the HACS default repository** | Search for *Autodarts* in HACS and download it, without adding a custom repository first ([install](installation.md#with-hacs-recommended)) | Done on 20 October 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)) |
+| **In the HACS default repository** | Search for *Autodarts* in HACS, today the Marketplace of Home Assistant, and install it without adding a custom repository first ([install](installation.md#from-the-marketplace-recommended)) | Done on 20 October 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)) |
 
 ## Version 2.0: HomeDarts for Autodarts
 
@@ -237,12 +237,13 @@ How many people find the integration and install it, counted once a month: from 
 | Month | Downloads of the releases | Visitors in 14 days | From Google | In the analytics | Stars |
 | --- | --- | --- | --- | --- | --- |
 | October 2026 | 120 | 29 | 0 | No | 3 |
+| December 2026 | 1650 | 130 | 58 | Yes | 10 |
 
-The downloads count every installation and update through HACS, of the betas too, since the first release. Where the integration can be found, and the posts that point to it:
+The downloads count every installation and update through the Marketplace and HACS, of the betas too, since the first release. Where the integration can be found, and the posts that point to it:
 
 | Where | Status |
 | --- | --- |
-| HACS default repository | Listed since 20 October 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)): a search for *Autodarts* in HACS finds it |
+| Catalog of the Marketplace | Listed since 20 October 2026, when HACS took it into its default repositories ([hacs/default#11306](https://github.com/hacs/default/pull/11306)): a search for *HomeDarts* or *Autodarts* in the Marketplace finds it |
 | [awesome-home-assistant](https://github.com/frenck/awesome-home-assistant) | Lists projects from six months of age, so this one from March 2027 |
 | Home Assistant forum, Reddit and the Autodarts Discord | The [launch posts](creator-kit.md#launch-posts) are ready |
 | Photos of boards it runs at | [Show and tell](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/categories/show-and-tell) |

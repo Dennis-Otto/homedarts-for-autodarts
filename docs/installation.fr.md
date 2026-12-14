@@ -1,5 +1,5 @@
 ---
-description: "Installez HomeDarts for Autodarts avec HACS et ajoutez votre cible par son adresse dans votre réseau. Sans identifiant Autodarts, mot de passe ni clé d'API."
+description: "Installez HomeDarts for Autodarts depuis le Marketplace et ajoutez votre cible par son adresse. Sans identifiant Autodarts, mot de passe ni clé d'API."
 ---
 
 # Installation et configuration
@@ -13,7 +13,7 @@ Cette page décrit l'installation et l'ajout d'une cible. La reconfiguration, le
 | Élément | Détails |
 | --- | --- |
 | Home Assistant | **2026.8** ou plus récent ([pourquoi 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), en anglais) |
-| Cible Autodarts | Installée et en état de marche dans le Board Manager d'Autodarts : **Board Manager 2**, Autodarts 2 sans écran (headless, recommandé, testé jusqu'à la version 2.1.0), ou le **Board Manager 1** classique. Selon des joueurs, **Autodarts Desktop** fonctionne aussi : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Les **appareils de Winmau** comme Autodarts X ou Lens n'ont pas encore été testés ; [dites-nous](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) comment cela se passe avec le vôtre |
+| Cible Autodarts | Installée et en état de marche dans le Board Manager d'Autodarts : **Board Manager 2**, Autodarts 2 sans écran (headless, recommandé, testé jusqu'à la version 2.1.0 ; un joueur l'utilise avec la 3.0.1), ou le **Board Manager 1** classique. Selon des joueurs, **Autodarts Desktop** fonctionne aussi : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Les **appareils de Winmau** comme Autodarts X ou Lens n'ont pas encore été testés ; [dites-nous](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) comment cela se passe avec le vôtre |
 | Réseau | Home Assistant atteint le PC de la cible sur le réseau local, par défaut sur le port TCP **3180** |
 | Sans Autodarts | N'importe quelle cible : vous saisissez les fléchettes sur un pavé numérique, voir [Play without Autodarts](without-autodarts.md) ; il ne faut alors ni PC pour la cible ni réseau jusqu'à elle |
 
@@ -21,19 +21,21 @@ L'intégration n'a besoin d'**aucun identifiant Autodarts, mot de passe ni clé 
 
 ## Installer
 
-### Avec HACS (recommandé)
+### Depuis le Marketplace (recommandé)
 
-[![Ouvrez votre Home Assistant et affichez ce dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+[![Ouvrez votre Home Assistant et affichez ce dépôt dans le Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-1. Sélectionnez le bouton ci-dessus, ou ouvrez **HACS** dans Home Assistant, recherchez **HomeDarts** et ouvrez-la.
-2. Sélectionnez **Download**.
-3. Redémarrez Home Assistant.
+1. Sélectionnez le bouton ci-dessus, ou ouvrez **Paramètres → Marketplace** dans Home Assistant, recherchez **HomeDarts** et ouvrez-la.
+2. Sélectionnez **Installer**, puis de nouveau **Installer** dans la fenêtre.
+3. Redémarrez Home Assistant s'il vous le demande.
 
-HACS présente les nouvelles versions comme une mise à jour dans **Paramètres → Mises à jour**. La fenêtre de mise à jour affiche les notes de version. HACS installe le paquet de version signé `homedarts.zip`, le même fichier que pour une [installation manuelle](#manuellement).
+Home Assistant 2026.10 et les versions antérieures n'ont pas encore de Marketplace. Installez-y [HACS](https://hacs.xyz) et suivez-y les mêmes étapes, avec **Download** à la place d'**Installer**. Quand vous mettez Home Assistant à jour vers une version avec le Marketplace, celui-ci reprend ce que HACS a installé, avec ses mises à jour.
 
-L'intégration fait partie des dépôts par défaut de HACS depuis le 20 octobre 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)). Si vous l'aviez ajoutée avant comme dépôt personnalisé, vous n'avez rien à faire : HACS ne la liste plus parmi les dépôts personnalisés et garde votre installation et ses mises à jour.
+Le Marketplace présente les nouvelles versions comme une mise à jour dans **Paramètres → Mises à jour**. La fenêtre de mise à jour affiche les notes de version. Le Marketplace installe le paquet de version signé `homedarts.zip`, le même fichier que pour une [installation manuelle](#manuellement).
 
-Vous voulez tester les bêtas ? [Betas for testers](installation.md#betas-for-testers) explique comment HACS les propose.
+L'intégration fait partie du catalogue depuis le 20 octobre 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)). Si vous l'aviez ajoutée avant par un lien, comme dépôt personnalisé, vous n'avez rien à faire : elle compte comme un dépôt du catalogue et garde votre installation et ses mises à jour.
+
+Vous voulez tester les bêtas ? [Betas for testers](installation.md#betas-for-testers) explique comment le Marketplace les propose.
 
 ### Manuellement
 

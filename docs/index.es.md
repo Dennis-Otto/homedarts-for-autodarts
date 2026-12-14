@@ -18,7 +18,7 @@ HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo apar
 
 HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relación con Autodarts. Hasta la versión 1.18 se llamaba Autodarts: [From Autodarts to HomeDarts](new-name.md) explica el nuevo nombre y cómo HomeDarts transfiere tus dianas.
 
-[:material-download: Instalar con HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Primeros pasos](getting-started.es.md){ .md-button } <a href="demo/index.html?lang=es" class="md-button">:material-play-circle: Probar en directo</a>
+[:material-download: Instalar desde el Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Primeros pasos](getting-started.es.md){ .md-button } <a href="demo/index.html?lang=es" class="md-button">:material-play-circle: Probar en directo</a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
@@ -140,8 +140,8 @@ Frente a la aplicación de Autodarts con la extensión Tools for Autodarts, dart
 
 ## Guías
 
-- :material-rocket-launch: [**De cero al marcador**](getting-started.es.md): Home Assistant, HACS, la integración y la primera partida, para jugadores de Autodarts que no conocen Home Assistant
-- :material-download: [**Instalación y configuración**](installation.es.md): los requisitos, HACS o manualmente, y las formas de añadir una diana
+- :material-rocket-launch: [**De cero al marcador**](getting-started.es.md): Home Assistant, la integración y la primera partida, para jugadores de Autodarts que no conocen Home Assistant
+- :material-download: [**Instalación y configuración**](installation.es.md): los requisitos, el Marketplace o manualmente, y las formas de añadir una diana
 - :material-frequently-asked-questions: [**Preguntas frecuentes**](faq.es.md): la cuenta, los dispositivos, el juego en línea, la privacidad, varias dianas, las pantallas, los idiomas y las actualizaciones
 
 En inglés:
@@ -202,7 +202,7 @@ Lo que trajo cada versión está en el [registro de cambios](changelog.md), lo q
 
 ## Dispositivos compatibles
 
-- **Board Manager 2:** Autodarts 2 sin pantalla (headless), probado hasta la versión 2.1.0 y encontrado automáticamente.
+- **Board Manager 2:** Autodarts 2 sin pantalla (headless), probado hasta la versión 2.1.0, usado por un jugador con la 3.0.1, y encontrado automáticamente.
 - **Board Manager 1:** la aplicación clásica, probada con la versión 1.0.7.
 - **Autodarts Desktop** funciona en Linux y en Windows, según los jugadores; los dispositivos de Winmau como Autodarts X aún no se han probado.
 - **Home Assistant** 2026.8 o posterior.

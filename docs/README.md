@@ -10,8 +10,8 @@ Everything about HomeDarts for Autodarts, the Home Assistant integration for Aut
 
 ## Get started
 
-- [From zero to the scoreboard](getting-started.md): for Autodarts players without Home Assistant: set up Home Assistant and HACS, install the integration, add the board and play the first game on the scoreboard
-- [Installation and setup](installation.md): requirements, HACS and manual installation, the ways to add a board, reconfiguration, updating and removal
+- [From zero to the scoreboard](getting-started.md): for Autodarts players without Home Assistant: set up Home Assistant, install the integration from the Marketplace, add the board and play the first game on the scoreboard
+- [Installation and setup](installation.md): requirements, the Marketplace and manual installation, the ways to add a board, reconfiguration, updating and removal
 - [Play without Autodarts](without-autodarts.md): any dartboard with every game, the training and the statistics: set it up, enter the darts on a keypad, and what is different
 - [Granboard over Bluetooth](granboard.md): the darts of a Granboard over Home Assistant's Bluetooth and ESPHome proxies, for every game: set it up, play, the connection and how to check every bed *(experimental)*
 - [Frequently asked questions](faq.md): short answers about the account, devices, online play, privacy, several boards, screens, languages, updates and switching
@@ -108,6 +108,7 @@ Start the detection when you enter the darts room, stop it when you leave, and g
 | Setup | Supported | Tested with |
 | --- | --- | --- |
 | Board Manager 2: Autodarts 2 without a screen (headless) | 2.x | 2.0.0, 2.0.2 and 2.1.0 |
+| Board Manager 2 in its version 3 | Works, as reported by a player | 3.0.1 ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)) |
 | Board Manager 1 (classic app) | 1.x | 1.0.7 |
 | Autodarts Desktop on Linux | Works, as reported by a player | 2.0.2 on Ubuntu 24.04 ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) |
 | Autodarts Desktop on Windows | Works, as reported by a player | 2.1.1 on Windows 11 with three cameras ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
@@ -118,7 +119,7 @@ Start the detection when you enter the darts room, stop it when you leave, and g
 
 Any board hardware that runs the Autodarts Board Manager works, because the integration talks to the Board Manager, not to the cameras. Rows reported by a player were tested by a player on their own board, not by the project.
 
-Since September 2026, the Autodarts documentation describes the Board Manager as the browser interface of Autodarts 0.x that is not supported from version 2 on. The local interface on port 3180 that the integration uses still answers on Autodarts 2.1.0. If an update changes it, the integration shows a repair notice instead of failing silently (see [troubleshooting](troubleshooting.md#repairs)). If your setup is not in the table, a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, even when everything works.
+Since September 2026, the Autodarts documentation describes the Board Manager as the browser interface of Autodarts 0.x that is not supported from version 2 on. The local interface on port 3180 that the integration uses still answers on Autodarts 2.1.0, and on 3.0.1 as a player reports. If an update changes it, the integration shows a repair notice instead of failing silently (see [troubleshooting](troubleshooting.md#repairs)). If your setup is not in the table, a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, even when everything works.
 
 On **Board Manager 2.1**, the integration works as before, with these differences:
 

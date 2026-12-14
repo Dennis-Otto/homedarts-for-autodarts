@@ -1,5 +1,5 @@
 ---
-description: "Install HomeDarts for Autodarts with HACS, add your board by its address in your network and set it up. No Autodarts login, password or API key needed."
+description: "Install HomeDarts for Autodarts from the Marketplace, add your board by its address and set it up. No Autodarts login, password or API key needed."
 ---
 
 # Installation and setup
@@ -11,7 +11,7 @@ description: "Install HomeDarts for Autodarts with HACS, add your board by its a
 | Requirement | Details |
 | --- | --- |
 | Home Assistant | **2026.8** or newer ([why 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md)) |
-| Autodarts board | Set up and working in the Autodarts Board Manager: **Board Manager 2**, Autodarts 2 without a screen (headless, recommended, tested up to 2.1.0), or the classic **Board Manager 1**. Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows. The **Winmau Autodarts devices** such as Autodarts X or Lens have not been tested yet; please [report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) how it works with yours |
+| Autodarts board | Set up and working in the Autodarts Board Manager: **Board Manager 2**, Autodarts 2 without a screen (headless, recommended, tested up to 2.1.0; a player runs it on 3.0.1), or the classic **Board Manager 1**. Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows. The **Winmau Autodarts devices** such as Autodarts X or Lens have not been tested yet; please [report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) how it works with yours |
 | Network | Home Assistant reaches the board PC on the local network, TCP port **3180** by default |
 | Without Autodarts | Any dartboard: you enter the darts on a keypad, see [Play without Autodarts](without-autodarts.md); it needs neither a board PC nor a network to the board |
 
@@ -19,21 +19,23 @@ The integration needs **no Autodarts login, password or API key**. It never chan
 
 ## Install
 
-### With HACS (recommended)
+### From the Marketplace (recommended)
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+[![Open your Home Assistant instance and show this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-1. Select the button above, or open **HACS** in Home Assistant, search for **HomeDarts** and open it.
-2. Select **Download**.
-3. Restart Home Assistant.
+1. Select the button above, or open **Settings → Marketplace** in Home Assistant, search for **HomeDarts** and open it.
+2. Select **Install**, and **Install** again in the dialog.
+3. Restart Home Assistant if it asks you to: a repair under **Settings → System → Repairs** reminds you and can restart it for you.
 
-HACS shows new versions as an update in **Settings → Updates**. The update dialog shows the release notes. HACS installs the signed release package `homedarts.zip`, the same file as a [manual installation](#manually).
+Home Assistant 2026.10 and older have no Marketplace yet. There, install [HACS](https://hacs.xyz) and take the same steps in it, with **Download** in place of **Install**. When you update Home Assistant to a release with the Marketplace, it takes over what HACS installed, with its updates.
 
-The integration has been one of the default repositories of HACS since 20 October 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)). If you added it as a custom repository before, there is nothing to do: HACS no longer lists it among the custom repositories and keeps your installation and its updates.
+The Marketplace shows new versions as an update in **Settings → Updates**. The update dialog shows the release notes, and after the update a repair asks you to restart Home Assistant. The Marketplace installs the signed release package `homedarts.zip`, the same file as a [manual installation](#manually).
+
+The integration has been in the catalog since 20 October 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)). If you added it from a link before, as a custom repository, there is nothing to do: it counts as a repository of the catalog and keeps your installation and its updates.
 
 #### Betas for testers
 
-Every change for users becomes a beta of the next release a few minutes after it reaches `main`, such as `2.4.0-beta.2`. To test them, open **Settings → Devices & services → HACS**, select the device **HomeDarts for Autodarts**, enable its entity **Pre-release**, which HACS adds switched off and disabled, and turn it on. HACS then offers every beta as an update, with its notes; turn the switch off, and the next release brings you back. A beta may have faults that the release won't: please report them in a [tester report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=tester_report.yml).
+Every change for users becomes a beta of the next release a few minutes after it reaches `main`, such as `2.4.0-beta.2`. To test them, open **HomeDarts for Autodarts** in the Marketplace, then its menu (⋮) → **Include pre-releases**. The Marketplace then offers every beta as an update, with its notes; select **Exclude pre-releases** in the same menu, and the next release brings you back. A beta may have faults that the release won't: please report them in a [tester report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=tester_report.yml).
 
 ### Manually
 
@@ -119,7 +121,7 @@ Your training session, entity IDs and dashboards are kept. What a player noticed
 
 ## Update from version 1.x
 
-Up to version 1.18 this integration was called Autodarts, with the domain `autodarts`; since 2.0 it is HomeDarts for Autodarts, with the domain `homedarts`. Update it in HACS as usual and restart Home Assistant; if HACS says *No manifest.json file found*, restart Home Assistant first and update again ([HACS cannot update to 2.0](troubleshooting.md#hacs-cannot-update-to-20)). Then add **HomeDarts for Autodarts**, or select **Add** on the discovered board, and choose **Take over the boards of the integration Autodarts**: your boards keep their settings, entities, history, statistics and dashboards. A repair then asks for one more restart. With a manual installation, unpack the new version into `config/custom_components/homedarts`; the takeover removes the old folder.
+Up to version 1.18 this integration was called Autodarts, with the domain `autodarts`; since 2.0 it is HomeDarts for Autodarts, with the domain `homedarts`. Update it in the Marketplace or in HACS as usual and restart Home Assistant; if HACS says *No manifest.json file found*, restart Home Assistant first and update again ([HACS cannot update to 2.0](troubleshooting.md#hacs-cannot-update-to-20)). Then add **HomeDarts for Autodarts**, or select **Add** on the discovered board, and choose **Take over the boards of the integration Autodarts**: your boards keep their settings, entities, history, statistics and dashboards. A repair then asks for one more restart. With a manual installation, unpack the new version into `config/custom_components/homedarts`; the takeover removes the old folder.
 
 [From Autodarts to HomeDarts](new-name.md) explains every step, what the takeover keeps and what you change yourself, such as automations that call `autodarts.start_game`.
 
@@ -127,15 +129,15 @@ Up to version 1.18 this integration was called Autodarts, with the domain `autod
 
 [Trkal/HACSAutodarts](https://github.com/Trkal/HACSAutodarts), the prototype that HomeDarts started from, has the domain `autodarts`, HomeDarts the domain `homedarts`. So both can be installed side by side, and nothing has to be removed first. HomeDarts doesn't take over the entries of the original, so you add your board to HomeDarts.
 
-1. Install HomeDarts as described under [Install](#with-hacs-recommended), and [add your board](#add-your-board). The original keeps running.
+1. Install HomeDarts as described under [Install](#from-the-marketplace-recommended), and [add your board](#add-your-board). The original keeps running.
 2. Move your automations to the entities and events of HomeDarts. [Coming from another tool](coming-from.md#the-original-integration) names what takes the place of each sensor of the original.
 3. When nothing uses the original any more, delete its entry in **Settings → Devices & services**: it holds the login of your Autodarts account.
-4. In HACS, open the original integration, then its menu (⋮) → **Remove**, and delete `Trkal/HACSAutodarts` under the menu (⋮) → **Custom repositories** as well. Restart Home Assistant.
+4. In **Settings → Marketplace**, open the original integration, then its menu (⋮) → **Uninstall**. To take `Trkal/HACSAutodarts` off the list as well, select **Add from link** and remove it there. Restart Home Assistant.
 
 ## Remove
 
 1. **Settings → Devices & services → HomeDarts for Autodarts**, open the board's menu (⋮) and select **Delete**. This also deletes everything the integration stored for the board: the training sessions, the practice game, the personal bests, the player profiles with their match history and doubles, the weekly report, the training calendar and the repair notices. First, HomeDarts writes a [backup](statistics.md#backups) of it to `homedarts/backups` in the media folder, `/media/homedarts/backups` on Home Assistant OS: add the board again, and a repair offers to restore it. Highlight photos, exports and backups stay where they are.
-2. To uninstall the code: in **HACS**, open **HomeDarts for Autodarts** and select **Remove**. For a manual installation, delete `config/custom_components/homedarts`.
+2. To uninstall the code: in **Settings → Marketplace**, open **HomeDarts for Autodarts**, then its menu (⋮) → **Uninstall**. When you delete the last board in step 1, Home Assistant asks right away whether to uninstall it as well. For a manual installation, delete `config/custom_components/homedarts`.
 3. Restart Home Assistant. The dashboard cards disappear with the integration. Remove dashboard cards and automations that use them.
 
 The integration changes nothing on the board, so the board keeps working as before.

@@ -22,7 +22,7 @@ Ein Autodarts-Board, dessen Kameras noch nicht da sind, braucht keine eigene Dar
 
 ## Einrichten
 
-Installiere zuerst die Integration: Die Schritte 1 bis 3 von [Vom Start bis zur Anzeigetafel](getting-started.de.md) zeigen, wie es mit Home Assistant und HACS geht.
+Installiere zuerst die Integration: Die Schritte 1 bis 3 von [Vom Start bis zur Anzeigetafel](getting-started.de.md) zeigen, wie es mit Home Assistant und seinem Marketplace geht.
 
 [![Öffne deine Home-Assistant-Instanz und beginne mit der Einrichtung von HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
