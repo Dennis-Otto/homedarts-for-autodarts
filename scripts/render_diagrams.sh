@@ -11,7 +11,11 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
-IMAGE="ghcr.io/mermaid-js/mermaid-cli/mermaid-cli:12.0.1@sha256:18938e53497376d524e04b1fc0bf7b6d61a491ce9ff7032bb2855d57155acb10"
+# The mermaid-cli that drew every picture in docs/images, so that a diagram drawn
+# anew looks like the others: 11.17.1 dropped --width, and 12 lays the diagrams out
+# with ELK, in the look "neo" and with narrower labels. .github/renovate.json5 keeps
+# Renovate from moving it, and tests/test_diagrams.py checks both.
+IMAGE="ghcr.io/mermaid-js/mermaid-cli/mermaid-cli:11.12.0@sha256:bad64c9d9ad917c8dfbe9d9e9c162b96f6615ff019b37058638d16eb27ce7783"
 # Keep container paths unchanged and mount the Windows path when running from Git Bash.
 export MSYS_NO_PATHCONV=1
 MOUNT="$(cd "${ROOT}" && (pwd -W 2>/dev/null || pwd))"
