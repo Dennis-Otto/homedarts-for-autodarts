@@ -11,7 +11,7 @@ pytest-github-actions-annotate-failures==0.4.3
 ruff==0.17.6
 PyTurboJPEG==2.6.1
 mypy==2.4.1
-hypothesis==6.170.31
+hypothesis==6.170.32
 # Assist, which the voice blueprints talk to in tests/test_voice_blueprints.py, at
 # the versions of the conversation manifest of the Home Assistant above.
 hassil==3.13.1
