@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from .test_consistency import renovate_rules
+
 ROOT = Path(__file__).parents[1]
 SOURCES = ROOT / "docs" / "diagrams"
 IMAGES = ROOT / "docs" / "images"
@@ -112,6 +114,35 @@ DOCKER = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$CALLS"
 """
 
+# The mermaid-cli that drew every picture in docs/images, and the options of its
+# command line, as `mmdc --help` lists them. 11.17.1 dropped --width, and 12 lays
+# the diagrams out with ELK, in the look "neo" and with narrower labels, so a newer
+# one would draw a diagram unlike the others; its update failed every run of the
+# script with "unknown option '--width'" (#753).
+MERMAID_CLI = "ghcr.io/mermaid-js/mermaid-cli/mermaid-cli"
+MERMAID_CLI_VERSION = "11.12.0"
+MERMAID_CLI_OPTIONS = frozenset(
+    {
+        "--theme",
+        "--width",
+        "--height",
+        "--input",
+        "--output",
+        "--artefacts",
+        "--outputFormat",
+        "--backgroundColor",
+        "--configFile",
+        "--cssFile",
+        "--svgId",
+        "--scale",
+        "--pdfFit",
+        "--quiet",
+        "--puppeteerConfigFile",
+        "--iconPacks",
+        "--iconPacksNamesAndUrls",
+    }
+)
+
 # The bash of the PATH, which on Windows is that of Git rather than WSL's.
 BASH = shutil.which("bash")
 needs_bash = pytest.mark.skipif(BASH is None, reason="the script runs in bash")
@@ -184,3 +215,51 @@ def test_the_script_refuses_a_diagram_that_does_not_exist(tmp_path):
     assert result.returncode == 2
     assert "No diagram no-such-diagram" in result.stderr
     assert not pictures
+
+
+@needs_bash
+def test_the_script_draws_with_the_mermaid_cli_of_the_pictures(tmp_path):
+    """Every picture comes from the mermaid-cli that drew the others, at their size,
+    with options that it knows."""
+    result, _ = render(tmp_path, "connection")
+
+    assert result.returncode == 0, result.stderr
+    calls = (tmp_path / "calls").read_text(encoding="utf-8").splitlines()
+    assert len(calls) == len(LANGUAGES) * len(THEMES)
+    for call in calls:
+        words = call.split()
+        [image] = [word for word in words if word.startswith(f"{MERMAID_CLI}:")]
+        assert re.fullmatch(
+            rf"{re.escape(MERMAID_CLI)}:{re.escape(MERMAID_CLI_VERSION)}"
+            r"@sha256:[0-9a-f]{64}",
+            image,
+        ), image
+        arguments = words[words.index(image) + 1 :]
+        options = {word for word in arguments if word.startswith("-")}
+        assert options <= MERMAID_CLI_OPTIONS, sorted(options - MERMAID_CLI_OPTIONS)
+        # The pictures in docs/images are drawn on a page 900 pixels wide, at twice
+        # the resolution.
+        assert arguments[-4:] == ["--scale", "2", "--width", "900"], call
+
+
+def test_renovate_leaves_the_mermaid_cli_of_the_pictures_alone():
+    """Renovate moved the image of the script to 11.17.1 and 12, which broke it
+    (#752, #753): a newer one comes only with every picture drawn anew."""
+    rules = [
+        rule
+        for rule in renovate_rules()
+        if "scripts/render_diagrams.sh" in rule.get("matchFileNames", [])
+    ]
+    assert len(rules) == 1
+    assert rules[0]["matchFileNames"] == ["scripts/render_diagrams.sh"]
+    assert rules[0]["matchDepNames"] == [MERMAID_CLI]
+    assert rules[0]["matchUpdateTypes"] == ["major", "minor", "patch"]
+    assert rules[0]["enabled"] is False
+    # The script names the image as Renovate finds it, by tag and digest.
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert re.search(
+        rf'^IMAGE="{re.escape(MERMAID_CLI)}:{re.escape(MERMAID_CLI_VERSION)}'
+        r'@sha256:[0-9a-f]{64}"$',
+        script,
+        re.M,
+    )

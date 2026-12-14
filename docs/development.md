@@ -529,6 +529,8 @@ bash scripts/render_diagrams.sh connection
 bash scripts/render_diagrams.sh
 ```
 
+The script draws with mermaid-cli 11.12.0, which drew every picture, so that a diagram drawn anew looks like the others. The versions after it draw differently: 11.17.1 dropped the option `--width`, the width of the page that it draws on, which the script sets to 900 pixels, and 12 lays the diagrams out with ELK, in the look *neo* and with narrower labels. So Renovate leaves this image alone, by a rule in `.github/renovate.json5`, and `tests/test_diagrams.py` checks that the script names this version and passes only options that it knows. A newer mermaid-cli comes in a pull request of its own that draws every diagram anew. Draw only the diagrams that you changed: mermaid-cli 11.12.0 draws a rounded shape, such as the start of `connection`, with random points, so its edge differs by a few pixels on every run, while a diagram without one comes out the same, byte for byte.
+
 ## Continuous integration
 
 Every pull request, and every push to `main`, runs:
@@ -593,7 +595,9 @@ with the update that makes it needless.
 Renovate keeps the Python and Node tools, the Actions, the new commits of the HACS
 and hassfest actions, which follow a branch instead of releases, and the images
 current, also the Playwright and Mermaid images that the scripts under `tests/e2e/`
-and `scripts/` start, and the digest of the dev container's image. It waits seven days
+and `scripts/` start, and the digest of the dev container's image. Only the digest of
+the mermaid-cli of `scripts/render_diagrams.sh` moves: a newer version would draw the
+diagrams in another look ([Diagrams](#diagrams)). It waits seven days
 after a release before it proposes a new version; security updates come at once.
 Playwright comes at once as well, its Python package together with its image: Microsoft's
 registry gives the image no date, so Renovate can't hold it a week, and the browsers of

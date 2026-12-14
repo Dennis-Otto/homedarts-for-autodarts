@@ -16,6 +16,18 @@
       enabled: false,
     },
     {
+      // scripts/render_diagrams.sh draws the diagrams with the mermaid-cli that
+      // drew every picture in docs/images, so that a diagram drawn anew looks like
+      // the others. 11.17.1 dropped --width, and 12 lays the diagrams out with ELK,
+      // in the look "neo" and with narrower labels: its update broke the script
+      // (#752, #753). A newer one comes only with every picture drawn anew, in a
+      // pull request of its own; only the digest of this one moves.
+      matchFileNames: ["scripts/render_diagrams.sh"],
+      matchDepNames: ["ghcr.io/mermaid-js/mermaid-cli/mermaid-cli"],
+      matchUpdateTypes: ["major", "minor", "patch"],
+      enabled: false,
+    },
+    {
       // The demo of the pictures runs the newest Home Assistant, and only the
       // Visual check renders it in a pull request: Home Assistant 2026.12 drew the
       // menu of the setup anew, and its update merged through GitHub's auto-merge,
