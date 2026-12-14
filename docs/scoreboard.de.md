@@ -22,7 +22,7 @@ Ein Tablet oder Fernseher neben dem Board macht deinen Dartraum zur Bühne: der 
 
 Die Karten sind für **Safari 16.4** und neuer gemacht (iPhone und iPad ab iOS und iPadOS 16.4), für **Chrome, Edge und das Android System WebView 111** und neuer und für **Firefox 121** und neuer. Ein Browser, der sich selbst aktualisiert, gehört immer dazu, und ebenso ein Kiosk-Browser wie Fully Kiosk Browser, solange das Android System WebView, mit dem er die Seite zeigt, seine Updates aus dem Play Store bekommt.
 
-Ein älterer Browser, etwa der eines iPads, das bei iPadOS 15 endet (iPad Air 2, iPad mini 4), oder eines Android-Tablets, dessen WebView keine Updates mehr bekommt, zeigt die Karten noch, aber in schlichten Farben ohne ihre Tönungen, in ihrem schmalsten Layout und mit Schrift, die nicht mit dem Bildschirm wächst. Bevor du ein altes Tablet an die Wand hängst, öffne die Anzeigetafel einmal darauf; unter Android zeigt *Einstellungen → Apps → Android System WebView* die Version des WebView.
+Ein älterer Browser, etwa der eines iPads, das bei iPadOS 15 endet (iPad Air 2, iPad mini 4), eines Android-Tablets, dessen WebView keine Updates mehr bekommt, oder eines älteren Chromecast, dessen Browser mit seiner Firmware kommt, zeigt die Karten noch, aber in schlichten Farben ohne ihre Tönungen, in ihrem schmalsten Layout und mit Schrift, die nicht mit dem Bildschirm wächst. Bevor du ein altes Tablet an die Wand hängst, öffne die Anzeigetafel einmal darauf; unter Android zeigt *Einstellungen → Apps → Android System WebView* die Version des WebView.
 
 ## Den Bildschirm einrichten
 
