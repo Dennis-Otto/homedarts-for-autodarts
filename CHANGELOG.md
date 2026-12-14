@@ -4,6 +4,13 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.6.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.1...v2.6.2) (2026-12-14)
+
+
+### Bug fixes
+
+* **cards:** show the cards in the older browser of a Chromecast ([#897](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/897)) ([c6522ec](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/c6522ec320f4763a171aa4898d2064ee23277e6f))
+
 ## [2.6.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.0...v2.6.1) (2026-12-14)
 
 ### Bug fixes
