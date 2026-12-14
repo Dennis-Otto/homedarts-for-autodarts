@@ -253,7 +253,8 @@ async def test_keep_the_new_start_of_a_board_deleted_meanwhile_keeps_nothing(
     again = await add_board(hass, aioclient_mock)
     issue = offer(hass, again)
     flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
-    flow.hass, flow.issue_id = hass, issue.issue_id
+    flow.hass = hass
+    flow.context = {"issue_id": issue.issue_id}
     result = await flow.async_step_init()
     assert result["type"] == "menu"
     assert result["description_placeholders"]["board"] == again.title
@@ -785,7 +786,7 @@ async def test_a_merge_into_a_board_of_a_newer_version_fails_and_the_board_stays
 async def start_repair(hass, data: dict) -> dict:
     flow = await async_create_fix_flow(hass, "backup_available_entry", data)
     flow.hass = hass
-    flow.issue_id = "backup_available_entry"
+    flow.context = {"issue_id": "backup_available_entry"}
     result = await flow.async_step_init()
     assert result["type"] == "menu"
     assert result["menu_options"] == ["confirm", "keep"]

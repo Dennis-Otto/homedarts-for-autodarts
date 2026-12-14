@@ -447,7 +447,7 @@ async def test_keep_my_file_keeps_a_changed_blueprint_until_a_release_changes_it
 async def start_repair(hass, data: dict | None) -> dict:
     flow = await async_create_fix_flow(hass, "blueprint_edited_takeout_1", data)
     flow.hass = hass
-    flow.issue_id = "blueprint_edited_takeout_1"
+    flow.context = {"issue_id": "blueprint_edited_takeout_1"}
     result = await flow.async_step_init()
     assert result["type"] == "menu"
     assert result["menu_options"] == ["confirm", "keep"]
@@ -462,7 +462,8 @@ async def start_repair(hass, data: dict | None) -> dict:
 async def test_keep_my_file_without_its_notice_keeps_nothing(hass, config):
     """The notice may be gone meanwhile, as when the file is current again."""
     flow = await async_create_fix_flow(hass, "blueprint_edited_takeout_1", None)
-    flow.hass, flow.issue_id = hass, "blueprint_edited_takeout_1"
+    flow.hass = hass
+    flow.context = {"issue_id": "blueprint_edited_takeout_1"}
     result = await flow.async_step_keep()
     assert result["type"] == "abort" and result["reason"] == "not_shipped"
     assert not repairs(hass)
