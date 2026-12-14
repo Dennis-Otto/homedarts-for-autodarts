@@ -858,7 +858,8 @@ async def test_a_restart_the_board_refuses_keeps_the_repair_open(
 
 async def test_the_repair_of_a_board_that_is_gone_says_so(hass):
     flow = StuckHandFlow("gone")
-    flow.hass, flow.handler, flow.issue_id = hass, "homedarts", "stuck_hand_gone"
+    flow.hass, flow.handler = hass, "homedarts"
+    flow.context = {"issue_id": "stuck_hand_gone"}
     assert (await flow.async_step_init())["step_id"] == "confirm"
     result = await flow.async_step_confirm({})
     assert result["type"] == "abort" and result["reason"] == "board_unavailable"
