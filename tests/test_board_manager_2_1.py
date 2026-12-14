@@ -701,6 +701,21 @@ async def test_the_system_read_of_2_1_keeps_the_board_current(hass, aioclient_mo
     assert state(hass, "binary_sensor", "calibrating") == "on"
 
 
+async def test_the_cloud_link_of_a_later_board_manager_shows(hass, aioclient_mock):
+    # Board Manager 2.2 and later send "cloud" and "cloudRefusal" instead of "link".
+    entry = await setup_v2(hass, aioclient_mock, recording="2.1.0")
+    coordinator = entry.runtime_data.local
+    system = system_2_1(version="3.0.1", cloud="connected", cloudRefusal="none")
+    del system["status"]["link"]
+    answer(aioclient_mock, "/api/system", json=system)
+    await reread(hass, coordinator)
+    assert state(hass, "binary_sensor", "cloud_link") == "on"
+    system["status"]["cloud"] = "disconnected"
+    answer(aioclient_mock, "/api/system", json=system)
+    await reread(hass, coordinator)
+    assert state(hass, "binary_sensor", "cloud_link") == "off"
+
+
 async def test_an_update_of_the_board_shows_at_once(hass, aioclient_mock):
     # The stale values on a real Home Assistant right after its board went to 2.1.0.
     entry = await setup_v2(hass, aioclient_mock, recording="2.0.2")
