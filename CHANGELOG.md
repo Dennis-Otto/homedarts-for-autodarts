@@ -4,6 +4,13 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.6.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.0...v2.6.1) (2026-12-14)
+
+
+### Bug fixes
+
+* read the cloud link of Board Manager 2.2 and later ([#884](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/884)) ([4a2e569](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/4a2e56973f92c01bff29108b77b182fd7951b8d0))
+
 ## [2.6.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.1...v2.6.0) (2026-12-12)
 
 ### Features
