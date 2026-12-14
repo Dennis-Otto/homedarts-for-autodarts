@@ -1,10 +1,10 @@
 flowchart TB
   accTitle: Umstieg von einer anderen Integration für Autodarts
-  accDescr: Die Integration unter ihrem früheren Namen Autodarts, bis Version 1.18, ist kein anderes Werkzeug: Aktualisiere sie, und HomeDarts übernimmt ihre Boards. Jede andere Integration, etwa das ursprüngliche HACSAutodarts, die von Quevinsta oder belese, Autodarts Local, Autodarts Connect Online, Darts Hub oder eine MQTT-Brücke, darf während des Umstiegs bleiben, weil HomeDarts eine eigene Domain hat, homedarts. Installiere HomeDarts daneben und füge das Board hinzu, stell die Automationen auf die Ereignisse und Blueprints von HomeDarts um, lösche dann die Einträge der alten Integration, entferne sie in HACS und starte Home Assistant neu.
+  accDescr: Die Integration unter ihrem früheren Namen Autodarts, bis Version 1.18, ist kein anderes Werkzeug: Aktualisiere sie, und HomeDarts übernimmt ihre Boards. Jede andere Integration, etwa das ursprüngliche HACSAutodarts, die von Quevinsta oder belese, Autodarts Local, Autodarts Connect Online, Darts Hub oder eine MQTT-Brücke, darf während des Umstiegs bleiben, weil HomeDarts eine eigene Domain hat, homedarts. Installiere HomeDarts daneben und füge das Board hinzu, stell die Automationen auf die Ereignisse und Blueprints von HomeDarts um, lösche dann die Einträge der alten Integration, deinstalliere sie im Marketplace und starte Home Assistant neu.
   OLD["Deine Integration<br/>für Autodarts heute"] --> WHICH{"Welche<br/>ist es?"}
   WHICH -- "Autodarts bis 1.18,<br/>der frühere Name<br/>von HomeDarts" --> TAKE["Aktualisieren, und<br/>HomeDarts übernimmt<br/>ihre Boards"]
   WHICH -- "eine andere:<br/>HACSAutodarts, Quevinsta,<br/>belese, Autodarts Local,<br/>Connect Online,<br/>Darts Hub, MQTT" --> ADD["HomeDarts daneben<br/>installieren und das<br/>Board hinzufügen"]
   ADD --> MOVE["Automationen auf die<br/>Ereignisse und Blueprints<br/>von HomeDarts umstellen"]
-  MOVE --> DONE["Alte Einträge löschen,<br/>in HACS entfernen,<br/>neu starten"]
+  MOVE --> DONE["Alte Einträge löschen,<br/>im Marketplace<br/>deinstallieren,<br/>neu starten"]
   classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
   class TAKE,DONE done

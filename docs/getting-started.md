@@ -1,22 +1,21 @@
 ---
-description: "From no Home Assistant to the scoreboard on a tablet at your Autodarts board in about an hour: Home Assistant, HACS, the integration and the dashboard."
+description: "From no Home Assistant to the scoreboard on a tablet at your Autodarts board in about an hour: Home Assistant, the integration and the dashboard."
 ---
 
 # From zero to the scoreboard
 
 [← Documentation](README.md) · [Deutsch](getting-started.de.md) · [Nederlands](getting-started.nl.md) · [Français](getting-started.fr.md) · [Español](getting-started.es.md)
 
-You play on an Autodarts board and have never used Home Assistant? This guide takes you from nothing to the scoreboard on a tablet next to your board. Home Assistant, HACS and the integration are free. Plan about an hour; most of it is setting up Home Assistant itself.
+You play on an Autodarts board and have never used Home Assistant? This guide takes you from nothing to the scoreboard on a tablet next to your board. Home Assistant and the integration are free. Plan about an hour; most of it is setting up Home Assistant itself.
 
 <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
 
-**On this page:** [What you need](#what-you-need) · [1. Install Home Assistant](#1-install-home-assistant) · [2. Install HACS](#2-install-hacs) · [3. Install the integration](#3-install-the-integration) · [4. Add your board](#4-add-your-board) · [5. Create the dashboard](#5-create-the-dashboard) · [6. Put the scoreboard next to the board](#6-put-the-scoreboard-next-to-the-board) · [7. Play your first game](#7-play-your-first-game) · [What next](#what-next) · [If something doesn't work](#if-something-doesnt-work)
+**On this page:** [What you need](#what-you-need) · [1. Install Home Assistant](#1-install-home-assistant) · [2. Open the Marketplace](#2-open-the-marketplace) · [3. Install the integration](#3-install-the-integration) · [4. Add your board](#4-add-your-board) · [5. Create the dashboard](#5-create-the-dashboard) · [6. Put the scoreboard next to the board](#6-put-the-scoreboard-next-to-the-board) · [7. Play your first game](#7-play-your-first-game) · [What next](#what-next) · [If something doesn't work](#if-something-doesnt-work)
 
 ## What you need
 
 - **Your Autodarts board,** set up and working. [Supported devices](README.md#supported-devices) lists the tested setups. No cameras yet? [Enter the darts by hand](faq.md#my-autodarts-board-has-no-cameras-yet-can-i-score-by-hand) on the board itself. No Autodarts? [Play without Autodarts](without-autodarts.md) on any dartboard, entering your darts on a keypad.
 - **A device for Home Assistant** that stays on, in the same network as the board: a Raspberry Pi 4 or 5, a mini PC, or a virtual machine on a computer that runs all the time. Home Assistant also sells ready-made devices. Use a device of its own: the board PC needs its power for the detection.
-- **A free GitHub account,** which HACS uses to download integrations.
 - **A screen for the scoreboard,** if you want one: a tablet, a TV with a browser or an old phone, with [a recent browser](scoreboard.md#browsers).
 
 ## 1. Install Home Assistant
@@ -25,17 +24,17 @@ Follow the official [installation guide](https://www.home-assistant.io/installat
 
 At the end, open Home Assistant in a browser, usually at `http://homeassistant.local:8123`, and create your account. The [onboarding guide](https://www.home-assistant.io/getting-started/onboarding/) explains the questions.
 
-## 2. Install HACS
+## 2. Open the Marketplace
 
-HACS is the store for integrations and cards from the community, like this one. Follow the official guide to [download HACS](https://www.hacs.xyz/docs/use/download/download/) and to [set it up](https://www.hacs.xyz/docs/use/configuration/basic/) with your GitHub account. Afterwards, **HACS** appears in the sidebar of Home Assistant.
+The Marketplace is the store for integrations and cards from the community, like this one, and it comes with Home Assistant. Open **Settings → Marketplace** and read its warning: everything there is made by the community, not by the Home Assistant project. Accept it once, and the Marketplace can install. You need no GitHub account for it.
 
 ## 3. Install the integration
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+[![Open your Home Assistant instance and show this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-1. Select the button above and confirm your Home Assistant address. HACS opens this integration. Without the button: open **HACS**, search for **HomeDarts** and open it.
-2. Select **Download**.
-3. Restart Home Assistant: **Settings → System**, the power button at the top right, **Restart Home Assistant**.
+1. Select the button above and confirm your Home Assistant address. The Marketplace opens this integration. Without the button: open **Settings → Marketplace**, search for **HomeDarts** and open it.
+2. Select **Install**, and **Install** again in the dialog.
+3. If Home Assistant asks for a restart, restart it: **Settings → System**, the power button at the top right, **Restart Home Assistant**.
 
 ## 4. Add your board
 

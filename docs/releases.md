@@ -1,12 +1,12 @@
 ---
-description: "How the integration is released: the release pull request, the notes in the Home Assistant update dialog, betas for testers and signed packages for HACS."
+description: "How the integration is released: the release pull request, the notes in the Home Assistant update dialog, betas for testers and signed packages."
 ---
 
 # Releases and update notes
 
 [← Documentation](README.md)
 
-HACS installs the GitHub releases of the integration and shows their notes in the Home Assistant update dialog. Releases follow the [repository blueprint](https://github.com/Dennis-Otto/repo-blueprint): nobody chooses a version or writes the notes of a release by hand.
+The Marketplace of Home Assistant, and HACS up to Home Assistant 2026.10, installs the GitHub releases of the integration and shows their notes in the Home Assistant update dialog. Releases follow the [repository blueprint](https://github.com/Dennis-Otto/repo-blueprint): nobody chooses a version or writes the notes of a release by hand.
 
 ## The release pull request
 
@@ -16,11 +16,11 @@ Every pull request that changes something for users describes it in a fragment o
 - **The notes:** the fragments of `changelog.d/` and the text of *Unreleased* become the section of the release in `CHANGELOG.md`. The release notes show that text, followed by every pull request of the release.
 - **The files of the version:** `custom_components/homedarts/manifest.json`, `version.txt` and `.release-please-manifest.json`.
 
-The release pull request needs the same required checks as every other one, the Docker end-to-end tests with Board Manager 1 and 2 and the oldest supported Home Assistant included, and it is always up to date with `main`, so its checks are those of the commit that becomes the release. Merging it publishes the release; until then, nothing reaches users. The release bot merges it by itself, at most once a day, in its daily run in the night of Europe once its checks pass, because the variable `RELEASE_MERGE` is `daily` in `.github/repository.project.toml`; a comment in the release pull request says when it goes, and a day (UTC) on which a release went out already leaves it to the next. A fix that can't wait goes at once when the maintainer starts the workflow *Release* by hand (`gh workflow run release.yml`), and a fix of a vulnerability that Renovate marks with `[security]` goes at once by itself, in the run of its merge. Each release reaches the users of HACS with their next update.
+The release pull request needs the same required checks as every other one, the Docker end-to-end tests with Board Manager 1 and 2 and the oldest supported Home Assistant included, and it is always up to date with `main`, so its checks are those of the commit that becomes the release. Merging it publishes the release; until then, nothing reaches users. The release bot merges it by itself, at most once a day, in its daily run in the night of Europe once its checks pass, because the variable `RELEASE_MERGE` is `daily` in `.github/repository.project.toml`; a comment in the release pull request says when it goes, and a day (UTC) on which a release went out already leaves it to the next. A fix that can't wait goes at once when the maintainer starts the workflow *Release* by hand (`gh workflow run release.yml`), and a fix of a vulnerability that Renovate marks with `[security]` goes at once by itself, in the run of its merge. Each release reaches the users of the Marketplace with their next update.
 
 ## Which type a pull request takes
 
-A release reaches every installation as an update in HACS, which needs a restart of Home Assistant, and its notes show in the update dialog. So a release has to change what HACS installs, and its notes speak only of what a user of the integration sees:
+A release reaches every installation as an update in the Marketplace, which needs a restart of Home Assistant, and its notes show in the update dialog. So a release has to change what the Marketplace installs, and its notes speak only of what a user of the integration sees:
 
 | The pull request changes | Its type | A fragment in `changelog.d/` |
 | --- | --- | --- |
@@ -34,15 +34,15 @@ A pull request that repairs a workflow, a test or the screenshot tool is a `ci:`
 
 ## Betas
 
-Every pull request of the types `feat`, `fix` and `perf` that reaches `main` also becomes a beta of the next release (the repository variable `BETA_CHANNEL` in `.github/repository.project.toml`): the version of the release pull request with `-beta.N`, such as `2.4.0-beta.2`, with the fragments of `changelog.d/` and the text of *Unreleased* as its notes. It is built, signed and verified like a release, and published as a prerelease that HACS offers only to those who turn on the beta switch ([Betas for testers](installation.md#betas-for-testers)); it announces nothing in the discussions. Updates of dependencies make no beta.
+Every pull request of the types `feat`, `fix` and `perf` that reaches `main` also becomes a beta of the next release (the repository variable `BETA_CHANNEL` in `.github/repository.project.toml`): the version of the release pull request with `-beta.N`, such as `2.4.0-beta.2`, with the fragments of `changelog.d/` and the text of *Unreleased* as its notes. It is built, signed and verified like a release, and published as a prerelease that the Marketplace offers only to those who include its pre-releases ([Betas for testers](installation.md#betas-for-testers)); it announces nothing in the discussions. Updates of dependencies make no beta.
 
-A line `Release-As: 2.0.0-beta.1` in the description of a pull request sets the version of the next release. A version with a suffix such as `-beta.1` becomes a prerelease, which HACS offers only to those who turn on its beta switch for the integration. A beta keeps the fragments of `changelog.d/` and the text of *Unreleased* for the release that follows it, so the final release names everything again.
+A line `Release-As: 2.0.0-beta.1` in the description of a pull request sets the version of the next release. A version with a suffix such as `-beta.1` becomes a prerelease, which the Marketplace offers only to those who [include its pre-releases](installation.md#betas-for-testers). A beta keeps the fragments of `changelog.d/` and the text of *Unreleased* for the release that follows it, so the final release names everything again.
 
 ## Publication
 
 Merging the release pull request creates the release as a draft, with its tag `vx.y.z`, and then:
 
-1. The archive `homedarts.zip` is built from the folder `custom_components/homedarts` of the tagged commit with `git archive`, which HACS installs (`zip_release` and `filename` in `hacs.json`).
+1. The archive `homedarts.zip` is built from the folder `custom_components/homedarts` of the tagged commit with `git archive`, which the Marketplace installs (`zip_release` and `filename` in `hacs.json`).
 2. Every asset gets its signed SLSA build provenance, and the release an SBOM in SPDX and in CycloneDX and the licenses of its third-party components.
 3. The complete release is published; GitHub keeps it immutable from then on.
 4. The **Release verification** checks the release as its users can: the provenance of every asset, the SBOM, the immutability and the signed commit. It checks the latest release every week as well.
@@ -58,7 +58,7 @@ Merging the release pull request creates the release as a draft, with its tag `v
 | `provenance.sigstore.json` | A Sigstore bundle with the signed SLSA build provenance of every asset |
 | `provenance.intoto.jsonl` | The same signed provenance as in-toto JSON lines, for SLSA tools |
 
-The provenance proves that GitHub Actions built the archive from this repository and commit, so a HACS installation gets exactly the signed file; the download count of `homedarts.zip` shows how often each release was installed. To verify a download:
+The provenance proves that GitHub Actions built the archive from this repository and commit, so an installation from the Marketplace gets exactly the signed file; the download count of `homedarts.zip` shows how often each release was installed. To verify a download:
 
 ```sh
 gh attestation verify homedarts.zip --repo Dennis-Otto/homedarts-for-autodarts

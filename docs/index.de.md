@@ -18,7 +18,7 @@ HomeDarts for Autodarts bringt dein Autodarts-Board nach Home Assistant: Darts e
 
 HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung zu Autodarts. Bis Version 1.18 hieß es Autodarts: [Von Autodarts zu HomeDarts](new-name.de.md) erklärt den neuen Namen und wie HomeDarts deine Boards übernimmt.
 
-[:material-download: Mit HACS installieren](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Erste Schritte](getting-started.de.md){ .md-button } <a href="demo/index.html?lang=de" class="md-button">:material-play-circle: Live ausprobieren</a>
+[:material-download: Aus dem Marketplace installieren](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Erste Schritte](getting-started.de.md){ .md-button } <a href="demo/index.html?lang=de" class="md-button">:material-play-circle: Live ausprobieren</a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/de/hero-mobile.webp">
@@ -136,8 +136,8 @@ Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit dart
 
 ## Anleitungen
 
-- :material-rocket-launch: [**Von null bis zur Anzeigetafel**](getting-started.de.md): Home Assistant, HACS, die Integration und das erste Spiel, für Autodarts-Spieler, die Home Assistant noch nicht haben
-- :material-download: [**Installation und Einrichtung**](installation.de.md): Voraussetzungen, HACS oder von Hand, die Wege, ein Board hinzuzufügen, Updates und Entfernen
+- :material-rocket-launch: [**Von null bis zur Anzeigetafel**](getting-started.de.md): Home Assistant, die Integration und das erste Spiel, für Autodarts-Spieler, die Home Assistant noch nicht haben
+- :material-download: [**Installation und Einrichtung**](installation.de.md): Voraussetzungen, Marketplace oder von Hand, die Wege, ein Board hinzuzufügen, Updates und Entfernen
 - :material-pencil: [**Spielen ohne Autodarts**](without-autodarts.de.md): jede Dartscheibe, mit allen Spielen, dem Training und der Statistik, die Darts auf einem Tastenfeld eingegeben
 - :material-bluetooth: [**Granboard über Bluetooth**](granboard.de.md): die Darts eines Granboards über das Bluetooth von Home Assistant und ESPHome-Proxys *(experimentell)*
 - :material-frequently-asked-questions: [**Häufige Fragen**](faq.de.md): Konto, Geräte, Online-Spiel, Datenschutz, mehrere Boards, Bildschirme, Sprachen und Updates

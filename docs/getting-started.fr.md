@@ -1,22 +1,21 @@
 ---
-description: "De zéro au tableau des scores sur une tablette à côté de votre cible Autodarts en une heure environ : Home Assistant, HACS, l'intégration et le tableau de bord."
+description: "De zéro au tableau des scores sur une tablette à côté de votre cible Autodarts en une heure environ : Home Assistant, l'intégration et le tableau de bord."
 ---
 
 # De zéro au tableau des scores
 
 [← Documentation](README.md) · [English](getting-started.md)
 
-Vous jouez sur une cible Autodarts et n'avez jamais utilisé Home Assistant ? Ce guide vous mène de zéro jusqu'au tableau des scores sur une tablette à côté de votre cible. Home Assistant, HACS et l'intégration sont gratuits. Comptez environ une heure ; l'essentiel de ce temps passe dans l'installation de Home Assistant lui-même.
+Vous jouez sur une cible Autodarts et n'avez jamais utilisé Home Assistant ? Ce guide vous mène de zéro jusqu'au tableau des scores sur une tablette à côté de votre cible. Home Assistant et l'intégration sont gratuits. Comptez environ une heure ; l'essentiel de ce temps passe dans l'installation de Home Assistant lui-même.
 
 <img src="images/en/scoreboard-lobby.png" alt="Écran de nouvelle partie sur une tablette en paysage : les jeux par groupe avec 501 choisi, Alex et Sam avec leur photo, Sam qui part de 301, trois manches pour gagner un set, double out et le bouton de démarrage" width="760">
 
-**Sur cette page :** [Ce qu'il vous faut](#ce-quil-vous-faut) · [1. Installer Home Assistant](#1-installer-home-assistant) · [2. Installer HACS](#2-installer-hacs) · [3. Installer l'intégration](#3-installer-lintégration) · [4. Ajouter votre cible](#4-ajouter-votre-cible) · [5. Créer le tableau de bord](#5-créer-le-tableau-de-bord) · [6. Placer le tableau des scores à côté de la cible](#6-placer-le-tableau-des-scores-à-côté-de-la-cible) · [7. Jouer votre première partie](#7-jouer-votre-première-partie) · [Et ensuite](#et-ensuite) · [Si quelque chose ne marche pas](#si-quelque-chose-ne-marche-pas)
+**Sur cette page :** [Ce qu'il vous faut](#ce-quil-vous-faut) · [1. Installer Home Assistant](#1-installer-home-assistant) · [2. Ouvrir le Marketplace](#2-ouvrir-le-marketplace) · [3. Installer l'intégration](#3-installer-lintégration) · [4. Ajouter votre cible](#4-ajouter-votre-cible) · [5. Créer le tableau de bord](#5-créer-le-tableau-de-bord) · [6. Placer le tableau des scores à côté de la cible](#6-placer-le-tableau-des-scores-à-côté-de-la-cible) · [7. Jouer votre première partie](#7-jouer-votre-première-partie) · [Et ensuite](#et-ensuite) · [Si quelque chose ne marche pas](#si-quelque-chose-ne-marche-pas)
 
 ## Ce qu'il vous faut
 
 - **Votre cible Autodarts,** installée et en état de marche. [Appareils pris en charge](index.fr.md#appareils-pris-en-charge) liste les installations testées. Pas encore de caméras ? Les [questions fréquentes](faq.fr.md) expliquent comment saisir les fléchettes à la main sur la cible elle-même. Pas d'Autodarts ? [Jouez sans Autodarts](without-autodarts.md) sur n'importe quelle cible, en saisissant vos fléchettes sur un pavé numérique.
 - **Un appareil pour Home Assistant** qui reste allumé, sur le même réseau que la cible : un Raspberry Pi 4 ou 5, un mini PC ou une machine virtuelle sur un ordinateur toujours allumé. Home Assistant vend aussi des appareils prêts à l'emploi. Prenez un appareil dédié : le PC de la cible a besoin de sa puissance pour la détection.
-- **Un compte GitHub gratuit,** que HACS utilise pour télécharger les intégrations.
 - **Un écran pour le tableau des scores,** si vous en voulez un : une tablette, une télévision avec un navigateur ou un vieux téléphone, avec [un navigateur récent](scoreboard.md#browsers).
 
 ## 1. Installer Home Assistant
@@ -25,17 +24,17 @@ Suivez le [guide d'installation](https://www.home-assistant.io/installation/) of
 
 À la fin, ouvrez Home Assistant dans un navigateur, en général à l'adresse `http://homeassistant.local:8123`, et créez votre compte. Le [guide de première configuration](https://www.home-assistant.io/getting-started/onboarding/) explique les questions.
 
-## 2. Installer HACS
+## 2. Ouvrir le Marketplace
 
-HACS est la boutique des intégrations et des cartes de la communauté, comme celle-ci. Suivez le guide officiel pour [télécharger HACS](https://www.hacs.xyz/docs/use/download/download/) et le [configurer](https://www.hacs.xyz/docs/use/configuration/basic/) avec votre compte GitHub. Ensuite, **HACS** apparaît dans la barre latérale de Home Assistant.
+Le Marketplace est la boutique des intégrations et des cartes de la communauté, comme celle-ci, et il est fourni avec Home Assistant. Ouvrez **Paramètres → Marketplace** et lisez son avertissement : tout ce qu'il propose vient de la communauté, pas du projet Home Assistant. Acceptez-le une fois, et le Marketplace peut installer. Vous n'avez pas besoin de compte GitHub pour cela.
 
 ## 3. Installer l'intégration
 
-[![Ouvrez votre Home Assistant et affichez ce dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+[![Ouvrez votre Home Assistant et affichez ce dépôt dans le Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-1. Sélectionnez le bouton ci-dessus et confirmez l'adresse de votre Home Assistant. HACS ouvre cette intégration. Sans le bouton : ouvrez **HACS**, recherchez **HomeDarts** et ouvrez-la.
-2. Sélectionnez **Download**.
-3. Redémarrez Home Assistant : **Paramètres → Système**, le bouton d'alimentation en haut à droite, **Redémarrer Home Assistant**.
+1. Sélectionnez le bouton ci-dessus et confirmez l'adresse de votre Home Assistant. Le Marketplace ouvre cette intégration. Sans le bouton : ouvrez **Paramètres → Marketplace**, recherchez **HomeDarts** et ouvrez-la.
+2. Sélectionnez **Installer**, puis de nouveau **Installer** dans la fenêtre.
+3. Si Home Assistant demande un redémarrage, redémarrez-le : **Paramètres → Système**, le bouton d'alimentation en haut à droite, **Redémarrer Home Assistant**.
 
 ## 4. Ajouter votre cible
 

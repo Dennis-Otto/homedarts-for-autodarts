@@ -52,8 +52,10 @@ WORDS = 300
 TITLE = 255
 DISCORD = 2000
 LINE = 60
-HACS = (
-    "https://my.home-assistant.io/redirect/hacs_repository/"
+# The button that opens the repository in the Marketplace of Home Assistant; the
+# instance gets the older address of HACS, which every release understands.
+MARKETPLACE = (
+    "https://my.home-assistant.io/redirect/marketplace_repository/"
     "?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration"
 )
 DISCUSSION = (
@@ -177,10 +179,10 @@ def test_a_launch_post_leads_to_the_website_in_its_language(post):
 
 
 @pytest.mark.parametrize("post", [post for post in posts() if post[2] in FULL], ids=ids)
-def test_a_full_post_has_the_demo_the_comparison_and_the_hacs_button(post):
+def test_a_full_post_has_the_demo_the_comparison_and_the_marketplace_button(post):
     kit, place, _, text = post
     language = "de/" if kit.endswith(".de.md") else ""
-    assert HACS in text
+    assert MARKETPLACE in text
     assert f"{WEBSITE}demo/index.html" in text
     assert f"{WEBSITE}{language}coming-from.html" in text
     assert f"{DISCUSSION}show-and-tell" in text
