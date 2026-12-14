@@ -38,7 +38,7 @@ Ja, jedes davon. Home Assistant lädt eine Integration pro Domain, und HomeDarts
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/coming-from-dark.png">
-  <img src="images/de/coming-from-light.png" alt="Umstieg von einer anderen Integration für Autodarts: Die Integration unter ihrem früheren Namen Autodarts, bis Version 1.18, ist kein anderes Werkzeug: Aktualisiere sie, und HomeDarts übernimmt ihre Boards. Jede andere Integration, etwa das ursprüngliche HACSAutodarts, die von Quevinsta oder belese, Autodarts Local, Autodarts Connect Online, Darts Hub oder eine MQTT-Brücke, darf während des Umstiegs bleiben, weil HomeDarts eine eigene Domain hat, homedarts. Installiere HomeDarts daneben und füge das Board hinzu, stell die Automationen auf die Ereignisse und Blueprints von HomeDarts um, lösche dann die Einträge der alten Integration, entferne sie in HACS und starte Home Assistant neu" width="520">
+  <img src="images/de/coming-from-light.png" alt="Umstieg von einer anderen Integration für Autodarts: Die Integration unter ihrem früheren Namen Autodarts, bis Version 1.18, ist kein anderes Werkzeug: Aktualisiere sie, und HomeDarts übernimmt ihre Boards. Jede andere Integration, etwa das ursprüngliche HACSAutodarts, die von Quevinsta oder belese, Autodarts Local, Autodarts Connect Online, Darts Hub oder eine MQTT-Brücke, darf während des Umstiegs bleiben, weil HomeDarts eine eigene Domain hat, homedarts. Installiere HomeDarts daneben und füge das Board hinzu, stell die Automationen auf die Ereignisse und Blueprints von HomeDarts um, lösche dann die Einträge der alten Integration, deinstalliere sie im Marketplace und starte Home Assistant neu" width="520">
 </picture>
 
 | Projekt | Domain | Liest das Board über | Neben HomeDarts |
@@ -58,7 +58,7 @@ Ja, jedes davon. Home Assistant lädt eine Integration pro Domain, und HomeDarts
 1. **Installiere HomeDarts daneben** und füge dein Board hinzu, wie die [Installationsanleitung](installation.de.md#board-hinzufügen) es beschreibt. Beide folgen demselben Board.
 2. **Stell deine Automationen um,** eine nach der anderen, mit den Tabellen unten. Der Dialog einer Entität listet unter **Verwandt** die Automationen und Skripte, die sie nutzen.
 3. **Lösche die Einträge der alten Integration** unter **Einstellungen → Geräte & Dienste**, sobald nichts sie mehr nutzt: Öffne die Integration und wähle bei jedem Eintrag im Menü (⋮) **Löschen**.
-4. **Entferne ihren Code.** Öffne die Integration in HACS, dann ihr Menü (⋮) → **Entfernen**. Hast du sie als benutzerdefiniertes Repository hinzugefügt, lösche es auch unter dem Menü (⋮) → **Benutzerdefinierte Repositories**. Bei einer manuellen Installation löschst du ihren Ordner in `config/custom_components`, etwa `config/custom_components/autodarts`.
+4. **Entferne ihren Code.** Öffne die Integration unter **Einstellungen → Marketplace**, dann ihr Menü (⋮) → **Deinstallieren**. Hast du sie über einen Link hinzugefügt, entferne sie auch unter **Über Link hinzufügen**. Bei einer manuellen Installation löschst du ihren Ordner in `config/custom_components`, etwa `config/custom_components/autodarts`.
 5. **Starte Home Assistant neu.**
 
 Die Entitäts-IDs unten gehören zu einem Board namens *Autodarts Board* in einem deutschsprachigen Home Assistant, wie in den [Beispielen der Automationen](automations.de.md#beispiele). Deine findest du auf der Geräteseite des Boards.

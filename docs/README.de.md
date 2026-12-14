@@ -14,15 +14,15 @@ Die [Website der Dokumentation](https://dennis-otto.github.io/homedarts-for-auto
 
 ## Schnellstart
 
-Du brauchst Home Assistant ab 2026.8 mit [HACS](https://hacs.xyz) und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Voraussetzungen](#voraussetzungen)). Ist HomeDarts installiert, dauert der Rest keine Minute:
+Du brauchst Home Assistant ab 2026.8 und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Voraussetzungen](#voraussetzungen)). Ist HomeDarts installiert, dauert der Rest keine Minute:
 
 <img src="images/de/setup.webp" alt="Animation: die Einrichtung in fünf Schritten mit Untertiteln, auf dem Bildschirm eines Telefons. 1: Home Assistant zeigt das gefundene Board unter Entdeckt in Geräte & Dienste. 2: Hinzufügen, und OK im Dialog Autodarts-Board gefunden; das Board ist eingerichtet und seine Geräteseite öffnet sich. 3: Einstellungen, Dashboards, Dashboard hinzufügen. 4: Die Suche findet HomeDarts, der Titel HomeDarts, Erstellen. 5: Das neue Dashboard öffnet sich mit seiner Live-Ansicht, dann mit seiner Anzeigetafel, die drei Triple 20 bis 180 zählt" width="100%">
 
-1. **Mit HACS installieren, dann Home Assistant neu starten.**
+1. **Aus dem Marketplace installieren.**
 
-   [![Home Assistant öffnen und dieses Repository in HACS anzeigen.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+   [![Home Assistant öffnen und dieses Repository im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-   Alternativ öffnest du **HACS** in Home Assistant, suchst nach **HomeDarts** und wählst **Download**.
+   Alternativ öffnest du in Home Assistant **Einstellungen → Marketplace**, suchst nach **HomeDarts** und wählst **Installieren**. Fragt Home Assistant nach einem Neustart, starte es neu. Bis Home Assistant 2026.10 steht [HACS](https://hacs.xyz) an der Stelle des Marketplace, mit **Download** statt **Installieren**.
 
 2. **Board hinzufügen.** Mit Board Manager 2 erscheint dein Board meist schon unter **Einstellungen → Geräte & Dienste → Entdeckt**. Sonst:
 
@@ -177,9 +177,9 @@ Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit dart
 
 ## Voraussetzungen
 
-**Home Assistant ab 2026.8** mit [HACS](https://hacs.xyz) und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)), oder ein Granboard in Reichweite des Bluetooth von Home Assistant ([Granboard](https://dennis-otto.github.io/homedarts-for-autodarts/de/granboard.html), experimentell). Ein Autodarts-Konto brauchst du nicht.
+**Home Assistant ab 2026.8**, mit dem Marketplace, den es seit 2026.11 mitbringt, oder davor [HACS](https://hacs.xyz), und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)), oder ein Granboard in Reichweite des Bluetooth von Home Assistant ([Granboard](https://dennis-otto.github.io/homedarts-for-autodarts/de/granboard.html), experimentell). Ein Autodarts-Konto brauchst du nicht.
 
-- **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet; der klassische **Board Manager 1** funktioniert auch.
+- **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet, und ein Spieler nutzt ihn mit 3.0.1; der klassische **Board Manager 1** funktioniert auch.
 - Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows.
 - Winmau-Autodarts-Geräte wie Autodarts X sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht.
 
@@ -187,8 +187,8 @@ Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit dart
 
 ### Erste Schritte
 
-- [Von null bis zur Anzeigetafel](https://dennis-otto.github.io/homedarts-for-autodarts/de/getting-started.html): für Autodarts-Spieler ohne Home Assistant: Home Assistant und HACS aufsetzen, die Integration installieren, das Board hinzufügen und das erste Spiel auf der Anzeigetafel
-- [Installation und Einrichtung](https://dennis-otto.github.io/homedarts-for-autodarts/de/installation.html): Voraussetzungen, HACS und manuelle Installation, die Wege, ein Board hinzuzufügen, Neukonfiguration, Updates und Entfernen
+- [Von null bis zur Anzeigetafel](https://dennis-otto.github.io/homedarts-for-autodarts/de/getting-started.html): für Autodarts-Spieler ohne Home Assistant: Home Assistant aufsetzen, die Integration aus dem Marketplace installieren, das Board hinzufügen und das erste Spiel auf der Anzeigetafel
+- [Installation und Einrichtung](https://dennis-otto.github.io/homedarts-for-autodarts/de/installation.html): Voraussetzungen, Marketplace und manuelle Installation, die Wege, ein Board hinzuzufügen, Neukonfiguration, Updates und Entfernen
 - [Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html): jede Dartscheibe mit allen Spielen, dem Training und den Statistiken: einrichten, die Darts auf einem Tastenfeld eingeben, und was anders ist
 - [Granboard über Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/granboard.html): die Darts eines Granboards über das Bluetooth von Home Assistant und ESPHome-Proxys, für jedes Spiel *(experimentell)*
 - [Häufige Fragen](https://dennis-otto.github.io/homedarts-for-autodarts/de/faq.html): kurze Antworten zu Konto, Geräten, Online-Spiel, Datenschutz, mehreren Boards, Bildschirmen, Sprachen, Updates und Umstieg
@@ -368,6 +368,7 @@ Die Blueprints sind auf Englisch beschriftet. Die Caller, der Trainings- und der
 | Aufbau | Unterstützt | Getestet mit |
 | --- | --- | --- |
 | Board Manager 2: Autodarts 2 ohne Bildschirm (Headless) | 2.x | 2.0.0, 2.0.2 und 2.1.0 |
+| Board Manager 2 in Version 3 | Funktioniert laut Spielerbericht | 3.0.1 ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)) |
 | Board Manager 1 (klassische App) | 1.x | 1.0.7 |
 | Autodarts Desktop unter Linux | Funktioniert laut Spielerbericht | 2.0.2 unter Ubuntu 24.04 ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) |
 | Autodarts Desktop unter Windows | Funktioniert laut Spielerbericht | 2.1.1 unter Windows 11 mit drei Kameras ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
@@ -378,7 +379,7 @@ Die Blueprints sind auf Englisch beschriftet. Die Caller, der Trainings- und der
 
 Jede Board-Hardware, auf der der Autodarts Board Manager läuft, funktioniert, weil die Integration mit dem Board Manager spricht, nicht mit den Kameras. Einträge „laut Spielerbericht“ hat ein Spieler an seinem eigenen Board getestet, nicht das Projekt.
 
-Seit September 2026 beschreibt die Doku von Autodarts den Board Manager als Browser-Oberfläche von Autodarts 0.x, die ab Version 2 nicht mehr unterstützt wird. Die lokale Schnittstelle auf Port 3180, die die Integration nutzt, antwortet mit Autodarts 2.1.0 weiterhin. Ändert ein Update sie, zeigt die Integration eine Reparaturmeldung, statt still auszufallen (siehe [Fehlerbehebung](troubleshooting.de.md#reparaturen)). Läuft dein Setup nicht in der Tabelle, hilft ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml), auch wenn alles klappt.
+Seit September 2026 beschreibt die Doku von Autodarts den Board Manager als Browser-Oberfläche von Autodarts 0.x, die ab Version 2 nicht mehr unterstützt wird. Die lokale Schnittstelle auf Port 3180, die die Integration nutzt, antwortet mit Autodarts 2.1.0 weiterhin, laut einem Spieler auch mit 3.0.1. Ändert ein Update sie, zeigt die Integration eine Reparaturmeldung, statt still auszufallen (siehe [Fehlerbehebung](troubleshooting.de.md#reparaturen)). Läuft dein Setup nicht in der Tabelle, hilft ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml), auch wenn alles klappt.
 
 Mit **Board Manager 2.1** funktioniert die Integration wie bisher, mit diesen Unterschieden:
 

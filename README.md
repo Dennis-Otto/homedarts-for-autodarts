@@ -6,7 +6,7 @@
 
 **Your Autodarts board, live in Home Assistant: local, realtime and ready for automations.**
 
-[![HACS default repository](https://img.shields.io/badge/HACS-Default-41BDF5.svg?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
+[![In the Home Assistant Marketplace](https://img.shields.io/badge/Marketplace-catalog-41BDF5.svg?logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 [![Latest release](https://img.shields.io/github/v/release/Dennis-Otto/homedarts-for-autodarts?label=release)](https://github.com/Dennis-Otto/homedarts-for-autodarts/releases)
 [![Home Assistant 2026.8 or newer](https://img.shields.io/badge/Home%20Assistant-2026.8%2B-41BDF5.svg?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Documentation](https://img.shields.io/badge/docs-website-526CFE.svg?logo=materialformkdocs&logoColor=white)](https://dennis-otto.github.io/homedarts-for-autodarts/)
@@ -26,15 +26,15 @@
 
 ## Quick start
 
-You need Home Assistant 2026.8 or newer with [HACS](https://hacs.xyz), and an Autodarts board in your network or any dartboard whose darts you enter on a keypad ([requirements](#requirements)). Once HomeDarts is installed, the rest takes under a minute:
+You need Home Assistant 2026.8 or newer and an Autodarts board in your network or any dartboard whose darts you enter on a keypad ([requirements](#requirements)). Once HomeDarts is installed, the rest takes under a minute:
 
 <img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/setup.webp" alt="Animation: the setup in five steps with captions, at the screen of a phone. 1: Home Assistant shows the board that it found under Discovered in Devices & services. 2: Add, and Submit in the dialog Autodarts board found; the board is set up and its device page opens. 3: Settings, Dashboards, Add dashboard. 4: the search finds HomeDarts, the title HomeDarts, Create. 5: the new dashboard opens on its live view, then on its scoreboard, which counts three triple 20s up to 180" width="100%">
 
-1. **Install with HACS, then restart Home Assistant.**
+1. **Install it from the Marketplace.**
 
-   [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+   [![Open your Home Assistant instance and show this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-   Or open **HACS** in Home Assistant, search for **HomeDarts** and select **Download**.
+   Or open **Settings → Marketplace** in Home Assistant, search for **HomeDarts** and select **Install**. Restart Home Assistant if it asks you to. Up to Home Assistant 2026.10, [HACS](https://hacs.xyz) takes the place of the Marketplace, with **Download** in place of **Install**.
 
 2. **Add your board.** With Board Manager 2, Home Assistant usually shows it under **Settings → Devices & services → Discovered** already. Otherwise:
 
@@ -185,9 +185,9 @@ How HomeDarts compares with the Autodarts app and its browser extension, with da
 
 ## Requirements
 
-**Home Assistant 2026.8 or newer** with [HACS](https://hacs.xyz), and an Autodarts board in your network, or any dartboard whose darts you enter on a keypad ([play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)), or a Granboard within reach of Home Assistant's Bluetooth ([Granboard](https://dennis-otto.github.io/homedarts-for-autodarts/granboard.html), experimental). No Autodarts account is needed.
+**Home Assistant 2026.8 or newer**, with the Marketplace that comes with it since 2026.11 or [HACS](https://hacs.xyz) before, and an Autodarts board in your network, or any dartboard whose darts you enter on a keypad ([play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)), or a Granboard within reach of Home Assistant's Bluetooth ([Granboard](https://dennis-otto.github.io/homedarts-for-autodarts/granboard.html), experimental). No Autodarts account is needed.
 
-- **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0; the classic **Board Manager 1** works too.
+- **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0, and a player runs it on 3.0.1; the classic **Board Manager 1** works too.
 - Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows.
 - Winmau Autodarts devices such as Autodarts X have not been tested yet; a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, whether it works or not.
 
@@ -282,7 +282,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 ### Get started
 
 - [From zero to the scoreboard](https://dennis-otto.github.io/homedarts-for-autodarts/getting-started.html): for Autodarts players without Home Assistant, from nothing to the first game on the scoreboard
-- [Installation](https://dennis-otto.github.io/homedarts-for-autodarts/installation.html): requirements, HACS and manual installation, the ways to add a board, updates and removal
+- [Installation](https://dennis-otto.github.io/homedarts-for-autodarts/installation.html): requirements, the Marketplace and manual installation, the ways to add a board, updates and removal
 - [Play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html): any dartboard with every game, the training and the statistics, its darts entered on a keypad
 - [Granboard over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/granboard.html): the darts of a Granboard over Home Assistant's Bluetooth and ESPHome proxies, for every game *(experimental)*
 - [Frequently asked questions](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html): account, devices, online play, privacy, several boards, screens, languages, updates and switching, in short answers

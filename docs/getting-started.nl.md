@@ -1,22 +1,21 @@
 ---
-description: "Van nul tot het scorebord op een tablet bij je Autodarts-bord in ongeveer een uur: Home Assistant, HACS, de integratie en het dashboard."
+description: "Van nul tot het scorebord op een tablet bij je Autodarts-bord in ongeveer een uur: Home Assistant, de integratie en het dashboard."
 ---
 
 # Van nul tot het scorebord
 
 [← Documentatie](README.md) · [English](getting-started.md)
 
-Je speelt op een Autodarts-bord en hebt Home Assistant nog nooit gebruikt? Deze handleiding brengt je van nul tot het scorebord op een tablet naast je bord. Home Assistant, HACS en de integratie zijn gratis. Reken op ongeveer een uur; de meeste tijd gaat zitten in het installeren van Home Assistant zelf.
+Je speelt op een Autodarts-bord en hebt Home Assistant nog nooit gebruikt? Deze handleiding brengt je van nul tot het scorebord op een tablet naast je bord. Home Assistant en de integratie zijn gratis. Reken op ongeveer een uur; de meeste tijd gaat zitten in het installeren van Home Assistant zelf.
 
 <img src="images/en/scoreboard-lobby.png" alt="Het scherm voor een nieuw spel op een liggende tablet: de spellen per groep met 501 gekozen, Alex en Sam met hun foto, Sam begint vanaf 301, drie legs om een set te winnen, double out en de startknop" width="760">
 
-**Op deze pagina:** [Wat je nodig hebt](#wat-je-nodig-hebt) · [1. Home Assistant installeren](#1-home-assistant-installeren) · [2. HACS installeren](#2-hacs-installeren) · [3. De integratie installeren](#3-de-integratie-installeren) · [4. Je bord toevoegen](#4-je-bord-toevoegen) · [5. Het dashboard maken](#5-het-dashboard-maken) · [6. Het scorebord naast het bord zetten](#6-het-scorebord-naast-het-bord-zetten) · [7. Je eerste spel spelen](#7-je-eerste-spel-spelen) · [En dan?](#en-dan) · [Als iets niet werkt](#als-iets-niet-werkt)
+**Op deze pagina:** [Wat je nodig hebt](#wat-je-nodig-hebt) · [1. Home Assistant installeren](#1-home-assistant-installeren) · [2. De Marketplace openen](#2-de-marketplace-openen) · [3. De integratie installeren](#3-de-integratie-installeren) · [4. Je bord toevoegen](#4-je-bord-toevoegen) · [5. Het dashboard maken](#5-het-dashboard-maken) · [6. Het scorebord naast het bord zetten](#6-het-scorebord-naast-het-bord-zetten) · [7. Je eerste spel spelen](#7-je-eerste-spel-spelen) · [En dan?](#en-dan) · [Als iets niet werkt](#als-iets-niet-werkt)
 
 ## Wat je nodig hebt
 
 - **Je Autodarts-bord,** ingesteld en werkend. [Ondersteunde apparaten](index.nl.md#ondersteunde-apparaten) noemt de geteste opstellingen. Nog geen camera's? [Voer de darts met de hand in](faq.nl.md#mijn-autodarts-bord-heeft-nog-geen-cameras-kan-ik-met-de-hand-scoren) op het bord zelf. Geen Autodarts? [Speel zonder Autodarts](without-autodarts.md) op elk dartbord en voer je darts in op een toetsenblok.
 - **Een apparaat voor Home Assistant** dat altijd aan staat, in hetzelfde netwerk als het bord: een Raspberry Pi 4 of 5, een mini-pc of een virtuele machine op een computer die altijd draait. Home Assistant verkoopt ook kant-en-klare apparaten. Gebruik een apart apparaat: de bord-pc heeft zijn rekenkracht nodig voor de detectie.
-- **Een gratis GitHub-account,** waarmee HACS integraties downloadt.
 - **Een scherm voor het scorebord,** als je er een wilt: een tablet, een tv met een browser of een oude telefoon, met [een recente browser](scoreboard.md#browsers).
 
 ## 1. Home Assistant installeren
@@ -25,17 +24,17 @@ Volg de officiële [installatiehandleiding](https://www.home-assistant.io/instal
 
 Open Home Assistant aan het eind in een browser, meestal op `http://homeassistant.local:8123`, en maak je account aan. De [handleiding voor de eerste start](https://www.home-assistant.io/getting-started/onboarding/) legt de vragen uit.
 
-## 2. HACS installeren
+## 2. De Marketplace openen
 
-HACS is de winkel voor integraties en kaarten van de community, zoals deze. Volg de officiële handleiding om [HACS te downloaden](https://www.hacs.xyz/docs/use/download/download/) en het [in te stellen](https://www.hacs.xyz/docs/use/configuration/basic/) met je GitHub-account. Daarna staat **HACS** in de zijbalk van Home Assistant.
+De Marketplace is de winkel voor integraties en kaarten van de community, zoals deze, en hij hoort bij Home Assistant. Open **Instellingen → Marketplace** en lees de waarschuwing: alles daar komt van de community, niet van het Home Assistant-project. Accepteer haar één keer, en de Marketplace kan installeren. Je hebt er geen GitHub-account voor nodig.
 
 ## 3. De integratie installeren
 
-[![Open je Home Assistant en open deze repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+[![Open je Home Assistant en toon deze repository in de Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-1. Selecteer de knop hierboven en bevestig het adres van je Home Assistant. HACS opent deze integratie. Zonder de knop: open **HACS**, zoek naar **HomeDarts** en open de integratie.
-2. Selecteer **Download**.
-3. Start Home Assistant opnieuw: **Instellingen → Systeem**, de aan-uitknop rechtsboven, **Herstart Home Assistant**.
+1. Selecteer de knop hierboven en bevestig het adres van je Home Assistant. De Marketplace opent deze integratie. Zonder de knop: open **Instellingen → Marketplace**, zoek naar **HomeDarts** en open de integratie.
+2. Selecteer **Installeren**, en in het venster nog eens **Installeren**.
+3. Vraagt Home Assistant om een herstart, start het dan opnieuw: **Instellingen → Systeem**, de aan-uitknop rechtsboven, **Herstart Home Assistant**.
 
 ## 4. Je bord toevoegen
 

@@ -18,7 +18,7 @@ HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart v
 
 HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan Autodarts. Tot versie 1.18 heette het Autodarts: [From Autodarts to HomeDarts](new-name.md) legt de nieuwe naam uit en hoe HomeDarts je borden overneemt.
 
-[:material-download: Installeren met HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Aan de slag](getting-started.nl.md){ .md-button } <a href="demo/index.html?lang=nl" class="md-button">:material-play-circle: Live uitproberen</a>
+[:material-download: Installeren via de Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Aan de slag](getting-started.nl.md){ .md-button } <a href="demo/index.html?lang=nl" class="md-button">:material-play-circle: Live uitproberen</a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
@@ -140,8 +140,8 @@ Anders dan de Autodarts-app met de browserextensie Tools for Autodarts, darts-ca
 
 ## Handleidingen
 
-- :material-rocket-launch: [**Van nul tot het scorebord**](getting-started.nl.md): Home Assistant, HACS, de integratie en het eerste spel, voor Autodarts-spelers die Home Assistant nog niet kennen
-- :material-download: [**Installatie en instellen**](installation.nl.md): vereisten, HACS of handmatig, en de manieren om een bord toe te voegen
+- :material-rocket-launch: [**Van nul tot het scorebord**](getting-started.nl.md): Home Assistant, de integratie en het eerste spel, voor Autodarts-spelers die Home Assistant nog niet kennen
+- :material-download: [**Installatie en instellen**](installation.nl.md): vereisten, de Marketplace of handmatig, en de manieren om een bord toe te voegen
 - :material-frequently-asked-questions: [**Veelgestelde vragen**](faq.nl.md): het account, apparaten, online spelen, privacy, meerdere borden, schermen, talen en updates
 
 In het Engels:
@@ -202,7 +202,7 @@ Wat elke versie bracht, staat in de [changelog](changelog.md), wat er nog komt i
 
 ## Ondersteunde apparaten
 
-- **Board Manager 2:** Autodarts 2 zonder scherm (headless), getest tot 2.1.0, en automatisch gevonden.
+- **Board Manager 2:** Autodarts 2 zonder scherm (headless), getest tot 2.1.0, bij een speler ook met 3.0.1, en automatisch gevonden.
 - **Board Manager 1:** de klassieke app, getest met 1.0.7.
 - **Autodarts Desktop** werkt volgens spelers op Linux en op Windows; de apparaten van Winmau, zoals Autodarts X, zijn nog niet getest.
 - **Home Assistant** 2026.8 of nieuwer.

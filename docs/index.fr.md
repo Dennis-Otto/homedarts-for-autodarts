@@ -18,7 +18,7 @@ HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une 
 
 HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec Autodarts. Jusqu'à la version 1.18, il s'appelait Autodarts : [From Autodarts to HomeDarts](new-name.md) explique le nouveau nom et comment HomeDarts reprend vos cibles.
 
-[:material-download: Installer avec HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Premiers pas](getting-started.fr.md){ .md-button } <a href="demo/index.html?lang=fr" class="md-button">:material-play-circle: Essayer en direct</a>
+[:material-download: Installer depuis le Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Premiers pas](getting-started.fr.md){ .md-button } <a href="demo/index.html?lang=fr" class="md-button">:material-play-circle: Essayer en direct</a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
@@ -140,8 +140,8 @@ Par rapport à l'application Autodarts avec l'extension Tools for Autodarts, à 
 
 ## Guides
 
-- :material-rocket-launch: [**De zéro au tableau des scores**](getting-started.fr.md) : Home Assistant, HACS, l'intégration et la première partie, pour les joueurs d'Autodarts qui découvrent Home Assistant
-- :material-download: [**Installation et configuration**](installation.fr.md) : la configuration requise, HACS ou manuellement, et les façons d'ajouter une cible
+- :material-rocket-launch: [**De zéro au tableau des scores**](getting-started.fr.md) : Home Assistant, l'intégration et la première partie, pour les joueurs d'Autodarts qui découvrent Home Assistant
+- :material-download: [**Installation et configuration**](installation.fr.md) : la configuration requise, le Marketplace ou manuellement, et les façons d'ajouter une cible
 - :material-frequently-asked-questions: [**Questions fréquentes**](faq.fr.md) : le compte, les appareils, le jeu en ligne, la confidentialité, plusieurs cibles, les écrans, les langues et les mises à jour
 
 En anglais :
@@ -202,7 +202,7 @@ Ce que chaque version a apporté se trouve dans le [journal des modifications](c
 
 ## Appareils pris en charge
 
-- **Board Manager 2 :** Autodarts 2 sans écran (headless), testé jusqu'à la version 2.1.0 et détecté automatiquement.
+- **Board Manager 2 :** Autodarts 2 sans écran (headless), testé jusqu'à la version 2.1.0, utilisé par un joueur avec la 3.0.1, et détecté automatiquement.
 - **Board Manager 1 :** l'application classique, testée avec la version 1.0.7.
 - **Autodarts Desktop** fonctionne sous Linux et sous Windows, selon des joueurs ; les appareils de Winmau comme Autodarts X n'ont pas encore été testés.
 - **Home Assistant** 2026.8 ou plus récent.

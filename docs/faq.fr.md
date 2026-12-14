@@ -18,11 +18,11 @@ Non. L'intégration parle au Board Manager sur le PC de votre cible, via votre p
 
 ### De quoi ai-je besoin ?
 
-Home Assistant 2026.8 ou plus récent avec [HACS](https://hacs.xyz), et une cible Autodarts sur votre réseau ou n'importe quelle cible dont vous saisissez les fléchettes sur un pavé numérique. Vous découvrez Home Assistant ? [De zéro au tableau des scores](getting-started.fr.md) vous mène de zéro jusqu'à la première partie sur le tableau des scores.
+Home Assistant 2026.8 ou plus récent, et une cible Autodarts sur votre réseau ou n'importe quelle cible dont vous saisissez les fléchettes sur un pavé numérique. L'intégration s'installe depuis le Marketplace de Home Assistant, ou depuis [HACS](https://hacs.xyz) jusqu'à Home Assistant 2026.10. Vous découvrez Home Assistant ? [De zéro au tableau des scores](getting-started.fr.md) vous mène de zéro jusqu'à la première partie sur le tableau des scores.
 
 ### Est-ce que cela fonctionne avec Autodarts Desktop, Autodarts X ou Lens ?
 
-L'intégration a besoin d'un Board Manager que Home Assistant atteint sur votre réseau. Board Manager 2 est testé jusqu'à la version 2.1.0, le Board Manager 1 classique fonctionne aussi, et des joueurs signalent qu'Autodarts Desktop fonctionne : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Autodarts X n'a pas encore été testé. Un [rapport de compatibilité](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) nous dit comment cela se passe avec le vôtre, que cela fonctionne ou non. [Appareils pris en charge](index.fr.md#appareils-pris-en-charge)
+L'intégration a besoin d'un Board Manager que Home Assistant atteint sur votre réseau. Board Manager 2 est testé jusqu'à la version 2.1.0 et tourne avec la 3.0.1 chez un joueur, le Board Manager 1 classique fonctionne aussi, et des joueurs signalent qu'Autodarts Desktop fonctionne : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Autodarts X n'a pas encore été testé. Un [rapport de compatibilité](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) nous dit comment cela se passe avec le vôtre, que cela fonctionne ou non. [Appareils pris en charge](index.fr.md#appareils-pris-en-charge)
 
 Lens compte les points avec la caméra d'un téléphone ou d'une tablette dans l'application Autodarts, sans Board Manager sur votre réseau, donc l'intégration ne peut pas lire ses fléchettes. Saisissez-les plutôt sur le pavé numérique. Un lien via le cloud d'Autodarts ne viendra pas non plus : Autodarts ne délivre pas d'identifiants client aux intégrations tierces ([décision 0025](decisions/0025-no-cloud-link.md)). [Play without Autodarts](without-autodarts.md)
 
@@ -96,7 +96,7 @@ Non. Avant qu'une cible soit supprimée, HomeDarts écrit une sauvegarde de tout
 
 ### Comment mettre à jour le Board Manager ?
 
-Sur le PC de la cible, comme Autodarts le décrit. Home Assistant vous prévient quand une mise à jour est disponible : avec Board Manager 2, l'entité de mise à jour *Logiciel* affiche la version installée et la dernière, et une cible sous Board Manager 1 reçoit un avis de réparation pour passer à Board Manager 2. L'intégration elle-même se met à jour par HACS. [Update to Board Manager 2](installation.md#update-from-board-manager-1-to-board-manager-2) · [Health and connections](entities.md#health-and-connections)
+Sur le PC de la cible, comme Autodarts le décrit. Home Assistant vous prévient quand une mise à jour est disponible : avec Board Manager 2, l'entité de mise à jour *Logiciel* affiche la version installée et la dernière, et une cible sous Board Manager 1 reçoit un avis de réparation pour passer à Board Manager 2. L'intégration elle-même se met à jour par le Marketplace. [Update to Board Manager 2](installation.md#update-from-board-manager-1-to-board-manager-2) · [Health and connections](entities.md#health-and-connections)
 
 ### L'intégration s'appelait Autodarts. Qu'est-ce qui change pour moi ?
 
@@ -104,7 +104,7 @@ Depuis la version 2.0, elle s'appelle HomeDarts for Autodarts, avec le domaine `
 
 ### J'utilise le HACSAutodarts d'origine. Comment passer à HomeDarts ?
 
-Installez HomeDarts à côté : l'original a le domaine `autodarts`, HomeDarts le domaine `homedarts`, donc les deux tournent en même temps. Ajoutez votre cible à HomeDarts, déplacez vos automatisations, puis supprimez l'entrée de HACSAutodarts et retirez-le dans HACS. HomeDarts ne reprend pas cette entrée. [Switch from the original integration](installation.md#switch-from-the-original-integration)
+Installez HomeDarts à côté : l'original a le domaine `autodarts`, HomeDarts le domaine `homedarts`, donc les deux tournent en même temps. Ajoutez votre cible à HomeDarts, déplacez vos automatisations, puis supprimez l'entrée de HACSAutodarts et désinstallez-le dans le Marketplace. HomeDarts ne reprend pas cette entrée. [Switch from the original integration](installation.md#switch-from-the-original-integration)
 
 ### J'utilise un autre outil pour Autodarts. Comment passer à HomeDarts ?
 

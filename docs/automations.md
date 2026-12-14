@@ -49,7 +49,7 @@ The buttons import a blueprint from GitHub, for example one you deleted. Without
 
 ### Updates of the blueprints
 
-The blueprints are part of the integration, so they always match it: after an update in HACS and the restart of Home Assistant, every blueprint you haven't changed is the version of the new release. The integration keeps them in `/config/blueprints/automation/Dennis-Otto/`, the folder where Home Assistant's import saves the blueprints of this repository, so a blueprint you imported before is the same file and is updated as well.
+The blueprints are part of the integration, so they always match it: after an update in the Marketplace and the restart of Home Assistant, every blueprint you haven't changed is the version of the new release. The integration keeps them in `/config/blueprints/automation/Dennis-Otto/`, the folder where Home Assistant's import saves the blueprints of this repository, so a blueprint you imported before is the same file and is updated as well.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/blueprint-updates-dark.png">
