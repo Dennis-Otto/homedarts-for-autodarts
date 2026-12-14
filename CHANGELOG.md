@@ -6,10 +6,9 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## [2.6.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.0...v2.6.1) (2026-12-14)
 
-
 ### Bug fixes
 
-* read the cloud link of Board Manager 2.2 and later ([#884](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/884)) ([4a2e569](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/4a2e56973f92c01bff29108b77b182fd7951b8d0))
+- **Cloud link of newer boards:** the *Cloud link* sensor of a board on Board Manager 2.2 or later stayed unavailable, although the board was connected to Autodarts, because these versions report the connection under another name. It now shows whether the board is connected again ([#883](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)).
 
 ## [2.6.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.5.1...v2.6.0) (2026-12-12)
 
