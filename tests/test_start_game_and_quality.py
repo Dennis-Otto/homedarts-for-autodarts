@@ -296,7 +296,8 @@ async def test_another_fixable_issue_only_asks_for_confirmation(
 async def test_a_calibration_without_its_notice_asks_without_a_rate(hass):
     """The notice may be gone meanwhile, for example after a recalibration."""
     flow = CalibrationFlow("gone")
-    flow.hass, flow.handler, flow.issue_id = hass, DOMAIN, "calibration_gone"
+    flow.hass, flow.handler = hass, DOMAIN
+    flow.context = {"issue_id": "calibration_gone"}
     result = await flow.async_step_init()
     assert result["step_id"] == "confirm"
     assert result["description_placeholders"] is None
