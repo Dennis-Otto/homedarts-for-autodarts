@@ -51,7 +51,7 @@ Die Blueprints sind auf Englisch beschriftet. Ihre Ansagen, der Trainings- und d
 
 ### Updates der Blueprints
 
-Die Blueprints gehören zur Integration und passen deshalb immer zu ihr: Nach einem Update in HACS und dem Neustart von Home Assistant ist jeder Blueprint, den du nicht geändert hast, die Version des neuen Release. Die Integration hält sie in `/config/blueprints/automation/Dennis-Otto/`, dem Ordner, in dem der Import von Home Assistant die Blueprints dieses Repositorys speichert. Ein früher importierter Blueprint ist also dieselbe Datei und wird ebenfalls aktualisiert.
+Die Blueprints gehören zur Integration und passen deshalb immer zu ihr: Nach einem Update im Marketplace und dem Neustart von Home Assistant ist jeder Blueprint, den du nicht geändert hast, die Version des neuen Release. Die Integration hält sie in `/config/blueprints/automation/Dennis-Otto/`, dem Ordner, in dem der Import von Home Assistant die Blueprints dieses Repositorys speichert. Ein früher importierter Blueprint ist also dieselbe Datei und wird ebenfalls aktualisiert.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/blueprint-updates-dark.png">

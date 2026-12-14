@@ -28,7 +28,7 @@ The entity IDs stay, and so do your history and statistics.
 
 ## Switch over
 
-1. Update the integration in HACS and restart Home Assistant. HACS installs HomeDarts beside the old integration, which keeps running until the takeover. If HACS says *No manifest.json file found 'custom_components/autodarts/manifest.json'*, restart Home Assistant first and update again: HACS finds the new folder of the integration only when it starts.
+1. Update the integration in the Marketplace, or in HACS up to Home Assistant 2026.10, and restart Home Assistant. The update installs HomeDarts beside the old integration, which keeps running until the takeover. If HACS says *No manifest.json file found 'custom_components/autodarts/manifest.json'*, restart Home Assistant first and update again: HACS finds the new folder of the integration only when it starts.
 2. Open **Settings → Devices & services**. A board with Board Manager 2 shows up as discovered: select **Add**. Otherwise select **Add integration → HomeDarts for Autodarts**.
 3. Choose **Take over the boards of the integration Autodarts** and confirm. HomeDarts takes over every board at once. If you choose **Search for boards on this network** or **Enter board address** instead and pick a board of the old integration, HomeDarts offers the takeover there as well, rather than setting the board up anew.
 4. Restart Home Assistant once more: the repair *Restart Home Assistant to finish the switch to HomeDarts* does it for you. The restart unloads the old integration, whose files the takeover removed.

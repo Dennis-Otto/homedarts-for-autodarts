@@ -461,7 +461,7 @@ Die Dokumentation ist Englisch, mit einer vollständigen deutschen Übersetzung.
 
 ## Blueprints im Release-Paket
 
-HACS installiert das Paket eines Release, das nur den Ordner der Integration enthält. Deshalb reisen die Blueprints in `custom_components/homedarts/blueprints/` mit, einer Kopie von `blueprints/` ([Entscheidung 0023](decisions/0023-blueprints-ship-with-the-integration.md), auf Englisch). `custom_components/homedarts/blueprint_versions.json` hält einen Fingerabdruck jeder Version jedes Blueprints, die es auf main gab. Daran erkennt die Integration einen Blueprint, den niemand geändert hat, und aktualisiert ihn, siehe `shipped_blueprints.py` und die [Updates der Blueprints](automations.de.md#updates-der-blueprints). Nach einer Änderung an einem Blueprint:
+Der Marketplace installiert das Paket eines Release, das nur den Ordner der Integration enthält. Deshalb reisen die Blueprints in `custom_components/homedarts/blueprints/` mit, einer Kopie von `blueprints/` ([Entscheidung 0023](decisions/0023-blueprints-ship-with-the-integration.md), auf Englisch). `custom_components/homedarts/blueprint_versions.json` hält einen Fingerabdruck jeder Version jedes Blueprints, die es auf main gab. Daran erkennt die Integration einen Blueprint, den niemand geändert hat, und aktualisiert ihn, siehe `shipped_blueprints.py` und die [Updates der Blueprints](automations.de.md#updates-der-blueprints). Nach einer Änderung an einem Blueprint:
 
 ```sh
 python scripts/ship_blueprints.py

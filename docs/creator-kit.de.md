@@ -41,7 +41,7 @@ HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Aut
 | Zuhause | Sieben Dashboard-Karten, ein automatisches Dashboard und siebzehn Blueprints, etwa eine Licht-Show beim 180er |
 | Sprachen | Englisch, Deutsch, Niederländisch, Französisch und Spanisch |
 | Qualität | 100 % Testabdeckung, in Docker gegen beide Board-Manager-Generationen getestet; alle Regeln der Home-Assistant-Qualitätsskala bis Platin (Selbsteinschätzung) |
-| Voraussetzungen | Home Assistant ab 2026.8 mit HACS; die getesteten Setups stehen unter [Unterstützte Geräte](README.de.md#unterstützte-geräte) |
+| Voraussetzungen | Home Assistant ab 2026.8, installiert aus seinem Marketplace (bis 2026.10 aus HACS); die getesteten Setups stehen unter [Unterstützte Geräte](README.de.md#unterstützte-geräte) |
 | Online-Matches | Eine experimentelle Brücke über Tools for Autodarts bringt Überwerfen, gewonnene Legs und die Darts deiner Gegner als Ereignisse herein |
 
 ## Die Geschichte
@@ -108,11 +108,11 @@ Du spielst im Stream? Die Anzeigetafel ist ein Overlay für OBS Studio, Streamla
 
 Fertige Texte für die Orte, an denen sich Home-Assistant-Nutzer und Autodarts-Spieler treffen. Der Maintainer veröffentlicht sie; wer die Integration selbst teilt, darf sich gern daraus bedienen, mit „ich nutze“ statt „ich habe gebaut“. Die Kopier-Schaltfläche eines Textes übernimmt ihn unverändert, mit seinem Markdown.
 
-Jeder Text bleibt unter 300 Wörtern und führt seine Leser denselben Weg: die Live-Demo, um die Karten auszuprobieren, den Vergleich, um zu sehen, was sich ändert, die Schaltfläche, die das Repository in HACS öffnet, und *Show and tell*, um danach das eigene Board zu zeigen.
+Jeder Text bleibt unter 300 Wörtern und führt seine Leser denselben Weg: die Live-Demo, um die Karten auszuprobieren, den Vergleich, um zu sehen, was sich ändert, die Schaltfläche, die das Repository im Marketplace öffnet, und *Show and tell*, um danach das eigene Board zu zeigen.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/launch-posts-dark.png">
-  <img src="images/de/launch-posts-light.png" alt="Wohin ein Beitrag zum Start seine Leser führt: Ein Beitrag im Home-Assistant-Forum, auf Reddit oder auf Discord zeigt die Animation eines Matches und drei Punkte. Seine Links führen zur Live-Demo, in der die Karten im Browser spielen, und zum Vergleich mit den anderen Werkzeugen, der zeigt, was sie ersetzt und was bleiben kann. Die Schaltfläche öffnet das Repository in HACS, und der Leser fügt das Board in Home Assistant hinzu. Ein Foto unter Show and tell zeigt das Board dann den nächsten Lesern" width="420">
+  <img src="images/de/launch-posts-light.png" alt="Wohin ein Beitrag zum Start seine Leser führt: Ein Beitrag im Home-Assistant-Forum, auf Reddit oder auf Discord zeigt die Animation eines Matches und drei Punkte. Seine Links führen zur Live-Demo, in der die Karten im Browser spielen, und zum Vergleich mit den anderen Werkzeugen, der zeigt, was sie ersetzt und was bleiben kann. Die Schaltfläche öffnet das Repository im Marketplace, und der Leser fügt das Board in Home Assistant hinzu. Ein Foto unter Show and tell zeigt das Board dann den nächsten Lesern" width="420">
 </picture>
 
 Die Texte für das Home-Assistant-Forum und Reddit sind englisch, weil ihr Publikum englisch liest; sie stehen auf der [englischen Seite](creator-kit.md#launch-posts).
@@ -153,7 +153,7 @@ Ich spiele an einem Autodarts-Board und wollte das ganze Spiel in Home Assistant
 
 **Erst ausprobieren:** Die [Live-Demo](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html?lang=de) spielt die Karten in deinem Browser, ganz ohne Installation. Kein Autodarts-Board? Sie zählt auch Darts, die du auf einem Tastenfeld eingibst.
 
-**Installieren:** Home Assistant ab 2026.8 mit HACS, dann [das Repository in HACS öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration). Du nutzt schon eine andere Autodarts-Integration, darts-caller oder eine MQTT-Brücke? [Umstieg von anderen Werkzeugen](https://dennis-otto.github.io/homedarts-for-autodarts/de/coming-from.html) zeigt, was sie ersetzt und was bleiben kann.
+**Installieren:** Home Assistant ab 2026.8, dann [im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration). Du nutzt schon eine andere Autodarts-Integration, darts-caller oder eine MQTT-Brücke? [Umstieg von anderen Werkzeugen](https://dennis-otto.github.io/homedarts-for-autodarts/de/coming-from.html) zeigt, was sie ersetzt und was bleiben kann.
 
 [Anleitung](https://dennis-otto.github.io/homedarts-for-autodarts/de/) auf Deutsch und Englisch · [GitHub](https://github.com/Dennis-Otto/homedarts-for-autodarts) · Ein inoffizielles Community-Projekt, ohne Verbindung zu Autodarts.
 
@@ -172,7 +172,7 @@ Im Kanal des Autodarts-Discords, in dem Mitglieder ihre eigenen Projekte zeigen,
 - Statistik mit Trefferbildern deiner echten Dart-Positionen, die bei dir zu Hause bleibt
 
 Die Karten im Browser ausprobieren: <https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html?lang=de>
-In HACS öffnen: <https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration>
+Im Marketplace öffnen: <https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration>
 Umstieg von anderen Werkzeugen: <https://dennis-otto.github.io/homedarts-for-autodarts/de/coming-from.html>
 Zeig dein Board: <https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/new?category=show-and-tell>
 

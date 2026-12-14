@@ -1032,7 +1032,7 @@ Each issue lists the keys with a link to their line, the English text now and wh
 
 ## Blueprints in the release package
 
-HACS installs the package of a release, which holds only the folder of the integration, so the blueprints travel in `custom_components/homedarts/blueprints/`, a copy of `blueprints/` ([decision 0023](decisions/0023-blueprints-ship-with-the-integration.md)). `custom_components/homedarts/blueprint_versions.json` keeps a fingerprint of every version of each blueprint that main has had, by which the integration recognises a blueprint nobody changed and updates it, see `shipped_blueprints.py` and the [updates of the blueprints](automations.md#updates-of-the-blueprints). After a change of a blueprint:
+The Marketplace installs the package of a release, which holds only the folder of the integration, so the blueprints travel in `custom_components/homedarts/blueprints/`, a copy of `blueprints/` ([decision 0023](decisions/0023-blueprints-ship-with-the-integration.md)). `custom_components/homedarts/blueprint_versions.json` keeps a fingerprint of every version of each blueprint that main has had, by which the integration recognises a blueprint nobody changed and updates it, see `shipped_blueprints.py` and the [updates of the blueprints](automations.md#updates-of-the-blueprints). After a change of a blueprint:
 
 ```sh
 python scripts/ship_blueprints.py

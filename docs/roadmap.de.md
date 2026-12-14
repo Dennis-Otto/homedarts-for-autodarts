@@ -195,7 +195,7 @@ Erschienen als 1.18.0 am 19. Oktober 2026; die Details stehen im [Changelog](htt
 | Thema | Was es bringt | Stand |
 | --- | --- | --- |
 | **Gruppen und Aufsteiger** | *Turniergruppen* und *Turnier Weiter je Gruppe* kommen zu den Turnier-Einstellungen: *Turnier starten* und `homedarts.start_tournament` spielen mit ihnen Gruppen und K.-o.-System, und der Bildschirm für ein neues Spiel übernimmt sie als Vorgabe ([Turniere](entities.de.md#turniere)) | Fertig |
-| **Im HACS-Standardkatalog** | In HACS nach *Autodarts* suchen und herunterladen, ohne vorher ein benutzerdefiniertes Repository hinzuzufügen ([Installieren](installation.de.md#mit-hacs-empfohlen)) | Fertig am 20. Oktober 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)) |
+| **Im HACS-Standardkatalog** | In HACS, heute dem Marketplace von Home Assistant, nach *Autodarts* suchen und installieren, ohne vorher ein benutzerdefiniertes Repository hinzuzufügen ([Installieren](installation.de.md#aus-dem-marketplace-empfohlen)) | Fertig am 20. Oktober 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)) |
 
 ## Version 2.0: HomeDarts for Autodarts
 
@@ -237,12 +237,13 @@ Wie viele Menschen die Integration finden und installieren, einmal im Monat gez�
 | Monat | Downloads der Releases | Besucher in 14 Tagen | Von Google | In der Statistik | Sterne |
 | --- | --- | --- | --- | --- | --- |
 | Oktober 2026 | 120 | 29 | 0 | Nein | 3 |
+| Dezember 2026 | 1650 | 130 | 58 | Ja | 10 |
 
-Die Downloads zählen jede Installation und jedes Update über HACS seit dem ersten Release, auch die der Betas. Wo die Integration zu finden ist, und die Beiträge, die auf sie zeigen:
+Die Downloads zählen jede Installation und jedes Update über den Marketplace und HACS seit dem ersten Release, auch die der Betas. Wo die Integration zu finden ist, und die Beiträge, die auf sie zeigen:
 
 | Wo | Stand |
 | --- | --- |
-| HACS-Standardkatalog | Aufgenommen am 20. Oktober 2026 ([hacs/default#11306](https://github.com/hacs/default/pull/11306)): Eine Suche nach *Autodarts* in HACS findet sie |
+| Katalog des Marketplace | Aufgenommen am 20. Oktober 2026, als HACS sie in seinen Standardkatalog nahm ([hacs/default#11306](https://github.com/hacs/default/pull/11306)): Eine Suche nach *HomeDarts* oder *Autodarts* im Marketplace findet sie |
 | [awesome-home-assistant](https://github.com/frenck/awesome-home-assistant) | Nimmt Projekte ab einem Alter von sechs Monaten auf, dieses also ab März 2027 |
 | Home-Assistant-Forum, Reddit und der Autodarts-Discord | Die [Beiträge zum Start](creator-kit.de.md#beiträge-zum-start) sind fertig |
 | Fotos von Boards, an denen sie läuft | [Show and tell](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/categories/show-and-tell) |

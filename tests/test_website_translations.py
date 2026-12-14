@@ -30,7 +30,9 @@ TRANSLATION_GUIDE = "](development.md#translations)"
 # Home Assistant 2026.10.4 ships, and the same in 2026.11.0b2; 2026.8.0 still has
 # Dashboard toevoegen, Toevoegen and Home Assistant herstarten in Dutch): the
 # steps of a path such as **Settings → Dashboards**, which this test collects from the
-# pages and from the last dialog of the setup.
+# pages and from the last dialog of the setup. The Marketplace, which Home Assistant
+# 2026.11 brought in place of HACS, keeps its name in every language (frontend
+# 20261125.6, which Home Assistant 2026.12 ships).
 MENU_STEPS = {
     "nl": {
         "Instellingen",
@@ -40,6 +42,7 @@ MENU_STEPS = {
         "Dashboards",
         "Voeg dashboard toe",
         "Updates",
+        "Marketplace",
         "HomeDarts",
     },
     "fr": {
@@ -50,6 +53,7 @@ MENU_STEPS = {
         "Tableaux de bord",
         "Ajouter un tableau de bord",
         "Mises à jour",
+        "Marketplace",
         "HomeDarts",
     },
     "es": {
@@ -60,15 +64,17 @@ MENU_STEPS = {
         "Paneles de control",
         "Añadir panel de control",
         "Actualizaciones",
+        "Marketplace",
         "HomeDarts",
     },
 }
-# Its buttons, from the same files. HACS has no translations: its frontend comes in
-# English alone, so its button is Download in every language.
+# Its buttons, from the same files, with the button Install of the Marketplace
+# (ui.panel.marketplace.common.install of frontend 20261125.6). HACS, which comes in
+# English alone, names it Download in every language.
 BUTTONS = {
-    "nl": ("Voeg toe", "Voeg kaart toe", "Herstart Home Assistant", "Download"),
-    "fr": ("Ajouter", "Ajouter une carte", "Redémarrer Home Assistant", "Download"),
-    "es": ("Añadir", "Añadir tarjeta", "Reiniciar Home Assistant", "Download"),
+    "nl": ("Voeg toe", "Voeg kaart toe", "Herstart Home Assistant", "Installeren"),
+    "fr": ("Ajouter", "Ajouter une carte", "Redémarrer Home Assistant", "Installer"),
+    "es": ("Añadir", "Añadir tarjeta", "Reiniciar Home Assistant", "Instalar"),
 }
 PATH = re.compile(r"\*\*([^*\n]*→[^*\n]*)\*\*")
 
@@ -263,17 +269,18 @@ def test_a_path_through_the_menus_says_what_home_assistant_says(language):
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_a_button_says_what_home_assistant_and_hacs_say(language):
+def test_a_button_says_what_home_assistant_and_the_marketplace_say(language):
     text = "\n".join(pages(language).values())
     for button in BUTTONS[language]:
         assert f"**{button}**" in text, button
 
 
 @pytest.mark.parametrize("page", ["README", "getting-started", "installation"])
-def test_the_german_pages_name_the_button_of_hacs_as_it_is(page):
-    # German has no list of buttons here, but HACS is in English for everyone.
+def test_the_german_pages_name_the_button_of_the_marketplace_as_it_is(page):
+    # German has no list of buttons here: the Marketplace says Installieren, and
+    # HACS, which comes in English alone, Download.
     text = read(f"{page}.de")
-    assert "**Download**" in text, page
+    assert "**Installieren**" in text, page
     assert "**Herunterladen**" not in text, page
 
 

@@ -1,5 +1,5 @@
 ---
-description: "Installeer HomeDarts for Autodarts met HACS en voeg je bord toe via zijn adres in je netwerk. Geen Autodarts-login, wachtwoord of API-sleutel nodig."
+description: "Installeer HomeDarts for Autodarts uit de Marketplace en voeg je bord toe via zijn adres in je netwerk. Geen Autodarts-login, wachtwoord of API-sleutel nodig."
 ---
 
 # Installatie en instellen
@@ -13,7 +13,7 @@ Deze pagina beschrijft het installeren en het toevoegen van een bord. Het opnieu
 | Vereiste | Details |
 | --- | --- |
 | Home Assistant | **2026.8** of nieuwer ([waarom 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), in het Engels) |
-| Autodarts-bord | Ingesteld en werkend in de Board Manager van Autodarts: **Board Manager 2**, Autodarts 2 zonder scherm (headless, aanbevolen, getest tot 2.1.0), of de klassieke **Board Manager 1**. Volgens spelers werkt ook **Autodarts Desktop**: 2.0.2 op Linux en 2.1.1 op Windows. De **apparaten van Winmau** zoals Autodarts X of Lens zijn nog niet getest; [laat ons weten](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hoe het met de jouwe werkt |
+| Autodarts-bord | Ingesteld en werkend in de Board Manager van Autodarts: **Board Manager 2**, Autodarts 2 zonder scherm (headless, aanbevolen, getest tot 2.1.0; een speler gebruikt hem met 3.0.1), of de klassieke **Board Manager 1**. Volgens spelers werkt ook **Autodarts Desktop**: 2.0.2 op Linux en 2.1.1 op Windows. De **apparaten van Winmau** zoals Autodarts X of Lens zijn nog niet getest; [laat ons weten](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hoe het met de jouwe werkt |
 | Netwerk | Home Assistant bereikt de bord-pc in het lokale netwerk, standaard op TCP-poort **3180** |
 | Zonder Autodarts | Elk dartbord: je voert de darts in op een toetsenblok, zie [Play without Autodarts](without-autodarts.md); dan heb je geen pc bij het bord en geen netwerk naar het bord nodig |
 
@@ -21,19 +21,21 @@ De integratie heeft **geen Autodarts-login, wachtwoord of API-sleutel** nodig. Z
 
 ## Installeren
 
-### Met HACS (aanbevolen)
+### Via de Marketplace (aanbevolen)
 
-[![Open je Home Assistant en open deze repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
+[![Open je Home Assistant en toon deze repository in de Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 
-1. Selecteer de knop hierboven, of open **HACS** in Home Assistant, zoek naar **HomeDarts** en open de integratie.
-2. Selecteer **Download**.
-3. Start Home Assistant opnieuw.
+1. Selecteer de knop hierboven, of open **Instellingen → Marketplace** in Home Assistant, zoek naar **HomeDarts** en open de integratie.
+2. Selecteer **Installeren**, en in het venster nog eens **Installeren**.
+3. Start Home Assistant opnieuw als het daarom vraagt.
 
-HACS toont nieuwe versies als update onder **Instellingen → Updates**. Het updatevenster toont de release notes. HACS installeert het ondertekende releasepakket `homedarts.zip`, hetzelfde bestand als bij een [handmatige installatie](#handmatig).
+Home Assistant 2026.10 en ouder hebben nog geen Marketplace. Installeer daar [HACS](https://hacs.xyz) en volg daarin dezelfde stappen, met **Download** in plaats van **Installeren**. Werk je Home Assistant bij naar een versie met de Marketplace, dan neemt die over wat HACS heeft geïnstalleerd, met de updates.
 
-De integratie hoort sinds 20 oktober 2026 bij de standaardrepository's van HACS ([hacs/default#11306](https://github.com/hacs/default/pull/11306)). Had je haar eerder als aangepaste repository toegevoegd, dan hoef je niets te doen: HACS toont haar niet meer bij de aangepaste repository's en behoudt je installatie en de updates.
+De Marketplace toont nieuwe versies als update onder **Instellingen → Updates**. Het updatevenster toont de release notes. De Marketplace installeert het ondertekende releasepakket `homedarts.zip`, hetzelfde bestand als bij een [handmatige installatie](#handmatig).
 
-Wil je bèta's testen? [Betas for testers](installation.md#betas-for-testers) legt uit hoe HACS ze aanbiedt.
+De integratie staat sinds 20 oktober 2026 in de catalogus ([hacs/default#11306](https://github.com/hacs/default/pull/11306)). Had je haar eerder via een link als aangepaste repository toegevoegd, dan hoef je niets te doen: ze telt als repository van de catalogus en behoudt je installatie en de updates.
+
+Wil je bèta's testen? [Betas for testers](installation.md#betas-for-testers) legt uit hoe de Marketplace ze aanbiedt.
 
 ### Handmatig
 

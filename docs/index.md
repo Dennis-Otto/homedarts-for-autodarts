@@ -18,7 +18,7 @@ HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts a
 
 HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts: [From Autodarts to HomeDarts](new-name.md) explains the new name and how HomeDarts takes over your boards.
 
-[:material-download: Install with HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Get started](getting-started.md){ .md-button } [:material-play-circle: Try it live](demo/index.html){ .md-button }
+[:material-download: Install from the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Get started](getting-started.md){ .md-button } [:material-play-circle: Try it live](demo/index.html){ .md-button }
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
@@ -136,8 +136,8 @@ How HomeDarts compares with the Autodarts app and its browser extension, with da
 
 ## Guides
 
-- :material-rocket-launch: [**From zero to the scoreboard**](getting-started.md): Home Assistant, HACS, the integration and the first game, for Autodarts players new to Home Assistant
-- :material-download: [**Installation and setup**](installation.md): requirements, HACS or by hand, the ways to add a board, updates and removal
+- :material-rocket-launch: [**From zero to the scoreboard**](getting-started.md): Home Assistant, the integration and the first game, for Autodarts players new to Home Assistant
+- :material-download: [**Installation and setup**](installation.md): requirements, the Marketplace or by hand, the ways to add a board, updates and removal
 - :material-pencil: [**Play without Autodarts**](without-autodarts.md): any dartboard, with every game, the training and the statistics, the darts entered on a keypad
 - :material-bluetooth: [**Granboard over Bluetooth**](granboard.md): the darts of a Granboard over Home Assistant's Bluetooth and ESPHome proxies *(experimental)*
 - :material-frequently-asked-questions: [**Frequently asked questions**](faq.md): the account, devices, online play, privacy, several boards, screens, languages and updates
