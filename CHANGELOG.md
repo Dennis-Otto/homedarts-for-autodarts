@@ -4,6 +4,19 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.7.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.2...v2.7.0) (2026-12-15)
+
+
+### Features
+
+* **bluetooth:** play on more dartboards over Bluetooth ([#906](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/906)) ([0f183c9](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/0f183c9fe03b8cfdefae2226e5f73526e71ff083))
+* **cards:** show or hide the keypad with a tap, and leave it out on dartboards over Bluetooth ([#910](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/910)) ([adec60d](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/adec60dd8ebbacd6649847c648fab1a6e77dc8d5))
+
+
+### Bug fixes
+
+* **bluetooth:** count a hit that a dartboard sends twice once ([#911](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/911)) ([19a406a](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/19a406a944b33a9f2218095fdc2e4995b5c23560))
+
 ## [2.6.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.1...v2.6.2) (2026-12-14)
 
 ### Bug fixes
