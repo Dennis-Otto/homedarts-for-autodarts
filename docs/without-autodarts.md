@@ -45,6 +45,7 @@ On a dartboard without Autodarts, the live card and the scoreboard show the keyp
 
 - **The visit:** after the third dart the status says *Visit complete*. **Next player** ends the visit; it takes a second tap, so a stray tap never passes the turn. Without a dart, it passes, which counts as a visit of three misses.
 - **A mistake:** tap a dart of the visit to put it into another bed. While no dart of the next visit is in, the curved arrow of **Undo** takes the last visit back, with the game as it was.
+- **Out of the way:** **Keypad** at the top of the card hides the keypad and shows it again. Each screen keeps its own choice, so a phone can show only the scores while the tablet at the board keeps the keys. A [dartboard over Bluetooth](bluetooth.md) enters its own darts, so its keypad starts hidden.
 
 <img src="images/en/manual-live.png" alt="The live card of the dartboard without Autodarts, named Garage: Sam has entered T20 and S19 for 79 in a 501 match against Alex, who needs 324; the board shows both beds, the keypad below the darts and no footer with connections or detection" width="760">
 
@@ -70,7 +71,7 @@ Everything the integration does with darts, because it never needed the cameras 
 | --- | --- | --- |
 | Darts | Detected by the cameras, corrected with a tap | Entered on the keypad |
 | Status | Ready, takeout, detection stopped and more | *Enter your darts* and *Visit complete*; the sensor *Detection status* reads *Entered by hand* |
-| Keypad | An option, while *Practice manual entry* is on | Always there, unless a card's `keypad: false` hides it |
+| Keypad | An option, while *Practice manual entry* is on | There, unless **Keypad** at the top of the card or its `keypad: false` hides it; hidden at first on a [dartboard over Bluetooth](bluetooth.md) |
 | Darts of the visit | Darts entered by hand get a dashed frame | No frame, because every dart is entered by hand; corrections keep their pencil |
 | Entities | Games, training and statistics, plus detection, connection, motion, cameras, board settings and the board PC | Games, training and statistics |
 | Automatic dashboard | Views *Live*, *Scoreboard*, *Training*, *Players*, *Game settings* and *Board* | No *Board* view: there is no detection, camera or board PC |

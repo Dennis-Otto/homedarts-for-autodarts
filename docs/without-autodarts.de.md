@@ -45,6 +45,7 @@ An einer Dartscheibe ohne Autodarts zeigen die Live-Karte und die Anzeigetafel d
 
 - **Die Aufnahme:** Nach dem dritten Dart sagt der Status *Aufnahme komplett*. **Nächster Spieler** beendet die Aufnahme; er braucht einen zweiten Tipp, damit ein versehentlicher Tipp nie weitergibt. Ohne Dart gibt er weiter, was als Aufnahme mit drei Fehlwürfen zählt.
 - **Ein Fehler:** Tippe auf einen Dart der Aufnahme, um ihn in ein anderes Feld zu legen. Solange kein Dart der nächsten Aufnahme eingegeben ist, nimmt der gebogene Pfeil von **Letzte Aufnahme zurück** die letzte Aufnahme zurück, samt dem Spiel, wie es war.
+- **Aus dem Weg:** **Tastenfeld** oben in der Karte blendet das Tastenfeld aus und wieder ein. Jeder Bildschirm behält seine eigene Wahl, sodass ein Handy nur die Punkte zeigen kann, während das Tablet am Board die Tasten behält. Eine [Dartscheibe über Bluetooth](bluetooth.de.md) trägt ihre Darts selbst ein, deshalb ist ihr Tastenfeld zuerst ausgeblendet.
 
 <img src="images/de/manual-live.png" alt="Die Live-Karte der Dartscheibe ohne Autodarts namens Garage: Sam hat T20 und S19 für 79 eingegeben, in einem 501-Match gegen Alex, der noch 324 braucht; die Scheibe zeigt beide Felder, das Tastenfeld steht unter den Darts, und es gibt keine Fußzeile mit Verbindungen oder Erkennung" width="760">
 
@@ -70,7 +71,7 @@ Alles, was die Integration mit Darts macht, denn dafür hat sie die Kameras nie 
 | --- | --- | --- |
 | Darts | Von den Kameras erkannt, mit einem Tipp korrigiert | Auf dem Tastenfeld eingegeben |
 | Status | Bereit, Entnahme, Erkennung gestoppt und mehr | *Darts eingeben* und *Aufnahme komplett*; der Sensor *Erkennungsstatus* zeigt *Eingabe von Hand* |
-| Tastenfeld | Eine Option, solange *Übungsspiel manuelle Eingabe* an ist | Immer da, außer `keypad: false` einer Karte blendet es aus |
+| Tastenfeld | Eine Option, solange *Übungsspiel manuelle Eingabe* an ist | Da, außer **Tastenfeld** oben in der Karte oder ihr `keypad: false` blendet es aus; an einer [Dartscheibe über Bluetooth](bluetooth.de.md) zuerst ausgeblendet |
 | Darts der Aufnahme | Von Hand eingegebene Darts bekommen einen gestrichelten Rahmen | Kein Rahmen, weil jeder Dart von Hand kommt; Korrekturen behalten ihren Stift |
 | Entitäten | Spiele, Training und Statistiken, dazu Erkennung, Verbindung, Bewegung, Kameras, Board-Einstellungen und der Board-PC | Spiele, Training und Statistiken |
 | Automatisches Dashboard | Ansichten *Live*, *Anzeigetafel*, *Training*, *Spieler*, *Spieleinstellungen* und *Board* | Keine Ansicht *Board*: Es gibt keine Erkennung, Kamera oder Board-PC |

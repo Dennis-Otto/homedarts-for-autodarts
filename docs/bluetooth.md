@@ -46,8 +46,9 @@ Start a game on the scoreboard, as on any board, and throw:
 
 - **Every hit is a dart** of the player at the board, in its bed: single, double, treble, the outer bull or the bullseye. The inner and the outer single of a number count alike.
 - **The button** of the board, as the [table](#the-boards) names it, ends the visit, as **Next player** does. Without a dart, it passes, where the game allows a pass.
-- **A dart that misses the board** is one the board does not see: tap **Miss** on the keypad, or end the visit with the button.
+- **A dart that misses the board** is one the board does not see: end the visit with the button, or show the keypad and tap **Miss**.
 - **A dart in the wrong bed,** for a bounce or a stuck tip: tap it on the scoreboard and put it into another bed, as on every [dartboard without Autodarts](without-autodarts.md#enter-your-darts). The keypad, the actions and the voice blueprint keep working beside the board.
+- **The keypad** stays hidden, since the board enters its own darts, and the scoreboard shows only the scores. **Keypad** at the top of the scoreboard, beside full screen, shows it with a tap and hides it again; each screen keeps its own choice. With the card's `keypad: true`, it shows from the start.
 - **A fourth dart** of a visit does not count, and neither do the darts while the [bot](games.md#playing-against-the-bot) throws; press the button first.
 
 The board events, such as `visit_completed` or `leg_won`, come with `manual: true` and the source `manual`, as for every dart entered in Home Assistant, so the [blueprints](automations.md#blueprints) work as they are. A board does not report where in a bed a dart landed, so its darts do not count for the dart positions and their grouping; the heatmap of the beds counts them.
@@ -63,7 +64,7 @@ The board events, such as `visit_completed` or `leg_won`, come with `manual: tru
 - **A Unicorn Smartboard** starts to send its hits when the integration connects; the lights of its button turn green.
 - **A board that goes away,** because it sleeps, is switched off or out of reach, connects again as soon as Home Assistant sees it once more. A connection that fails is tried again after 2, 4, 8 and up to 300 seconds.
 - **The first two seconds** after the board connects, its frames are dropped, because a board may report its last hit again as the connection starts. A board of SDBplay may send a hit twice; the same frame within a second counts once.
-- **Without Home Assistant's Bluetooth,** the log says so and the darts are entered on the keypad, until Bluetooth is set up and the integration reloaded.
+- **Without Home Assistant's Bluetooth,** the log says so and the darts are entered on the keypad, which **Keypad** at the top of the card shows, until Bluetooth is set up and the integration reloaded.
 
 ## Check every bed
 

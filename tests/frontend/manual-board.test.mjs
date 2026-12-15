@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, READY, loadCards, makeHass, mount, text, update, withLanguage } from "./dom.mjs";
+import { $, $$, DEVICE, READY, loadCards, makeHass, mount, text, update, window, withLanguage } from "./dom.mjs";
 
 const { dashboardStrategy } = await loadCards();
 
@@ -200,4 +200,123 @@ test("the dashboard of a dartboard without Autodarts has no board view", () => {
   const paths = (status) => dashboardStrategy(hass(status)).views.map((view) => view.path);
   assert.deepEqual(paths("manual"), ["live", "scoreboard", "training", "overlay"]);
   assert.deepEqual(paths("throw"), ["live", "scoreboard", "training", "board", "overlay"]);
+});
+
+// -- the keypad switch --------------------------------------------------------------------
+
+// Each screen keeps its choice of the keypad in the browser, by board.
+const KEPT = `homedarts-keypad-${DEVICE}`;
+const forget = (t) => t.after(() => window.localStorage.clear());
+
+test("a dartboard with Bluetooth enters its own darts, so the keypad waits for its switch", (t) => {
+  forget(t);
+  const hass = board({ "binary_sensor.bluetooth_connected": "on" });
+  const card = mount("homedarts-scoreboard-card", hass);
+  const toggle = $(card, ".keypad-toggle");
+  assert.equal($(card, ".pad-area").hidden, true);
+  assert.deepEqual([toggle.hidden, toggle.getAttribute("aria-pressed")], [false, "false"]);
+  // It says what it is, with the keypad's icon and its name, unlike the full-screen button
+  // beside it, and is finger-sized at a touch screen.
+  assert.equal(toggle.textContent, "Keypad");
+  assert.equal(toggle.querySelector("ha-icon").getAttribute("icon"), "mdi:dialpad");
+  assert.equal(toggle.title, "Show or hide the keypad for darts entered by hand on this screen");
+  assert.match($(card, "style").textContent, /@media \(any-pointer: coarse\) \{ \.keypad-toggle \{ min-height: 40px; \} \}/);
+  // A tap shows it, for a dart that bounced out, and this screen keeps it so.
+  toggle.click();
+  assert.equal($(card, ".pad-area").hidden, false);
+  assert.equal(toggle.getAttribute("aria-pressed"), "true");
+  assert.equal(window.localStorage.getItem(KEPT), "shown");
+  // The live card on the same screen follows, and its own switch hides it again for both
+  // at once, while a card of another board stays as it is.
+  const live = mount("homedarts-card", hass);
+  assert.equal($(live, ".pad-area").hidden, false);
+  assert.equal($(live, "header .keypad-toggle").getAttribute("aria-pressed"), "true");
+  window.dispatchEvent(new window.CustomEvent("homedarts-keypad", { detail: "another-board" }));
+  assert.equal($(live, ".pad-area").hidden, false);
+  $(live, ".keypad-toggle").click();
+  assert.equal($(live, ".pad-area").hidden, true);
+  assert.equal(window.localStorage.getItem(KEPT), "hidden");
+  assert.deepEqual([$(card, ".pad-area").hidden, toggle.getAttribute("aria-pressed")], [true, "false"]);
+  // A card away from the page, such as on a view not shown, follows when it returns.
+  live.remove();
+  toggle.click();
+  assert.equal($(card, ".pad-area").hidden, false);
+  assert.equal($(live, ".pad-area").hidden, true);
+  document.body.append(live);
+  assert.equal($(live, ".pad-area").hidden, false);
+  assert.equal($(mount("homedarts-scoreboard-card", hass), ".pad-area").hidden, false);
+  // A Granboard set up before 2.7 has a connection of its own; the card's settings can
+  // switch the keypad on for such a board, and off altogether, its switch with it.
+  window.localStorage.clear();
+  const granboard = board({ "binary_sensor.granboard_connected": "on" });
+  assert.equal($(mount("homedarts-scoreboard-card", granboard), ".pad-area").hidden, true);
+  assert.equal($(mount("homedarts-scoreboard-card", granboard, { keypad: true }), ".pad-area").hidden, false);
+  const off = mount("homedarts-scoreboard-card", hass, { keypad: false });
+  assert.deepEqual([$(off, ".pad-area").hidden, $(off, ".keypad-toggle").hidden], [true, true]);
+});
+
+test("the switch hides the keypad wherever it shows, and stays away where it can't", (t) => {
+  forget(t);
+  // A dartboard without Autodarts shows the keypad until a tap hides it.
+  const card = mount("homedarts-scoreboard-card", board());
+  assert.equal($(card, ".keypad-toggle").getAttribute("aria-pressed"), "true");
+  $(card, ".keypad-toggle").click();
+  assert.deepEqual([$(card, ".pad-area").hidden, $(card, ".keypad-toggle").getAttribute("aria-pressed")], [true, "false"]);
+  // A board with Autodarts, while Practice manual entry is on and the card offers the keypad.
+  window.localStorage.clear();
+  const entered = (on) => makeHass({ states: { ...READY, ...visit(), "switch.practice_manual_entry": on } });
+  const scoreboard = mount("homedarts-scoreboard-card", entered("on"), { keypad: true });
+  assert.equal($(scoreboard, ".pad-area").hidden, false);
+  $(scoreboard, ".keypad-toggle").click();
+  assert.equal($(scoreboard, ".pad-area").hidden, true);
+  for (const [states, config] of [
+    ["off", { keypad: true }],
+    ["on", {}],
+  ]) {
+    assert.equal($(mount("homedarts-scoreboard-card", entered(states), config), ".keypad-toggle").hidden, true);
+    assert.equal($(mount("homedarts-card", entered(states), config), ".keypad-toggle").hidden, true);
+  }
+  // In the card editor the switch neither shows nor does anything.
+  window.localStorage.clear();
+  for (const type of ["homedarts-scoreboard-card", "homedarts-card"]) {
+    const preview = document.createElement(type);
+    preview.setConfig({ type: `custom:${type}` });
+    preview.preview = true;
+    preview.hass = board();
+    document.body.append(preview);
+    assert.equal($(preview, ".keypad-toggle").hidden, true);
+    $(preview, ".keypad-toggle").click();
+  }
+  assert.equal(window.localStorage.getItem(KEPT), null);
+});
+
+test("where the browser keeps nothing, the page keeps the choice until it is left", (t) => {
+  const own = Object.getOwnPropertyDescriptor(window, "localStorage");
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get() {
+      throw new Error("The operation is insecure.");
+    },
+  });
+  t.after(() => Object.defineProperty(window, "localStorage", own));
+  const hass = board({ "binary_sensor.bluetooth_connected": "on" });
+  const card = mount("homedarts-scoreboard-card", hass);
+  assert.equal($(card, ".pad-area").hidden, true);
+  $(card, ".keypad-toggle").click();
+  assert.equal($(card, ".pad-area").hidden, false);
+  assert.equal($(mount("homedarts-card", hass), ".pad-area").hidden, false);
+});
+
+test("the keypad switch has a name in every language of the cards", () => {
+  const names = ["en", "de", "nl", "fr", "es"].map((lang) => {
+    const card = mount("homedarts-scoreboard-card", withLanguage(board(), lang));
+    return [$(card, ".keypad-toggle").textContent, $(card, ".keypad-toggle").title.length > 20];
+  });
+  assert.deepEqual(names, [
+    ["Keypad", true],
+    ["Tastenfeld", true],
+    ["Toetsenblok", true],
+    ["Pavé", true],
+    ["Teclado", true],
+  ]);
 });

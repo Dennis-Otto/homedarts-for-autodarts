@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // The browser comes first; the modules then wait for an app element.
-import { makeHass, mount, READY, settle } from "./dom.mjs";
+import { $, makeHass, mount, READY, settle } from "./dom.mjs";
 import {
   APP_ELEMENTS,
   frontendReady,
@@ -43,6 +43,14 @@ test("modules that the receiver loads while it runs register at once", async (t)
   await frontendReady();
   assert.equal(timers.mock.callCount(), 0);
   assert.deepEqual(APP_ELEMENTS, ["home-assistant", "hc-main"]);
+});
+
+test("on the TV, where nobody taps, the keypad of a dartboard without Autodarts has no switch", async () => {
+  if (!customElements.get("hc-main")) customElements.define("hc-main", class extends HTMLElement {});
+  await customElements.whenDefined("homedarts-scoreboard-card");
+  const card = mount("homedarts-scoreboard-card", makeHass({ states: { "sensor.local_status": "manual" } }));
+  assert.equal($(card, ".pad-area").hidden, false);
+  assert.equal($(card, ".keypad-toggle").hidden, true);
 });
 
 test("the strategy waits for either app element", async () => {
