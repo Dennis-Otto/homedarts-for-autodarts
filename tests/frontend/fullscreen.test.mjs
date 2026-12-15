@@ -121,9 +121,13 @@ test("the button is there only where the browser offers full screen and the sett
   assert.match(button(card).title, /Escape or a double tap leaves full screen/);
   assert.deepEqual(shown(card), NORMAL);
   assert.equal(button(setup({ fullscreen_button: false })).hidden, true);
-  // The button is the last control of the top bar, after the caller and the status.
+  // The button is the last control of the top bar, after the caller and the status; the
+  // keypad's switch before them stays hidden on a board with Autodarts, which keeps the bar
+  // as it was.
   const actions = [...$(setup({ caller: true }), ".header-actions").children].map((child) => child.className);
   assert.deepEqual(actions, ["lobby-toggle", "caller-toggle", "pill", "fullscreen-toggle"]);
+  assert.equal($(setup(), "header > .keypad-toggle").hidden, true);
+  assert.equal($(setup(), "header").classList.contains("keypad-switch"), false);
 });
 
 test("the button has a name in every language of the cards", (t) => {

@@ -756,7 +756,7 @@ test("the editor has a section for correcting and entering darts", () => {
   assert.deepEqual([corrections.default, keypad.default], [true, false]);
   assert.equal(
     form.computeHelper(keypad),
-    "Shows while Practice manual entry is on, and always on a dartboard without Autodarts.",
+    "Shows while Practice manual entry is on, and on a dartboard without Autodarts; on one with Bluetooth, which enters its own darts, when switched on here. Its button hides or shows it on each screen.",
   );
   assert.equal(typeof cardForm, "function");
 });
