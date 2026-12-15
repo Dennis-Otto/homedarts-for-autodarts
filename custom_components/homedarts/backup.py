@@ -53,7 +53,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
-from .const import CONF_BOARD_ID, CONF_GRANBOARD, CONF_MANUAL_BOARD, DOMAIN
+from .bluetooth_boards import configured
+from .const import CONF_BOARD_ID, CONF_MANUAL_BOARD, DOMAIN
 from .export import ExportFolderError, allowed_path, media_folder, offer_download
 from .journal import TrainingJournal
 from .profiles import Profiles
@@ -114,10 +115,9 @@ def _board_folder(config: Config, entry: ConfigEntry) -> Path:
 
 def _by_hand(entry: ConfigEntry) -> bool:
     """Whether the board is a dartboard without Autodarts whose board ID is new
-    with every setup: one without a Granboard, whose address names it."""
-    return bool(entry.data.get(CONF_MANUAL_BOARD)) and not entry.data.get(
-        CONF_GRANBOARD
-    )
+    with every setup: one without a dartboard with Bluetooth, whose address
+    names it."""
+    return bool(entry.data.get(CONF_MANUAL_BOARD)) and configured(entry.data) is None
 
 
 def _board_name(entry: ConfigEntry) -> str:

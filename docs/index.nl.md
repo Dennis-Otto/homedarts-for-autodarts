@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Je Autodarts-bord live in Home Assista
 
 **Je Autodarts-bord live in Home Assistant: lokaal, in realtime en klaar voor automatiseringen.**
 
-HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die een Granboard verstuurt. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. Geen account, geen cloud, geen client-ID.
+HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die via Bluetooth binnenkomen. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. Geen account, geen cloud, geen client-ID.
 
 HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan Autodarts. Tot versie 1.18 heette het Autodarts: [From Autodarts to HomeDarts](new-name.md) legt de nieuwe naam uit en hoe HomeDarts je borden overneemt.
 
@@ -133,7 +133,7 @@ Anders dan de Autodarts-app met de browserextensie Tools for Autodarts, darts-ca
 - **Zonder cloud:** HomeDarts praat met de lokale interface van de Board Manager en heeft geen Autodarts-account nodig.
 - **Entiteiten en gebeurtenissen in Home Assistant:** een gebeurtenis voor elke dart, beurt, verwijdering van de darts, bust, leg en wedstrijd, en zeventien blueprints die er meteen iets mee doen.
 - **Statistieken thuis:** gemiddelden, heatmaps, profielen en een jaar geschiedenis, opgeslagen in Home Assistant.
-- **Ook zonder Autodarts-bord:** op een toetsenblok of met een Granboard via Bluetooth *(experimenteel)*.
+- **Ook zonder Autodarts-bord:** op een toetsenblok of met een dartbord via Bluetooth, zoals een Granboard of een Unicorn Smartboard *(experimenteel)*.
 - **Gratis:** open source onder de licentie AGPL-3.0-or-later, zonder betaalde versie.
 
 [Coming from another tool](coming-from.md) vergelijkt alles met bronnen en laat zien hoe je overstapt *(in het Engels)*.
@@ -147,7 +147,7 @@ Anders dan de Autodarts-app met de browserextensie Tools for Autodarts, darts-ca
 In het Engels:
 
 - :material-pencil: [**Play without Autodarts**](without-autodarts.md): elk dartbord, met elk spel, de training en de statistieken, de darts ingevoerd op een toetsenblok
-- :material-bluetooth: [**Granboard over Bluetooth**](granboard.md): de darts van een Granboard via Bluetooth en de ESPHome-proxy's van Home Assistant *(experimenteel)*
+- :material-bluetooth: [**Dartboards over Bluetooth**](bluetooth.md): de darts van een Granboard, een Unicorn Smartboard en andere borden via Bluetooth en de ESPHome-proxy's van Home Assistant *(experimenteel)*
 - :material-swap-horizontal: [**Coming from another tool**](coming-from.md): de andere integraties, MQTT-bruggen, darts-caller, darts-wled en Tools for Autodarts vergeleken, en hoe je overstapt
 - :material-rename-box: [**From Autodarts to HomeDarts**](new-name.md): de nieuwe naam sinds versie 2.0, en hoe HomeDarts je borden overneemt
 - :material-bullseye-arrow: [**Games and rules**](games.md): elk spel in één oogopslag, vier manieren om er een te starten, wedstrijden, teams, handicaps, de bull-off en toernooien

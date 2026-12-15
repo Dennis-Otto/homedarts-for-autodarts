@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Your Autodarts board, live in Home Ass
 
 **Your Autodarts board, live in Home Assistant: local, realtime and ready for automations.**
 
-HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts appear a fraction of a second after they land, straight from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent by a Granboard. Play and train with them, put a scoreboard next to the board, follow your statistics and let your home join in. No account, no cloud, no client ID.
+HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts appear a fraction of a second after they land, straight from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth. Play and train with them, put a scoreboard next to the board, follow your statistics and let your home join in. No account, no cloud, no client ID.
 
 HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts: [From Autodarts to HomeDarts](new-name.md) explains the new name and how HomeDarts takes over your boards.
 
@@ -139,7 +139,7 @@ How HomeDarts compares with the Autodarts app and its browser extension, with da
 - :material-rocket-launch: [**From zero to the scoreboard**](getting-started.md): Home Assistant, the integration and the first game, for Autodarts players new to Home Assistant
 - :material-download: [**Installation and setup**](installation.md): requirements, the Marketplace or by hand, the ways to add a board, updates and removal
 - :material-pencil: [**Play without Autodarts**](without-autodarts.md): any dartboard, with every game, the training and the statistics, the darts entered on a keypad
-- :material-bluetooth: [**Granboard over Bluetooth**](granboard.md): the darts of a Granboard over Home Assistant's Bluetooth and ESPHome proxies *(experimental)*
+- :material-bluetooth: [**Dartboards over Bluetooth**](bluetooth.md): the darts of a Granboard, a Unicorn Smartboard and more over Home Assistant's Bluetooth and ESPHome proxies *(experimental)*
 - :material-frequently-asked-questions: [**Frequently asked questions**](faq.md): the account, devices, online play, privacy, several boards, screens, languages and updates
 - :material-swap-horizontal: [**Coming from another tool**](coming-from.md): the other integrations, MQTT bridges, darts-caller, darts-wled and Tools for Autodarts compared, and how to switch
 - :material-rename-box: [**From Autodarts to HomeDarts**](new-name.md): the new name since version 2.0, and how HomeDarts takes over your boards

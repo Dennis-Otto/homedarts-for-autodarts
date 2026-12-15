@@ -128,14 +128,14 @@ async def test_reconfigure_gives_an_entry_without_address_its_board(
 
 
 async def test_menus_offer_the_ways_to_add_a_board(hass):
-    """Search, address, a Granboard or a dartboard without Autodarts; no menu
+    """Search, address, a dartboard over Bluetooth or one without Autodarts; no menu
     leads to a login."""
     entry = MockConfigEntry(
         domain="homedarts", version=2, unique_id="board-1", data=local_entry_data()
     )
     entry.add_to_hass(hass)
     for context, options in (
-        ({"source": SOURCE_USER}, ["discover", "local", "granboard", "manual"]),
+        ({"source": SOURCE_USER}, ["discover", "local", "bluetooth_board", "manual"]),
         # A board being set up again stays a board with Autodarts.
         (
             {"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},

@@ -37,7 +37,7 @@ body:
         - Setup, discovery or reconfiguration
         - Connection to the board
         - Dartboard without Autodarts (every dart entered by hand)
-        - Granboard over Bluetooth
+        - Dartboard over Bluetooth (Granboard, Unicorn Smartboard, DARTSLIVE Home, Smartness, SDB)
         - Entities or board events
         - Training sessions and statistics
         - X01 practice game or match
@@ -106,7 +106,7 @@ body:
         - Autodarts Desktop
         - Board Manager 1 (classic app)
         - Dartboard without Autodarts (every dart entered by hand)
-        - Granboard over Bluetooth
+        - Dartboard over Bluetooth (Granboard, Unicorn Smartboard, DARTSLIVE Home, Smartness, SDB)
         - I don't know
     validations:
       required: true

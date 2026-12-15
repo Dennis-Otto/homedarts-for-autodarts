@@ -13,7 +13,7 @@ Everything about HomeDarts for Autodarts, the Home Assistant integration for Aut
 - [From zero to the scoreboard](getting-started.md): for Autodarts players without Home Assistant: set up Home Assistant, install the integration from the Marketplace, add the board and play the first game on the scoreboard
 - [Installation and setup](installation.md): requirements, the Marketplace and manual installation, the ways to add a board, reconfiguration, updating and removal
 - [Play without Autodarts](without-autodarts.md): any dartboard with every game, the training and the statistics: set it up, enter the darts on a keypad, and what is different
-- [Granboard over Bluetooth](granboard.md): the darts of a Granboard over Home Assistant's Bluetooth and ESPHome proxies, for every game: set it up, play, the connection and how to check every bed *(experimental)*
+- [Dartboards over Bluetooth](bluetooth.md): the darts of a Granboard, a Unicorn Smartboard, a DARTSLIVE Home and the boards of Smartness and SDBplay over Home Assistant's Bluetooth and ESPHome proxies, for every game: the boards, set up, play, the connection and how to check every bed *(experimental)*
 - [Frequently asked questions](faq.md): short answers about the account, devices, online play, privacy, several boards, screens, languages, updates and switching
 - [Coming from another tool](coming-from.md): how HomeDarts compares with Autodarts Local, the other integrations, MQTT bridges, darts-caller, darts-wled and Tools for Autodarts, and how to switch from them
 - [From Autodarts to HomeDarts](new-name.md): why the integration has a new name since version 2.0, and how HomeDarts takes over your boards with their entities, statistics and dashboards

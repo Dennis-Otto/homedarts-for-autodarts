@@ -10,7 +10,7 @@
           "discover": "Borden zoeken in dit netwerk",
           "local": "Bordadres invoeren",
           "manual": "Dartbord zonder Autodarts: elke dart zelf invoeren",
-          "granboard": "Granboard via Bluetooth (experimenteel)"
+          "bluetooth_board": "Dartbord via Bluetooth (experimenteel)"
         }
       },
       "reconfigure": {
@@ -51,24 +51,26 @@
           "name": "Geeft het bord, zijn apparaat en zijn entiteiten een naam, bijvoorbeeld Dartbord of Garage."
         }
       },
-      "granboard": {
-        "title": "Granboard via Bluetooth",
-        "description": "Kies het Granboard dat Bluetooth van Home Assistant ziet. Zijn darts tellen zoals op een dartbord zonder Autodarts.",
+      "bluetooth_board": {
+        "title": "Dartbord via Bluetooth",
+        "description": "Kies het dartbord dat Bluetooth van Home Assistant ziet: een Granboard, een Unicorn Smartboard, een DARTSLIVE Home, een bord van Smartness of een van de app SDBplay. Zijn darts tellen zoals op een dartbord zonder Autodarts.",
         "data": {
-          "address": "Granboard"
+          "address": "Dartbord"
         },
         "data_description": {
           "address": "Zet het bord aan: Home Assistant vindt het via een Bluetooth-adapter of een ESPHome Bluetooth-proxy binnen bereik."
         }
       },
-      "granboard_confirm": {
-        "title": "Granboard via Bluetooth (experimenteel)",
-        "description": "Home Assistant ontvangt de darts van het Granboard op {address} en speelt er de spellen, de training en de statistieken mee, zoals op een dartbord zonder Autodarts. De knop van het bord geeft de beurt door aan de volgende speler, en het toetsenblok van de kaarten corrigeert nog steeds een dart. De ondersteuning van het Granboard is experimenteel: meld een vak dat verkeerd telt.",
+      "bluetooth_board_confirm": {
+        "title": "Dartbord via Bluetooth (experimenteel)",
+        "description": "Home Assistant ontvangt de darts van het bord op {address} ({model}) en speelt er de spellen, de training en de statistieken mee, zoals op een dartbord zonder Autodarts. De knop van het bord geeft de beurt door aan de volgende speler, en het toetsenblok van de kaarten corrigeert nog steeds een dart. De ondersteuning van dartborden met Bluetooth is experimenteel: meld een vak dat verkeerd telt.",
         "data": {
-          "name": "Naam"
+          "name": "Naam",
+          "button_number": "Getal naast de knop"
         },
         "data_description": {
-          "name": "Geeft het bord, zijn apparaat en zijn entiteiten een naam, bijvoorbeeld Granboard of Garage."
+          "name": "Geeft het bord, zijn apparaat en zijn entiteiten een naam, bijvoorbeeld Granboard of Garage.",
+          "button_number": "Het getal van de ring naast de knop van het bord. Als je de ring draait, pas het dan aan in de opties van het bord, zodat elke dart in zijn getal telt."
         }
       },
       "discover": {
@@ -107,7 +109,8 @@
       "already_in_progress": "Dit bord wordt al ingesteld.",
       "address_updated": "Dit Autodarts-bord is al ingesteld. Het adres is bijgewerkt en de integratie wordt opnieuw geladen.",
       "board_connected": "Het Autodarts-bord is verbonden. Het dartbord houdt zijn spellen, statistieken en dashboards, en de integratie herlaadt.",
-      "no_granboards": "Bluetooth van Home Assistant ziet geen Granboard dat nog niet is ingesteld. Zet het bord aan, houd het binnen bereik van een Bluetooth-adapter of een ESPHome Bluetooth-proxy en probeer het opnieuw.",
+      "no_bluetooth_boards": "Bluetooth van Home Assistant ziet geen dartbord dat nog niet is ingesteld. Zet het bord aan, houd het binnen bereik van een Bluetooth-adapter of een ESPHome Bluetooth-proxy en probeer het opnieuw.",
+      "not_supported": "Dit Bluetooth-apparaat is geen dartbord dat HomeDarts leest.",
       "nothing_to_take_over": "Er is geen bord van de integratie Autodarts meer om over te nemen."
     },
     "flow_title": "{name}",
@@ -121,6 +124,7 @@
         "title": "HomeDarts-opties",
         "description": "**Eigen trainingsplannen** komen bij de kant-en-klare plannen van het scorebord; een plan met `weekdays` wordt op die dagen het plan van de dag.\n\n**Onlinewedstrijden (experimenteel, alleen Autodarts-borden):** de integratie ziet de darts op je bord, maar niet het spel van een onlinewedstrijd op play.autodarts.io. De browserextensie Tools for Autodarts kan momenten daaruit, zoals een bust, een game shot of een 180, naar Home Assistant sturen. Ze komen binnen als bordgebeurtenissen waarvan het type begint met `online_`.",
         "data": {
+          "button_number": "Getal naast de knop",
           "power": "Stroom",
           "light": "Licht",
           "online_bridge": "Onlinewedstrijden ontvangen van Tools for Autodarts",
@@ -129,6 +133,7 @@
           "plans": "Eigen trainingsplannen"
         },
         "data_description": {
+          "button_number": "Het getal van de ring naast de knop van het bord. Pas het aan als je de ring draait, zodat elke dart in zijn getal telt.",
           "power": "De schakelaar die het stopcontact van de hele opstelling aanzet, of een schakelaarhelper. De bordweergave van het automatische dashboard toont hem als tegel om hem aan en uit te zetten. HomeDarts schakelt hem nooit zelf.",
           "light": "Het licht van het bord, of de schakelaar van zijn stopcontact. De bordweergave van het automatische dashboard toont het als tegel om het aan en uit te zetten. HomeDarts schakelt het nooit zelf.",
           "online_bridge": "Opent een geheim webhookadres voor de browserextensie. De volgende stap toont het.",
@@ -646,6 +651,9 @@
       },
       "granboard_connected": {
         "name": "Granboard-verbinding"
+      },
+      "bluetooth_connected": {
+        "name": "Bluetooth-verbinding"
       },
       "hand_detected": {
         "name": "Hand gedetecteerd"

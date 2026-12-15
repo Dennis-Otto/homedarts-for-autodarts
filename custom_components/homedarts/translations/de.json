@@ -10,7 +10,7 @@
           "discover": "Boards im Netzwerk suchen",
           "local": "Board-Adresse eingeben",
           "manual": "Dartscheibe ohne Autodarts: jeden Dart selbst eingeben",
-          "granboard": "Granboard über Bluetooth (experimentell)"
+          "bluetooth_board": "Dartscheibe über Bluetooth (experimentell)"
         }
       },
       "reconfigure": {
@@ -51,24 +51,26 @@
           "name": "Benennt das Board, sein Gerät und seine Entitäten, zum Beispiel Dartscheibe oder Keller."
         }
       },
-      "granboard": {
-        "title": "Granboard über Bluetooth",
-        "description": "Wähle das Granboard, das Bluetooth von Home Assistant sieht. Seine Darts zählen wie auf einer Dartscheibe ohne Autodarts.",
+      "bluetooth_board": {
+        "title": "Dartscheibe über Bluetooth",
+        "description": "Wähle die Dartscheibe, die Bluetooth von Home Assistant sieht: ein Granboard, ein Unicorn Smartboard, ein DARTSLIVE Home, eine Scheibe von Smartness oder eine der App SDBplay. Die Darts der Scheibe zählen wie auf einer Dartscheibe ohne Autodarts.",
         "data": {
-          "address": "Granboard"
+          "address": "Dartscheibe"
         },
         "data_description": {
           "address": "Schalte das Board ein: Home Assistant findet es über einen Bluetooth-Adapter oder einen ESPHome-Bluetooth-Proxy in Reichweite."
         }
       },
-      "granboard_confirm": {
-        "title": "Granboard über Bluetooth (experimentell)",
-        "description": "Home Assistant empfängt die Darts des Granboards mit der Adresse {address} und spielt damit die Spiele, das Training und die Statistiken wie auf einer Dartscheibe ohne Autodarts. Die Taste des Boards gibt an den nächsten Spieler weiter, und das Tastenfeld der Karten korrigiert weiterhin einen Dart. Die Unterstützung des Granboards ist experimentell: Melde bitte ein Feld, das falsch zählt.",
+      "bluetooth_board_confirm": {
+        "title": "Dartscheibe über Bluetooth (experimentell)",
+        "description": "Home Assistant empfängt die Darts des Boards mit der Adresse {address} ({model}) und spielt damit die Spiele, das Training und die Statistiken wie auf einer Dartscheibe ohne Autodarts. Die Taste des Boards gibt an den nächsten Spieler weiter, und das Tastenfeld der Karten korrigiert weiterhin einen Dart. Die Unterstützung von Dartscheiben mit Bluetooth ist experimentell: Melde bitte ein Feld, das falsch zählt.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "button_number": "Zahl neben der Taste"
         },
         "data_description": {
-          "name": "Benennt das Board, sein Gerät und seine Entitäten, zum Beispiel Granboard oder Keller."
+          "name": "Benennt das Board, sein Gerät und seine Entitäten, zum Beispiel Granboard oder Keller.",
+          "button_number": "Die Zahl des Rings neben der Taste des Boards. Wenn du den Ring drehst, ändere sie in den Optionen des Boards, damit jeder Dart in seiner Zahl zählt."
         }
       },
       "discover": {
@@ -107,7 +109,8 @@
       "already_in_progress": "Die Einrichtung dieses Boards läuft bereits.",
       "address_updated": "Dieses Autodarts-Board ist bereits eingerichtet. Seine Adresse wurde aktualisiert, und die Integration wird neu geladen.",
       "board_connected": "Das Autodarts-Board ist angeschlossen. Die Dartscheibe behält ihre Spiele, Statistiken und Dashboards, und die Integration lädt neu.",
-      "no_granboards": "Bluetooth von Home Assistant sieht kein Granboard, das noch nicht eingerichtet ist. Schalte das Board ein, halte es in Reichweite eines Bluetooth-Adapters oder eines ESPHome-Bluetooth-Proxys und versuche es erneut.",
+      "no_bluetooth_boards": "Bluetooth von Home Assistant sieht keine Dartscheibe, die noch nicht eingerichtet ist. Schalte das Board ein, halte es in Reichweite eines Bluetooth-Adapters oder eines ESPHome-Bluetooth-Proxys und versuche es erneut.",
+      "not_supported": "Dieses Bluetooth-Gerät ist keine Dartscheibe, die HomeDarts liest.",
       "nothing_to_take_over": "Es gibt kein Board der Integration Autodarts mehr zum Übernehmen."
     },
     "flow_title": "{name}",
@@ -121,6 +124,7 @@
         "title": "HomeDarts-Optionen",
         "description": "**Eigene Trainingspläne** kommen zu den fertigen Plänen des Scoreboards hinzu; einer mit `weekdays` wird an diesen Tagen zum Plan des Tages.\n\n**Online-Matches (experimentell, nur Autodarts-Boards):** Die Integration sieht die Darts auf deinem Board, aber nicht das Spiel eines Online-Matches auf play.autodarts.io. Die Browser-Erweiterung Tools for Autodarts kann dessen Momente wie ein Überwerfen, einen Game Shot oder eine 180 an Home Assistant senden. Diese Momente kommen als Board-Ereignisse an, deren Typ mit `online_` beginnt.",
         "data": {
+          "button_number": "Zahl neben der Taste",
           "power": "Strom",
           "light": "Licht",
           "online_bridge": "Online-Matches von Tools for Autodarts empfangen",
@@ -129,6 +133,7 @@
           "plans": "Eigene Trainingspläne"
         },
         "data_description": {
+          "button_number": "Die Zahl des Rings neben der Taste des Boards. Ändere sie, wenn du den Ring drehst, damit jeder Dart in seiner Zahl zählt.",
           "power": "Der Schalter der Steckdose, an der das ganze Setup hängt, oder ein Helfer zum Ein- und Ausschalten. Die Board-Ansicht des automatischen Dashboards zeigt ihn als Kachel zum Ein- und Ausschalten. HomeDarts schaltet ihn nie von selbst.",
           "light": "Das Licht des Boards oder der Schalter seiner Steckdose. Die Board-Ansicht des automatischen Dashboards zeigt es als Kachel zum Ein- und Ausschalten. HomeDarts schaltet es nie von selbst.",
           "online_bridge": "Öffnet eine geheime Webhook-Adresse für die Browser-Erweiterung. Der nächste Schritt zeigt sie.",
@@ -646,6 +651,9 @@
       },
       "granboard_connected": {
         "name": "Granboard-Verbindung"
+      },
+      "bluetooth_connected": {
+        "name": "Bluetooth-Verbindung"
       },
       "hand_detected": {
         "name": "Hand erkannt"

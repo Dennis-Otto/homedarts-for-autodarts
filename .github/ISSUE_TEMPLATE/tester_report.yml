@@ -23,7 +23,7 @@ body:
         - Winmau Autodarts device (Autodarts X, Lens, Vantage)
         - Board Manager 1 (classic app)
         - Dartboard without Autodarts (every dart entered by hand)
-        - Granboard over Bluetooth
+        - Dartboard over Bluetooth (Granboard, Unicorn Smartboard, DARTSLIVE Home, Smartness, SDB)
         - I don't know
     validations:
       required: true

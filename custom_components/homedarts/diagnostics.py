@@ -13,7 +13,7 @@ from .runtime import AutodartsConfigEntry
 
 # Identifiers, addresses, credentials and player names that must never leave a
 # bug report; segment names of darts are redacted with the player names.
-# The address of a Granboard as well, in the entry's data.
+# The address of a dartboard with Bluetooth as well, in the entry's data.
 TO_REDACT = {
     "board_id",
     "host",
@@ -31,6 +31,7 @@ TO_REDACT = {
     "name",
     "team_name",
     "granboard",
+    "bluetooth_address",
     # Says nothing of the board, and changes with the day.
     "plan_of_the_day",
 }
@@ -87,7 +88,8 @@ async def async_get_config_entry_diagnostics(
             local.update_interval.total_seconds() if local.update_interval else None
         ),
         # Counts, kinds of errors and durations only; no addresses or messages.
-        # A dartboard without Autodarts connects to nothing, or to its Granboard.
+        # A dartboard without Autodarts connects to nothing, or to its dartboard
+        # with Bluetooth.
         "connection": (
             board.diagnostics()
             if board

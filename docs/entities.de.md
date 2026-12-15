@@ -558,7 +558,7 @@ Auf Board Manager 2.1 kann ein Board ständig eine Hand sehen, die gar nicht da 
 | Entität | Typ | Beschreibung |
 | --- | --- | --- |
 | Lokale Verbindung | Binärsensor, *Diagnose* | Home Assistant erreicht den Board Manager. Ein oder zwei verpasste Lesevorgänge, also wenige Sekunden, lassen ihn an. Der [Board-Status](cards.de.md#verbindungen) zeigt ihn als Chip. |
-| Granboard-Verbindung | Binärsensor, *Diagnose* | Nur auf einem [Granboard](granboard.de.md): Home Assistant ist über Bluetooth mit dem Board verbunden. |
+| Bluetooth-Verbindung | Binärsensor, *Diagnose* | Nur auf einer [Dartscheibe über Bluetooth](bluetooth.de.md): Home Assistant ist über Bluetooth mit dem Board verbunden. Ein Granboard, das vor Version 2.7 eingerichtet wurde, hat stattdessen *Granboard-Verbindung*. |
 | Echtzeitverbindung | Binärsensor, *Diagnose* | Die Verbindung für Echtzeitereignisse steht. Bis darüber Ereignisse ankommen, liest die Integration alle 2 Sekunden. Der [Board-Status](cards.de.md#verbindungen) zeigt sie als Chip. |
 | Cloud-Verbindung | Binärsensor, **BM 2**, *Diagnose* | Die eigene Verbindung des Boards zu Autodarts, so wie das Board sie meldet; nicht verfügbar, solange es keine meldet. HomeDarts nutzt sie nicht, und sie zeigt keine Anmeldung. Der [Board-Status](cards.de.md#verbindungen) zeigt sie als Chip *Board-Cloud*. |
 | Kameras aktiv | Binärsensor | Die Kameras laufen. |

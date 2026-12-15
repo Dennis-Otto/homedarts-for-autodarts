@@ -186,7 +186,7 @@ Released as 1.17.0 on 19 October 2026; the [changelog](https://github.com/Dennis
 | **Stream overlay and highlight clips** | The scoreboard alone over the picture of a stream in OBS Studio or Streamlabs, and every big moment as an MP4 clip beside its highlight photo ([stream overlay](scoreboard.md#stream-overlay), [highlight clips](automations.md#highlight-clips)) | Done |
 | **Questions to Assist** | "What is my average today?", "How many 180s this week?", "What is my best checkout?", "Who leads the leaderboard?" and "Where should I aim?" to Assist, in English, German, Spanish, French and Dutch, answered from the statistics of the board ([blueprint](automations.md#ask-assist-about-your-darts)) | Done |
 | **Blueprints that come with the integration** | All fifteen blueprints on the blueprints page without importing them, and every update brings their new versions; a blueprint you changed stays yours ([updates of the blueprints](automations.md#updates-of-the-blueprints)) | Done |
-| **Granboard over Bluetooth** *(experimental)* | A Granboard sends its darts over Bluetooth, also through an ESPHome Bluetooth proxy, for every game, the training and the statistics, without entering a dart ([Granboard over Bluetooth](granboard.md)) | Done; not yet tested at a real board (see [Next](#next)) |
+| **Granboard over Bluetooth** *(experimental)* | A Granboard sends its darts over Bluetooth, also through an ESPHome Bluetooth proxy, for every game, the training and the statistics, without entering a dart ([dartboards over Bluetooth](bluetooth.md)) | Done; not yet tested at a real board (see [Next](#next)) |
 
 ## Version 1.18: groups and qualifiers at the start of a tournament
 
@@ -213,7 +213,7 @@ Ideas for the versions after 2.0. Votes and reactions on the [feature requests](
 
 | Topic | What it brings | Dependency |
 | --- | --- | --- |
-| **Granboard at a real board** | Check every bed of a real Granboard and take the label *experimental* off the Granboard support of 1.17 | A player with a Granboard who [checks every bed](granboard.md#check-every-bed) and reports what counts wrong |
+| **Dartboards over Bluetooth at real boards** | Check every bed of a real board of each make, the Granboard of 1.17 and the Unicorn Smartboard, DARTSLIVE Home and the boards of Smartness and SDBplay of 2.7, and take the label *experimental* off it; more makes, once their frames are known | Players with such a board who [check every bed](bluetooth.md#check-every-bed) and report what counts wrong, or the frames of [another board](bluetooth.md#another-board) |
 | **Autodarts Desktop** | Verify boards run by Autodarts Desktop and document what works; players reported 2.0.2 on Linux ([#105](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) and 2.1.1 on Windows ([#825](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) working | Test reports from players who use it on other systems |
 | **Further languages** | The integration and the cards in more languages, and the questions and answers of Assist in Spanish, French and Dutch as native speakers say them ([#380](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/380)) | Contributions from native speakers ([how to add a language](development.md#translations)) |
 

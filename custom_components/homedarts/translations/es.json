@@ -10,7 +10,7 @@
           "discover": "Buscar dianas en esta red",
           "local": "Introducir la dirección de la diana",
           "manual": "Diana sin Autodarts: introduce tú cada dardo",
-          "granboard": "Granboard por Bluetooth (experimental)"
+          "bluetooth_board": "Diana por Bluetooth (experimental)"
         }
       },
       "reconfigure": {
@@ -51,24 +51,26 @@
           "name": "Da nombre a la diana, a su dispositivo y a sus entidades, por ejemplo Diana o Garaje."
         }
       },
-      "granboard": {
-        "title": "Granboard por Bluetooth",
-        "description": "Elige el Granboard que ve el Bluetooth de Home Assistant. Sus dardos cuentan como en una diana sin Autodarts.",
+      "bluetooth_board": {
+        "title": "Diana por Bluetooth",
+        "description": "Elige la diana que ve el Bluetooth de Home Assistant: un Granboard, un Unicorn Smartboard, un DARTSLIVE Home, una diana de Smartness o una de la app SDBplay. Sus dardos cuentan como en una diana sin Autodarts.",
         "data": {
-          "address": "Granboard"
+          "address": "Diana"
         },
         "data_description": {
           "address": "Enciende la diana: Home Assistant la encuentra a través de un adaptador Bluetooth o de un proxy Bluetooth de ESPHome a su alcance."
         }
       },
-      "granboard_confirm": {
-        "title": "Granboard por Bluetooth (experimental)",
-        "description": "Home Assistant recibe los dardos del Granboard con la dirección {address} y juega con ellos los juegos, el entrenamiento y las estadísticas, como en una diana sin Autodarts. El botón de la diana pasa al siguiente jugador, y el teclado de las tarjetas sigue corrigiendo un dardo. La compatibilidad con el Granboard es experimental: avísanos si un sector cuenta mal.",
+      "bluetooth_board_confirm": {
+        "title": "Diana por Bluetooth (experimental)",
+        "description": "Home Assistant recibe los dardos de la diana con la dirección {address} ({model}) y juega con ellos los juegos, el entrenamiento y las estadísticas, como en una diana sin Autodarts. El botón de la diana pasa al siguiente jugador, y el teclado de las tarjetas sigue corrigiendo un dardo. La compatibilidad con dianas Bluetooth es experimental: avísanos si un sector cuenta mal.",
         "data": {
-          "name": "Nombre"
+          "name": "Nombre",
+          "button_number": "Número junto al botón"
         },
         "data_description": {
-          "name": "Da nombre a la diana, a su dispositivo y a sus entidades, por ejemplo Granboard o Garaje."
+          "name": "Da nombre a la diana, a su dispositivo y a sus entidades, por ejemplo Granboard o Garaje.",
+          "button_number": "El número del anillo junto al botón de la diana. Cuando gires el anillo, cámbialo en las opciones de la diana, para que cada dardo cuente en su número."
         }
       },
       "discover": {
@@ -107,7 +109,8 @@
       "already_in_progress": "La configuración de esta diana ya está en curso.",
       "address_updated": "Esta diana Autodarts ya está configurada. Se ha actualizado su dirección y la integración se vuelve a cargar.",
       "board_connected": "La diana Autodarts está conectada. La diana conserva sus juegos, estadísticas y paneles, y la integración se recarga.",
-      "no_granboards": "El Bluetooth de Home Assistant no ve ningún Granboard sin configurar. Enciende la diana, mantenla al alcance de un adaptador Bluetooth o de un proxy Bluetooth de ESPHome y vuelve a intentarlo.",
+      "no_bluetooth_boards": "El Bluetooth de Home Assistant no ve ninguna diana sin configurar. Enciende la diana, mantenla al alcance de un adaptador Bluetooth o de un proxy Bluetooth de ESPHome y vuelve a intentarlo.",
+      "not_supported": "Este dispositivo Bluetooth no es una diana que HomeDarts lea.",
       "nothing_to_take_over": "No queda ninguna diana de la integración Autodarts por transferir."
     },
     "flow_title": "{name}",
@@ -121,6 +124,7 @@
         "title": "Opciones de HomeDarts",
         "description": "**Los planes de entrenamiento propios** se suman a los planes ya preparados del marcador; uno con `weekdays` pasa a ser el plan del día en esos días.\n\n**Partidos en línea (experimental, solo dianas Autodarts):** la integración ve los dardos en tu diana, pero no el desarrollo de un partido en línea en play.autodarts.io. La extensión de navegador Tools for Autodarts puede enviar a Home Assistant los momentos del partido, como un bust, un game shot o un 180. Llegan como eventos de la diana cuyo tipo empieza por `online_`.",
         "data": {
+          "button_number": "Número junto al botón",
           "power": "Alimentación",
           "light": "Luz",
           "online_bridge": "Recibir partidos en línea de Tools for Autodarts",
@@ -129,6 +133,7 @@
           "plans": "Planes de entrenamiento propios"
         },
         "data_description": {
+          "button_number": "El número del anillo junto al botón de la diana. Cámbialo cuando gires el anillo, para que cada dardo cuente en su número.",
           "power": "El interruptor que enciende el enchufe de toda la instalación, o un ayudante de interruptor. La vista Diana del panel automático lo muestra como un mosaico para encenderlo y apagarlo. HomeDarts nunca lo cambia por sí mismo.",
           "light": "La luz de la diana, o el interruptor de su enchufe. La vista Diana del panel automático la muestra como un mosaico para encenderla y apagarla. HomeDarts nunca la cambia por sí mismo.",
           "online_bridge": "Abre una dirección de webhook secreta para la extensión del navegador. El siguiente paso te la muestra.",
@@ -646,6 +651,9 @@
       },
       "granboard_connected": {
         "name": "Conexión del Granboard"
+      },
+      "bluetooth_connected": {
+        "name": "Conexión Bluetooth"
       },
       "hand_detected": {
         "name": "Mano detectada"

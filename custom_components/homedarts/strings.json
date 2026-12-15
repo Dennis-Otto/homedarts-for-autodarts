@@ -10,7 +10,7 @@
           "discover": "Search for boards on this network",
           "local": "Enter board address",
           "manual": "Dartboard without Autodarts: enter every dart yourself",
-          "granboard": "Granboard over Bluetooth (experimental)"
+          "bluetooth_board": "Dartboard over Bluetooth (experimental)"
         }
       },
       "reconfigure": {
@@ -51,24 +51,26 @@
           "name": "Names the board, its device and its entities, for example Dartboard or Garage."
         }
       },
-      "granboard": {
-        "title": "Granboard over Bluetooth",
-        "description": "Choose the Granboard that Home Assistant's Bluetooth sees. Its darts count as on a dartboard without Autodarts.",
+      "bluetooth_board": {
+        "title": "Dartboard over Bluetooth",
+        "description": "Choose the dartboard that Home Assistant's Bluetooth sees: a Granboard, a Unicorn Smartboard, a DARTSLIVE Home, a board of Smartness or one of the app SDBplay. Its darts count as on a dartboard without Autodarts.",
         "data": {
-          "address": "Granboard"
+          "address": "Dartboard"
         },
         "data_description": {
           "address": "Switch the board on: Home Assistant finds it through a Bluetooth adapter or an ESPHome Bluetooth proxy within reach."
         }
       },
-      "granboard_confirm": {
-        "title": "Granboard over Bluetooth (experimental)",
-        "description": "Home Assistant receives the darts of the Granboard at {address} and plays the games, the training and the statistics with them, as on a dartboard without Autodarts. The button of the board passes to the next player, and the keypad of the cards still corrects a dart. The support of the Granboard is experimental: please report a bed that counts wrong.",
+      "bluetooth_board_confirm": {
+        "title": "Dartboard over Bluetooth (experimental)",
+        "description": "Home Assistant receives the darts of the {model} at {address} and plays the games, the training and the statistics with them, as on a dartboard without Autodarts. The button of the board passes to the next player, and the keypad of the cards still corrects a dart. The support of dartboards with Bluetooth is experimental: please report a bed that counts wrong.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "button_number": "Number beside the button"
         },
         "data_description": {
-          "name": "Names the board, its device and its entities, for example Granboard or Garage."
+          "name": "Names the board, its device and its entities, for example Granboard or Garage.",
+          "button_number": "The number of the ring next to the button of the board. When you turn the ring, change it in the options of the board, so that every dart counts in its number."
         }
       },
       "discover": {
@@ -107,7 +109,8 @@
       "already_in_progress": "Setup of this board is already in progress.",
       "address_updated": "This Autodarts board is already set up. Its address was updated, and the integration reloads.",
       "board_connected": "The Autodarts board is connected. The dartboard keeps its games, statistics and dashboards, and the integration reloads.",
-      "no_granboards": "Home Assistant's Bluetooth sees no Granboard that is not set up yet. Switch the board on, keep it within reach of a Bluetooth adapter or an ESPHome Bluetooth proxy, and try again.",
+      "no_bluetooth_boards": "Home Assistant's Bluetooth sees no dartboard that is not set up yet. Switch the board on, keep it within reach of a Bluetooth adapter or an ESPHome Bluetooth proxy, and try again.",
+      "not_supported": "This Bluetooth device is no dartboard that HomeDarts reads.",
       "nothing_to_take_over": "No board of the integration Autodarts is left to take over."
     },
     "flow_title": "{name}",
@@ -121,6 +124,7 @@
         "title": "HomeDarts options",
         "description": "**Own training plans** join the ready-made plans of the scoreboard; one with `weekdays` becomes the plan of the day on those days.\n\n**Online matches (experimental, Autodarts boards only):** the integration sees the darts on your board, but not the game of an online match on play.autodarts.io. The browser extension Tools for Autodarts can send its moments, such as a bust, a game shot or a 180, to Home Assistant. They arrive as board events whose type starts with `online_`.",
         "data": {
+          "button_number": "Number beside the button",
           "power": "Power",
           "light": "Light",
           "online_bridge": "Receive online matches from Tools for Autodarts",
@@ -129,6 +133,7 @@
           "plans": "Own training plans"
         },
         "data_description": {
+          "button_number": "The number of the ring next to the button of the board. Change it when you turn the ring, so that every dart counts in its number.",
           "power": "The switch that turns on the socket of the whole setup, or a toggle helper. The Board view of the automatic dashboard shows it as a tile to switch it on and off. HomeDarts never switches it by itself.",
           "light": "The light of the board, or the switch of its socket. The Board view of the automatic dashboard shows it as a tile to switch it on and off. HomeDarts never switches it by itself.",
           "online_bridge": "Opens a secret webhook address for the browser extension. The next step shows it.",
@@ -646,6 +651,9 @@
       },
       "granboard_connected": {
         "name": "Granboard connection"
+      },
+      "bluetooth_connected": {
+        "name": "Bluetooth connection"
       },
       "hand_detected": {
         "name": "Hand detected"

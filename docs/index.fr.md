@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Votre cible Autodarts en direct dans H
 
 **Votre cible Autodarts en direct dans Home Assistant : locale, en temps réel et prête pour les automatisations.**
 
-HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par une Granboard. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. Pas de compte, pas de cloud, pas d'identifiant client.
+HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par Bluetooth. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. Pas de compte, pas de cloud, pas d'identifiant client.
 
 HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec Autodarts. Jusqu'à la version 1.18, il s'appelait Autodarts : [From Autodarts to HomeDarts](new-name.md) explique le nouveau nom et comment HomeDarts reprend vos cibles.
 
@@ -133,7 +133,7 @@ Par rapport à l'application Autodarts avec l'extension Tools for Autodarts, à 
 - **Sans cloud :** HomeDarts parle à l'interface locale du Board Manager et n'a besoin d'aucun compte Autodarts.
 - **Entités et événements dans Home Assistant :** un événement pour chaque fléchette, volée, retrait, bust, manche et match, et dix-sept blueprints qui en font quelque chose tout de suite.
 - **Statistiques à la maison :** moyennes, cartes de chaleur, profils et un an d'historique, enregistrés dans Home Assistant.
-- **Même sans cible Autodarts :** sur un pavé numérique ou avec une Granboard via Bluetooth *(expérimental)*.
+- **Même sans cible Autodarts :** sur un pavé numérique ou avec une cible Bluetooth, comme une Granboard ou une Unicorn Smartboard *(expérimental)*.
 - **Gratuit :** open source sous licence AGPL-3.0-or-later, sans version payante.
 
 [Coming from another tool](coming-from.md) compare tout, avec les sources, et montre comment passer à HomeDarts *(en anglais)*.
@@ -147,7 +147,7 @@ Par rapport à l'application Autodarts avec l'extension Tools for Autodarts, à 
 En anglais :
 
 - :material-pencil: [**Play without Autodarts**](without-autodarts.md) : n'importe quelle cible, avec tous les jeux, l'entraînement et les statistiques, les fléchettes saisies sur un pavé numérique
-- :material-bluetooth: [**Granboard over Bluetooth**](granboard.md) : les fléchettes d'une Granboard via le Bluetooth de Home Assistant et les proxys ESPHome *(expérimental)*
+- :material-bluetooth: [**Dartboards over Bluetooth**](bluetooth.md) : les fléchettes d'une Granboard, d'une Unicorn Smartboard et d'autres cibles via le Bluetooth de Home Assistant et les proxys ESPHome *(expérimental)*
 - :material-swap-horizontal: [**Coming from another tool**](coming-from.md) : les autres intégrations, les passerelles MQTT, darts-caller, darts-wled et Tools for Autodarts comparés, et comment passer à HomeDarts
 - :material-rename-box: [**From Autodarts to HomeDarts**](new-name.md) : le nouveau nom depuis la version 2.0, et comment HomeDarts reprend vos cibles
 - :material-bullseye-arrow: [**Games and rules**](games.md) : chaque jeu en un coup d'œil, quatre façons d'en lancer un, les matchs, les équipes, les handicaps, le bull-off et les tournois

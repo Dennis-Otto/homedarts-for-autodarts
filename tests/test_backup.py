@@ -392,7 +392,8 @@ async def test_a_backup_of_a_deleted_dartboard_without_autodarts_is_for_one(
     old = media / "homedarts" / "backups" / "manual-old"
     unnamed = {**a_board(None, "old", history=[{}]), "board": None}
     write(old, unnamed)
-    # A Granboard's board ID comes from its address and stays the same.
+    # The board ID of a dartboard with Bluetooth comes from its address and stays
+    # the same, for a Granboard set up before the other makes too.
     granboard = MockConfigEntry(
         domain=DOMAIN,
         data={
@@ -401,13 +402,23 @@ async def test_a_backup_of_a_deleted_dartboard_without_autodarts_is_for_one(
             "granboard": "AA:BB:CC:DD:EE:01",
         },
     )
+    smartboard = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            "board_id": "smartboard_aabbccddee02",
+            "manual_board": True,
+            "bluetooth_address": "AA:BB:CC:DD:EE:02",
+            "bluetooth_model": "smartboard",
+        },
+    )
     by_hand = MockConfigEntry(
         domain=DOMAIN, data={"board_id": "manual_new", "manual_board": True}
     )
-    for entry in (granboard, by_hand):
+    for entry in (granboard, smartboard, by_hand):
         entry.add_to_hass(hass)
         await backup.async_offer_backup(hass, entry)
     assert offer(hass, granboard) is None
+    assert offer(hass, smartboard) is None
     issue = offer(hass, by_hand)
     assert issue is not None
     # A backup without the name of its board is named by its folder.

@@ -1,28 +1,19 @@
-"""A Granboard over Home Assistant's Bluetooth: its darts on a dartboard without Autodarts.
+"""The connection to one dartboard with Bluetooth, of any make.
 
-Experimental until a real board was tested. A Granboard is a soft-tip board
-with Bluetooth LE. A hit sends a short ASCII frame on a notify characteristic
-of the board's service: the line and the pin of the switch under the bed, such
-as ``3.4@`` for the treble 20, and ``BTN@`` for the button beside the board.
-GranboardLink connects through Home Assistant's Bluetooth, so an ESPHome
-Bluetooth proxy anywhere in the house reaches the board too, enters every dart
-in the games of the dartboard as the action ``throw_dart`` does, and passes to
-the next player at the button, as ``next_player`` does. A board that goes away,
-asleep, switched off or out of reach, connects again when Home Assistant sees
-it once more, and otherwise on a backoff.
-
-The frames are the board's switch matrix as the MIT-licensed Granboard apps of
-sobassy (gran-app) and bastiennoel93 (granboard-app) read it; the tests replay
-them, and docs/granboard.md tells a tester how to check every bed.
+BluetoothBoardLink connects through Home Assistant's Bluetooth, so an ESPHome
+Bluetooth proxy anywhere in the house reaches the board too. It writes what the
+make needs to start its hits, subscribes to their notifications, enters every
+dart in the games of the dartboard as the action ``throw_dart`` does, and
+passes to the next player at the button, as ``next_player`` does. A board that
+goes away, asleep, switched off or out of reach, connects again when Home
+Assistant sees it once more, and otherwise on a backoff.
 """
 
 from __future__ import annotations
 
 import contextlib
 import logging
-import re
 from collections import deque
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from bleak.backends.characteristic import BleakGATTCharacteristic
@@ -34,44 +25,14 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 
-from .manual import parse_bed
+from ..manual import parse_bed
+from .model import BUTTON, NOTHING, BoardModel
 
 if TYPE_CHECKING:
-    from .games_coordinator import AutodartsGamesCoordinator
+    from ..games_coordinator import AutodartsGamesCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-# The service of the board, which it announces and whose notifications carry the hits.
-SERVICE_UUID = "442f1570-8a00-9a28-cbe1-e1d4212d53eb"
-# The frames of each number: its inner single, treble, outer single and double.
-_MATRIX: dict[int, tuple[str, str, str, str]] = {
-    1: ("2.3", "2.4", "2.5", "2.6"),
-    2: ("9.1", "9.0", "9.2", "8.2"),
-    3: ("7.1", "7.0", "7.2", "8.4"),
-    4: ("0.1", "0.3", "0.5", "0.6"),
-    5: ("5.1", "5.2", "5.4", "4.6"),
-    6: ("1.0", "1.1", "1.3", "4.4"),
-    7: ("11.1", "11.2", "11.4", "8.6"),
-    8: ("6.2", "6.4", "6.5", "6.6"),
-    9: ("9.3", "9.4", "9.5", "9.6"),
-    10: ("2.0", "2.1", "2.2", "4.3"),
-    11: ("7.3", "7.4", "7.5", "7.6"),
-    12: ("5.0", "5.3", "5.5", "5.6"),
-    13: ("0.0", "0.2", "0.4", "4.5"),
-    14: ("10.3", "10.4", "10.5", "10.6"),
-    15: ("3.0", "3.1", "3.2", "4.2"),
-    16: ("11.0", "11.3", "11.5", "11.6"),
-    17: ("10.1", "10.0", "10.2", "8.3"),
-    18: ("1.2", "1.4", "1.5", "1.6"),
-    19: ("6.1", "6.0", "6.3", "8.5"),
-    20: ("3.3", "3.4", "3.5", "3.6"),
-}
-# The button beside the board, which ends the visit.
-BUTTON = "BTN"
-# Every frame ends with this byte.
-END = b"@"
-# More bytes than any frame has without its end are noise, and are dropped.
-MAX_FRAME = 16
 # Frames right after a connection are dropped: a board may report its last hit
 # again as notifications start, which would count a dart twice.
 WARM_UP_SECONDS = 2.0
@@ -89,93 +50,32 @@ COUNTED = (
     "frames",
     "darts",
     "buttons",
+    "ignored",
     "refused",
     "warm_up",
 )
 
 
-@dataclass(frozen=True)
-class Hit:
-    """What a frame reports: a bed as the actions name it (S20, T20, 25, BULL),
-    or the button; for a single, whether it is the inner one."""
-
-    bed: str
-    inner: bool | None = None
-
-
-FRAMES: dict[str, Hit] = {
-    **{
-        frame: Hit(f"{prefix}{number}", inner)
-        for number, frames in _MATRIX.items()
-        for frame, (prefix, inner) in zip(
-            frames,
-            (("S", True), ("T", None), ("S", False), ("D", None)),
-            strict=True,
-        )
-    },
-    "8.0": Hit("25"),
-    "4.0": Hit("BULL"),
-    BUTTON: Hit(BUTTON),
-}
-
-
-def board_id(address: str) -> str:
-    """The board ID of the dartboard of a Granboard: its address without
-    separators, so that the board is set up only once."""
-    return "granboard_" + re.sub(r"[^0-9a-z]", "", address.lower())
-
-
-def is_granboard(info: bluetooth.BluetoothServiceInfoBleak) -> bool:
-    """Whether a device that Home Assistant's Bluetooth sees is a Granboard."""
-    return SERVICE_UUID in (uuid.lower() for uuid in info.service_uuids)
-
-
-@callback
-def async_discovered(hass: HomeAssistant) -> list[bluetooth.BluetoothServiceInfoBleak]:
-    """The Granboards that Home Assistant's Bluetooth sees now; none without it."""
-    if "bluetooth" not in hass.config.components:
-        return []
-    return [
-        info
-        for info in bluetooth.async_discovered_service_info(hass, connectable=True)
-        if is_granboard(info)
-    ]
-
-
-class FrameReader:
-    """The frames in the notifications of the board, whole even when a
-    notification splits a frame or carries several."""
-
-    def __init__(self) -> None:
-        self._buffer = b""
-
-    def feed(self, data: bytes | bytearray) -> list[str]:
-        """The frames that the data completes, without their end byte."""
-        *frames, rest = (self._buffer + bytes(data)).split(END)
-        self._buffer = rest if len(rest) <= MAX_FRAME else b""
-        texts = (
-            frame.decode("ascii", "replace").strip("\x00\r\n ") for frame in frames
-        )
-        return [text for text in texts if text]
-
-
-class GranboardLink:
-    """The connection to one Granboard, whose darts the dartboard receives."""
+class BluetoothBoardLink:
+    """The connection to one dartboard with Bluetooth, whose darts the
+    dartboard without Autodarts receives."""
 
     def __init__(
         self,
         hass: HomeAssistant,
         entry: ConfigEntry,
         board: AutodartsGamesCoordinator,
+        model: BoardModel,
         address: str,
     ) -> None:
         self.hass = hass
         self._entry = entry
         self.board = board
+        self.model = model
         self.address = address
-        self._reader = FrameReader()
+        self._decoder = model.decoder(entry.options)
         self._client: BleakClientWithServiceCache | None = None
-        self._hits: deque[Hit] = deque()
+        self._beds: deque[str] = deque()
         self._unknown: deque[str] = deque(maxlen=UNKNOWN_KEPT)
         self._seen_unsub: CALLBACK_TYPE | None = None
         self._retry_unsub: CALLBACK_TYPE | None = None
@@ -193,9 +93,15 @@ class GranboardLink:
     def connected(self) -> bool:
         return self._client is not None
 
+    @property
+    def _name(self) -> str:
+        """The board in the log: its make and the dartboard it plays for."""
+        return f"{self.model.name} of {self.board.device_name}"
+
     def diagnostics(self) -> dict[str, Any]:
-        """The state and the counts of the connection, without the address."""
+        """The make, the state and the counts of the connection, without the address."""
         return {
+            "model": self.model.key,
             "connected": self.connected,
             "away": self._away,
             **self._counts,
@@ -211,9 +117,9 @@ class GranboardLink:
         """Connect now, and again whenever Home Assistant sees the board."""
         if "bluetooth" not in self.hass.config.components:
             _LOGGER.warning(
-                "Home Assistant's Bluetooth is not set up, so the Granboard of %s "
-                "cannot connect; set up Bluetooth, then reload the integration",
-                self.board.device_name,
+                "Home Assistant's Bluetooth is not set up, so the %s cannot "
+                "connect; set up Bluetooth, then reload the integration",
+                self._name,
             )
             return
         self._stopped = False
@@ -228,7 +134,7 @@ class GranboardLink:
     async def async_stop(self) -> None:
         """Stop connecting, and let the board go."""
         self._stopped = True
-        self._hits.clear()
+        self._beds.clear()
         for unsub in (self._seen_unsub, self._retry_unsub, self._warm_unsub):
             if unsub:
                 unsub()
@@ -254,7 +160,9 @@ class GranboardLink:
             self._retry_unsub = None
         self._connecting = True
         self._entry.async_create_background_task(
-            self.hass, self._async_connect(), f"homedarts granboard {self.address}"
+            self.hass,
+            self._async_connect(),
+            f"homedarts {self.model.key} {self.address}",
         )
 
     @callback
@@ -284,12 +192,12 @@ class GranboardLink:
         )
         self._away = device is None
         if device is None:
-            _LOGGER.debug("The Granboard of %s is out of reach", self.board.device_name)
+            _LOGGER.debug("The %s is out of reach", self._name)
             self._retry_later()
             return
         client: BleakClientWithServiceCache | None = None
         # A frame cut off by the last disconnect must not join the first new one.
-        self._reader = FrameReader()
+        self._decoder = self.model.decoder(self._entry.options)
         try:
             client = await establish_connection(
                 BleakClientWithServiceCache,
@@ -303,13 +211,15 @@ class GranboardLink:
                     or device
                 ),
             )
-            await client.start_notify(_notify_characteristic(client), self._notified)
+            for characteristic, value in self.model.start:
+                await client.write_gatt_char(characteristic, value)
+            await client.start_notify(
+                _notify_characteristic(client, self.model), self._notified
+            )
         except (BleakError, TimeoutError) as err:
             self._counts["failures"] += 1
             self._last_error = type(err).__name__
-            _LOGGER.debug(
-                "The Granboard of %s did not connect: %s", self.board.device_name, err
-            )
+            _LOGGER.debug("The %s did not connect: %s", self._name, err)
             if client is not None:
                 await _let_go(client)
             self._retry_later()
@@ -321,7 +231,7 @@ class GranboardLink:
         self._retries = 0
         self._counts["connections"] += 1
         self._warm_unsub = async_call_later(self.hass, WARM_UP_SECONDS, self._warmed)
-        _LOGGER.info("The Granboard of %s is connected", self.board.device_name)
+        _LOGGER.info("The %s is connected", self._name)
         self.board.async_update_listeners()
 
     @callback
@@ -338,7 +248,7 @@ class GranboardLink:
         if self._warm_unsub:
             self._warm_unsub()
             self._warm_unsub = None
-        _LOGGER.info("The Granboard of %s disconnected", self.board.device_name)
+        _LOGGER.info("The %s disconnected", self._name)
         self.board.async_update_listeners()
         self._retry_later()
 
@@ -348,62 +258,74 @@ class GranboardLink:
     def _notified(
         self, _characteristic: BleakGATTCharacteristic, data: bytearray
     ) -> None:
-        for frame in self._reader.feed(data):
+        for frame in self._decoder.feed(bytes(data)):
             self._counts["frames"] += 1
-            hit = FRAMES.get(frame)
             _LOGGER.debug(
-                "Granboard frame %r: %s", frame, hit.bed if hit else "unknown"
+                "%s frame %r: %s",
+                self.model.name,
+                frame.text,
+                "unknown" if frame.bed is None else frame.bed or "nothing",
             )
             if self._warm_unsub:
                 self._counts["warm_up"] += 1
-            elif hit is None:
-                self._unknown.append(frame)
+            elif frame.bed is None:
+                self._unknown.append(frame.text)
+            elif frame.bed == NOTHING:
+                self._counts["ignored"] += 1
             else:
-                self._hits.append(hit)
-        if self._hits and not self._draining:
+                self._beds.append(frame.bed)
+        if self._beds and not self._draining:
             self._draining = True
             self._entry.async_create_background_task(
                 self.hass,
                 self._async_drain(),
-                f"homedarts granboard darts {self.address}",
+                f"homedarts {self.model.key} darts {self.address}",
             )
 
     async def _async_drain(self) -> None:
         """Enter the hits one after another, in the order the board sent them."""
         try:
-            while self._hits:
-                await self._async_enter(self._hits.popleft())
+            while self._beds:
+                await self._async_enter(self._beds.popleft())
         finally:
             self._draining = False
 
-    async def _async_enter(self, hit: Hit) -> None:
+    async def _async_enter(self, bed_name: str) -> None:
         try:
-            if hit.bed == BUTTON:
+            if bed_name == BUTTON:
                 self._counts["buttons"] += 1
                 await self.board.async_next_player()
                 return
             self._counts["darts"] += 1
-            bed = parse_bed(hit.bed)
-            assert bed is not None  # Every bed of FRAMES is one of the actions'.
+            bed = parse_bed(bed_name)
+            assert bed is not None  # Every bed of a decoder is one of the actions'.
             await self.board.async_throw_dart(bed)
         except ServiceValidationError as err:
             # As the keypad would be refused: the bot's turn, a full visit, or
             # the button without a dart while the game knows no pass.
             self._counts["refused"] += 1
             _LOGGER.debug(
-                "The Granboard's %s does not count: %s", hit.bed, err.translation_key
+                "The %s's %s does not count: %s",
+                self._name,
+                bed_name,
+                err.translation_key,
             )
 
 
 def _notify_characteristic(
-    client: BleakClientWithServiceCache,
+    client: BleakClientWithServiceCache, model: BoardModel
 ) -> BleakGATTCharacteristic:
-    """The characteristic of the board's service whose notifications carry the hits."""
-    service = client.services.get_service(SERVICE_UUID)
-    for characteristic in service.characteristics if service else ():
-        if "notify" in characteristic.properties:
+    """The characteristic of the board's service whose notifications carry the
+    hits: the make's own, or else the first that notifies."""
+    service = client.services.get_service(model.service)
+    characteristics = list(service.characteristics) if service else []
+    notifying = [item for item in characteristics if "notify" in item.properties]
+    for characteristic in notifying:
+        if characteristic.uuid.lower() == model.notify:
             return characteristic
-    raise BleakError(f"No notify characteristic in the service {SERVICE_UUID}")
+    if notifying:
+        return notifying[0]
+    raise BleakError(f"No notify characteristic in the service {model.service}")
 
 
 async def _let_go(client: BleakClientWithServiceCache) -> None:
