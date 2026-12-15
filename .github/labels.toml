@@ -67,7 +67,7 @@ group = "type"
 [[label]]
 name = "area: setup"
 color = "bfdadc"
-description = "Setup, discovery, reconfiguration, board connection, dartboards without Autodarts, dartboards over Bluetooth"
+description = "Setup, discovery, reconfiguration, board connection, dartboards without Autodarts or by Bluetooth"
 group = "area"
 form_options = [
   "Setup, discovery or reconfiguration",
