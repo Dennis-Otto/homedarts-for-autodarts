@@ -8,19 +8,19 @@ description: "Auf einer Dartscheibe mit Bluetooth in Home Assistant spielen: Ein
 
 Viele elektronische Dartscheiben haben Bluetooth. Home Assistant empfängt die Darts von fünf Marken über sein eigenes Bluetooth, über einen Adapter des Rechners von Home Assistant oder einen ESPHome-Bluetooth-Proxy irgendwo im Haus, und spielt damit jedes Spiel, das Training und die Statistiken wie auf einer [Dartscheibe ohne Autodarts](without-autodarts.de.md). Niemand muss einen Dart eingeben, und kein Handy, kein Browser und keine App des Herstellers muss mit dem Board verbunden bleiben.
 
-**Experimentell.** Die Integration liest die Frames jeder Marke so, wie Open-Source-Projekte sie lesen, und ihre Tests spielen sie ab, aber ein echtes Board hat sie noch bei keiner Marke getroffen. Zählt ein Feld falsch, [prüfe jedes Feld](#jedes-feld-prüfen) und melde es; die Kennzeichnung fällt für eine Marke, sobald ein echtes Board von ihr bestanden hat.
+**Experimentell, außer beim Unicorn Smartboard.** Die Integration liest die Frames jeder Marke so, wie Open-Source-Projekte sie lesen, und ihre Tests spielen sie ab. Ein echtes Unicorn Smartboard hat jedes Feld und seine Taste bestanden; die übrigen Marken haben noch kein echtes Board getroffen. Zählt ein Feld falsch, [prüfe jedes Feld](#jedes-feld-prüfen) und melde es; die Kennzeichnung fällt für eine Marke, sobald ein echtes Board von ihr bestanden hat.
 
 **Auf dieser Seite:** [Die Boards](#die-boards) · [Was du brauchst](#was-du-brauchst) · [Einrichten](#einrichten) · [Spielen](#spielen) · [Die Verbindung](#die-verbindung) · [Jedes Feld prüfen](#jedes-feld-prüfen) · [Ein anderes Board](#ein-anderes-board) · [Fehlersuche](#fehlersuche) · [Woher die Frames stammen](#woher-die-frames-stammen)
 
 ## Die Boards
 
-| Board | Home Assistant findet es als | Beendet die Aufnahme |
-| --- | --- | --- |
-| **Granboard**, etwa das Granboard 3s | seinen eigenen Bluetooth-Dienst | die Taste neben dem Board |
-| **Unicorn Smartboard**, die Steeldartscheibe mit Sensoren | `joofunn Dartboard` | die Taste neben dem Board |
-| **DARTSLIVE Home** | `DARTSLIVE` und mehr | die Taste CHANGE |
-| **Scheiben der App Smartness**, etwa der Turbo Charger 4.0 von Carromco und die Smart Tec von Sunflex | `Smartness1` | die Taste NEXT |
-| **Scheiben der App SDBplay**, etwa die Canaveral ED 900 von Decathlon | `SDB-BT` | die Taste, die die Aufnahme beendet |
+| Board | Home Assistant findet es als | Beendet die Aufnahme | An einem echten Board |
+| --- | --- | --- | --- |
+| **Granboard**, etwa das Granboard 3s | seinen eigenen Bluetooth-Dienst | die Taste neben dem Board | noch nicht *(experimentell)* |
+| **Unicorn Smartboard**, die Steeldartscheibe mit Sensoren | `joofunn Dartboard` | die Taste neben dem Board | jedes Feld und die Taste |
+| **DARTSLIVE Home** | `DARTSLIVE` und mehr | die Taste CHANGE | noch nicht *(experimentell)* |
+| **Scheiben der App Smartness**, etwa der Turbo Charger 4.0 von Carromco und die Smart Tec von Sunflex | `Smartness1` | die Taste NEXT | noch nicht *(experimentell)* |
+| **Scheiben der App SDBplay**, etwa die Canaveral ED 900 von Decathlon | `SDB-BT` | die Taste, die die Aufnahme beendet | noch nicht *(experimentell)* |
 
 Ein anderes Board mit Bluetooth, etwa die DARTSLIVE-200S, eine Viper Vtooth oder eine Scheibe von VDarts oder DartsBeat, sendet Frames, die noch kein offenes Projekt beschreibt. [Ein anderes Board](#ein-anderes-board) sagt, wie du helfen kannst.
 
@@ -63,7 +63,7 @@ Die Board-Ereignisse wie `visit_completed` oder `leg_won` kommen mit `manual: tr
 - **Bluetooth-Verbindung,** eine Diagnose-Entität des Boards, ist *Verbunden*, solange das Board es ist; für ein Granboard, das vor Version 2.7 eingerichtet wurde, *Granboard-Verbindung*.
 - **Ein Unicorn Smartboard** beginnt, seine Treffer zu senden, sobald sich die Integration verbindet; die Lichter seiner Taste werden grün.
 - **Ein Board, das weggeht,** weil es schläft, ausgeschaltet oder außer Reichweite ist, verbindet sich wieder, sobald Home Assistant es erneut sieht. Eine Verbindung, die scheitert, wird nach 2, 4, 8 und bis zu 300 Sekunden erneut versucht.
-- **In den ersten zwei Sekunden,** nachdem sich das Board verbunden hat, werden seine Frames verworfen, weil ein Board seinen letzten Treffer beim Verbinden noch einmal melden kann. Eine Scheibe von SDBplay kann einen Treffer zweimal senden; derselbe Frame innerhalb einer Sekunde zählt einmal.
+- **In den ersten zwei Sekunden,** nachdem sich das Board verbunden hat, werden seine Frames verworfen, weil ein Board seinen letzten Treffer beim Verbinden noch einmal melden kann. Ein Board kann einen Treffer zweimal senden, wenige Millisekunden auseinander, und ein Dart kann beide Singles seiner Zahl auslösen: Ein Treffer im Feld des letzten innerhalb von 0,3 Sekunden zählt einmal, ebenso ein Druck auf die Taste. Eine Scheibe von SDBplay kann einen Treffer auch später noch einmal senden; derselbe Frame innerhalb einer Sekunde zählt einmal.
 - **Ohne Bluetooth von Home Assistant** sagt es das Protokoll, und die Darts werden auf dem Tastenfeld eingegeben, das **Tastenfeld** oben in der Karte einblendet, bis Bluetooth eingerichtet und die Integration neu geladen ist.
 
 ## Jedes Feld prüfen
@@ -72,7 +72,7 @@ Hilf mit deinem Board, die Kennzeichnung *experimentell* von deiner Marke zu neh
 
 1. Öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, das Menü (⋮) → [**Debug-Protokollierung aktivieren**](troubleshooting.de.md#debug-protokollierung).
 2. Drücke jedes Feld mit einem Dart oder einem Finger, und die Taste. Das Protokoll unter **Einstellungen → System → Protokolle** nennt jeden Frame und sein Feld, etwa `Granboard frame '3.4': T20` oder `Unicorn Smartboard frame '14 03': T20`.
-3. Ein Frame, den die Integration nicht kennt, heißt `unknown`. Die [Diagnose](troubleshooting.de.md#diagnosedaten-herunterladen) des Boards, **Diagnose herunterladen** im selben Menü, listet die letzten zehn unter `connection → bluetooth_board → unknown_frames`, mit der Marke unter `model` und den Zahlen der Verbindungen, Frames, Darts, Tastendrücke und Frames ohne Dart.
+3. Ein Frame, den die Integration nicht kennt, heißt `unknown`. Die [Diagnose](troubleshooting.de.md#diagnosedaten-herunterladen) des Boards, **Diagnose herunterladen** im selben Menü, listet die letzten zehn unter `connection → bluetooth_board → unknown_frames`, mit der Marke unter `model` und den Zahlen der Verbindungen, Frames, Darts, Tastendrücke, Frames ohne Dart und doppelt gesendeten Treffer (`repeats`).
 4. Melde ein Feld, das falsch zählt, oder einen unbekannten Frame in einem [Issue](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues), mit der Marke, dem Frame und dem Feld, das du getroffen hast. Die Diagnose lässt die Bluetooth-Adresse des Boards weg.
 
 ## Ein anderes Board

@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import logging
 from collections import deque
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 from bleak.backends.characteristic import BleakGATTCharacteristic
@@ -36,6 +37,11 @@ _LOGGER = logging.getLogger(__name__)
 # Frames right after a connection are dropped: a board may report its last hit
 # again as notifications start, which would count a dart twice.
 WARM_UP_SECONDS = 2.0
+# A hit in the bed of the last one within this time is that hit again: a board,
+# or its way through a proxy, may deliver a frame twice, and a dart may set off
+# both singles of its number. Nobody throws two darts this fast, nor presses the
+# button twice.
+REPEAT_SECONDS = 0.3
 # The waits between two attempts to connect: doubling up to five minutes. A
 # board that Home Assistant sees again is connected at once.
 RETRY_FIRST_SECONDS = 2.0
@@ -51,6 +57,7 @@ COUNTED = (
     "darts",
     "buttons",
     "ignored",
+    "repeats",
     "refused",
     "warm_up",
 )
@@ -77,6 +84,8 @@ class BluetoothBoardLink:
         self._client: BleakClientWithServiceCache | None = None
         self._beds: deque[str] = deque()
         self._unknown: deque[str] = deque(maxlen=UNKNOWN_KEPT)
+        # The bed of the last hit that counted, and when it came.
+        self._last_hit: tuple[str, float] | None = None
         self._seen_unsub: CALLBACK_TYPE | None = None
         self._retry_unsub: CALLBACK_TYPE | None = None
         self._warm_unsub: CALLBACK_TYPE | None = None
@@ -272,6 +281,13 @@ class BluetoothBoardLink:
                 self._unknown.append(frame.text)
             elif frame.bed == NOTHING:
                 self._counts["ignored"] += 1
+            elif self._repeated(frame.bed):
+                self._counts["repeats"] += 1
+                _LOGGER.debug(
+                    "The %s sent %s again at once; it counts once",
+                    self._name,
+                    frame.bed,
+                )
             else:
                 self._beds.append(frame.bed)
         if self._beds and not self._draining:
@@ -281,6 +297,16 @@ class BluetoothBoardLink:
                 self._async_drain(),
                 f"homedarts {self.model.key} darts {self.address}",
             )
+
+    def _repeated(self, bed: str) -> bool:
+        """Whether a hit is the last one again, in its bed and at once; one that
+        is not becomes the last one."""
+        now = monotonic()
+        last = self._last_hit
+        if last is not None and last[0] == bed and now - last[1] < REPEAT_SECONDS:
+            return True
+        self._last_hit = (bed, now)
+        return False
 
     async def _async_drain(self) -> None:
         """Enter the hits one after another, in the order the board sent them."""

@@ -63,7 +63,7 @@
       },
       "bluetooth_board_confirm": {
         "title": "Dartscheibe über Bluetooth (experimentell)",
-        "description": "Home Assistant empfängt die Darts des Boards mit der Adresse {address} ({model}) und spielt damit die Spiele, das Training und die Statistiken wie auf einer Dartscheibe ohne Autodarts. Die Taste des Boards gibt an den nächsten Spieler weiter, und das Tastenfeld der Karten korrigiert weiterhin einen Dart. Die Unterstützung von Dartscheiben mit Bluetooth ist experimentell: Melde bitte ein Feld, das falsch zählt.",
+        "description": "Home Assistant empfängt die Darts des Boards mit der Adresse {address} ({model}) und spielt damit die Spiele, das Training und die Statistiken wie auf einer Dartscheibe ohne Autodarts. Die Taste des Boards gibt an den nächsten Spieler weiter, und das Tastenfeld der Karten korrigiert weiterhin einen Dart. Die Unterstützung von Dartscheiben mit Bluetooth ist experimentell, außer beim Unicorn Smartboard, das an einem echten Board bestanden hat: Melde bitte ein Feld, das falsch zählt.",
         "data": {
           "name": "Name",
           "button_number": "Zahl neben der Taste"

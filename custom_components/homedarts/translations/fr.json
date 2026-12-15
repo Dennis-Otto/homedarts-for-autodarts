@@ -63,7 +63,7 @@
       },
       "bluetooth_board_confirm": {
         "title": "Cible via Bluetooth (expérimental)",
-        "description": "Home Assistant reçoit les fléchettes de la cible à l'adresse {address} ({model}) et joue avec elles les jeux, l'entraînement et les statistiques, comme sur une cible sans Autodarts. Le bouton de la cible passe au joueur suivant, et le pavé des cartes corrige toujours une fléchette. La prise en charge des cibles Bluetooth est expérimentale\u00a0: signalez un secteur qui compte mal.",
+        "description": "Home Assistant reçoit les fléchettes de la cible à l'adresse {address} ({model}) et joue avec elles les jeux, l'entraînement et les statistiques, comme sur une cible sans Autodarts. Le bouton de la cible passe au joueur suivant, et le pavé des cartes corrige toujours une fléchette. La prise en charge des cibles Bluetooth est expérimentale, sauf pour l'Unicorn Smartboard, vérifié sur une vraie cible\u00a0: signalez un secteur qui compte mal.",
         "data": {
           "name": "Nom",
           "button_number": "Numéro à côté du bouton"

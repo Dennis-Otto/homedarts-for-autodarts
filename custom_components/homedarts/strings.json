@@ -63,7 +63,7 @@
       },
       "bluetooth_board_confirm": {
         "title": "Dartboard over Bluetooth (experimental)",
-        "description": "Home Assistant receives the darts of the {model} at {address} and plays the games, the training and the statistics with them, as on a dartboard without Autodarts. The button of the board passes to the next player, and the keypad of the cards still corrects a dart. The support of dartboards with Bluetooth is experimental: please report a bed that counts wrong.",
+        "description": "Home Assistant receives the darts of the {model} at {address} and plays the games, the training and the statistics with them, as on a dartboard without Autodarts. The button of the board passes to the next player, and the keypad of the cards still corrects a dart. The support of dartboards with Bluetooth is experimental, but for the Unicorn Smartboard, which passed at a real board: please report a bed that counts wrong.",
         "data": {
           "name": "Name",
           "button_number": "Number beside the button"
