@@ -63,7 +63,7 @@
       },
       "bluetooth_board_confirm": {
         "title": "Diana por Bluetooth (experimental)",
-        "description": "Home Assistant recibe los dardos de la diana con la dirección {address} ({model}) y juega con ellos los juegos, el entrenamiento y las estadísticas, como en una diana sin Autodarts. El botón de la diana pasa al siguiente jugador, y el teclado de las tarjetas sigue corrigiendo un dardo. La compatibilidad con dianas Bluetooth es experimental: avísanos si un sector cuenta mal.",
+        "description": "Home Assistant recibe los dardos de la diana con la dirección {address} ({model}) y juega con ellos los juegos, el entrenamiento y las estadísticas, como en una diana sin Autodarts. El botón de la diana pasa al siguiente jugador, y el teclado de las tarjetas sigue corrigiendo un dardo. La compatibilidad con dianas Bluetooth es experimental, salvo para la Unicorn Smartboard, comprobada en una diana real: avísanos si un sector cuenta mal.",
         "data": {
           "name": "Nombre",
           "button_number": "Número junto al botón"

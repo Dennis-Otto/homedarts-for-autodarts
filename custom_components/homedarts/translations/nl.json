@@ -63,7 +63,7 @@
       },
       "bluetooth_board_confirm": {
         "title": "Dartbord via Bluetooth (experimenteel)",
-        "description": "Home Assistant ontvangt de darts van het bord op {address} ({model}) en speelt er de spellen, de training en de statistieken mee, zoals op een dartbord zonder Autodarts. De knop van het bord geeft de beurt door aan de volgende speler, en het toetsenblok van de kaarten corrigeert nog steeds een dart. De ondersteuning van dartborden met Bluetooth is experimenteel: meld een vak dat verkeerd telt.",
+        "description": "Home Assistant ontvangt de darts van het bord op {address} ({model}) en speelt er de spellen, de training en de statistieken mee, zoals op een dartbord zonder Autodarts. De knop van het bord geeft de beurt door aan de volgende speler, en het toetsenblok van de kaarten corrigeert nog steeds een dart. De ondersteuning van dartborden met Bluetooth is experimenteel, behalve voor het Unicorn Smartboard, dat aan een echt bord is getest: meld een vak dat verkeerd telt.",
         "data": {
           "name": "Naam",
           "button_number": "Getal naast de knop"
