@@ -40,6 +40,7 @@ from custom_components.homedarts.bluetooth_boards import (
     smartboard,
 )
 from custom_components.homedarts.bluetooth_boards.link import (
+    REPEAT_SECONDS,
     RETRY_MAX_SECONDS,
     WARM_UP_SECONDS,
 )
@@ -609,6 +610,7 @@ async def test_the_darts_of_the_board_are_entered_in_order(hass, ble):
         "darts": 5,
         "buttons": 1,
         "ignored": 0,
+        "repeats": 0,
         "refused": 1,
         "warm_up": 0,
         "last_error": None,
@@ -676,6 +678,33 @@ async def test_frames_of_no_dart_are_counted_and_enter_nothing(hass, ble):
     assert visit(entry) == ["T20", "BULL"]
     stats = await link_diagnostics(hass, entry)
     assert (stats["frames"], stats["darts"], stats["ignored"]) == (4, 2, 2)
+
+
+async def test_a_hit_the_board_sends_twice_at_once_counts_once(hass, ble):
+    clock = [100.0]
+    with patch.object(link, "monotonic", lambda: clock[0]):
+        entry = await connected(hass, ble, data_of("smartboard"))
+        # A Unicorn Smartboard delivered every frame of a connection twice, a few
+        # milliseconds apart, and a dart set off both singles of the 8 (#909).
+        await notify(hass, ble.client, b"\x13\x01", b"\x13\x01")
+        clock[0] += 0.007
+        await notify(hass, ble.client, b"\x08\x00")
+        clock[0] += REPEAT_SECONDS - 0.01
+        await notify(hass, ble.client, b"\x08\x01")
+        assert visit(entry) == ["S19", "S8"]
+        # The same bed a moment later is a dart of its own.
+        clock[0] += REPEAT_SECONDS
+        await notify(hass, ble.client, b"\x08\x00")
+        assert visit(entry) == ["S19", "S8", "S8"]
+        # The button twice at once passes once, not on to the player after.
+        await notify(hass, ble.client, b"\x55\xaa", b"\x55\xaa")
+        assert visit(entry) == []
+        # A hit in another bed counts, however soon after.
+        await notify(hass, ble.client, b"\x14\x03", b"\x14\x00")
+        assert visit(entry) == ["T20", "S20"]
+    stats = await link_diagnostics(hass, entry)
+    assert (stats["frames"], stats["darts"], stats["buttons"]) == (9, 5, 1)
+    assert stats["repeats"] == 3
 
 
 async def test_a_dart_the_board_repeats_as_it_connects_does_not_count(hass, ble):

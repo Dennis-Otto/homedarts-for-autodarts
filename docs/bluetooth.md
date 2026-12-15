@@ -8,19 +8,19 @@ description: "Play on a dartboard with Bluetooth in Home Assistant: a Granboard,
 
 Many electronic dartboards have Bluetooth. Home Assistant receives the darts of five makes over its own Bluetooth, through an adapter of the Home Assistant machine or an ESPHome Bluetooth proxy anywhere in the house, and plays every game, the training and the statistics with them, as on a [dartboard without Autodarts](without-autodarts.md). Nobody has to enter a dart, and no phone, browser or app of the maker has to stay connected to the board.
 
-**Experimental.** The integration reads the frames of each make as open-source projects read them, and its tests replay them, but it has not met a real board of any make yet. If a bed counts wrong, [check every bed](#check-every-bed) and report it; the label goes for a make once a real board of it has passed.
+**Experimental, but for the Unicorn Smartboard.** The integration reads the frames of each make as open-source projects read them, and its tests replay them. A real Unicorn Smartboard has passed every bed and its button; the other makes have not met a real board yet. If a bed counts wrong, [check every bed](#check-every-bed) and report it; the label goes for a make once a real board of it has passed.
 
 **On this page:** [The boards](#the-boards) · [What you need](#what-you-need) · [Set up](#set-up) · [Play](#play) · [The connection](#the-connection) · [Check every bed](#check-every-bed) · [Another board](#another-board) · [Troubleshooting](#troubleshooting) · [Where the frames come from](#where-the-frames-come-from)
 
 ## The boards
 
-| Board | Home Assistant finds it as | Ends the visit |
-| --- | --- | --- |
-| **Granboard**, such as the Granboard 3s | its own Bluetooth service | the button beside the board |
-| **Unicorn Smartboard**, the steel-tip board with sensors | `joofunn Dartboard` | the button beside the board |
-| **DARTSLIVE Home** | `DARTSLIVE` and more | the CHANGE button |
-| **Boards of the Smartness app**, such as the Turbo Charger 4.0 of Carromco and the Smart Tec of Sunflex | `Smartness1` | the NEXT button |
-| **Boards of the SDBplay app**, such as the Canaveral ED 900 of Decathlon | `SDB-BT` | the button that ends the visit |
+| Board | Home Assistant finds it as | Ends the visit | At a real board |
+| --- | --- | --- | --- |
+| **Granboard**, such as the Granboard 3s | its own Bluetooth service | the button beside the board | not yet *(experimental)* |
+| **Unicorn Smartboard**, the steel-tip board with sensors | `joofunn Dartboard` | the button beside the board | every bed and the button |
+| **DARTSLIVE Home** | `DARTSLIVE` and more | the CHANGE button | not yet *(experimental)* |
+| **Boards of the Smartness app**, such as the Turbo Charger 4.0 of Carromco and the Smart Tec of Sunflex | `Smartness1` | the NEXT button | not yet *(experimental)* |
+| **Boards of the SDBplay app**, such as the Canaveral ED 900 of Decathlon | `SDB-BT` | the button that ends the visit | not yet *(experimental)* |
 
 Another board with Bluetooth, such as the DARTSLIVE-200S, a Viper Vtooth or a board of VDarts or DartsBeat, sends frames that no open project documents yet. [Another board](#another-board) says how to help.
 
@@ -62,7 +62,7 @@ The board events, such as `visit_completed` or `leg_won`, come with `manual: tru
 - **Bluetooth connection,** a diagnostic entity of the board, is *Connected* while the board is; for a Granboard set up before version 2.7, *Granboard connection*.
 - **A Unicorn Smartboard** starts to send its hits when the integration connects; the lights of its button turn green.
 - **A board that goes away,** because it sleeps, is switched off or out of reach, connects again as soon as Home Assistant sees it once more. A connection that fails is tried again after 2, 4, 8 and up to 300 seconds.
-- **The first two seconds** after the board connects, its frames are dropped, because a board may report its last hit again as the connection starts. A board of SDBplay may send a hit twice; the same frame within a second counts once.
+- **The first two seconds** after the board connects, its frames are dropped, because a board may report its last hit again as the connection starts. A board may send a hit twice, a few milliseconds apart, and a dart may set off both singles of its number: a hit in the bed of the last one within 0.3 seconds counts once, and so does a press of the button. A board of SDBplay may also send a hit again later; the same frame within a second counts once.
 - **Without Home Assistant's Bluetooth,** the log says so and the darts are entered on the keypad, until Bluetooth is set up and the integration reloaded.
 
 ## Check every bed
@@ -71,7 +71,7 @@ Help to take the *experimental* label off your make:
 
 1. Open **Settings → Devices & services → HomeDarts for Autodarts**, the menu (⋮) → [**Enable debug logging**](troubleshooting.md#enable-debug-logging).
 2. Press each bed with a dart or a finger, and the button. The log, under **Settings → System → Logs**, names every frame and its bed, such as `Granboard frame '3.4': T20` or `Unicorn Smartboard frame '14 03': T20`.
-3. A frame that the integration does not know reads `unknown`. The [diagnostics](troubleshooting.md#download-diagnostics) of the board, **Download diagnostics** in the same menu, list the last ten under `connection → bluetooth_board → unknown_frames`, with the make under `model` and the counts of the connections, frames, darts, presses of the button and frames of no dart.
+3. A frame that the integration does not know reads `unknown`. The [diagnostics](troubleshooting.md#download-diagnostics) of the board, **Download diagnostics** in the same menu, list the last ten under `connection → bluetooth_board → unknown_frames`, with the make under `model` and the counts of the connections, frames, darts, presses of the button, frames of no dart and hits sent twice (`repeats`).
 4. Report a bed that counts wrong or a frame that is unknown in an [issue](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues), with the make, the frame and the bed you hit. The diagnostics leave out the Bluetooth address of the board.
 
 ## Another board

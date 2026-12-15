@@ -1,12 +1,12 @@
 """Dartboards with Bluetooth: their darts on a dartboard without Autodarts.
 
-Experimental until a real board of each make was tested. Each make is a module
-of its own, with what HomeDarts knows of it: how Home Assistant's Bluetooth
-finds it, how it starts to send its hits and how its notifications become
-beds. BluetoothBoardLink in link.py connects one board of any make through
-Home Assistant's Bluetooth, so an ESPHome Bluetooth proxy anywhere in the house
-reaches it too, and enters every dart in the games of the dartboard as the
-action throw_dart does.
+Experimental until a real board of each make was tested, as a Unicorn
+Smartboard was. Each make is a module of its own, with what HomeDarts knows of
+it: how Home Assistant's Bluetooth finds it, how it starts to send its hits and
+how its notifications become beds. BluetoothBoardLink in link.py connects one
+board of any make through Home Assistant's Bluetooth, so an ESPHome Bluetooth
+proxy anywhere in the house reaches it too, and enters every dart in the games
+of the dartboard as the action throw_dart does.
 """
 
 from __future__ import annotations
