@@ -221,6 +221,13 @@ test("a dartboard with Bluetooth enters its own darts, so the keypad waits for i
   assert.equal(toggle.querySelector("ha-icon").getAttribute("icon"), "mdi:dialpad");
   assert.equal(toggle.title, "Show or hide the keypad for darts entered by hand on this screen");
   assert.match($(card, "style").textContent, /@media \(any-pointer: coarse\) \{ \.keypad-toggle \{ min-height: 40px; \} \}/);
+  // It comes before the scoreboard's buttons, so that on a phone, where they follow in a row
+  // of their own, it stays in the title's row.
+  const header = $(card, "header");
+  assert.deepEqual([...header.children].map((child) => child.className).slice(0, 3), ["heading", "keypad-toggle", "header-actions"]);
+  assert.equal(header.classList.contains("keypad-switch"), true);
+  assert.match($(card, "style").textContent, /\.scoreboard > header\.keypad-switch > \.keypad-toggle \{ margin-inline-start: auto; \}/);
+  assert.match($(card, "style").textContent, /\.stage \.overlay :is\(\.header-actions, \.keypad-toggle, /);
   // A tap shows it, for a dart that bounced out, and this screen keeps it so.
   toggle.click();
   assert.equal($(card, ".pad-area").hidden, false);
@@ -253,28 +260,29 @@ test("a dartboard with Bluetooth enters its own darts, so the keypad waits for i
   assert.equal($(mount("homedarts-scoreboard-card", granboard, { keypad: true }), ".pad-area").hidden, false);
   const off = mount("homedarts-scoreboard-card", hass, { keypad: false });
   assert.deepEqual([$(off, ".pad-area").hidden, $(off, ".keypad-toggle").hidden], [true, true]);
+  assert.equal($(off, "header").classList.contains("keypad-switch"), false);
 });
 
-test("the switch hides the keypad wherever it shows, and stays away where it can't", (t) => {
+test("the switch is for a dartboard without Autodarts, and stays away where it can't show", (t) => {
   forget(t);
   // A dartboard without Autodarts shows the keypad until a tap hides it.
   const card = mount("homedarts-scoreboard-card", board());
   assert.equal($(card, ".keypad-toggle").getAttribute("aria-pressed"), "true");
   $(card, ".keypad-toggle").click();
   assert.deepEqual([$(card, ".pad-area").hidden, $(card, ".keypad-toggle").getAttribute("aria-pressed")], [true, "false"]);
-  // A board with Autodarts, while Practice manual entry is on and the card offers the keypad.
-  window.localStorage.clear();
+  // A board with Autodarts has no switch: Practice manual entry switches its keypad, which
+  // also shows after the board got Autodarts, whatever a screen chose before.
   const entered = (on) => makeHass({ states: { ...READY, ...visit(), "switch.practice_manual_entry": on } });
-  const scoreboard = mount("homedarts-scoreboard-card", entered("on"), { keypad: true });
-  assert.equal($(scoreboard, ".pad-area").hidden, false);
-  $(scoreboard, ".keypad-toggle").click();
-  assert.equal($(scoreboard, ".pad-area").hidden, true);
-  for (const [states, config] of [
-    ["off", { keypad: true }],
-    ["on", {}],
-  ]) {
-    assert.equal($(mount("homedarts-scoreboard-card", entered(states), config), ".keypad-toggle").hidden, true);
-    assert.equal($(mount("homedarts-card", entered(states), config), ".keypad-toggle").hidden, true);
+  for (const type of ["homedarts-scoreboard-card", "homedarts-card"]) {
+    const shown = mount(type, entered("on"), { keypad: true });
+    assert.deepEqual([$(shown, ".pad-area").hidden, $(shown, ".keypad-toggle").hidden], [false, true]);
+    for (const [states, config] of [
+      ["off", { keypad: true }],
+      ["on", {}],
+    ]) {
+      const none = mount(type, entered(states), config);
+      assert.deepEqual([$(none, ".pad-area").hidden, $(none, ".keypad-toggle").hidden], [true, true]);
+    }
   }
   // In the card editor the switch neither shows nor does anything.
   window.localStorage.clear();

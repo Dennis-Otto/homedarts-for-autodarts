@@ -7607,6 +7607,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .scoreboard > header { align-items: flex-start; flex-wrap: wrap; row-gap: 8px; }
   .scoreboard > header > .heading { flex: 0 1 auto; max-width: 100%; }
   .scoreboard > header > .header-actions { flex: 1 0 auto; max-width: 100%; }
+  /* The keypad's switch comes before the buttons, at their right on a wide card; on a
+     phone, where the buttons follow in a row of their own, it stays in the title's row,
+     where there is room, so the scores keep theirs. */
+  .scoreboard > header.keypad-switch { justify-content: flex-end; }
+  .scoreboard > header.keypad-switch > .heading { margin-inline-end: auto; }
+  .scoreboard > header.keypad-switch > .keypad-toggle { margin-inline-start: auto; }
+  .scoreboard > header.keypad-switch > .header-actions { flex-grow: 0; }
   .scoreboard .meta { font-size: clamp(12px, 1.7cqi, 20px); }
   .scoreboard .pill { font-size: clamp(12px, 1.5cqi, 18px); }
   .banner {
@@ -8329,7 +8336,7 @@ ${compactPlayers(".scoreboard.full .players:is(.n3, .n4)", 280)}
   .stage .overlay > .banner { grid-area: banner; }
   .stage .overlay > .main { grid-area: main; gap: 1.2cqh; min-height: 0; justify-content: flex-start; }
   .stage .overlay > .visit { grid-area: visit; }
-  .stage .overlay :is(.header-actions, .pad-area, .loupe) { display: none !important; }
+  .stage .overlay :is(.header-actions, .keypad-toggle, .pad-area, .loupe) { display: none !important; }
   /* The game and its format in one line. */
   .stage .overlay .heading {
     display: block; padding: .7cqh 1.6cqh; border-radius: 1.2cqh; border: .25cqh solid var(--ad-plate-edge);
@@ -9028,27 +9035,27 @@ function createElements(Base) {
       return Boolean(this._ids?.bluetooth || this._ids?.granboard);
     }
 
-    // Where the keypad for darts entered by hand can show: on a dartboard without Autodarts,
-    // unless the card's own settings switch it off; on a board with Autodarts, with the
-    // keypad option while Practice manual entry is on.
-    _keypadOffered() {
-      if (this._manualBoard()) return this._ownConfig?.keypad !== false;
-      return Boolean(this._config.keypad) && this._state("manualEntry")?.state === "on";
+    // The button of the keypad, on a dartboard without Autodarts, whose darts are all
+    // entered on it or come over Bluetooth, unless the card's own settings switch the keypad
+    // off. On a board with Autodarts, Practice manual entry switches it.
+    _keypadSwitch() {
+      return this._manualBoard() && this._ownConfig?.keypad !== false;
     }
 
-    // The keypad where it can show, as the button of this screen last chose; until it does,
-    // shown, but on a dartboard with Bluetooth only when the card's settings switch it on.
+    // The keypad for darts entered by hand. On a board with Autodarts: with the keypad
+    // option while Practice manual entry is on. On a dartboard without Autodarts: as the
+    // button of this screen last chose; until it does, shown, but on a dartboard with
+    // Bluetooth only when the card's settings switch it on.
     _keypad() {
-      if (!this._keypadOffered()) return false;
-      const chosen = keypadChoice(this._deviceId);
-      if (chosen !== null) return chosen;
-      return !this._bluetoothBoard() || this._ownConfig?.keypad === true;
+      if (!this._manualBoard()) return Boolean(this._config.keypad) && this._state("manualEntry")?.state === "on";
+      if (!this._keypadSwitch()) return false;
+      return keypadChoice(this._deviceId) ?? (!this._bluetoothBoard() || this._ownConfig?.keypad === true);
     }
 
     // Building block, switch with words: the keypad's icon and its name, as the caller has,
     // so that it never looks like the full-screen button beside it; pressed while the keypad
-    // shows, and only where it can, not in the card editor and not on the TV of Home
-    // Assistant Cast, where nobody taps.
+    // shows, and only where the board has it, not in the card editor and not on the TV of
+    // Home Assistant Cast, where nobody taps.
     _keypadToggleHtml() {
       const t = (key) => escapeHtml(this._t(key));
       return (
@@ -9064,8 +9071,9 @@ function createElements(Base) {
         window.addEventListener("homedarts-keypad", this._keypadListener);
       }
       const button = this._el.keypadToggle;
-      button.hidden = this.preview || Boolean(window.customElements.get("hc-main")) || !this._keypadOffered();
+      button.hidden = this.preview || Boolean(window.customElements.get("hc-main")) || !this._keypadSwitch();
       button.setAttribute("aria-pressed", String(this._keypad()));
+      button.parentElement.classList.toggle("keypad-switch", !button.hidden);
     }
 
     // A tap shows or hides the keypad on this screen, and the next visit keeps it so.
@@ -11439,13 +11447,13 @@ function createElements(Base) {
                   <div class="title"></div>
                   <div class="muted meta"></div>
                 </div>
+                ${this._keypadToggleHtml()}
                 <div class="header-actions">
                   <button type="button" class="lobby-toggle" hidden><span aria-hidden="true">＋</span><span>${t(
                     "lobby_open"
                   )}</span></button>
                   ${c.caller ? caller : ""}
                   ${c.show_status ? `<div class="pill" role="status"></div>` : ""}
-                  ${this._keypadToggleHtml()}
                   ${fullscreen}
                 </div>
                 <p class="awake-hint" role="status" hidden>${t("awake_hint")}
