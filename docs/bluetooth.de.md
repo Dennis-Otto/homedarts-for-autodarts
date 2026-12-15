@@ -46,8 +46,9 @@ Starte ein Spiel auf der Anzeigetafel wie auf jedem Board und wirf:
 
 - **Jeder Treffer ist ein Dart** des Spielers am Board, in seinem Feld: Single, Double, Triple, Single-Bull oder Bullseye. Das innere und das äußere Single einer Zahl zählen gleich.
 - **Die Taste** des Boards, wie sie die [Tabelle](#die-boards) nennt, beendet die Aufnahme, wie **Nächster Spieler**. Ohne Dart passt sie, wo das Spiel ein Passen erlaubt.
-- **Ein Dart neben dem Board** ist einer, den das Board nicht sieht: Tippe **Fehlwurf** auf dem Tastenfeld, oder beende die Aufnahme mit der Taste.
+- **Ein Dart neben dem Board** ist einer, den das Board nicht sieht: Beende die Aufnahme mit der Taste, oder blende das Tastenfeld ein und tippe **Fehlwurf**.
 - **Ein Dart im falschen Feld,** nach einem Abpraller oder einer klemmenden Spitze: Tippe ihn auf der Anzeigetafel an und lege ihn in ein anderes Feld, wie auf jeder [Dartscheibe ohne Autodarts](without-autodarts.de.md#darts-eingeben). Das Tastenfeld, die Aktionen und der Sprach-Blueprint funktionieren neben dem Board weiter.
+- **Das Tastenfeld** bleibt ausgeblendet, weil das Board seine Darts selbst einträgt, und die Anzeigetafel zeigt nur die Punkte. **Tastenfeld** oben auf der Anzeigetafel, vor ihren übrigen Tasten, blendet es mit einem Tipp ein und wieder aus; jeder Bildschirm behält seine eigene Wahl. Mit `keypad: true` der Karte erscheint es von Anfang an.
 - **Ein vierter Dart** einer Aufnahme zählt nicht, und die Darts, während der [Bot](games.de.md#gegen-den-bot-spielen) wirft, auch nicht; drücke zuerst die Taste.
 
 Die Board-Ereignisse wie `visit_completed` oder `leg_won` kommen mit `manual: true` und der Quelle `manual`, wie für jeden in Home Assistant eingegebenen Dart, also funktionieren die [Blueprints](automations.de.md#blueprints) unverändert. Ein Board meldet nicht, wo in einem Feld ein Dart steckt, also zählen seine Darts nicht für die Dartpositionen und ihre Streuung; das Trefferbild der Felder zählt sie.
@@ -63,7 +64,7 @@ Die Board-Ereignisse wie `visit_completed` oder `leg_won` kommen mit `manual: tr
 - **Ein Unicorn Smartboard** beginnt, seine Treffer zu senden, sobald sich die Integration verbindet; die Lichter seiner Taste werden grün.
 - **Ein Board, das weggeht,** weil es schläft, ausgeschaltet oder außer Reichweite ist, verbindet sich wieder, sobald Home Assistant es erneut sieht. Eine Verbindung, die scheitert, wird nach 2, 4, 8 und bis zu 300 Sekunden erneut versucht.
 - **In den ersten zwei Sekunden,** nachdem sich das Board verbunden hat, werden seine Frames verworfen, weil ein Board seinen letzten Treffer beim Verbinden noch einmal melden kann. Ein Board kann einen Treffer zweimal senden, wenige Millisekunden auseinander, und ein Dart kann beide Singles seiner Zahl auslösen: Ein Treffer im Feld des letzten innerhalb von 0,3 Sekunden zählt einmal, ebenso ein Druck auf die Taste. Eine Scheibe von SDBplay kann einen Treffer auch später noch einmal senden; derselbe Frame innerhalb einer Sekunde zählt einmal.
-- **Ohne Bluetooth von Home Assistant** sagt es das Protokoll, und die Darts werden auf dem Tastenfeld eingegeben, bis Bluetooth eingerichtet und die Integration neu geladen ist.
+- **Ohne Bluetooth von Home Assistant** sagt es das Protokoll, und die Darts werden auf dem Tastenfeld eingegeben, das **Tastenfeld** oben in der Karte einblendet, bis Bluetooth eingerichtet und die Integration neu geladen ist.
 
 ## Jedes Feld prüfen
 
