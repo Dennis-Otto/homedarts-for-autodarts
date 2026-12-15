@@ -499,7 +499,12 @@ def test_a_page_that_moved_leads_to_a_page_of_the_website():
     pages = website_pages()
     moved = {path: front_matter(path).get(MOVED) for path in pages}
     moved = {path: target for path, target in moved.items() if target}
-    assert [path.name for path in moved] == ["LOCAL-CONTROL.md", "SETUP-DE.md"]
+    assert [path.name for path in moved] == [
+        "LOCAL-CONTROL.md",
+        "SETUP-DE.md",
+        "granboard.de.md",
+        "granboard.md",
+    ]
     lost = [
         f"{path.name} moved to {target}"
         for path, target in moved.items()

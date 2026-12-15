@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Dein Autodarts-Board live in Home Assi
 
 **Dein Autodarts-Board live in Home Assistant: lokal, in Echtzeit und bereit für Automationen.**
 
-HomeDarts for Autodarts bringt dein Autodarts-Board nach Home Assistant: Darts erscheinen Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. Jede andere Dartscheibe spielt auch mit, ihre Darts von Hand eingegeben oder von einem Granboard gesendet. Spiele und trainiere damit, stell eine Anzeigetafel neben das Board, verfolge deine Statistik und lass dein Zuhause mitspielen. Kein Konto, keine Cloud, keine Client-ID.
+HomeDarts for Autodarts bringt dein Autodarts-Board nach Home Assistant: Darts erscheinen Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. Jede andere Dartscheibe spielt auch mit, ihre Darts von Hand eingegeben oder über Bluetooth gesendet. Spiele und trainiere damit, stell eine Anzeigetafel neben das Board, verfolge deine Statistik und lass dein Zuhause mitspielen. Kein Konto, keine Cloud, keine Client-ID.
 
 HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung zu Autodarts. Bis Version 1.18 hieß es Autodarts: [Von Autodarts zu HomeDarts](new-name.de.md) erklärt den neuen Namen und wie HomeDarts deine Boards übernimmt.
 
@@ -139,7 +139,7 @@ Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit dart
 - :material-rocket-launch: [**Von null bis zur Anzeigetafel**](getting-started.de.md): Home Assistant, die Integration und das erste Spiel, für Autodarts-Spieler, die Home Assistant noch nicht haben
 - :material-download: [**Installation und Einrichtung**](installation.de.md): Voraussetzungen, Marketplace oder von Hand, die Wege, ein Board hinzuzufügen, Updates und Entfernen
 - :material-pencil: [**Spielen ohne Autodarts**](without-autodarts.de.md): jede Dartscheibe, mit allen Spielen, dem Training und der Statistik, die Darts auf einem Tastenfeld eingegeben
-- :material-bluetooth: [**Granboard über Bluetooth**](granboard.de.md): die Darts eines Granboards über das Bluetooth von Home Assistant und ESPHome-Proxys *(experimentell)*
+- :material-bluetooth: [**Dartscheiben über Bluetooth**](bluetooth.de.md): die Darts eines Granboards, eines Unicorn Smartboards und weiterer über das Bluetooth von Home Assistant und ESPHome-Proxys *(experimentell)*
 - :material-frequently-asked-questions: [**Häufige Fragen**](faq.de.md): Konto, Geräte, Online-Spiel, Datenschutz, mehrere Boards, Bildschirme, Sprachen und Updates
 - :material-swap-horizontal: [**Umstieg von anderen Werkzeugen**](coming-from.de.md): die anderen Integrationen, MQTT-Brücken, darts-caller, darts-wled und Tools for Autodarts im Vergleich, und wie du umsteigst
 - :material-rename-box: [**Von Autodarts zu HomeDarts**](new-name.de.md): der neue Name seit Version 2.0, und wie HomeDarts deine Boards übernimmt

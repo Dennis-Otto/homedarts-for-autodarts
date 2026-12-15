@@ -4,7 +4,7 @@ description: "Why a Granboard connects through Home Assistant's own Bluetooth, a
 
 # Connect a Granboard through Home Assistant's Bluetooth, as a dartboard without Autodarts
 
-- Status: accepted
+- Status: accepted; since [0906](0906-more-dartboards-over-bluetooth.md), one link connects the Granboard and the other makes
 - Date: 2026-10-18
 
 ## Context

@@ -18,7 +18,7 @@
 
 </div>
 
-**HomeDarts for Autodarts** brings your Autodarts board into Home Assistant: every dart, live from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent by a Granboard. HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts; [From Autodarts to HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/new-name.html) explains the new name and how HomeDarts takes over your boards.
+**HomeDarts for Autodarts** brings your Autodarts board into Home Assistant: every dart, live from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth by a Granboard, a Unicorn Smartboard or another board with Bluetooth. HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts; [From Autodarts to HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/new-name.html) explains the new name and how HomeDarts takes over your boards.
 
 <img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/hero.webp" alt="Animation: a 301 match on the live card and the scoreboard side by side. Alex throws three triple 20s, the beds light up and the scoreboard counts down to 121; Sam scores 85; Alex checks out 121 with T20, outer bull and D18 for the game shot" width="100%">
 
@@ -177,7 +177,7 @@ How HomeDarts compares with the Autodarts app and its browser extension, with da
 | **Light show** | [Light show](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html#light-show) blueprint, for WLED or any light | WLED, with Tools | WLED, with darts-wled | Your own automations |
 | **Caller** | On the [scoreboard](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#the-caller) or your [speakers](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html#which-caller) | In the app, with a premium voice in [Plus](https://autodarts.com/); more with Tools | Voice packs, with darts-caller | No |
 | **Statistics kept at home** | [Yes](https://dennis-otto.github.io/homedarts-for-autodarts/statistics.html): averages, heatmaps, profiles and a year of history | No, in the Autodarts account | No | No |
-| **Without an Autodarts board** | Yes, on a [keypad](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html) or a [Granboard over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/granboard.html) *(experimental)* | Yes, on a keypad or with [Lens](https://autodarts.com/) | No | No |
+| **Without an Autodarts board** | Yes, on a [keypad](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html) or a [dartboard over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html), such as a Granboard or a Unicorn Smartboard *(experimental)* | Yes, on a keypad or with [Lens](https://autodarts.com/) | No | No |
 | **Online matches** | Your darts, and the moments of the match through the [online bridge](https://dennis-otto.github.io/homedarts-for-autodarts/online-matches.html) *(experimental)* | Yes | Yes | Some of them, through the cloud |
 | **License and cost** | [AGPL-3.0-or-later](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), free | Autodarts: a free plan and the paid [Plus](https://autodarts.com/); Tools: [CC BY-NC 4.0](https://github.com/creazy231/tools-for-autodarts/blob/main/LICENSE) | Free, no license stated | MIT, Apache 2.0 or no license file |
 
@@ -185,7 +185,7 @@ How HomeDarts compares with the Autodarts app and its browser extension, with da
 
 ## Requirements
 
-**Home Assistant 2026.8 or newer**, with the Marketplace that comes with it since 2026.11 or [HACS](https://hacs.xyz) before, and an Autodarts board in your network, or any dartboard whose darts you enter on a keypad ([play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)), or a Granboard within reach of Home Assistant's Bluetooth ([Granboard](https://dennis-otto.github.io/homedarts-for-autodarts/granboard.html), experimental). No Autodarts account is needed.
+**Home Assistant 2026.8 or newer**, with the Marketplace that comes with it since 2026.11 or [HACS](https://hacs.xyz) before, and an Autodarts board in your network, or any dartboard whose darts you enter on a keypad ([play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)), or a dartboard with Bluetooth within reach of Home Assistant's Bluetooth ([dartboards over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html), experimental). No Autodarts account is needed.
 
 - **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0, and a player runs it on 3.0.1; the classic **Board Manager 1** works too.
 - Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows.
@@ -284,7 +284,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 - [From zero to the scoreboard](https://dennis-otto.github.io/homedarts-for-autodarts/getting-started.html): for Autodarts players without Home Assistant, from nothing to the first game on the scoreboard
 - [Installation](https://dennis-otto.github.io/homedarts-for-autodarts/installation.html): requirements, the Marketplace and manual installation, the ways to add a board, updates and removal
 - [Play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html): any dartboard with every game, the training and the statistics, its darts entered on a keypad
-- [Granboard over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/granboard.html): the darts of a Granboard over Home Assistant's Bluetooth and ESPHome proxies, for every game *(experimental)*
+- [Dartboards over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html): the darts of a Granboard, a Unicorn Smartboard, a DARTSLIVE Home and the boards of Smartness and SDBplay over Home Assistant's Bluetooth and ESPHome proxies, for every game *(experimental)*
 - [Frequently asked questions](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html): account, devices, online play, privacy, several boards, screens, languages, updates and switching, in short answers
 - [Coming from another tool](https://dennis-otto.github.io/homedarts-for-autodarts/coming-from.html): Autodarts Local, the other integrations, MQTT bridges, darts-caller, darts-wled and Tools for Autodarts compared, and how to switch
 - [From Autodarts to HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/new-name.html): why the integration has a new name since version 2.0, and how HomeDarts takes over the boards you set up under the old one

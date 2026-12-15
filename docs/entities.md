@@ -558,7 +558,7 @@ A change is written to the Board Manager configuration; only the changed setting
 | Entity | Type | Description |
 | --- | --- | --- |
 | Local connection | Binary sensor, *Diagnostic* | Home Assistant reaches the Board Manager. One or two missed reads, a few seconds, keep it on. The [board status card](cards.md#connections) shows it as a chip. |
-| Granboard connection | Binary sensor, *Diagnostic* | Only on a [Granboard](granboard.md): Home Assistant is connected to the board over Bluetooth. |
+| Bluetooth connection | Binary sensor, *Diagnostic* | Only on a [dartboard over Bluetooth](bluetooth.md): Home Assistant is connected to the board over Bluetooth. A Granboard set up before version 2.7 has *Granboard connection* instead. |
 | Realtime connection | Binary sensor, *Diagnostic* | The connection for realtime events is open. Until events arrive over it, the integration reads every 2 seconds. The [board status card](cards.md#connections) shows it as a chip. |
 | Cloud link | Binary sensor, **BM 2**, *Diagnostic* | The board's own connection to Autodarts, as the board reports it; unavailable while it reports none. HomeDarts doesn't use it, and it doesn't show a sign-in. The [board status card](cards.md#connections) shows it as the chip *Board cloud*. |
 | Cameras active | Binary sensor | The cameras are running. |

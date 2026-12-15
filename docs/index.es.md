@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Tu diana Autodarts en directo en Home 
 
 **Tu diana Autodarts en directo en Home Assistant: local, en tiempo real y lista para automatizaciones.**
 
-HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo aparece una fracción de segundo después de clavarse, directamente desde el Board Manager de tu red. Cualquier otra diana también sirve, con sus dardos introducidos a mano o enviados por una Granboard. Juega y entrena con ella, pon un marcador junto a la diana, sigue tus estadísticas y deja que tu casa participe. Sin cuenta, sin nube, sin ID de cliente.
+HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo aparece una fracción de segundo después de clavarse, directamente desde el Board Manager de tu red. Cualquier otra diana también sirve, con sus dardos introducidos a mano o enviados por Bluetooth. Juega y entrena con ella, pon un marcador junto a la diana, sigue tus estadísticas y deja que tu casa participe. Sin cuenta, sin nube, sin ID de cliente.
 
 HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relación con Autodarts. Hasta la versión 1.18 se llamaba Autodarts: [From Autodarts to HomeDarts](new-name.md) explica el nuevo nombre y cómo HomeDarts transfiere tus dianas.
 
@@ -133,7 +133,7 @@ Frente a la aplicación de Autodarts con la extensión Tools for Autodarts, dart
 - **Sin nube:** HomeDarts habla con la interfaz local del Board Manager y no necesita una cuenta de Autodarts.
 - **Entidades y eventos en Home Assistant:** un evento para cada dardo, tirada, retirada de dardos, bust, leg y partido, y diecisiete blueprints que hacen algo con ellos desde el principio.
 - **Estadísticas en casa:** medias, mapas de calor, perfiles y un año de historial, guardados en Home Assistant.
-- **También sin diana Autodarts:** en un teclado numérico o con una Granboard por Bluetooth *(experimental)*.
+- **También sin diana Autodarts:** en un teclado numérico o con una diana por Bluetooth, como una Granboard o una Unicorn Smartboard *(experimental)*.
 - **Gratis:** código abierto con licencia AGPL-3.0-or-later, sin versión de pago.
 
 [Coming from another tool](coming-from.md) lo compara todo, con las fuentes, y muestra cómo pasar a HomeDarts *(en inglés)*.
@@ -147,7 +147,7 @@ Frente a la aplicación de Autodarts con la extensión Tools for Autodarts, dart
 En inglés:
 
 - :material-pencil: [**Play without Autodarts**](without-autodarts.md): cualquier diana, con todos los juegos, el entrenamiento y las estadísticas, los dardos introducidos en un teclado numérico
-- :material-bluetooth: [**Granboard over Bluetooth**](granboard.md): los dardos de una Granboard por el Bluetooth de Home Assistant y los proxies de ESPHome *(experimental)*
+- :material-bluetooth: [**Dartboards over Bluetooth**](bluetooth.md): los dardos de una Granboard, una Unicorn Smartboard y otras dianas por el Bluetooth de Home Assistant y los proxies de ESPHome *(experimental)*
 - :material-swap-horizontal: [**Coming from another tool**](coming-from.md): las otras integraciones, los puentes MQTT, darts-caller, darts-wled y Tools for Autodarts comparados, y cómo pasar a HomeDarts
 - :material-rename-box: [**From Autodarts to HomeDarts**](new-name.md): el nuevo nombre desde la versión 2.0, y cómo HomeDarts transfiere tus dianas
 - :material-bullseye-arrow: [**Games and rules**](games.md): cada juego de un vistazo, cuatro formas de empezar uno, partidos, equipos, hándicaps, el bull-off y los torneos
