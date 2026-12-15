@@ -6,16 +6,19 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## [2.7.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.2...v2.7.0) (2026-12-15)
 
-
 ### Features
 
-* **bluetooth:** play on more dartboards over Bluetooth ([#906](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/906)) ([0f183c9](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/0f183c9fe03b8cfdefae2226e5f73526e71ff083))
-* **cards:** show or hide the keypad with a tap, and leave it out on dartboards over Bluetooth ([#910](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/910)) ([adec60d](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/adec60dd8ebbacd6649847c648fab1a6e77dc8d5))
+- **More dartboards over Bluetooth:** besides the Granboard, HomeDarts now receives the darts of a Unicorn Smartboard, a DARTSLIVE Home, the boards of the Smartness app, such as the Turbo Charger 4.0 of Carromco and the Smart Tec of Sunflex, and the boards of the SDBplay app, such as the Canaveral ED 900 of Decathlon, over Home Assistant's Bluetooth and ESPHome proxies, for every game, the training and the statistics. Home Assistant finds such a board on its own, or you choose it under **Dartboard over Bluetooth (experimental)** in the setup. A Unicorn Smartboard asks for the number beside its button, which you change under **Configure** when you turn its ring. A new board has the diagnostic entity *Bluetooth connection*; a Granboard that is set up already keeps its *Granboard connection*. Each make is experimental until a real board of it has passed every bed: [check every bed](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html#check-every-bed) of yours and report what counts wrong ([#896](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/896)).
+- **Show or hide the keypad with a tap:** on a dartboard without Autodarts, **Keypad** at the top of the scoreboard and the live card hides the keypad and shows it again, and each screen keeps its own choice, so a phone can show only the scores while the tablet at the board keeps the keys.
+- **Dartboards over Bluetooth leave out the keypad:** they enter their own darts, so the scoreboard shows only the scores; **Keypad** at the top shows the keypad for a dart that missed the board, and the card's `keypad: true` shows it from the start ([#909](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/909)).
 
+### Changes
+
+- **The Unicorn Smartboard is no longer experimental:** a real board passed every bed and its button. The other makes over Bluetooth stay experimental until a real board of theirs has passed.
 
 ### Bug fixes
 
-* **bluetooth:** count a hit that a dartboard sends twice once ([#911](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/911)) ([19a406a](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/19a406a944b33a9f2218095fdc2e4995b5c23560))
+- **A dartboard over Bluetooth counts each hit once,** also when it sends the hit twice: a hit in the bed of the last one within 0.3 seconds counts once, and so does a press of the button. In a tester's log, a Unicorn Smartboard sent every hit of one connection twice, and a dart set off both singles of its number, which entered two darts and could pass a visit to the player after next ([#909](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/909)).
 
 ## [2.6.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.1...v2.6.2) (2026-12-14)
 
