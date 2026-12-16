@@ -33,7 +33,7 @@ Copy [the template](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/
 | [0021](0021-games-as-modes-of-the-practice-game.md) | Play every game of the practice game as a mode of the match frame | accepted |
 | [0022](0022-home-assistant-2026-8-as-the-oldest-release.md) | Keep Home Assistant 2026.8 as the oldest supported release | accepted |
 | [0023](0023-blueprints-ship-with-the-integration.md) | Ship the blueprints with the integration and keep unchanged copies current | accepted |
-| [0024](0024-granboard-over-home-assistant-bluetooth.md) | Connect a Granboard through Home Assistant's Bluetooth, as a dartboard without Autodarts | accepted |
+| [0024](0024-granboard-over-home-assistant-bluetooth.md) | Connect a Granboard through Home Assistant's Bluetooth, as a dartboard without Autodarts | accepted; since [0906](0906-more-dartboards-over-bluetooth.md), one link connects the Granboard and the other makes |
 | [0025](0025-no-cloud-link.md) | Remove the cloud link, since Autodarts issues no client IDs to third parties | accepted |
 | [0026](0026-a-name-of-its-own.md) | A name of its own: HomeDarts for Autodarts, with the domain homedarts | accepted |
 | [0027](0027-the-start-pages-in-dutch-french-and-spanish.md) | The start pages of the website in Dutch, French and Spanish, the rest in English with a note | accepted |
@@ -41,3 +41,4 @@ Copy [the template](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/
 | [0029](0029-the-images-render-with-the-screenshot-bot-of-the-blueprint.md) | Render the images with the screenshot bot of the blueprint, in shards | accepted |
 | [0030](0030-a-release-changes-the-package.md) | A release changes the package that HACS installs, which the check release type keeps | accepted |
 | [0031](0031-the-tests-run-on-home-assistants-own-test-plugin.md) | Run the tests on Home Assistant's own test plugin, pytest-homeassistant | accepted |
+| [0906](0906-more-dartboards-over-bluetooth.md) | More dartboards over Bluetooth, through one link for every make | accepted |
