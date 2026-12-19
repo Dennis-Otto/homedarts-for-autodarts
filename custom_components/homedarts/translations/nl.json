@@ -638,6 +638,18 @@
       "tournament_summary": {
         "name": "Toernooi weergaveduur samenvatting"
       },
+      "tournament_best_of": {
+        "name": "Toernooi best of legs"
+      },
+      "tournament_win_points": {
+        "name": "Toernooi punten voor een winst"
+      },
+      "tournament_draw_points": {
+        "name": "Toernooi punten voor een gelijkspel"
+      },
+      "tournament_loss_points": {
+        "name": "Toernooi punten voor een verlies"
+      },
       "practice_bot_level": {
         "name": "Oefenspel botniveau"
       },
@@ -714,6 +726,7 @@
               "bust": "Bust",
               "leg_won": "Leg gewonnen",
               "match_won": "Wedstrijd gewonnen",
+              "match_drawn": "Wedstrijd gelijkgespeeld",
               "turn_changed": "Spelerswissel",
               "game_started": "Spel gestart",
               "game_ended": "Spel beëindigd",
@@ -966,6 +979,9 @@
     "tournament_groups": {
       "message": "{count} spelers passen niet in {groups} groepen: elke groep heeft drie tot acht spelers nodig, meer dan de {advance} die doorgaan."
     },
+    "tournament_points": {
+      "message": "Een winst moet meer punten opleveren dan een verlies, en een gelijkspel minstens zoveel als een verlies en hoogstens zoveel als een winst, niet {win}, {draw} en {loss}."
+    },
     "no_tournament": {
       "message": "Er wordt geen toernooi gespeeld."
     },
@@ -1124,6 +1140,9 @@
     },
     "voice_match": {
       "message": "Game shot, en de wedstrijd, {name}!"
+    },
+    "voice_match_drawn": {
+      "message": "Game shot, en de leg, {name}! De wedstrijd eindigt in een gelijkspel."
     },
     "voice_game_shot": {
       "message": "Game shot!"
@@ -1881,6 +1900,22 @@
         "summary": {
           "name": "Samenvatting",
           "description": "Seconden dat de samenvatting van een wedstrijd te zien is voordat de pauze begint."
+        },
+        "best_of": {
+          "name": "Best of legs",
+          "description": "Elke wedstrijd gaat over het beste van zoveel legs, zonder sets, in plaats van de legs en sets om te winnen: hij eindigt zodra een speler niet meer kan worden ingehaald. Bij een even aantal is een wedstrijd van de halve competitie of van een groep die na alle legs gelijk staat een gelijkspel, en gaat een knock-outwedstrijd door met een beslissende leg. 0 speelt de legs en sets om te winnen. Zonder waarde geldt Toernooi best of legs."
+        },
+        "win_points": {
+          "name": "Punten voor een winst",
+          "description": "Punten van een gewonnen wedstrijd in de stand van de halve competitie en in die van de groepen. Zonder waarde geldt Toernooi punten voor een winst."
+        },
+        "draw_points": {
+          "name": "Punten voor een gelijkspel",
+          "description": "Punten van een gelijkgespeelde wedstrijd in de stand van de halve competitie en in die van de groepen. Zonder waarde geldt Toernooi punten voor een gelijkspel."
+        },
+        "loss_points": {
+          "name": "Punten voor een verlies",
+          "description": "Punten van een verloren wedstrijd in de stand van de halve competitie en in die van de groepen. Zonder waarde geldt Toernooi punten voor een verlies."
         }
       }
     },

@@ -137,9 +137,12 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     saved = STORES_BEFORE_MODES[name]
     restored = PracticeGame()
     restored.restore(json.loads(saved))
-    # The number of the match came after the modes, and starts at 0.
+    # The number of the match came after the modes, and starts at 0; a match
+    # that ends in a draw came with version 2.8.
     stored = json.loads(text(restored))
     assert stored.pop("serial") == 0
+    assert stored.pop("draws") is False
+    assert stored.pop("tied") is False
     assert json.dumps(stored) == saved
 
 

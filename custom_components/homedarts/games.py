@@ -32,7 +32,7 @@ from .progress import Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import PersonalRecords
-from .tournament import FINISHED, MAX_BOARDS, TournamentDirector
+from .tournament import FINISHED, MAX_BOARDS, TournamentDirector, points_of
 from .training import TrainingSession, hit_key, segments
 
 # What a part of the games reports: the type of a board event and its attributes.
@@ -47,7 +47,7 @@ PLAY_EVENTS = ("dart_detected", "dart_corrected", "visit_thrown", "visit_complet
 DART_EVENTS = ("dart_detected", "dart_corrected")
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
-RESULT_EVENTS = ("leg_won", "match_won")
+RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 
@@ -282,7 +282,7 @@ class BoardGames:
         # The bot's darts are nobody's training.
         if self.training.active and not bot:
             self.progress.session_visit(pending.booking)
-        decided = self.practice.winner is not None
+        decided = self.practice.over
         events = self.practice.finish_visit(empty, now=now)
         booked = self._booked(pending.legs_total, decided)
         events += self.progress.after(pending, self.practice, now)
@@ -334,8 +334,9 @@ class BoardGames:
         booked: list[Event] = []
         if practice.legs_total > legs_total and practice.legs:
             booked.append(("leg_won", practice.legs[0]))
-        if practice.winner is not None and not decided:
-            booked.append(("match_won", {"game": practice.kind}))
+        if practice.over and not decided:
+            kind = "match_drawn" if practice.tied else "match_won"
+            booked.append((kind, {"game": practice.kind}))
         return booked
 
     def _checkpoint(
@@ -568,6 +569,7 @@ class BoardGames:
             groups=options.get("groups"),
             advance=options.get("advance"),
             chosen=options.get("format"),
+            points=points_of(options),
         )
         # The boards of the tournament this board plays in are free once it stops.
         playing = self.host or self

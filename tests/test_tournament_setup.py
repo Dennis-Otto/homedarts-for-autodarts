@@ -86,6 +86,7 @@ async def test_a_round_robin_plays_through_with_pauses(hass, aioclient_mock, fre
             "start_scores": [0, 0, 0],
             "legs_to_win": 1,
             "sets_to_win": 1,
+            "best_of": 0,
             "seed": None,
             "source": "training",
         }

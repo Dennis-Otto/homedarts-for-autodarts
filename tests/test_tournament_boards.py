@@ -124,6 +124,7 @@ def test_the_table_takes_the_results_of_every_board():
             "players": ["Kim", "Sam"],
             "winner": "Kim",
             "loser": "Sam",
+            "draw": False,
             "legs": [1, 0],
             "sets": [1, 0],
             # Alex and Lea play the next matches of Kim and Sam.

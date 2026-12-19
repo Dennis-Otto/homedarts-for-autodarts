@@ -638,6 +638,18 @@
       "tournament_summary": {
         "name": "Durée du résumé du tournoi"
       },
+      "tournament_best_of": {
+        "name": "Au meilleur des manches du tournoi"
+      },
+      "tournament_win_points": {
+        "name": "Points par victoire du tournoi"
+      },
+      "tournament_draw_points": {
+        "name": "Points par match nul du tournoi"
+      },
+      "tournament_loss_points": {
+        "name": "Points par défaite du tournoi"
+      },
       "practice_bot_level": {
         "name": "Niveau du bot de la partie"
       },
@@ -714,6 +726,7 @@
               "bust": "Bust",
               "leg_won": "Manche gagnée",
               "match_won": "Match gagné",
+              "match_drawn": "Match nul",
               "turn_changed": "Changement de joueur",
               "game_started": "Partie démarrée",
               "game_ended": "Partie terminée",
@@ -966,6 +979,9 @@
     "tournament_groups": {
       "message": "{count} joueurs ne tiennent pas dans {groups} poules\u00a0: chaque poule nécessite entre trois et huit joueurs, plus que les {advance} qui se qualifient."
     },
+    "tournament_points": {
+      "message": "Une victoire doit rapporter plus de points qu'une défaite, et un match nul au moins autant qu'une défaite et au plus autant qu'une victoire, et non {win}, {draw} et {loss}."
+    },
     "no_tournament": {
       "message": "Aucun tournoi n'est en cours."
     },
@@ -1124,6 +1140,9 @@
     },
     "voice_match": {
       "message": "Game shot, et le match, {name}\u00a0!"
+    },
+    "voice_match_drawn": {
+      "message": "Game shot, et la manche, {name}\u00a0! Le match est nul."
     },
     "voice_game_shot": {
       "message": "Game shot\u00a0!"
@@ -1881,6 +1900,22 @@
         "summary": {
           "name": "Résumé",
           "description": "Secondes d'affichage du résumé d'un match avant le début de la pause."
+        },
+        "best_of": {
+          "name": "Au meilleur des manches",
+          "description": "Chaque match se joue au meilleur de ce nombre de manches, sans sets, au lieu des manches et des sets à gagner\u00a0: il se termine dès qu'un joueur ne peut plus être rattrapé. Avec un nombre pair, un match du tournoi toutes rondes ou d'une poule à égalité après toutes ses manches est un match nul, et un match à élimination directe se poursuit par une manche décisive. 0 joue les manches et les sets à gagner. Sans valeur, Au meilleur des manches du tournoi s'applique."
+        },
+        "win_points": {
+          "name": "Points par victoire",
+          "description": "Points d'un match gagné dans le classement du tournoi toutes rondes et dans ceux des poules. Sans valeur, Points par victoire du tournoi s'applique."
+        },
+        "draw_points": {
+          "name": "Points par match nul",
+          "description": "Points d'un match nul dans le classement du tournoi toutes rondes et dans ceux des poules. Sans valeur, Points par match nul du tournoi s'applique."
+        },
+        "loss_points": {
+          "name": "Points par défaite",
+          "description": "Points d'un match perdu dans le classement du tournoi toutes rondes et dans ceux des poules. Sans valeur, Points par défaite du tournoi s'applique."
         }
       }
     },

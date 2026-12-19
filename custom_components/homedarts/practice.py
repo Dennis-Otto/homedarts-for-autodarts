@@ -108,6 +108,11 @@ DEFAULT_RULES: dict[str, str | int] = {
     "bull_mode": BULL_25_50,
     "max_rounds": 0,
 }
+# How a leg that a player wins decides the match, see PracticeGame._result,
+# and the events of a match that ends.
+WON = "won"
+DRAWN = "drawn"
+MATCH_ENDS = ("match_won", "match_drawn")
 # A leg with a round limit ends after this many rounds at most.
 ROUND_LIMIT = 50
 # A start score that no dart can win with double or master in and out, but for
@@ -330,6 +335,9 @@ class PracticeGame:
         self.bulling: BullOff | None = None
         self.legs_to_win = 1
         self.sets_to_win = 1
+        # A tournament match of a best of an even number of legs, which ends in
+        # a draw when both players are one leg short of the match; see _drawn.
+        self.draws = False
         self.names = [""] * PARTY_PLAYERS
         self.players = [Player()]
         self.current = 0
@@ -340,6 +348,8 @@ class PracticeGame:
         self.starter = 0
         self.set_starter = 0
         self.winner: int | None = None
+        # The match ended in a draw: it is over without a winner.
+        self.tied = False
         self.legs: list[dict[str, Any]] = []
         self.leg_stats: list[dict[str, int]] = []
         self.legs_total = 0
@@ -367,6 +377,11 @@ class PracticeGame:
         # Darts of the current visit thrown before the leg began.
         self._skip = 0
         self._announced: str | None = None
+
+    @property
+    def over(self) -> bool:
+        """The match is over: it has a winner, or it ended in a draw."""
+        return self.winner is not None or self.tied
 
     @property
     def double_out(self) -> bool:
@@ -411,6 +426,8 @@ class PracticeGame:
                 setattr(self, rule, saved[rule])
         self.legs_to_win = bounded_count(saved.get("legs_to_win"), 1, MAX_LEGS, 1)
         self.sets_to_win = bounded_count(saved.get("sets_to_win"), 1, MAX_SETS, 1)
+        # Up to version 2.7, no match ended in a draw.
+        self.draws = saved.get("draws") is True
         level, delay = saved.get("bot_level"), saved.get("bot_delay")
         self.bot_level = level if type(level) is int and valid_level(level) else 0
         self.bot_delay = (
@@ -453,6 +470,7 @@ class PracticeGame:
         )
         winner = saved.get("winner")
         self.winner = winner if type(winner) is int and 0 <= winner <= last else None
+        self.tied = self.winner is None and saved.get("tied") is True
         self.mode.restore(saved)
         # A bull-off decides who starts a match, and a training game has none.
         self.bulling = (
@@ -551,6 +569,7 @@ class PracticeGame:
             "bulling": self.bulling.stored() if self.bulling else None,
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
+            "draws": self.draws,
             "names": list(self.names),
             "players": [asdict(player) for player in self.players],
             "current": self.current,
@@ -558,6 +577,7 @@ class PracticeGame:
             "starter": self.starter,
             "set_starter": self.set_starter,
             "winner": self.winner,
+            "tied": self.tied,
             "legs": [dict(leg) for leg in self.legs],
             "leg_stats": [dict(record) for record in self.leg_stats],
             "legs_total": self.legs_total,
@@ -677,7 +697,10 @@ class PracticeGame:
             self.set_players(humans)
 
     def set_format(self, legs: int | None = None, sets: int | None = None) -> None:
+        """Legs to win a set and sets to win the match; a format players set
+        ends in no draw."""
         self._resume()
+        self.draws = False
         if legs is not None:
             self.legs_to_win = bounded_count(legs, 1, MAX_LEGS, self.legs_to_win)
         if sets is not None:
@@ -814,7 +837,7 @@ class PracticeGame:
         """Darts of the X01 or Gotcha leg in progress count already."""
         return bool(
             self.mode.uses_out_mode
-            and self.winner is None
+            and not self.over
             and (any(player.darts for player in self.players) or self._scoring())
         )
 
@@ -899,6 +922,7 @@ class PracticeGame:
         self.bot_level = saved["bot_level"]
         self.legs_to_win = saved["legs_to_win"]
         self.sets_to_win = saved["sets_to_win"]
+        self.draws = False
         for rule in (*MATCH_RULES, *X01_RULES):
             setattr(self, rule, saved[rule])
         self.out_mode_next = None
@@ -913,6 +937,7 @@ class PracticeGame:
         self.tallies = [Tally() for _ in self.players]
         self.match_started = None
         self.starter, self.set_starter, self.winner = 0, 0, None
+        self.tied = False
         self.bulling = (
             BullOff(list(range(len(self.players))))
             if self.bull_off and len(self.players) > 1 and self.mode.playing
@@ -926,7 +951,7 @@ class PracticeGame:
 
         After a finished match, the next match starts.
         """
-        if self.winner is not None:
+        if self.over:
             self.new_match()
             return
         for player, tally in zip(self.players, self.tallies, strict=True):
@@ -974,7 +999,7 @@ class PracticeGame:
     def bot_up(self) -> bool:
         """Whether the bot throws now: in its turn, or its dart of the bull-off."""
         seat = self.bot_seat
-        if seat is None or self.winner is not None:
+        if seat is None or self.over:
             return False
         return (self.bulling.thrower if self.bulling else self.current) == seat
 
@@ -1029,7 +1054,7 @@ class PracticeGame:
         none of a bull-off and none on the board."""
         bulling = self.bulling
         return (
-            self.winner is None
+            not self.over
             and not any(player.match_darts for player in self.players)
             and not (bulling and (bulling.index or bulling.rethrow))
             and not self._thrown()
@@ -1113,16 +1138,29 @@ class PracticeGame:
         index += self._skip
         return self._positions[index] if index < len(self._positions) else None
 
-    def _result(self, index: int) -> tuple[int, int, bool]:
+    def _result(self, index: int) -> tuple[int, int, str | None]:
         """Legs in the set, sets and the match decision after the player wins
-        this leg; a won set keeps its legs until the next set starts."""
+        this leg: WON, DRAWN or None while the match goes on. A won set keeps
+        its legs until the next set starts."""
         player = self.players[index]
         legs, sets = player.legs + 1, player.sets
         if len(self.players) == 1:
-            return legs, sets, False
+            return legs, sets, None
         if legs >= self.legs_to_win:
             sets += 1
-        return legs, sets, sets >= self.sets_to_win
+        if sets >= self.sets_to_win:
+            return legs, sets, WON
+        return legs, sets, DRAWN if self._drawn(index, legs) else None
+
+    def _drawn(self, index: int, legs: int) -> bool:
+        """Whether the leg that brings the seat to this many legs ends the
+        match in a draw: in an X01 or Cricket match of two players and one set
+        that allows draws, both players are one leg short of winning it, so
+        the best of an even number of legs has played all its legs."""
+        if not (self.draws and self.mode.rated and len(self.players) == 2):
+            return False
+        other = self.players[1 - index]
+        return self.sets_to_win == 1 and legs == other.legs == self.legs_to_win - 1
 
     def _final(self, winner: int, legs: int, sets: int) -> list[dict[str, Any]]:
         """Legs and sets of everybody once this leg decides the match."""
@@ -1151,7 +1189,7 @@ class PracticeGame:
         """The leg the seat wins, and the match where the leg decides it: who
         won, what the game announces of the leg or of the match, and the legs
         and sets after it."""
-        legs, sets, match = self._result(winner)
+        legs, sets, decision = self._result(winner)
         events: Events = [
             (
                 "leg_won",
@@ -1160,11 +1198,30 @@ class PracticeGame:
                     **leg,
                     "legs": legs,
                     "sets": sets,
-                    "match": match,
+                    "match": decision is not None,
                 },
             )
         ]
-        if match:
+        names = [self._name(index) for index in range(len(self.players))]
+        if decision == DRAWN:
+            # The player who won the last leg, for the callers.
+            events.append(
+                (
+                    "match_drawn",
+                    {
+                        **self._who(winner),
+                        "legs": legs,
+                        "sets": sets,
+                        "scores": self._final(winner, legs, sets),
+                        "rating_changes": self.profiles.changes(
+                            names, self._side(winner), draw=True
+                        )
+                        if self._rated()
+                        else [],
+                    },
+                )
+            )
+        elif decision == WON:
             events.append(
                 (
                     "match_won",
@@ -1175,8 +1232,7 @@ class PracticeGame:
                         "scores": self._final(winner, legs, sets),
                         **won_match,
                         "rating_changes": self.profiles.changes(
-                            [self._name(index) for index in range(len(self.players))],
-                            self._side(winner),
+                            names, self._side(winner)
                         )
                         if self._rated()
                         else [],
@@ -1209,7 +1265,7 @@ class PracticeGame:
         self._positions = list(positions or [])
         self._skip = min(self._skip, len(self._visit))
         if self.mode.playing:
-            if self.winner is not None and self._thrown():
+            if self.over and self._thrown():
                 if self.hold:
                     # Darts thrown while a tournament waits count for no match.
                     self._skip = len(self._visit)
@@ -1232,7 +1288,7 @@ class PracticeGame:
     ) -> list[dict[str, Any]]:
         """The darts of an X01 visit entered as its score, `points`; see
         X01Mode.score_visit. Only a leg being played takes one."""
-        if self.bulling or self.winner is not None or self.hold:
+        if self.bulling or self.over or self.hold:
             raise VisitRefused("visit_not_x01")
         return self.mode.score_visit(points, darts, at_double, checkout)
 
@@ -1241,7 +1297,7 @@ class PracticeGame:
         in X01, the Cricket and the party games, where it counts as a visit of
         three misses, but not in a bull-off or while Killer's numbers are
         chosen."""
-        return bool(self.mode.passes() and self.winner is None and self.bulling is None)
+        return bool(self.mode.passes() and not self.over and self.bulling is None)
 
     def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
@@ -1257,7 +1313,7 @@ class PracticeGame:
             self.double_hits.record(self._thrown())
         if not self.mode.playing:
             events = self.mode.book(now)
-        elif self.winner is None and (self._thrown() or (empty and self.passes())):
+        elif not self.over and (self._thrown() or (empty and self.passes())):
             events = self._book_bull_off() if self.bulling else self.mode.book(now)
         self._visit, self._skip, self._announced = [], 0, None
         return self._summarized(events, True, now)
@@ -1410,19 +1466,20 @@ class PracticeGame:
         )
         del self.legs[LEG_HISTORY:]
         self.legs_total += 1
-        legs, sets, match = self._result(self.current)
+        legs, sets, decision = self._result(self.current)
         set_won = sets > winner.sets
         for index in side:
             player = self.players[index]
             player.legs, player.sets = legs, sets
             player.match_legs += 1
-        if match:
+        if decision is not None:
             # The result stays: the winners keep the legs of the deciding set,
             # and what they had left when the round limit decided it.
             for index in side:
                 self.players[index].remaining = winner.remaining if rounds else 0
-            self.winner = self.current
-            self.summary = self._summary(self.current, now)
+            drawn = decision == DRAWN
+            self.winner, self.tied = (None, True) if drawn else (self.current, False)
+            self.summary = self._summary(self.winner, now)
             # The summary of an X01 or Cricket match goes with it into the
             # history, which keeps it; party games sum up nothing to look at again.
             kept = isinstance(self.mode, X01Mode | CricketMode)
@@ -1437,6 +1494,7 @@ class PracticeGame:
                 now=now,
                 rated=self._rated(),
                 summary=self.summary if kept else None,
+                draw=drawn,
             )
             return
         players = len(self.players)
@@ -1468,12 +1526,14 @@ class PracticeGame:
             checkout = self.players[index].remaining if index == self.current else 0
             self.tallies[index].won(darts, checkout, self.double_out)
 
-    def _summary(self, winner: int, now: datetime) -> dict[str, Any]:
-        """The match that just ended: its format, winner and every player."""
+    def _summary(self, winner: int | None, now: datetime) -> dict[str, Any]:
+        """The match that just ended: its format, winner, none for a draw, and
+        every player."""
         return {
             "game": self.mode.kind,
             "ended": stamp(now),
-            "winner": winner + 1,
+            "winner": None if winner is None else winner + 1,
+            "draw": winner is None,
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
             "double_out": self.double_out,
@@ -1514,8 +1574,8 @@ class PracticeGame:
         return players
 
     def _summarized(self, events: Events, booked: bool, now: datetime) -> Events:
-        """A won match announces every player's numbers of its summary."""
-        if not any(kind == "match_won" for kind, _ in events):
+        """A won or drawn match announces every player's numbers of its summary."""
+        if not any(kind in MATCH_ENDS for kind, _ in events):
             return events
         if booked:
             assert self.summary is not None
@@ -1526,7 +1586,7 @@ class PracticeGame:
             (
                 kind,
                 {**payload, "summary": copy.deepcopy(players)}
-                if kind == "match_won"
+                if kind in MATCH_ENDS
                 else payload,
             )
             for kind, payload in events
@@ -1573,6 +1633,10 @@ class PracticeGame:
             "players": len(self.players),
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
+            # A tournament match that ends in a draw when both players are one
+            # leg short of winning it, and a match that did.
+            "draws": self.draws,
+            "draw": self.tied,
             # Copies: Home Assistant keeps the attributes of every state it wrote.
             "legs": [dict(leg) for leg in self.legs],
             "summary": copy.deepcopy(self.summary),
@@ -1609,7 +1673,7 @@ class PracticeGame:
         )
         thrown = self._thrown()
         # A match counts no darts after its end.
-        if not thrown or (self.mode.playing and self.winner is not None):
+        if not thrown or (self.mode.playing and self.over):
             return booking
         if self.bulling:
             booking.player = self.bulling.thrower

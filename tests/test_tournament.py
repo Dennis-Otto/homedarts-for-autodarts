@@ -233,6 +233,7 @@ def test_a_round_robin_of_three_through_the_practice_game():
                 "players": ["Kim", "Sam"],
                 "winner": "Sam",
                 "loser": "Kim",
+                "draw": False,
                 "legs": [0, 1],
                 "sets": [0, 1],
                 "next": ["Alex", "Kim"],
@@ -317,6 +318,7 @@ def test_the_table_ranks_by_points_then_among_the_level_players():
         "name": "Alex",
         "played": 3,
         "won": 3,
+        "drawn": 0,
         "lost": 0,
         "legs_for": 6,
         "legs_against": 3,
@@ -414,6 +416,7 @@ def test_a_knockout_of_five_with_third_place():
         "stage": "quarter_final",
         "players": ["Alex", None],
         "winner": "Alex",
+        "draw": False,
         "bye": True,
         "legs": [0, 0],
         "sets": [0, 0],
@@ -502,6 +505,7 @@ def test_starting_takes_the_setup_and_the_practice_rules():
         "start_scores": [0, 0, 0],
         "legs_to_win": 3,
         "sets_to_win": 2,
+        "best_of": 0,
         "seed": None,
     }
     assert tournament.tournament.rules == {

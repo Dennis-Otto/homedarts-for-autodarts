@@ -238,7 +238,7 @@ class WeeklyReport:
         unless its visit is undone."""
         if kind == "leg_won":
             self.counts["legs"] += 1
-        elif kind == "match_won":
+        elif kind in ("match_won", "match_drawn"):
             self.counts["matches"] += 1
 
     def book_legs(

@@ -6,6 +6,9 @@ game. In a round robin everyone plays everyone once and a table ranks the
 players; in a knockout the winners go on through a bracket until the final; in
 a double elimination a player is out after the second lost match only; with
 groups, a round robin in every group sends its best players into a knockout.
+A match is first to a number of legs and sets, or the best of a number of
+legs: a match of the round robin or of a group that is level after an even
+number of legs ends in a draw, while a knockout match plays a deciding leg.
 When a match ends, its result goes into the table or the bracket, and the next
 match starts after the summary of the match and a pause, never while darts of a
 visit are on the board. The matches count for the player profiles like any
@@ -100,8 +103,21 @@ MAX_PAUSE = 600
 DEFAULT_SUMMARY = 8
 MAX_SUMMARY = 60
 MAX_SEED = 999_999
-# A won match of the round robin is worth two points, as in the Premier League.
+# A match of the round robin and of a group is worth two points for a win, as
+# in the Premier League, one for a draw and none for a loss, unless the setup
+# gives others, up to ten each.
 WIN_POINTS = 2
+DRAW_POINTS = 1
+LOSS_POINTS = 0
+MAX_POINTS = 10
+# The setting of each, and the place in Tournament.points of a win, a draw and
+# a loss.
+POINTS = ("win_points", "draw_points", "loss_points")
+WIN, DRAW, LOSS = range(3)
+# A match of the best of 2 to 21 legs, as many as a match of 11 legs to win
+# takes at most; 0 plays the legs and sets to win of the practice game.
+MIN_BEST_OF = 2
+MAX_BEST_OF = 2 * MAX_LEGS - 1
 # The rules every match of a tournament is played with.
 RULES = MATCH_RULES
 # A match for third place needs two losing semi-finalists.
@@ -208,6 +224,27 @@ def _rate(value: object) -> float | None:
     return None
 
 
+def valid_points(win: int, draw: int, loss: int) -> bool:
+    """Whether a win is worth more than a loss, and a draw from a loss to a win."""
+    return loss <= draw <= win and loss < win
+
+
+def legs_to_win(best_of: int) -> int:
+    """The legs that win a match of the best of this many legs: more than half."""
+    return best_of // 2 + 1
+
+
+def _opponent(match: Match, player: int) -> int | None:
+    return match.players[1 - match.players.index(player)]
+
+
+def _outcome(match: Match, player: int) -> int:
+    """What a match played is for one of its players: WIN, DRAW or LOSS."""
+    if match.draw:
+        return DRAW
+    return WIN if match.winner == player else LOSS
+
+
 def _expected(count: int) -> float:
     """How many legs or sets a match to win this many of them takes on average:
     between the count and twice the count less one."""
@@ -241,6 +278,16 @@ class TournamentSetup:
     advance: int = DEFAULT_ADVANCE
     pause: int = DEFAULT_PAUSE
     summary: int = DEFAULT_SUMMARY
+    # Every match the best of this many legs, 0 for the format of the practice
+    # game, and the points of a win, a draw and a loss in the tables.
+    best_of: int = 0
+    win_points: int = WIN_POINTS
+    draw_points: int = DRAW_POINTS
+    loss_points: int = LOSS_POINTS
+
+    @property
+    def points(self) -> tuple[int, int, int]:
+        return self.win_points, self.draw_points, self.loss_points
 
     @classmethod
     def restored(cls, saved: object) -> TournamentSetup:
@@ -261,7 +308,21 @@ class TournamentSetup:
             advance=bounded_count(data.get("advance"), 1, MAX_ADVANCE, DEFAULT_ADVANCE),
             pause=bounded_count(data.get("pause"), 0, MAX_PAUSE, DEFAULT_PAUSE),
             summary=bounded_count(data.get("summary"), 0, MAX_SUMMARY, DEFAULT_SUMMARY),
+            best_of=bounded_count(data.get("best_of"), MIN_BEST_OF, MAX_BEST_OF, 0),
+            **dict(zip(POINTS, restored_points(data), strict=True)),
         )
+
+
+def restored_points(data: dict[str, Any]) -> tuple[int, int, int]:
+    """The stored points of a win, a draw and a loss; the defaults for points
+    that make no sense, and for a store from before version 2.8, which had
+    none."""
+    win, draw, loss = (
+        bounded_count(data.get(key), 0, MAX_POINTS, -1) for key in POINTS
+    )
+    if min(win, draw, loss) < 0 or not valid_points(win, draw, loss):
+        return WIN_POINTS, DRAW_POINTS, LOSS_POINTS
+    return win, draw, loss
 
 
 def auto_groups(count: int) -> int:
@@ -301,6 +362,8 @@ class Tournament:
         started: str | None = None,
         boards: list[tuple[str, str]] | None = None,
         rates: list[float | None] | None = None,
+        best_of: int = 0,
+        points: tuple[int, int, int] = (WIN_POINTS, DRAW_POINTS, LOSS_POINTS),
     ) -> None:
         self.format = format
         self.game = game
@@ -312,8 +375,13 @@ class Tournament:
             start if valid_start(start) and game.isdigit() else 0
             for start in [*(starts or []), *[0] * count][:count]
         ]
-        self.legs_to_win = legs
-        self.sets_to_win = sets
+        # Every match the best of this many legs, which takes the place of the
+        # legs and sets to win; 0 for those.
+        self.best_of = best_of
+        self.legs_to_win = legs_to_win(best_of) if best_of else legs
+        self.sets_to_win = 1 if best_of else sets
+        # The points of a win, a draw and a loss in the tables.
+        self.points = points
         self.rules = dict(rules)
         # The players of every group, and the group and the place in it of
         # every seed of the knockout after the groups.
@@ -356,6 +424,22 @@ class Tournament:
     def several(self) -> bool:
         """Whether the tournament plays on several boards."""
         return len(self.seats) > 1
+
+    @property
+    def draws(self) -> bool:
+        """Whether a match can end in a draw: the best of an even number of
+        legs, in the round robin or the groups."""
+        return (
+            self.best_of > 0
+            and self.best_of % 2 == 0
+            and self.format in (ROUND_ROBIN, GROUPS_KNOCKOUT)
+        )
+
+    def draws_in(self, match: Match) -> bool:
+        """Whether this match can end in a draw: one of the round robin or of a
+        group. A knockout match needs a winner: level after all its legs, it
+        goes on to a deciding leg."""
+        return self.draws and (self.format == ROUND_ROBIN or match.group is not None)
 
     @property
     def kind(self) -> int | str:
@@ -493,11 +577,14 @@ class Tournament:
             reset.players, reset.bye = list(final.players), False
 
     def record(self, index: int, practice: PracticeGame, ended: str) -> None:
-        """The result of the practice match that just ended."""
+        """The result of the practice match that just ended: a win or a draw."""
         match = self.matches[index]
-        assert practice.winner is not None
         players = practice.players
-        match.winner = match.players[practice.winner]
+        if practice.tied:
+            match.draw = True
+        else:
+            assert practice.winner is not None
+            match.winner = match.players[practice.winner]
         match.legs = [player.match_legs for player in players]
         match.sets = [player.sets for player in players]
         match.points = [player.match_points for player in players]
@@ -528,22 +615,28 @@ class Tournament:
         members = (
             list(range(len(self.players))) if group is None else self.groups[group]
         )
-        won, lost, legs_for, legs_against, scored, darts = (
-            dict.fromkeys(members, 0) for _ in range(6)
+        legs_for, legs_against, scored, darts = (
+            dict.fromkeys(members, 0) for _ in range(4)
         )
+        # The wins, draws and losses of every player.
+        results = {player: [0, 0, 0] for player in members}
         played = [
             match for match in self.matches if match.played and match.group == group
         ]
         for match in played:
             for side, player in enumerate(match.players):
                 assert player is not None
-                won[player] += int(player == match.winner)
-                lost[player] += int(player != match.winner)
+                results[player][_outcome(match, player)] += 1
                 legs_for[player] += match.legs[side]
                 legs_against[player] += match.legs[1 - side]
                 scored[player] += self._scored(match)[side]
                 darts[player] += match.darts[side]
-        points = {player: wins * WIN_POINTS for player, wins in won.items()}
+        points = {
+            player: sum(
+                count * worth for count, worth in zip(counts, self.points, strict=True)
+            )
+            for player, counts in results.items()
+        }
         averages = dict(
             zip(
                 members,
@@ -558,9 +651,9 @@ class Tournament:
         def among(player: int) -> int:
             level = {other for other in members if points[other] == points[player]}
             return sum(
-                WIN_POINTS
+                self.points[_outcome(match, player)]
                 for match in played
-                if match.winner == player and match.loser in level
+                if player in match.players and _opponent(match, player) in level
             )
 
         def rank(player: int) -> tuple[int, int, int, float, int]:
@@ -579,9 +672,10 @@ class Tournament:
                 {
                     "position": position,
                     "name": self.players[player],
-                    "played": won[player] + lost[player],
-                    "won": won[player],
-                    "lost": lost[player],
+                    "played": sum(results[player]),
+                    "won": results[player][WIN],
+                    "drawn": results[player][DRAW],
+                    "lost": results[player][LOSS],
                     "legs_for": legs_for[player],
                     "legs_against": legs_against[player],
                     "leg_difference": legs_for[player] - legs_against[player],
@@ -647,6 +741,7 @@ class Tournament:
             **({} if match.group is None else {"group": GROUP_NAMES[match.group]}),
             "players": self.names(match),
             "winner": None if match.winner is None else self.players[match.winner],
+            "draw": match.draw,
             "bye": match.bye,
             "legs": list(match.legs),
             "sets": list(match.sets),
@@ -667,7 +762,7 @@ class Tournament:
                 later
                 for later in range(index + 1, len(self.matches))
                 if not self.matches[later].bye
-                and self.matches[later].winner is None
+                and not self.matches[later].decided
                 and later not in (skip or set())
             ),
             None,
@@ -722,7 +817,11 @@ class Tournament:
             else:
                 start = (player is not None and self.starts[player]) or int(self.game)
                 visits.append(start / rate + CHECKOUT_VISITS)
-        legs = _expected(self.legs_to_win) * _expected(self.sets_to_win)
+        if self.draws_in(match):
+            # The best of an even number of legs: all of them at most.
+            legs = (self.legs_to_win + self.best_of) / 2
+        else:
+            legs = _expected(self.legs_to_win) * _expected(self.sets_to_win)
         return timedelta(seconds=legs * 2 * min(visits) * visit)
 
     def ends_at(self, summary: int, pause: int) -> str | None:
@@ -750,7 +849,7 @@ class Tournament:
             free.append(start if ended is None else ended + gap)
         taken = {seat.match for seat in self.seats}
         for index, match in enumerate(self.matches):
-            if match.bye or match.winner is not None or index in taken:
+            if match.bye or match.decided or index in taken:
                 continue
             board = free.index(min(free))
             ends[board] = free[board] + self._length(index, rates, visit)
@@ -812,6 +911,8 @@ class Tournament:
             "starts": list(self.starts),
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
+            "best_of": self.best_of,
+            **dict(zip(POINTS, self.points, strict=True)),
             "rules": dict(self.rules),
             "third_place": self.third_place,
             "groups": len(self.groups),
@@ -902,6 +1003,8 @@ class Tournament:
             started=saved["started"] if isinstance(saved.get("started"), str) else None,
             boards=boards,
             rates=rates if isinstance(rates, list) else None,
+            best_of=bounded_count(saved.get("best_of"), MIN_BEST_OF, MAX_BEST_OF, 0),
+            points=restored_points(saved),
         )
         matches = saved.get("matches")
         for index, stored in enumerate(matches if isinstance(matches, list) else []):
@@ -922,7 +1025,7 @@ class Tournament:
         # A match no board plays has not begun.
         playing = {seat.match: number for number, seat in enumerate(tournament.seats)}
         for index, match in enumerate(tournament.matches):
-            if match.winner is None:
+            if not match.decided:
                 match.started = match.started if index in playing else None
                 match.board = playing.get(index) if tournament.several else None
         return tournament
@@ -950,13 +1053,16 @@ class Tournament:
         if match.bye:
             return True
         winner, ended = saved.get("winner"), saved.get("ended")
-        if winner is None:
+        # Up to version 2.7, no match ended in a draw.
+        draw = winner is None and saved.get("draw") is True
+        if winner is None and not draw:
             self._timed(match, saved)
             return True
         if (
             not match.ready
             or saved.get("players") != match.players
-            or winner not in match.players
+            or (winner not in match.players and not draw)
+            or (draw and not self.draws_in(match))
             or not isinstance(ended, str)
             or parse_moment(ended) is None
         ):
@@ -969,7 +1075,7 @@ class Tournament:
                 and all(type(value) is int and value >= 0 for value in values)
             ):
                 setattr(match, key, list(values))
-        match.winner, match.ended = winner, ended
+        match.winner, match.draw, match.ended = winner, draw, ended
         self._timed(match, saved)
         self._advance(index)
         return True
@@ -981,6 +1087,15 @@ class Tournament:
         board = saved.get("board")
         if self.several and type(board) is int and 0 <= board < len(self.seats):
             match.board = board
+
+
+def points_of(
+    options: dict[str, Any],
+) -> tuple[int | None, int | None, int | None]:
+    """The points of a win, a draw and a loss that options give, None for the
+    setup's."""
+    win, draw, loss = (options.get(key) for key in POINTS)
+    return win, draw, loss
 
 
 class TournamentDirector:
@@ -1057,11 +1172,21 @@ class TournamentDirector:
         groups: int | None = None,
         advance: int | None = None,
         chosen: str | None = None,
+        points: tuple[int | None, int | None, int | None] = (None, None, None),
     ) -> tuple[list[tuple[str, int]], int, int, int]:
         """Check the players of a new tournament, as start takes them, without
         touching the one being played: the entrants with their start scores,
-        the groups and qualifiers asked for, and the number of groups drawn.
-        Unset values come from the setup."""
+        the groups and qualifiers asked for, and the number of groups drawn;
+        and the points of a win, a draw and a loss. Unset values come from the
+        setup."""
+        win, draw, loss = (
+            own if given is None else given
+            for given, own in zip(points, self.setup.points, strict=True)
+        )
+        if not valid_points(win, draw, loss):
+            raise ActionRefused(
+                "tournament_points", win=str(win), draw=str(draw), loss=str(loss)
+            )
         check_names(list(players or []))
         given_starts = list(start_scores or [])
         entrants = [
@@ -1132,6 +1257,7 @@ class TournamentDirector:
             groups=groups,
             advance=advance,
             chosen=setup.get("format"),
+            points=points_of(setup),
         )
         names = [name for name, _ in entrants]
         if self.running:
@@ -1165,6 +1291,8 @@ class TournamentDirector:
             started=now.isoformat(),
             boards=boards,
             rates=[practice.profiles.rate(name, cricket) for name, _ in order],
+            best_of=self.setup.best_of,
+            points=self.setup.points,
         )
         # The settings to go back to: those before an earlier tournament, if
         # the practice game has not gone back to them yet.
@@ -1181,6 +1309,7 @@ class TournamentDirector:
                     "start_scores": list(tournament.starts),
                     "legs_to_win": tournament.legs_to_win,
                     "sets_to_win": tournament.sets_to_win,
+                    "best_of": tournament.best_of,
                     "seed": tournament.seed,
                     **(
                         {
@@ -1377,6 +1506,7 @@ class TournamentDirector:
         practice.bot_level = 0
         practice.set_players(len(names))
         practice.set_format(tournament.legs_to_win, tournament.sets_to_win)
+        practice.draws = tournament.draws_in(tournament.matches[index])
         practice.play(tournament.kind)
 
     def _current_names(self, number: int) -> list[str]:
@@ -1409,6 +1539,7 @@ class TournamentDirector:
             and practice.starts[: len(starts)] == starts
             and practice.legs_to_win == tournament.legs_to_win
             and practice.sets_to_win == tournament.sets_to_win
+            and practice.draws == tournament.draws_in(tournament.matches[index])
             and all(
                 practice.setting(rule) == on for rule, on in tournament.rules.items()
             )
@@ -1421,11 +1552,7 @@ class TournamentDirector:
         """The result of the tournament match of a board, which its practice
         game just booked."""
         tournament = self.tournament
-        if (
-            tournament is None
-            or practice.winner is None
-            or not self.plays(practice, board)
-        ):
+        if tournament is None or not practice.over or not self.plays(practice, board):
             return []
         number = self._seat(board)
         seat = tournament.seats[number]
@@ -1435,7 +1562,6 @@ class TournamentDirector:
         seat.match = None
         match = tournament.matches[index]
         winner, loser = match.winner, match.loser
-        assert winner is not None and loser is not None
         following = tournament.next_for(number)
         result = {
             **self._about(tournament),
@@ -1445,8 +1571,10 @@ class TournamentDirector:
             **({} if match.group is None else {"group": GROUP_NAMES[match.group]}),
             **({"board": seat.name} if tournament.several else {}),
             "players": tournament.names(match),
-            "winner": tournament.players[winner],
-            "loser": tournament.players[loser],
+            # A draw has neither.
+            "winner": None if winner is None else tournament.players[winner],
+            "loser": None if loser is None else tournament.players[loser],
+            "draw": match.draw,
             "legs": list(match.legs),
             "sets": list(match.sets),
             "next": None
@@ -1635,6 +1763,11 @@ class TournamentDirector:
             "game": tournament.kind,
             "legs_to_win": tournament.legs_to_win,
             "sets_to_win": tournament.sets_to_win,
+            "best_of": tournament.best_of,
+            # Whether the matches of the round robin or the groups can end in a
+            # draw, and the points of the tables.
+            "draws": tournament.draws,
+            **dict(zip(POINTS, tournament.points, strict=True)),
             **tournament.rules,
             "third_place": tournament.third_place,
             "seed": tournament.seed,

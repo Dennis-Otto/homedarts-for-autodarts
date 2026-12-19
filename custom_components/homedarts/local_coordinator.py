@@ -118,6 +118,7 @@ EVENT_TYPES = [
     "bust",
     "leg_won",
     "match_won",
+    "match_drawn",
     "turn_changed",
     "game_started",
     "game_ended",

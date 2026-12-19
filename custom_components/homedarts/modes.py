@@ -324,8 +324,9 @@ class X01Mode(MatchMode):
         match = self.match
         for index, player in enumerate(match.players):
             start = self.start(index)
-            # Only the winners of a finished match have nothing left to score.
-            left = player.remaining or index in match._winners()
+            # Only the winners of a finished match, and the player who won the
+            # last leg of a draw, have nothing left to score.
+            left = player.remaining or index in match._winners() or match.tied
             if player.remaining > start or not left:
                 player.new_leg(start, self.slots())
 
@@ -506,7 +507,7 @@ class X01Mode(MatchMode):
             match.current = (current + 1) % len(match.players)
             match.leg_visits += 1
             events.extend(self._round_limit(now))
-        if match.winner is None:
+        if not match.over:
             # Also when playing alone: the next visit is up, for callers.
             events.append(match._turn())
         return events
@@ -656,7 +657,7 @@ class X01Mode(MatchMode):
             or player.opened
             or (self._opening() < thrown and outcome != "bust")
         )
-        if outcome == "won" or match.winner is not None or not opened or match.bulling:
+        if outcome == "won" or match.over or not opened or match.bulling:
             # No route: a won leg, a double to open with, or the bull-off.
             left = 0
         elif outcome == "bust" or thrown >= 3:
@@ -940,7 +941,7 @@ class CricketMode(MatchMode):
             match._book_leg(now)
         else:
             match.current = (match.current + 1) % len(match.players)
-        return [] if match.winner is not None else [match._turn()]
+        return [] if match.over else [match._turn()]
 
     def _share(self, index: int) -> None:
         """Partners keep one score: the marks and the points."""
@@ -959,9 +960,7 @@ class CricketMode(MatchMode):
         visit = self._play()
         side, opponents = match._side(match.current), self._opponents()
         done = (
-            self._winner(visit) is not None
-            or match.winner is not None
-            or match.bulling is not None
+            self._winner(visit) is not None or match.over or match.bulling is not None
         )
         darts = match._sum(match.current, "darts") + visit.darts
 
@@ -1195,7 +1194,7 @@ class PartyMode(MatchMode):
             match._next_leg()
         else:
             match.current = self.party.next(match.current)
-        if match.winner is None:
+        if not match.over:
             events.append(match._turn())
         return events
 
@@ -1212,7 +1211,7 @@ class PartyMode(MatchMode):
         match = self.match
         party = self.party
         ready = self.ready
-        live = ready and match.winner is None and match.bulling is None
+        live = ready and not match.over and match.bulling is None
         result = self._play() if live else None
         points = result.points if result else list(party.points)
         details = [

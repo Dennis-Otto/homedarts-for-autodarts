@@ -58,14 +58,18 @@ from .scoring import BULL_MODES, DOUBLE, MODES, STRAIGHT
 from .tournament import (
     FORMATS,
     MAX_ADVANCE,
+    MAX_BEST_OF,
     MAX_BOARDS,
     MAX_ENTRANTS,
     MAX_GROUPS,
     MAX_PAUSE,
+    MAX_POINTS,
     MAX_SEED,
     MAX_SUMMARY,
+    MIN_BEST_OF,
     MIN_ENTRANTS,
     MIN_GROUPS,
+    POINTS,
     RULES,
     TOURNAMENT_GAMES,
 )
@@ -231,6 +235,17 @@ START_TOURNAMENT_SCHEMA = vol.Schema(
         vol.Optional("summary"): vol.All(
             vol.Coerce(int), vol.Range(min=0, max=MAX_SUMMARY)
         ),
+        # Every match the best of this many legs; 0 for the legs and sets to win.
+        vol.Optional("best_of"): vol.All(
+            vol.Coerce(int),
+            vol.Any(0, vol.Range(min=MIN_BEST_OF, max=MAX_BEST_OF)),
+        ),
+        **{
+            vol.Optional(key): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=MAX_POINTS)
+            )
+            for key in POINTS
+        },
         # The boards of a tournament on several boards, by the IDs of their
         # entries or devices; the board of the action is always one of them.
         vol.Optional("boards"): vol.All(

@@ -106,6 +106,8 @@ async def bed(hass: HomeAssistant, key: str) -> str:
 async def _ended(hass: HomeAssistant, practice: PracticeGame, turn: Turn) -> str | None:
     """The leg or the match the action won for the player, if it did."""
     who = await name(hass, practice, turn.seat)
+    if practice.tied:
+        return await spoken(hass, "voice_match_drawn", name=who)
     if practice.winner is not None:
         return await spoken(hass, "voice_match", name=who)
     if practice.players[turn.seat].match_legs > turn.legs:
@@ -131,7 +133,7 @@ async def passed(hass: HomeAssistant, practice: PracticeGame, turn: Turn) -> str
     ended = await _ended(hass, practice, turn)
     if ended is None:
         return await up_next(hass, practice)
-    if practice.winner is not None:
+    if practice.over:
         return _sentence(ended)
     return f"{_sentence(ended)} {await up_next(hass, practice)}"
 
@@ -142,7 +144,7 @@ async def visit(
     """After a visit entered as its score: what it scored and left, a bust, or the
     leg or match it won, and who throws next."""
     ended = await _ended(hass, practice, turn)
-    if ended is not None and practice.winner is not None:
+    if ended is not None and practice.over:
         return ended
     if ended is None:
         who = await name(hass, practice, turn.seat)

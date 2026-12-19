@@ -585,6 +585,38 @@ start_tournament:
           max: 60
           mode: box
           unit_of_measurement: s
+    best_of:
+      required: false
+      example: 4
+      selector:
+        number:
+          min: 0
+          max: 21
+          mode: box
+    win_points:
+      required: false
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 10
+          mode: box
+    draw_points:
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 0
+          max: 10
+          mode: box
+    loss_points:
+      required: false
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 10
+          mode: box
 
 stop_tournament:
   fields:

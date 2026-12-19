@@ -638,6 +638,18 @@
       "tournament_summary": {
         "name": "Duración del resumen del torneo"
       },
+      "tournament_best_of": {
+        "name": "Al mejor de (legs) del torneo"
+      },
+      "tournament_win_points": {
+        "name": "Puntos por victoria del torneo"
+      },
+      "tournament_draw_points": {
+        "name": "Puntos por empate del torneo"
+      },
+      "tournament_loss_points": {
+        "name": "Puntos por derrota del torneo"
+      },
       "practice_bot_level": {
         "name": "Nivel del bot de la partida"
       },
@@ -714,6 +726,7 @@
               "bust": "Bust",
               "leg_won": "Leg ganado",
               "match_won": "Partido ganado",
+              "match_drawn": "Partido empatado",
               "turn_changed": "Cambio de turno",
               "game_started": "Partida iniciada",
               "game_ended": "Partida terminada",
@@ -966,6 +979,9 @@
     "tournament_groups": {
       "message": "{count} jugadores no caben en {groups} grupos: cada grupo necesita de tres a ocho jugadores, más que los {advance} que pasan."
     },
+    "tournament_points": {
+      "message": "Una victoria debe dar más puntos que una derrota, y un empate al menos tantos como una derrota y como mucho tantos como una victoria, no {win}, {draw} y {loss}."
+    },
     "no_tournament": {
       "message": "No se está jugando ningún torneo."
     },
@@ -1124,6 +1140,9 @@
     },
     "voice_match": {
       "message": "¡Game shot, y el partido, {name}!"
+    },
+    "voice_match_drawn": {
+      "message": "¡Game shot, y el leg, {name}! El partido termina en empate."
     },
     "voice_game_shot": {
       "message": "¡Game shot!"
@@ -1881,6 +1900,22 @@
         "summary": {
           "name": "Resumen",
           "description": "Segundos durante los que se muestra el resumen de un partido antes de que empiece la pausa."
+        },
+        "best_of": {
+          "name": "Al mejor de (legs)",
+          "description": "Cada partido se juega al mejor de este número de legs, sin sets, en lugar de los legs y sets para ganar: termina en cuanto nadie puede alcanzar al jugador que va delante. Con un número par, un partido de la liguilla o de un grupo que queda igualado tras todos sus legs es un empate, y un partido de eliminatoria sigue con un leg decisivo. 0 juega los legs y sets para ganar. Si no se indica, se usa Al mejor de (legs) del torneo."
+        },
+        "win_points": {
+          "name": "Puntos por victoria",
+          "description": "Puntos de un partido ganado en la clasificación de la liguilla y en las de los grupos. Si no se indica, se usa Puntos por victoria del torneo."
+        },
+        "draw_points": {
+          "name": "Puntos por empate",
+          "description": "Puntos de un partido empatado en la clasificación de la liguilla y en las de los grupos. Si no se indica, se usa Puntos por empate del torneo."
+        },
+        "loss_points": {
+          "name": "Puntos por derrota",
+          "description": "Puntos de un partido perdido en la clasificación de la liguilla y en las de los grupos. Si no se indica, se usa Puntos por derrota del torneo."
         }
       }
     },

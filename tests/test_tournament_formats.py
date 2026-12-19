@@ -55,6 +55,7 @@ def result(side: int) -> SimpleNamespace:
     """A practice match that the player on this side won 1:0 with a 101 in three darts."""
     return SimpleNamespace(
         winner=side,
+        tied=False,
         players=[
             SimpleNamespace(
                 match_legs=int(seat == side),
@@ -527,6 +528,7 @@ def test_a_group_tournament_names_its_groups_in_events_and_the_sensor():
                     "stage": "final",
                     "players": [None, None],
                     "winner": None,
+                    "draw": False,
                     "bye": False,
                     "legs": [0, 0],
                     "sets": [0, 0],
@@ -557,6 +559,7 @@ def test_the_start_names_the_groups_and_who_goes_on():
         "start_scores": [0] * 12,
         "legs_to_win": 1,
         "sets_to_win": 1,
+        "best_of": 0,
         "seed": None,
         "groups": 3,
         "advance": 2,

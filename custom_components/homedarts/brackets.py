@@ -55,6 +55,9 @@ class Match:
     players: list[int | None] = field(default_factory=_sides)
     bye: bool = False
     winner: int | None = None
+    # The result of a match of the round robin or of a group that ended level:
+    # a draw, without a winner.
+    draw: bool = False
     # Per player: the legs of the whole match and the sets, and the points of
     # X01 or the marks of Cricket with the darts they took, for the averages.
     legs: list[int] = field(default_factory=_pair)
@@ -79,15 +82,21 @@ class Match:
     @property
     def ready(self) -> bool:
         """Both players are known and the match is still to be played."""
-        return not self.bye and self.winner is None and None not in self.players
+        return not self.bye and not self.decided and None not in self.players
+
+    @property
+    def decided(self) -> bool:
+        """The match has a winner, or ended in a draw."""
+        return self.winner is not None or self.draw
 
     @property
     def played(self) -> bool:
-        return not self.bye and self.winner is not None
+        return not self.bye and self.decided
 
     @property
     def loser(self) -> int | None:
-        if not self.played:
+        """The player who lost a match played; a draw has none."""
+        if not self.played or self.draw:
             return None
         return self.players[1] if self.players[0] == self.winner else self.players[0]
 
