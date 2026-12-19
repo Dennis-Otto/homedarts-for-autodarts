@@ -108,6 +108,8 @@ def test_darts_already_thrown_do_not_count_for_a_new_leg():
         "players": 1,
         "legs_to_win": 1,
         "sets_to_win": 1,
+        "draws": False,
+        "draw": False,
         "legs": [],
         "summary": None,
         "drill": None,

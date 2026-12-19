@@ -140,6 +140,9 @@ class Caller:
             return self._named(
                 "voice_match", "voice_pack_match", self._side(attributes)
             )
+        if kind == "match_drawn":
+            # Two players draw: the one who won the last leg has a name or a seat.
+            return self.say["voice_match_drawn"].format(name=self._who(attributes))
         if kind == "bull_off_won":
             return self.say["caller_bull_off"].format(name=self._who(attributes))
         return None

@@ -413,10 +413,15 @@ class Profiles:
         now: datetime,
         rated: bool = False,
         summary: dict[str, Any] | None = None,
+        draw: bool = False,
     ) -> None:
         """A finished match of several players: history, head-to-head and, for a
         rated match, the ratings. The history keeps the numbers of the match
         summary with it, see match_summary.
+
+        A draw has no winner: winner and winners name one side of the two, the
+        players count the match as played but not won, and the head-to-head
+        records stay as they are; the ratings move as for half a win.
 
         In a team match, both players of the winning team win it, and each of
         them beats both opponents; partners play no head-to-head. A player in
@@ -430,10 +435,12 @@ class Profiles:
             self._profile(name, now)
         won = _results(names, side)
         if rated:
-            for key, change in self._changes(won).items():
+            for key, change in self._changes(won, draw).items():
                 profile = self.players[key]
                 profile.rating = round(profile.rating + change, DIGITS)
                 profile.rated_matches += 1
+        if draw:
+            won = dict.fromkeys(won, False)
         for key, victory in won.items():
             self.players[key].matches_played += 1
             self.players[key].matches_won += int(victory)
@@ -443,10 +450,12 @@ class Profiles:
             "game": game,
             "legs_to_win": legs_to_win,
             "sets_to_win": sets_to_win,
-            "winner": winner + 1,
+            "winner": None if draw else winner + 1,
             "players": [dict(entry) for entry in players],
         }
-        if len(side) > 1:
+        if draw:
+            match["draw"] = True
+        elif len(side) > 1:
             match["winners"] = [index + 1 for index in side]
         if details := match_summary(summary):
             match["summary"] = details
@@ -457,9 +466,10 @@ class Profiles:
             for other in losers:
                 self._beat(champion, other)
 
-    def _changes(self, won: dict[str, bool]) -> dict[str, float]:
-        """What a match adds to each player's rating, by key; a player without a
-        profile yet stands where a new one starts."""
+    def _changes(self, won: dict[str, bool], draw: bool = False) -> dict[str, float]:
+        """What a match adds to each player's rating, by key, for a draw with
+        the two sides of `won`; a player without a profile yet stands where a
+        new one starts."""
         new = Profile(name="")
         standing = {
             key: (profile.rating, profile.rated_matches)
@@ -469,14 +479,16 @@ class Profiles:
             standing,
             [key for key, victory in won.items() if victory],
             [key for key, victory in won.items() if not victory],
+            draw=draw,
         )
 
     def changes(
-        self, names: Sequence[str | None], side: Sequence[int]
+        self, names: Sequence[str | None], side: Sequence[int], draw: bool = False
     ) -> list[dict[str, Any]]:
-        """What a rated match that these seats win does to the ratings of its
-        players, before it is booked: each player's name, new rating and change."""
-        changes = self._changes(_results(names, side))
+        """What a rated match that these seats win, or draw, does to the ratings
+        of its players, before it is booked: each player's name, new rating and
+        change."""
+        changes = self._changes(_results(names, side), draw)
         result: dict[str, dict[str, Any]] = {}
         for name in names:
             key = _key(name or "")

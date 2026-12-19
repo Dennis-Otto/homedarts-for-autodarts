@@ -71,6 +71,7 @@ def test_a_finished_x01_match_sums_up_every_player():
     assert {key: summary[key] for key in summary if key != "ended"} == {
         "game": 301,
         "winner": 1,
+        "draw": False,
         "legs_to_win": 2,
         "sets_to_win": 1,
         "double_out": True,

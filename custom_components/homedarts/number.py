@@ -1,7 +1,8 @@
 """The pause that ends a session, the daily goal and the practice match format.
 
 Also the start scores of the players, the round limit of X01, the rounds of
-Count-Up, the groups of a tournament and who goes on, the pause between
+Count-Up, the groups of a tournament and who goes on, its matches as the best
+of a number of legs and the points of its tables, the pause between
 tournament matches and the bot.
 """
 
@@ -28,7 +29,17 @@ from .practice import (
 )
 from .records import DAILY_GOAL_MAX
 from .runtime import AutodartsConfigEntry
-from .tournament import MAX_ADVANCE, MAX_GROUPS, MAX_PAUSE, MAX_SUMMARY, MIN_GROUPS
+from .tournament import (
+    MAX_ADVANCE,
+    MAX_BEST_OF,
+    MAX_GROUPS,
+    MAX_PAUSE,
+    MAX_POINTS,
+    MAX_SUMMARY,
+    MIN_BEST_OF,
+    MIN_GROUPS,
+    POINTS,
+)
 from .training import IDLE_MINUTES_MAX
 
 PARALLEL_UPDATES = 0
@@ -60,6 +71,8 @@ async def async_setup_entry(
             AutodartsTournamentAdvance(coordinator),
             AutodartsTournamentSeconds(coordinator, "pause"),
             AutodartsTournamentSeconds(coordinator, "summary"),
+            AutodartsTournamentBestOf(coordinator),
+            *(AutodartsTournamentPoints(coordinator, key) for key in POINTS),
             AutodartsBotLevel(coordinator),
             AutodartsBotDelay(coordinator),
         ]
@@ -335,6 +348,58 @@ class AutodartsTournamentSeconds(AutodartsStoredEntity, NumberEntity):
         super().__init__(coordinator, f"tournament_{key}")
         self._key = key
         self._attr_native_max_value = MAX_PAUSE if key == "pause" else MAX_SUMMARY
+
+    @property
+    def native_value(self) -> int:
+        value: int = getattr(self.coordinator.games.tournament.setup, self._key)
+        return value
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_set_tournament(**{self._key: int(value)})
+
+
+class AutodartsTournamentBestOf(AutodartsStoredEntity, NumberEntity):
+    """Every match of the next tournament the best of this many legs, without
+    sets; 0 plays the legs and sets to win of the practice game. An even number
+    lets a match of the round robin or of a group end in a draw.
+
+    There is no best of 1: it steps on in the direction of the change, from 0
+    up to 2 and from 2 down to 0.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_min_value = 0
+    _attr_native_max_value = MAX_BEST_OF
+    _attr_native_step = 1
+    _attr_mode = NumberMode.BOX
+
+    def __init__(self, coordinator: AutodartsGamesCoordinator) -> None:
+        super().__init__(coordinator, "tournament_best_of")
+
+    @property
+    def native_value(self) -> int:
+        return self.coordinator.games.tournament.setup.best_of
+
+    async def async_set_native_value(self, value: float) -> None:
+        legs = int(value)
+        if 0 < legs < MIN_BEST_OF:
+            legs = MIN_BEST_OF if legs > self.native_value else 0
+        await self.coordinator.async_set_tournament(best_of=legs)
+
+
+class AutodartsTournamentPoints(AutodartsStoredEntity, NumberEntity):
+    """The points of a win, a draw or a loss in the table of the round robin
+    and in those of the groups."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_min_value = 0
+    _attr_native_max_value = MAX_POINTS
+    _attr_native_step = 1
+    _attr_mode = NumberMode.BOX
+
+    def __init__(self, coordinator: AutodartsGamesCoordinator, key: str) -> None:
+        super().__init__(coordinator, f"tournament_{key}")
+        self._key = key
 
     @property
     def native_value(self) -> int:

@@ -638,6 +638,18 @@
       "tournament_summary": {
         "name": "Tournament summary duration"
       },
+      "tournament_best_of": {
+        "name": "Tournament best of legs"
+      },
+      "tournament_win_points": {
+        "name": "Tournament points for a win"
+      },
+      "tournament_draw_points": {
+        "name": "Tournament points for a draw"
+      },
+      "tournament_loss_points": {
+        "name": "Tournament points for a loss"
+      },
       "practice_bot_level": {
         "name": "Practice bot level"
       },
@@ -714,6 +726,7 @@
               "bust": "Bust",
               "leg_won": "Leg won",
               "match_won": "Match won",
+              "match_drawn": "Match drawn",
               "turn_changed": "Turn changed",
               "game_started": "Game started",
               "game_ended": "Game ended",
@@ -966,6 +979,9 @@
     "tournament_groups": {
       "message": "{count} players don't fit into {groups} groups: every group needs three to eight players, more than the {advance} who go on."
     },
+    "tournament_points": {
+      "message": "A win must bring more points than a loss, and a draw at least as many as a loss and at most as many as a win, not {win}, {draw} and {loss}."
+    },
     "no_tournament": {
       "message": "No tournament is being played."
     },
@@ -1124,6 +1140,9 @@
     },
     "voice_match": {
       "message": "Game shot, and the match, {name}!"
+    },
+    "voice_match_drawn": {
+      "message": "Game shot, and the leg, {name}! The match is a draw."
     },
     "voice_game_shot": {
       "message": "Game shot!"
@@ -1881,6 +1900,22 @@
         "summary": {
           "name": "Summary",
           "description": "Seconds the summary of a match shows before the pause begins."
+        },
+        "best_of": {
+          "name": "Best of legs",
+          "description": "Every match is the best of this many legs, without sets, instead of the legs and sets to win: it ends once a player can no longer be caught. With an even number, a match of the round robin or of a group that is level after all its legs is a draw, and a knockout match goes on to a deciding leg. 0 plays the legs and sets to win. Without it, Tournament best of legs applies."
+        },
+        "win_points": {
+          "name": "Points for a win",
+          "description": "Points of a won match in the table of the round robin and in those of the groups. Without it, Tournament points for a win applies."
+        },
+        "draw_points": {
+          "name": "Points for a draw",
+          "description": "Points of a drawn match in the table of the round robin and in those of the groups. Without it, Tournament points for a draw applies."
+        },
+        "loss_points": {
+          "name": "Points for a loss",
+          "description": "Points of a lost match in the table of the round robin and in those of the groups. Without it, Tournament points for a loss applies."
         }
       }
     },

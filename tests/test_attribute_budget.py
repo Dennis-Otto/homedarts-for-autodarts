@@ -312,6 +312,7 @@ async def test_a_tournament_of_32_stays_within_its_budget(
     while (index := tournament.upcoming()) is not None:
         practice = SimpleNamespace(
             winner=1,
+            tied=False,
             players=[
                 SimpleNamespace(
                     match_legs=77,

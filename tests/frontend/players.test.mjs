@@ -219,3 +219,39 @@ test("the card lists the latest ten matches and all of them on request", () => {
   // Ten matches need no link.
   assert.doesNotMatch(playersHtml(historyView(kept("x")), summaryUi).matches, /more-matches/);
 });
+
+test("a drawn tournament match is a draw in the recent matches, won by nobody", () => {
+  const drawn = {
+    state: "2026-09-26T20:00:00+00:00",
+    attributes: {
+      matches: [
+        {
+          ended: "2026-09-26T20:00:00+00:00",
+          game: 501,
+          legs_to_win: 3,
+          sets_to_win: 1,
+          winner: null,
+          draw: true,
+          players: [
+            { name: "Alex", legs: 2, sets: 0, match_legs: 2 },
+            { name: "Lea", legs: 2, sets: 0, match_legs: 2 },
+          ],
+        },
+        { ended: "2026-09-26T19:00:00+00:00", game: 501, winner: 1, draw: "yes", players: [{ name: "Alex" }, { name: "Lea" }] },
+      ],
+    },
+  };
+  const view = playersView(profiles, drawn);
+  assert.deepEqual(
+    view.matches.map((match) => [match.draw, match.winner]),
+    [
+      [true, null],
+      [false, 1],
+    ]
+  );
+  const html = playersHtml(view, { ...ui, t: (key) => ({ history_draw: "Draw" })[key] ?? key });
+  const [first, second] = html.matches.split('<span class="game">').slice(1);
+  assert.match(first, /^501 · Draw<\/span>/);
+  assert.doesNotMatch(first, /<b>/);
+  assert.doesNotMatch(second, /Draw/);
+});

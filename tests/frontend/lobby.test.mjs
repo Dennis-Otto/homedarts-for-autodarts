@@ -190,6 +190,10 @@ test("the choice starts from what the board has set, with every name once", () =
     random_draw: false,
     groups: 0,
     advance: 2,
+    best_of: 0,
+    win_points: 2,
+    draw_points: 1,
+    loss_points: 0,
     draft: "",
   });
   const plain = lobbyChoice({ game: "off", players: null, names: [], legs: 2.5, sets: null }, ["301", "501"]);

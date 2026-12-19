@@ -71,7 +71,7 @@ Spielernamen dürfen keine geschweiften Klammern, kein Prozentzeichen, keine Rau
 - **Korrekturen zählen.** Korrigierst du einen Dart in Autodarts oder auf der Anzeigetafel vor der Entnahme, folgt das Spiel der Korrektur; siehe [Korrekturen und von Hand eingegebene Darts](#korrekturen-und-von-hand-eingegebene-darts).
 - **Der Wurf wechselt mit der Entnahme,** auch nach dem Überwerfen. Live-Karte und Anzeigetafel heben den Spieler am Board hervor.
 - **Was die Karten zeigen:** Rest und Checkout-Weg, die Kreidetafel von Cricket, Runde und Ziel eines Partyspiels oder das Ziel eines Trainingsspiels. Die Scheibe umrandet das Feld, auf das du zielst. [Live-Karte](cards.de.md#live-karte), [Anzeigetafel](scoreboard.de.md).
-- **Ereignisse für deine Automationen:** `bust`, `leg_won`, `match_won`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` und die Turnier-Ereignisse kommen in dem Moment, in dem sie passieren, für Caller und [Lichtshows](automations.de.md#light-show).
+- **Ereignisse für deine Automationen:** `bust`, `leg_won`, `match_won`, `match_drawn`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` und die Turnier-Ereignisse kommen in dem Moment, in dem sie passieren, für Caller und [Lichtshows](automations.de.md#light-show).
 - **Trainingssessions zählen weiter.** Übungsspiel und [Trainingssession](statistics.de.md#trainingssessions) sind unabhängig; ein Dart zählt in beiden.
 
 ## Korrekturen und von Hand eingegebene Darts
@@ -180,9 +180,9 @@ Ein Turnier für drei bis 32 Spieler mit Namen, an einem Board ein Match nach de
 - **Doppel-K.-o.-System**, drei bis 32 Spieler: Niemand scheidet aus, bevor er zwei Matches verloren hat. Wer in der Gewinnerrunde verliert, bekommt in der Verliererrunde eine zweite Chance, und die Sieger beider Seiten treffen sich im großen Finale.
 - **Gruppen und K.-o.-System**, sechs bis 32 Spieler: In jeder Gruppe spielen alle gegeneinander, und die Besten jeder Gruppe kommen ins K.-o.-System, wie bei einer Vereinsmeisterschaft.
 
-Jedes Match ist ein X01-Match, auf Wunsch mit Startpunkten als Handicap, oder ein Cricket-Spiel, mit den Legs, Sätzen und Regeln des Turniers. Die Ergebnisse fließen wie bei jedem Match in die [Spielerprofile](statistics.de.md#spielerprofile) und die direkten Vergleiche.
+Jedes Match ist ein X01-Match, auf Wunsch mit Startpunkten als Handicap, oder ein Cricket-Spiel, mit den Legs, Sätzen und Regeln des Turniers oder als [Best of einer Zahl von Legs](#best-of-und-unentschieden), das in einer Tabelle unentschieden enden kann. Die Ergebnisse fließen wie bei jedem Match in die [Spielerprofile](statistics.de.md#spielerprofile) und die direkten Vergleiche.
 
-1. **Starten:** Tippe auf der Anzeigetafel auf **Neues Spiel**, dann auf **Turnier**. Wähle die Spieler, das Format, bei Gruppen auch die Zahl der Gruppen und wie viele aus jeder weiterkommen, das Spiel, Legs und Sätze und die Regeln und tippe auf **Turnier starten**. Oder starte es aus einer Automation:
+1. **Starten:** Tippe auf der Anzeigetafel auf **Neues Spiel**, dann auf **Turnier**. Wähle die Spieler, das Format, bei Gruppen auch die Zahl der Gruppen und wie viele aus jeder weiterkommen, das Spiel, Legs und Sätze oder das Best of, die Punkte der Tabelle und die Regeln und tippe auf **Turnier starten**. Oder starte es aus einer Automation:
 
    ```yaml
    action: homedarts.start_tournament
@@ -256,9 +256,9 @@ data:
 - **Spieler:** drei bis acht Spieler bei jeder gegen jeden, drei bis 32 im K.-o.- und im Doppel-K.-o.-System, sechs bis 32 mit Gruppen, jeder mit einem Namen. *Turnierspieler* zeigt so viele davon, wie seine 255 Zeichen fassen, dann `…`; sein Attribut `players` nennt alle, und eine Liste, die mit dem `…` zurückgeschrieben wird, behält die Namen, für die es steht. Ein Name ist unabhängig von Groß- und Kleinschreibung derselbe Spieler, wie bei den [Spielerprofilen](entities.de.md#spielerprofile). Einen Spieler des laufenden Turniers kannst du nicht löschen; ein gelöschter Spieler verschwindet aus der Liste für das nächste Turnier.
 - **Auslosung:** die Reihenfolge der Namen oder mit *Turnier zufällige Auslosung* oder einem `seed` eine zufällige Reihenfolge. Derselbe Startwert lost immer dieselbe Reihenfolge aus; eine zufällige Auslosung ohne Startwert wählt einen und zeigt ihn im Attribut `seed` von *Turnier*.
 - **Jeder gegen jeden:** Alle spielen einmal gegeneinander, in Runden nach dem Rutschsystem (Kreismethode): drei oder vier Spieler spielen 3 Runden, fünf oder sechs 5, sieben oder acht 7. Bei einer ungeraden Zahl setzt in jeder Runde ein Spieler aus. Ein Spieler des letzten Matches einer Runde eröffnet die nächste Runde nur, wenn kein anderes Match es kann, und den Anwurf eines Matches bekommt der Spieler, der ihn seltener hatte.
-- **Punkte:** Ein gewonnenes Match bringt 2 Punkte wie in der Premier League, ein verlorenes keine. Ein Match kann nicht unentschieden enden.
+- **Punkte:** Ein gewonnenes Match bringt 2 Punkte wie in der Premier League, ein [Unentschieden](#best-of-und-unentschieden) 1 und ein verlorenes keine. *Turnier Punkte für einen Sieg*, *für ein Unentschieden* und *für eine Niederlage* oder `win_points`, `draw_points` und `loss_points` geben andere vor, je 0 bis 10, etwa 3, 1 und 0 wie im Fußball. Ein Sieg ist mehr wert als eine Niederlage und ein Unentschieden liegt dazwischen; andere Punkte lehnt der Start ab.
 - **Bei Punktgleichheit** entscheiden nacheinander
-  1. die Punkte aus den Matches der punktgleichen Spieler untereinander,
+  1. die Punkte aus den Matches der punktgleichen Spieler untereinander, Unentschieden eingeschlossen,
   2. die Leg-Differenz: gewonnene minus verlorene Legs aus allen ihren Matches, bei Matches mit Sätzen alle Legs,
   3. der 3-Dart-Average aus allen ihren Matches (Cricket: die Marks pro Runde),
   4. die Reihenfolge der Auslosung.
@@ -269,7 +269,7 @@ data:
 - **Gruppen und K.-o.-System:** zwei bis acht Gruppen, A bis H, mit je drei bis acht Spielern, wie *Turniergruppen* oder `groups` sie festlegen; mit 0, dem Standard, Gruppen von etwa vier Spielern, etwa acht Vierergruppen für 32 Spieler. Die Auslosung verteilt sich wie eine Schlange auf die Gruppen: Nummer 1 in Gruppe A, Nummer 2 in Gruppe B und so weiter, und von der letzten Gruppe zurück, damit jede Gruppe eine der besten Nummern bekommt und keine Gruppe mehr als einen Spieler mehr hat als eine andere. Jede Gruppe spielt jeder gegen jeden und ordnet ihre Spieler nach dessen Regeln oben, und alle Gruppen spielen Runde für Runde: die erste Runde jeder Gruppe, dann die zweite. Die Besten jeder Gruppe kommen weiter, so viele, wie *Turnier Weiter je Gruppe* oder `advance` festlegen, eins bis vier, standardmäßig zwei, immer weniger, als die kleinste Gruppe hat. Im K.-o.-System sind die Gruppensieger die besten Nummern in der Reihenfolge der Gruppen, dann die Zweiten und so weiter, und jeder Spieler kommt dorthin, wo er die Spieler seiner Gruppe so spät trifft, wie der Turnierbaum es erlaubt, nie in dessen erster Runde. Das K.-o.-System beginnt, sobald das letzte Gruppenmatch entschieden ist.
 - **Platz 3:** Mit *Turnier Spiel um Platz 3* und mindestens vier Spielern im K.-o.-System, auch in dem nach den Gruppen, spielen die Verlierer der Halbfinals vor dem Finale um Platz 3. Ohne diese Einstellung gibt es im K.-o.-System keinen dritten Platz. Das Doppel-K.-o.-System hat seinen dritten Platz auch ohne sie.
 - **Spielplan:** ein Match nach dem anderen, Runde für Runde. Im K.-o.-System spielen die Matches einer Runde von oben nach unten im Turnierbaum, das Spiel um Platz 3 vor dem Finale. Das Doppel-K.-o.-System spielt eine Runde der Gewinnerrunde, dann die Runden der Verliererrunde, die sie füllt: In einer Runde über Kreuz spielt zuerst, wer zuerst gewechselt ist. Die großen Finals kommen zuletzt.
-- **Matches:** Jedes Match ist ein [Match](#matches-legs-und-sätze) zweier Spieler mit den Legs zum Satzgewinn, Sätzen zum Sieg, Double-Out, Double-In und dem Ausbullen des Turniers. Regeln, die das Turnier nicht festlegt, übernimmt es aus dem Übungsspiel, so wie du sie eingestellt hast, auch einen Out-Modus, der aufs nächste Leg wartet. Ein Turnier spielt Straight oder Double In und Out, Master als Double, das Bull 25/50 und keine Rundengrenze; danach hat das Übungsspiel wieder seine eigenen Regeln. Bei X01 beginnt ein Spieler mit eigenen Startpunkten jedes Leg des Turniers von diesen, als Handicap; der andere von denen des Spiels. Der zuerst genannte Spieler hat den Anwurf, wenn kein Ausbullen entscheidet.
+- **Matches:** Jedes Match ist ein [Match](#matches-legs-und-sätze) zweier Spieler mit den Legs zum Satzgewinn und Sätzen zum Sieg oder dem [Best of einer Zahl von Legs](#best-of-und-unentschieden), Double-Out, Double-In und dem Ausbullen des Turniers. Regeln, die das Turnier nicht festlegt, übernimmt es aus dem Übungsspiel, so wie du sie eingestellt hast, auch einen Out-Modus, der aufs nächste Leg wartet. Ein Turnier spielt Straight oder Double In und Out, Master als Double, das Bull 25/50 und keine Rundengrenze; danach hat das Übungsspiel wieder seine eigenen Regeln. Bei X01 beginnt ein Spieler mit eigenen Startpunkten jedes Leg des Turniers von diesen, als Handicap; der andere von denen des Spiels. Der zuerst genannte Spieler hat den Anwurf, wenn kein Ausbullen entscheidet.
 - **Geänderte Matches:** Ein Match, dessen Legs, Sätze, Startpunkte oder Regeln sich während des Spiels ändern, ist kein Turniermatch mehr, und sein Ergebnis zählt nicht; *Nächstes Turniermatch* stellt das Turniermatch wieder her. Eine in der Pause geänderte Einstellung beginnt das Match der letzten beiden Spieler neu: Bis zu seinem ersten Dart macht es nach der Pause dem nächsten Match Platz.
 - **Averages:** Der Average eines Spielers zählt Punkte und Darts aller seiner Turniermatches; die Darts einer überworfenen Aufnahme zählen, ihre Punkte nicht.
 - **Sieger:** der Sieger des Finales oder des letzten großen Finales oder der Erste der Tabelle nach dem letzten Match. Danach meldet *Nächstes Turniermatch*, dass das Turnier vorbei ist: Beende es oder starte ein neues.
@@ -280,6 +280,30 @@ So geht ein Spieler durch das Doppel-K.-o.-System:
   <source media="(prefers-color-scheme: dark)" srcset="images/de/double-elimination-dark.png">
   <img src="images/de/double-elimination-light.png" alt="So läuft das Doppel-K.-o.-System: Jeder Spieler beginnt in der Gewinnerrunde. Wer dort gewinnt, kommt in die nächste Runde, bis ins Finale der Gewinner, dessen Sieger das große Finale spielt. Wer ein Match der Gewinnerrunde verliert, wechselt in die Verliererrunde, und wer dort verliert, scheidet nach der zweiten Niederlage aus. Der Sieger des Finales der Verlierer spielt das große Finale. Gewinnt es der Sieger der Gewinnerrunde, ist er Turniersieger; gewinnt es der Sieger der Verliererrunde, haben beide einmal verloren, und das Entscheidungsfinale macht den Turniersieger." width="560">
 </picture>
+
+### Best of und Unentschieden
+
+Viele Vereinsligen spielen jedes Match als Best of einer Zahl von Legs. *Turnier Best of Legs* oder `best_of` macht jedes Match des Turniers zum Best of 2 bis 21 Legs, nur in Legs, ohne Sätze; 0, die Voreinstellung, spielt die Legs und Sätze zum Sieg. Ein Best of 5 geht auf 3 gewonnene Legs: Ein Match endet, sobald ein Spieler nicht mehr einzuholen ist, oder nach allen seinen Legs.
+
+- **Unentschieden:** Im Jeder gegen jeden und in den Gruppen von *Gruppen und K.-o.-System* endet ein Match über eine gerade Zahl von Legs unentschieden, wenn es nach allen Legs ausgeglichen steht, etwa 2:2 in einem Best of 4. Beide Spieler bekommen die Punkte eines Unentschiedens, 1, wenn das Turnier keine anderen vorgibt.
+- **Das K.-o.-System braucht einen Sieger:** Ein K.-o.-Match, auch im K.-o.-System nach den Gruppen und im Doppel-K.-o.-System, spielt ein Entscheidungsleg, wenn es nach allen Legs ausgeglichen steht; ein Best of 4 geht dort also auf 3 gewonnene Legs.
+- **Die Tabelle** zeigt die Unentschieden in einer eigenen Spalte, *U*, wenn das Turnier welche haben kann. Unter punktgleichen Spielern zählt auch ein Unentschieden zwischen ihnen mit seinen Punkten.
+- **Auf der Anzeigetafel** endet ein unentschiedenes Match mit „Das Match endet unentschieden, 2 : 2!“ und seiner Zusammenfassung, und der Verlauf führt es als Unentschieden. `leg_won` des letzten Legs sagt `match: true`, und statt `match_won` folgt `match_drawn` mit dem Spieler, der dieses Leg gewonnen hat. `game_ended` hat den Grund `drawn`, und `tournament_match_finished` sagt `draw: true`, ohne Sieger und Verlierer.
+- **Profile und Wertungen:** Ein Unentschieden zählt für beide Spieler als gespieltes Match, für keinen als gewonnenes, und lässt die direkten Vergleiche, wie sie sind. Die [Wertungen](statistics.de.md#wertung) bewegen sich wie bei einem halben Sieg: Der schwächere Spieler bekommt, was der stärkere verliert.
+
+```yaml
+action: homedarts.start_tournament
+data:
+  players: [Alex, Sam, Kim, Lea, Max, Tom]
+  format: round_robin
+  game: "501"
+  best_of: 4
+  win_points: 3
+  draw_points: 1
+  loss_points: 0
+```
+
+[Entscheidung 0854](decisions/0854-tournament-matches-as-a-best-of-with-draws.md) (auf Englisch) erklärt, warum nur ein Match einer Tabelle unentschieden enden kann.
 
 ## X01
 

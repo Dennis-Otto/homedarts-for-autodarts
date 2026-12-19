@@ -145,6 +145,7 @@ test("the tournament sensor reads as a view, and malformed values as defaults", 
     group: null,
     players: ["Kim", "Sam"],
     winner: "Sam",
+    draw: false,
     bye: false,
     legs: [1, 2],
     sets: [0, 1],
@@ -155,6 +156,7 @@ test("the tournament sensor reads as a view, and malformed values as defaults", 
     name: "Kim",
     played: 1,
     won: 0,
+    drawn: 0,
     lost: 1,
     legsFor: 1,
     legsAgainst: 2,
@@ -188,6 +190,7 @@ test("the tournament sensor reads as a view, and malformed values as defaults", 
     group: null,
     players: [null, null],
     winner: null,
+    draw: false,
     bye: false,
     legs: [1, 0],
     sets: [0, 0],
@@ -199,6 +202,7 @@ test("the tournament sensor reads as a view, and malformed values as defaults", 
       name: "Alex",
       played: 0,
       won: 0,
+      drawn: 0,
       lost: 0,
       legsFor: 0,
       legsAgainst: 0,
@@ -295,6 +299,7 @@ test("the start action carries the players, the format and the rules of the game
     sets: 1,
     bull_off: true,
     random_draw: false,
+    best_of: 0,
     config_entry_id: "entry-1",
     bull_off_distance: true,
     double_out: true,
@@ -310,6 +315,10 @@ test("the start action carries the players, the format and the rules of the game
     sets: 1,
     bull_off: false,
     random_draw: false,
+    best_of: 0,
+    win_points: 2,
+    draw_points: 1,
+    loss_points: 0,
   });
   assert.equal(tournamentStartData({ ...choice, players: ["Alex", "Sam", "Kim"] }).third_place, false);
   assert.equal(lobbyChoice({ names: [], format: "swiss" }, ["501"]).format, "round_robin");
@@ -896,6 +905,7 @@ test("the new game screen starts a round robin of up to eight players, a knockou
         sets: 1,
         bull_off: false,
         random_draw: true,
+        best_of: 0,
         third_place: true,
       },
     ],
@@ -1302,9 +1312,10 @@ test("groups with knockout take six players or more, with steppers for the group
   assert.equal($(card, ".lobby .start").disabled, true);
   typeName(card, "Tom");
   assert.equal($(card, ".lobby-hint"), null);
+  // After the best of, the legs and the sets; before the points of the tables.
   const steppers = () =>
     $$(card, ".stepper")
-      .slice(2)
+      .slice(3, 5)
       .map((stepper) => [
         stepper.querySelector(".stepper-label").textContent,
         stepper.querySelector(".stepper-value").textContent,
@@ -1339,11 +1350,15 @@ test("groups with knockout take six players or more, with steppers for the group
     sets: 1,
     bull_off: false,
     random_draw: false,
+    best_of: 0,
     double_out: true,
     double_in: false,
     third_place: false,
     groups: 2,
     advance: 1,
+    win_points: 2,
+    draw_points: 1,
+    loss_points: 0,
   });
 });
 
@@ -1390,7 +1405,7 @@ test("the new game screen starts from the groups and qualifiers of the board", (
   for (const name of ["Sam", "Lea", "Max", "Tom"]) typeName(card, name);
   const steppers = () =>
     $$(card, ".stepper")
-      .slice(2)
+      .slice(3, 5)
       .map((stepper) => stepper.querySelector(".stepper-value").textContent);
   assert.deepEqual(steppers(), ["2", "1"]);
   lobbyTap(card, "groups", "-1");
@@ -1515,4 +1530,204 @@ test("between matches of a tournament on several boards, the scoreboard shows th
   assert.equal(text(card, ".boards .playing .board-match"), "Alex vs Kim");
   assert.match(text(card, ".boards .own .board-match"), /^next match at \d{1,2}:\d{2}/);
   assert.match(text(card, ".boards .forecast"), /^Expected end around \d{1,2}:\d{2}/);
+});
+
+// The best of a number of legs, draws and the points of the tables (#854).
+const POINTS_TEXT = {
+  ...EN,
+  tournament_best_of_legs: "Best of {legs} legs",
+  tournament_points_long: "Points: {win} for a win, {draw} for a draw, {loss} for a loss",
+};
+const pointsT = (key) => POINTS_TEXT[key] ?? key;
+
+test("a round robin of the best of 4 legs shows its draws and its points", () => {
+  const DRAWN = match(1, "round_1", ["Kim", "Sam"], { draw: true, legs: [2, 2], sets: [0, 0], ended: at(0) });
+  const level = (position, name, average) => ({ ...row(position, name, 0, 0, 2, 2, average), played: 1, drawn: 1, points: 1 });
+  const view = tournamentView({
+    state: "round_2",
+    attributes: {
+      ...ROUND_ROBIN,
+      best_of: 4,
+      draws: true,
+      win_points: 3,
+      draw_points: 1,
+      loss_points: 0,
+      last_result: DRAWN,
+      fixtures: [DRAWN, SECOND, THIRD],
+      standings: [level(1, "Kim", 50), level(2, "Sam", 48), row(3, "Alex", 0, 0, 0, 0, null)],
+    },
+  });
+  assert.deepEqual([view.bestOf, view.draws, view.points], [4, true, [3, 1, 0]]);
+  assert.deepEqual([view.last.draw, view.last.winner, view.standings[0].drawn], [true, null, 1]);
+  const html = tournamentHtml(view, ui({ t: pointsT }));
+  assert.equal(html.meta, "tournament_round_robin · 501 · Best of 4 legs · tournament_progress");
+  const page = new window.DOMParser().parseFromString(html.main, "text/html");
+  assert.deepEqual(
+    [...page.querySelectorAll(".standings thead abbr")].map((abbr) => [abbr.textContent, abbr.title]),
+    [
+      ["tournament_played", "tournament_played_long"],
+      ["tournament_won", "tournament_won_long"],
+      ["tournament_drawn", "tournament_drawn_long"],
+      ["tournament_lost", "tournament_lost_long"],
+      ["tournament_legs", "tournament_legs_long"],
+      ["tournament_difference", "tournament_difference_long"],
+      ["Ø", "average_long"],
+      ["tournament_points", "Points: 3 for a win, 1 for a draw, 0 for a loss"],
+    ]
+  );
+  // Played, won, drawn and lost.
+  const cells = [...page.querySelector(".standings tbody tr").querySelectorAll("td")].map((cell) => cell.textContent);
+  assert.deepEqual(cells, ["1", "1", "0", "1", "0", "2:2", "0", "50.0", "1"]);
+
+  // Without a best of, no draws and the points of a win, a draw and a loss as by default.
+  const plain = tournamentView({ state: "round_2", attributes: { ...ROUND_ROBIN, best_of: "4", win_points: null } });
+  assert.deepEqual([plain.bestOf, plain.draws, plain.points], [0, false, [2, 1, 0]]);
+  const table = new window.DOMParser().parseFromString(tournamentHtml(plain, ui({ t: pointsT })).main, "text/html");
+  assert.equal(table.querySelector('abbr[title="tournament_drawn_long"]'), null);
+  assert.equal(
+    table.querySelector(".standings thead th:last-child abbr").title,
+    "Points: 2 for a win, 1 for a draw, 0 for a loss"
+  );
+  assert.equal(tournamentHtml(plain, ui({ t: pointsT })).meta, "tournament_round_robin · 501 · tournament_progress");
+});
+
+test("the new game screen keeps the best of and the points of the board where they rank a table", () => {
+  const choice = (board) => lobbyChoice({ names: [], ...board }, ["501"]);
+  const setting = (board) => {
+    const { best_of, win_points, draw_points, loss_points } = choice(board);
+    return [best_of, win_points, draw_points, loss_points];
+  };
+  assert.deepEqual(setting({ best_of: 4, win_points: 3, draw_points: 1, loss_points: 0 }), [4, 3, 1, 0]);
+  assert.deepEqual(setting({ best_of: 21, win_points: 10, draw_points: 10, loss_points: 9 }), [21, 10, 10, 9]);
+  // No best of one, none beyond 21, whole numbers only.
+  for (const best_of of [1, 22, 2.5, null]) assert.equal(choice({ best_of }).best_of, 0, String(best_of));
+  // Points that rank no table are the defaults.
+  for (const points of [
+    { win_points: 1, draw_points: 2, loss_points: 0 },
+    { win_points: 2, draw_points: 1, loss_points: 2 },
+    { win_points: 2, draw_points: 2, loss_points: 2 },
+    { win_points: 11, draw_points: 1, loss_points: 0 },
+    { win_points: 2, draw_points: 1, loss_points: -1 },
+    { win_points: 2, draw_points: 0.5, loss_points: 0 },
+    {},
+  ]) {
+    assert.deepEqual(setting(points).slice(1), [2, 1, 0], JSON.stringify(points));
+  }
+
+  // There is no best of one: up from none to two, down from two to none, at most 21.
+  let next = choice({});
+  const taps = [];
+  for (const step of [-1, 1, 1, -1, -1]) {
+    next = lobbyChange(next, "best_of", step);
+    taps.push(next.best_of);
+  }
+  assert.deepEqual(taps, [0, 2, 3, 2, 0]);
+  assert.equal(lobbyChange({ ...next, best_of: 20 }, "best_of", 1).best_of, 21);
+  assert.equal(lobbyChange({ ...next, best_of: 21 }, "best_of", 1).best_of, 21);
+
+  // A win stays above a loss, and a draw from a loss to a win.
+  const step = ([win_points, draw_points, loss_points], key, by) => {
+    const changed = lobbyChange({ ...choice({}), win_points, draw_points, loss_points }, key, by);
+    return [changed.win_points, changed.draw_points, changed.loss_points];
+  };
+  for (const [points, key, by, expected] of [
+    [[2, 1, 0], "win_points", 1, [3, 1, 0]],
+    [[10, 1, 0], "win_points", 1, [10, 1, 0]],
+    [[2, 1, 0], "win_points", -1, [1, 1, 0]],
+    [[1, 1, 0], "win_points", -1, [1, 1, 0]],
+    [[3, 3, 2], "win_points", -1, [2, 2, 1]],
+    [[2, 1, 0], "draw_points", 1, [2, 2, 0]],
+    [[2, 2, 0], "draw_points", 1, [2, 2, 0]],
+    [[2, 1, 0], "draw_points", -1, [2, 0, 0]],
+    [[2, 1, 1], "draw_points", -1, [2, 1, 1]],
+    [[2, 1, 0], "loss_points", 1, [2, 1, 1]],
+    [[2, 1, 1], "loss_points", 1, [2, 1, 1]],
+    [[3, 3, 1], "loss_points", 1, [3, 3, 2]],
+    [[3, 3, 2], "loss_points", 1, [3, 3, 2]],
+    [[2, 1, 0], "loss_points", -1, [2, 1, 0]],
+  ]) {
+    assert.deepEqual(step(points, key, by), expected, `${points} ${key} ${by}`);
+  }
+
+  // The start takes the best of always, the points for the formats with a table.
+  const chosen = { ...choice({}), tournament: true, players: ["Alex", "Sam", "Kim"], best_of: 4, win_points: 3 };
+  const round = tournamentStartData(chosen);
+  assert.deepEqual([round.best_of, round.win_points, round.draw_points, round.loss_points], [4, 3, 1, 0]);
+  const knockout = tournamentStartData({ ...chosen, format: "knockout" });
+  assert.deepEqual([knockout.best_of, "win_points" in knockout], [4, false]);
+  const groups = tournamentStartData({ ...chosen, format: "groups_knockout", players: ["A", "B", "C", "D", "E", "F"] });
+  assert.deepEqual([groups.best_of, groups.win_points], [4, 3]);
+});
+
+// The steppers of the new game screen: label, value and whether each button is off.
+const lobbySteppers = (card) =>
+  $$(card, ".stepper").map((stepper) => [
+    stepper.querySelector(".stepper-label").textContent,
+    stepper.querySelector(".stepper-value").textContent,
+    ...[...stepper.querySelectorAll("button")].map((button) => button.disabled),
+  ]);
+
+test("the new game screen sets up the best of and the points of the tables", () => {
+  const { hass, card } = setup();
+  $(card, ".lobby-toggle").click();
+  lobbyTap(card, "mode", "tournament");
+  typeName(card, "Sam");
+  assert.deepEqual(lobbySteppers(card), [
+    ["Best of", "Off", true, false],
+    ["Legs to win a set", "2", false, false],
+    ["Sets to win", "1", true, false],
+    ["Points for a win", "2", false, false],
+    ["Points for a draw", "1", false, false],
+    ["Points for a loss", "0", true, false],
+  ]);
+  lobbyTap(card, "best_of", "1");
+  assert.equal(text(card, ".said"), "Best of 2");
+  lobbyTap(card, "best_of", "1");
+  lobbyTap(card, "best_of", "1");
+  lobbyTap(card, "win_points", "1");
+  assert.equal(text(card, ".said"), "Points for a win 3");
+  // The best of takes the place of the legs and the sets.
+  assert.deepEqual(lobbySteppers(card), [
+    ["Best of", "4", false, false],
+    ["Points for a win", "3", false, false],
+    ["Points for a draw", "1", false, false],
+    ["Points for a loss", "0", true, false],
+  ]);
+  // A knockout has no table, so no points.
+  lobbyTap(card, "format", "knockout");
+  assert.deepEqual(
+    lobbySteppers(card).map(([label]) => label),
+    ["Best of"]
+  );
+  lobbyTap(card, "best_of", "-1");
+  lobbyTap(card, "best_of", "-1");
+  lobbyTap(card, "best_of", "-1");
+  assert.equal(text(card, ".said"), "Best of Off");
+  assert.deepEqual(
+    lobbySteppers(card).map(([label]) => label),
+    ["Best of", "Legs to win a set", "Sets to win"]
+  );
+  lobbyTap(card, "format", "round_robin");
+  lobbyTap(card, "best_of", "1");
+  lobbyTap(card, "start");
+  const data = started(hass).at(-1)[2];
+  assert.deepEqual(
+    [data.format, data.best_of, data.win_points, data.draw_points, data.loss_points],
+    ["round_robin", 2, 3, 1, 0]
+  );
+});
+
+test("the new game screen starts from the best of and the points of the board", () => {
+  const { card } = setup({
+    "number.tournament_best_of": "6",
+    "number.tournament_win_points": "3",
+    "number.tournament_draw_points": "1",
+    "number.tournament_loss_points": "0",
+  });
+  $(card, ".lobby-toggle").click();
+  lobbyTap(card, "mode", "tournament");
+  assert.deepEqual(
+    lobbySteppers(card).map(([, value]) => value),
+    ["6", "3", "1", "0"]
+  );
 });

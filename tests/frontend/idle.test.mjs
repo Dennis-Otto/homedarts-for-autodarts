@@ -453,3 +453,39 @@ test("a new game screen opened by hand comes back as it was when idle mode ends"
   $(card, ".idle-panel").click();
   assert.equal($(card, ".lobby"), null);
 });
+
+test("a drawn tournament match is a draw in the last match, with no trophy", (t) => {
+  clock(t);
+  const player = (name, legs, average) => ({ name, legs, sets: 0, match_legs: legs, average });
+  const { card } = setup(
+    {
+      "sensor.last_match": {
+        state: "2026-09-26T18:40:00+00:00",
+        attributes: {
+          matches: [
+            {
+              ended: "2026-09-26T18:40:00+00:00",
+              game: 501,
+              legs_to_win: 3,
+              sets_to_win: 1,
+              // A best of 4 in a round robin that ended 2 : 2.
+              winner: null,
+              draw: true,
+              players: [player("Alex", 2, 50.2), player("Sam", 2, 47.5)],
+            },
+          ],
+        },
+      },
+    },
+    { idle_panels: ["last_match"] }
+  );
+  t.mock.timers.tick(180000);
+  assert.equal(text(card, ".match-head"), "501 · 09/26, 6:40 PM · Draw");
+  assert.deepEqual(
+    $$(card, ".result li").map((row) => [row.className, row.textContent]),
+    [
+      ["", "Alex2Ø 50.2"],
+      ["", "Sam2Ø 47.5"],
+    ]
+  );
+});

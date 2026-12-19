@@ -594,6 +594,27 @@ async def test_blueprints_follow_the_real_board_events(
         {"moment": "tournament", "who": "Dennis"},
     )
 
+    # A round robin of the best of two legs: Kim and Lea win a leg each, and
+    # the first match ends in a draw, which the caller calls.
+    heard = len(speak)
+    with patch.object(coordinator.client, "get_state", side_effect=unchanged_board):
+        await coordinator.async_start_tournament(
+            players=["Dennis", "Lea", "Kim"],
+            game="101",
+            best_of=2,
+            pause=0,
+            rules={"bull_off": False},
+        )
+        await visit(hass, coordinator, T20, S1, D20)
+        await visit(hass, coordinator, T20, S1, D20)
+        await coordinator.async_stop_tournament()
+    await hass.async_block_till_done()
+    assert spoken(speak)[heard:] == [
+        "Game shot, and the leg, Kim!",
+        "Lea, you require 101",
+        "Game shot, and the leg, Lea! The match is a draw.",
+    ]
+
     # Against a bot whose darts land where it aims: 180, 180 and 141. Its
     # darts are not in the board, so only the callers name it. Dennis starts
     # at 169, which leaves no checkout, and the turn names a setup instead.
@@ -1065,6 +1086,47 @@ async def test_practice_caller_names_the_winner_of_the_round_limit(hass):
         "Round limit, and the match, Alex & Kim!",
         "Game shot, and the leg!",
     ]
+
+
+async def test_practice_caller_calls_a_drawn_match(hass):
+    """The last leg of a tournament match that ends level leaves the call to
+    the draw, which names the player who won that leg."""
+    calls = async_mock_service(hass, "tts", "speak")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(hass, "practice_caller", VOICE)
+    match = {"game": 501, "players": 2, "player": 2, "name": "Sam", "legs": 2}
+    await fire_all(
+        hass,
+        [
+            ("leg_won", {**match, "darts": 12, "match": True}),
+            ("match_drawn", {**match, "sets": 0}),
+            ("match_drawn", {**match, "name": None}),
+            (
+                "match_drawn",
+                {
+                    **match,
+                    "call": "Game shot, und das Leg, Sam! Das Match endet {{ 1 }}.",
+                },
+            ),
+        ],
+    )
+    assert spoken(calls) == [
+        "Game shot, and the leg, Sam! The match is a draw.",
+        "Game shot, and the leg, Player 2! The match is a draw.",
+        "Game shot, und das Leg, Sam! Das Match endet  1 .",
+    ]
+
+
+async def test_practice_caller_says_a_draw_in_its_own_words(hass):
+    calls = async_mock_service(hass, "tts", "speak")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass, "practice_caller", {**VOICE, "draw_message": "{{ who }} levels it!"}
+    )
+    await fire_all(
+        hass, [("match_drawn", {"game": 501, "players": 2, "player": 1, "name": "Lea"})]
+    )
+    assert spoken(calls) == ["Lea levels it!"]
 
 
 async def test_practice_caller_names_unnamed_players_in_its_language(hass):

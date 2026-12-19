@@ -136,6 +136,18 @@
       "tournament_summary": {
         "default": "mdi:clipboard-text-clock-outline"
       },
+      "tournament_best_of": {
+        "default": "mdi:counter"
+      },
+      "tournament_win_points": {
+        "default": "mdi:trophy-outline"
+      },
+      "tournament_draw_points": {
+        "default": "mdi:handshake-outline"
+      },
+      "tournament_loss_points": {
+        "default": "mdi:minus-circle-outline"
+      },
       "practice_bot_level": {
         "default": "mdi:robot"
       },

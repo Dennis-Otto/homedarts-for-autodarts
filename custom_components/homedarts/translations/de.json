@@ -638,6 +638,18 @@
       "tournament_summary": {
         "name": "Turnier Dauer der Zusammenfassung"
       },
+      "tournament_best_of": {
+        "name": "Turnier Best of Legs"
+      },
+      "tournament_win_points": {
+        "name": "Turnier Punkte für einen Sieg"
+      },
+      "tournament_draw_points": {
+        "name": "Turnier Punkte für ein Unentschieden"
+      },
+      "tournament_loss_points": {
+        "name": "Turnier Punkte für eine Niederlage"
+      },
       "practice_bot_level": {
         "name": "Übungsspiel Bot-Stärke"
       },
@@ -714,6 +726,7 @@
               "bust": "Überworfen",
               "leg_won": "Leg gewonnen",
               "match_won": "Match gewonnen",
+              "match_drawn": "Match unentschieden",
               "turn_changed": "Spielerwechsel",
               "game_started": "Spiel gestartet",
               "game_ended": "Spiel beendet",
@@ -966,6 +979,9 @@
     "tournament_groups": {
       "message": "{count} Spieler passen nicht in {groups} Gruppen: Jede Gruppe braucht drei bis acht Spieler, mehr als die {advance}, die weiterkommen."
     },
+    "tournament_points": {
+      "message": "Ein Sieg muss mehr Punkte bringen als eine Niederlage, und ein Unentschieden mindestens so viele wie eine Niederlage und höchstens so viele wie ein Sieg, nicht {win}, {draw} und {loss}."
+    },
     "no_tournament": {
       "message": "Es läuft kein Turnier."
     },
@@ -1124,6 +1140,9 @@
     },
     "voice_match": {
       "message": "Game shot, und das Match, {name}!"
+    },
+    "voice_match_drawn": {
+      "message": "Game shot, und das Leg, {name}! Das Match endet unentschieden."
     },
     "voice_game_shot": {
       "message": "Game shot!"
@@ -1881,6 +1900,22 @@
         "summary": {
           "name": "Zusammenfassung",
           "description": "Sekunden, die die Zusammenfassung eines Matches zu sehen ist, bevor die Pause beginnt."
+        },
+        "best_of": {
+          "name": "Best of Legs",
+          "description": "Jedes Match geht über höchstens so viele Legs, ohne Sätze, statt der Legs und Sätze zum Sieg: Es endet, sobald ein Spieler nicht mehr eingeholt werden kann. Bei einer geraden Zahl endet ein Match der Jeder-gegen-jeden-Runde oder einer Gruppe, das nach allen Legs gleich steht, unentschieden, und ein K.-o.-Match geht in ein Entscheidungsleg. 0 spielt die Legs und Sätze zum Sieg. Ohne Angabe gilt Turnier Best of Legs."
+        },
+        "win_points": {
+          "name": "Punkte für einen Sieg",
+          "description": "Punkte eines gewonnenen Matches in der Tabelle der Jeder-gegen-jeden-Runde und in denen der Gruppen. Ohne Angabe gilt Turnier Punkte für einen Sieg."
+        },
+        "draw_points": {
+          "name": "Punkte für ein Unentschieden",
+          "description": "Punkte eines unentschiedenen Matches in der Tabelle der Jeder-gegen-jeden-Runde und in denen der Gruppen. Ohne Angabe gilt Turnier Punkte für ein Unentschieden."
+        },
+        "loss_points": {
+          "name": "Punkte für eine Niederlage",
+          "description": "Punkte eines verlorenen Matches in der Tabelle der Jeder-gegen-jeden-Runde und in denen der Gruppen. Ohne Angabe gilt Turnier Punkte für eine Niederlage."
         }
       }
     },

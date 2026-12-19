@@ -310,3 +310,40 @@ test("in a team match both partners of the winning team are the winners of the s
     ["Alex Winner", "Kim Winner"]
   );
 });
+
+test("a drawn tournament match says so on the scoreboard, with its summary and no winner", () => {
+  const level = (summary) =>
+    finished({
+      winner: null,
+      draw: true,
+      legs_to_win: 3,
+      scores: [
+        { player: 1, name: "Alex", remaining: 0, legs: 2, sets: 0, match_legs: 2, average: 60.2 },
+        { player: 2, name: "Sam", remaining: 61, legs: 2, sets: 0, match_legs: 2, average: 55.67 },
+      ],
+      summary,
+    });
+  const drawn = {
+    ...SUMMARY,
+    winner: null,
+    draw: true,
+    legs_to_win: 3,
+    players: [{ ...SUMMARY.players[0] }, { ...SUMMARY.players[1], legs: 2 }],
+  };
+  const hass = makeHass({ states: { ...READY, ...level(drawn) } });
+  const card = mount("homedarts-scoreboard-card", hass);
+  assert.equal(text(card, ".banner"), "The match is a draw, 2 : 2!");
+  assert.deepEqual(
+    $$(card, ".summary thead th").map((cell) => [cell.className, cell.textContent]),
+    [
+      ["caption", "Match summary"],
+      ["", "Alex"],
+      ["", "Sam"],
+    ]
+  );
+  assert.deepEqual(rows(card)[0], ["Legs", "2", "2"]);
+  // A summary of an older version knows no draw: the banner alone.
+  card.hass = update(hass, level({ ...drawn, draw: undefined }));
+  assert.equal($(card, ".summary"), null);
+  assert.equal(text(card, ".banner"), "The match is a draw, 2 : 2!");
+});
