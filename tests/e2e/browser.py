@@ -2316,6 +2316,46 @@ SCREENS = (
     ("24-inch touch monitor", {"width": 1920, "height": 1080}, (0, 0), True),
     ("27-inch touch monitor", {"width": 2560, "height": 1440}, (0, 0), True),
 )
+# The TV of an older Chromecast, whose browser comes with its firmware: it knows neither
+# container queries nor color-mix(), so the cards rewrite their styles for it (discussions
+# #896 and #914). Chromium plays such a browser by answering no to both.
+OLDER_SCREENS = (
+    ("TV of an older Chromecast", {"width": 1280, "height": 720}, (0, 0), False),
+)
+OLDER_BROWSER = r"""
+(() => {
+  const supports = CSS.supports.bind(CSS);
+  CSS.supports = (...question) =>
+    /container|color-mix/.test(question.join(' ')) ? false : supports(...question);
+})();
+"""
+# What the older browser would miss: styles it skips, kept in a card, and on the
+# scoreboard a big number as small as the text around it.
+OLDER_PROBLEMS = """
+(scoreboard) => {
+  const cards = [];
+  (function collect(root) {
+    root.querySelectorAll('*').forEach((el) => {
+      if (el.tagName.startsWith('HOMEDARTS-') && !el.tagName.endsWith('-EDITOR') && el.shadowRoot) cards.push(el);
+      if (el.shadowRoot) collect(el.shadowRoot);
+    });
+  })(document);
+  const problems = [];
+  for (const card of cards) {
+    const styles = [...card.shadowRoot.querySelectorAll('style')].map((sheet) => sheet.textContent).join('');
+    if (/@container|\\dcq(?:i|w|h|b|min|max)\\b|color-mix\\(/.test(styles)) {
+      problems.push(`${card.localName} keeps styles that an older browser skips`);
+    }
+  }
+  const board = cards.find((card) => card.localName === 'homedarts-scoreboard-card');
+  const big = scoreboard && board?.shadowRoot.querySelector('.main .big');
+  const size = big?.offsetParent ? parseFloat(getComputedStyle(big).fontSize) : null;
+  if (size !== null && size < 0.1 * innerHeight) {
+    problems.push(`the big number of the scoreboard is ${size} px high on a screen of ${innerHeight} px`);
+  }
+  return problems;
+}
+"""
 # Screens narrower than this are phones held upright.
 UPRIGHT_PHONE_WIDTH = 500
 # The languages of the cards besides German, whose words take other room.
@@ -2503,9 +2543,11 @@ def screens(browser: Browser) -> None:
         name.strip() for name in os.environ.get("BROWSER_SCREENS", "").split(",")
     } - {""}
     sizes = [size for size in SCREENS if not chosen or size[0] in chosen]
-    unknown = chosen - {size[0] for size in SCREENS}
+    older = [size for size in OLDER_SCREENS if not chosen or size[0] in chosen]
+    unknown = chosen - {size[0] for size in SCREENS + OLDER_SCREENS}
     check(not unknown, f"BROWSER_SCREENS names no screen: {sorted(unknown)}")
     opened = [Screen(browser, *size) for size in sizes]
+    opened += [Screen(browser, *size, older=True) for size in older]
     screen_views(opened)
     for screen in opened:
         screen.close()
@@ -2536,6 +2578,7 @@ def screen_page(
     insets: tuple[int, int],
     touch: bool,
     locale: str = "de-DE",
+    older: bool = False,
 ) -> tuple[BrowserContext, Page]:
     context = browser.new_context(
         locale=locale,
@@ -2548,6 +2591,8 @@ def screen_page(
     page = context.new_page()
     page.add_init_script(CAPTURE_ERRORS)
     page.add_init_script(phone_style(*insets))
+    if older:
+        page.add_init_script(OLDER_BROWSER)
     return context, page
 
 
@@ -2574,16 +2619,26 @@ class Screen:
         insets: tuple[int, int],
         touch: bool,
         locale: str = "de-DE",
+        older: bool = False,
     ) -> None:
         self.name = name
         self.touch = touch
         self.locale = locale
-        self.context, self.page = screen_page(browser, size, insets, touch, locale)
+        self.older = older
+        self.context, self.page = screen_page(
+            browser, size, insets, touch, locale, older
+        )
         self.problems: list[str] = []
 
     def look(self, view: str) -> None:
-        """Note what is broken in the view this screen shows."""
+        """Note what is broken in the view this screen shows, and on the screen of an
+        older browser what it would miss."""
         self.problems += screen_problems(self.page, self.name, view, self.touch)
+        if self.older:
+            self.problems += [
+                f"{self.name} · {view}: {problem}"
+                for problem in self.page.evaluate(OLDER_PROBLEMS, "scoreboard" in view)
+            ]
 
     def close(self) -> None:
         """Note the console problems of the page and close it."""
