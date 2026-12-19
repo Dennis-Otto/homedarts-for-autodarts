@@ -22,7 +22,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 The cards are made for **Safari 16.4** and newer (iPhone and iPad from iOS and iPadOS 16.4), **Chrome, Edge and the Android System WebView 111** and newer, and **Firefox 121** and newer. A browser that updates itself is always among them, and so is a kiosk browser such as Fully Kiosk Browser while the Android System WebView, which it shows the page with, gets its updates from the Play Store.
 
-An older browser, such as that of an iPad that ends at iPadOS 15 (iPad Air 2, iPad mini 4), of an Android tablet whose WebView no longer updates or of an older Chromecast, whose browser comes with its firmware, still shows the cards, but in plain colours without their tints, in their narrowest layout, and with text that doesn't grow with the screen. Before you mount an old tablet on the wall, open the scoreboard on it once; on Android, *Settings → Apps → Android System WebView* shows the version of the WebView.
+An older browser, such as that of an iPad that ends at iPadOS 15 (iPad Air 2, iPad mini 4), of an Android tablet whose WebView no longer updates or of an older Chromecast, whose browser comes with its firmware, still shows the cards, in plain colours without their tints. Such a browser lacks the container queries that the cards fit themselves to the screen with, so the cards do the same there with a few lines of their own: the scores fill an old tablet or the TV of an older Chromecast as they fill a newer screen. Before you mount an old tablet on the wall, open the scoreboard on it once; on Android, *Settings → Apps → Android System WebView* shows the version of the WebView.
 
 ## Set up the screen
 
@@ -74,7 +74,7 @@ A TV with a Chromecast, or a Google Nest Hub, shows the scoreboard without a bro
    ```
 
    `dashboard_path` is the first part of the dashboard's address after the host, `view_path` the last part of the view's address.
-3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The [caller](#the-caller) starts with a tap on the screen, so it stays silent on a TV: the [practice caller](automations.md#practice-caller) calls the game through your speakers instead.
+3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The TV leaves out the keypad, which nobody taps there, so the scores take the whole screen. The [caller](#the-caller) starts with a tap on the screen, so it stays silent on a TV: the [practice caller](automations.md#practice-caller) calls the game through your speakers instead.
 
 [How the cards reach the TV](cards.md#home-assistant-cast), with the lines for resources in YAML.
 
@@ -337,7 +337,7 @@ overlay_color: "#FF00FF"
 | The screen shows an old version of the card after an update | Reload the page. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*. |
 | Idle mode starts during a game | Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`. |
 | A tap on a dart does nothing | The dart belongs to the bot, the card has `corrections: false`, or it is the preview of the card editor. |
-| The keypad does not show | It needs the card's `keypad: true` (in the automatic dashboard: its settings, *Scoreboard view*) and *Practice manual entry* on, and it waits while the bot is at the board. On a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, and on one [over Bluetooth](bluetooth.md) once the card sets `keypad: true`. On a screen where **Keypad** at the top of the card hid it, a tap on **Keypad** shows it again. |
+| The keypad does not show | It never shows on the TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast), where nobody taps. Elsewhere it needs the card's `keypad: true` (in the automatic dashboard: its settings, *Scoreboard view*) and *Practice manual entry* on, and it waits while the bot is at the board. On a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, and on one [over Bluetooth](bluetooth.md) once the card sets `keypad: true`. On a screen where **Keypad** at the top of the card hid it, a tap on **Keypad** shows it again. |
 | OBS shows the sign-in page of Home Assistant | Right-click the browser source, choose **Interact** and sign in as the user for OBS; keep *Shutdown source when not visible* off, so that it stays signed in. |
 | The overlay shows on a green screen | It is set to `chroma`: add the filter **Chroma Key** to the source in OBS with the key colour, or set it to `transparent`. |
 | OBS shows Home Assistant around the overlay | The browser source of OBS before version 31 is too old to put the overlay above the page, which then shows it inside the card: update OBS. |

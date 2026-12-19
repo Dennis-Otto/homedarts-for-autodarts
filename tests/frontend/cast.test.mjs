@@ -49,8 +49,25 @@ test("on the TV, where nobody taps, the keypad of a dartboard without Autodarts 
   if (!customElements.get("hc-main")) customElements.define("hc-main", class extends HTMLElement {});
   await customElements.whenDefined("homedarts-scoreboard-card");
   const card = mount("homedarts-scoreboard-card", makeHass({ states: { "sensor.local_status": "manual" } }));
-  assert.equal($(card, ".pad-area").hidden, false);
   assert.equal($(card, ".keypad-toggle").hidden, true);
+  // Nor the keypad itself, so that the scores take the TV (discussion #914).
+  assert.equal($(card, ".pad-area").hidden, true);
+  assert.equal($(card, ".scoreboard").classList.contains("with-pad"), false);
+});
+
+test("on the TV the keypad stays away, also where the card asks for it", async () => {
+  if (!customElements.get("hc-main")) customElements.define("hc-main", class extends HTMLElement {});
+  await customElements.whenDefined("homedarts-scoreboard-card");
+  const manual = mount("homedarts-scoreboard-card", makeHass({ states: { "sensor.local_status": "manual" } }), {
+    keypad: true,
+  });
+  assert.equal($(manual, ".pad-area").hidden, true);
+  const autodarts = mount(
+    "homedarts-scoreboard-card",
+    makeHass({ states: { ...READY, "switch.practice_manual_entry": "on" } }),
+    { keypad: true }
+  );
+  assert.equal($(autodarts, ".pad-area").hidden, true);
 });
 
 test("the strategy waits for either app element", async () => {
