@@ -173,7 +173,7 @@ The [games guide](games.md#corrections-and-darts-entered-by-hand) explains what 
 
 For a [tournament](games.md#tournaments) of three to 32 players, the screen at the board runs the evening:
 
-1. **Start it here:** tap **New game**, then **Tournament**. Choose the named players, up to eight for a round robin and 32 for the other formats, X01 with start scores for a handicap or a Cricket game, round robin, knockout, double elimination or groups and knockout, legs and sets, the rules, the match for third place and a random draw, and tap **Start tournament**.
+1. **Start it here:** tap **New game**, then **Tournament**. Choose the named players, up to eight for a round robin and 32 for the other formats, X01 with start scores for a handicap or a Cricket game, round robin, knockout, double elimination or groups and knockout, legs and sets or the best of a number of legs, the points of the table, the rules, the match for third place and a random draw, and tap **Start tournament**.
 2. **During a match,** the title line names the round and the match, for example *Tournament · Semi-final · Match 5 of 7* or *Tournament · Group B · Round 2 · Match 6 of 63*.
 3. **Between the matches,** the summary of the match stays for a few seconds, then the table of a round robin, the tables of the groups or the bracket shows, with the losers' bracket of a double elimination below it, with the next match and a countdown. **Start now** starts it at once; otherwise it starts by itself as soon as the darts are out of the board.
 4. **At the end,** a banner names the winner of the tournament, and the table or the bracket stays until a new match begins. *Stop tournament* on the new game screen ends a tournament early. Starting a new tournament while one is played stops that one first, after a second tap.
@@ -187,7 +187,7 @@ Between two matches, the next match waits with its countdown above the table of 
 
 <img src="images/en/tournament-table.png" alt="The round robin of four players on the scoreboard between two matches: next up Lea against Sam with a countdown, and the table with Alex first on 4 points" width="760">
 
-The table ranks by points, two for a win, then by the tie-breakers of the [tournament rules](games.md#tournament-rules). In the bracket, a player who goes on slides into the next round. [All details](cards.md#tournaments).
+The table ranks by points, two for a win and one for a [draw](games.md#best-of-and-draws) unless the tournament sets others, then by the tie-breakers of the [tournament rules](games.md#tournament-rules). In the bracket, a player who goes on slides into the next round. [All details](cards.md#tournaments).
 
 ## The caller
 

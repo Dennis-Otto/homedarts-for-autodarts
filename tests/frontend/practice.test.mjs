@@ -33,6 +33,7 @@ test("the practice view reads the remaining score sensor", () => {
       player: 1,
       name: null,
       winner: null,
+      draw: false,
       legsToWin: 1,
       setsToWin: 1,
       opened: true,

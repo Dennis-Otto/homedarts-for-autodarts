@@ -525,3 +525,22 @@ test("with the target on, training and party games call what to aim at next", ()
     assert.equal(callerState(visit(), party(overrides)).target, null, JSON.stringify(overrides));
   }
 });
+
+test("a drawn tournament match is called as a draw, once, in place of the leg", () => {
+  const states = play([
+    [visit(), x01({ remaining: 40, route: ["D20"], draws: true })],
+    [visit(dart(20, 2)), x01({ remaining: 0, won: true, draw: true, visit: ["D20"] })],
+    [visit(dart(20, 2), dart(1, 1)), x01({ remaining: 0, won: true, draw: true, visit: ["D20"] })],
+  ]);
+  assert.deepEqual(
+    states.map((state) => state.draw),
+    [false, true, true]
+  );
+  assert.deepEqual(callerCalls(states[0], states[1], all), [{ kind: "draw" }]);
+  assert.deepEqual(calls(states[1], states[2]), []);
+  // Without the results, nothing.
+  assert.deepEqual(calls(states[0], states[1], { ...all, call_results: false }), []);
+  assert.equal(callerState(visit(), undefined).draw, false);
+  const t = (key) => ({ say_draw: "Game shot, and the leg! The match is a draw." })[key] ?? key;
+  assert.equal(callerText({ kind: "draw" }, t), "Game shot, and the leg! The match is a draw.");
+});

@@ -71,7 +71,7 @@ Player names cannot contain curly brackets, the percent sign, the number sign (#
 - **Corrections count.** When you correct a dart in Autodarts or on the scoreboard before the takeout, the game follows the correction; see [corrections and darts entered by hand](#corrections-and-darts-entered-by-hand).
 - **The turn passes with the takeout,** also after a bust. The live card and the scoreboard outline the player at the board.
 - **What the cards show:** the remaining score and the checkout route, the Cricket chalkboard, the round and the target of a party game or the target of a training game. The board outlines the bed to aim at. [Live card](cards.md#live-card), [scoreboard](scoreboard.md).
-- **Events for your automations:** `bust`, `leg_won`, `match_won`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` and the tournament events arrive the moment they happen, for callers and [light shows](automations.md#light-show).
+- **Events for your automations:** `bust`, `leg_won`, `match_won`, `match_drawn`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` and the tournament events arrive the moment they happen, for callers and [light shows](automations.md#light-show).
 - **Training sessions keep counting.** The practice game and the [training session](statistics.md#training-sessions) are independent; a dart counts in both.
 
 ## Corrections and darts entered by hand
@@ -180,9 +180,9 @@ A tournament for three to 32 named players, at one board one match at a time, or
 - **Double elimination**, three to 32 players: nobody is out before losing two matches. A loser of the winners' bracket gets a second chance in the losers' bracket, and the winners of both brackets meet in the grand final.
 - **Groups and knockout**, six to 32 players: everyone plays everyone in their group, and the best of every group go on into a knockout, as at a club championship.
 
-Every match is an X01 match, with start scores for a handicap if you like, or a Cricket game, with the legs, sets and rules of the tournament. The results go into the [player profiles](statistics.md#player-profiles) and the head-to-head records like every match.
+Every match is an X01 match, with start scores for a handicap if you like, or a Cricket game, with the legs, sets and rules of the tournament, or [the best of a number of legs](#best-of-and-draws), which in a table can end in a draw. The results go into the [player profiles](statistics.md#player-profiles) and the head-to-head records like every match.
 
-1. **Start:** tap **New game** on the scoreboard, then **Tournament**. Choose the players, the format, with groups also the number of groups and how many of each go on, the game, the legs and sets and the rules, and tap **Start tournament**. Or start it from an automation:
+1. **Start:** tap **New game** on the scoreboard, then **Tournament**. Choose the players, the format, with groups also the number of groups and how many of each go on, the game, the legs and sets or the best of, the points of the table and the rules, and tap **Start tournament**. Or start it from an automation:
 
    ```yaml
    action: homedarts.start_tournament
@@ -256,9 +256,9 @@ data:
 - **Players:** three to eight players in a round robin, three to 32 in a knockout and a double elimination, six to 32 with groups, each with a name. *Tournament players* shows as many of them as its 255 characters hold, then `…`; its attribute `players` lists them all, and a list written back with the `…` keeps the names it stands for. A name is the same player regardless of upper and lower case, as in the [player profiles](entities.md#player-profiles). A player of the tournament being played cannot be deleted; a deleted player leaves the list for the next tournament.
 - **Draw:** the order of the names, or a random order with *Tournament random draw* or a `seed`. The same seed always draws the same order; a random draw without a seed picks one and shows it in the `seed` attribute of *Tournament*.
 - **Round robin:** everyone plays everyone once, in rounds by the circle method: three or four players play 3 rounds, five or six play 5, seven or eight play 7. With an odd number of players, one player sits out every round. Within a round, a player of the round's last match opens the next round only when no other match can, and the first throw goes to the player of a match who had it less often.
-- **Points:** a won match is worth 2 points, as in the Premier League, a lost one none. A match cannot end in a draw.
+- **Points:** a won match is worth 2 points, as in the Premier League, a [draw](#best-of-and-draws) 1 and a lost one none. *Tournament points for a win*, *for a draw* and *for a loss*, or `win_points`, `draw_points` and `loss_points`, give others, from 0 to 10 each, such as 3, 1 and 0 as in football. A win is worth more than a loss, and a draw from a loss to a win; the start refuses other points.
 - **Tie-breakers:** players level on points are ranked by
-  1. the points they won in the matches among themselves,
+  1. the points they won in the matches among themselves, draws included,
   2. the leg difference: legs won minus legs lost over all their matches, every leg of a match with sets included,
   3. the 3-dart average over all their matches (Cricket: the marks per round),
   4. the order of the draw.
@@ -269,7 +269,7 @@ data:
 - **Groups and knockout:** two to eight groups, A to H, of three to eight players each, as *Tournament groups* or `groups` sets them; with 0, the default, groups of about four players, for example eight groups of four for 32 players. The draw goes into the groups like a snake: seed 1 into group A, seed 2 into group B, and so on, and from the last group back, so that every group gets one of the top seeds and no group has more than one player more than another. Every group plays a round robin and ranks its players by its rules above, and all groups play round by round: the first round of every group, then the second. The best of every group go on, as many as *Tournament qualifiers per group* or `advance` sets, one to four, two by default, always fewer than the smallest group has. In the knockout, the group winners are the top seeds in the order of the groups, then the second places, and so on, and every player goes where they meet the players of their own group as late as the bracket allows, never in its first round. The knockout begins when the last match of the groups is decided.
 - **Third place:** with *Tournament third-place match* and four players or more in the knockout, also in the knockout after the groups, the losers of the semi-finals play for third place, before the final. Without it, a knockout has no third place. A double elimination has its third place without it.
 - **Order of play:** one match at a time, round by round. A knockout plays the matches of a round from the top of the bracket down, and the match for third place before the final. A double elimination plays a round of the winners' bracket, then the rounds of the losers' bracket it fills: in a crossed round, who dropped first plays first. The grand finals come last.
-- **Matches:** every match is a [match](#matches-legs-and-sets) of two players, with the legs to win a set, sets to win, double out, double in and bull-off of the tournament. Rules the tournament does not set come from the practice game as you set them, also an out mode that waits for the next leg. A tournament plays straight or double in and out, with master coming as double, the bull 25/50 and no round limit; after it, the practice game has its own rules again. In X01, a player with a start score of their own starts every leg of the tournament from it, a handicap; the other one from the game's. The first named player throws first, unless the bull-off decides.
+- **Matches:** every match is a [match](#matches-legs-and-sets) of two players, with the legs to win a set and sets to win or the [best of a number of legs](#best-of-and-draws), double out, double in and bull-off of the tournament. Rules the tournament does not set come from the practice game as you set them, also an out mode that waits for the next leg. A tournament plays straight or double in and out, with master coming as double, the bull 25/50 and no round limit; after it, the practice game has its own rules again. In X01, a player with a start score of their own starts every leg of the tournament from it, a handicap; the other one from the game's. The first named player throws first, unless the bull-off decides.
 - **Changed matches:** a match whose legs, sets, start scores or rules are changed while it is played is no tournament match any more, and its result does not count; *Next tournament match* sets the tournament match up again. A setting changed during the pause starts the match of the last two players anew: until its first dart, it makes way for the next match when the pause is over.
 - **Averages:** a player's average counts the points and darts of all their tournament matches; the darts of a bust visit count, its points do not.
 - **Winner:** the winner of the final or of the last grand final, or the player at the top of the table after the last match. After it, *Next tournament match* says that the tournament is over: stop it, or start a new one.
@@ -280,6 +280,30 @@ How a player goes through a double elimination:
   <source media="(prefers-color-scheme: dark)" srcset="images/en/double-elimination-dark.png">
   <img src="images/en/double-elimination-light.png" alt="How a double elimination runs: every player starts in the winners' bracket. A player who wins there goes on to the next round, up to the winners' final, whose winner plays the grand final. A player who loses a match of the winners' bracket drops into the losers' bracket, and one who loses there is out after the second defeat. The winner of the losers' final plays the grand final. If the winner of the winners' bracket wins it, they are the champion; if the winner of the losers' bracket wins it, both have lost once, and the deciding final makes the champion." width="560">
 </picture>
+
+### Best of and draws
+
+Many club leagues play every match as the best of a number of legs. *Tournament best of legs* or `best_of` makes every match of the tournament the best of 2 to 21 legs, in legs only, without sets; 0, the default, plays the legs and sets to win. A best of 5 is first to 3: a match ends once one player is out of reach, or after all its legs.
+
+- **A draw:** in the round robin and in the groups of *Groups and knockout*, a match of the best of an even number of legs ends in a draw when it is level after all of them, such as 2–2 in a best of 4. Both players get the points of a draw, 1 unless the setup gives others.
+- **The knockout needs a winner:** a knockout match, in the knockout after the groups and in a double elimination too, plays a deciding leg when it is level after all its legs, so a best of 4 is first to 3 there.
+- **The table** shows the draws in a column of their own, *D*, when the tournament can have any. Among players level on points, a draw between them is worth its points too.
+- **On the scoreboard,** a drawn match ends with "The match is a draw, 2 : 2!" and its summary, and the history lists it as a draw. The last leg's `leg_won` says `match: true`, and `match_drawn` follows instead of `match_won`, with the player who won that leg. `game_ended` has the reason `drawn`, and `tournament_match_finished` says `draw: true`, without a winner or a loser.
+- **Profiles and ratings:** a draw counts as a match played for both players, won by neither, and leaves the head-to-head records as they are. The [ratings](statistics.md#rating) move as for half a win: the weaker player gains what the stronger one loses.
+
+```yaml
+action: homedarts.start_tournament
+data:
+  players: [Alex, Sam, Kim, Lea, Max, Tom]
+  format: round_robin
+  game: "501"
+  best_of: 4
+  win_points: 3
+  draw_points: 1
+  loss_points: 0
+```
+
+[Decision 0854](decisions/0854-tournament-matches-as-a-best-of-with-draws.md) explains why only a match of a table can end in a draw.
 
 ## X01
 

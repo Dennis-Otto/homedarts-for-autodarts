@@ -403,6 +403,10 @@ const SCOREBOARD_KEYS = {
   tournamentDraw: "switch.tournament_random_draw",
   tournamentGroups: "number.tournament_groups",
   tournamentAdvance: "number.tournament_advance",
+  tournamentBestOf: "number.tournament_best_of",
+  tournamentWinPoints: "number.tournament_win_points",
+  tournamentDrawPoints: "number.tournament_draw_points",
+  tournamentLossPoints: "number.tournament_loss_points",
   tournamentNext: "button.tournament_next_match",
   tournamentStop: "button.tournament_stop",
 };
@@ -1243,6 +1247,8 @@ function practiceView(state) {
     player: finite(attributes.player) ?? 1,
     name: named(attributes.name),
     winner: finite(attributes.winner),
+    // A tournament match that ended level: over, without a winner.
+    draw: attributes.draw === true,
     legsToWin: finite(attributes.legs_to_win) ?? 1,
     setsToWin: finite(attributes.sets_to_win) ?? 1,
     // Without double or master in, every player is in from the first dart.
@@ -1375,6 +1381,7 @@ function cricketView(state) {
     player: finite(attributes.player) ?? 1,
     name: named(attributes.name),
     winner: finite(attributes.winner),
+    draw: attributes.draw === true,
     legsToWin: finite(attributes.legs_to_win) ?? 1,
     setsToWin: finite(attributes.sets_to_win) ?? 1,
     visit: gameVisit(attributes),
@@ -1395,7 +1402,7 @@ function deadDarts(view, darts) {
 // Beds to aim at in Cricket: the treble of the next open number, or the whole
 // bull, whose beds both mark; in Wild Mouse also every double or triple.
 function cricketBeds(cricket) {
-  if (!cricket || cricket.won || cricket.winner !== null || !cricket.target) return [];
+  if (!cricket || cricket.won || over(cricket) || !cricket.target) return [];
   return ["BULL", "D", "T"].includes(cricket.target)
     ? targetBeds(cricket.target === "BULL" ? "25" : cricket.target)
     : hitBeds(cricket.target);
@@ -1840,7 +1847,7 @@ function aimBeds(view) {
   if (mode === "bulloff") return targetBeds("25");
   if (mode === "cricket") return cricketBeds(view.cricket);
   if (mode === "party") return partyBeds(view.party);
-  if (mode !== "x01" || practice.winner !== null) return [];
+  if (mode !== "x01" || over(practice)) return [];
   // Before double in, every double opens the leg.
   if (!practice.opened) return targetBeds("D");
   // Without a checkout, the setup's first dart.
@@ -1848,6 +1855,9 @@ function aimBeds(view) {
 }
 
 // Scoreboard -----------------------------------------------------------------
+
+// Whether the match is over: it has a winner, or ended in a draw.
+const over = (game) => game.winner !== null || game.draw === true;
 
 // Players without a name are numbered in a match; alone, nobody needs a name.
 // The bot is the bot.
@@ -1870,7 +1880,8 @@ const teamName = (ui, team, scores) =>
 // in sets when the match has them; a team counts once. A match of one leg
 // has no result to tell.
 function matchResult(game) {
-  const winner = game.scores.find((score) => score.player === game.winner);
+  // A draw has two players level: either goes first.
+  const winner = game.draw ? game.scores[0] : game.scores.find((score) => score.player === game.winner);
   if (!winner || game.scores.length < 2 || (game.legsToWin < 2 && game.setsToWin < 2)) return "";
   const count = (score) => (game.setsToWin > 1 ? score.sets : score.legs);
   const teams = game.teams ?? [];
@@ -1884,9 +1895,11 @@ function matchResult(game) {
 }
 
 // Who won the match, and how: "Alex wins the match 3 : 2!", or both players
-// of a team; without a result "Alex wins the match!".
+// of a team; without a result "Alex wins the match!". A draw is level: "The
+// match is a draw, 2 : 2!".
 function winnerText(game, ui) {
   const result = matchResult(game);
+  if (game.draw) return fill(ui.t("score_draw"), { result });
   const team = game.teams?.find((item) => item.players.includes(game.winner));
   if (team) {
     const said = result ? fill(ui.t("score_winners_by"), { result }) : ui.t("score_winners");
@@ -1938,7 +1951,7 @@ function x01Players(practice, ui) {
   const match = scores.length > 1;
   const starts = handicap(practice);
   return scores.map((score) => {
-    const active = practice.winner === null && score.player === practice.player;
+    const active = !over(practice) && score.player === practice.player;
     return {
       name: playerName(ui, score, match),
       // The bot shows its level; players their own start score.
@@ -2111,7 +2124,7 @@ const playerRows = (players, ui = {}) =>
 // partners, the one at the board in bold.
 function cricketColumns(cricket, ui) {
   const mpr = (score) => (score.mpr === null ? "–" : ui.format(score.mpr, 2));
-  const playing = cricket.winner === null;
+  const playing = !over(cricket);
   const teams = cricket.teams
     .map((team) => ({ team, members: cricket.scores.filter((score) => team.players.includes(score.player)) }))
     .filter(({ members }) => members.length)
@@ -2189,8 +2202,8 @@ function cricketTable(cricket, ui, { aim = true } = {}) {
     .map((column) => ({ ...column, state: kind(column) }))
     .map((column) => `<th class="${column.state}"${turnMark(column)}>${column.head}${winnerMark(column, ui)}</th>`)
     .join("");
-  const next = aim && cricket.target && !cricket.won && cricket.winner === null ? bedChips(ui, [cricket.target]) : "";
-  const shot = aim && cricket.won && cricket.winner === null ? note(t("game_shot"), "won") : "";
+  const next = aim && cricket.target && !cricket.won && !over(cricket) ? bedChips(ui, [cricket.target]) : "";
+  const shot = aim && cricket.won && !over(cricket) ? note(t("game_shot"), "won") : "";
   const corner = shot || next;
   // Tactics has twelve numbers and Wild Mouse ten rows; they fit the screen in smaller type.
   const size = keys.length > CRICKET_NUMBERS.length ? " many" : "";
@@ -2373,7 +2386,9 @@ function summaryView(state) {
   const attributes = state?.attributes || {};
   const summary = attributes.summary;
   if (!state || state.state === "unavailable" || !summary || typeof summary !== "object") return null;
-  if (!Number.isInteger(attributes.winner) || summary.winner !== attributes.winner || summary.game !== attributes.game) {
+  // A draw has no winner, on the board and in the summary alike.
+  const decided = Number.isInteger(attributes.winner) || (attributes.draw === true && summary.draw === true);
+  if (!decided || summary.winner !== attributes.winner || summary.game !== attributes.game) {
     return null;
   }
   return summaryOf(summary, summary.winner, summary.ended, {
@@ -2567,7 +2582,7 @@ function scoreboardHtml(view, ui) {
     meta: [round, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
       .filter(Boolean)
       .join(" · "),
-    banner: game.winner !== null ? winnerText(game, ui) : "",
+    banner: over(game) ? winnerText(game, ui) : "",
     bannerKind: "",
     main: main(),
   };
@@ -2616,6 +2631,8 @@ function playersView(profiles, lastMatch) {
       ended: match.ended,
       game: match.game,
       winner: finite(match.winner),
+      // A tournament match that ended level.
+      draw: match.draw === true,
       // Both players of the winning team, in a team match.
       winners: Array.isArray(match.winners) ? match.winners.filter(Number.isInteger) : [finite(match.winner)],
       legsToWin: finite(match.legs_to_win) ?? 1,
@@ -2749,7 +2766,9 @@ function matchesHtml(view, ui) {
         })
         .join(" · ");
       // Results count legs; a match of sets says so.
-      const game = [gameName(t, match.game), match.setsToWin > 1 ? t("score_sets") : ""].filter(Boolean).join(" · ");
+      const game = [gameName(t, match.game), match.setsToWin > 1 ? t("score_sets") : "", match.draw ? t("history_draw") : ""]
+        .filter(Boolean)
+        .join(" · ");
       const parts =
         `<span class="muted">${escapeHtml(date(match.ended))}</span>` +
         `<span class="game">${escapeHtml(game)}</span><span>${players}</span>`;
@@ -2949,6 +2968,10 @@ function lobbyChoice(board, games) {
     // many of each go on, as the board has them; without them, two go on.
     groups: Number.isInteger(board.groups) ? board.groups : 0,
     advance: Number.isInteger(board.advance) ? board.advance : GROUP_LIMITS.through,
+    // Every match the best of a number of legs, 0 for the legs and sets, and the
+    // points of the tables.
+    best_of: bestOfLegs(board.best_of),
+    ...tablePoints(board),
     draft: "",
   };
 }
@@ -3091,6 +3114,12 @@ function lobbyChange(choice, action, value) {
     if (teamsPlay(next) && partner in next.players) next.starts[partner] = next.starts[index];
   } else if (action === "legs" || action === "sets") {
     next[action] = within(next[action] + index, LOBBY_LIMITS[action], next[action]);
+  } else if (action === "best_of") {
+    // There is no best of one: up from none to two, down from two to none.
+    const legs = next.best_of + index;
+    next.best_of = legs < BEST_OF_LIMITS[0] ? (index > 0 ? BEST_OF_LIMITS[0] : 0) : Math.min(legs, BEST_OF_LIMITS[1]);
+  } else if (TABLE_POINTS.includes(action)) {
+    Object.assign(next, pointsStep(next, action, index));
   } else if ((action === "in_mode" || action === "out_mode") && X01_MODES.includes(value)) {
     next[action] = next.tournament && value === "master" ? next[action] : value;
   } else if (action === "bull_mode" && BULL_MODES.includes(value)) {
@@ -3339,6 +3368,25 @@ function lobbyHtml(choice, ui) {
           highest: grouping.advance >= grouping.most,
         })
       : "";
+  // A tournament match the best of a number of legs, which takes the place of the
+  // legs and sets, and the points of the tables.
+  const bestOf = choice.tournament
+    ? stepper("best_of", "tournament_best_of", {
+        shown: choice.best_of || t("tournament_best_of_off"),
+        lowest: !choice.best_of,
+        highest: choice.best_of >= BEST_OF_LIMITS[1],
+      })
+    : "";
+  const legsAndSets = choice.tournament && choice.best_of ? "" : stepper("legs", "lobby_legs") + stepper("sets", "lobby_sets");
+  const pointSteppers =
+    choice.tournament && TABLE_FORMATS.includes(choice.format)
+      ? TABLE_POINTS.map((key) =>
+          stepper(key, `tournament_${key}`, {
+            lowest: pointsStep(choice, key, -1)[key] === choice[key],
+            highest: pointsStep(choice, key, 1)[key] === choice[key],
+          })
+        ).join("")
+      : "";
   // The In and Out mode, the bull mode and the round limit of X01; a tournament plays
   // straight or double in and out, the bull 25/50 and no round limit.
   const choices = (key, values, label) =>
@@ -3432,7 +3480,7 @@ function lobbyHtml(choice, ui) {
     (match
       ? block(
           "lobby_format",
-          `${formats}<div class="steppers">${stepper("legs", "lobby_legs")}${stepper("sets", "lobby_sets")}${groupSteppers}</div>`,
+          `${formats}<div class="steppers">${bestOf}${legsAndSets}${groupSteppers}${pointSteppers}</div>`,
           "format"
         )
       : "") +
@@ -3675,7 +3723,7 @@ const scoreReady = (entry, typed) => typed !== "" && scorable(entry, Number(type
 // bull mode.
 function scoreEntry(view) {
   const practice = view.mode === "x01" ? view.practice : null;
-  if (!practice || practice.winner !== null) return null;
+  if (!practice || over(practice)) return null;
   return {
     from: practice.from,
     out: practice.outMode,
@@ -3884,7 +3932,7 @@ function gameState(view) {
   if (view.mode === "drill") return view.drill.finished ? "over" : "running";
   if (view.mode === "bulloff") return "running";
   const game = view.practice ?? view.cricket ?? view.party;
-  return game.winner === null ? "running" : "over";
+  return over(game) ? "over" : "running";
 }
 
 // The best players by 3-dart average, then by legs won.
@@ -3961,7 +4009,9 @@ function lastMatchHtml(data, ui) {
     })
     .join("");
   return (
-    `<div class="match-head">${escapeHtml(`${gameName(t, match.game)} · ${ui.date(match.ended)}`)}</div>` +
+    `<div class="match-head">${escapeHtml(
+      [gameName(t, match.game), ui.date(match.ended), match.draw ? t("history_draw") : ""].filter(Boolean).join(" · ")
+    )}</div>` +
     `<ol class="ranking result">${rows}</ol>`
   );
 }
@@ -4025,6 +4075,41 @@ const tournamentPlayers = (format) => TOURNAMENT_PLAYERS[format];
 // Two to eight groups of three to eight players, of which one to four go on into
 // the knockout; without a number, groups of about four players and two go on.
 const GROUP_LIMITS = { groups: [2, 8], size: [3, 8], advance: 4, about: 4, through: 2 };
+// A tournament match the best of two to 21 legs; none plays the legs and sets to win.
+const BEST_OF_LIMITS = [2, 21];
+// The formats with tables, and the points of a win, a draw and a loss in them: two,
+// one and none unless the board has others, up to ten each.
+const TABLE_FORMATS = ["round_robin", "groups_knockout"];
+const TABLE_POINTS = ["win_points", "draw_points", "loss_points"];
+const DEFAULT_POINTS = [2, 1, 0];
+const POINTS_LIMIT = 10;
+
+// The best of a number of legs as the board has it, 0 for none.
+const bestOfLegs = (value) =>
+  Number.isInteger(value) && value >= BEST_OF_LIMITS[0] && value <= BEST_OF_LIMITS[1] ? value : 0;
+
+// The points of the tables as the board has them, where they rank a table: a win
+// worth more than a loss, a draw from a loss to a win; the defaults otherwise.
+function tablePoints(board) {
+  const points = TABLE_POINTS.map((key) => board[key]);
+  const [win, draw, loss] = points;
+  const counts = points.every((value) => Number.isInteger(value) && value >= 0 && value <= POINTS_LIMIT);
+  const used = counts && loss <= draw && draw <= win && loss < win ? points : DEFAULT_POINTS;
+  return Object.fromEntries(TABLE_POINTS.map((key, index) => [key, used[index]]));
+}
+
+// One step of the points of a win, a draw or a loss that keeps them ranking a table:
+// a win stays above a loss, and a draw from a loss to a win.
+function pointsStep(choice, key, step) {
+  const { win_points: win, draw_points: draw, loss_points: loss } = choice;
+  if (key === "win_points") {
+    const raised = Math.min(Math.max(win + step, 1), POINTS_LIMIT);
+    const drawn = Math.min(draw, raised);
+    return { win_points: raised, draw_points: drawn, loss_points: Math.min(loss, drawn, raised - 1) };
+  }
+  if (key === "draw_points") return { draw_points: Math.min(Math.max(draw + step, loss), win) };
+  return { loss_points: Math.min(Math.max(loss + step, 0), draw, win - 1) };
+}
 // A knockout has a match for third place from four players, also after the groups.
 const THIRD_PLACE_PLAYERS = 4;
 const THIRD_PLACE_FORMATS = ["knockout", "groups_knockout"];
@@ -4075,6 +4160,7 @@ function tournamentMatch(item) {
     group: named(item.group),
     players: pair(item.players, named),
     winner: named(item.winner),
+    draw: item.draw === true,
     bye: item.bye === true,
     legs: pair(item.legs, (value) => finite(value) ?? 0),
     sets: pair(item.sets, (value) => finite(value) ?? 0),
@@ -4098,6 +4184,7 @@ function tournamentView(state) {
         name: row.name,
         played: finite(row.played) ?? 0,
         won: finite(row.won) ?? 0,
+        drawn: finite(row.drawn) ?? 0,
         lost: finite(row.lost) ?? 0,
         legsFor: finite(row.legs_for) ?? 0,
         legsAgainst: finite(row.legs_against) ?? 0,
@@ -4117,6 +4204,12 @@ function tournamentView(state) {
     // Cricket ranks by marks per round, X01 by the 3-dart average.
     mpr: typeof game === "string",
     setsToWin: finite(attributes.sets_to_win) ?? 1,
+    // Every match the best of this many legs, 0 for the legs and sets to win, and
+    // whether a match of the round robin or of a group can end in a draw.
+    bestOf: finite(attributes.best_of) ?? 0,
+    draws: attributes.draws === true,
+    // The points of a win, a draw and a loss in the tables.
+    points: TABLE_POINTS.map((key, index) => finite(attributes[key]) ?? DEFAULT_POINTS[index]),
     played: finite(attributes.matches_played) ?? 0,
     total: finite(attributes.matches_total) ?? 0,
     current: tournamentMatch(attributes.current),
@@ -4195,8 +4288,9 @@ const signed = (value) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` 
 function tournamentTable(view, ui, { standings = view.standings, through = 0 } = {}) {
   const { t, format } = ui;
   const compact = through > 0;
-  const column = (key) =>
-    `<th scope="col"><abbr title="${escapeHtml(t(`${key}_long`))}">${escapeHtml(t(key))}</abbr></th>`;
+  const [win, draw, loss] = view.points;
+  const long = (key) => (key === "tournament_points" ? fill(t(`${key}_long`), { win, draw, loss }) : t(`${key}_long`));
+  const column = (key) => `<th scope="col"><abbr title="${escapeHtml(long(key))}">${escapeHtml(t(key))}</abbr></th>`;
   const statistic = view.mpr
     ? `<th scope="col">${escapeHtml(t("cricket_mpr"))}</th>`
     : `<th scope="col"><abbr title="${escapeHtml(t("average_long"))}">Ø</abbr></th>`;
@@ -4212,16 +4306,18 @@ function tournamentTable(view, ui, { standings = view.standings, through = 0 } =
       `<th scope="row" class="who"><span class="player-name">${avatarHtml(ui.avatar(row.name))}` +
       `<span>${escapeHtml(row.name)}</span>${goes}</span></th>` +
       (compact ? "" : `<td>${row.played}</td>`) +
-      `<td>${row.won}</td><td>${row.lost}</td>` +
+      `<td>${row.won}</td>${view.draws ? `<td>${row.drawn}</td>` : ""}<td>${row.lost}</td>` +
       (compact ? "" : `<td>${row.legsFor}:${row.legsAgainst}</td>`) +
       `<td>${signed(row.difference)}</td>` +
       (compact ? "" : `<td>${row.average === null ? "–" : escapeHtml(format(row.average, view.mpr ? 2 : 1))}</td>`) +
       `<td class="points">${row.points}</td></tr>`
     );
   });
+  // Draws have a column of their own where a match can end in one.
+  const results = ["tournament_won", ...(view.draws ? ["tournament_drawn"] : []), "tournament_lost"];
   const columns = compact
-    ? ["tournament_won", "tournament_lost", "tournament_difference"]
-    : ["tournament_played", "tournament_won", "tournament_lost", "tournament_legs", "tournament_difference"];
+    ? [...results, "tournament_difference"]
+    : ["tournament_played", ...results, "tournament_legs", "tournament_difference"];
   return (
     `<table class="standings"><thead><tr><th scope="col" class="rank">#</th>` +
     `<th scope="col" class="who">${escapeHtml(t("tournament_player"))}</th>` +
@@ -4412,6 +4508,7 @@ function tournamentHtml(view, ui) {
     meta: [
       t(`tournament_${view.format}`),
       gameName(t, view.game),
+      view.bestOf ? fill(t("tournament_best_of_legs"), { legs: view.bestOf }) : "",
       view.status === "finished" ? "" : fill(t("tournament_progress"), { played: view.played, total: view.total }),
     ]
       .filter(Boolean)
@@ -4467,6 +4564,7 @@ function tournamentStartData(choice, { entry = null, distance = false } = {}) {
     sets: choice.sets,
     bull_off: choice.bull_off,
     random_draw: choice.random_draw,
+    best_of: choice.best_of,
   };
   if (entry) data.config_entry_id = entry;
   if (distance && choice.bull_off) data.bull_off_distance = choice.bull_off_distance;
@@ -4482,6 +4580,10 @@ function tournamentStartData(choice, { entry = null, distance = false } = {}) {
   if (choice.format === "groups_knockout") {
     const { groups, advance } = groupSetup(choice);
     Object.assign(data, { groups, advance });
+  }
+  // The points of the tables, for the formats that rank players in one.
+  if (TABLE_FORMATS.includes(choice.format)) {
+    for (const key of TABLE_POINTS) data[key] = choice[key];
   }
   return data;
 }
@@ -5494,6 +5596,7 @@ function callerState(visit, view, previous = null) {
     booked: newestVisit(visit) ?? null,
     won: game?.won === true,
     winner: game?.winner ?? null,
+    draw: game?.draw === true,
     winnerName: winner?.name ?? null,
     // The leg the round limit decided last, by when it ended, and its winner.
     limit: current.practice?.limit?.ended ?? null,
@@ -5538,6 +5641,8 @@ function callerCalls(previous, current, options) {
   if (on("call_results") && current.bust && !previous.bust) calls.push({ kind: "bust" });
   if (on("call_results") && current.winner !== null && previous.winner === null) {
     calls.push({ kind: current.limit ? "limit_match" : "match", name: current.winnerName });
+  } else if (on("call_results") && current.draw && !previous.draw) {
+    calls.push({ kind: "draw" });
   } else if (on("call_results") && current.won && !previous.won && current.winner === null) {
     calls.push({ kind: "leg" });
   } else if (on("call_results") && current.limit !== previous.limit && current.limit && current.winner === null) {
@@ -5642,6 +5747,7 @@ function callerText(call, t) {
   }
   if (call.kind === "bust") return t("say_bust");
   if (call.kind === "leg") return t("say_leg");
+  if (call.kind === "draw") return t("say_draw");
   if (["match", "limit_match", "limit_leg"].includes(call.kind)) {
     // Without a name the call ends with the match or the leg, before the punctuation of
     // the language.
@@ -6010,6 +6116,10 @@ const TOURNAMENT_KEYS = [
   "text.tournament_players",
   "number.tournament_groups",
   "number.tournament_advance",
+  "number.tournament_best_of",
+  "number.tournament_win_points",
+  "number.tournament_draw_points",
+  "number.tournament_loss_points",
   "number.tournament_pause",
   "number.tournament_summary",
   "switch.tournament_third_place",
@@ -8649,7 +8759,7 @@ const LEADERBOARD_CSS = `${BASE_CSS}
 function livePanel(view, ui) {
   if (view.summary) return summaryPanel(view, ui);
   const { t, format } = ui;
-  const turn = (game) => (game.winner === null ? `${playerName(ui, upScore(game), true)} ${t("score_turn")}` : "");
+  const turn = (game) => (over(game) ? "" : `${playerName(ui, upScore(game), true)} ${t("score_turn")}`);
   const winner = (game) => note(winnerText(game, ui), "won");
   if (view.mode === "drill") {
     const parts = drillParts(view.drill, ui);
@@ -8687,7 +8797,7 @@ function livePanel(view, ui) {
       meta: match ? turn(cricket) : alone.filter(Boolean).join(" · "),
       big: match ? String(cricket.points) : `${closed}/${cricket.numbers.length}`,
       route:
-        cricket.winner !== null
+        over(cricket)
           ? winner(cricket)
           : cricket.won
             ? note(t("game_shot"), "won")
@@ -8717,7 +8827,7 @@ function livePanel(view, ui) {
       .filter(Boolean)
       .join(" · "),
     big: String(practice.remaining),
-    route: practice.winner !== null ? winner(practice) : x01Note(practice, ui),
+    route: over(practice) ? winner(practice) : x01Note(practice, ui),
     routeTitle: practice.route.length ? `${t("checkout")}: ${practice.route.join(" ")}` : "",
     rows: match ? playerRows(players, ui) : "",
   };
@@ -11664,6 +11774,10 @@ function createElements(Base) {
         random_draw: on("tournamentDraw"),
         groups: this._number("tournamentGroups"),
         advance: this._number("tournamentAdvance"),
+        best_of: this._number("tournamentBestOf"),
+        win_points: this._number("tournamentWinPoints"),
+        draw_points: this._number("tournamentDrawPoints"),
+        loss_points: this._number("tournamentLossPoints"),
         bot: this._number("botLevel"),
       };
     }
@@ -11734,6 +11848,8 @@ function createElements(Base) {
         return `${this._t(`tournament_${action}`)} ${action === "groups" ? shown : advance}`;
       }
       if (action === "max_rounds") return `${this._t("lobby_max_rounds")} ${choice.max_rounds || this._t("lobby_no_limit")}`;
+      if (action === "best_of") return `${this._t("tournament_best_of")} ${choice.best_of || this._t("tournament_best_of_off")}`;
+      if (TABLE_POINTS.includes(action)) return `${this._t(`tournament_${action}`)} ${choice[action]}`;
       if (action === "lower" || action === "raise") {
         const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
         return `${name} ${choice.starts[index] || choice.game}`;

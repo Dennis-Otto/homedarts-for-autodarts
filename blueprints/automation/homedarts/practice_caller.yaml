@@ -3,8 +3,8 @@ blueprint:
   description: >-
     Calls the practice game on your speakers like a caller on stage: what a
     player requires when a checkout is possible, "No score" after a bust, the
-    game shot of a leg or the match, the winner when the round limit of X01
-    decides them, and optionally the score to leave when no checkout is
+    game shot of a leg or the match, a tournament match that ends in a draw,
+    the winner when the round limit of X01 decides them, and optionally the score to leave when no checkout is
     possible and the bull-off.
 
 
@@ -162,6 +162,17 @@ blueprint:
           default: "{{ call }}"
           selector:
             text: {}
+        draw_message:
+          name: Match drawn
+          description: >-
+            Said when the last leg of a tournament match of the best of an
+            even number of legs leaves it level, a draw; `who` is the player
+            who won that leg. `{{ call }}` says "Game shot, and the leg, Sam!
+            The match is a draw." in the language of Home Assistant. Needs
+            version 2.8.0 or later of the integration.
+          default: "{{ call }}"
+          selector:
+            text: {}
         round_limit_leg_message:
           name: Leg won on the round limit
           description: >-
@@ -236,6 +247,7 @@ triggers:
         - bust
         - leg_won
         - match_won
+        - match_drawn
         - bull_off_won
 
 variables:
@@ -291,6 +303,7 @@ variables:
     {%- elif kind == 'turn_changed' and checkout %}{{ who ~ ', you' if who else 'You' }} require {{ remaining }}
     {%- elif kind == 'bust' %}No score
     {%- elif kind in ['leg_won', 'match_won'] %}{{ 'Round limit' if rounds else 'Game shot' }}, and the {{ 'leg' if kind == 'leg_won' else 'match' }}{{ ', ' ~ (team or who) if team or who }}!
+    {%- elif kind == 'match_drawn' %}Game shot, and the leg{{ ', ' ~ who if who }}! The match is a draw.
     {%- endif %}
   # A won bull-off is called with the next turn, so its words are the event before.
   bull_off_call: >-
@@ -302,6 +315,7 @@ variables:
   bust_text: !input bust_message
   leg_text: !input leg_message
   match_text: !input match_message
+  draw_text: !input draw_message
   limit_leg_text: !input round_limit_leg_message
   limit_match_text: !input round_limit_match_message
   bull_off_turn_text: !input bull_off_turn_message
@@ -315,6 +329,7 @@ variables:
     {%- elif kind == 'bust' %}{{ bust_text }}
     {%- elif kind == 'leg_won' %}{{ '' if deciding else (limit_leg_text if rounds else leg_text) }}
     {%- elif kind == 'match_won' %}{{ limit_match_text if rounds else match_text }}
+    {%- elif kind == 'match_drawn' %}{{ draw_text }}
     {%- endif %}
   speakers: !input speakers
   language: !input language

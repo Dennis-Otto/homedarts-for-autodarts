@@ -206,6 +206,7 @@ Leave the calibration button empty when the board's *Calibrate on start* setting
 | Bust | `{{ call }}` | Said when a dart busts the visit: "No score". |
 | Leg won | `{{ call }}` | Said when a dart wins a leg that does not decide the match: "Game shot, and the leg, Sam!", in a team match with the team's name. |
 | Match won | `{{ call }}` | Said when a dart decides the match: "Game shot, and the match, Sam!", in a team match with the team's name. |
+| Match drawn | `{{ call }}` | Said when the last leg of a [tournament match](games.md#best-of-and-draws) of the best of an even number of legs leaves it level, with `who` the player who won that leg: "Game shot, and the leg, Sam! The match is a draw." |
 | Leg won on the round limit | `{{ call }}` | Said when the last round of an X01 leg with a [round limit](games.md#x01) ends without a checkout and the lowest score wins a leg that does not decide the match, with `rounds` and the `remaining` score of the winner: "Round limit, and the leg, Sam!". |
 | Match won on the round limit | `{{ call }}` | Said when the round limit decides the match: "Round limit, and the match, Sam!". |
 | Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called. Empty uses the *Next player* message. |
@@ -510,6 +511,7 @@ For example, in words of your own:
 | Bust | `No score` |
 | Leg won | `Game shot, and the leg{{ ', ' ~ (team or who) if team or who }}! {{ checkout }} checkout in {{ darts }} darts.` |
 | Match won | `Game shot, and the match, {{ team or who }}!` |
+| Match drawn | `Game shot, and the leg, {{ who }}! The match is a draw.` |
 | Leg won on the round limit | `After {{ rounds }} rounds, the leg goes to {{ team or who }} on {{ remaining }}!` |
 | Bull-off throw | `{{ who }}, throw for the bull` |
 | Bull-off won | `{{ who }} to throw first. Game on!`, or `{{ who }} wins the bull{{ ' by ' ~ distance ~ ' millimeters' if distance is number }}` |
@@ -524,6 +526,7 @@ Home Assistant translates no blueprint, so the integration gives each event that
 | `turn_changed` | "Sam, you require 81", "Sam, leave yourself 32", "Sam to throw.", "Sam, throw for the bull" | "Sam, du brauchst 81", "Sam, stell dir die 32", "Sam ist dran.", "Sam, dein Wurf aufs Bull" |
 | `bust` | "No score" | "Überworfen" |
 | `leg_won`, `match_won` | "Game shot, and the leg, Sam!", "Round limit, and the match, Sam!" | "Game shot, und das Leg, Sam!", "Rundenlimit, und das Match, Sam!" |
+| `match_drawn` | "Game shot, and the leg, Sam! The match is a draw." | "Game shot, und das Leg, Sam! Das Match endet unentschieden." |
 | `bull_off_won` | "Sam to throw first. Game on!" | "Sam beginnt. Game on!" |
 | `visit_thrown`, `visit_completed` | "One hundred and eighty!", "No score" for 0, otherwise the score | "Einhundertachtzig!", "Keine Punkte" |
 | `dart_detected` | "Treble 20", "Double 16", "5", "25", "Bull", "Miss" | "Triple 20", "Doppel 16", "5", "25", "Bull", "Fehlwurf" |
