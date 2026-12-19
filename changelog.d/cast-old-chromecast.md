@@ -1,0 +1,4 @@
+### Bug fixes
+
+- **The scoreboard fills the TV of an older Chromecast:** cast to an older Chromecast, such as one of the second generation, the scores stayed as small as the text around them, in a line in the middle of the screen, and the darts of the visit could show as light grey tiles. The browser of such a Chromecast comes with its firmware and lacks what the cards fit themselves to the screen with. The cards now do the same there with a few lines of their own, so the scores fill the TV as on a newer screen, in plain colours, and so do all cards on an old tablet whose browser no longer updates ([#896](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/896)).
+- **No keypad on the TV:** the TV of Home Assistant Cast leaves out the keypad of a dartboard without Autodarts, which nobody taps there, so the scores take the whole screen ([#914](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/914)).
