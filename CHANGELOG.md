@@ -4,6 +4,18 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.8.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.7.0...v2.8.0) (2026-12-20)
+
+
+### Features
+
+* **tournaments:** play matches as the best of a number of legs, with draws ([#923](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/923)) ([092607f](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/092607ff27546bef18efae5bb9458dcd86bf3136))
+
+
+### Bug fixes
+
+* **cards:** fill the TV of an older Chromecast, and leave out the keypad on the TV ([#920](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/920)) ([77629ea](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/77629eabef154a75e9cfcc22dab55e249b4b4273))
+
 ## [2.7.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.2...v2.7.0) (2026-12-15)
 
 ### Features
