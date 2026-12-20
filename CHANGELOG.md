@@ -6,15 +6,16 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## [2.8.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.7.0...v2.8.0) (2026-12-20)
 
-
 ### Features
 
-* **tournaments:** play matches as the best of a number of legs, with draws ([#923](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/923)) ([092607f](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/092607ff27546bef18efae5bb9458dcd86bf3136))
-
+- **Tournament matches as the best of a number of legs, with draws:** *Best of* on the new game screen, *Tournament best of legs* or `best_of` makes every match of a tournament the best of 2 to 21 legs, as many club leagues play it. A match ends once one player is out of reach. In the round robin and in the groups of *Groups and knockout*, a best of an even number of legs ends in a draw when it is level after all its legs, such as 2–2 in a best of 4; a knockout match plays a deciding leg instead, so it always has a winner ([#854](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/854)).
+- **Points of your own for the tables:** a win, a draw and a loss are worth 2, 1 and 0 points unless you set others, from 0 to 10 each, such as 3, 1 and 0 as in football, on the new game screen, with *Tournament points for a win*, *for a draw* and *for a loss*, or with `win_points`, `draw_points` and `loss_points`.
+- **A draw everywhere it shows:** the table has a column for draws, the scoreboard ends a drawn match with "The match is a draw, 2 : 2!" and its summary, the caller and the voice say it, the history lists it as a draw, and the ratings move as for half a win. Automations get `match_drawn`, the reason `drawn` in `game_ended` and `draw: true` in `tournament_match_finished`, and the practice caller blueprint has a message of its own for it.
 
 ### Bug fixes
 
-* **cards:** fill the TV of an older Chromecast, and leave out the keypad on the TV ([#920](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/920)) ([77629ea](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/77629eabef154a75e9cfcc22dab55e249b4b4273))
+- **The scoreboard fills the TV of an older Chromecast:** cast to an older Chromecast, such as one of the second generation, the scores stayed as small as the text around them, in a line in the middle of the screen, and the darts of the visit could show as light grey tiles. The browser of such a Chromecast comes with its firmware and lacks what the cards fit themselves to the screen with. The cards now do the same there with a few lines of their own, so the scores fill the TV as on a newer screen, in plain colours, and so do all cards on an old tablet whose browser no longer updates ([#896](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/896)).
+- **No keypad on the TV:** the TV of Home Assistant Cast leaves out the keypad of a dartboard without Autodarts, which nobody taps there, so the scores take the whole screen ([#914](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/914)).
 
 ## [2.7.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.6.2...v2.7.0) (2026-12-15)
 
