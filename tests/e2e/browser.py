@@ -2317,8 +2317,9 @@ SCREENS = (
     ("27-inch touch monitor", {"width": 2560, "height": 1440}, (0, 0), True),
 )
 # The TV of an older Chromecast, whose browser comes with its firmware: it knows neither
-# container queries nor color-mix(), so the cards rewrite their styles for it (discussions
-# #896 and #914). Chromium plays such a browser by answering no to both.
+# container queries nor color-mix() nor dynamic viewport units, so the cards rewrite their
+# styles for it (discussions #896 and #914). Chromium plays such a browser by answering no
+# to all three.
 OLDER_SCREENS = (
     ("TV of an older Chromecast", {"width": 1280, "height": 720}, (0, 0), False),
 )
@@ -2326,11 +2327,11 @@ OLDER_BROWSER = r"""
 (() => {
   const supports = CSS.supports.bind(CSS);
   CSS.supports = (...question) =>
-    /container|color-mix/.test(question.join(' ')) ? false : supports(...question);
+    /container|color-mix|dvh/.test(question.join(' ')) ? false : supports(...question);
 })();
 """
 # What the older browser would miss: styles it skips, kept in a card, and on the
-# scoreboard a big number as small as the text around it.
+# scoreboard a big number as small as the text around it, or scores without room.
 OLDER_PROBLEMS = """
 (scoreboard) => {
   const cards = [];
@@ -2343,7 +2344,7 @@ OLDER_PROBLEMS = """
   const problems = [];
   for (const card of cards) {
     const styles = [...card.shadowRoot.querySelectorAll('style')].map((sheet) => sheet.textContent).join('');
-    if (/@container|\\dcq(?:i|w|h|b|min|max)\\b|color-mix\\(/.test(styles)) {
+    if (/@container|\\dcq(?:i|w|h|b|min|max)\\b|color-mix\\(|\\d[dsl]v(?:h|w|min|max)\\b/.test(styles)) {
       problems.push(`${card.localName} keeps styles that an older browser skips`);
     }
   }
@@ -2352,6 +2353,11 @@ OLDER_PROBLEMS = """
   const size = big?.offsetParent ? parseFloat(getComputedStyle(big).fontSize) : null;
   if (size !== null && size < 0.1 * innerHeight) {
     problems.push(`the big number of the scoreboard is ${size} px high on a screen of ${innerHeight} px`);
+  }
+  // A full-height scoreboard that lost its height leaves its scores none (discussion #896).
+  const main = scoreboard && board?.shadowRoot.querySelector('.scoreboard.full .main');
+  if (main?.firstElementChild && main.clientHeight < 0.25 * innerHeight) {
+    problems.push(`the scores of the scoreboard have ${main.clientHeight} px of a screen of ${innerHeight} px`);
   }
   return problems;
 }

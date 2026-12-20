@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, READY, loadCards, makeHass, mount } from "./dom.mjs";
+import { $, READY, loadCards, makeHass, mount, window } from "./dom.mjs";
 
 await loadCards();
 
@@ -176,6 +176,34 @@ test("a colour made with color-mix() keeps a plain colour in a browser without i
   }
   assert.ok(mixed.size >= 9);
   assert.deepEqual([...mixed].filter((name) => !plain.has(name)), []);
+});
+
+test("an older browser reads every value of the cards that takes a custom property", (t) => {
+  // A value with var() is read only when the browser draws it. One that holds what the
+  // browser doesn't know is void then, and so is the value before it in the same rule,
+  // which was meant for that browser: the full-height scoreboard on an older Chromecast lost
+  // its height so, and every score with it (discussion #896). The cards rewrite their styles
+  // for such a browser (older-styles.test.mjs); no such value may be left after that.
+  const descriptor = Object.getOwnPropertyDescriptor(window, "CSS");
+  Object.defineProperty(window, "CSS", { configurable: true, value: { supports: () => false } });
+  t.after(() => Object.defineProperty(window, "CSS", descriptor));
+  const lacked = FEATURES.filter((feature) => !feature.script && newerThan(feature, LOADS).length);
+  const hass = makeHass({ states: READY, device: { primary_config_entry: "01JENTRY" } });
+  const found = [];
+  let values = 0;
+  for (const type of ["card", "scoreboard-card", "training-card", "status-card", "players-card", "leaderboard-card", "doubles-card"]) {
+    const card = mount(`homedarts-${type}`, hass, {});
+    const css = [...card.shadowRoot.querySelectorAll("style")].map((style) => style.textContent).join("\n");
+    card.remove();
+    for (const [, body] of css.matchAll(/\{([^{}]*)\}/g)) {
+      for (const value of body.split(";").filter((part) => part.includes("var("))) {
+        values += 1;
+        for (const feature of lacked.filter((one) => one.pattern.test(value))) found.push(`${type}: ${feature.name} in ${value.trim()}`);
+      }
+    }
+  }
+  assert.ok(values > 500, `${values} values`);
+  assert.deepEqual(found, []);
 });
 
 test("every card carries the plain colours for an older browser", () => {
