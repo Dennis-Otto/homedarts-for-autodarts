@@ -86,6 +86,11 @@ also_copy = [
     "tests",
     "version.txt",
 ]
+# Before its first mutant, mutmut collects the tests with pytest --collect-only, and
+# it runs only some of them for each mutant. Since syrupy 7, a run that uses no
+# snapshot reports each one as unused and fails, so mutmut ran no mutant (#919).
+# A run of the tests in CI still fails on an unused snapshot.
+pytest_add_cli_args = ["--snapshot-warn-unused"]
 
 [tool.coverage.run]
 branch = true
