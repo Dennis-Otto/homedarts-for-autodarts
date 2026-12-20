@@ -41,4 +41,5 @@ Copy [the template](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/
 | [0029](0029-the-images-render-with-the-screenshot-bot-of-the-blueprint.md) | Render the images with the screenshot bot of the blueprint, in shards | accepted |
 | [0030](0030-a-release-changes-the-package.md) | A release changes the package that HACS installs, which the check release type keeps | accepted |
 | [0031](0031-the-tests-run-on-home-assistants-own-test-plugin.md) | Run the tests on Home Assistant's own test plugin, pytest-homeassistant | accepted |
+| [0854](0854-tournament-matches-as-a-best-of-with-draws.md) | Tournament matches as the best of a number of legs, with draws in the tables | accepted |
 | [0906](0906-more-dartboards-over-bluetooth.md) | More dartboards over Bluetooth, through one link for every make | accepted |
