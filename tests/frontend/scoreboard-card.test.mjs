@@ -239,7 +239,7 @@ test("status, visit and full height follow the options", () => {
   assert.deepEqual(full.getGridOptions(), { columns: "full", min_columns: 6 });
   // A phone's browser bar must not cut off the bottom of a full-height scoreboard.
   const style = $(full, "style").textContent;
-  assert.ok(style.indexOf("min-height: calc(100vh") < style.indexOf("min-height: calc(100dvh"));
+  assert.ok(style.includes("min-height: calc(100dvh - var(--ad-taken));"));
 });
 
 test("the scoreboard speaks German", () => {
@@ -835,7 +835,7 @@ test("the full-height scoreboard fits the screen, lays out a portrait tablet and
   // The screen below the header and above a phone's home indicator, not more; the new
   // game screen scrolls with the page.
   has(
-    /--ad-taken: calc\(\s*var\(--header-height, 56px\) \+ var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\) \+\s*var\(--safe-area-inset-bottom, env\(safe-area-inset-bottom, 0px\)\) \+ 16px\s*\);\s*height: calc\(100vh - var\(--ad-taken\)\);\s*height: calc\(100dvh - var\(--ad-taken\)\);/
+    /--ad-taken: calc\(\s*var\(--header-height, 56px\) \+ var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\) \+\s*var\(--safe-area-inset-bottom, env\(safe-area-inset-bottom, 0px\)\) \+ 16px\s*\);\s*height: calc\(100dvh - var\(--ad-taken\)\);/
   );
   has(/\.scoreboard\.full\.choosing \{\s*height: auto;/);
   // Little room for the scores: a line per player; a phone on its side keeps the pad

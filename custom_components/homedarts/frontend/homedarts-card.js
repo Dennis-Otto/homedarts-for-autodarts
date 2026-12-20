@@ -688,10 +688,29 @@ const containerQueries = () => globalThis.window?.CSS?.supports?.("container-typ
 // the colour that weighs more in it: a light tint no tint at all, a strong one its colour.
 const colourMixes = () => globalThis.window?.CSS?.supports?.("color: color-mix(in srgb, red, blue)") !== false;
 
+// Nor the dynamic viewport units (dvh), which came with Chrome 108, Safari 15.4 and Firefox
+// 101. A value with one beside a custom property doesn't fall back to the vh before it: the
+// browser reads such a value only when it draws the card and then drops it, the one before
+// it too. A full-height scoreboard lost its height so, and its scores with it, which left
+// the title and the visit on the TV (discussion #896). There a dvh becomes a vh.
+const viewportUnits = () => globalThis.window?.CSS?.supports?.("height: 1dvh") !== false;
+const VIEWPORT_UNIT = /(\d)[dsl](v(?:h|w|min|max))\b/g;
+
 // The styles of a card as this browser reads them.
 function styles(css) {
   const plain = colourMixes() ? css : plainColours(css);
-  return containerQueries() ? plain : legacyCss(plain);
+  const fixed = viewportUnits() ? plain : plain.replace(VIEWPORT_UNIT, "$1$2");
+  return containerQueries() ? fixed : legacyCss(fixed);
+}
+
+// A value with container units as this browser reads it, for a style of the markup: there a
+// container unit becomes a share of the size that the card keeps of its container.
+function containerUnits(value) {
+  return containerQueries() ? value : legacyUnits(value);
+}
+
+function legacyUnits(text) {
+  return text.replace(CONTAINER_UNIT, (_, number, unit) => `calc(${number} * ${CONTAINER_SHARES[unit]})`);
 }
 
 const plainStyles = new Map();
@@ -743,9 +762,7 @@ const legacyStyles = new Map();
 function legacyCss(css) {
   let legacy = legacyStyles.get(css);
   if (legacy === undefined) {
-    const plain = css
-      .replace(CSS_COMMENT, "")
-      .replace(CONTAINER_UNIT, (_, number, unit) => `calc(${number} * ${CONTAINER_SHARES[unit]})`);
+    const plain = legacyUnits(css.replace(CSS_COMMENT, ""));
     // An element that matches the selector of a container only in a media query it fails
     // is no container, and the mark of one around it doesn't pass down.
     legacy = `* { --ad-container: none; }\n${legacyBlock(plain, [])}`;
@@ -6295,7 +6312,7 @@ function celebrationHtml(kind, round) {
     const angle = Math.round((index * 360) / count + (index % 3) * 11);
     const reach = 26 + ((index * 37) % 24);
     const color = CONFETTI_COLORS[index % CONFETTI_COLORS.length];
-    return `<i style="--a:${angle}deg;--r:${reach}cqi;--d:${(index % 6) * 50}ms;--c:${color}"></i>`;
+    return `<i style="--a:${angle}deg;--r:${containerUnits(`${reach}cqi`)};--d:${(index % 6) * 50}ms;--c:${color}"></i>`;
   });
   return (
     `<div class="moment ${kind}" data-round="${round}" style="--c:${CELEBRATION_GLOW[kind]}">` +
@@ -7961,21 +7978,20 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   }
   /* Full height is the screen below Home Assistant's header: a banner, the visit or the
      keypad make the numbers smaller instead of pushing the page past the screen. The
-     dynamic viewport leaves room for a phone's browser bar; older browsers use vh. On a
-     phone the header also covers the status bar and the home indicator takes the bottom:
-     their safe areas count as Home Assistant counts them for its own views. */
+     dynamic viewport leaves room for a phone's browser bar; an older browser gets vh
+     instead (styles()), as a vh before it would be void there. On a phone the header also
+     covers the status bar and the home indicator takes the bottom: their safe areas count
+     as Home Assistant counts them for its own views. */
   .scoreboard.full {
     --ad-taken: calc(
       var(--header-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px
     );
-    height: calc(100vh - var(--ad-taken));
     height: calc(100dvh - var(--ad-taken));
   }
   /* The new game screen scrolls with the page, its start button stays at the bottom. */
   .scoreboard.full.choosing {
     height: auto;
-    min-height: calc(100vh - var(--ad-taken));
     min-height: calc(100dvh - var(--ad-taken));
   }
   /* Full screen: the card alone on the screen, from edge to edge, without Home

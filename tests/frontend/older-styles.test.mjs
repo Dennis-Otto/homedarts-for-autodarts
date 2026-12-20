@@ -1,18 +1,28 @@
-// The styles of the cards in a browser without container queries and color-mix(), such as
-// that of an older Chromecast, whose browser comes with its firmware: Home Assistant Cast
-// shows the scoreboard on the TV with it. There the scores stayed as small as the text
-// around them (discussions #896 and #914), so the cards rewrite their styles for it.
+// The styles of the cards in a browser without container queries, color-mix() and dynamic
+// viewport units, such as that of an older Chromecast, whose browser comes with its
+// firmware: Home Assistant Cast shows the scoreboard on the TV with it. There the scores
+// stayed as small as the text around them, and then a full-height scoreboard lost them
+// altogether (discussions #896 and #914), so the cards rewrite their styles for it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { $, READY, loadCards, makeHass, mount, settle, window } from "./dom.mjs";
 
-const { LegacyContainers, doublesHtml, doublesView, legacyCss, markedSelectors, plainColours, queryHolds, styles } =
-  await loadCards();
+const {
+  LegacyContainers,
+  celebrationHtml,
+  doublesHtml,
+  doublesView,
+  legacyCss,
+  markedSelectors,
+  plainColours,
+  queryHolds,
+  styles,
+} = await loadCards();
 
 // A browser that answers no when asked for what is newer than it. happy-dom makes its CSS
 // anew at every look, so the browser gets one of its own until the test ends.
-function olderBrowser(t, lacks = /container|color-mix/) {
+function olderBrowser(t, lacks = /container|color-mix|dvh/) {
   const descriptor = Object.getOwnPropertyDescriptor(window, "CSS");
   const css = window.CSS;
   const supports = (...question) => (lacks.test(question.join(" ")) ? false : css.supports(...question));
@@ -209,21 +219,52 @@ test("a colour mixed with color-mix() becomes the colour that weighs more", () =
   assert.equal(plainColours(".d { color: red; }"), ".d { color: red; }");
 });
 
-test("an older browser gets the styles of the scoreboard without container queries and color-mix()", (t) => {
+test("an older browser gets the styles of the scoreboard without container queries, color-mix() and dvh", (t) => {
   let restore = olderBrowser(t);
   const card = mount("homedarts-scoreboard-card", makeHass({ states: READY }), { full_height: true });
   const css = $(card, "style").textContent;
-  assert.doesNotMatch(css, /@container|\dcq(?:i|w|h|b|min|max)\b|color-mix\(/);
+  assert.doesNotMatch(css, /@container|\dcq(?:i|w|h|b|min|max)\b|color-mix\(|\ddvh\b/);
   assert.match(css, /--ad-container: size; contain: size;/);
+  // The full height that the scores share, in a unit that such a browser knows.
+  assert.match(css, /\.scoreboard\.full \{[^}]*height: calc\(100vh - var\(--ad-taken\)\);\s*\}/);
   assert.ok(card._containers instanceof LegacyContainers);
   // Each part of the change, alone.
-  const sample = ".a { color: color-mix(in srgb, red 60%, blue); font-size: 2cqi; }";
+  const sample = ".a { color: color-mix(in srgb, red 60%, blue); font-size: 2cqi; height: calc(100dvh - var(--b)); }";
   restore();
   restore = olderBrowser(t, /color-mix/);
-  assert.equal(styles(sample), ".a { color: red; font-size: 2cqi; }");
+  assert.equal(styles(sample), ".a { color: red; font-size: 2cqi; height: calc(100dvh - var(--b)); }");
   restore();
+  restore = olderBrowser(t, /container/);
+  assert.ok(
+    styles(sample).includes(
+      "color: color-mix(in srgb, red 60%, blue); font-size: calc(2 * var(--ad-cqw, 1vw)); height: calc(100dvh - var(--b));"
+    )
+  );
+  restore();
+  olderBrowser(t, /dvh/);
+  assert.equal(styles(sample), ".a { color: color-mix(in srgb, red 60%, blue); font-size: 2cqi; height: calc(100vh - var(--b)); }");
+});
+
+test("a dynamic viewport unit becomes the static one in a browser without them", (t) => {
+  // A value with a custom property is void there as a whole, the vh before it too.
+  const css = ".a { height: calc(100dvh - var(--b)); max-height: calc(80svh - 2px); width: 50lvw; min-width: 3.5dvmin; }";
+  assert.equal(styles(css), css);
+  olderBrowser(t, /dvh/);
+  assert.equal(
+    styles(css),
+    ".a { height: calc(100vh - var(--b)); max-height: calc(80vh - 2px); width: 50vw; min-width: 3.5vmin; }"
+  );
+  // Only a unit after a number: a class or a property of that name stays.
+  assert.equal(styles(".dvh { --svh: 1; }"), ".dvh { --svh: 1; }");
+});
+
+test("the confetti flies as far in an older browser", (t) => {
+  // How far a piece flies, a share of the scoreboard's width, in a unit that the browser knows.
+  assert.match(celebrationHtml("max", 1), /--r:26cqi;/);
   olderBrowser(t, /container/);
-  assert.ok(styles(sample).includes("color: color-mix(in srgb, red 60%, blue); font-size: calc(2 * var(--ad-cqw, 1vw));"));
+  const html = celebrationHtml("max", 1);
+  assert.match(html, /--r:calc\(26 \* var\(--ad-cqw, 1vw\)\);/);
+  assert.doesNotMatch(html, /\dcqi/);
 });
 
 test("a card keeps the sizes and the marks of its containers", async (t) => {
