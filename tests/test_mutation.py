@@ -3,7 +3,9 @@ the repository, several times in its first process, and in the process of each
 mutant, which it forks from that first one."""
 
 import ast
+import os
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
@@ -222,3 +224,33 @@ def test_the_property_tests_draw_the_same_examples_in_ci_and_under_mutmut():
     assert mutation.deadline is ci.deadline is None
     # A mutant is killed at the first example that fails, without a smaller one.
     assert set(ci.phases) - set(mutation.phases) == {Phase.shrink, Phase.explain}
+
+
+def test_mutmut_collects_the_tests_with_snapshots():
+    # mutmut collects the tests with pytest --collect-only before its first mutant
+    # and stops when that fails, as syrupy 7 makes it for the snapshots that a run
+    # leaves unused: the weekly run then had no mutant (#919).
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name != "MUTANT_UNDER_TEST" and not name.startswith("COV_CORE_")
+    }
+    collection = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "--collect-only",
+            "-qqq",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_local_setup.py",
+            *MUTMUT["pytest_add_cli_args"],
+        ],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert collection.returncode == 0, collection.stdout + collection.stderr
