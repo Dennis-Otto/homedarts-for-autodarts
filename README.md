@@ -76,7 +76,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - Matches of up to four players with legs and sets, two teams of two, handicap start scores and a bull-off, and a summary of every match
 - A bot from level 20 to 120 to play X01 and Cricket against
 - A tap corrects a dart the board read wrong; a keypad enters darts by hand, also on an Autodarts board [without cameras yet](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#my-autodarts-board-has-no-cameras-yet-can-i-score-by-hand), and the last visit can be undone
-- No Autodarts? Any dartboard plays along, with every dart entered on the keypad
+- No Autodarts? Any dartboard plays along, with every dart entered on the keypad, or sent over [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html) by a Granboard, a Unicorn Smartboard or another board with Bluetooth *(experimental)*
 - Setup hints where no checkout is possible, such as T20 T20 S17 to leave 32
 
 </details>
@@ -147,6 +147,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - Board events for every dart, visit, takeout, bust, won leg and match, the start and end of every game, personal best and more
 - Seventeen blueprints: light show, walk-on music, score display, dart and practice callers, highlight photos, reports, a training reminder, alerts, routines, games started and darts entered by voice, and answers from Assist about your darts, which come with the integration and update with it ([see them](#blueprints))
 - Start any game with one action, also by voice, tell Assist your darts, as at a dart machine, and ask it "What is my average today?"
+- The socket and the light of a board as switches on its dashboard, named in the [options of the board](https://dennis-otto.github.io/homedarts-for-autodarts/cards.html#power-and-light)
 - Online matches on play.autodarts.io through an optional bridge *(experimental)*
 
 <img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/media-gallery.png" alt="The highlight gallery in the media browser of Home Assistant: photos of a checkout of 121, a 180 and a 140" width="100%">
