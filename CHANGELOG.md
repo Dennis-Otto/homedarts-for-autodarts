@@ -6,10 +6,9 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## [2.8.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.0...v2.8.1) (2026-12-20)
 
-
 ### Bug fixes
 
-* **cards:** give the full-height scoreboard its height on an older Chromecast ([#926](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/926)) ([5baf2da](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/5baf2dacd287bfd2866673bcb1b943f9dda364af))
+- On the TV of an older Chromecast, the full-height scoreboard shows the players and their scores again, below the title and the darts of the visit. Its browser didn't know the unit of its height, so the scores had no room.
 
 ## [2.8.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.7.0...v2.8.0) (2026-12-20)
 
