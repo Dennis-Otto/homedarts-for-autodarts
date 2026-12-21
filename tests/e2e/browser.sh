@@ -19,7 +19,7 @@ REPOSITORY_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
 PROJECT_NAME="${E2E_PROJECT_NAME:-homedarts_browser}"
 # Keep the image version equal to playwright in requirements-browser.in.
-PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright/python:v1.66.0-noble@sha256:3bf4f79ee1a783259b966e0b6f5ec2275c50090afdcb08b12bb4cc03d53396d0"
+PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright/python:v1.66.1-noble@sha256:1d5f6a9023d01cfbde83df74ac04bd7993bdde2ca3533ae78d1d06db8a2bc9f2"
 
 # The same default as demo.sh, so the checks expect the board the demo starts.
 export BOARD_MANAGER="${BOARD_MANAGER:-2}"
