@@ -245,6 +245,28 @@ test("an older browser gets the styles of the scoreboard without container queri
   assert.equal(styles(sample), ".a { color: color-mix(in srgb, red 60%, blue); font-size: 2cqi; height: calc(100vh - var(--b)); }");
 });
 
+test("in an older browser the player at the board keeps a mark of their own", (t) => {
+  // Its tint of the accent weighs too little to stay there (discussion #931), so their
+  // name takes the accent, with a bar; a newer browser skips those rules.
+  const style = (type) => $(mount(type, makeHass({ states: READY })), "style").textContent;
+  const scoreboard = /\{\s*\.cricket thead th\.active, \.scorecard thead th\.now \{\s*color: var\(--ad-accent-text\); box-shadow: inset 0 -\.2em 0 var\(--ad-accent\);\s*\}\s*\}/;
+  const live = [
+    ".player-score.active { box-shadow: inset 3px 0 0 var(--ad-accent); }",
+    ".player-score.active .who, .cricket thead th.active { color: var(--ad-accent-text); }",
+    ".cricket thead th.active { box-shadow: inset 0 -3px 0 var(--ad-accent); }",
+  ];
+  const question = String.raw`@supports not \(color: color-mix\(in srgb, red, blue\)\) `;
+  assert.match(style("homedarts-scoreboard-card"), new RegExp(question + scoreboard.source));
+  olderBrowser(t);
+  const older = style("homedarts-scoreboard-card");
+  assert.match(older, new RegExp(String.raw`@media all ` + scoreboard.source));
+  assert.match(older, /\.cricket \.active \{ background: transparent; \}/);
+  const card = style("homedarts-card");
+  for (const rule of live) {
+    assert.ok(card.includes(rule), rule);
+  }
+});
+
 test("a dynamic viewport unit becomes the static one in a browser without them", (t) => {
   // A value with a custom property is void there as a whole, the vh before it too.
   const css = ".a { height: calc(100dvh - var(--b)); max-height: calc(80svh - 2px); width: 50lvw; min-width: 3.5dvmin; }";
