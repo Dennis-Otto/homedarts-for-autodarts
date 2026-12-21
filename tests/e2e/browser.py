@@ -2330,8 +2330,9 @@ OLDER_BROWSER = r"""
     /container|color-mix|dvh/.test(question.join(' ')) ? false : supports(...question);
 })();
 """
-# What the older browser would miss: styles it skips, kept in a card, and on the
-# scoreboard a big number as small as the text around it, or scores without room.
+# What the older browser would miss: styles it skips, kept in a card, on the scoreboard
+# a big number as small as the text around it, or scores without room, and in any card
+# a player at the board who looks like the others.
 OLDER_PROBLEMS = """
 (scoreboard) => {
   const cards = [];
@@ -2358,6 +2359,24 @@ OLDER_PROBLEMS = """
   const main = scoreboard && board?.shadowRoot.querySelector('.scoreboard.full .main');
   if (main?.firstElementChild && main.clientHeight < 0.25 * innerHeight) {
     problems.push(`the scores of the scoreboard have ${main.clientHeight} px of a screen of ${innerHeight} px`);
+  }
+  // The player at the board looks unlike the others beside them, also without the light
+  // tints, which such a browser draws none of: a Cricket column didn't (discussion #931).
+  const look = (element) => {
+    const style = getComputedStyle(element);
+    return [style.color, style.backgroundColor, style.boxShadow, style.borderTopColor].join(' ');
+  };
+  for (const card of cards) {
+    for (const current of card.shadowRoot.querySelectorAll('[aria-current="true"]')) {
+      const kind = [...current.classList].filter((name) => name !== 'active').join(' ');
+      const alike = [...current.parentElement.children].some(
+        (other) => other !== current && other.tagName === current.tagName &&
+          [...other.classList].join(' ') === kind && look(other) === look(current)
+      );
+      if (alike && current.getClientRects().length) {
+        problems.push(`${card.localName} shows the player at the board as it shows the others`);
+      }
+    }
   }
   return problems;
 }
