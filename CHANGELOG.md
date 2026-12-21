@@ -6,10 +6,9 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## [2.8.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.1...v2.8.2) (2026-12-21)
 
-
 ### Bug fixes
 
-* **cards:** mark the player at the board on an older Chromecast ([#942](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/942)) ([61462dc](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/61462dcc53db02204720aa70b774fcbf6fbe88f1))
+- **Who is at the board, also on an older Chromecast:** cast to the TV of an older Chromecast, a Cricket game showed every player's column alike, as did the rounds of Golf and Baseball, since the browser of such a Chromecast draws no light tint. There the name of the player at the board now takes the accent color, with a bar below it, and so does the round being played; the live card marks its row the same way ([#931](https://github.com/Dennis-Otto/homedarts-for-autodarts/discussions/931)).
 
 ## [2.8.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.0...v2.8.1) (2026-12-20)
 
