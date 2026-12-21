@@ -7625,6 +7625,13 @@ const CSS = `${BASE_CSS}${PAD_CSS}
   .cricket td.aim-score { box-shadow: inset 0 0 0 2px ${STATUS_COLORS.ready}; }
   .cricket td.aim-close { box-shadow: inset 0 0 0 2px ${STATUS_COLORS.takeout}; }
   .cricket .winner { background: color-mix(in srgb, ${STATUS_COLORS.ready} 20%, transparent); }
+  /* A browser without color-mix() draws no light tint (styles()), so the player at the board
+     looked like the others there: their name takes the accent instead, with a bar. */
+  @supports not (color: color-mix(in srgb, red, blue)) {
+    .player-score.active { box-shadow: inset 3px 0 0 var(--ad-accent); }
+    .player-score.active .who, .cricket thead th.active { color: var(--ad-accent-text); }
+    .cricket thead th.active { box-shadow: inset 0 -3px 0 var(--ad-accent); }
+  }
 ${SUMMARY_CSS}
   .aim path {
     fill: color-mix(in srgb, var(--ad-accent) 35%, transparent);
@@ -8158,6 +8165,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .cricket td.aim-score { box-shadow: inset 0 0 0 clamp(2px, .35cqi, 4px) ${STATUS_COLORS.ready}; }
   .cricket td.aim-close { box-shadow: inset 0 0 0 clamp(2px, .35cqi, 4px) ${STATUS_COLORS.takeout}; }
   .cricket .winner { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
+  /* A browser without color-mix() draws no light tint (styles()), so the player at the board
+     looked like the others there, as did the round being played: they take the accent
+     instead, with a bar below (discussion #931). */
+  @supports not (color: color-mix(in srgb, red, blue)) {
+    .cricket thead th.active, .scorecard thead th.now {
+      color: var(--ad-accent-text); box-shadow: inset 0 -.2em 0 var(--ad-accent);
+    }
+  }
   .summary { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
   .summary th, .summary td { padding: .12em .4em; line-height: 1.2; text-align: center; }
   .summary tr > :first-child { width: 26%; text-align: left; }
