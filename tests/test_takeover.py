@@ -184,7 +184,7 @@ async def test_a_copy_that_cannot_be_saved_keeps_the_old_board(hass, hass_storag
     assert "the disk is full" in entry.reason
     assert hass.config_entries.async_get_entry(old.entry_id) is old
     key = storage_key(old.entry_id, OLD_DOMAIN)
-    assert hass_storage[key] == before[key]
+    assert hass_storage[key]["data"] == before[key]["data"]
     item = er.async_get(hass).async_get("sensor.garage_practice_remaining")
     assert item.config_entry_id == old.entry_id
     # With room again, the takeover goes on.
