@@ -722,6 +722,15 @@ test("board events other than visits and session starts leave the card alone", (
   assert.equal(text(card, ".title"), "Training · Dartboard");
 });
 
+test("a new format of the user profile shows at once, without a new dart", () => {
+  const hass = makeHass({ states: SESSION });
+  const card = mount("homedarts-training-card", hass);
+  const before = text(card, ".average");
+  assert.match(before, /\d\.\d/);
+  card.hass = { ...hass, locale: { ...hass.locale, number_format: "decimal_comma" } };
+  assert.equal(text(card, ".average"), before.replace(".", ","));
+});
+
 test("numbers, times and time zones follow the user profile", () => {
   const ended = { ...SESSION, ...LAST, "switch.training_session": "off" };
   const profile = (locale, config) => {

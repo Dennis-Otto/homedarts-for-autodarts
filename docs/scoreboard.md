@@ -96,7 +96,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
 ## Choose the next game
 
-Tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a match or a training game ends, with the last choice ready for a rematch; a dart thrown instead closes it again.
+Tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a match or a training game ends, with the last choice ready for a rematch; a dart thrown instead closes it again. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
 
 Beside **New game**, one tap starts the [plan of the day](games.md#training-plans). While a plan runs, the header says which step you are on, and **Skip** and **Stop** below the score leave the step or end the plan, each after a second tap.
 
