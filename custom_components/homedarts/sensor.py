@@ -45,6 +45,7 @@ from .local_coordinator import AutodartsLocalCoordinator
 from .online import SENSOR_KEY as ONLINE_SENSOR_KEY
 from .online import OnlineBridge
 from .runtime import AutodartsConfigEntry
+from .scoring import BULL_25_50, score
 from .topics import Topic
 from .tournament import STATES as TOURNAMENT_STATES
 from .training import COUNTERS, DART_FLAGS
@@ -134,7 +135,15 @@ def _jitter(previous: dict[str, Any], dart: dict[str, Any]) -> bool:
     )
 
 
-def _dart(dart: Any) -> dict[str, Any] | None:
+def _bull_mode(data: dict[str, Any]) -> str:
+    """What the outer bull scores in the game on the board, see
+    BoardGames.bull_mode."""
+    game = data.get("practice") or {}
+    x01 = isinstance(game.get("game"), int)
+    return game.get("bull_mode", BULL_25_50) if x01 else BULL_25_50
+
+
+def _dart(dart: Any, bull_mode: str = BULL_25_50) -> dict[str, Any] | None:
     """A dart's scoring segment and normalized board position for dashboards."""
     segment = dart.get("segment") if isinstance(dart, dict) else None
     if not isinstance(segment, dict):
@@ -149,7 +158,7 @@ def _dart(dart: Any) -> dict[str, Any] | None:
         "segment": _text(segment.get("name")),
         "number": number,
         "multiplier": multiplier,
-        "score": number * multiplier,
+        "score": score({"number": number, "multiplier": multiplier}, bull_mode),
         "bed": bed if isinstance(bed, str) and bed in BEDS else None,
     }
     coords = dart.get("coords")
@@ -174,7 +183,9 @@ def _darts(data: dict[str, Any]) -> list[dict[str, Any]]:
     hand and the bot's darts, once the board was followed.
     """
     throws = data["throws"] if "throws" in data else _local(data).get("throws")
-    return list(filter(None, map(_dart, throws if isinstance(throws, list) else [])))
+    bull_mode = _bull_mode(data)
+    darts = throws if isinstance(throws, list) else []
+    return list(filter(None, (_dart(dart, bull_mode) for dart in darts)))
 
 
 def _get_last_throw(data: dict[str, Any]) -> str | None:

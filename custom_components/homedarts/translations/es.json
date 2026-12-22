@@ -886,6 +886,9 @@
     "storage_invalid": {
       "message": "El entrenamiento guardado de esta diana no se puede restaurar. Notifícalo como error; los datos guardados no cambian."
     },
+    "takeover_not_saved": {
+      "message": "El entrenamiento de esta diana no se ha podido guardar al transferirla desde la integración Autodarts, por ejemplo porque el disco está lleno. No se pierde nada de la diana; Home Assistant lo vuelve a intentar."
+    },
     "not_supported": {
       "message": "Esta diana no admite la acción."
     },

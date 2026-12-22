@@ -753,6 +753,17 @@ def test_the_training_days_of_both_names_make_one_streak():
     assert streaks((0, 0, None), (0, 0, None)) == (0, 0, None)
 
 
+def test_the_training_days_on_two_boards_make_one_streak():
+    """Such as those before a move to a new board, whose backup merges later."""
+    today = NOW.date()
+    ours = progress_of("Sam", streak=2, best_streak=2, last_day=today)
+    theirs = progress_of(
+        "Sam", streak=30, best_streak=30, last_day=today - timedelta(days=2)
+    )
+    ours.merge(theirs)
+    assert (ours.streak, ours.best_streak, ours.last_day) == (32, 32, today)
+
+
 def test_the_darts_of_the_name_that_threw_last_come_last():
     def player(day_ago, *aims):
         name = progress_of("Sam", last_day=NOW.date() - timedelta(days=day_ago))

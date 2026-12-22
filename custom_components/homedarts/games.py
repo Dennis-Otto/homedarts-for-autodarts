@@ -32,6 +32,7 @@ from .progress import Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import PersonalRecords
+from .scoring import BULL_25_50, points
 from .tournament import FINISHED, MAX_BOARDS, TournamentDirector, points_of
 from .training import TrainingSession, hit_key, segments
 
@@ -161,6 +162,13 @@ class BoardGames:
         # and they stay here for drain should the step fail halfway.
         self._announced: list[Announcement] = []
 
+    @property
+    def bull_mode(self) -> str:
+        """What the outer bull scores now: 50 in an X01 game with the bull mode
+        50/50, as the game takes it off, and 25 in every other game."""
+        practice = self.practice
+        return practice.bull_mode if isinstance(practice.kind, int) else BULL_25_50
+
     # -- stored data -------------------------------------------------------------
 
     def restore(self, saved: object, now: datetime) -> None:
@@ -233,6 +241,7 @@ class BoardGames:
         announced = self._announced
         changed = False
         self.plans.day = now.date()
+        self.training.bull_mode = self.bull_mode
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
         # The weekly report and the personal bests before they count a
@@ -955,7 +964,7 @@ class BoardGames:
         self.manual.replay(darts, checkpoint.positions)
         undone = {
             "darts": len(darts),
-            "score": sum(dart["number"] * dart["multiplier"] for dart in darts),
+            "score": points(darts, self.bull_mode),
             "segments": [dart["name"] or hit_key(dart) for dart in darts],
             "game": self.practice.kind,
             "name": self.practice.thrower,

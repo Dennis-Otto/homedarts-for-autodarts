@@ -886,6 +886,9 @@
     "storage_invalid": {
       "message": "The stored training of this board cannot be restored. Please report this as a bug; the stored data stays unchanged."
     },
+    "takeover_not_saved": {
+      "message": "The training of this board could not be saved while HomeDarts takes it over from the integration Autodarts, for example because the disk is full. Nothing of the board is lost; Home Assistant tries again."
+    },
     "not_supported": {
       "message": "This board does not support the action."
     },

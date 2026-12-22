@@ -144,6 +144,16 @@ test("the current visit shows each dart, its points and where it landed", () => 
   assert.equal($(card, "svg").getAttribute("aria-label"), "Dartboard with the current visit: T20, S5, Bull");
 });
 
+test("with the bull mode 50/50 the outer bull shows the 50 points it scores", () => {
+  const outer = { ...dart(25, 1, "SingleOuter", 0.05, 0.05), segment: "25", score: 50 };
+  const points = (card) => $$(card, ".slot .value").map((value) => value.textContent.trim());
+  // Darts with their score, and as an older version of the integration reports them.
+  const { hass, card } = setup({ "sensor.local_visit_score": visit([outer, { ...T20, score: 60 }]) });
+  assert.deepEqual(points(card), ["50 points", "60 points", ""]);
+  card.hass = update(hass, { "sensor.local_visit_score": visit([{ ...outer, score: undefined }]) });
+  assert.deepEqual(points(card), ["25 points", "", ""]);
+});
+
 test("a dart beyond the board is drawn at its edge", () => {
   const { card } = setup({ "sensor.local_visit_score": visit([dart(6, 0, "Outside", 2, 0)]) });
   assert.equal($(card, ".darts .dart").getAttribute("transform"), "translate(221 0)");
