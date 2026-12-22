@@ -192,8 +192,9 @@ class Caller:
         return self.say["voice_next"].format(name=who) if who else ""
 
     def _visit(self, attributes: Mapping[str, Any]) -> str:
-        """A visit as a caller says it: its score, "No score" or the 180."""
-        score = _number(attributes.get("score"))
+        """A visit as a caller says it: its score, "No score" or the 180. In X01,
+        what comes off the score: a bust scores nothing."""
+        score = _number(attributes.get("scored", attributes.get("score")))
         if score == MAXIMUM:
             return self.say["caller_maximum"]
         return str(score) if score else self.say["voice_pack_no_score"]

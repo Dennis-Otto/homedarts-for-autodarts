@@ -18,7 +18,8 @@
         --primary-color: #03a9f4;
         --accent-color: #ff9800;
         --primary-text-color: #212121;
-        --secondary-text-color: #727272;
+        /* Darker than the #727272 of Home Assistant, for the contrast on the page. */
+        --secondary-text-color: #6b6b6b;
         --disabled-text-color: #bdbdbd;
         --divider-color: rgba(0, 0, 0, 0.12);
         --primary-background-color: #fafafa;
@@ -30,7 +31,8 @@
         --purple-color: #926bc7;
         --ha-card-border-radius: 12px;
         --header-height: 0px;
-        --brand: #0075c9;
+        --brand: #006bb8;
+        --on-brand: #ffffff;
         --page: #eef3f8;
         --control: #ffffff;
       }
@@ -44,6 +46,7 @@
           --primary-background-color: #111111;
           --card-background-color: #1c1c1c;
           --brand: #00b8f0;
+          --on-brand: #06232d;
           --page: #0d1117;
           --control: #1c1c1c;
         }
@@ -76,7 +79,7 @@
         border: 1px solid var(--divider-color); border-radius: 20px; background: var(--control); cursor: pointer;
       }
       button:focus-visible, select:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-      #play { min-width: 112px; background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 500; }
+      #play { min-width: 112px; background: var(--brand); border-color: var(--brand); color: var(--on-brand); font-weight: 500; }
       .chapters button[aria-current="true"] { border-color: var(--brand); color: var(--brand); font-weight: 500; }
       label { display: inline-flex; gap: 6px; align-items: center; color: var(--secondary-text-color); }
       label select { color: var(--primary-text-color); }

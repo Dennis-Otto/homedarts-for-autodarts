@@ -23,7 +23,7 @@ Not sure which one you need? Start from what your home should do:
   <img src="images/en/choose-blueprint-light.png" alt="Which blueprint fits: For lights, music, a pixel display, photos and celebrations, take the Light show, Walk-on music, Score display, Celebrate a visit score, Highlight photo or Takeout actions. To call the darts, take the Dart caller for every game but the practice game, online matches too, and the Practice caller for the practice game; the caller of the scoreboard card needs no speakers in Home Assistant. For a board that looks after itself, take Start and stop detection automatically, the Board problem alert or the Training session routine. For a summary of your training or a reminder to train, take the Training report each day, the Weekly report or the Training reminder. To talk to Assist, take Start a game by voice, Enter darts by voice or Ask Assist about your darts." width="560">
 </picture>
 
-- **Celebrate a visit score:** Runs your actions for visits from a minimum score (default 180), the moment the third dart lands. The actions can use `score`, `darts`, `segments` and `game`. The bot's visits count only if you ask for them.
+- **Celebrate a visit score:** Runs your actions for visits from a minimum score (default 180), the moment the third dart lands. The actions can use `score`, `darts`, `segments` and `game`. A visit that busts in X01 scores nothing, and the bot's visits count only if you ask for them.
 
     [![Import the visit score blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fvisit_score.yaml)
 
@@ -55,7 +55,7 @@ Not sure which one you need? Start from what your home should do:
 
     [![Import the training session routine blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Ftraining_session.yaml)
 
-- **Practice caller:** Calls the [practice game](games.md) on your speakers: "Sam, you require 81" when a checkout is possible, "No score" after a bust, the game shot of a leg or the match, and optionally the score to leave when no checkout is possible and the bull-off. The messages are templates.
+- **Practice caller:** Calls the [practice game](games.md) on your speakers: "Sam, you require 81" when a checkout is possible, "No score" after a bust, the game shot of a leg or the match, and optionally the score of every visit of X01, the score to leave when no checkout is possible and the bull-off. The messages are templates.
 
     [![Import the practice caller blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fpractice_caller.yaml)
 
@@ -131,7 +131,7 @@ Every blueprint shows these settings when you create an automation from it: sele
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Board events | | The *Events* entity of your board. |
-| Minimum score | 180 | The lowest visit score that runs the actions. A visit of three darts counts when its third dart lands; a shorter visit when the darts are pulled. |
+| Minimum score | 180 | The lowest visit score that runs the actions. A visit of three darts counts when its third dart lands; a shorter visit when the darts are pulled. In an X01 game, a visit counts what comes off the score, so a bust runs nothing. |
 | Actions | | What happens after such a visit. It can use `score`, `darts`, `segments` and `game` (the practice game, or empty). |
 | Also for the bot | off | Also runs the actions for the visits of the practice game's [bot](entities.md#bot). Its darts are not in the board, so its visits are left out by default. |
 
@@ -147,7 +147,7 @@ Every blueprint shows these settings when you create an automation from it: sele
 | Voice pack | empty | A [voice pack](#voice-packs-of-the-callers) in `homedarts/voices` of the media folder, such as a pack of darts-caller. Its sounds call the visits and the darts it has; the engine speaks the rest. |
 | Call every dart | off | Also calls each dart when it lands. The third dart is not called on its own, because the visit follows right away. |
 | Stay silent in practice games | on | Leaves the calls to the practice caller while an X01, Cricket or party game of the integration is played. |
-| Visit message | `{{ score }}` | Said after a visit. It can use `score`, `darts` and `segments`. |
+| Visit message | `{{ score }}` | Said after a visit. It can use `score` (in an X01 game what comes off the score, so `0` for a bust), `darts` and `segments`. |
 | Message for 180 | `{{ call }}` | Said instead of the visit message after a 180: "One hundred and eighty!" in the language of Home Assistant. |
 | Dart message | `{{ dart_name }}` | Said for each dart. It can use `dart_name` (such as `Treble 20`, `5`, `Bull` or `Miss`, in the language of Home Assistant), `segment` (such as `T20`), `dart_score` and `dart_index`. |
 
@@ -251,7 +251,8 @@ Leave the calibration button empty when the board's *Calibrate on start* setting
 | --- | --- | --- |
 | Board events | | The *Events* entity of your board. |
 | Text-to-speech engine, Speakers, Language, Voice options | | As in the dart caller. |
-| Voice pack | empty | A [voice pack](#voice-packs-of-the-callers): its sounds call busts, game shots, the match and, when you play alone, what you require; the engine speaks every other call. |
+| Voice pack | empty | A [voice pack](#voice-packs-of-the-callers): its sounds call the scores of visits, busts, game shots, the match and, when you play alone, what you require; the engine speaks every other call. |
+| Score of a visit | empty | Said for every visit of an X01 game: `{{ score }}` says what comes off the score, `{{ visit_call }}` the same with "No score" for 0 and "One hundred and eighty!". A visit of three darts is called when its third dart lands; a shorter one, or one entered as its score, in one call with the next player. A bust and a game shot have calls of their own. Empty stays silent. Needs version 2.9.0 or later of the integration. |
 | Checkout possible | `{{ call }}` | Said when the next visit can finish the leg: "Sam, you require 81", or "You require 81" when you play alone. |
 | No checkout, a setup | empty | Said when the next visit cannot finish the leg but can leave a finish, with `leave` and `setup`; `{{ call }}` says "Sam, leave yourself 32". Empty uses the *Next player* message. |
 | Next player | empty | Said when the next visit cannot finish the leg; `{{ call }}` says "Sam to throw." in a match. Empty stays silent. |
@@ -288,7 +289,7 @@ The message can use `darts`, `visits`, `sessions`, `training_minutes`, `average`
 | --- | --- | --- |
 | Board events | | The *Events* entity of your board. |
 | Camera | | The board camera that takes the photo. Enable the camera entity first; camera entities are disabled by default. |
-| Visits from | 180 | A visit with at least this score gets a photo when its third dart lands. |
+| Visits from | 180 | A visit with at least this score gets a photo when its third dart lands. In an X01 game, a visit counts what comes off the score, so a bust gets none. |
 | Checkouts | on | Also a photo when a practice leg is won with a checkout. When the same dart finishes a visit and a leg, you get one photo, with the checkout message. |
 | Save to the gallery | on | Saves every photo with [`homedarts.save_highlight`](entities.md#save-a-highlight-photo-homedartssave_highlight), by default to the [highlight gallery](#highlight-gallery) of the media browser. |
 | Folder | empty | Empty for the highlight gallery: `homedarts/highlights` in the media folder, `/media/homedarts/highlights` on Home Assistant OS and in a container, `/config/media/homedarts/highlights` in other installations. Another folder must be one Home Assistant may write to, such as `/media/darts` on Home Assistant OS or a folder of `allowlist_external_dirs`; outside the media folder and `www`, a photo has no `photo_url`. Files in `www` are available at `/local/` without a login, so a photo there gets a random part in its name ([privacy](entities.md#save-a-highlight-photo-homedartssave_highlight)). |
@@ -388,7 +389,7 @@ The walk-ons follow the [`game_started` and `game_ended` events](entities.md#gam
 | Back to the clock after | 5 minutes | How long the display keeps the score, or the result of a finished game, without a dart. |
 | Score | `{{ remaining if remaining != '' else points }}{{ ' ' ~ checkout if checkout }}` | What the display shows for the player at the board: in X01 the remaining score and the route of a checkout, for example `81 T15 D18`, in Cricket and the party games the points. Empty leaves the display alone during the game; after a moment, the clock comes back at once. |
 | Color of the score, Color when a checkout is possible | white, green | The color of the score, and its color while the visit can finish the leg. |
-| Minimum score of a visit | 180 | The lowest visit score that flashes. |
+| Minimum score of a visit | 180 | The lowest visit score that flashes. In an X01 game, a visit counts what comes off the score. |
 | Visit | `{{ score }}!` | Flashes for such a visit, the moment its third dart lands. |
 | Bust | `BUST` | Flashes when a dart busts the visit. |
 | Leg won | `GAME SHOT` | Flashes when a dart wins a leg that does not decide the match. |
@@ -419,7 +420,7 @@ Say for example:
 
 Assist answers "Game on: 501 with Alex and Sam." in the language of Home Assistant, or says what was wrong, such as a game it does not know, Killer with one player, more players than the game takes or a name longer than 20 characters.
 
-- **The game:** X01 is a number from 101 to 1001, as digits or as words in the language of Home Assistant (see [numbers](#numbers-by-voice)). Every other game follows the word "game", "Spiel", "partida", "partie" or "spel" and is named as the game list shows it, in any language of the integration: "Around the Clock", "Bob's 27", "Doubles training", "Doppeltraining". The beginning of a name is enough where it fits one game alone, such as "Cut Throat".
+- **The game:** X01 is 101, 301, 501, 701, 901 or 1001, as digits or as words in the language of Home Assistant (see [numbers](#numbers-by-voice)). Every other game follows the word "game", "Spiel", "partida", "partie" or "spel" and is named as the game list shows it, in any language of the integration: "Around the Clock", "Bob's 27", "Doubles training", "Doppeltraining". The beginning of a name is enough where it fits one game alone, such as "Cut Throat".
 - **The players:** one word each, joined by "and", "und", "y", "et", "en" or a comma. A player who already has a profile keeps its spelling, even when the voice assistant writes the name in lower case. Without players, the players stay as they are.
 - **The bot:** a sentence that ends in "bot" plays against the bot, which takes a seat after the players; any other sentence starts the game without the bot. The bot is never a player, also not in "Play 501 for Alex and the bot", "Spiele 501 für Alex und den Bot", "Juega 501 para Alex y el bot", "Joue 501 pour Alex et le bot" or "Speel 501 voor Alex en de bot".
 - **Why a number or the word "game":** Assist hears the sentences of an automation before its own commands. A sentence such as "Start {game} for {players}" would also catch "Start a timer for 5 minutes", and the timer would never run. With a number or the word for a game, your other commands stay as they are, in every language.
@@ -541,6 +542,7 @@ The practice caller's messages are templates with these variables:
 | --- | --- |
 | `call` | What the caller says, in the language of Home Assistant, as the defaults say it: "Sam, you require 81", "No score" or "Game shot, and the leg, Sam!" |
 | `bull_off_call` | What the caller says when the bull-off is won, in *Bull-off won*: "Sam to throw first. Game on!" |
+| `score`, `visit_call`, `thrower` | In *Score of a visit*: what the visit took off the score, the same in the words of a caller, such as "No score", and the player who threw it, empty without a name. `who` is then already the next player where one call says both |
 | `who` | The player's name, "Bot" for the [bot](entities.md#bot) (see *Word for the bot*), "Player 2" in a match without names, empty when you play alone |
 | `team` | The team of the player in a [team match](entities.md#teams-and-start-scores), for example `Alex & Kim` when both partners have a name; empty otherwise |
 | `remaining` | The score left |
@@ -557,6 +559,7 @@ For example, in words of your own:
 
 | Setting | Example |
 | --- | --- |
+| Score of a visit | `{{ thrower ~ ' scored ' if thrower }}{{ score }}` |
 | Checkout possible | `{{ who ~ ', you' if who else 'You' }} require {{ remaining }}` |
 | No checkout, a setup | `{{ who ~ ', leave' if who else 'Leave' }} yourself {{ leave }}` |
 | Next player | `{{ who }}`, or `{{ who }}, {{ target }}` in party games |
@@ -594,7 +597,7 @@ With *Voice pack*, the dart caller and the practice caller play recorded sounds 
 | Blueprint | Calls with a sound of the pack |
 | --- | --- |
 | Dart caller | The points of a visit, `0` to `180`; every dart: `t20`, `d16`, `s5` or `5`, `bull` for 25, `bullseye`, and `outside` for a miss |
-| Practice caller | `busted`, `gameshot` and `matchshot`, also in a match; what you require when you play alone, `yr_40`. A call that names the player at the board, and a leg or match the round limit decides, stay the engine's |
+| Practice caller | The score of a visit, `0` to `180`, `busted`, `gameshot` and `matchshot`, also in a match; what you require when you play alone, `yr_40`. A call that names the player at the board, and a leg or match the round limit decides, stay the engine's |
 
 On a media player, a new sound replaces the one that plays, so each call of the blueprints is one sound; the [scoreboard](scoreboard.md#voice-packs) also plays calls of several sounds, such as a name, `you_require` and `40`, one after the other. An empty message stays silent, also with a voice pack. Voice packs need version 1.15.0 or later of the integration.
 
@@ -711,7 +714,7 @@ How it follows the game:
 
 - **Every dart** changes the *Practice remaining score*, and the display with it: also a correction, an undone visit and the next player when you pull the darts. The bot's darts count, too, as on the scoreboard.
 - **A moment** flashes for the *Flash duration*, and then the score comes back. The next dart, or the next player after the takeout, ends a flash early, so the display always shows the game as it is. Outside the practice game, for example in free play, a 180 flashes as well, and the clock comes back after it.
-- **The end:** a finished match keeps its winner on the display. When you switch the practice game off, the clock comes back at once; otherwise after *Back to the clock after* without a dart. A restart of Home Assistant, or saving this automation before the wait is over, shows the game again and starts the wait anew; saving another automation changes nothing. Without a game, the display belongs to its own apps and notifications: the blueprint sends nothing but the moments (and the clock after them).
+- **The end:** a finished match keeps its winner on the display. When you switch the practice game off, the clock comes back at once; otherwise after *Back to the clock after* without a dart. A restart of Home Assistant, or saving this automation, before the wait is over shows the game again and starts the wait anew; a later restart, such as one at night, only brings back the clock, and saving another automation changes nothing. Without a game, the display belongs to its own apps and notifications: the blueprint sends nothing but the moments (and the clock after them).
 
 Your own *Score* is a template. With the name of the player in a match before the score, for example `Sam 81 T15 D18`:
 

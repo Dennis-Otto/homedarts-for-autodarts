@@ -3,18 +3,26 @@
 "area: setup":
   - changed-files:
       - any-glob-to-any-file:
+          - custom_components/homedarts/backup.py
+          - custom_components/homedarts/bluetooth_boards/**
           - custom_components/homedarts/config_flow.py
           - custom_components/homedarts/discovery.py
+          - custom_components/homedarts/generation.py
           - custom_components/homedarts/local_api.py
           - custom_components/homedarts/local_coordinator.py
+          - custom_components/homedarts/reads.py
           - custom_components/homedarts/repairs.py
+          - custom_components/homedarts/takeover.py
           - custom_components/homedarts/diagnostics.py
           - custom_components/homedarts/manifest.json
+          - tests/test_backup.py
+          - tests/test_bluetooth_*.py
           - tests/test_config_flow*.py
           - tests/test_discovery.py
           - tests/test_local_*.py
           - tests/test_connection.py
           - tests/test_diagnostics.py
+          - tests/test_takeover.py
 "area: entities":
   - changed-files:
       - any-glob-to-any-file:
@@ -27,6 +35,7 @@
           - custom_components/homedarts/number.py
           - custom_components/homedarts/select.py
           - custom_components/homedarts/sensor.py
+          - custom_components/homedarts/stuck_hand.py
           - custom_components/homedarts/switch.py
           - custom_components/homedarts/text.py
           - custom_components/homedarts/time.py
@@ -39,16 +48,20 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/board.py
           - custom_components/homedarts/bot.py
+          - custom_components/homedarts/brackets.py
           - custom_components/homedarts/checkout.py
           - custom_components/homedarts/cricket.py
           - custom_components/homedarts/doubles.py
           - custom_components/homedarts/drills.py
           - custom_components/homedarts/games.py
           - custom_components/homedarts/games_coordinator.py
+          - custom_components/homedarts/lifecycle.py
           - custom_components/homedarts/manual.py
           - custom_components/homedarts/manual_coordinator.py
           - custom_components/homedarts/modes.py
+          - custom_components/homedarts/moments.py
           - custom_components/homedarts/party.py
+          - custom_components/homedarts/plans.py
           - custom_components/homedarts/practice.py
           - custom_components/homedarts/scoring.py
           - custom_components/homedarts/tournament.py
@@ -62,16 +75,23 @@
           - tests/test_manual_board.py
           - tests/test_manual_darts.py
           - tests/test_modes.py
-          - tests/test_party.py
+          - tests/test_party*.py
+          - tests/test_plans.py
+          - tests/test_tournament*.py
 "area: statistics":
   - changed-files:
       - any-glob-to-any-file:
           - custom_components/homedarts/achievements.py
+          - custom_components/homedarts/aim.py
           - custom_components/homedarts/export.py
+          - custom_components/homedarts/highlights.py
           - custom_components/homedarts/journal.py
+          - custom_components/homedarts/media_source.py
+          - custom_components/homedarts/positions.py
           - custom_components/homedarts/profiles.py
           - custom_components/homedarts/progress.py
           - custom_components/homedarts/quality.py
+          - custom_components/homedarts/rating.py
           - custom_components/homedarts/records.py
           - custom_components/homedarts/report.py
           - custom_components/homedarts/summary.py
@@ -84,11 +104,23 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/frontend/**
           - custom_components/homedarts/card.py
+          - custom_components/homedarts/voices.py
+          - custom_components/homedarts/websocket.py
           - tests/frontend/**
           - tests/test_card.py
 "area: blueprints":
   - changed-files:
-      - any-glob-to-any-file: ["blueprints/**", "tests/test_blueprint*.py"]
+      - any-glob-to-any-file:
+          - blueprints/**
+          - custom_components/homedarts/blueprint_versions.json
+          - custom_components/homedarts/blueprints/**
+          - custom_components/homedarts/calls.py
+          - custom_components/homedarts/shipped_blueprints.py
+          - custom_components/homedarts/voice.py
+          - tests/test_blueprint*.py
+          - tests/test_calls.py
+          - tests/test_ship*_blueprints.py
+          - tests/test_voice_blueprints.py
 "area: online":
   - changed-files:
       - any-glob-to-any-file: ["custom_components/homedarts/online.py", "tests/test_online.py"]

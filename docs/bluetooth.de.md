@@ -74,6 +74,7 @@ Hilf mit deinem Board, die Kennzeichnung *experimentell* von deiner Marke zu neh
 2. Drücke jedes Feld mit einem Dart oder einem Finger, und die Taste. Das Protokoll unter **Einstellungen → System → Protokolle** nennt jeden Frame und sein Feld, etwa `Granboard frame '3.4': T20` oder `Unicorn Smartboard frame '14 03': T20`.
 3. Ein Frame, den die Integration nicht kennt, heißt `unknown`. Die [Diagnose](troubleshooting.de.md#diagnosedaten-herunterladen) des Boards, **Diagnosedaten herunterladen** im selben Menü, listet die letzten zehn unter `connection → bluetooth_board → unknown_frames`, mit der Marke unter `model` und den Zahlen der Verbindungen, Frames, Darts, Tastendrücke, Frames ohne Dart und doppelt gesendeten Treffer (`repeats`).
 4. Melde ein Feld, das falsch zählt, oder einen unbekannten Frame in einem [Issue](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues), mit der Marke, dem Frame und dem Feld, das du getroffen hast. Die Diagnose lässt die Bluetooth-Adresse des Boards weg.
+5. Zählt jedes Feld richtig? Ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) mit Marke und Modell sagt es, und die Kennzeichnung fällt für deine Marke weg.
 
 ## Ein anderes Board
 

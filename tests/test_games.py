@@ -193,6 +193,78 @@ def test_a_visit_is_booked_once_its_darts_are_pulled():
     assert games.practice_snapshot()["undo"] is True
 
 
+def result(announced, kind):
+    """What the visit events of the type say that the visit counts in the game."""
+    return [
+        {key: event[key] for key in ("score", "scored", "bust", "won") if key in event}
+        for name, event, _ in announced
+        if name == kind
+    ]
+
+
+def test_the_events_of_a_visit_say_what_comes_off_the_score():
+    games = match("Alex", "Kim")
+    announced = visit(games, T20, T20, T20)
+    counted = [{"score": 180, "scored": 180}]
+    assert result(announced, "visit_thrown") == counted
+    assert result(announced, "visit_completed") == counted
+
+
+def test_a_bust_scores_nothing_whichever_dart_busts():
+    games = match("Alex", "Kim", start_scores=[100, 80])
+    # The third dart takes the last points, but not at a double: known only once
+    # the game follows it.
+    announced = visit(games, S20, S20, T20)
+    bust = [{"score": 100, "scored": 0, "bust": True}]
+    assert result(announced, "visit_thrown") == bust
+    assert result(announced, "visit_completed") == bust
+    # The second dart goes below zero: the darts are pulled without a third.
+    announced = visit(games, T20, T20)
+    assert result(announced, "visit_thrown") == []
+    assert result(announced, "visit_completed") == [
+        {"score": 120, "scored": 0, "bust": True}
+    ]
+    assert remaining(games) == [100, 80]
+
+
+def test_a_visit_that_wins_the_leg_says_so():
+    games = match("Alex", "Kim", start_scores=[100, 100])
+    # Two darts: only the completed visit is announced.
+    announced = visit(games, T20, D20)
+    assert result(announced, "visit_thrown") == []
+    assert result(announced, "visit_completed") == [
+        {"score": 100, "scored": 100, "won": True}
+    ]
+
+
+def test_darts_before_the_opening_double_score_nothing():
+    games = match("Alex", "Kim")
+    games.set_practice_option("double_in", True)
+    announced = visit(games, T20, T20, D20)
+    assert result(announced, "visit_thrown") == [{"score": 160, "scored": 40}]
+
+
+def test_only_x01_and_a_bust_of_gotcha_count_other_than_the_board():
+    games = BoardGames(Reports(), NOW, random.Random(1))
+    # Without a game, in Cricket and in a party game, the points are those of the
+    # board.
+    play(games, board())
+    assert result(visit(games, T20, T20, T20), "visit_thrown") == [{"score": 180}]
+    for game in ("cricket", "shanghai"):
+        games.start_game(game, names=["Alex", "Kim"])
+        play(games, board())
+        assert result(visit(games, T20, T20, T20), "visit_thrown") == [{"score": 180}]
+    games.start_game("gotcha", names=["Alex", "Kim"])
+    play(games, board())
+    games.practice.mode.party.points = [200, 0]
+    assert result(visit(games, S20, T20, T20), "visit_thrown") == [
+        {"score": 140, "scored": 0, "bust": True}
+    ]
+    # Nor does the dart of a bull-off score.
+    games = match("Alex", "Kim", bull_off=True)
+    assert result(visit(games, BULL), "visit_completed") == [{"score": 50}]
+
+
 def test_an_undone_visit_comes_back_with_the_game_from_before_it():
     games = match("Alex", "Kim")
     reports = games._reports

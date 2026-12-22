@@ -166,6 +166,11 @@ class GameMode:
         """What callers need to announce the player at the board next."""
         return {"remaining": None, "checkout": None, "setup": None}
 
+    def visit_result(self) -> dict[str, Any]:
+        """What the darts of the visit count in the game, for the events of the
+        visit; nothing where its points on the board tell it all."""
+        return {}
+
     def snapshot(self, common: dict[str, Any]) -> dict[str, Any]:
         """The game as the cards show it, with the part the frame shows."""
         return {"game": None, **common}
@@ -644,6 +649,14 @@ class X01Mode(MatchMode):
             "checkout": " ".join(route) or None,
             "setup": None if route else self._setup(up.remaining, 3),
         }
+
+    def visit_result(self) -> dict[str, Any]:
+        """The points that come off the score: none for a bust and for the darts
+        before the opening double; and whether the visit busts or wins the leg."""
+        match = self.match
+        remaining, outcome, _ = self._evaluate()
+        scored = match.players[match.current].remaining - remaining
+        return {"scored": scored, **({outcome: True} if outcome else {})}
 
     def snapshot(self, common: dict[str, Any]) -> dict[str, Any]:
         match = self.match
@@ -1206,6 +1219,12 @@ class PartyMode(MatchMode):
             **self.party.announced(current),
             "target": self.party.target(current),
         }
+
+    def visit_result(self) -> dict[str, Any]:
+        """A bust, which only Gotcha knows: the points of the visit don't count."""
+        if self.ready and self._play().bust:
+            return {"scored": 0, "bust": True}
+        return {}
 
     def snapshot(self, common: dict[str, Any]) -> dict[str, Any]:
         match = self.match

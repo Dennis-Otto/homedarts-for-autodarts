@@ -74,6 +74,7 @@ Help to take the *experimental* label off your make:
 2. Press each bed with a dart or a finger, and the button. The log, under **Settings → System → Logs**, names every frame and its bed, such as `Granboard frame '3.4': T20` or `Unicorn Smartboard frame '14 03': T20`.
 3. A frame that the integration does not know reads `unknown`. The [diagnostics](troubleshooting.md#download-diagnostics) of the board, **Download diagnostics** in the same menu, list the last ten under `connection → bluetooth_board → unknown_frames`, with the make under `model` and the counts of the connections, frames, darts, presses of the button, frames of no dart and hits sent twice (`repeats`).
 4. Report a bed that counts wrong or a frame that is unknown in an [issue](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues), with the make, the frame and the bed you hit. The diagnostics leave out the Bluetooth address of the board.
+5. Does every bed count right? A [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) with the make and the model says so, and the label goes for your make.
 
 ## Another board
 

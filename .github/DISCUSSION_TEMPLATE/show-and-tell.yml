@@ -15,13 +15,14 @@ body:
   - type: dropdown
     id: board_software
     attributes:
-      label: Autodarts software on the board PC
+      label: Board and its software
       options:
         - Autodarts 2 without a screen (Board Manager 2, headless)
         - Autodarts Desktop
         - Winmau Autodarts device (Autodarts X, Lens, Vantage)
         - Board Manager 1 (classic app)
         - No Autodarts board, darts entered on a keypad
+        - Dartboard over Bluetooth (Granboard, Unicorn Smartboard, DARTSLIVE Home, Smartness, SDB)
         - I don't know
   - type: textarea
     id: screen
