@@ -18,13 +18,17 @@ Non. L'intégration parle au Board Manager sur le PC de votre cible, via votre p
 
 ### De quoi ai-je besoin ?
 
-Home Assistant 2026.8 ou plus récent, et une cible Autodarts sur votre réseau ou n'importe quelle cible dont vous saisissez les fléchettes sur un pavé numérique. L'intégration s'installe depuis le Marketplace de Home Assistant, ou depuis [HACS](https://hacs.xyz) jusqu'à Home Assistant 2026.10. Vous découvrez Home Assistant ? [De zéro au tableau des scores](getting-started.fr.md) vous mène de zéro jusqu'à la première partie sur le tableau des scores.
+Home Assistant 2026.8 ou plus récent, et une cible : une cible Autodarts sur votre réseau, une cible avec Bluetooth ou n'importe quelle autre dont vous saisissez les fléchettes sur un pavé numérique. L'intégration s'installe depuis le Marketplace de Home Assistant, ou depuis [HACS](https://hacs.xyz) jusqu'à Home Assistant 2026.10. Vous découvrez Home Assistant ? [De zéro au tableau des scores](getting-started.fr.md) vous mène de zéro jusqu'à la première partie sur le tableau des scores.
 
 ### Est-ce que cela fonctionne avec Autodarts Desktop, Autodarts X ou Lens ?
 
 L'intégration a besoin d'un Board Manager que Home Assistant atteint sur votre réseau. Board Manager 2 est testé jusqu'à la version 2.1.0 et tourne avec la 3.0.1 chez un joueur, le Board Manager 1 classique fonctionne aussi, et des joueurs signalent qu'Autodarts Desktop fonctionne : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Autodarts X n'a pas encore été testé. Un [rapport de compatibilité](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) nous dit comment cela se passe avec le vôtre, que cela fonctionne ou non. [Appareils pris en charge](index.fr.md#appareils-pris-en-charge)
 
 Lens compte les points avec la caméra d'un téléphone ou d'une tablette dans l'application Autodarts, sans Board Manager sur votre réseau, donc l'intégration ne peut pas lire ses fléchettes. Saisissez-les plutôt sur le pavé numérique. Un lien via le cloud d'Autodarts ne viendra pas non plus : Autodarts ne délivre pas d'identifiants client aux intégrations tierces ([décision 0025](decisions/0025-no-cloud-link.md)). [Play without Autodarts](without-autodarts.md)
+
+### Est-ce que cela fonctionne avec une Granboard ou une autre cible avec Bluetooth ?
+
+Oui, avec cinq marques : l'Unicorn Smartboard, dont chaque segment a été vérifié sur une vraie cible, et *(expérimental)* la Granboard, la DARTSLIVE Home et les cibles des applications Smartness et SDBplay. Home Assistant reçoit leurs fléchettes par son propre Bluetooth, ou par un proxy Bluetooth ESPHome près de la cible : ni téléphone ni application du fabricant n'ont besoin de tourner. Les fléchettes de toute autre cible se saisissent sur le pavé numérique. [Dartboards over Bluetooth](bluetooth.md)
 
 ### Est-ce que cela coûte quelque chose ?
 
@@ -38,7 +42,7 @@ Non. HomeDarts for Autodarts est un projet communautaire non officiel, sans lien
 
 ### Je n'ai pas de cible Autodarts. Puis-je l'utiliser ?
 
-Oui. Configurez une cible sans Autodarts et saisissez chaque fléchette sur le pavé numérique du tableau des scores, ou à la voix. Tous les jeux, l'entraînement et les statistiques fonctionnent. Si votre cible reçoit Autodarts plus tard, elle garde les parties, les joueurs et les statistiques. [Play without Autodarts](without-autodarts.md)
+Oui. Configurez une cible sans Autodarts et saisissez chaque fléchette sur le pavé numérique du tableau des scores, ou à la voix ; une [cible avec Bluetooth](bluetooth.md) les envoie elle-même. Tous les jeux, l'entraînement et les statistiques fonctionnent. Si votre cible reçoit Autodarts plus tard, elle garde les parties, les joueurs et les statistiques. [Play without Autodarts](without-autodarts.md)
 
 ### Ma cible Autodarts n'a pas encore de caméras. Puis-je compter à la main ?
 

@@ -16,6 +16,8 @@ social: { cards_layout_options: { title: "Je Autodarts-bord live in Home Assista
 
 HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die via Bluetooth binnenkomen. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. Geen account, geen cloud, geen client-ID.
 
+**Past het bij je bord?** Een Autodarts-bord met een Board Manager in je netwerk, een dartbord met Bluetooth zoals een Unicorn Smartboard of een Granboard, of elk ander dartbord, waarvan je de darts op een toetsenblok invoert: zie [Ondersteunde apparaten](#ondersteunde-apparaten).
+
 HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan Autodarts. Tot versie 1.18 heette het Autodarts: [From Autodarts to HomeDarts](new-name.md) legt de nieuwe naam uit en hoe HomeDarts je borden overneemt.
 
 [:material-download: Installeren via de Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Aan de slag](getting-started.nl.md){ .md-button } <a href="demo/index.html?lang=nl" class="md-button">:material-play-circle: Live uitproberen</a>
@@ -206,7 +208,8 @@ Wat elke versie bracht, staat in de [changelog](changelog.md), wat er nog komt i
 - **Board Manager 1:** de klassieke app, getest met 1.0.7.
 - **Autodarts Desktop** werkt volgens spelers op Linux en op Windows; de apparaten van Winmau, zoals Autodarts X, zijn nog niet getest.
 - **Home Assistant** 2026.8 of nieuwer.
-- **Zonder Autodarts:** elk dartbord, met de darts ingevoerd op een toetsenblok.
+- **Via Bluetooth:** een Unicorn Smartboard, waarvan elk vak op een echt bord klopte; een Granboard, een DARTSLIVE Home en de borden van de apps Smartness en SDBplay *(experimenteel)*.
+- **Zonder Autodarts:** elk ander dartbord, met de darts ingevoerd op een toetsenblok.
 
 Alle hardware waarop de Board Manager van Autodarts draait, werkt, want de integratie praat met de Board Manager en niet met de camera's. [Supported devices](README.md#supported-devices) heeft de hele tabel. Staat jouw opstelling er niet in? Een [compatibiliteitsrapport](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helpt, ook als alles werkt.
 

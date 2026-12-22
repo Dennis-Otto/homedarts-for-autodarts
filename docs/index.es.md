@@ -16,6 +16,8 @@ social: { cards_layout_options: { title: "Tu diana Autodarts en directo en Home 
 
 HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo aparece una fracción de segundo después de clavarse, directamente desde el Board Manager de tu red. Cualquier otra diana también sirve, con sus dardos introducidos a mano o enviados por Bluetooth. Juega y entrena con ella, pon un marcador junto a la diana, sigue tus estadísticas y deja que tu casa participe. Sin cuenta, sin nube, sin ID de cliente.
 
+**¿Sirve para tu diana?** Una diana Autodarts con un Board Manager en tu red, una diana con Bluetooth como una Unicorn Smartboard o una Granboard, o cualquier otra diana, cuyos dardos introduces en un teclado numérico: consulta los [dispositivos compatibles](#dispositivos-compatibles).
+
 HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relación con Autodarts. Hasta la versión 1.18 se llamaba Autodarts: [From Autodarts to HomeDarts](new-name.md) explica el nuevo nombre y cómo HomeDarts transfiere tus dianas.
 
 [:material-download: Instalar desde el Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Primeros pasos](getting-started.es.md){ .md-button } <a href="demo/index.html?lang=es" class="md-button">:material-play-circle: Probar en directo</a>
@@ -206,7 +208,8 @@ Lo que trajo cada versión está en el [registro de cambios](changelog.md), lo q
 - **Board Manager 1:** la aplicación clásica, probada con la versión 1.0.7.
 - **Autodarts Desktop** funciona en Linux y en Windows, según los jugadores; los dispositivos de Winmau como Autodarts X aún no se han probado.
 - **Home Assistant** 2026.8 o posterior.
-- **Sin Autodarts:** cualquier diana, con los dardos introducidos en un teclado numérico.
+- **Por Bluetooth:** una Unicorn Smartboard, cuyos sectores se comprobaron todos en una diana real; una Granboard, una DARTSLIVE Home y las dianas de las aplicaciones Smartness y SDBplay *(experimental)*.
+- **Sin Autodarts:** cualquier otra diana, con los dardos introducidos en un teclado numérico.
 
 Funciona cualquier hardware en el que se ejecute el Board Manager de Autodarts, porque la integración habla con el Board Manager y no con las cámaras. [Supported devices](README.md#supported-devices) tiene la tabla completa. ¿Tu equipo no aparece? Un [informe de compatibilidad](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) nos ayuda, aunque todo funcione.
 

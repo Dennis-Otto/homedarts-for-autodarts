@@ -39,7 +39,7 @@ Die Entitäts-IDs bleiben, und damit auch dein Verlauf und deine Statistiken.
 - Die Entitäten mit ihren IDs, Namen, Bereichen und Anpassungen und damit ihren Verlauf und ihre Langzeitstatistiken.
 - Das Gerät jedes Boards.
 - Die Trainingseinheiten, die Übungsspiele, die Spieler, Rekorde und Berichte.
-- Die Highlights, Exporte und Sprachpakete im Medienordner.
+- Die Highlights, Exporte und Voice-Packs im Medienordner.
 - Die Karten und die Dashboard-Strategie in jedem Dashboard, das Home Assistant verwaltet: Ihre Typen werden umbenannt, und der Board-Stil `autodarts` wird zu `flat`.
 - Die Blueprints: Home Assistant bekommt die der neuen Version an derselben Stelle, deshalb laufen deine Automationen daraus weiter.
 

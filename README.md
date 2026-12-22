@@ -10,23 +10,33 @@
 [![Latest release](https://img.shields.io/github/v/release/Dennis-Otto/homedarts-for-autodarts?label=release)](https://github.com/Dennis-Otto/homedarts-for-autodarts/releases)
 [![Home Assistant 2026.8 or newer](https://img.shields.io/badge/Home%20Assistant-2026.8%2B-41BDF5.svg?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Documentation](https://img.shields.io/badge/docs-website-526CFE.svg?logo=materialformkdocs&logoColor=white)](https://dennis-otto.github.io/homedarts-for-autodarts/)
-[![CI](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/ci.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/ci.yml)
-[![Coverage 100 %](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](https://dennis-otto.github.io/homedarts-for-autodarts/development.html#tests)
-[![issues: triaged by issue assistant](https://img.shields.io/badge/issues-triaged%20by%20issue%20assistant-blue)](https://dennis-otto.github.io/issue-assistant/)
 
-[**Documentation**](https://dennis-otto.github.io/homedarts-for-autodarts/) · [**Try it live**](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html) · [**Deutsche Anleitung**](https://dennis-otto.github.io/homedarts-for-autodarts/de/) · [Nederlands](https://dennis-otto.github.io/homedarts-for-autodarts/nl/) · [Français](https://dennis-otto.github.io/homedarts-for-autodarts/fr/) · [Español](https://dennis-otto.github.io/homedarts-for-autodarts/es/) · [Quick start](#quick-start) · [Changelog](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) · [💛 Sponsor](https://github.com/sponsors/Dennis-Otto)
+[**Documentation**](https://dennis-otto.github.io/homedarts-for-autodarts/) · [**Try it live**](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html) · [**Deutsche Anleitung**](https://dennis-otto.github.io/homedarts-for-autodarts/de/) · [Nederlands](https://dennis-otto.github.io/homedarts-for-autodarts/nl/) · [Français](https://dennis-otto.github.io/homedarts-for-autodarts/fr/) · [Español](https://dennis-otto.github.io/homedarts-for-autodarts/es/) · [Does it fit my board?](#does-it-fit-my-board) · [Quick start](#quick-start) · [Changelog](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) · [💛 Sponsor](https://github.com/sponsors/Dennis-Otto)
 
 </div>
 
-**HomeDarts for Autodarts** brings your Autodarts board into Home Assistant: every dart, live from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth by a Granboard, a Unicorn Smartboard or another board with Bluetooth. HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts; [From Autodarts to HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/new-name.html) explains the new name and how HomeDarts takes over your boards.
+**HomeDarts for Autodarts** makes your dartboard part of your smart home. A tablet or TV at the board becomes the scoreboard, a caller announces the score, your lights flash for a 180, and every dart counts for your statistics. X01, Cricket, party games, training, tournaments and a bot are included.
+
+It runs in [Home Assistant](https://www.home-assistant.io/), the free software for a smart home, in your own network: no account, no cloud, nothing to pay.
 
 <img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/hero.webp" alt="Animation: a 301 match on the live card and the scoreboard side by side. Alex throws three triple 20s, the beds light up and the scoreboard counts down to 121; Sam scores 85; Alex checks out 121 with T20, outer bull and D18 for the game shot" width="100%">
 
 **[Try the cards live in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html)**: a 501 against the bot, a Cricket game and a tournament, played by the integration at a simulated board and shown by its cards, on a phone too and in all five languages. Nothing to install.
 
+HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts; [From Autodarts to HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/new-name.html) explains the new name and how HomeDarts takes over your boards.
+
+## Does it fit my board?
+
+- **An Autodarts board: yes.** Every dart arrives live from the Board Manager on the board PC. **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0, and a player runs it on 3.0.1. The classic **Board Manager 1** works too, and players report that **Autodarts Desktop** does: 2.0.2 on Linux and 2.1.1 on Windows.
+- **A dartboard with Bluetooth: many of them.** A real Unicorn Smartboard has passed every bed. A Granboard, a DARTSLIVE Home and the boards of the Smartness and SDBplay apps are *experimental*: nobody has checked them on a real board yet. [Dartboards over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html)
+- **Any other dartboard: yes.** You enter the darts on a keypad, on a tablet or your phone, or tell them to Assist. [Play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)
+- **Winmau Autodarts devices such as Autodarts X** have not been tested yet; a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, whether it works or not. Autodarts Lens has no Board Manager, so its darts are entered on the keypad.
+
+You also need **Home Assistant 2026.8 or newer**. An Autodarts account isn't needed.
+
 ## Quick start
 
-You need Home Assistant 2026.8 or newer and an Autodarts board in your network or any dartboard whose darts you enter on a keypad ([requirements](#requirements)). Once HomeDarts is installed, the rest takes under a minute:
+Once HomeDarts is installed, the rest takes under a minute:
 
 <img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/setup.webp" alt="Animation: the setup in five steps with captions, at the screen of a phone. 1: Home Assistant shows the board that it found under Discovered in Devices & services. 2: Add, and Submit in the dialog Autodarts board found; the board is set up and its device page opens. 3: Settings, Dashboards, Add dashboard. 4: the search finds HomeDarts, the title HomeDarts, Create. 5: the new dashboard opens on its live view, then on its scoreboard, which counts three triple 20s up to 180" width="100%">
 
@@ -40,7 +50,7 @@ You need Home Assistant 2026.8 or newer and an Autodarts board in your network o
 
    [![Open your Home Assistant instance and start setting up HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-   Choose **Search for boards on this network** or **Enter board address** and confirm. Without Autodarts, choose **Dartboard without Autodarts: enter every dart yourself**.
+   Choose **Search for boards on this network** or **Enter board address** and confirm. A dartboard with Bluetooth that is switched on shows up under **Discovered** as well, or choose **Dartboard over Bluetooth (experimental)**. For any other one, choose **Dartboard without Autodarts: enter every dart yourself**.
 
 3. **Add the cards.** Create a complete dashboard in one step:
 
@@ -76,7 +86,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - Matches of up to four players with legs and sets, two teams of two, handicap start scores and a bull-off, and a summary of every match
 - A bot from level 20 to 120 to play X01 and Cricket against
 - A tap corrects a dart the board read wrong; a keypad enters darts by hand, also on an Autodarts board [without cameras yet](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#my-autodarts-board-has-no-cameras-yet-can-i-score-by-hand), and the last visit can be undone
-- No Autodarts? Any dartboard plays along, with every dart entered on the keypad, or sent over [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html) by a Granboard, a Unicorn Smartboard or another board with Bluetooth *(experimental)*
+- No Autodarts? Any dartboard plays along, with every dart entered on the keypad, or sent over [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html) by a Unicorn Smartboard, a Granboard or another board with Bluetooth *(most of them experimental)*
 - Setup hints where no checkout is possible, such as T20 T20 S17 to leave 32
 
 </details>
@@ -168,7 +178,10 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 
 ## How it compares
 
-How HomeDarts compares with the Autodarts app and its browser extension, with darts-caller and darts-wled, and with the other Home Assistant integrations for Autodarts:
+HomeDarts doesn't replace the Autodarts app: you go on playing online there, and HomeDarts sees the darts on your board. What it adds are games, statistics and automations that run in your own home. It can also stay next to darts-caller, darts-wled and the other Home Assistant integrations for Autodarts. [Coming from another tool](https://dennis-otto.github.io/homedarts-for-autodarts/coming-from.html) compares them all and shows how to switch.
+
+<details>
+<summary>The comparison, feature by feature</summary>
 
 | Feature | HomeDarts | Autodarts app with [Tools for Autodarts](https://github.com/creazy231/tools-for-autodarts) | [darts-caller](https://github.com/Peschi90/darts-caller) and [darts-wled](https://github.com/Peschi90/darts-wled) | Other Home Assistant integrations |
 | --- | --- | --- | --- | --- |
@@ -182,15 +195,9 @@ How HomeDarts compares with the Autodarts app and its browser extension, with da
 | **Online matches** | Your darts, and the moments of the match through the [online bridge](https://dennis-otto.github.io/homedarts-for-autodarts/online-matches.html) *(experimental)* | Yes | Yes | Some of them, through the cloud |
 | **License and cost** | [AGPL-3.0-or-later](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), free | Autodarts: a free plan and the paid [Plus](https://autodarts.com/); Tools: [CC BY-NC 4.0](https://github.com/creazy231/tools-for-autodarts/blob/main/LICENSE) | Free, no license stated | MIT, Apache 2.0 or no license file |
 
-*As of October 2026, from the documentation and the code of each project. [Coming from another tool](https://dennis-otto.github.io/homedarts-for-autodarts/coming-from.html) has the details, the sources and how to switch.*
+*As of October 2026, from the documentation and the code of each project. [Coming from another tool](https://dennis-otto.github.io/homedarts-for-autodarts/coming-from.html) has the details and the sources.*
 
-## Requirements
-
-**Home Assistant 2026.8 or newer**, with the Marketplace that comes with it since 2026.11 or [HACS](https://hacs.xyz) before, and an Autodarts board in your network, or any dartboard whose darts you enter on a keypad ([play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)), or a dartboard with Bluetooth within reach of Home Assistant's Bluetooth ([dartboards over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html), experimental). No Autodarts account is needed.
-
-- **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0, and a player runs it on 3.0.1; the classic **Board Manager 1** works too.
-- Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows.
-- Winmau Autodarts devices such as Autodarts X have not been tested yet; a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, whether it works or not.
+</details>
 
 ## Blueprints
 
@@ -339,6 +346,9 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 
 ## Quality and security
 
+[![CI](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/ci.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/ci.yml)
+[![Coverage 100 %](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](https://dennis-otto.github.io/homedarts-for-autodarts/development.html#tests)
+[![issues: triaged by issue assistant](https://img.shields.io/badge/issues-triaged%20by%20issue%20assistant-blue)](https://dennis-otto.github.io/issue-assistant/)
 [![Docker end-to-end test](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/e2e.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/e2e.yml)
 [![CodeQL](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/codeql.yml)
 [![Secret scan and dependency review](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/quick-checks.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/quick-checks.yml)

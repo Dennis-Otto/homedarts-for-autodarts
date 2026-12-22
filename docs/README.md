@@ -114,10 +114,14 @@ Start the detection when you enter the darts room, stop it when you leave, and g
 | Autodarts Desktop on Windows | Works, as reported by a player | 2.1.1 on Windows 11 with three cameras ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
 | Autodarts Desktop on other systems | Not tested yet | – |
 | Winmau Autodarts devices such as Autodarts X | Not tested yet | – |
+| Autodarts Lens | No: it has no Board Manager. Its darts are [entered on a keypad](without-autodarts.md) | – |
+| Unicorn Smartboard [over Bluetooth](bluetooth.md) | Yes | A real board: every bed and the button |
+| Granboard, DARTSLIVE Home and the boards of the Smartness and SDBplay apps [over Bluetooth](bluetooth.md) | *Experimental* | The frames that open-source projects document, no real board yet |
+| Any other dartboard | Yes, its darts [entered on a keypad](without-autodarts.md) | – |
 | Cameras | Any number supported by the Board Manager | 3 |
 | Home Assistant | 2026.8 or newer ([why](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md)) | 2026.8.0 and 2026.9.4 |
 
-Any board hardware that runs the Autodarts Board Manager works, because the integration talks to the Board Manager, not to the cameras. Rows reported by a player were tested by a player on their own board, not by the project.
+Any Autodarts board whose hardware runs the Board Manager works, because the integration talks to the Board Manager, not to the cameras. Rows reported by a player were tested by a player on their own board, not by the project.
 
 Since September 2026, the Autodarts documentation describes the Board Manager as the browser interface of Autodarts 0.x that is not supported from version 2 on. The local interface on port 3180 that the integration uses still answers on Autodarts 2.1.0, and on 3.0.1 as a player reports. If an update changes it, the integration shows a repair notice instead of failing silently (see [troubleshooting](troubleshooting.md#repairs)). If your setup is not in the table, a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, even when everything works.
 

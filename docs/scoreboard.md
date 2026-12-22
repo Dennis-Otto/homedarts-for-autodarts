@@ -65,15 +65,16 @@ A TV with a Chromecast, or a Google Nest Hub, shows the scoreboard without a bro
 1. **Reach Home Assistant over HTTPS.** Cast needs an address of Home Assistant that starts with `https://`, such as the one of Home Assistant Cloud.
 2. **Cast the view.** Open [cast.home-assistant.io](https://cast.home-assistant.io) in Chrome on a computer or an Android phone in the network of the TV, connect your Home Assistant, choose the TV, then the HomeDarts dashboard and its *Scoreboard* view. Or let an automation cast it, for example when a game starts, with the action of the [Google Cast](https://www.home-assistant.io/integrations/cast/) integration:
 
-   ```yaml
-   action: cast.show_lovelace_view
-   data:
-     entity_id: media_player.living_room_tv
-     dashboard_path: dashboard-darts
-     view_path: scoreboard
-   ```
+    ```yaml
+    action: cast.show_lovelace_view
+    data:
+      entity_id: media_player.living_room_tv
+      dashboard_path: dashboard-darts
+      view_path: scoreboard
+    ```
 
-   `dashboard_path` is the first part of the dashboard's address after the host, `view_path` the last part of the view's address.
+    `dashboard_path` is the first part of the dashboard's address after the host, `view_path` the last part of the view's address.
+
 3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The TV leaves out the keypad, which nobody taps there, so the scores take the whole screen. The [caller](#the-caller) starts with a tap on the screen, so it stays silent on a TV: the [practice caller](automations.md#practice-caller) calls the game through your speakers instead.
 
 [How the cards reach the TV](cards.md#home-assistant-cast), with the lines for resources in YAML.
@@ -84,11 +85,11 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
 - **Landscape tablet or TV:** the best choice for X01 and the party games, whose player tiles sit side by side.
 
-  <img src="images/en/scoreboard-teams.png" alt="The scoreboard on a landscape tablet: a 501 team match of Alex and Kim with 45 left against Sam and Lea with 216" width="760">
+    <img src="images/en/scoreboard-teams.png" alt="The scoreboard on a landscape tablet: a 501 team match of Alex and Kim with 45 left against Sam and Lea with 216" width="760">
 
 - **Portrait tablet:** fine for Cricket, whose chalkboard is tall, and for X01: two players stand one above the other, three or four two by two, and the scores use the height of the screen.
 
-  <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
+    <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
 
 - **Phone:** everything fits one screen, upright or on its side. With the keypad or the board to tap, every player's score becomes one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen from top to bottom. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
@@ -133,19 +134,19 @@ Every game brings a screen of its own:
 
 - **Killer:** every player's lives as hearts, with their number and whether they are a killer, until one player is left.
 
-  <img src="images/en/killer.webp" alt="Animation: Killer for Alex, Sam and Kim on the scoreboard. Everybody throws for a number, Alex becomes a killer and takes Sam's lives, Kim becomes a killer too, and Alex takes the last life to win" width="760">
+    <img src="images/en/killer.webp" alt="Animation: Killer for Alex, Sam and Kim on the scoreboard. Everybody throws for a number, Alex becomes a killer and takes Sam's lives, Kim becomes a killer too, and Alex takes the last life to win" width="760">
 
 - **Cricket:** the chalkboard with the marks, the points and the marks per round, and the next target in the top-left corner.
 
-  <img src="images/en/scoreboard-cricket.png" alt="Scoreboard in Cricket between Alex and Sam: the chalkboard with marks, points and marks per round, and T19 as the next target" width="760">
+    <img src="images/en/scoreboard-cricket.png" alt="Scoreboard in Cricket between Alex and Sam: the chalkboard with marks, points and marks per round, and T19 as the next target" width="760">
 
 - **Golf:** the hole being played and every player's strokes.
 
-  <img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 2, 3 and 1, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
+    <img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 2, 3 and 1, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
 
 - **Catch 40:** the score to check out in large type, with the route, the round and the points so far.
 
-  <img src="images/en/scoreboard-catch-40.png" alt="Catch 40 on the scoreboard: in the second round a single 12 leaves 50 of 62, the route is the bull, and the first checkout scored 3 points" width="760">
+    <img src="images/en/scoreboard-catch-40.png" alt="Catch 40 on the scoreboard: in the second round a single 12 leaves 50 of 62, the route is the bull, and the first checkout scored 3 points" width="760">
 
 ## Correct and enter darts
 
@@ -154,11 +155,11 @@ Every game brings a screen of its own:
 - **A dart read wrong:** tap it in the visit along the bottom. A pad opens with S, D and T, the numbers 1 to 20, 25, Bull and Miss; tap the multiplier and the number, and the game counts the dart there. A second tap on the dart, or *Cancel*, closes the pad.
 - **Where it really is:** choose *Board* at the top of the pad and tap the spot on the board where the dart is. The bed follows from the spot, and the dart counts there for the [dart positions](statistics.md#heatmap-and-dart-positions). A dashed ring shows where the board saw it. Corrected with the keys, the dart has no position, so a misread spot never spoils the grouping.
 
-  <img src="images/en/correct-dart-board.webp" alt="Animation: the board read the second dart as T20 for 180; a tap on it opens the pad, Board shows the board with a dashed ring where the board saw the dart, and a tap on the single 20 above it corrects the visit to 140" width="760">
+    <img src="images/en/correct-dart-board.webp" alt="Animation: the board read the second dart as T20 for 180; a tap on it opens the pad, Board shows the board with a dashed ring where the board saw the dart, and a tap on the single 20 above it corrects the visit to 140" width="760">
 
 - **On a phone:** the board opens zoomed in around where the board saw the dart, so a fingertip finds the right bed. Hold a finger on the board and slide it: a loupe above the finger shows the spot enlarged with a cross, and the dart goes where the finger lets go. Two fingers zoom further and move the board; the round magnifier in the board's corner shows all of it with its minus and zooms back in with its plus.
 
-  <img src="images/en/correct-dart-loupe.webp" alt="Animation on a phone: the board read the second dart as T20 for 180; a tap on it and on Board opens the board zoomed in around the dashed ring where the board saw it; a finger slides up from the ring, the loupe above it shows the single 20 under a cross, and where the finger lets go the visit becomes 140" width="360">
+    <img src="images/en/correct-dart-loupe.webp" alt="Animation on a phone: the board read the second dart as T20 for 180; a tap on it and on Board opens the board zoomed in around the dashed ring where the board saw it; a finger slides up from the ring, the loupe above it shows the single 20 under a cross, and where the finger lets go the visit becomes 140" width="360">
 
 - **A visit noticed too late:** after the takeout, the tile *Last* beside the darts shows the last visit with a curved arrow; a tap on it and a second one on the red *Undo?* take it back. Correct its darts, then end it with *Next player*.
 - **Darts entered by hand:** for darts the board missed, or a player without cameras, switch on *Practice manual entry* and the card's `keypad` option. The keypad enters every tapped bed as a dart; *Next player* ends the visit. On a landscape screen, the pad and the keypad sit beside the scores, so both fit the screen. A [dartboard without Autodarts](without-autodarts.md) has the keypad without either; on one [over Bluetooth](bluetooth.md), which enters its own darts, it waits hidden until **Keypad** or the card's `keypad: true` shows it. On such a dartboard, **Keypad** at the top, before the other buttons and on a phone in the title's row, hides the keypad and shows it again; each screen, such as the tablet at the board and a phone, keeps its own choice.
@@ -242,9 +243,9 @@ The bot's turns get the darts, but no route and no target. With a [voice pack](#
 
 ### Voice packs
 
-The browser's voice sounds different on every device, and robotic on many. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/lbormann/darts-caller), so a pack of darts-caller works as it is, and the action [`homedarts.generate_voice_pack`](entities.md#record-a-voice-pack-homedartsgenerate_voice_pack) records one with a text-to-speech engine of Home Assistant, such as [Piper](https://www.home-assistant.io/integrations/piper/) for a voice that never leaves your home.
+The browser's voice sounds different on every device, and robotic on many. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is, and the action [`homedarts.generate_voice_pack`](entities.md#record-a-voice-pack-homedartsgenerate_voice_pack) records one with a text-to-speech engine of Home Assistant, such as [Piper](https://www.home-assistant.io/integrations/piper/) for a voice that never leaves your home.
 
-1. Put the pack in a folder of `homedarts/voices` in the media folder, for example `/media/homedarts/voices/russ-bray/` on Home Assistant OS, with the *Samba share* or the *File editor* app. Or record one: **Developer tools → Actions**, *HomeDarts for Autodarts: Generate voice pack*, with your engine, its language and a name such as `piper-en`; it takes a few minutes.
+1. Put the pack in a folder of `homedarts/voices` in the media folder, for example `/media/homedarts/voices/russ-bray/` on Home Assistant OS, with the *Samba share* or the *File editor* app. Or record one: **Settings → Tools → Actions**, *HomeDarts for Autodarts: Generate voice pack*, with your engine, its language and a name such as `piper-en`; it takes a few minutes.
 2. Enter the name of the folder as *Voice pack* in the caller options of the card's editor, `caller_voice: russ-bray`, or for the automatic dashboard in its settings, *Scoreboard view*.
 3. Tap **Caller**. Each tap that switches it on asks for the pack again, so files you added since count from then on.
 

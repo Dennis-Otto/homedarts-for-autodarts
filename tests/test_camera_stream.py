@@ -76,7 +76,11 @@ async def test_an_unreachable_stream_falls_back_to_snapshots(
     snapshots.assert_called_once()
 
 
-async def test_board_manager_1_sends_snapshots_without_asking(hass, aioclient_mock):
+async def test_board_manager_1_sends_snapshots_without_asking(
+    hass, aioclient_mock, freezer
+):
+    # The clock stands still, so the read that the setup plans two seconds ahead
+    # doesn't ask the board meanwhile, however slow the machine is.
     entry = await setup_local(hass, aioclient_mock)
     camera = AutodartsCamera(entry.runtime_data.local, 0)
     aioclient_mock.clear_requests()

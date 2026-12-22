@@ -10,7 +10,7 @@ Jeder Dart, den das Board erkennt, wird in Home Assistant zu einer Zahl: dein 3-
 
 <img src="images/de/dashboard-strategy.png" alt="Die Trainingsansicht des automatischen Dashboards: die Trainingskarte mit 3-Dart-Average, Trefferbild, Statistik, Bestleistungen und letzten Aufnahmen, die Doubles-Karte und die Grafiken der Darts pro Tag und des 3-Dart-Averages" width="760">
 
-**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Deine Daten](#deine-daten)
+**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
 
 ## Wo du was findest
 
@@ -94,7 +94,7 @@ Die Triple 20 bringt nur dann die meisten Punkte, wenn deine Darts eng beieinand
 
 <img src="images/de/training-aim.png" alt="Die Zielkarte von Alex: die Scheibe von Blauviolett bis Gelb nach den Punkten pro Dart an jedem Zielpunkt eingefärbt, am hellsten um die Triple 19, mit einem Ring am besten Zielpunkt; darunter der beste Zielpunkt, T19 mit 18,3 Punkten pro Dart, gegen die Triple 20 mit 17,3 und das Bull mit 15,7, und die Streuung, aus der sie stammt" width="620">
 
-- **Aus deinen Darts:** Die Karte braucht 30 Darts, die du auf ein Triple geworfen hast, unter deinen letzten 1000 gespeicherten Darts. In X01 zielt jeder Dart einer Aufnahme zum Punkten auf die Triple 20; Checkout-Wege zielen auf andere Triples. Bis dahin sagt die Karte, wie viele Darts noch fehlen.
+- **Aus deinen Darts:** Die Karte braucht 30 Darts, die du auf ein Triple geworfen hast, unter deinen letzten 1000 gespeicherten Darts. In X01 zielt jeder Dart einer Aufnahme zum Punkten auf die Triple 20; Checkout-Wege und Stellwürfe zielen auch auf andere Triples. Bis dahin sagt die Karte, wie viele Darts noch fehlen.
 - **Die Karte:** jede Stelle der Scheibe nach den Punkten pro Dart eingefärbt, die du machst, wenn du dorthin zielst, von 60 % des Besten (Blauviolett) bis zum Besten (Gelb). Ein Ring markiert den besten Zielpunkt.
 - **Unter der Scheibe:** der beste Zielpunkt mit seinen Punkten pro Dart, die Punkte pro Dart der Triple 20, der Triple 19 und des Bulls mit dem, was sie weniger bringen, und die Streuung, aus der die Karte stammt: seitlich, in der Höhe und wo deine Darts im Mittel landen.
 - **Für die Session oder einen Spieler,** wie der zweite Umschalter es wählt.
@@ -190,7 +190,7 @@ Die Rekorde sagen, wer am höchsten geworfen hat; die Wertung sagt, wer wen schl
 Spieler mit Namen schalten Erfolge in Stufen frei, Bronze, Silber, Gold und für die Serie Platin: von der ersten 180 bis zur hundertsten, vom Checkout ab 100 bis zur 170, ein Leg in 18, 15 oder 12 Darts, ein Neun-Darter, ein Hattrick, jedes Double einmal getroffen, neun Marks im Cricket, ein Shanghai, das beste Around the Clock und Bob's 27, Tage in Folge, geworfene Darts und beendete Trainingspläne. Die Spielerkarte zeigt jedes Abzeichen mit dem nächsten Ziel und dem Fortschritt dorthin.
 
 - Jede neue Stufe meldet `achievement_unlocked`, für eine [Benachrichtigung](automations.de.md#einen-erfolg-feiern) oder die [Lichtshow](automations.de.md#light-show). Nichts spielt oder spricht, solange keine Automation es tut.
-- Beim ersten Start nach dem Update wird still freigeschaltet, was die Profile schon belegen.
+- Was die Profile schon belegen, etwa Legs, die vor den Erfolgen von Version 1.6 gewonnen wurden, wird still freigeschaltet.
 - Der Schalter *Erfolge freischalten* schaltet sie ab; der Fortschritt zählt weiter und wird still freigeschaltet, wenn du sie wieder einschaltest.
 
 [Alle Erfolge und ihre Stufen](entities.de.md#erfolge)

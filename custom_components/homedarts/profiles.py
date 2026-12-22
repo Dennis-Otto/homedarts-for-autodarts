@@ -26,7 +26,8 @@ from .rating import DIGITS, RECENT_LEGS, START_RATING, rating_changes
 
 # The X01 start scores; a leg from another start sets no fewest darts.
 GAMES = (101, 301, 501, 701, 901, 1001)
-# The bests of a profile, the highest of which counts.
+# The bests of a profile that a merge keeps the better of; every other whole
+# number of a profile is a count that a merge adds up.
 BESTS = ("highest_visit", "highest_checkout", "best_mpr")
 
 # The matches of the history, with the numbers of their summaries: enough for a
@@ -34,9 +35,6 @@ BESTS = ("highest_visit", "highest_checkout", "best_mpr")
 # without the summaries fits the attributes of the last match sensor.
 MATCH_HISTORY = 50
 NAME_LENGTH = 20
-# The bests of a profile that a merge keeps the higher of; every other whole
-# number of a profile is a count that a merge adds up.
-HIGHEST = ("highest_visit", "highest_checkout")
 # Characters no player name contains: Home Assistant would render curly
 # brackets, percent and number signs as a template where a name goes into a
 # file name or a message, and control characters break both.
@@ -71,8 +69,9 @@ def valid_name(name: str) -> bool:
 
 def clean_name(name: str) -> str:
     """A player name as the games keep it: without the characters no name
-    contains, trimmed, and at most 20 characters long."""
-    return NAME_EXCLUDED.sub("", name).strip()[:NAME_LENGTH]
+    contains, at most 20 characters long, and trimmed, also where the cut
+    leaves a space at the end: a clean name stays as it is."""
+    return NAME_EXCLUDED.sub("", name).strip()[:NAME_LENGTH].rstrip()
 
 
 def _key(name: str) -> str:
@@ -191,8 +190,10 @@ class Profile:
         self.recent_legs = [*newer.recent_legs, *older.recent_legs][:RECENT_LEGS]
 
     def merge(self, other: Profile) -> None:
-        """Add the numbers the same player threw on another board: the counts
-        add up, the bests are the better of both."""
+        """Take over the numbers of another profile of the same player, from
+        another board or under another name, as if one name had thrown every
+        dart: the counts add up, the better bests stay, and the person is this
+        profile's, or the other one's."""
         self._join(other)
         for key, value in asdict(other).items():
             if key in BESTS:
@@ -206,6 +207,7 @@ class Profile:
             count[0] += attempts
             count[1] += hits
         self.last_played = max(self.last_played or "", other.last_played or "") or None
+        self.person = self.person or other.person
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -230,28 +232,6 @@ class Profile:
             "rated_matches": self.rated_matches,
             "recent_average": self.recent_average(),
         }
-
-    def absorb(self, other: Profile) -> None:
-        """Take over the numbers of another profile of the same player, as if
-        one name had thrown every dart: the counts add up, the better bests
-        stay, and the person is this profile's, or the other one's."""
-        self._join(other)
-        for key, value in asdict(other).items():
-            if key in HIGHEST:
-                setattr(self, key, max(getattr(self, key), value))
-            elif type(value) is int:
-                setattr(self, key, getattr(self, key) + value)
-        self.best_mpr = max(self.best_mpr, other.best_mpr)
-        for game, darts in other.fewest_darts.items():
-            self.fewest_darts[game] = min(self.fewest_darts.get(game, darts), darts)
-        for double, (attempts, hits) in other.doubles.items():
-            mine = self.doubles.setdefault(double, [0, 0])
-            mine[0] += attempts
-            mine[1] += hits
-        self.last_played = max(
-            filter(None, (self.last_played, other.last_played)), default=None
-        )
-        self.person = self.person or other.person
 
     @classmethod
     def restored(cls, saved: dict[str, Any]) -> Profile | None:
@@ -523,7 +503,7 @@ class Profiles:
         as Sam for sam, is a new name too.
 
         A name that another profile has already merges the player into that
-        profile, see Profile.absorb, under the new spelling: the head-to-head
+        profile, see Profile.merge, under the new spelling: the head-to-head
         records against the same players add up, and those of the two against
         each other go, as no player plays against themselves. Returns whether
         the profiles merged; None without a profile by that name or a new name.
@@ -536,7 +516,7 @@ class Profiles:
         target = self.players.get(new) if new != old else None
         kept = profile
         if target is not None:
-            target.absorb(profile)
+            target.merge(profile)
             kept = target
         kept.name = spelled
         # The player keeps the place of the name that played first.
@@ -559,11 +539,15 @@ class Profiles:
             merged[1] += counts[1]
         for match in self.matches:
             match["players"] = renamed_seats(match["players"], (name, spelled), spelled)
-            if "summary" in match:
-                details = match["summary"]
-                details["players"] = renamed_seats(
-                    details["players"], (name, spelled), spelled
-                )
+            if details := match.get("summary"):
+                # A summary of its own: the one it takes the place of may still
+                # be in the copy of the games to undo a visit, see stored().
+                match["summary"] = {
+                    **details,
+                    "players": renamed_seats(
+                        details["players"], (name, spelled), spelled
+                    ),
+                }
         return target is not None
 
     def link(self, name: str, person: str) -> bool:
@@ -603,7 +587,6 @@ class Profiles:
                 theirs.person = None
             if key in self.players:
                 self.players[key].merge(theirs)
-                self.players[key].person = self.players[key].person or theirs.person
             else:
                 self.players[key] = theirs
         # The same match is there once, with its summary where one side kept
@@ -623,6 +606,9 @@ class Profiles:
             wins[1] += second
 
     def stored(self) -> dict[str, Any]:
+        """The profiles, the matches and the head-to-head records to keep. What
+        a match holds is shared and never changes: a rename gives the match new
+        players, so no copy of the history needs one of each match."""
         return {
             "players": [asdict(profile) for profile in self.players.values()],
             "matches": [dict(match) for match in self.matches],

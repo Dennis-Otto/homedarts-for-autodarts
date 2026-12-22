@@ -4,17 +4,32 @@
 
 **Dein Autodarts-Board live in Home Assistant: lokal, in Echtzeit und bereit für Automationen.**
 
-**HomeDarts for Autodarts** bringt dein Autodarts-Board nach Home Assistant: jeden Dart, live vom Board Manager in deinem Netzwerk. Jede andere Dartscheibe spielt auch mit, ihre Darts von Hand eingegeben oder über Bluetooth gesendet, von einem Granboard, einem Unicorn Smartboard oder einem anderen Board mit Bluetooth. HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung zu Autodarts. Bis Version 1.18 hieß es Autodarts; [Von Autodarts zu HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/new-name.html) erklärt den neuen Namen und wie HomeDarts deine Boards übernimmt.
+**HomeDarts for Autodarts** macht deine Dartscheibe zu einem Teil deines Smart Homes. Ein Tablet oder Fernseher am Board wird zur Anzeigetafel, ein Caller sagt die Punkte an, dein Licht blinkt bei einer 180, und jeder Dart zählt für deine Statistik. X01, Cricket, Partyspiele, Training, Turniere und ein Bot sind dabei.
 
-Die [Website der Dokumentation](https://dennis-otto.github.io/homedarts-for-autodarts/de/) hat dieselben Seiten, mit Suche und Umschalter auf Englisch; ihre Startseite gibt es auch auf [Niederländisch](https://dennis-otto.github.io/homedarts-for-autodarts/nl/), [Französisch](https://dennis-otto.github.io/homedarts-for-autodarts/fr/) und [Spanisch](https://dennis-otto.github.io/homedarts-for-autodarts/es/).
+Es läuft in [Home Assistant](https://www.home-assistant.io/), der kostenlosen Software fürs Smart Home, in deinem eigenen Netzwerk: kein Konto, keine Cloud, nichts zu bezahlen.
 
 <img src="images/de/hero.webp" alt="Animation: ein 301-Match auf der Live-Karte und der Anzeigetafel nebeneinander. Alex wirft drei Triple 20, die Felder leuchten auf und die Anzeigetafel zählt auf 121 herunter; Sam wirft 85; Alex checkt 121 mit T20, Single-Bull und D18 zum Game shot" width="100%">
 
-**Schnell zu:** [Schnellstart](#schnellstart) · [Das kann die Integration](#das-kann-die-integration) · [Anleitungen](#anleitungen) · [Anwendungsfälle](#anwendungsfälle) · [Blueprints](#blueprints) · [Glossar](https://dennis-otto.github.io/homedarts-for-autodarts/de/glossary.html) · [Änderungen](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md)
+**[Probier die Karten live im Browser aus](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html?lang=de)**: ein 501 gegen den Bot, ein Cricket-Spiel und ein Turnier, von der Integration an einem simulierten Board gespielt und von ihren Karten gezeigt, auch auf dem Handy und in allen fünf Sprachen. Ganz ohne Installation.
+
+HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung zu Autodarts. Bis Version 1.18 hieß es Autodarts; [Von Autodarts zu HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/new-name.html) erklärt den neuen Namen und wie HomeDarts deine Boards übernimmt.
+
+**Schnell zu:** [Passt es zu meinem Board?](#passt-es-zu-meinem-board) · [Schnellstart](#schnellstart) · [Das kann die Integration](#das-kann-die-integration) · [Anleitungen](#anleitungen) · [Anwendungsfälle](#anwendungsfälle) · [Blueprints](#blueprints) · [Glossar](https://dennis-otto.github.io/homedarts-for-autodarts/de/glossary.html) · [Änderungen](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) · [💛 Unterstützen](https://github.com/sponsors/Dennis-Otto)
+
+Die [Website der Dokumentation](https://dennis-otto.github.io/homedarts-for-autodarts/de/) hat alle Anleitungen, mit Suche und Umschalter auf Englisch; ihre Startseite gibt es auch auf [Niederländisch](https://dennis-otto.github.io/homedarts-for-autodarts/nl/), [Französisch](https://dennis-otto.github.io/homedarts-for-autodarts/fr/) und [Spanisch](https://dennis-otto.github.io/homedarts-for-autodarts/es/).
+
+## Passt es zu meinem Board?
+
+- **Ein Autodarts-Board: ja.** Jeder Dart kommt live vom Board Manager auf dem Board-PC. **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet, und ein Spieler nutzt ihn mit 3.0.1. Der klassische **Board Manager 1** funktioniert auch, laut Berichten von Spielern ebenso **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows.
+- **Eine Dartscheibe mit Bluetooth: viele davon.** Ein echtes Unicorn Smartboard hat jedes Feld bestanden. Ein Granboard, ein DARTSLIVE Home und die Scheiben der Apps Smartness und SDBplay sind *experimentell*: An einem echten Board hat sie noch niemand geprüft. [Dartscheiben über Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html)
+- **Jede andere Dartscheibe: ja.** Du gibst die Darts auf einem Tastenfeld ein, auf einem Tablet oder deinem Handy, oder sagst sie Assist. [Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)
+- **Winmau-Autodarts-Geräte wie Autodarts X** sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht. Autodarts Lens hat keinen Board Manager, deshalb gibst du seine Darts auf dem Tastenfeld ein.
+
+Außerdem brauchst du **Home Assistant ab 2026.8**. Ein Autodarts-Konto ist nicht nötig.
 
 ## Schnellstart
 
-Du brauchst Home Assistant ab 2026.8 und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Voraussetzungen](#voraussetzungen)). Ist HomeDarts installiert, dauert der Rest keine Minute:
+Ist HomeDarts installiert, dauert der Rest keine Minute:
 
 <img src="images/de/setup.webp" alt="Animation: die Einrichtung in fünf Schritten mit Untertiteln, auf dem Bildschirm eines Telefons. 1: Home Assistant zeigt das gefundene Board unter Entdeckt in Geräte & Dienste. 2: Hinzufügen, und OK im Dialog Autodarts-Board gefunden; das Board ist eingerichtet und seine Geräteseite öffnet sich. 3: Einstellungen, Dashboards, Dashboard hinzufügen. 4: Die Suche findet HomeDarts, der Titel HomeDarts, Erstellen. 5: Das neue Dashboard öffnet sich mit seiner Live-Ansicht, dann mit seiner Anzeigetafel, die drei Triple 20 bis 180 zählt" width="100%">
 
@@ -28,7 +43,7 @@ Du brauchst Home Assistant ab 2026.8 und ein Autodarts-Board in deinem Netzwerk 
 
    [![Home Assistant öffnen und HomeDarts for Autodarts einrichten.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-   Wähle **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** und bestätige. Ohne Autodarts wählst du **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben**.
+   Wähle **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** und bestätige. Eine eingeschaltete Dartscheibe mit Bluetooth erscheint auch unter **Entdeckt**, oder du wählst **Dartscheibe über Bluetooth (experimentell)**. Für jede andere wählst du **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben**.
 
 3. **Karten hinzufügen.** Erzeuge in einem Schritt ein komplettes Dashboard:
 
@@ -44,7 +59,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 - **Sofort und lokal.** Darts erscheinen in Home Assistant Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. Kein Konto, keine Cloud, keine Client-ID.
 - **Ein ganzer Dartabend.** X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32, mit einer Anzeigetafel für das Tablet am Board.
-- **Deine Entwicklung in Zahlen.** Averages, Trefferbilder der echten Dart-Positionen, Bestleistungen, Abzeichen, Wochentrends, Spielerprofile, ein Wochenbericht und ein Jahr Verlauf, alles bei dir zu Hause.
+- **Deine Entwicklung in Zahlen.** Averages, Trefferbilder der echten Dart-Positionen, wohin du mit deiner eigenen Streuung zielst, Bestleistungen, Abzeichen, Wochentrends, Spielerprofile, ein Wochenbericht und ein Jahr Verlauf, alles bei dir zu Hause.
 - **Dein Zuhause spielt mit.** Licht für eine 180, ein Caller auf deinen Lautsprechern, das Boardlicht bei der Entnahme, ein Foto deines besten Checkouts.
 
 ## Das kann die Integration
@@ -56,7 +71,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 - X01 von 101 bis 1001 mit Straight, Double und Master In und Out, dem 50/50-Bull, einer Rundengrenze und dem Checkout-Weg nach jedem Dart
 - Cricket, Cut-Throat Cricket, Tactics, Wild Mouse, Random Cricket und Hidden Cricket auf einer Kreidetafel
 - Partyspiele für bis zu acht: Shanghai, Halve-It, Killer, Golf, Baseball, Count-Up, Bermuda, Round the World und Gotcha
-- Turniere mit drei bis 32 Spielern: jeder gegen jeden mit Tabelle, K.-o.-System, Doppel-K.-o.-System oder Gruppen mit K.-o.-System, mit ihren Turnierbäumen, an einem Board oder auf mehreren Boards zugleich
+- Turniere mit drei bis 32 Spielern: jeder gegen jeden mit Tabelle, K.-o.-System, Doppel-K.-o.-System oder Gruppen mit K.-o.-System, mit ihren Turnierbäumen, an einem Board oder auf mehreren Boards zugleich, auch als Best-of einer Zahl von Legs mit Unentschieden und eigenen Punkten in den Tabellen
 
 <details>
 <summary>Matches, der Bot, Korrekturen und mehr</summary>
@@ -64,7 +79,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 - Matches mit bis zu vier Spielern, Legs und Sätzen, zwei Teams zu zwei, Startpunkten als Handicap und Ausbullen, und eine Zusammenfassung jedes Matches
 - Ein Bot mit Stärke 20 bis 120 als Gegner bei X01 und Cricket
 - Ein Tipp korrigiert einen falsch erkannten Dart; ein Tastenfeld gibt Darts von Hand ein, auch an einem Autodarts-Board [noch ohne Kameras](https://dennis-otto.github.io/homedarts-for-autodarts/de/faq.html#mein-autodarts-board-hat-noch-keine-kameras-kann-ich-die-darts-von-hand-eingeben), und die letzte Aufnahme lässt sich zurücknehmen
-- Kein Autodarts? Jede Dartscheibe spielt mit, jeder Dart auf dem Tastenfeld eingegeben
+- Kein Autodarts? Jede Dartscheibe spielt mit, jeder Dart auf dem Tastenfeld eingegeben oder über [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html) gesendet, von einem Unicorn Smartboard, einem Granboard oder einem anderen Board mit Bluetooth *(die meisten experimentell)*
 - Stellwürfe, wo kein Checkout möglich ist, etwa T20 T20 S17 für Rest 32
 
 </details>
@@ -100,6 +115,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 - 3-Dart-Average, First-9-Average, Checkout- und Doppelquote
 - Ein Trefferbild jedes Feldes oder der echten Dart-Positionen, mit der Streuung in Millimetern
+- Eine Zielkarte: wo jeder Spieler mit seiner eigenen Streuung die meisten Punkte pro Dart holt, bei der Triple 20, der Triple 19 oder einer Stelle nahe am Bull
 - Spielerprofile mit Abzeichen in Bronze, Silber, Gold und Platin und eine Bestenliste; ein Profil lässt sich mit allen Zahlen umbenennen, und zwei Namen eines Spielers werden zu einem Profil
 
 <details>
@@ -121,7 +137,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 - Eine Anzeigetafel für Tablet oder Fernseher, auch über Chromecast, lesbar vom Abwurf aus, mit einer [Vollbild-Taste](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#vollbild), die den Bildschirm anlässt
 - Eine Spielauswahl, um Spiel, Spieler und Format direkt am Board zu wählen oder ein Turnier zu starten
-- Ein Caller, der das Spiel über den Browser des Bildschirms ansagt, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst
+- Ein Caller, der das Spiel über den Browser des Bildschirms ansagt, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst, und für blinde und sehbehinderte Spieler jeden Dart, den Checkout-Weg und das nächste Ziel
 - Ein Ruhemodus mit Bestenliste, Bestleistungen, den Darts von heute und einer Uhr
 - Ein [Stream-Overlay](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#stream-overlay) für OBS: Punkte, Weg und Aufnahme über dem Bild deines Streams, durchsichtig oder auf einer Keyfarbe
 
@@ -134,6 +150,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 - Board-Ereignisse für jeden Dart, jede Aufnahme, Entnahme, jedes Überwerfen, gewonnene Leg und Match, Beginn und Ende jedes Spiels, jede Bestleistung und mehr
 - Siebzehn Blueprints: Lichtshow, Walk-on-Musik, Spielstand-Anzeige, Dart- und Übungs-Caller, Highlight-Fotos, Berichte, eine Trainingserinnerung, Warnungen, Routinen, Spielstart und Darts per Sprache sowie Antworten von Assist zu deinen Darts, die mit der Integration kommen und mit ihr aktuell bleiben ([ansehen](#blueprints))
 - Jedes Spiel mit einer Aktion starten, auch per Sprache, Assist deine Darts sagen, wie am Dartautomaten, und es fragen: „Wie ist mein Schnitt heute?“
+- Die Steckdose und das Licht eines Boards als Schalter in seinem Dashboard, benannt in den [Optionen des Boards](https://dennis-otto.github.io/homedarts-for-autodarts/de/cards.html#strom-und-licht)
 - Online-Matches auf play.autodarts.io über eine optionale Brücke *(experimentell)*
 
 <img src="images/de/media-gallery.png" alt="Die Highlight-Galerie in der Medienansicht von Home Assistant: Fotos eines 121er-Checkouts, einer 180 und einer 140" width="100%">
@@ -159,7 +176,10 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 ## Im Vergleich
 
-Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit darts-caller und darts-wled und mit den anderen Home-Assistant-Integrationen für Autodarts vergleicht:
+HomeDarts ersetzt die Autodarts-App nicht: Online spielst du weiter dort, und HomeDarts sieht dabei die Darts auf deinem Board. Dazu kommen Spiele, Statistik und Automationen, die bei dir zu Hause laufen. Es kann auch neben darts-caller, darts-wled und den anderen Home-Assistant-Integrationen für Autodarts bleiben. [Umstieg von anderen Werkzeugen](https://dennis-otto.github.io/homedarts-for-autodarts/de/coming-from.html) vergleicht sie alle und zeigt, wie du umsteigst.
+
+<details>
+<summary>Der Vergleich, Merkmal für Merkmal</summary>
 
 | Merkmal | HomeDarts | Autodarts-App mit [Tools for Autodarts](https://github.com/creazy231/tools-for-autodarts) | [darts-caller](https://github.com/Peschi90/darts-caller) und [darts-wled](https://github.com/Peschi90/darts-wled) | Andere Home-Assistant-Integrationen |
 | --- | --- | --- | --- | --- |
@@ -167,21 +187,15 @@ Wie sich HomeDarts mit der Autodarts-App und ihrer Browser-Erweiterung, mit dart
 | **Entitäten und Ereignisse in Home Assistant** | Ja, ein [Ereignis](https://dennis-otto.github.io/homedarts-for-autodarts/de/entities.html#board-ereignisse) für jeden Dart, jede Aufnahme, Entnahme, jedes Überwerfen, Leg und Match | Nein | Nein | Sensoren der aktuellen Aufnahme oder des Spiels |
 | **Blueprints** | [Siebzehn Blueprints](https://dennis-otto.github.io/homedarts-for-autodarts/de/automations.html#blueprints) | Nein | Nein | Nein |
 | **Lichtshow** | Blueprint [Light show](https://dennis-otto.github.io/homedarts-for-autodarts/de/automations.html#light-show), für WLED oder jedes Licht | WLED, mit Tools | WLED, mit darts-wled | Eigene Automationen |
-| **Caller** | Auf der [Anzeigetafel](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#der-caller) oder deinen [Lautsprechern](https://dennis-otto.github.io/homedarts-for-autodarts/de/automations.html#welcher-caller) | In der App, mit einer Premium-Stimme in [Plus](https://autodarts.com/); mehr mit Tools | Sprachpakete, mit darts-caller | Nein |
+| **Caller** | Auf der [Anzeigetafel](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#der-caller) oder deinen [Lautsprechern](https://dennis-otto.github.io/homedarts-for-autodarts/de/automations.html#welcher-caller) | In der App, mit einer Premium-Stimme in [Plus](https://autodarts.com/); mehr mit Tools | Voice-Packs, mit darts-caller | Nein |
 | **Statistik bleibt zu Hause** | [Ja](https://dennis-otto.github.io/homedarts-for-autodarts/de/statistics.html): Averages, Trefferbilder, Profile und ein Jahr Verlauf | Nein, im Autodarts-Konto | Nein | Nein |
 | **Ohne Autodarts-Board** | Ja, auf einem [Tastenfeld](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html) oder einer [Dartscheibe über Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html), etwa einem Granboard oder einem Unicorn Smartboard *(experimentell)* | Ja, auf einem Tastenfeld oder mit [Lens](https://autodarts.com/) | Nein | Nein |
 | **Online-Matches** | Deine Darts, und die Momente des Matches über die [Online-Brücke](https://dennis-otto.github.io/homedarts-for-autodarts/de/online-matches.html) *(experimentell)* | Ja | Ja | Manche, über die Cloud |
 | **Lizenz und Kosten** | [AGPL-3.0-or-later](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/LICENSE), kostenlos | Autodarts: ein kostenloser Tarif und das bezahlte [Plus](https://autodarts.com/); Tools: [CC BY-NC 4.0](https://github.com/creazy231/tools-for-autodarts/blob/main/LICENSE) | Kostenlos, ohne angegebene Lizenz | MIT, Apache 2.0 oder ohne Lizenzdatei |
 
-*Stand Oktober 2026, aus der Dokumentation und dem Code jedes Projekts. [Umstieg von anderen Werkzeugen](https://dennis-otto.github.io/homedarts-for-autodarts/de/coming-from.html) hat die Einzelheiten, die Quellen und den Weg zum Umstieg.*
+*Stand Oktober 2026, aus der Dokumentation und dem Code jedes Projekts. [Umstieg von anderen Werkzeugen](https://dennis-otto.github.io/homedarts-for-autodarts/de/coming-from.html) hat die Einzelheiten und die Quellen.*
 
-## Voraussetzungen
-
-**Home Assistant ab 2026.8**, mit dem Marketplace, den es seit 2026.11 mitbringt, oder davor [HACS](https://hacs.xyz), und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst ([Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)), oder eine Dartscheibe mit Bluetooth in Reichweite des Bluetooth von Home Assistant ([Dartscheiben über Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html), experimentell). Ein Autodarts-Konto brauchst du nicht.
-
-- **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet, und ein Spieler nutzt ihn mit 3.0.1; der klassische **Board Manager 1** funktioniert auch.
-- Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows.
-- Winmau-Autodarts-Geräte wie Autodarts X sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht.
+</details>
 
 ## Anleitungen
 
@@ -374,12 +388,16 @@ Die Blueprints sind auf Englisch beschriftet. Die Caller, der Trainings- und der
 | Autodarts Desktop unter Windows | Funktioniert laut Spielerbericht | 2.1.1 unter Windows 11 mit drei Kameras ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
 | Autodarts Desktop unter anderen Systemen | Noch nicht getestet | – |
 | Winmau-Autodarts-Geräte wie Autodarts X | Noch nicht getestet | – |
+| Autodarts Lens | Nein: Es hat keinen Board Manager. Seine Darts [gibst du auf einem Tastenfeld ein](without-autodarts.de.md) | – |
+| Unicorn Smartboard [über Bluetooth](bluetooth.de.md) | Ja | Ein echtes Board: jedes Feld und die Taste |
+| Granboard, DARTSLIVE Home und die Scheiben der Apps Smartness und SDBplay [über Bluetooth](bluetooth.de.md) | *Experimentell* | Die Frames, die Open-Source-Projekte beschreiben, noch kein echtes Board |
+| Jede andere Dartscheibe | Ja, ihre Darts [gibst du auf einem Tastenfeld ein](without-autodarts.de.md) | – |
 | Kameras | Jede Anzahl, die der Board Manager unterstützt | 3 |
 | Home Assistant | ab 2026.8 ([warum](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), auf Englisch) | 2026.8.0 und 2026.9.4 |
 
-Jede Board-Hardware, auf der der Autodarts Board Manager läuft, funktioniert, weil die Integration mit dem Board Manager spricht, nicht mit den Kameras. Einträge „laut Spielerbericht“ hat ein Spieler an seinem eigenen Board getestet, nicht das Projekt.
+Jedes Autodarts-Board, auf dessen Hardware der Board Manager läuft, funktioniert, weil die Integration mit dem Board Manager spricht, nicht mit den Kameras. Einträge „laut Spielerbericht“ hat ein Spieler an seinem eigenen Board getestet, nicht das Projekt.
 
-Seit September 2026 beschreibt die Doku von Autodarts den Board Manager als Browser-Oberfläche von Autodarts 0.x, die ab Version 2 nicht mehr unterstützt wird. Die lokale Schnittstelle auf Port 3180, die die Integration nutzt, antwortet mit Autodarts 2.1.0 weiterhin, laut einem Spieler auch mit 3.0.1. Ändert ein Update sie, zeigt die Integration eine Reparaturmeldung, statt still auszufallen (siehe [Fehlerbehebung](troubleshooting.de.md#reparaturen)). Läuft dein Setup nicht in der Tabelle, hilft ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml), auch wenn alles klappt.
+Seit September 2026 beschreibt die Doku von Autodarts den Board Manager als Browser-Oberfläche von Autodarts 0.x, die ab Version 2 nicht mehr unterstützt wird. Die lokale Schnittstelle auf Port 3180, die die Integration nutzt, antwortet mit Autodarts 2.1.0 weiterhin, laut einem Spieler auch mit 3.0.1. Ändert ein Update sie, zeigt die Integration eine Reparaturmeldung, statt still auszufallen (siehe [Fehlerbehebung](troubleshooting.de.md#reparaturen)). Steht dein Setup nicht in der Tabelle, hilft ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml), auch wenn alles klappt.
 
 Mit **Board Manager 2.1** funktioniert die Integration wie bisher, mit diesen Unterschieden:
 
@@ -424,6 +442,8 @@ Texte, die in einer Sprache fehlen oder älter sind als ihr englisches Original,
 
 ## Qualität und Sicherheit
 
+[![CI](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/ci.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/ci.yml)
+[![Docker-End-to-End-Test](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/e2e.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/e2e.yml)
 [![CodeQL](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/codeql.yml)
 [![Secret-Scan und Dependency Review](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/quick-checks.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/quick-checks.yml)
 [![SBOM](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/sbom.yml/badge.svg)](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/workflows/sbom.yml)

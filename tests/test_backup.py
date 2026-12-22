@@ -195,6 +195,52 @@ async def test_a_board_whose_backup_fails_keeps_its_stores(
     assert "disk full" in caplog.text
 
 
+async def test_a_backup_that_was_not_written_to_its_end_is_none(
+    hass, aioclient_mock, media
+):
+    """A disk that is full halfway leaves no damaged file among those kept."""
+    await setup_local(hass, aioclient_mock, state=board())
+
+    def full(content, file, **options):
+        file.write("{")
+        raise OSError("disk full")
+
+    with (
+        patch.object(backup.json, "dump", full),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await call(hass, "backup")
+    assert error.value.translation_key == "backup_failed"
+    folder = media / "homedarts" / "backups" / "board-1"
+    assert list(folder.iterdir()) == []
+    path = Path((await call(hass, "backup"))["path"])
+    assert list(folder.iterdir()) == [path]
+
+
+@pytest.mark.expected_errors
+async def test_a_board_stored_by_a_newer_version_is_deleted_with_its_repairs(
+    hass, aioclient_mock, hass_storage, media, caplog
+):
+    """This version can't read what it stored, so there is no backup; the board
+    goes all the same, and its stores stay for the newer version."""
+    mock_board(aioclient_mock, state=board())
+    entry = MockConfigEntry(domain=DOMAIN, version=2, data=local_entry_data())
+    entry.add_to_hass(hass)
+    key = f"{DOMAIN}.{entry.entry_id}.training"
+    newer = {"version": 2, "minor_version": 1, "key": key, "data": {}}
+    hass_storage[key] = newer
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    with patch(
+        "custom_components.homedarts.async_remove_card_resources"
+    ) as remove_cards:
+        await hass.config_entries.async_remove(entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass_storage[key] == newer
+    assert "stays in the .storage folder" in caplog.text
+    assert "Error calling entry remove callback" not in caplog.text
+    remove_cards.assert_awaited_once()
+
+
 async def test_deleting_the_board_removes_the_offer(
     hass, aioclient_mock, hass_storage, media
 ):
@@ -1242,6 +1288,20 @@ async def test_a_board_with_only_unreadable_backups_offers_none(
     write(folder, "{", "broken.json")
     entry = await add_board(hass, aioclient_mock)
     assert offer(hass, entry) is None
+
+
+async def test_a_file_that_cannot_be_looked_at_stops_no_board(
+    hass, aioclient_mock, media
+):
+    """The offer is an extra: a link to nowhere, or a share that goes away in
+    the middle, leaves the board to set up."""
+    folder = media / "homedarts" / "backups" / "board-1"
+    file = write(folder, a_board("board-1", "x", history=[{}]))
+    (folder / "gone.json").symlink_to(folder / "nowhere.json")
+    entry = await add_board(hass, aioclient_mock)
+    assert entry.state is ConfigEntryState.LOADED
+    issue = offer(hass, entry)
+    assert issue is not None and issue.data["file"] == file
 
 
 async def test_a_restore_backs_up_what_the_board_held(

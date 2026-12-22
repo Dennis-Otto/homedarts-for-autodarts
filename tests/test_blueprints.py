@@ -1545,6 +1545,47 @@ DETECTION = {
 }
 
 
+async def test_detection_starts_once_a_board_that_was_away_answers(hass, freezer):
+    """The light that someone switches on also powers the PC of the board, whose
+    detection is unavailable until it has started."""
+    turned_on = async_mock_service(hass, "switch", "turn_on")
+    detection, presence = DETECTION["detection"], DETECTION["presence"]
+    hass.states.async_set(presence, "off")
+    hass.states.async_set(detection, "unavailable")
+    await saved(hass, "auto_detection", DETECTION)
+    freezer.tick(timedelta(minutes=1))
+    hass.states.async_set(presence, "on")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=2))
+    hass.states.async_set(detection, "off")
+    await settle(hass)
+    # A board that starts its detection itself gets a moment to do so.
+    assert not turned_on
+    await pass_time(hass, freezer, 5)
+    assert [call.data["entity_id"] for call in turned_on] == [[detection]]
+
+
+@pytest.mark.parametrize("presence", ["on", "off"])
+async def test_a_board_that_comes_back_leaves_a_detection_stopped_by_hand(
+    hass, freezer, presence
+):
+    """A board that goes away for a moment while someone is there, or that comes
+    back while nobody is, keeps its detection off."""
+    turned_on = async_mock_service(hass, "switch", "turn_on")
+    detection = DETECTION["detection"]
+    hass.states.async_set(DETECTION["presence"], presence)
+    hass.states.async_set(detection, "off")
+    await saved(hass, "auto_detection", DETECTION)
+    freezer.tick(timedelta(minutes=1))
+    hass.states.async_set(detection, "unavailable")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=20))
+    hass.states.async_set(detection, "off")
+    await hass.async_block_till_done()
+    await pass_time(hass, freezer, 60)
+    assert not turned_on
+
+
 async def test_detection_stops_after_a_restart_while_nobody_is_there(hass, freezer):
     """A restart forgets the waiting for the presence: it starts over."""
     turned_off = async_mock_service(hass, "switch", "turn_off")
@@ -3809,6 +3850,39 @@ async def test_walk_on_stops_with_a_game_that_ends_otherwise(hass, tmp_path):
     fire(hass, "game_ended", **{**LINEUP, "reason": "replaced"})
     await hass.async_block_till_done()
     assert len(stop) == 1
+
+
+@pytest.mark.parametrize("started", ["resumed", "underway"])
+async def test_the_song_of_the_winner_ends_with_a_game_that_goes_on(
+    hass, tmp_path, freezer, started
+):
+    """The next match starts with its first dart, or the winning visit is undone,
+    while the song of the winner still plays."""
+    play, stop = walk_on_pack(hass, tmp_path, "alex.mp3")
+    await automate(hass, "walk_on", WALK_ON)
+    fire(hass, "game_ended", **{**LINEUP, "reason": "won", "player": 1})
+    await song_waits(hass, 30)
+    fire(hass, "game_started", **{**LINEUP, started: True})
+    await hass.async_block_till_done()
+    assert (songs(play), len(stop)) == (["alex.mp3"], 1)
+    await pass_time(hass, freezer, 60)
+    assert (len(play), len(stop)) == (1, 1)
+
+
+async def test_the_song_of_the_winner_ends_when_the_next_player_has_none(
+    hass, tmp_path, freezer
+):
+    play, stop = walk_on_pack(hass, tmp_path, "alex.mp3", "kim.mp3")
+    await automate(hass, "walk_on", WALK_ON)
+    won = {**LINEUP, "reason": "won", "player": 1}
+    fire(hass, "game_ended", **won)
+    await song_waits(hass, 30)
+    # Sam opens the next match in silence, and Kim follows with her song.
+    fire(hass, "game_started", **{**LINEUP, "names": ["Sam", "Kim", None]})
+    await song_waits(hass, 20)
+    assert (songs(play), len(stop)) == (["alex.mp3", "kim.mp3"], 1)
+    await pass_time(hass, freezer, 20)
+    assert (len(play), len(stop)) == (2, 2)
 
 
 async def test_walk_on_leaves_out_games_without_walk_ons(hass, tmp_path):

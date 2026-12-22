@@ -249,6 +249,10 @@ async def test_the_english_summary_is_the_one_the_blueprint_wrote(hass):
         "30 darts in 1 minute at the board, 1 session. "
         "3-dart average 20.0. Best visit 60. 1 new personal best."
     )
+    # A change too small to show is none, up or down.
+    for change in (0.04, 0, -0.04):
+        summary = english.summary({**QUIET, "average_change": change})
+        assert "3-dart average 20.0 (0.0 on the week before)." in summary
     # A week of darts without a session, with every value missing.
     assert english.summary({"darts": 3, "sessions": 2, "average_change": 0}) == (
         "3 darts, 2 sessions."

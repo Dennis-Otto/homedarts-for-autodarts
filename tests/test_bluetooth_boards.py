@@ -150,6 +150,7 @@ class FakeClient:
         self.characteristic = None
         self.writes: list[tuple[str, bytes]] = []
         self.disconnects = 0
+        self.is_connected = True
 
     async def write_gatt_char(self, characteristic, data) -> None:
         assert self.notified is None, "Written after the hits were subscribed to"
@@ -161,6 +162,7 @@ class FakeClient:
 
     async def disconnect(self) -> None:
         self.disconnects += 1
+        self.is_connected = False
 
 
 class FakeBluetooth:
@@ -203,7 +205,9 @@ class FakeBluetooth:
 
 
 @pytest.fixture
-def ble(hass):
+def ble(hass, freezer):
+    """The Bluetooth of the tests. Their clock stands still but where a test lets
+    time pass, so a wait of two seconds never ends by itself on a slow machine."""
     fake = FakeBluetooth(hass)
     with (
         patch.object(link.bluetooth, "async_ble_device_from_address", fake.ble_device),
@@ -717,6 +721,29 @@ async def test_a_dart_the_board_repeats_as_it_connects_does_not_count(hass, ble)
     assert (await link_diagnostics(hass, entry))["warm_up"] == 1
 
 
+async def test_a_dart_the_board_repeats_before_it_answers_does_not_count(hass, ble):
+    """Bleak hands over the frames of a board from the moment it asks for them,
+    before the board or its proxy confirms that."""
+
+    class Eager(FakeClient):
+        async def start_notify(self, characteristic, notified) -> None:
+            await super().start_notify(characteristic, notified)
+            notified(characteristic, bytearray(b"3.4@"))
+
+    async def connect(client_class, device, name, **kwargs):
+        ble.clients.append(Eager())
+        return ble.client
+
+    with patch.object(link, "establish_connection", connect):
+        entry = await setup_board(hass)
+    assert visit(entry) == []
+    await later(hass, WARM_UP_SECONDS + 0.1)
+    await notify(hass, ble.client, b"3.3@")
+    assert visit(entry) == ["S20"]
+    stats = await link_diagnostics(hass, entry)
+    assert (stats["warm_up"], stats["darts"]) == (1, 1)
+
+
 async def test_the_button_without_darts_while_no_pass_is_allowed(hass, ble):
     entry = await connected(hass, ble)
     await notify(hass, ble.client, b"BTN@")
@@ -781,6 +808,27 @@ async def test_failed_attempts_wait_longer_up_to_five_minutes(hass, ble):
     assert (stats["failures"], stats["last_error"]) == (10, "BleakError")
     assert stats["connections"] == 1
     assert connectivity(hass) == "on"
+
+
+async def test_a_board_that_fails_for_days_is_tried_again_all_the_same(hass, ble):
+    """A board switched off for a week fails 2,000 times, five minutes apart."""
+    due = []
+
+    def recorded(hass, delay, action):
+        due.append((delay, action))
+        return lambda: None
+
+    ble.failures = [BleakError("no answer")] * 2000
+    with patch.object(link, "async_call_later", recorded):
+        entry = await setup_board(hass)
+        for _ in range(2000):
+            delay, retry = due.pop()
+            assert not due and delay <= RETRY_MAX_SECONDS
+            retry(None)
+        await hass.async_block_till_done()
+    assert connectivity(hass) == "on"
+    stats = await link_diagnostics(hass, entry)
+    assert (stats["failures"], stats["connections"]) == (2000, 1)
 
 
 async def test_a_board_out_of_reach_connects_when_bluetooth_sees_it(hass, ble):
@@ -855,6 +903,67 @@ async def test_a_board_that_cannot_be_started(hass, ble):
     assert client.notified is None
     assert client.disconnects == 1
     assert (await link_diagnostics(hass, entry))["failures"] == 1
+
+
+@pytest.mark.parametrize(
+    "error",
+    [EOFError(), BrokenPipeError(), AttributeError("no bus"), TimeoutError()],
+    ids=lambda error: type(error).__name__,
+)
+async def test_an_error_of_the_bluetooth_backend_is_a_failed_attempt(hass, ble, error):
+    """BlueZ and the proxies raise more than Bleak's own errors, such as EOFError
+    once the Bluetooth service of the system restarts."""
+
+    class Broken(FakeClient):
+        async def start_notify(self, characteristic, notified) -> None:
+            raise error
+
+        async def disconnect(self) -> None:
+            await super().disconnect()
+            raise error
+
+    clients = [Broken(), Broken(), FakeClient()]
+
+    async def connect(client_class, device, name, **kwargs):
+        ble.calls.append(kwargs)
+        return clients[len(ble.calls) - 1]
+
+    with patch.object(link, "establish_connection", connect):
+        entry = await setup_board(hass)
+        await later(hass, 2.1)
+        await later(hass, 4.1)
+    assert [client.disconnects for client in clients] == [1, 1, 0]
+    assert connectivity(hass) == "on"
+    stats = await link_diagnostics(hass, entry)
+    assert (stats["failures"], stats["last_error"]) == (2, type(error).__name__)
+
+    async def disconnect() -> None:
+        raise error
+
+    # Nor does it keep the board from unloading.
+    clients[-1].disconnect = disconnect
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_board_that_goes_away_as_it_connects_is_tried_again(hass, ble):
+    class Leaving(FakeClient):
+        async def start_notify(self, characteristic, notified) -> None:
+            await super().start_notify(characteristic, notified)
+            self.is_connected = False
+            ble.calls[-1]["disconnected_callback"](self)
+
+    clients = [Leaving(), FakeClient()]
+
+    async def connect(client_class, device, name, **kwargs):
+        ble.calls.append(kwargs)
+        return clients[len(ble.calls) - 1]
+
+    with patch.object(link, "establish_connection", connect):
+        entry = await setup_board(hass)
+        assert connectivity(hass) == "off"
+        assert (await link_diagnostics(hass, entry))["failures"] == 1
+        await later(hass, 2.1)
+    assert connectivity(hass) == "on"
 
 
 class StuckClient(FakeClient):
@@ -959,6 +1068,37 @@ async def test_stopped_while_connecting(hass, ble):
         await hass.async_block_till_done()
     assert client.disconnects == 1
     assert not board.connected
+
+
+async def test_unloading_while_the_hits_start_lets_the_board_go(hass, ble):
+    """A board that stays connected to nobody no longer advertises itself, so
+    the next setup would not find it."""
+
+    class Slow(FakeClient):
+        async def start_notify(self, characteristic, notified) -> None:
+            await asyncio.Event().wait()
+
+    client = Slow()
+
+    async def connect(client_class, device, name, **kwargs):
+        return client
+
+    with patch.object(link, "establish_connection", connect):
+        entry = await setup_board(hass)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    assert client.disconnects == 1
+
+
+async def test_unloading_while_the_board_connects_leaves_nothing_behind(hass, ble):
+    async def connect(client_class, device, name, **kwargs):
+        ble.calls.append(kwargs)
+        await asyncio.Event().wait()
+
+    with patch.object(link, "establish_connection", connect):
+        entry = await setup_board(hass)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await later(hass, RETRY_MAX_SECONDS)
+    assert len(ble.calls) == 1
 
 
 async def test_unloading_a_board_that_never_connected(hass, ble):
