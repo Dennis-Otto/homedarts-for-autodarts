@@ -260,6 +260,7 @@ async def test_a_poll_during_the_unload_brings_back_no_unknown_format_notice(
         ("Takeout in progress", "takeout_in_progress"),
         ("Calibrating", "calibrating"),
         ("Throw", "throw"),
+        ("Error", "error"),
         ("Something new", "unknown"),
         (None, "unknown"),
     ],
@@ -271,6 +272,29 @@ async def test_detection_status_is_translatable(hass, aioclient_mock, status, ex
         "options"
     ]
     assert "takeout_in_progress" in options
+
+
+@pytest.mark.parametrize(
+    ("status", "event", "reason"),
+    [
+        ("Error", "Calibration failed", "calibration_failed"),
+        # An event the integration doesn't know, one from before the error, or none.
+        ("Error", "Camera lost", None),
+        ("Error", "Started", None),
+        ("Error", None, None),
+        # The board threw on after the failed calibration: no error any more.
+        ("Throw", "Calibration failed", None),
+        ("Throw", "Throw detected", None),
+    ],
+)
+async def test_detection_status_tells_the_reason_of_an_error_it_knows(
+    hass, aioclient_mock, status, event, reason
+):
+    await setup_local(
+        hass, aioclient_mock, state={**STATE, "status": status, "event": event}
+    )
+    shown = hass.states.get(entity_id(hass, "sensor", "local_status"))
+    assert shown.attributes["reason"] == reason
 
 
 async def test_entity_categories_and_classes(hass, aioclient_mock):

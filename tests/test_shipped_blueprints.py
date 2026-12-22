@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.components.blueprint import models
 from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -483,6 +484,45 @@ async def test_the_repair_of_a_blueprint_that_cannot_be_written(hass, config):
     (config / TAKEOUT).mkdir(parents=True)
     result = await start_repair(hass, {"file": TAKEOUT})
     assert result["reason"] == "write_failed"
+
+
+@pytest.mark.installs_blueprints
+async def test_an_update_that_stops_halfway_leaves_the_blueprint_whole(
+    hass, config, known, caplog
+):
+    """Half a file would count as changed by the user, and stay for good."""
+    old = changed(shipped_text())
+    known(TAKEOUT, old)
+    config.mkdir(parents=True)
+    (config / TAKEOUT).write_text(old, "utf-8")
+    write = Path.write_bytes
+
+    def full(path: Path, content: bytes) -> int:
+        write(path, content[: len(content) // 2])
+        raise OSError(28, "No space left on device")
+
+    with patch.object(Path, "write_bytes", full):
+        await async_install_blueprints(hass)
+    assert "No space left on device" in caplog.text
+    assert [path.name for path in config.iterdir()] == [TAKEOUT]
+    assert (config / TAKEOUT).read_text("utf-8") == old
+    assert not repairs(hass)
+    # With room again, the next start updates it.
+    await async_install_blueprints(hass)
+    assert (config / TAKEOUT).read_bytes() == (SHIPPED / TAKEOUT).read_bytes()
+
+
+@pytest.mark.expected_errors
+@pytest.mark.installs_blueprints
+async def test_the_boards_set_up_without_the_blueprints(
+    hass, aioclient_mock, config, hass_storage, caplog
+):
+    # The list of a later release, after a downgrade.
+    hass_storage[STORAGE_KEY] = {"version": 2, "key": STORAGE_KEY, "data": {}}
+    entry = await setup_local(hass, aioclient_mock)
+    assert entry.state is ConfigEntryState.LOADED
+    assert "The blueprints of the release are not installed" in caplog.text
+    assert not config.exists()
 
 
 @pytest.mark.installs_blueprints

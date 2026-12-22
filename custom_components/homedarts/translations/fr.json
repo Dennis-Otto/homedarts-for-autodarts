@@ -886,6 +886,9 @@
     "storage_invalid": {
       "message": "L'entraînement enregistré de cette cible ne peut pas être restauré. Veuillez le signaler comme bogue\u00a0; les données enregistrées restent inchangées."
     },
+    "takeover_not_saved": {
+      "message": "L'entraînement de cette cible n'a pas pu être enregistré lors de sa reprise depuis l'intégration Autodarts, par exemple parce que le disque est plein. Rien de la cible n'est perdu\u00a0; Home Assistant réessaie."
+    },
     "not_supported": {
       "message": "Cette cible ne prend pas en charge l'action."
     },
@@ -1331,7 +1334,7 @@
         "step": {
           "confirm": {
             "title": "Calibrer maintenant",
-            "description": "La cible indique qu'elle n'est pas calibrée, ou que le calibrage d'une caméra a échoué. Tant qu'elle n'est pas calibrée, des fléchettes peuvent être mal comptées.\n\nRetirez d'abord toutes les fléchettes de la cible. Le calibrage prend quelques secondes."
+            "description": "La cible indique qu'elle n'est pas calibrée, ou que son dernier calibrage a échoué, pour toutes les caméras ou pour une seule. Tant qu'un calibrage n'a pas réussi, des fléchettes peuvent être mal comptées.\n\nVérifiez d'abord que l'éclairage de la cible est allumé et retirez toutes les fléchettes. Le calibrage prend quelques secondes."
           }
         },
         "abort": {

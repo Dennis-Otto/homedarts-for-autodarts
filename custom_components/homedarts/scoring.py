@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from .board import bed_name
@@ -23,6 +24,11 @@ def score(dart: dict[str, Any], bull_mode: str = BULL_25_50) -> int:
     if bull_mode == BULL_50_50 and dart["number"] == BULL:
         return 2 * BULL
     return int(dart["number"] * dart["multiplier"])
+
+
+def points(darts: Iterable[dict[str, Any]], bull_mode: str = BULL_25_50) -> int:
+    """What darts score together, see score."""
+    return sum(score(dart, bull_mode) for dart in darts)
 
 
 def is_double(dart: dict[str, Any]) -> bool:

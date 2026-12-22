@@ -133,10 +133,12 @@ A detection you start by hand while the presence is off keeps running. A restart
 | --- | --- | --- |
 | Board connection | | The *Local connection* sensor of your board. |
 | Camera problem | | The *Camera problem* sensor of your board. |
-| Calibration problem | none | Optional. The *Calibration problem* sensor of a board with Board Manager 2: it turns on when the board reports that it isn't calibrated or that the calibration of a camera failed. Needs version 2.3.0 or later of the integration. |
+| Calibration problem | none | Optional. The *Calibration problem* sensor of a board with Board Manager 2: it turns on when the board reports that it isn't calibrated or that its last calibration failed, for all cameras or for one. Needs version 2.3.0 or later of the integration. |
 | Grace period | 2 minutes | How long a problem has to last before the alert, so that a Board Manager restart or a short calibration stays quiet. |
 | Alert actions | | For example a notification to your phone. `problem` is `offline`, `cameras` or `calibration`. |
 | Recovery actions | none | Run when a problem you were alerted about is gone, with `recovered` set to `true`. |
+
+The blueprint watches these sensors only. For any other error of the board, trigger an automation of your own on *Detection status* with the state `error`.
 
 A problem also counts when it starts while the sensor is unavailable, for example a camera that fails while the board restarts. A problem that ends while the board is offline gets no all-clear of its own. If the board was offline for longer than the grace period, the all-clear of the connection follows; after a shorter restart, a camera problem that the restart solved stays without an all-clear.
 

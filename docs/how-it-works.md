@@ -188,9 +188,9 @@ The weekly report counts what the board detects, like the darts of the day, and 
 - **Checkout rate** follows the X01 practice legs booked in the week: legs checked out per dart thrown at a double, like *Practice checkout rate*.
 - **Legs and matches** count as the practice game books them, when the darts of the deciding visit are pulled; the bot's legs count, too.
 - **Deleted players** leave the personal bests of the running and the last week, like the records.
-- **The week** runs from the report day and time to the same day and time a week later, in Home Assistant's time zone. A week with a change to or from daylight saving time is an hour longer or shorter; a report time the clock skips counts in the time before the change.
+- **The week** runs from the report day and time to the same day and time a week later, in Home Assistant's time zone. A week with a change to or from daylight saving time is an hour longer or shorter; a report time the clock skips counts in the time before the change. When you give Home Assistant another time zone, the running week ends at the report time there.
 - **A new report day or time** ends the running week at its next occurrence, so that week can be shorter or longer.
-- **Missed reports.** A report that fell due while Home Assistant was stopped follows at the next start; weeks in between had no darts and are skipped.
+- **Missed reports.** A report that fell due while Home Assistant was stopped follows at the next start, once Home Assistant has started and the automations listen; weeks in between had no darts and are skipped.
 - **Storage.** The running week and the last report are saved in their own store in Home Assistant's `.storage` folder, at most every ten seconds, at once when a week ends and on shutdown. They are deleted together with the integration.
 
 ## Training calendar and exports
