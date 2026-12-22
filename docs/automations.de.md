@@ -127,6 +127,8 @@ Fülle mindestens eines der beiden Felder aus.
 
 Kombiniere diesen Blueprint nicht mit einem Erkennungsschalter in der *Training session routine*: Beide würden die Erkennung schalten.
 
+Ist das Board noch aus, wenn jemand kommt, etwa weil sein PC mit dem Licht des Raums startet, beginnt die Erkennung fünf Sekunden nachdem das Board antwortet. Ein Board, das nur kurz weg ist, während jemand da ist, behält seine Erkennung, wie sie war.
+
 Eine Erkennung, die du von Hand startest, während die Präsenz aus ist, läuft weiter. Ein Neustart von Home Assistant vergisst, wie lange die Präsenz schon aus ist: Ist niemand da und läuft die Erkennung, wenn Home Assistant startet, stoppt die Erkennung nach *Stop after*, auch eine von Hand gestartete. Auch das Speichern der Automation startet die Wartezeit neu, auch die nach einem Neustart, lässt eine von Hand gestartete Erkennung aber laufen; das Speichern anderer Automationen ändert nichts.
 
 ### Board problem alert
@@ -322,7 +324,7 @@ Leg für jeden Spieler einen Song in das Song-Paket, benannt nach dem Spieler, s
   <img src="images/de/walk-on-light.png" alt="Wie die Walk-on-Musik spielt: Wenn ein Spiel beginnt, sucht der Blueprint im Song-Paket den Song jedes Spielers, in der Reihenfolge der Plätze: den eigenen Song, etwa alex.mp3, bot.mp3 für den Bot oder default.mp3. Jeder Song spielt die Sekunden pro Walk-on; ein Spieler ohne Song läuft still ein. Der erste Dart beendet die Walk-ons sofort. Ein Spiel, das gestoppt oder ersetzt wird, stoppt die Musik. Wenn die Darts der Siegaufnahme gezogen sind, spielt der Song des Siegers." width="560">
 </picture>
 
-Die Walk-ons folgen den [Ereignissen `game_started` und `game_ended`](entities.de.md#spiele-die-beginnen-und-enden): Sie spielen für jedes Spiel, wie auch immer es beginnt, aus der Lobby der [Anzeigetafel](scoreboard.de.md), per Sprache, mit `homedarts.start_game` oder für das nächste Match eines Turniers, und nicht noch einmal für ein Spiel, das nach dem Leerlauf-Ende der Trainingssession oder nach einer zurückgenommenen Siegaufnahme weitergeht. Ein Spiel, das mit seinem ersten Dart nach einem beendeten Match beginnt, läuft schon und hat keine Walk-ons. Ein Spieler ohne Song läuft still ein, wenn es keine `default.mp3` gibt, und ein Song-Paket, das es nicht gibt, lässt den ganzen Walk-on still; beides hält die Automation nicht an. Walk-on-Musik braucht Version 2.1.0 oder neuer der Integration.
+Die Walk-ons folgen den [Ereignissen `game_started` und `game_ended`](entities.de.md#spiele-die-beginnen-und-enden): Sie spielen für jedes Spiel, wie auch immer es beginnt, aus der Lobby der [Anzeigetafel](scoreboard.de.md), per Sprache, mit `homedarts.start_game` oder für das nächste Match eines Turniers, und nicht noch einmal für ein Spiel, das nach dem Leerlauf-Ende der Trainingssession oder nach einer zurückgenommenen Siegaufnahme weitergeht. Ein Spiel, das mit seinem ersten Dart nach einem beendeten Match beginnt, läuft schon und hat keine Walk-ons; spielt der Song des Siegers noch, endet er damit. Ein Spieler ohne Song läuft still ein, wenn es keine `default.mp3` gibt, und ein Song-Paket, das es nicht gibt, lässt den ganzen Walk-on still; beides hält die Automation nicht an. Walk-on-Musik braucht Version 2.1.0 oder neuer der Integration.
 
 ### Score display
 

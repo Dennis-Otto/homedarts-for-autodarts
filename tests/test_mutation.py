@@ -139,15 +139,21 @@ def test_a_test_that_changes_its_parameters_fails():
 
 
 def test_every_test_starts_with_the_caches_of_the_integration_empty():
-    cached = (checkout.checkout, checkout.setup, checkout._leaves)
+    cached = (
+        checkout.checkout,
+        checkout.setup,
+        checkout._leaves,
+        checkout._setups,
+        checkout._throws,
+    )
     assert "custom_components.homedarts.checkout" in MODULES
     assert set(module_caches(checkout)) == set(cached)
     # Emptied before this test, whichever tests ran before it.
-    assert [function.cache_info().currsize for function in cached] == [0, 0, 0]
+    assert not any(function.cache_info().currsize for function in cached)
     checkout.setup(171)
     assert all(function.cache_info().currsize for function in cached)
     clear_integration_caches()
-    assert [function.cache_info().currsize for function in cached] == [0, 0, 0]
+    assert not any(function.cache_info().currsize for function in cached)
 
 
 def test_mutmut_mutates_files_that_exist_and_copies_the_top_of_the_repository():

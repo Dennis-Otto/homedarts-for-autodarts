@@ -125,6 +125,8 @@ Fill in at least one of the two.
 
 Don't combine this blueprint with a detection switch in the *training session routine*: both would switch the detection.
 
+If the board is still off when someone arrives, for example because its PC starts with the light of the room, the detection starts five seconds after the board answers. A board that only goes away for a moment while someone is there keeps its detection as it was.
+
 A detection you start by hand while the presence is off keeps running. A restart of Home Assistant forgets how long the presence has been off: if nobody is there and the detection runs when Home Assistant starts, the detection stops after *Stop after*, also one you started by hand. Saving the automation starts the wait over, too, also the wait after a restart, but leaves a detection you started by hand running; saving other automations changes nothing.
 
 ### Board problem alert
@@ -320,7 +322,7 @@ Put a song for each player into the song pack, named after the player as the sou
   <img src="images/en/walk-on-light.png" alt="How the walk-on music plays: When a game starts, the blueprint looks for the song of each player in the song pack, in the order of the seats: the player's own song, such as alex.mp3, bot.mp3 for the bot, or default.mp3. Each song plays for the seconds per walk-on; a player without a song walks on in silence. The first dart ends the walk-ons at once. A game that is stopped or replaced stops the music. When the darts of the winning visit are pulled, the song of the winner plays." width="560">
 </picture>
 
-The walk-ons follow the [`game_started` and `game_ended` events](entities.md#games-that-start-and-end): they play for every game however it starts, from the lobby of the [scoreboard](scoreboard.md), by voice, with `homedarts.start_game` or for the next match of a tournament, and not again for a game that goes on after the idle end of the training session or after its winning visit was undone. A game that starts with its first dart after a finished match is under way already and has no walk-ons. A player without a song walks on in silence when there is no `default.mp3`, and a song pack that does not exist leaves the whole walk-on silent; neither stops the automation. Walk-on music needs version 2.1.0 or later of the integration.
+The walk-ons follow the [`game_started` and `game_ended` events](entities.md#games-that-start-and-end): they play for every game however it starts, from the lobby of the [scoreboard](scoreboard.md), by voice, with `homedarts.start_game` or for the next match of a tournament, and not again for a game that goes on after the idle end of the training session or after its winning visit was undone. A game that starts with its first dart after a finished match is under way already and has no walk-ons; the song of the winner, if it still plays, ends with it. A player without a song walks on in silence when there is no `default.mp3`, and a song pack that does not exist leaves the whole walk-on silent; neither stops the automation. Walk-on music needs version 2.1.0 or later of the integration.
 
 ### Score display
 

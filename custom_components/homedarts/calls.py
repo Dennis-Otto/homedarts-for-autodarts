@@ -56,8 +56,9 @@ def _number(value: Any) -> int:
 
 
 def _decimal(value: Any) -> float | None:
-    """An average or a rate rounded as the report shows it, or None."""
-    return None if value is None else round(float(value), 1)
+    """An average or a rate rounded as the report shows it, or None; a change
+    that rounds to nothing is 0.0, never -0.0."""
+    return None if value is None else round(float(value), 1) + 0.0
 
 
 class Caller:
