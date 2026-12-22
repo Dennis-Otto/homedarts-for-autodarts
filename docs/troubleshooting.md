@@ -6,6 +6,10 @@ description: "Fix common problems of HomeDarts: setup, repairs, a board that is 
 
 [← Documentation](README.md) · [Deutsch](troubleshooting.de.md)
 
+Start with the quick checks. Below them are the messages of the setup, the repairs, what can go wrong while you play, and how to get the logs for a bug report.
+
+**On this page:** [Quick checks](#quick-checks) · [Setup](#setup) · [Repairs](#repairs) · [Operation](#operation) · [From Autodarts 1.x to 2.x](#from-autodarts-1x-to-2x) · [Diagnostics and logs](#diagnostics-and-logs)
+
 ## Quick checks
 
 1. **Is the Board Manager running?** Open `http://<board-ip>:3180` in a browser on a device in the same network. Board Manager 1 shows its app; Board Manager 2 answers on `http://<board-ip>:3180/api/state`.
@@ -81,12 +85,12 @@ Home Assistant shows these notices under **Settings → Repairs**:
 | *This board does not support the action* | The Board Manager has no such command, for example the camera streams on Board Manager 1. |
 | *Board Manager refused access* | See **Autodarts board refuses access** under [repairs](#repairs). |
 | *No Autodarts board with a local connection is loaded* | Every `homedarts` action needs a board that is connected locally and loaded. Check the entry under **Settings → Devices & services**. |
-| *Unauthorized* | `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.link_player` and `homedarts.unlink_player` delete, write out or replace the players' data, so only administrators may run them, for example not the user of the screen at the board. Automations run them, too. |
+| *Unauthorized* | `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.link_player` and `homedarts.unlink_player` delete, write out or replace the players' data, and `homedarts.save_highlight` and `homedarts.generate_voice_pack` write files, so only administrators may run them, for example not the user of the screen at the board. Automations run them, too. |
 | *Several Autodarts boards are set up. Choose the board.* | With more than one board, choose the board in the action, the `config_entry_id` field in YAML. |
 | *Config entry … was not found*, *… does not belong to integration homedarts* or *… is not loaded* | The board chosen in the action was deleted, is another integration's entry or is not loaded. Choose the board again; a board that does not load shows why on its entry. |
 | *… is on the list of players more than once* | Every player needs a name of their own. Players without a name may appear more than once. |
 | *A player name cannot contain curly brackets, …* | Home Assistant would read these characters as the start of a template. Leave out `{`, `}`, `%`, `#` and control characters. |
-| *Killer needs at least two players* | Name two to four players in the action, or set *Practice players* to 2 or more. |
+| *Killer needs at least two players* | Name two to eight players in the action, or set *Practice players* to 2 or more. |
 | *There is no player profile named …* | Check the spelling; upper and lower case do not matter. The *Player profiles* sensor lists every profile. |
 | *There is no person … in Home Assistant* | `homedarts.link_player` needs a person entity, such as `person.alex`. Create the person under **Settings → People** first. |
 | *Teams need four players* | Teams play 1 and 3 against 2 and 4: name four players, or set *Practice players* to 4. |
@@ -94,7 +98,7 @@ Home Assistant shows these notices under **Settings → Repairs**:
 | *A start score is 0, for the game's start score, or 2 to 1001* | Correct `start_scores` in the action or the *Practice start score player N* setting. |
 | *The start scores name … values, but only … players play* | `start_scores` has at most one value per player, in throwing order; with the bot, its seat counts, too. Leave out the extra values. |
 | *Teams play from the start scores of players 1 and 2* | In a team match, the first start score is team 1's and the second team 2's. Give at most two. |
-| *A start score of 3 cannot be checked out with double in and double out* | The only opening double, D1, leaves 1, which no double can finish. Choose another start score, or switch off double in or double out. |
+| *A start score of 3 cannot be checked out with double or master in and double or master out, …* | The only darts that open it, D1 and T1, leave 1 or end on a triple. Choose another start score, or other in and out modes: only master in with master out can win it. |
 | *… is not a bed of the board* | `segment` of `homedarts.correct_dart` or `homedarts.throw_dart` takes S1 to S20, D1 to D20, T1 to T20, 25 for the outer bull, BULL for the bullseye or MISS. |
 | *Name the bed with segment, or where the dart is with x and y* | `homedarts.correct_dart` and `homedarts.throw_dart` need the bed, the position, or both. |
 | *Give the position with both x and y …* | A position needs `x` and `y`, each from -3 to 3: 0 is the center, 1 the outer edge of the double ring, and `y` points to the 20. |
@@ -116,8 +120,25 @@ Home Assistant shows these notices under **Settings → Repairs**:
 | *No tournament is being played* | *Next tournament match* and *Stop tournament* need a running tournament. |
 | *A tournament is being played* | Only one tournament runs at a time. Stop it before you start a new one. |
 | *The tournament is over* | The final is played; *Next tournament match* has no match left. Stop the tournament, or start a new one. |
-| *… plays in the tournament* | A player of the running tournament cannot be deleted. Stop the tournament first. |
+| *… plays in the tournament* | A player of the running tournament cannot be renamed, merged or deleted. Stop the tournament first. |
+| *… and … both play the match being played* | One player cannot take two seats. Merge the two profiles when the match is over. |
 | *The tournament match of … against … is still being played* | *Next tournament match* waits for the pause between two matches. Play the match to the end, or stop the tournament. |
+| *No match of the tournament is ready for this board yet* | On several boards, a board waits until another one has a result. Its next match then starts by itself. |
+| *… plays in a tournament already* | A board plays one tournament at a time. Stop that one, or leave the board out of `boards`. |
+| *A win must bring more points than a loss, …* | Correct `win_points`, `draw_points` and `loss_points`, or the *Tournament points* settings: a draw is worth from a loss to a win. |
+| *There is no training plan called …* | Name one of the four plans of the integration by its key, such as `warm_up`, or one of your own by its name. |
+| *These steps make no training plan* | A plan has one to twelve steps, each a training game with at most one limit; see [Training plans](games.md#training-plans). |
+| *A visit's score can be entered while an X01 leg is played* | In other games and in the bull-off, enter the darts of the visit instead. |
+| *No visit scores … from … with these rules and darts* | Check the score: no three darts make 179, for example. |
+| *No visit checks out …* | The darts cannot finish what is left, such as 159 with double out. Enter the points the visit scored instead. |
+| *The board has darts of this visit* | The cameras have seen darts already. Correct them, or pull them before you enter the visit as a score. |
+| *It is …'s turn, not …'s* | The action named a player who is not at the board. Name the one who is, or leave `player` out. |
+| *The camera … does not exist or is disabled* | The cameras of an Autodarts board are disabled at first: enable the camera on the device page of the board. |
+| *… highlight photos were saved in the last hour* | The integration saves at most 120 photos in an hour. Try again later, and check whether an automation loops. |
+| *The voice pack … exists and was not generated* | The integration never writes over a pack that it didn't record. Choose another name. |
+| *The backup … must be a JSON file outside hidden folders, …* | Give the path of a backup in `www`, in a media folder or in a folder listed in `allowlist_external_dirs`. |
+| *The backup … comes from a newer version of the integration* | Install that version of HomeDarts or a later one, then restore it. |
+| *The backup … holds darts this board has already* | Merging it would count them twice. Merge each other board once, or restore with `mode: replace`. |
 
 ### HACS cannot update to 2.0
 

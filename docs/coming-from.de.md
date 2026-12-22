@@ -22,7 +22,7 @@ Du hast HomeDarts bis Version 1.18 genutzt, als es noch Autodarts hieß? Das ist
 | **Entitäten und Ereignisse in Home Assistant** | Ja, ein [Ereignis](entities.de.md#board-ereignisse) für jeden Dart, jede Aufnahme, Entnahme, jedes Überwerfen, Leg und Match | Nein | Nein | Sensoren der aktuellen Aufnahme oder des Spiels |
 | **Blueprints** | [Siebzehn Blueprints](automations.de.md#blueprints) | Nein | Nein | Nein |
 | **Lichtshow** | Blueprint [Light show](automations.de.md#light-show), für WLED oder jedes Licht | WLED, mit Tools | WLED, mit darts-wled | Eigene Automationen |
-| **Caller** | Auf der [Anzeigetafel](scoreboard.de.md#der-caller) oder deinen [Lautsprechern](automations.de.md#welcher-caller) | In der App, mit einer Premium-Stimme in [Plus](https://autodarts.com/); mehr mit Tools | Sprachpakete, mit darts-caller | Nein |
+| **Caller** | Auf der [Anzeigetafel](scoreboard.de.md#der-caller) oder deinen [Lautsprechern](automations.de.md#welcher-caller) | In der App, mit einer Premium-Stimme in [Plus](https://autodarts.com/); mehr mit Tools | Voice-Packs, mit darts-caller | Nein |
 | **Statistik bleibt zu Hause** | [Ja](statistics.de.md): Averages, Trefferbilder, Profile und ein Jahr Verlauf | Nein, im Autodarts-Konto | Nein | Nein |
 | **Ohne Autodarts-Board** | Ja, auf einem [Tastenfeld](without-autodarts.de.md) oder einer [Dartscheibe über Bluetooth](bluetooth.de.md), etwa einem Granboard oder einem Unicorn Smartboard *(experimentell)* | Ja, auf einem Tastenfeld oder mit [Lens](https://autodarts.com/) | Nein | Nein |
 | **Online-Matches** | Deine Darts, und die Momente des Matches über die [Online-Brücke](online-matches.de.md) *(experimentell)* | Ja | Ja | Manche, über die Cloud |
@@ -56,7 +56,7 @@ Ja, jedes davon. Home Assistant lädt eine Integration pro Domain, und HomeDarts
 ### Schritt für Schritt umsteigen
 
 1. **Installiere HomeDarts daneben** und füge dein Board hinzu, wie die [Installationsanleitung](installation.de.md#board-hinzufügen) es beschreibt. Beide folgen demselben Board.
-2. **Stell deine Automationen um,** eine nach der anderen, mit den Tabellen unten. Der Dialog einer Entität listet unter **Verwandt** die Automationen und Skripte, die sie nutzen.
+2. **Stell deine Automationen um,** eine nach der anderen, mit den Tabellen unten. Der Dialog einer Entität listet unter **Zugehörig** die Automationen und Skripte, die sie nutzen.
 3. **Lösche die Einträge der alten Integration** unter **Einstellungen → Geräte & Dienste**, sobald nichts sie mehr nutzt: Öffne die Integration und wähle bei jedem Eintrag im Menü (⋮) **Löschen**.
 4. **Entferne ihren Code.** Öffne die Integration unter **Einstellungen → Marketplace**, dann ihr Menü (⋮) → **Deinstallieren**. Hast du sie über einen Link hinzugefügt, entferne sie auch unter **Über Link hinzufügen**. Bei einer manuellen Installation löschst du ihren Ordner in `config/custom_components`, etwa `config/custom_components/autodarts`.
 5. **Starte Home Assistant neu.**
@@ -150,7 +150,7 @@ MQTT-Brücken wie [Autodarts MQTT](https://github.com/Quevinsta/autodarts-mqtt) 
 
 ## darts-caller und darts-wled
 
-[darts-caller](https://github.com/Peschi90/darts-caller) spielt die Tondateien eines Sprachpakets zum Stand eines Autodarts-Spiels und gibt das Spiel an andere Programme weiter, etwa an [darts-wled](https://github.com/Peschi90/darts-wled), das damit WLED-Lichter steuert. [darts-hub](https://github.com/lbormann/darts-hub) lädt sie herunter, richtet sie ein und startet sie. Sie laufen auf einem PC, und darts-caller meldet sich bei deinem Autodarts-Konto an und folgt dessen Spielen.
+[darts-caller](https://github.com/Peschi90/darts-caller) spielt die Tondateien eines Voice-Packs zum Stand eines Autodarts-Spiels und gibt das Spiel an andere Programme weiter, etwa an [darts-wled](https://github.com/Peschi90/darts-wled), das damit WLED-Lichter steuert. [darts-hub](https://github.com/lbormann/darts-hub) lädt sie herunter, richtet sie ein und startet sie. Sie laufen auf einem PC, und darts-caller meldet sich bei deinem Autodarts-Konto an und folgt dessen Spielen.
 
 Was Home Assistant jetzt übernimmt:
 

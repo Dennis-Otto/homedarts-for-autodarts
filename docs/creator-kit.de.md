@@ -35,7 +35,7 @@ HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Aut
 | Preis | Kostenlos, Open Source unter der Lizenz AGPL-3.0-or-later |
 | Verbindung | Lokal und in Echtzeit mit dem Board Manager auf dem Board-PC; kein Autodarts-Konto, keine Cloud |
 | Spiele | X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele |
-| Spielen | Bis zu vier Spieler oder zwei Teams zu zweit, Handicap-Startpunkte, ein Bot von Stufe 20 bis 120, Turniere für drei bis 32 Spieler |
+| Spielen | Bis zu vier Spieler oder zwei Teams zu zweit, bei den Partyspielen bis zu acht, Handicap-Startpunkte, ein Bot mit Stärke 20 bis 120, Turniere für drei bis 32 Spieler |
 | Anzeigetafel | Eine Vollbild-Ansicht für Tablet oder Fernseher, mit Spielauswahl, Korrekturen, Caller und Ruhemodus |
 | Statistik | Bestleistungen, Trefferbilder der echten Dart-Positionen, Trends, Erfolge, Bestenliste, Wochenbericht und Exporte |
 | Zuhause | Sieben Dashboard-Karten, ein automatisches Dashboard und siebzehn Blueprints, etwa eine Licht-Show beim 180er |
@@ -83,10 +83,13 @@ In der Demo mit simuliertem Board aufgenommen. MP4 funktioniert in Schnittprogra
 
 Alle Screenshots der Dokumentation liegen in [`docs/images/de`](https://github.com/Dennis-Otto/homedarts-for-autodarts/tree/main/docs/images/de) und [`docs/images/en`](https://github.com/Dennis-Otto/homedarts-for-autodarts/tree/main/docs/images/en), alle in der Demo aufgenommen. Einige, die die Integration auf einen Blick zeigen:
 
-| Auf der Anzeigetafel | In Home Assistant |
-| --- | --- |
-| <img src="images/de/scoreboard-lobby.png" alt="Die Spielauswahl auf einem Tablet im Querformat: die Spiele nach Gruppen mit 501 gewählt, Alex und Sam mit ihren Bildern, Sam ab 301, drei Legs zum Satzgewinn, Double-Out und die Start-Taste" width="100%"> | <img src="images/de/players-card.png" alt="Spielerkarte mit den Profilen von Alex, Sam und Kim mit ihren Bildern, ihren Averages und Bestleistungen, den direkten Vergleichen der Spieler und den letzten Matches" width="100%"> |
-| <img src="images/de/match-summary.png" alt="Anzeigetafel, nachdem Alex Sam in 301 mit 2 : 1 geschlagen hat: die Match-Zusammenfassung mit Legs, 3-Dart-Average, First 9, Checkout-Quote, höchstem Checkout, 180ern, 140+, 100+, bestem Leg, Darts aufs Double und Darts beider Spieler" width="100%"> | <img src="images/de/blueprints.png" alt="Die Blueprint-Seite von Home Assistant mit den siebzehn HomeDarts-Blueprints, von den Fragen an Assist zu deinen Darts bis zum Wochenbericht, und ihren Dateinamen" width="100%"> |
+<img src="images/de/scoreboard-lobby.png" alt="Die Spielauswahl auf einem Tablet im Querformat: die Spiele nach Gruppen mit 501 gewählt, Alex und Sam mit ihren Bildern, Sam ab 301, drei Legs zum Satzgewinn, Double-Out und die Start-Taste" width="760">
+
+<img src="images/de/match-summary.png" alt="Anzeigetafel, nachdem Alex Sam in 301 mit 2 : 1 geschlagen hat: die Match-Zusammenfassung mit Legs, 3-Dart-Average, First 9, Checkout-Quote, höchstem Checkout, 180ern, 140+, 100+, bestem Leg, Darts aufs Double und Darts beider Spieler" width="760">
+
+<img src="images/de/players-card.png" alt="Spielerkarte mit den Profilen von Alex, Sam und Kim mit ihren Bildern, ihren Averages und Bestleistungen, den direkten Vergleichen der Spieler und den letzten Matches" width="760">
+
+<img src="images/de/blueprints.png" alt="Die Blueprint-Seite von Home Assistant mit den siebzehn HomeDarts-Blueprints, von den Fragen an Assist zu deinen Darts bis zum Wochenbericht, und ihren Dateinamen" width="760">
 
 ## Deine Spiele streamen
 
@@ -148,7 +151,7 @@ HomeDarts for Autodarts: dein Dartboard im Smart Home, mit Anzeigetafel, Bot und
 Ich spiele an einem Autodarts-Board und wollte das ganze Spiel in Home Assistant haben, nicht nur die letzte Punktzahl. Eine vollständige Lösung habe ich nicht gefunden, also habe ich in meiner Freizeit eine gebaut: **HomeDarts for Autodarts**, kostenlos und Open Source unter der Lizenz AGPL-3.0-or-later.
 
 - **Lokal und in Echtzeit.** Die Integration spricht mit dem Board Manager auf dem Board-PC in deinem Netzwerk: kein Autodarts-Konto, keine Cloud, nichts verlässt dein Zuhause.
-- **Ein Dartautomat für zu Hause.** X01, sechs Cricket-Spiele, neun Party- und acht Trainingsspiele, ein Bot von Stufe 20 bis 120 und Turniere, auf einer Anzeigetafel im Vollbild für Tablet oder Fernseher, mit Caller.
+- **Ein Dartautomat für zu Hause.** X01, sechs Cricket-Spiele, neun Party- und acht Trainingsspiele, ein Bot mit Stärke 20 bis 120 und Turniere, auf einer Anzeigetafel im Vollbild für Tablet oder Fernseher, mit Caller.
 - **Jeder Dart für deine Automationen.** Ereignisse für jeden Dart, jede Aufnahme, jedes Überwerfen, Leg und Match, sieben Dashboard-Karten und siebzehn Blueprints, von der Licht-Show beim 180er bis zum Wochenbericht. Die Statistik mit Trefferbildern bleibt in deinem Home Assistant.
 
 **Erst ausprobieren:** Die [Live-Demo](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html?lang=de) spielt die Karten in deinem Browser, ganz ohne Installation. Kein Autodarts-Board? Sie zählt auch Darts, die du auf einem Tastenfeld eingibst.

@@ -13,8 +13,9 @@ Esta página describe la instalación y cómo añadir una diana. La reconfigurac
 | Requisito | Detalles |
 | --- | --- |
 | Home Assistant | **2026.8** o posterior ([por qué 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), en inglés) |
-| Diana Autodarts | Instalada y funcionando en el Board Manager de Autodarts: **Board Manager 2**, Autodarts 2 sin pantalla (headless, recomendado, probado hasta la versión 2.1.0; un jugador lo usa con la 3.0.1), o el **Board Manager 1** clásico. Según los jugadores, **Autodarts Desktop** también funciona: la versión 2.0.2 en Linux y la 2.1.1 en Windows. Los **dispositivos de Winmau** como Autodarts X o Lens aún no se han probado; [cuéntanos](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) cómo funciona con el tuyo |
+| Diana Autodarts | Instalada y funcionando en el Board Manager de Autodarts: **Board Manager 2**, Autodarts 2 sin pantalla (headless, recomendado, probado hasta la versión 2.1.0; un jugador lo usa con la 3.0.1), o el **Board Manager 1** clásico. Según los jugadores, **Autodarts Desktop** también funciona: la versión 2.0.2 en Linux y la 2.1.1 en Windows. Los **dispositivos de Winmau** como Autodarts X aún no se han probado; [cuéntanos](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) cómo funciona con el tuyo. **Autodarts Lens** no tiene Board Manager, así que sus dardos se introducen a mano, como sin Autodarts |
 | Red | Home Assistant accede al PC de la diana en la red local, por defecto en el puerto TCP **3180** |
+| Diana con Bluetooth | Una Unicorn Smartboard, o *(experimental)* una Granboard, una DARTSLIVE Home o una diana de la aplicación Smartness o SDBplay, al alcance del Bluetooth de Home Assistant, consulta [Dartboards over Bluetooth](bluetooth.md) |
 | Sin Autodarts | Cualquier diana: introduces los dardos en un teclado numérico, consulta [Play without Autodarts](without-autodarts.md); no necesita ni un PC junto a la diana ni una red hasta ella |
 
 La integración **no necesita usuario de Autodarts, contraseña ni clave de API**. Nunca cambia el registro de tu diana en Autodarts. Tampoco tiene enlace con la nube de Autodarts: Autodarts no da ID de cliente a integraciones de terceros ([decisión 0025](decisions/0025-no-cloud-link.md), en inglés).
@@ -49,16 +50,16 @@ El flujo de publicación firma cada paquete: `gh attestation verify homedarts.zi
 
 [![Abre tu Home Assistant y empieza a configurar HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Hay tres formas de añadir una diana Autodarts. Todas terminan en la misma diana, totalmente local. Una cuarta añade una [diana sin Autodarts](#4-una-diana-sin-autodarts).
+Hay tres formas de añadir una diana Autodarts. Todas terminan en la misma diana, totalmente local. Una [diana sin Autodarts](#4-una-diana-sin-autodarts) y una [diana por Bluetooth](#5-una-diana-por-bluetooth) tienen cada una la suya.
 
 Qué forma encaja con tu diana:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/add-board-dark.png">
-  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" lang="en" width="480">
+  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad; one with Bluetooth, such as a Granboard, gets the fifth, Dartboard over Bluetooth, and sends its darts itself. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" lang="en" width="480">
 </picture>
 
-<img src="images/en/setup-menu.png" alt="El menú de configuración de HomeDarts: buscar dianas en esta red, introducir la dirección de una diana o una diana sin Autodarts" width="580">
+<img src="images/en/setup-menu.png" alt="El menú de configuración de HomeDarts: buscar dianas en esta red, introducir la dirección de una diana, una diana por Bluetooth o una diana sin Autodarts" width="580">
 
 ### 1. Descubrimiento automático (Board Manager 2)
 
@@ -87,6 +88,10 @@ La integración lee el ID de la diana del Board Manager. Rechaza las direcciones
 Elige **Diana sin Autodarts: introduce tú cada dardo** y dale un nombre a la diana, como *Garaje*. Introduces sus dardos en el teclado numérico de la tarjeta en directo y del marcador, y los juegos, el entrenamiento y las estadísticas funcionan como con Autodarts; [Play without Autodarts](without-autodarts.md) lo explica todo. Puedes tener varias, junto a dianas Autodarts, y cada una puede [recibir más tarde su diana Autodarts](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="El formulario de una diana sin Autodarts, con el nombre Dartboard rellenado" width="580">
+
+### 5. Una diana por Bluetooth
+
+Enciende la diana. Home Assistant la encuentra solo y la ofrece en **Configuración → Dispositivos y servicios → Descubierto**: selecciona **Añadir**. Si no, elige **Diana por Bluetooth (experimental)** y luego la diana. Home Assistant necesita un adaptador Bluetooth o un proxy Bluetooth de ESPHome a su alcance, y la aplicación del fabricante no debe estar conectada a la diana. [Dartboards over Bluetooth](bluetooth.md) nombra las dianas y muestra el resto.
 
 ### Después de la configuración
 

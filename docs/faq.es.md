@@ -18,13 +18,17 @@ No. La integración habla con el Board Manager en el PC de tu diana a través de
 
 ### ¿Qué necesito?
 
-Home Assistant 2026.8 o posterior, y una diana Autodarts en tu red o cualquier diana cuyos dardos introduzcas en un teclado numérico. La integración se instala desde el Marketplace de Home Assistant, o desde [HACS](https://hacs.xyz) hasta Home Assistant 2026.10. ¿Nuevo en Home Assistant? [De cero al marcador](getting-started.es.md) te lleva de cero a la primera partida en el marcador.
+Home Assistant 2026.8 o posterior, y una diana: una diana Autodarts en tu red, una con Bluetooth o cualquier otra cuyos dardos introduzcas en un teclado numérico. La integración se instala desde el Marketplace de Home Assistant, o desde [HACS](https://hacs.xyz) hasta Home Assistant 2026.10. ¿Nuevo en Home Assistant? [De cero al marcador](getting-started.es.md) te lleva de cero a la primera partida en el marcador.
 
 ### ¿Funciona con Autodarts Desktop, Autodarts X o Lens?
 
 La integración necesita un Board Manager al que Home Assistant llegue en tu red. Board Manager 2 está probado hasta la versión 2.1.0 y funciona con la 3.0.1 en la diana de un jugador, el Board Manager 1 clásico también funciona, y los jugadores informan de que Autodarts Desktop funciona: la versión 2.0.2 en Linux y la 2.1.1 en Windows. Autodarts X aún no se ha probado. Un [informe de compatibilidad](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) nos cuenta cómo va con el tuyo, funcione o no. [Dispositivos compatibles](index.es.md#dispositivos-compatibles)
 
 Lens cuenta los puntos con la cámara de un teléfono o una tableta dentro de la aplicación de Autodarts, sin Board Manager en tu red, así que la integración no puede leer sus dardos. Introdúcelos en el teclado numérico. Tampoco habrá un enlace a través de la nube de Autodarts: Autodarts no da ID de cliente a integraciones de terceros ([decisión 0025](decisions/0025-no-cloud-link.md)). [Play without Autodarts](without-autodarts.md)
+
+### ¿Funciona con una Granboard u otra diana con Bluetooth?
+
+Sí, con cinco marcas: la Unicorn Smartboard, cuyos sectores se comprobaron todos en una diana real, y *(experimental)* la Granboard, la DARTSLIVE Home y las dianas de las aplicaciones Smartness y SDBplay. Home Assistant recibe sus dardos por su propio Bluetooth, o por un proxy Bluetooth de ESPHome cerca de la diana, así que no hace falta que funcione ningún teléfono ni la aplicación del fabricante. Los dardos de cualquier otra diana se introducen en el teclado numérico. [Dartboards over Bluetooth](bluetooth.md)
 
 ### ¿Cuesta algo?
 
@@ -38,7 +42,7 @@ No. HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relac
 
 ### No tengo una diana Autodarts. ¿Puedo usarla?
 
-Sí. Configura una diana sin Autodarts e introduce cada dardo en el teclado numérico del marcador, o por voz. Todos los juegos, el entrenamiento y las estadísticas funcionan. Si tu diana recibe Autodarts más tarde, conserva las partidas, los jugadores y las estadísticas. [Play without Autodarts](without-autodarts.md)
+Sí. Configura una diana sin Autodarts e introduce cada dardo en el teclado numérico del marcador, o por voz; una [diana con Bluetooth](bluetooth.md) los envía ella misma. Todos los juegos, el entrenamiento y las estadísticas funcionan. Si tu diana recibe Autodarts más tarde, conserva las partidas, los jugadores y las estadísticas. [Play without Autodarts](without-autodarts.md)
 
 ### Mi diana Autodarts aún no tiene cámaras. ¿Puedo anotar a mano?
 

@@ -6,6 +6,10 @@ description: "How the integration talks to the Board Manager, updates its entiti
 
 [← Documentation](README.md) · [Deutsch](how-it-works.de.md)
 
+How HomeDarts talks to your board, what it counts and what it keeps, for everyone who wants to know exactly. You need none of it to play.
+
+**On this page:** [Architecture](#architecture) · [Data updates](#data-updates) · [Connection behavior](#connection-behavior) · [Board Manager generations](#board-manager-generations) · [Address changes](#address-changes) · [Training session](#training-session) · [Practice game](#practice-game) · [Rules](#rules) · [Match summary](#match-summary) · [Records and statistics](#records-and-statistics) · [Weekly report](#weekly-report) · [Training calendar and exports](#training-calendar-and-exports) · [Highlight gallery](#highlight-gallery) · [Player progress](#player-progress) · [Camera health](#camera-health) · [Privacy](#privacy) · [Security](#security)
+
 ## Architecture
 
 <picture>
@@ -13,7 +17,9 @@ description: "How the integration talks to the Board Manager, updates its entiti
   <img src="images/en/architecture-light.png" alt="Architecture: the Board Manager on the board PC sends realtime events to HomeDarts in Home Assistant, which reads and controls the board over HTTP, keeps the training session locally and provides entities, board events, cards and automations." width="560">
 </picture>
 
-A board is one config entry with one connection: directly to the Board Manager in your network. It needs no login and provides controls, realtime events and training. There is no link to the Autodarts cloud, since Autodarts issues no client IDs to third-party integrations ([decision 0025](decisions/0025-no-cloud-link.md)).
+An Autodarts board is one config entry with one connection: directly to the Board Manager in your network. It needs no login and provides controls, realtime events and training. There is no link to the Autodarts cloud, since Autodarts issues no client IDs to third-party integrations ([decision 0025](decisions/0025-no-cloud-link.md)).
+
+A [dartboard without Autodarts](without-autodarts.md) has no such connection: its darts come from the keypad, your voice or an action, and those of a [dartboard over Bluetooth](bluetooth.md) from the board, through Home Assistant's Bluetooth. The games, the training and the statistics are the same for every board; the next sections, up to the address changes, are about Autodarts boards.
 
 ## Data updates
 
@@ -102,16 +108,17 @@ The practice game follows the darts of the current visit, including corrections,
 
 - **Visits:** a visit has three darts. A fourth dart before the takeout does not count. Darts the board does not detect, such as bounce-outs or darts on the floor, are not counted; a visit with fewer darts counts only the darts detected.
 - **Checkout route:** the integration tries every combination for the darts left in the visit and picks the route the professional checkout charts pick, by these principles in this order:
-  1. The fewest darts, so 50 is the bullseye even with three darts in hand.
-  2. No double to set up, and a double before the bullseye to finish.
-  3. With three darts in hand, a first triple that still leaves a two-dart finish when it lands in its single: 129 starts on T19, because a single 20 would leave 109.
-  4. The biggest first triple, usually T20.
-  5. Setup darts on the triple 20 or 19 or on a single towards D20, D16, D8, D18, D12, D10 or D4. With two darts left, the triple 20 or 19 is fine for any double when its single still leaves a one-dart finish: 70 with two darts is T20 D5, with the bull behind a single 20.
-  6. Then any setup towards the good doubles D20, D16, D8, D18 or D12, then everything else; fewer triples, bigger triples, and the finishing double in the order D20, D16, D8, D18, D12, D10, D4, D14, D6, D2 and the odd doubles.
+    1. The fewest darts, so 50 is the bullseye even with three darts in hand.
+    2. No double to set up, and a double before the bullseye to finish.
+    3. With three darts in hand, a first triple that still leaves a two-dart finish when it lands in its single: 129 starts on T19, because a single 20 would leave 109.
+    4. The biggest first triple, usually T20.
+    5. Setup darts on the triple 20 or 19 or on a single towards D20, D16, D8, D18, D12, D10 or D4. With two darts left, the triple 20 or 19 is fine for any double when its single still leaves a one-dart finish: 70 with two darts is T20 D5, with the bull behind a single 20.
+    6. Then any setup towards the good doubles D20, D16, D8, D18 or D12, then everything else; fewer triples, bigger triples, and the finishing double in the order D20, D16, D8, D18, D12, D10, D4, D14, D6, D2 and the odd doubles.
 
-  So 144 is T20 T20 D12, 136 T20 T20 D8, 130 T20 T20 D5, 127 T20 T17 D8, 73 T19 D8 and 64 T16 D8. The scores 159, 162, 163, 165, 166, 168, 169 and everything above 170 have no route with double out. Without double out, the biggest bed finishes: a single before a double or a triple.
+    So 144 is T20 T20 D12, 136 T20 T20 D8, 130 T20 T20 D5, 127 T20 T17 D8, 73 T19 D8 and 64 T16 D8. The scores 159, 162, 163, 165, 166, 168, 169 and everything above 170 have no route with double out. Without double out, the biggest bed finishes: a single before a double or a triple.
 
-  With master out, a route on a double comes first wherever one takes as few darts, by the principles above; a triple finishes only where it saves a dart, with no double to set up, fewer and bigger triples before it and the biggest triple last: 60 is T20, 117 T20 T19, 171 T20 T20 T17 and 100 still T20 D20. With the bull mode 50/50, the bull scores 50 also outside the bullseye: a dart at it sets up a double like a single, so 90 is BULL D20 and 70 BULL D10, while only the bullseye finishes. A test tries every score from 1 to 190 with one to three darts in every out mode and bull mode: a route exists exactly where the darts can finish, adds up, ends on a bed the out mode takes and needs the fewest darts.
+    With master out, a route on a double comes first wherever one takes as few darts, by the principles above; a triple finishes only where it saves a dart, with no double to set up, fewer and bigger triples before it and the biggest triple last: 60 is T20, 117 T20 T19, 171 T20 T20 T17 and 100 still T20 D20. With the bull mode 50/50, the bull scores 50 also outside the bullseye: a dart at it sets up a double like a single, so 90 is BULL D20 and 70 BULL D10, while only the bullseye finishes. A test tries every score from 1 to 190 with one to three darts in every out mode and bull mode: a route exists exactly where the darts can finish, adds up, ends on a bed the out mode takes and needs the fewest darts.
+
 - **Setup:** where the darts left cannot check out, the game suggests a [setup](#setup-hints) instead.
 - **Personal routes:** with *Practice personal checkout routes*, the strong doubles of the player at the board, best hit rate first, win over the usual route whenever a route with the same number of darts reaches them without a double to set up; among routes to the same double, the principles above decide. A double is strong with at least 10 darts at it and a hit rate at least as high as the player's rate on all doubles; a double never hit is never preferred.
 - **New practice leg** starts the leg again; the darts of the aborted leg leave the match averages and the match summary.

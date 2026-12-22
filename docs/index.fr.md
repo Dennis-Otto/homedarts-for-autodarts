@@ -16,6 +16,8 @@ social: { cards_layout_options: { title: "Votre cible Autodarts en direct dans H
 
 HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par Bluetooth. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. Pas de compte, pas de cloud, pas d'identifiant client.
 
+**Convient-elle à votre cible ?** Une cible Autodarts avec un Board Manager sur votre réseau, une cible avec Bluetooth comme une Unicorn Smartboard ou une Granboard, ou n'importe quelle autre cible, dont vous saisissez les fléchettes sur un pavé numérique : voir les [appareils pris en charge](#appareils-pris-en-charge).
+
 HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec Autodarts. Jusqu'à la version 1.18, il s'appelait Autodarts : [From Autodarts to HomeDarts](new-name.md) explique le nouveau nom et comment HomeDarts reprend vos cibles.
 
 [:material-download: Installer depuis le Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Premiers pas](getting-started.fr.md){ .md-button } <a href="demo/index.html?lang=fr" class="md-button">:material-play-circle: Essayer en direct</a>
@@ -206,7 +208,8 @@ Ce que chaque version a apporté se trouve dans le [journal des modifications](c
 - **Board Manager 1 :** l'application classique, testée avec la version 1.0.7.
 - **Autodarts Desktop** fonctionne sous Linux et sous Windows, selon des joueurs ; les appareils de Winmau comme Autodarts X n'ont pas encore été testés.
 - **Home Assistant** 2026.8 ou plus récent.
-- **Sans Autodarts :** n'importe quelle cible, avec les fléchettes saisies sur un pavé numérique.
+- **Via Bluetooth :** une Unicorn Smartboard, dont chaque segment a été vérifié sur une vraie cible ; une Granboard, une DARTSLIVE Home et les cibles des applications Smartness et SDBplay *(expérimental)*.
+- **Sans Autodarts :** n'importe quelle autre cible, avec les fléchettes saisies sur un pavé numérique.
 
 Tout matériel qui fait tourner le Board Manager d'Autodarts fonctionne, car l'intégration parle au Board Manager et non aux caméras. [Supported devices](README.md#supported-devices) contient le tableau complet. Votre installation n'y figure pas ? Un [rapport de compatibilité](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) nous aide, même quand tout fonctionne.
 

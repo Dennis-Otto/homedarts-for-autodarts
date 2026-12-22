@@ -13,8 +13,9 @@ Deze pagina beschrijft het installeren en het toevoegen van een bord. Het opnieu
 | Vereiste | Details |
 | --- | --- |
 | Home Assistant | **2026.8** of nieuwer ([waarom 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), in het Engels) |
-| Autodarts-bord | Ingesteld en werkend in de Board Manager van Autodarts: **Board Manager 2**, Autodarts 2 zonder scherm (headless, aanbevolen, getest tot 2.1.0; een speler gebruikt hem met 3.0.1), of de klassieke **Board Manager 1**. Volgens spelers werkt ook **Autodarts Desktop**: 2.0.2 op Linux en 2.1.1 op Windows. De **apparaten van Winmau** zoals Autodarts X of Lens zijn nog niet getest; [laat ons weten](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hoe het met de jouwe werkt |
+| Autodarts-bord | Ingesteld en werkend in de Board Manager van Autodarts: **Board Manager 2**, Autodarts 2 zonder scherm (headless, aanbevolen, getest tot 2.1.0; een speler gebruikt hem met 3.0.1), of de klassieke **Board Manager 1**. Volgens spelers werkt ook **Autodarts Desktop**: 2.0.2 op Linux en 2.1.1 op Windows. De **apparaten van Winmau** zoals Autodarts X zijn nog niet getest; [laat ons weten](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hoe het met de jouwe werkt. **Autodarts Lens** heeft geen Board Manager, dus de darts voer je met de hand in, zoals zonder Autodarts |
 | Netwerk | Home Assistant bereikt de bord-pc in het lokale netwerk, standaard op TCP-poort **3180** |
+| Dartbord met Bluetooth | Een Unicorn Smartboard, of *(experimenteel)* een Granboard, een DARTSLIVE Home of een bord van de app Smartness of SDBplay, binnen bereik van de Bluetooth van Home Assistant, zie [Dartboards over Bluetooth](bluetooth.md) |
 | Zonder Autodarts | Elk dartbord: je voert de darts in op een toetsenblok, zie [Play without Autodarts](without-autodarts.md); dan heb je geen pc bij het bord en geen netwerk naar het bord nodig |
 
 De integratie heeft **geen Autodarts-login, wachtwoord of API-sleutel** nodig. Ze verandert nooit de registratie van je bord bij Autodarts. Ze heeft ook geen koppeling met de cloud van Autodarts: Autodarts geeft geen client-ID's uit aan integraties van derden ([beslissing 0025](decisions/0025-no-cloud-link.md), in het Engels).
@@ -49,16 +50,16 @@ De releaseworkflow ondertekent elk pakket: `gh attestation verify homedarts.zip 
 
 [![Open je Home Assistant en begin met het instellen van HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Er zijn drie manieren om een Autodarts-bord toe te voegen. Ze eindigen allemaal met hetzelfde, volledig lokale bord. Een vierde voegt een [dartbord zonder Autodarts](#4-een-dartbord-zonder-autodarts) toe.
+Er zijn drie manieren om een Autodarts-bord toe te voegen. Ze eindigen allemaal met hetzelfde, volledig lokale bord. Een [dartbord zonder Autodarts](#4-een-dartbord-zonder-autodarts) en een [dartbord via Bluetooth](#5-een-dartbord-via-bluetooth) hebben hun eigen manier.
 
 Welke manier bij je bord past:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/add-board-dark.png">
-  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" lang="en" width="480">
+  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad; one with Bluetooth, such as a Granboard, gets the fifth, Dartboard over Bluetooth, and sends its darts itself. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" lang="en" width="480">
 </picture>
 
-<img src="images/en/setup-menu.png" alt="Het menu voor het instellen van HomeDarts: borden zoeken in dit netwerk, een bordadres invoeren of een dartbord zonder Autodarts" width="580">
+<img src="images/en/setup-menu.png" alt="Het menu voor het instellen van HomeDarts: borden zoeken in dit netwerk, een bordadres invoeren, een dartbord via Bluetooth of een dartbord zonder Autodarts" width="580">
 
 ### 1. Automatisch gevonden (Board Manager 2)
 
@@ -87,6 +88,10 @@ De integratie leest het ID van het bord uit de Board Manager. Ze weigert adresse
 Kies **Dartbord zonder Autodarts: elke dart zelf invoeren** en geef het bord een naam, zoals *Garage*. Je voert de darts in op het toetsenblok van de livekaart en het scorebord, en de spellen, de training en de statistieken werken zoals met Autodarts; [Play without Autodarts](without-autodarts.md) legt alles uit. Je kunt er meerdere hebben, naast Autodarts-borden, en elk kan later [zijn Autodarts-bord krijgen](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="Het formulier voor een dartbord zonder Autodarts, met de naam Dartboard ingevuld" width="580">
+
+### 5. Een dartbord via Bluetooth
+
+Zet het bord aan. Home Assistant vindt het vanzelf en biedt het aan onder **Instellingen → Apparaten en diensten → Ontdekt**: selecteer **Voeg toe**. Kies anders **Dartbord via Bluetooth (experimenteel)** en dan het bord. Home Assistant heeft een Bluetooth-adapter of een Bluetooth-proxy van ESPHome binnen bereik van het bord nodig, en de app van de fabrikant mag niet met het bord verbonden zijn. [Dartboards over Bluetooth](bluetooth.md) noemt de borden en laat de rest zien.
 
 ### Na het instellen
 

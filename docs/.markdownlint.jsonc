@@ -1,0 +1,7 @@
+// The rules of the Markdown lint for the pages of the website. MkDocs shows a list
+// inside a list, and whatever else belongs to an item after an empty line, only with
+// four spaces before it: with two, the website shows the list flat and ends the outer one.
+{
+  "extends": "../.markdownlint.jsonc",
+  "MD007": { "indent": 4 }
+}

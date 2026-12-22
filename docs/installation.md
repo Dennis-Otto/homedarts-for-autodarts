@@ -11,8 +11,9 @@ description: "Install HomeDarts for Autodarts from the Marketplace, add your boa
 | Requirement | Details |
 | --- | --- |
 | Home Assistant | **2026.8** or newer ([why 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md)) |
-| Autodarts board | Set up and working in the Autodarts Board Manager: **Board Manager 2**, Autodarts 2 without a screen (headless, recommended, tested up to 2.1.0; a player runs it on 3.0.1), or the classic **Board Manager 1**. Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows. The **Winmau Autodarts devices** such as Autodarts X or Lens have not been tested yet; please [report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) how it works with yours |
+| Autodarts board | Set up and working in the Autodarts Board Manager: **Board Manager 2**, Autodarts 2 without a screen (headless, recommended, tested up to 2.1.0; a player runs it on 3.0.1), or the classic **Board Manager 1**. Players report that **Autodarts Desktop** works too: 2.0.2 on Linux and 2.1.1 on Windows. The **Winmau Autodarts devices** such as Autodarts X have not been tested yet; please [report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) how it works with yours. **Autodarts Lens** has no Board Manager, so its darts are entered by hand, as without Autodarts |
 | Network | Home Assistant reaches the board PC on the local network, TCP port **3180** by default |
+| Dartboard with Bluetooth | A Unicorn Smartboard, or *(experimental)* a Granboard, a DARTSLIVE Home or a board of the Smartness or SDBplay app, within reach of Home Assistant's Bluetooth, see [Dartboards over Bluetooth](bluetooth.md) |
 | Without Autodarts | Any dartboard: you enter the darts on a keypad, see [Play without Autodarts](without-autodarts.md); it needs neither a board PC nor a network to the board |
 
 The integration needs **no Autodarts login, password or API key**. It never changes your board's registration with Autodarts. It has no link to the Autodarts cloud either: Autodarts issues no client IDs to third-party integrations ([decision 0025](decisions/0025-no-cloud-link.md)).
@@ -49,16 +50,16 @@ The release workflow signs every package: `gh attestation verify homedarts.zip -
 
 [![Open your Home Assistant instance and start setting up HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-There are three ways to add an Autodarts board. All of them end with the same, fully local board. A fourth adds a [dartboard without Autodarts](#4-a-dartboard-without-autodarts).
+There are three ways to add an Autodarts board. All of them end with the same, fully local board. A [dartboard without Autodarts](#4-a-dartboard-without-autodarts) and a [dartboard over Bluetooth](#5-a-dartboard-over-bluetooth) have a way of their own.
 
 Which way fits your board:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/add-board-dark.png">
-  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" width="480">
+  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad; one with Bluetooth, such as a Granboard, gets the fifth, Dartboard over Bluetooth, and sends its darts itself. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" width="480">
 </picture>
 
-<img src="images/en/setup-menu.png" alt="The setup menu of HomeDarts: search for boards on this network, enter a board address, or a dartboard without Autodarts" width="580">
+<img src="images/en/setup-menu.png" alt="The setup menu of HomeDarts: search for boards on this network, enter a board address, a dartboard over Bluetooth, or a dartboard without Autodarts" width="580">
 
 ### 1. Automatic discovery (Board Manager 2)
 
@@ -87,6 +88,10 @@ The integration reads the board ID from the Board Manager. It rejects addresses 
 Choose **Dartboard without Autodarts: enter every dart yourself** and give the board a name, such as *Garage*. You enter its darts on the keypad of the live card and the scoreboard, and the games, the training and the statistics work as with Autodarts; [Play without Autodarts](without-autodarts.md) explains it all. A home may have several of them, beside Autodarts boards, and each can [get its Autodarts board later](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="The setup form for a dartboard without Autodarts, with the name Dartboard filled in" width="580">
+
+### 5. A dartboard over Bluetooth
+
+Switch the board on. Home Assistant finds it by itself and offers it under **Settings → Devices & services → Discovered**: select **Add**. Otherwise choose **Dartboard over Bluetooth (experimental)** and then the board. Home Assistant needs a Bluetooth adapter or an ESPHome Bluetooth proxy within reach of it, and the app of the maker must not be connected to the board. [Dartboards over Bluetooth](bluetooth.md) names the boards and shows the rest.
 
 ### After setup
 

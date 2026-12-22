@@ -68,7 +68,7 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known) |
 | `daily_goal_reached` | Today's darts reach the [daily goal](#personal-bests-streak-and-daily-goal), once per day | `goal`, `darts`, `streak` |
 | `weekly_report` | The [report week](#weekly-report) ends, by default on Monday at midnight | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` and `summary` |
-| `achievement_unlocked` | A named player reaches a new tier of an [achievement](#achievements) | `player` (the seat 1–4 of the player at the board, or none), `name`, `achievement` (for example `maximum`), `tier` (1–4), `tiers` (how many the achievement has) and `threshold` (the value of the tier, for example 10 for ten 180s) |
+| `achievement_unlocked` | A named player reaches a new tier of an [achievement](#achievements) | `player` (the seat 1–8 of the player at the board, or none), `name`, `achievement` (for example `maximum`), `tier` (1–4), `tiers` (how many the achievement has) and `threshold` (the value of the tier, for example 10 for ten 180s) |
 | `online_game_on` | [Online match](online-matches.md): a turn starts, or a moment without an effect of its own | `trigger`, `name` |
 | `online_visit` | Online match: a visit | `trigger`, `score`; for three darts also `darts` and `segments`; for a range `score_min` and `score_max` instead of `score` |
 | `online_dart` | Online match: a dart | `trigger`, `segment` (`T20`, `D16`, `S5`, `25`, `BULL` or `MISS`), `score` |
@@ -194,8 +194,8 @@ The **Training calendar** (`calendar.*_training_calendar`) shows your finished t
 
 - **Training plans** played to their end run from their start to their end, for example *Training plan · Doubles day*. The description lists the steps and the darts.
 - **Sessions** run from their start to their end. The description lists the 180s, 140+ and 100+ visits and the highest visit (*Max*).
-- **Matches** of several players, of every game, run from their first dart to the deciding dart. The title shows the sets won, or the legs when one set decides the match; players without a name appear as `#1` to `#4` and the bot as *Bot*, and a team match names both teams, for example *501 · Alex & Kim 1:0 Sam & Lea*. The description lists each player's average, marks per round or points. Matches played before version 1.6 have no first dart and appear as one minute.
-- **A year of history.** The calendar keeps the sessions and matches of the last 365 days, at most 3,000 of each. After the update, it takes over the last 20 sessions and matches already stored.
+- **Matches** of several players, of every game, run from their first dart to the deciding dart. The title shows the sets won, or the legs when one set decides the match; players without a name appear as `#1` to `#8` and the bot as *Bot*, and a team match names both teams, for example *501 · Alex & Kim 1:0 Sam & Lea*. The description lists each player's average, marks per round or points. Matches played before version 1.6 have no first dart and appear as one minute.
+- **A year of history.** The calendar keeps the sessions and matches of the last 365 days, at most 3,000 of each. A board from before version 1.6, which brought the calendar, starts with its last 20 sessions and matches.
 - **State:** the calendar is *off*, because nothing lies ahead. Its attributes show the session or match that ended last. If it ended in the first pass of the hour that repeats when the clocks go back, they stay empty until the first update after the clock reaches its end again.
 
 Calendar triggers and the action `calendar.get_events` work as with any calendar, for example to count the sessions of a month in a template.
@@ -219,12 +219,12 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 - **Corrections and darts entered by hand:** a dart the board read wrong is corrected with an action or a tap on the scoreboard, missed darts are entered by hand, and the last visit can be taken back; see [Corrections and darts entered by hand](#corrections-and-darts-entered-by-hand).
 - **Bot:** X01 and the Cricket games can be played against the computer at a level you choose; see [Bot](#bot).
 - **Setup:** where the darts left cannot check out, the game suggests where to aim instead; see [Setup hints](#setup-hints).
-- **More games:** *Practice game* also offers the [Cricket games](#cricket), six [party games](#party-games) and eight [training games](#training-games).
+- **More games:** *Practice game* also offers the [Cricket games](#cricket), nine [party games](#party-games) and eight [training games](#training-games).
 
 | Entity | Type | Description |
 | --- | --- | --- |
 | Practice game | Select | `off`, `101`, `301`, `501`, `701`, `901`, `1001`, a Cricket game (`cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`), a party game (`shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`) or a training game: `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`. Choosing starts a new match or game. |
-| Practice remaining score | Sensor | Remaining score of the player at the board; *unknown* without a game. Attributes: `game`, `double_out`, `double_in`, `in_mode`, `out_mode`, `bull_mode`, `max_rounds`, `round` (the round of the X01 leg, from 1), `opened` (the player at the board has opened with double in, or plays without it), `player` and `name` of the player at the board, `checkout`, `bust`, `won`, `visit` (the segments of the current visit), `darts` and `average` of the leg, `players`, `legs_to_win`, `sets_to_win`, `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart), `start` (the start score of the player at the board), `teams` in a [team match](#teams-and-start-scores) (`team`, `name` and `players` of both teams, otherwise none), `scores` with `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average` and in a team match the `team` of every player, `bull_off` during a bull-off (the `player` at the board, `rethrow`, `by_distance` and `throws` with `player`, `name`, `hit` and `distance`), and `legs` with the last 10 legs (`game`, `player`, `name`, `darts`, `average`, `checkout`, `ended`, and `rounds` for a leg the round limit decided), and `summary` with the last finished match of several players: `game`, `ended`, `winner` (none for a draw), `draw`, `legs_to_win`, `sets_to_win`, `double_out` and `players` with `player`, `name`, `legs` (won in the whole match), `sets` and `darts` of everybody; X01 adds `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` and `best_leg` (fewest darts of a won leg), Cricket `mpr`, `marks` and `best_leg`. `double_out` is the rule of the leg in progress. With the [bot](#bot), `bot` names its `player` and `level` (otherwise none), and its entries in `scores`, the bull-off's `throws` and the summary's `players` carry `bot: true`. `setup` holds the [setup hint](#setup-hints) where no checkout exists, and `undo` is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back. The recorder stores neither `visit`, `scores`, `legs` nor `summary`. |
+| Practice remaining score | Sensor | Remaining score of the player at the board; *unknown* without a game. Its attributes describe the whole game, see [below](#attributes-of-practice-remaining-score). |
 | Practice checkout | Sensor | The checkout route, for example `T20 25 D18`; *unknown* when no route exists. |
 | Practice target | Sensor | The target of the [training game](#training-games), for example `7`, `D16`, `BULL` or the checkout score `81`, or the next open number in [Cricket](#cricket), for example `T19`, in Wild Mouse also `D` or `T` for any double or triple; *unknown* without a target. Attributes: `drill`, `finished`, `visit`, `progress` and `targets`, `darts`, `hits`, `hit_rate`, the best result as `best`, and `results` with the last 10 results, which the recorder does not store. Bob's 27 adds `score`; the checkout training and the 121 checkout add `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` and `rate`; Catch 40 adds `score`, `checkouts` and the same values of the number being checked out; the JDC Challenge adds `part`, `score` and `parts`, the singles training `score`. |
 | New practice leg | Button | Starts the leg again from the full score; legs and sets stay. After a finished match, it starts the next match. |
@@ -256,6 +256,25 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 | Practice manual entry | Switch, *Configuration* | Darts can be [entered by hand](#corrections-and-darts-entered-by-hand), with [`homedarts.throw_dart`](#enter-a-dart-homedartsthrow_dart) or the scoreboard's keypad. Off by default. |
 | Practice bot level | Number, *Configuration* | The 3-dart average the [bot](#bot) plays, 20–120; `0`, the default, plays without the bot. A change starts a new match. |
 | Practice bot delay | Number, *Configuration* | Seconds before each of the bot's darts and before its visit ends, 0–10 in steps of 0.5; `2` by default. |
+
+### Attributes of Practice remaining score
+
+*Practice remaining score* carries what the cards show of a game in X01. The [Cricket games](#cricket) and the [party games](#party-games) have attributes of their own beside these.
+
+- **The game and its rules:** `game`, `double_out` (the rule of the leg in progress), `double_in`, `in_mode`, `out_mode`, `bull_mode`, `max_rounds`, `players`, `legs_to_win` and `sets_to_win`.
+- **The leg:** `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
+- **The player at the board:** `player`, `name` and `opened` (has opened with double in, or plays without it).
+- **The visit:** `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
+- **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart).
+- **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average` and in a team match the `team`.
+- **Teams,** in `teams` in a [team match](#teams-and-start-scores), otherwise none: `team`, `name` and `players` of both.
+- **The [bot](#bot),** in `bot`: its `player` and `level`, otherwise none. Its entries in `scores`, in the `throws` of the bull-off and in the `players` of the summary carry `bot: true`.
+- **A bull-off,** in `bull_off`: the `player` at the board, `rethrow`, `by_distance` and `throws` with `player`, `name`, `hit` and `distance`.
+- **The last 10 legs,** in `legs`: `game`, `player`, `name`, `darts`, `average`, `checkout`, `ended`, and `rounds` for a leg the round limit decided.
+- **The last finished match of several players,** in `summary`: `game`, `ended`, `winner` (none for a draw), `draw`, `legs_to_win`, `sets_to_win`, `double_out` and `players` with `player`, `name`, `legs` (won in the whole match), `sets` and `darts` of everybody. X01 adds `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` and `best_leg` (fewest darts of a won leg), Cricket `mpr`, `marks` and `best_leg`.
+- **A [training plan](games.md#training-plans):** `plan`, the plan being played, and `plan_of_the_day`.
+
+The recorder stores neither `visit`, `scores`, `legs` nor `summary`.
 
 ## Teams and start scores
 
@@ -381,7 +400,7 @@ Named players unlock achievements, most of them in tiers: bronze, silver, gold a
 | Training plans | `plans_finished` | 1, 10, 100 | [Training plans](games.md#training-plans) played to their end |
 
 - **Quiet.** An achievement only fires the event. Nothing speaks, plays or flashes unless an automation does.
-- **Earned before.** On the first start after the update, every achievement the player profiles already prove unlocks quietly, dated that day: legs and matches won, the highest checkout, the fewest darts of a 501 leg, the doubles hit and the darts of X01 and Cricket legs. Counts the profiles never kept, such as 180s, start from zero.
+- **Earned before.** Version 1.6 brought the achievements. On the first start with it or a later one, every achievement the player profiles already prove unlocks quietly, dated that day: legs and matches won, the highest checkout, the fewest darts of a 501 leg, the doubles hit and the darts of X01 and Cricket legs. Counts the profiles never kept, such as 180s, start from zero.
 - **Several tiers at once**, such as a first 501 leg in 12 darts, fire one event with the highest tier.
 - **Training games** count for *Practice player 1*.
 
@@ -392,7 +411,7 @@ Named players unlock achievements, most of them in tiers: bronze, silver, gold a
 
 ## Doubles analysis
 
-Home Assistant counts every dart thrown at a double and whether it hit: in X01 when one double could finish the remaining score (2 to 40 when even, or 50 for the bullseye), in the doubles training at the current double, in Bob's 27 at the double of the round, and in the doubles part of the JDC Challenge at the double of each dart. It keeps the numbers for everybody and, in the [player profiles](#player-profiles), for every named player.
+Home Assistant counts every dart thrown at a double and whether it hit: in X01 when one double could finish the remaining score (2 to 40 when even, or 50 for the bullseye), in the checkout training, the 121 checkout and Catch 40 in the same way, in the doubles training at the current double, in Bob's 27 at the double of the round, and in the doubles part of the JDC Challenge at the double of each dart. It keeps the numbers for everybody and, in the [player profiles](#player-profiles), for every named player.
 
 | Entity | Type | Description |
 | --- | --- | --- |
@@ -405,7 +424,7 @@ The [doubles card](cards.md#doubles-card) draws the hit rate of every double on 
 
 <img src="images/en/killer.webp" alt="Animation: Killer for Alex, Sam and Kim on the scoreboard. Everybody throws for a number, Alex becomes a killer and takes Sam's lives, Kim becomes a killer too, and Alex takes the last life to win" width="760">
 
-Six pub classics for one to eight players, chosen in *Practice game*. They follow the darts like X01, book a visit when you pull the darts, and win legs and sets like any match. The live card and the [scoreboard](cards.md#scoreboard-card) show the round, the target, every player's points or lives, and outline the beds to aim at; in Golf and Baseball, the scoreboard keeps a scorecard of every hole and inning.
+Six pub classics and three games of play.autodarts.io for one to eight players, chosen in *Practice game*. They follow the darts like X01, book a visit when you pull the darts, and win legs and sets like any match. The live card and the [scoreboard](cards.md#scoreboard-card) show the round, the target, every player's points or lives, and outline the beds to aim at; in Golf and Baseball, the scoreboard keeps a scorecard of every hole and inning.
 
 | Game | Rules |
 | --- | --- |
@@ -419,7 +438,7 @@ Six pub classics for one to eight players, chosen in *Practice game*. They follo
 | **Round the World** (`round_the_world`) | 1 to 20 in the *Practice Round the World order*, then the bull; any bed completes a target and scores its points. The first to complete the bull wins. |
 | **Gotcha** (`gotcha`) | Count up from 0 to the *Practice Gotcha target score* and finish as *Practice out mode* asks; going past it busts the visit. Reaching another player's score exactly sends them back to 0. |
 
-<img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 1, 3 and 2, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
+<img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 2, 3 and 1, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
 
 In Shanghai and Halve-It, a tie in points goes to the player with more hits; if that is equal too, the leg is played again. In Golf, Baseball and Count-Up, a tie at the top plays extra rounds among the tied players until one of them leads after a round. Shanghai and Killer are won by a single dart; later darts of the visit do not count. [All rules](games.md#party-games). *Practice remaining score* stays *unknown*; its attributes carry `game`, `round`, `rounds`, `target` (`D` and `T` mean any double and any triple), `phase` (`choose` or `play` in Killer), `playoff` (the players of the extra rounds after a tie, otherwise none), `points` and `scores` with `points`, `legs`, `sets` and, in Killer, `number`, `lives` and `killer`, in Golf and Baseball the `scorecard` with the score of every round, in Round the World the `progress` of targets done and in Gotcha the points `left`, of every player. While darts are on the board, `scored` is what the visit has scored so far and `bust` whether a Gotcha visit went too far. *Practice target* shows the target, in Killer the own double until you are a killer. Party games do not count for the X01 statistics.
 
@@ -448,21 +467,21 @@ Training games are for one player; *Practice players* applies to X01, the Cricke
 
 ## Tournaments
 
-A tournament for three to 32 named players at one board or [on several boards at once](games.md#a-tournament-on-several-boards): a **round robin** of up to eight, in which everyone plays everyone once and a table ranks the players, a **knockout**, in which the winners go on through a bracket until the final, a **double elimination**, in which a player is out after the second lost match, or **groups and knockout**, in which the best of every group go on into a knockout. Every match is a [practice match](#practice-game) between two players, with the legs, sets and rules of the tournament: X01, where every player can start from a score of their own as a handicap, or [Cricket](#cricket), Cut-Throat Cricket or Tactics. The results go into the [player profiles](#player-profiles), the match history and the head-to-head records like every match. [The rules and the tie-breakers](games.md#tournaments).
+A tournament for three to 32 named players at one board or [on several boards at once](games.md#a-tournament-on-several-boards): a **round robin** of up to eight, in which everyone plays everyone once and a table ranks the players, a **knockout**, in which the winners go on through a bracket until the final, a **double elimination**, in which a player is out after the second lost match, or **groups and knockout**, in which the best of every group go on into a knockout. Every match is a [practice match](#practice-game) between two players, with the legs, sets and rules of the tournament: X01, where every player can start from a score of their own as a handicap, or any of the [Cricket games](#cricket). The results go into the [player profiles](#player-profiles), the match history and the head-to-head records like every match. [The rules and the tie-breakers](games.md#tournaments).
 
 <img src="images/en/tournament-bracket.webp" alt="Animation: the knockout bracket of five players on the scoreboard. Lea beats Max in the quarter-final and slides into the semi-final; Alex beats Lea and goes into the final, Lea into the match for third place; Kim beats Sam, Lea takes third place and Alex wins the final" width="760">
 
 - **Start:** on the [new game screen](cards.md#tournaments) of the scoreboard, tap *Tournament* and choose the players, the format and the game; or set up the *Tournament* entities below and press *Start tournament*; or call the action [`homedarts.start_tournament`](#start-a-tournament-homedartsstart_tournament):
 
-  ```yaml
-  action: homedarts.start_tournament
-  data:
-    players: [Dennis, Lea, Max, Kim]
-    format: knockout
-    game: "501"
-    legs: 2
-    third_place: true
-  ```
+    ```yaml
+    action: homedarts.start_tournament
+    data:
+      players: [Dennis, Lea, Max, Kim]
+      format: knockout
+      game: "501"
+      legs: 2
+      third_place: true
+    ```
 
 - **Matches:** the tournament sets the practice game up for every match: the game, the two players with their start scores, the legs and sets, double out, double in and the bull-off. Its matches play straight or double in and out, the bull 25/50 and no round limit. The first named player throws first, unless a bull-off decides; the schedule gives every player the first throw about equally often.
 - **Between matches:** the result counts when the darts of the winning visit are pulled. First the [summary](cards.md#match-summary) of the match shows for *Tournament summary duration*, 8 seconds by default; then *Tournament pause* begins, 10 seconds by default, in which the scoreboard shows the table or the bracket with the next match. So the next match starts 18 seconds after the end of the last one, but never while darts are on the board: then it starts as soon as they are pulled. With a pause of 0, it waits for *Next tournament match*. Darts thrown during the pause count for no match; the training session counts them as always.

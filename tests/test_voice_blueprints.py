@@ -1176,11 +1176,8 @@ def _examples(page: str) -> dict[str, set[str]]:
     Home Assistant needs for them."""
     text = (ROOT / "docs" / page).read_text(encoding="utf-8")
     own = "de" if page.endswith(".de.md") else "en"
-    # The text of a row, without the alt text of its import button.
     rows = re.findall(
-        r"^\| \*\*(?:Start a game|Enter darts) by voice\*\* \| (.*?) \| \[!\[",
-        text,
-        re.M,
+        r"^- \*\*(?:Start a game|Enter darts) by voice:\*\* (.*)$", text, re.M
     )
     lists = re.findall(
         r"^(?:Say for example|Sag zum Beispiel):\n\n((?:- .*\n)+)", text, re.M
@@ -1824,9 +1821,7 @@ def _questions(page: str) -> dict[str, set[str]]:
     are asked in."""
     text = (ROOT / "docs" / page).read_text(encoding="utf-8")
     own = "de" if page.endswith(".de.md") else "en"
-    rows = re.findall(
-        r"^\| \*\*Ask Assist about your darts\*\* \| (.*?) \| \[!\[", text, re.M
-    )
+    rows = re.findall(r"^- \*\*Ask Assist about your darts:\*\* (.*)$", text, re.M)
     lists = re.findall(
         r"^(?:Ask for example|Frag zum Beispiel):\n\n((?:- .*\n)+)", text, re.M
     )
