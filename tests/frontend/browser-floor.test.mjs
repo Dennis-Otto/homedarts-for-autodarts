@@ -23,11 +23,11 @@ const FLOOR = { safari: 16.4, chrome: 111, firefox: 121 };
 // logical assignments (a ??= b) and static class fields.
 const LOADS = { safari: 14.1, chrome: 85, firefox: 79 };
 const FRONTEND = new URL("../../custom_components/homedarts/frontend/", import.meta.url);
-const SOURCES = [
-  ...["homedarts-card.js", "homedarts-strategy.js"].map((name) => new URL(name, FRONTEND)),
-  ...readdirSync(new URL("text/", FRONTEND)).map((name) => new URL(`text/${name}`, FRONTEND)),
-].map((url) => readFileSync(url, "utf8"));
-const CARDS = SOURCES[0];
+// Every module of the cards: the card module, the modules it imports and that of every page.
+const SOURCES = readdirSync(FRONTEND, { recursive: true })
+  .filter((name) => name.endsWith(".js"))
+  .map((name) => readFileSync(new URL(name.replaceAll("\\", "/"), FRONTEND), "utf8"));
+const CARDS = readFileSync(new URL("homedarts-card.js", FRONTEND), "utf8");
 
 // The first version of each browser that has the feature (MDN's browser compatibility
 // data; Infinity: not in that browser when the row was written); `fallback` says why the
@@ -105,6 +105,13 @@ const newerThan = (feature, floor) => BROWSERS.filter((browser) => feature[brows
 const newerThanTheFloor = (feature) => newerThan(feature, FLOOR);
 const used = (feature) => SOURCES.some((source) => feature.pattern.test(source));
 const versions = (feature, browsers) => browsers.map((browser) => `${browser} ${feature[browser]}`).join(", ");
+
+test("the check reads every module of the cards", () => {
+  // A module that the card module imports runs in the same browsers.
+  const imported = [...CARDS.matchAll(/from "\.\/([^"]+)";/g)].map((match) => readFileSync(new URL(match[1], FRONTEND), "utf8"));
+  assert.ok(imported.length > 5);
+  for (const source of [CARDS, ...imported]) assert.ok(SOURCES.includes(source));
+});
 
 test("every feature of the cards works at the floor or has a fallback", () => {
   const missing = FEATURES.filter((feature) => used(feature) && !feature.fallback && newerThanTheFloor(feature).length)

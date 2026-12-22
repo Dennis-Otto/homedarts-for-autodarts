@@ -311,17 +311,18 @@ def test_the_live_demo_gets_the_cards_of_the_integration(tmp_path):
     (tmp_path / "demo").mkdir()
     (tmp_path / "demo" / "index.html").write_text("<!doctype html>", encoding="utf-8")
     hooks.on_post_build(SimpleNamespace(site_dir=str(tmp_path), site_url=SITE))
-    cards = ROOT / "custom_components" / "homedarts" / "frontend" / "homedarts-card.js"
-    assert (tmp_path / "demo" / "homedarts-card.js").read_bytes() == cards.read_bytes()
-    # The texts that the card module imports, beside it as in the integration.
-    texts = sorted((cards.parent / "text").glob("*.js"))
-    assert len(texts) == 5
-    for text in texts:
-        copy = tmp_path / "demo" / "text" / text.name
-        assert copy.read_bytes() == text.read_bytes()
-    # Again into a site that has the texts already, as mkdocs serve builds it.
+    cards = ROOT / "custom_components" / "homedarts" / "frontend"
+    # The card module, the modules and the texts that it imports, beside it as in the
+    # integration.
+    modules = sorted(path.relative_to(cards) for path in cards.rglob("*.js"))
+    assert Path("homedarts-card.js") in modules
+    assert len([path for path in modules if path.parent.name == "text"]) == 5
+    for module in modules:
+        copy = tmp_path / "demo" / module
+        assert copy.read_bytes() == (cards / module).read_bytes()
+    # Again into a site that has them already, as mkdocs serve builds it.
     hooks.on_post_build(SimpleNamespace(site_dir=str(tmp_path), site_url=SITE))
-    assert (tmp_path / "demo" / "text" / texts[0].name).is_file()
+    assert (tmp_path / "demo" / modules[-1]).is_file()
 
 
 def test_a_website_without_the_demo_gets_no_cards(tmp_path):

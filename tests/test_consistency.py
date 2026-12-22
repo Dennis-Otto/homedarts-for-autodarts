@@ -66,7 +66,13 @@ ICONS = json.loads((INTEGRATION / "icons.json").read_text(encoding="utf-8"))
 SOURCES = "\n".join(
     path.read_text(encoding="utf-8") for path in sorted(INTEGRATION.glob("*.py"))
 )
-CARD = (INTEGRATION / "frontend" / "homedarts-card.js").read_text(encoding="utf-8")
+# The card module with the modules it imports from its folder; the small module of every
+# page has its texts from a table of its own.
+CARD = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((INTEGRATION / "frontend").glob("*.js"))
+    if path.name != "homedarts-strategy.js"
+)
 # The texts of the cards, a module per language, which the card module imports.
 CARD_TEXT_FILES = INTEGRATION / "frontend" / "text"
 # Entities whose device class brings the icon.

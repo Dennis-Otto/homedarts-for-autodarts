@@ -100,16 +100,11 @@ NOTE = (
 )
 TITLE_HEADING = re.compile(r"<h1\b.*?</h1>", re.DOTALL)
 
-# The cards of the integration with the texts they import, and where the live demo
-# loads them from.
+# The cards of the integration with every module and the texts they import, and where
+# the live demo loads them from.
 CARDS = (
-    Path(__file__).resolve().parents[1]
-    / "custom_components"
-    / "homedarts"
-    / "frontend"
-    / "homedarts-card.js"
+    Path(__file__).resolve().parents[1] / "custom_components" / "homedarts" / "frontend"
 )
-CARD_TEXTS = CARDS.parent / "text"
 DEMO = "demo"
 # The page of the live demo, from the root of the website.
 DEMO_PAGE = f"{DEMO}/index.html"
@@ -535,8 +530,7 @@ def on_post_build(config: Any) -> None:
     demo = site / DEMO
     # The German website has no demo of its own; it links to the one in English.
     if (demo / "index.html").is_file():
-        shutil.copyfile(CARDS, demo / CARDS.name)
-        shutil.copytree(CARD_TEXTS, demo / CARD_TEXTS.name, dirs_exist_ok=True)
+        shutil.copytree(CARDS, demo, dirs_exist_ok=True)
         if config.site_url:
             share_demo(site, config.site_url)
     unlist(site, config.site_url or "")
