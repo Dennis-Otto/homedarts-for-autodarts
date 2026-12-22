@@ -62,6 +62,14 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 - **Deine Entwicklung in Zahlen.** Averages, Trefferbilder der echten Dart-Positionen, wohin du mit deiner eigenen Streuung zielst, Bestleistungen, Abzeichen, Wochentrends, Spielerprofile, ein Wochenbericht und ein Jahr Verlauf, alles bei dir zu Hause.
 - **Dein Zuhause spielt mit.** Licht für eine 180, ein Caller auf deinen Lautsprechern, das Boardlicht bei der Entnahme, ein Foto deines besten Checkouts.
 
+## Das sagen Spieler
+
+> Klasse! Zwei Hobbys in einem! Der Support des Entwicklers ist erstklassig!
+>
+> Die mitgelieferten Blueprints sind großartig! […] Und dazu der Vorteil, dass alles lokal läuft, ich meine Statistik behalte und alle Partyspiele spielen kann, ohne dafür eine Gebühr zu zahlen.
+>
+> *Aus einem Kommentar auf Reddit, Dezember 2026, aus dem Englischen übersetzt*
+
 ## Das kann die Integration
 
 [Spielen](#spielen) · [Wie am Dartautomaten](#wie-am-dartautomaten) · [Trainieren](#trainieren) · [Auswerten](#auswerten) · [Bildschirm am Board](#bildschirm-am-board) · [Automatisieren](#automatisieren) · [Lokal und privat](#lokal-und-privat)

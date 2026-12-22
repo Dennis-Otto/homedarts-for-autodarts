@@ -69,6 +69,14 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - **Your progress in numbers.** Averages, heatmaps of the real dart positions, where to aim with your own spread, personal bests, badges, weekly trends, player profiles, a weekly report and a year of history, all kept in your home.
 - **Your home plays along.** Lights for a 180, a caller on your speakers, the board light for the takeout, a photo of your best checkout.
 
+## What players say
+
+> Sweet! Combine two hobbies! The developer's/OP's support has been top notch!
+>
+> The blueprints it comes with are great! […] With the added benefit of being able to do everything local and keep my stats and play all the party games without having to pay a fee for it.
+>
+> *From a comment on Reddit, December 2026*
+
 ## Features
 
 [Play](#play) · [Like a dart machine](#like-a-dart-machine) · [Train](#train) · [Analyze](#analyze) · [Screen at the board](#screen-at-the-board) · [Automate](#automate) · [Local and private](#local-and-private)
