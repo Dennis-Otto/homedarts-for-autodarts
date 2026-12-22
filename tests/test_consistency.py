@@ -1164,6 +1164,20 @@ def test_osv_exceptions_cover_only_the_pinned_versions():
     assert review["allow-ghsas"] == [vulnerability["id"] for vulnerability in accepted]
 
 
+def test_osv_exceptions_of_the_browser_tests_cover_only_their_pinned_versions():
+    # OSV-Scanner reads the osv-scanner.toml beside each lock file, so the tools of the
+    # browser tests have their own; once requirements-browser.txt moves past the version
+    # of an exception, the exception has to go.
+    folder = ROOT / "tests" / "e2e"
+    config = tomllib.loads((folder / "osv-scanner.toml").read_text(encoding="utf-8"))
+    assert set(config) <= {"IgnoredVulns"}
+    for vulnerability in config.get("IgnoredVulns", []):
+        package, version = re.match(r"(\S+) (\S+): ", vulnerability["reason"]).groups()
+        assert pinned(folder / "requirements-browser.txt", package) == version, (
+            f"remove {vulnerability['id']} from tests/e2e/osv-scanner.toml"
+        )
+
+
 def test_osv_overrides_accept_only_the_pinned_versions():
     # A [[PackageOverrides]] entry accepts every advisory of one version that Home
     # Assistant pins in the test base; once the test base moves on, it has to go, or it
