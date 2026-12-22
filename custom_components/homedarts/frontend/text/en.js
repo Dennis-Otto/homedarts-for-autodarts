@@ -585,6 +585,7 @@ export default {
   "history_empty": "Completed visits appear here.",
   "no_darts": "No darts in this session yet. Start throwing!",
   "new_session": "New session",
+  "hit": "hit",
   "hits": "hits",
   "mode": "Heatmap",
   "mode_beds": "Beds",

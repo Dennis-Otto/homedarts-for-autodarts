@@ -183,7 +183,8 @@ class FakeBluetooth:
         return self.device
 
     def register(self, hass, seen, matcher, mode):
-        assert matcher["address"] == ADDRESS
+        # A board that only advertises can't be connected to.
+        assert matcher == {"address": ADDRESS, "connectable": True}
         self.seen = seen
 
         def unregister() -> None:
@@ -848,6 +849,19 @@ async def test_a_board_out_of_reach_connects_when_bluetooth_sees_it(hass, ble):
     # The timer of the attempt it took the place of is gone.
     await later(hass, 10)
     assert len(ble.calls) == 1
+
+
+async def test_a_board_out_of_reach_is_tried_again_without_being_seen(hass, ble):
+    """Home Assistant may know the board again without a word about it."""
+    ble.device = None
+    entry = await setup_board(hass)
+    ble.device = SimpleNamespace(address=ADDRESS)
+    await later(hass, 1)
+    assert ble.calls == []
+    await later(hass, 2.1)
+    assert len(ble.calls) == 1
+    assert connectivity(hass) == "on"
+    assert (await link_diagnostics(hass, entry))["away"] is False
 
 
 async def test_a_board_seen_while_it_fails_waits_for_its_turn(hass, ble):

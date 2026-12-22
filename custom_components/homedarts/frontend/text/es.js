@@ -573,6 +573,7 @@ export default {
   "history_empty": "Aquí aparecen las tiradas completadas.",
   "no_darts": "Aún no hay dardos en esta sesión. ¡Empieza a lanzar!",
   "new_session": "Nueva sesión",
+  "hit": "acierto",
   "hits": "aciertos",
   "mode": "Mapa de calor",
   "mode_beds": "Segmentos",

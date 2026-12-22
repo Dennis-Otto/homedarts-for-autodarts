@@ -444,15 +444,26 @@ async def test_the_second_socket_of_the_end_to_end_double_has_its_faults():
         path = server.make_url(capture_board.SYSTEM_EVENTS)
         await session.post(server.make_url("/control/state"), json=start)
         async with session.ws_connect(path) as socket:
+
+            async def kinds_until(last: str) -> set[str]:
+                """The kinds of the next frames, up to the first of the last kind."""
+                kinds = set()
+                while last not in kinds:
+                    kinds.add((await socket.receive_json(timeout=5))["type"])
+                return kinds
+
+            await kinds_until("vantage")
             await session.post(fault, json={"motion_frames": False})
-            await until(lambda: not double.motion_frames)
-            # The socket lives on, with no motion in it.
-            while (await socket.receive_json(timeout=5))["type"] == "vantage":
-                pass
-            for _ in range(3):
-                sent = await socket.receive_json(timeout=5)
-                assert sent["type"] != "vantage"
-                await session.post(fault, json={"motion_frames": False})
+            # Motion sent before the fault may still be on its way, more of it the slower
+            # the machine is: the next state comes after all of it.
+            await session.post(server.make_url("/control/state"), json=start)
+            await kinds_until("state")
+            # The socket lives on, with no motion in the second between two of its loads.
+            assert "vantage" not in await kinds_until("stats")
+            assert "vantage" not in await kinds_until("stats")
+            # And with it again once the fault is over.
+            await session.post(fault, json={"motion_frames": True})
+            await kinds_until("vantage")
             await session.post(
                 fault, json={"second_socket": False, "drop_sockets": True}
             )

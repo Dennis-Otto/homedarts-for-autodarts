@@ -573,6 +573,7 @@ export default {
   "history_empty": "Afgeronde beurten verschijnen hier.",
   "no_darts": "Nog geen darts in deze sessie. Begin met gooien!",
   "new_session": "Nieuwe sessie",
+  "hit": "treffer",
   "hits": "treffers",
   "mode": "Heatmap",
   "mode_beds": "Vakken",

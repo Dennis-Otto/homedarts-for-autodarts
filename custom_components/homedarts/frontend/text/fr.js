@@ -573,6 +573,7 @@ export default {
   "history_empty": "Les volées terminées apparaissent ici.",
   "no_darts": "Aucune fléchette dans cette session pour l'instant. À vous de jouer\u00a0!",
   "new_session": "Nouvelle session",
+  "hit": "touche",
   "hits": "touches",
   "mode": "Carte de chaleur",
   "mode_beds": "Zones",

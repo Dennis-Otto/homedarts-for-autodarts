@@ -29,6 +29,10 @@ from .local_helpers import (
     unique_ids,
 )
 
+# Only the reads of a test, none that the setup plans, however slow the machine is: see
+# tests/test_connection.py.
+pytestmark = pytest.mark.usefixtures("freezer")
+
 SECRETS = ("private-board-api-key", "private-tls-key")
 
 

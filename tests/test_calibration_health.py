@@ -47,6 +47,10 @@ from .test_board_manager_2_1 import answer, reread, running_2_1
 from .test_manual_board import setup_manual
 from .test_start_game_and_quality import darts, fix
 
+# Only the reads of a test, none that the setup plans, however slow the machine is: see
+# tests/test_connection.py.
+pytestmark = pytest.mark.usefixtures("freezer")
+
 # The fit of each camera of the real board with Board Manager 2.1.0.
 RECORDED_FITS = [
     {"camera": 1, "calibrated": True, "error_px": 2.31, "fit_failed": False},

@@ -1,6 +1,8 @@
 // A browser for the card elements: a happy-dom window as globals and a fake Home Assistant.
+import assert from "node:assert/strict";
 import { basename } from "node:path";
 import { after, afterEach } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { Window } from "happy-dom";
 
@@ -46,6 +48,35 @@ Object.defineProperty(window.ShadowRoot.prototype, "activeElement", {
     }
   },
 });
+
+// Node writes both values of a failed assertion out in full, 1,000 levels deep. An element
+// links to its page and so to every card on it: instead of a message, the failure took all
+// the memory of the machine. An element stands in the message as its tag.
+const holdsElement = (value) =>
+  value instanceof window.Node || (Array.isArray(value) && value.some(holdsElement));
+const readable = (value) => {
+  if (Array.isArray(value)) return value.map(readable);
+  if (!(value instanceof window.Node)) return value;
+  return value instanceof window.Element ? value.cloneNode(false).outerHTML : value.nodeName;
+};
+for (const name of ["equal", "strictEqual", "notEqual", "notStrictEqual", "deepEqual", "deepStrictEqual"]) {
+  const check = assert[name];
+  assert[name] = function checked(actual, expected, message) {
+    if (!holdsElement(actual) && !holdsElement(expected)) {
+      check(actual, expected, message);
+      return;
+    }
+    const same = name.startsWith("deep") ? isDeepStrictEqual(actual, expected) : Object.is(actual, expected);
+    if (same !== name.startsWith("not")) return;
+    throw new assert.AssertionError({
+      message,
+      actual: readable(actual),
+      expected: readable(expected),
+      operator: check.name,
+      stackStartFn: checked,
+    });
+  };
+}
 
 export const DEVICE = "8d6c1f2e0a9b4c3d";
 

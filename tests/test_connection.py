@@ -36,6 +36,11 @@ from .local_helpers import (
     state,
 )
 
+# The clock stands still but where a test moves it: the setup plans the next read two
+# seconds ahead, and on a machine that stalls for so long it would come in the middle of
+# a test, with the board of the setup instead of the one the test is about.
+pytestmark = pytest.mark.usefixtures("freezer")
+
 OTHER = "http://192.0.2.20:3180"
 LOGGER = "custom_components.homedarts.local_coordinator"
 
