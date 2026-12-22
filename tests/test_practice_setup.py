@@ -316,6 +316,47 @@ async def test_cricket_shows_marks_points_and_the_next_target(
     assert saved["game"] == 0 and saved["players"][0]["marks"] == [0] * 7
 
 
+async def test_the_same_setting_again_leaves_the_match_alone(hass, aioclient_mock):
+    """A change starts a new match; an automation or a scene that sets the
+    number that is there already changes nothing."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    practice = coordinator.games.practice
+    await select_game(hass, "301")
+    settings = {
+        "practice_players": 2,
+        "practice_legs": 3,
+        "practice_sets": 2,
+        "practice_start_1": 201,
+    }
+    for key, value in settings.items():
+        await set_number(hass, key, value)
+    await throw(hass, coordinator, T20)
+    for key, value in settings.items():
+        await set_number(hass, key, value)
+        assert [player.remaining for player in practice.players] == [141, 301], key
+    for key, value in settings.items():
+        await throw(hass, coordinator, S20)
+        await set_number(hass, key, value + 1)
+        assert practice.fresh, key
+        assert state(hass, "number", key) == str(value + 1)
+
+
+async def test_the_same_setting_again_ends_what_a_tournament_left(hass, aioclient_mock):
+    """The settings from before a tournament come back with the next one that is
+    set, also with the number the tournament had."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    practice = entry.runtime_data.local.games.practice
+    await select_game(hass, "301")
+    await set_number(hass, "practice_players", 3)
+    practice.resume = practice.settings()
+    practice.starts[0] = 201
+    practice.players = practice.players[:2]
+    await set_number(hass, "practice_players", 2)
+    assert practice.resume is None and practice.starts == [0] * MAX_PLAYERS
+    assert state(hass, "number", "practice_players") == "2"
+
+
 async def test_cricket_survives_a_restart(hass, aioclient_mock, hass_storage):
     marks = [3, 3, 2, 0, 0, 0, 1]
     hass_storage["homedarts.practice-entry.training"] = {

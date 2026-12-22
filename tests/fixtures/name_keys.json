@@ -6,7 +6,8 @@
     ["ΟΔΟΣ", "οδος", "οδοσ"],
     ["Ǆemal", "ǅemal", "ǆemal"],
     ["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"],
-    ["Abcdefghijklmnopqrst", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+    ["Abcdefghijklmnopqrst", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"],
+    ["Abcdefghijklmnopqrs", "Abcdefghijklmnopqrs T", "Abcdefghijklmnopqrs   and more"]
   ],
   "different": [
     ["Anna", "Anne"],

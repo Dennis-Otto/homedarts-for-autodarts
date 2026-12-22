@@ -16,6 +16,7 @@ from custom_components.homedarts.profiles import (
     Profiles,
     _key,
     _person,
+    clean_name,
     match_summary,
 )
 
@@ -37,6 +38,13 @@ def test_names_that_are_one_player(names: list[str]) -> None:
 def test_names_that_are_two_players(names: list[str]) -> None:
     first, second = names
     assert _key(first) != _key(second)
+
+
+@given(st.sampled_from(["", "Abcdefghijklmnopqrs "]), st.text(max_size=40))
+def test_a_clean_name_stays_as_it_is(start: str, name: str) -> None:
+    """Also one that the cut at 20 characters leaves with a space at its end."""
+    cleaned = clean_name(start + name)
+    assert clean_name(cleaned) == cleaned == cleaned.strip()
 
 
 def named(game: int | str, *names: str, legs: int = 1) -> PracticeGame:
@@ -391,6 +399,19 @@ def test_a_renamed_profile_keeps_its_numbers_matches_and_head_to_head():
     summary = profiles.summary(snapshot["matches"][0]["ended"])
     assert summary is not None
     assert [entry["name"] for entry in summary["players"]] == ["Sam", "Lea"]
+
+
+def test_a_rename_leaves_a_stored_history_as_it_was():
+    """The copy of the games to undo a visit shares the matches of the history:
+    a rename after it gives them new players instead of changing the old ones."""
+    practice = named(501, "Sammy", "Lea")
+    win_leg(practice)
+    stored = practice.profiles.stored()
+    before = json.loads(json.dumps(stored))
+    assert practice.profiles.rename("Sammy", "Sam") is False
+    assert stored == before
+    assert stored["matches"][0]["summary"]["players"][0]["name"] == "Sammy"
+    assert practice.profiles.matches[0]["summary"]["players"][0]["name"] == "Sam"
 
 
 def test_a_new_spelling_of_the_same_name_renames_the_profile():

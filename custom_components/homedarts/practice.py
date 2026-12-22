@@ -54,7 +54,7 @@ from .party import (
     make_party,
     valid_gotcha_target,
 )
-from .profiles import Profiles, clean_name
+from .profiles import Profiles, clean_name, renamed_seats
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -697,22 +697,32 @@ class PracticeGame:
             self.set_players(humans)
 
     def set_format(self, legs: int | None = None, sets: int | None = None) -> None:
-        """Legs to win a set and sets to win the match; a format players set
-        ends in no draw."""
+        """Legs to win a set and sets to win the match, which start the match
+        anew; a format players set ends in no draw. A training game has neither
+        legs nor sets and goes on."""
         self._resume()
         self.draws = False
         if legs is not None:
             self.legs_to_win = bounded_count(legs, 1, MAX_LEGS, self.legs_to_win)
         if sets is not None:
             self.sets_to_win = bounded_count(sets, 1, MAX_SETS, self.sets_to_win)
-        self.new_match()
+        if self.mode.playing:
+            self.new_match()
 
     def set_start(self, index: int, start: int) -> None:
-        """A start score of the player's own, or 0 for the game's; a new match."""
+        """A start score of the player's own, or 0 for the game's. It starts
+        the match anew where a player starts from another score with it: only
+        X01 has start scores, and a seat that rests changes none."""
         self._resume()
+        before = self._starts()
         if 0 <= index < MAX_PLAYERS and valid_start(start):
             self.starts[index] = start
-        self.new_match()
+        if self._starts() != before:
+            self.new_match()
+
+    def _starts(self) -> list[int]:
+        """The score every player starts a leg from; 0 in every game but X01."""
+        return [self.mode.start(index) for index in range(len(self.players))]
 
     def set_rounds(
         self, golf_holes: int | None = None, count_up_rounds: int | None = None
@@ -883,10 +893,11 @@ class PracticeGame:
 
     def rename_player(self, name: str, new_name: str) -> bool:
         """A player's new name in the player slots, also in the settings a
-        tournament left to come back to. A name is one player, as with
-        *Practice player N*: where the new name has a slot already, a seat in
-        play keeps the name and the other slot gives it up. False, and nothing
-        changes, when both names play the match."""
+        tournament left to come back to, and in the legs and the summary of the
+        last match that the cards show. A name is one player, as with *Practice
+        player N*: where the new name has a slot already, a seat in play keeps
+        the name and the other slot gives it up. False, and nothing changes,
+        when both names play the match."""
         playing = {seat for seat in range(len(self.players)) if seat != self.bot_seat}
         names = renamed_slots(self.names, (name, new_name), new_name, playing)
         if names is None:
@@ -895,6 +906,11 @@ class PracticeGame:
         if self.resume:
             self.resume["names"] = renamed_slots(
                 self.resume["names"], (name, new_name), new_name
+            )
+        self.legs = renamed_seats(self.legs, (name, new_name), new_name)
+        if self.summary:
+            self.summary["players"] = renamed_seats(
+                self.summary["players"], (name, new_name), new_name
             )
         return True
 
@@ -1019,7 +1035,7 @@ class PracticeGame:
         return (
             self.mode.rated
             and all(self._name(index) for index in seats)
-            and len({self.mode.start(index) for index in seats}) == 1
+            and len(set(self._starts())) == 1
         )
 
     def _winners(self) -> list[int]:
@@ -1079,9 +1095,7 @@ class PracticeGame:
             "game": self.drill if training else self.kind,
             "players": seats,
             "names": [self._name(index) for index in range(seats)],
-            "start_scores": [self.mode.start(index) for index in range(seats)]
-            if self.game
-            else None,
+            "start_scores": self._starts() if self.game else None,
             "legs": None if training else self.legs_to_win,
             "sets": None if training else self.sets_to_win,
             "bot_player": None if bot is None else bot + 1,
@@ -1597,8 +1611,12 @@ class PracticeGame:
     def checkpoint(self) -> dict[str, Any]:
         """The game as it is, to come back to before the next visit is booked,
         with the darts that were on the board when the leg or the drill began:
-        they count for no visit."""
-        saved = copy.deepcopy(self.stored())
+        they count for no visit. The profiles stay out of the deep copy: what
+        they store is a copy but for the matches of the history, which never
+        change and are most of the store, see Profiles.stored."""
+        stored = self.stored()
+        profiles = stored.pop("profiles")
+        saved: dict[str, Any] = {**copy.deepcopy(stored), "profiles": profiles}
         saved["on_board"] = self._skip
         saved.update(self.mode.checkpoint())
         return saved

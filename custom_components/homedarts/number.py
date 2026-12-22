@@ -44,7 +44,7 @@ from .training import IDLE_MINUTES_MAX
 
 PARALLEL_UPDATES = 0
 
-# Practice setting -> largest value. Every setting starts a new match.
+# Practice setting -> largest value. A change of a setting starts a new match.
 PRACTICE_NUMBERS = {
     "practice_players": PARTY_PLAYERS,
     "practice_legs": MAX_LEGS,
@@ -92,6 +92,13 @@ def _check_seat(practice: PracticeGame, humans: int, level: int) -> None:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="bot_seat"
         )
+
+
+def _unchanged(practice: PracticeGame, value: int, current: int) -> bool:
+    """Whether a setting of the match has this value already. Setting it again,
+    as an automation or a scene may, leaves the match being played alone; only
+    the settings from before a tournament come back with any of them."""
+    return value == current and practice.resume is None
 
 
 class AutodartsIdleTimeout(AutodartsStoredEntity, NumberEntity):
@@ -174,8 +181,10 @@ class AutodartsPracticeNumber(AutodartsStoredEntity, NumberEntity):
         )
 
     async def async_set_native_value(self, value: float) -> None:
+        practice = self.coordinator.games.practice
+        if _unchanged(practice, int(value), self.native_value):
+            return
         if self._key == "practice_players":
-            practice = self.coordinator.games.practice
             _check_seat(practice, int(value), practice.bot_level)
             await self.coordinator.async_set_players(int(value))
         elif self._key == "practice_legs":
@@ -213,9 +222,12 @@ class AutodartsStartScore(AutodartsStoredEntity, NumberEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="invalid_start_score"
             )
-        starts = list(self.coordinator.games.practice.starts)
+        practice = self.coordinator.games.practice
+        if _unchanged(practice, start, self.native_value):
+            return
+        starts = list(practice.starts)
         starts[self._index] = start
-        if self.coordinator.games.practice.unwinnable(starts):
+        if practice.unwinnable(starts):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="unwinnable_start"
             )

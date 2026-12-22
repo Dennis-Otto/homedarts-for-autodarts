@@ -14,6 +14,7 @@ from custom_components.homedarts import positions
 from custom_components.homedarts.aim import MIN_DARTS, ErrorModel
 from custom_components.homedarts.board import RADIUS_MM, aim_point
 from custom_components.homedarts.checkout import checkout
+from custom_components.homedarts.modes import shown_way
 from custom_components.homedarts.positions import (
     AIMS,
     GROUPS,
@@ -103,6 +104,32 @@ def test_x01_finishes_aim_at_the_double_or_the_route():
         "T20",
         "T20",
     ]
+
+
+@pytest.mark.parametrize(
+    ("start", "names", "aims"),
+    [
+        # 169 has no checkout: T20 T20 S17 leaves 32, and a single has no aim.
+        (169, ("T20", "T20", "S17"), ["T20", "T20", None]),
+        (200, ("T20", "T20", "T16"), ["T20", "T20", "T16"]),
+        # With one dart in hand, 80 is T16 for 32 and 100 is T20 for 40.
+        (80, ("MISS", "MISS", "S16"), ["T20", "T20", "T16"]),
+        (100, ("MISS", "MISS", "T20"), ["T20", "T20", "T20"]),
+        # Above 220, nothing can leave a double: a scoring visit.
+        (501, ("T20", "S5", "S1"), ["T20", "T20", "T20"]),
+    ],
+)
+def test_x01_darts_that_cannot_finish_aim_at_the_setup_of_the_cards(start, names, aims):
+    assert x01_aims(start, darts(*names), DOUBLE, None, shown_way) == aims
+
+
+def test_a_scoring_visit_aims_at_the_treble_20_only_while_it_counts():
+    """Without double out there is no setup, and a treble 20 is too much below
+    60: nobody knows where the player aimed."""
+    missed = darts("MISS", "MISS", "MISS")
+    assert x01_aims(61, missed, STRAIGHT, None, single_out)[2] == "T20"
+    assert x01_aims(60, missed, STRAIGHT, None, single_out)[2] == "T20"
+    assert x01_aims(59, missed, STRAIGHT, None, single_out)[2] is None
 
 
 def test_x01_darts_after_the_finish_or_a_bust_have_no_aim():

@@ -78,6 +78,14 @@ GAME_SETTINGS: dict[int | str, tuple[str, ...]] = {
 }
 
 
+def shown_way(remaining: int, darts: int) -> tuple[str, ...]:
+    """The beds the cards show in a checkout training for the darts left: the
+    route, or else the setup of the next visit."""
+    route = checkout(remaining, darts)
+    plan = None if route else setup(remaining, darts)
+    return plan.route if plan else route
+
+
 class VisitRefused(ValueError):
     """A visit entered as its score that the game cannot take: the key of the
     message that says why, and what the message names."""
@@ -245,7 +253,7 @@ class DrillMode(GameMode):
         training = self.training
         booking.player, booking.game = 0, self.drill
         if isinstance(training, CheckoutDrill | CatchDrill):
-            aims = x01_aims(training.start, thrown, DOUBLE, None, checkout)
+            aims = x01_aims(training.start, thrown, DOUBLE, None, shown_way)
             if evaluate_visit(training.start, thrown, DOUBLE)[1] == "won":
                 booking.checkout = training.start
         else:
@@ -394,6 +402,13 @@ class X01Mode(MatchMode):
             remaining, darts, self._preferred(), match.out_mode, match.bull_mode
         )
         return {"route": " ".join(plan.route), "leave": plan.leave} if plan else None
+
+    def _way(self, remaining: int, darts: int) -> tuple[str, ...]:
+        """The beds the cards show for the darts left: the checkout route, or
+        else the setup; empty where neither exists."""
+        route = self._route(remaining, darts)
+        plan = None if route else self._setup(remaining, darts)
+        return tuple(plan["route"].split()) if plan else route
 
     def track(self) -> Events:
         match = self.match
@@ -770,7 +785,8 @@ class X01Mode(MatchMode):
         }
 
     def booking(self, booking: Booking, thrown: list[dict[str, Any]]) -> None:
-        """What the darts were aimed at along the route, and what they scored."""
+        """What the darts were aimed at along the route or the setup that the
+        cards show, and what they scored."""
         super().booking(booking, thrown)
         match = self.match
         player = match.players[match.current]
@@ -782,7 +798,7 @@ class X01Mode(MatchMode):
             thrown,
             match.out_mode,
             opening,
-            self._route,
+            self._way,
             match.bull_mode,
         )
         booking.aims[booking.start : booking.end] = aims

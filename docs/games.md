@@ -90,7 +90,7 @@ A dart the board read wrong, a dart it missed, or the visits of a player without
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-- **Players:** set *Practice players* to 2, 3 or 4, or choose them on the new game screen. After every visit the next player throws; a bust passes the turn too.
+- **Players:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8, or choose them on the new game screen. After every visit the next player throws; a bust passes the turn too.
 - **Legs and sets:** the first player to win as many legs as *Practice legs to win a set* says wins the set; there is no tie-break and no need for two clear legs. The first player to win *Practice sets to win* sets wins the match. With one set to win, a match is simply the first to that many legs. With one player, legs just count up.
 - **Throwing first:** as in PDC set play, the first throw passes to the next player every leg within a set, and every new set starts with the player after the one who started the previous set. With two players, player 1 starts sets 1, 3 and 5 and player 2 sets 2 and 4. The first leg of a match starts with player 1, or with the winner of the [bull-off](#bull-off).
 - **Result:** the result stays on the cards until the next dart, which starts a new match. The winner keeps the legs of the deciding set, so a first-to-3 match ends 3–2 on the scoreboard. `match_won`, the match history and the [player profiles](statistics.md#player-profiles) keep every player's legs and sets; `match_legs` counts the legs of the whole match.
@@ -436,7 +436,7 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 
 <img src="images/en/killer.webp" alt="Animation: Killer for Alex, Sam and Kim on the scoreboard. Everybody throws for a number, Alex becomes a killer and takes Sam's lives, Kim becomes a killer too, and Alex takes the last life to win" width="760">
 
-- Two to four players with 3 lives each.
+- Two to eight players with 3 lives each.
 - First, everybody throws one dart for a number of their own: any bed of 1 to 20 that nobody has yet. A miss, the bull or a number already taken means throwing again.
 - Only doubles count after that. Hitting the double of your own number makes you a killer for the rest of the leg. Before that, the doubles of the others do nothing.
 - A killer takes a life with every hit on another player's double and loses one with every hit on their own, also with a second own double in the visit that made them a killer.

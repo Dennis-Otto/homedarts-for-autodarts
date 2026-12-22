@@ -94,7 +94,7 @@ The treble 20 scores the most only for a player whose darts land close together.
 
 <img src="images/en/training-aim.png" alt="The aim map of Alex: the board colored from blue violet to yellow by the points per dart at each aim point, lightest around the treble 19, with a ring at the best aim; below it the best aim, T19 with 18.3 points per dart, against the treble 20 with 17.3 and the bull with 15.7, and the spread it comes from" width="620">
 
-- **From your darts:** the map needs 30 darts that you aimed at a treble, among your last 1000 logged darts. In X01, every dart of a scoring visit aims at the treble 20; checkout routes aim at other trebles. Until then, the card says how many darts are missing.
+- **From your darts:** the map needs 30 darts that you aimed at a treble, among your last 1000 logged darts. In X01, every dart of a scoring visit aims at the treble 20; checkout routes and setups aim at other trebles too. Until then, the card says how many darts are missing.
 - **The map:** every spot of the board colored by the points per dart you would score aiming there, from 60 % of the best (blue violet) to the best (yellow). A ring marks the best aim.
 - **Below the board:** the best aim with its points per dart, the points per dart of the treble 20, the treble 19 and the bull with how many fewer they score, and the spread the map comes from: across, up and down, and where your darts land on average.
 - **For the session or a player,** as the second switch chooses.
