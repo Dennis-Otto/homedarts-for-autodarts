@@ -25,21 +25,23 @@ Die optionale **Online-Brücke** bringt diese Momente mit der Browser-Erweiterun
 
 1. Öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, dort **Konfigurieren** (das Zahnrad) deines Boards, schalte **Online-Matches von Tools for Autodarts empfangen** ein und sende ab. Diesen Schalter haben nur Einträge mit lokalem Board; die Optionen einer Dartscheibe ohne Autodarts haben nur ihre Trainingspläne und ihren [Strom und ihr Licht](cards.de.md#strom-und-licht).
 2. Der nächste Schritt zeigt die geheime Adresse und fertige Zeilen für Tools for Autodarts. Kopiere die Zeilen und sende ab. Ab jetzt nimmt Home Assistant Aufrufe unter der Adresse an. Öffne die Optionen wieder, wann immer du die Adresse brauchst.
-3. Öffne im Browser am Board die Einstellungen von Tools for Autodarts, schalte **WLED** ein, wähle **Import CSV**, füge die Zeilen ein und speichere. Jede Zeile ist ein Effekt vom Typ **URL** für einen Trigger; lösche die, die du nicht brauchst.
+3. Öffne im Browser am Board die Einstellungen von Tools for Autodarts, schalte **WLED** ein, öffne dessen Einstellungen, wähle im Reiter *Effekte* **Hinzufügen › CSV importieren** und füge die Zeilen ein. Jede Zeile ist ein Effekt vom Typ **URL** für einen Trigger; lösche die, die du nicht brauchst.
 4. Prüfe, ob die Momente ankommen: Öffne die Adresse mit angehängtem `?event=gameon` in einem Browser in deinem Heimnetz, oder spiele ein Match. Der Sensor **Letztes Ereignis der Online-Brücke** auf der Geräteseite unter *Diagnose* zeigt, wann der letzte Moment ankam, und seinen Trigger.
 
 <img src="images/de/online-bridge.png" alt="Die Optionen des Autodarts-Boards in Home Assistant: die geheime Adresse für Tools for Autodarts, hier verdeckt, und die Zeilen zum Import in dessen WLED-Einstellungen, eine für jeden Trigger" width="580">
 
-Für einen Effekt von Hand gibst du ihm einen Trigger, den Typ **URL** und die Adresse mit `?event=` und demselben Trigger, zum Beispiel `…/api/webhook/<geheim>?event=busted`. Der Name eines Spielers kann als `&player=Lea` folgen. Ein Effekt vom Typ **JSON API** geht auch, mit einem Body wie `{"event": "busted", "player": "Lea"}`.
+Für einen Effekt von Hand gibst du ihm einen Trigger, den Typ **URL** und die Adresse mit `?event=` und demselben Trigger, zum Beispiel `…/api/webhook/<geheim>?event=busted`. Der Name eines Spielers kann als `&player=Lea` folgen oder als `&player={player}`: Dort setzt Tools for Autodarts den Spieler ein, der gerade dran ist. Ein Effekt vom Typ **JSON API** geht auch, mit einem Body wie `{"event": "busted", "player": "{player}"}`.
+
+**Wer es war:** Die fertigen Zeilen enden mit `&player={player}`. So nennt jedes Ereignis den Spieler, der dran ist, als `name`, etwa für einen Caller oder eine Benachrichtigung wie *Lea hat überworfen*. Dafür braucht es Tools for Autodarts ab Version 3.4; mit einer älteren haben die Ereignisse keinen `name`. Zeilen, die du importiert hast, bevor HomeDarts das anbot, laufen weiter wie bisher: Für die Namen löschst du sie dort und importierst die neuen.
 
 ## Trigger und Ereignisse
 
 | Trigger in Tools for Autodarts | Board-Ereignis | Details |
 | --- | --- | --- |
-| `gameon`, `bot_throw` | `online_game_on` | Tools for Autodarts sendet `gameon` zu Beginn jeder Aufnahme und nach jedem Moment ohne eigenen Effekt: ein guter Moment für dein normales Licht. |
+| `gameon`, `next_player`, `bot_throw` | `online_game_on` | Tools for Autodarts sendet `gameon` zu Beginn eines Legs, zu Beginn jeder Aufnahme ohne Effekt für `next_player` oder den Namen des Spielers und nach jedem Moment ohne eigenen Effekt: ein guter Moment für dein normales Licht. |
 | `busted` | `online_busted` | Überworfen. |
-| `gameshot`, `gameshot+d10`, `gameshot_<name>` | `online_game_shot` | Ein gewonnenes Leg, mit dem `segment` des Siegerdarts oder dem `name` des Spielers, wenn der Trigger sie nennt. Der Name behält seine Schreibweise, aus `gameshot_Lea` wird `Lea`, und ein Spieler deiner [Profile](entities.de.md#spielerprofile) kommt so an, wie das Profil den Namen schreibt: Auch aus `gameshot_lea` wird `Lea`. |
-| `matchshot`, `matchshot+bull`, `matchshot_<name>` | `online_match_shot` | Ein gewonnenes Match, mit denselben Details. |
+| `gameshot`, `gameshot+d10`, `gameshot+t20_t15_d20`, `gameshot+<name>` | `online_game_shot` | Ein gewonnenes Leg, mit dem `segment` des Siegerdarts, den `segments` der Siegeraufnahme oder dem `name` des Spielers, wenn der Trigger sie nennt. Der Name behält seine Schreibweise, aus `gameshot+Lea` wird `Lea`, und ein Spieler deiner [Profile](entities.de.md#spielerprofile) kommt so an, wie das Profil den Namen schreibt: Auch aus `gameshot+lea` wird `Lea`. `gameshot_<name>`, wie Tools for Autodarts es vor Version 3.6 schrieb, geht ebenso. |
+| `matchshot`, `matchshot+bull`, `matchshot+<name>` | `online_match_shot` | Ein gewonnenes Match, mit denselben Details. |
 | `0` bis `180` | `online_visit` | Die Punkte (`score`) einer Aufnahme. |
 | `range_100_140` oder `100-140` | `online_visit` | Eine Aufnahme in dem Bereich, mit `score_min` und `score_max`. |
 | Drei Darts wie `t20_t20_t20` | `online_visit` | `score`, `darts` und `segments` (zum Beispiel `["T20", "T20", "T20"]`). |
@@ -49,10 +51,12 @@ Für einen Effekt von Hand gibst du ihm einen Trigger, den Typ **URL** und die A
 | `idle` | `online_match_left` | Du hast das Match verlassen. |
 | `other` | keins | Ein Moment auf einem anderen Board; die Brücke ignoriert ihn. |
 
-Jedes Online-Ereignis hat `trigger` (wie gesendet, kleingeschrieben), `source` (`online`) und `name`, wenn die Adresse `&player=` enthält. Wie jeder Spielername ist `name` höchstens 20 Zeichen lang und enthält nie `{`, `}`, `%` oder `#`, die Benachrichtigungen und Dateinamen als Vorlage lesen würden: Aus `&player={{ 6*7 }}` wird `6*7`. Eine reine Zahl ist immer die Punktzahl einer Aufnahme: `25` ist eine Aufnahme mit 25 Punkten, `s25` ein Dart im Single-Bull. Die Board-Trigger von Tools for Autodarts wie `board_started`, `throw` oder `takeout` nimmt die Brücke nicht an: Die Board-Ereignisse melden sie direkt von deinem Board, schneller und ohne Browser.
+Seit Version 3.6 verbindet Tools for Autodarts Trigger mit einem Plus: `180+lea` für eine 180 von Lea, `busted+player2` für das Überwerfen des zweiten Platzes, `t20+lea+cricket` für ihre Triple 20 in Cricket. Die Brücke nimmt jeden davon als Ereignis seines ersten Teils an, mit dem Namen als `name`, wenn die Adresse keinen nennt; Bereiche wie `100-140` lassen sich mit nichts verbinden.
+
+Jedes Online-Ereignis hat `trigger` (wie gesendet, kleingeschrieben; ein Plus in der Adresse kommt als Leerzeichen an), `source` (`online`) und `name`, wenn die Adresse `&player=` enthält. Wie jeder Spielername ist `name` höchstens 20 Zeichen lang und enthält nie `{`, `}`, `%` oder `#`, die Benachrichtigungen und Dateinamen als Vorlage lesen würden: Aus `&player={{ 6*7 }}` wird `6*7`. Eine reine Zahl ist immer die Punktzahl einer Aufnahme: `25` ist eine Aufnahme mit 25 Punkten, `s25` ein Dart im Single-Bull. Die Board-Trigger von Tools for Autodarts wie `board_started`, `throw` oder `takeout` nimmt die Brücke nicht an: Die Board-Ereignisse melden sie direkt von deinem Board, schneller und ohne Browser.
 
 - **Deine eigenen Darts** kommen sowieso vom Board: `dart_detected`, `visit_thrown` und die Entnahme sind schneller als die Erweiterung und funktionieren ohne sie. Nutze die Online-Ereignisse für das, was nur das Match weiß: Überwerfen, gewonnene Legs und Matches und die Darts deiner Gegner.
-- **Nur dein Board:** Tools for Autodarts meldet die Momente aller Spieler im Match, auch die deiner Gegner. Um nur auf dein Board zu reagieren, trägst du in den WLED-Einstellungen unter **Board IDs** deine Board-ID ein und behältst die Zeile `other`: Momente auf anderen Boards senden dann stattdessen `other`.
+- **Nur dein Board:** Tools for Autodarts meldet die Momente aller Spieler im Match, auch die deiner Gegner. Um nur auf dein Board zu reagieren, behältst du die Zeile `other`: Solange jemand an einem anderen Board dran ist, sendet Tools for Autodarts stattdessen `other`. Wer in deinem Raum wirft, findet es selbst heraus.
 - **Lichtshow:** Schalte in der [Lichtshow](automations.de.md#light-show) *Also react to online matches* ein, damit sie Überwerfen, gewonnene Legs und gewonnene Matches in Online-Matches spielt.
 
 Eine Benachrichtigung, wenn ein Turniermatch bereit ist:
@@ -84,7 +88,7 @@ mode: single
 
 - **Eine Browser-Erweiterung von Dritten.** Momente kommen nur an, solange die Autodarts-Seite in einem Browser mit Tools for Autodarts und eingeschalteter WLED-Funktion offen ist. Ändert die Erweiterung ihre Trigger, braucht die Brücke eventuell ein Update. Ereignisse werden nie nachgeliefert.
 - **Ein Effekt pro Trigger.** Tools for Autodarts spielt pro Trigger einen Effekt und wählt zufällig einen aus, wenn sich mehrere Effekte einen Trigger teilen. Ein Trigger, der in der Erweiterung ein WLED-Gerät und gleichzeitig Home Assistant steuert, erreicht beide nur hin und wieder. Lass Home Assistant dein Licht steuern, etwa mit der Lichtshow, oder nutze getrennte Trigger.
-- **Effekte nur einmal.** Mit *trigger Effects only once* überspringt die Erweiterung einen Effekt, der schon läuft; derselbe Moment zweimal hintereinander kommt dann einmal an.
+- **Wiederholte Momente.** Mit *Laufenden Effekt nicht neu starten* überspringt die Erweiterung einen Effekt, der schon läuft; derselbe Moment desselben Spielers zweimal hintereinander kommt dann einmal an.
 - **Gemischte Inhalte.** play.autodarts.io ist eine https-Seite, und Browser blockieren womöglich ihre Aufrufe einer reinen http-Adresse; die Erweiterung warnt davor, wenn du eine einträgst. Das funktioniert:
     - Eine https-Adresse von Home Assistant mit vertrauenswürdigem Zertifikat, etwa deine Adresse von Home Assistant Cloud oder deine eigene Domain. Schalte *Aufrufe von außerhalb deines Heimnetzes annehmen* ein, außer der Browser erreicht diese Adresse innerhalb deines Heimnetzes.
     - Eine reine http-Adresse in deinem Heimnetz wie `http://homeassistant.local:8123`, wenn der Browser die Aufrufe durchlässt: Erlaube in den Website-Einstellungen von Chrome oder Edge *Unsichere Inhalte* für play.autodarts.io, und erlaube den Zugriff auf Geräte in deinem lokalen Netzwerk, wenn der Browser fragt.

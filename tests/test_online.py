@@ -90,6 +90,8 @@ async def call(client, method: str = "GET", query: str = "", **kwargs):
         ("gameon", None, "online_game_on", {}),
         ("gameon", "Dennis", "online_game_on", {"name": "Dennis"}),
         ("bot_throw", None, "online_game_on", {}),
+        # Since version 3.4, the turn of a player without an effect of their own.
+        ("next_player", "Lea", "online_game_on", {"name": "Lea"}),
         ("busted", "Lea", "online_busted", {"name": "Lea"}),
         ("bulloff", None, "online_bull_off", {}),
         ("tournament_ready", None, "online_tournament_ready", {}),
@@ -133,6 +135,44 @@ async def call(client, method: str = "GET", query: str = "", **kwargs):
         ("outside", None, "online_dart", {"segment": "MISS", "score": 0}),
         ("m17", None, "online_dart", {"segment": "MISS", "score": 0}),
         ("miss", None, "online_dart", {"segment": "MISS", "score": 0}),
+        # Since version 3.6, a trigger joins with the player, the seat, the game
+        # and the darts of a win; only the player and those darts are details.
+        ("gameshot+lea", None, "online_game_shot", {"name": "lea"}),
+        ("matchshot john doe", None, "online_match_shot", {"name": "john doe"}),
+        ("gameshot+max_m", None, "online_game_shot", {"name": "max_m"}),
+        (
+            "gameshot+t20_t15_d20",
+            None,
+            "online_game_shot",
+            {"segment": "D20", "segments": ["T20", "T15", "D20"]},
+        ),
+        (
+            "matchshot player2 s25_bull lea",
+            None,
+            "online_match_shot",
+            {"segment": "BULL", "segments": ["25", "BULL"], "name": "lea"},
+        ),
+        ("gameshot+170+x01", None, "online_game_shot", {}),
+        ("180+lea", None, "online_visit", {"score": 180, "name": "lea"}),
+        (
+            "t20_t20_t20+player2",
+            None,
+            "online_visit",
+            {"score": 180, "darts": 3, "segments": ["T20", "T20", "T20"]},
+        ),
+        ("180+t20_t20_t20", None, "online_visit", {"score": 180}),
+        (
+            "t20 lea cricket",
+            None,
+            "online_dart",
+            {"segment": "T20", "score": 60, "name": "lea"},
+        ),
+        ("busted+lea", None, "online_busted", {"name": "lea"}),
+        ("bulloff+lea", None, "online_bull_off", {"name": "lea"}),
+        ("gameon+player1", None, "online_game_on", {}),
+        ("180+luckynumber", None, "online_visit", {"score": 180}),
+        # The name sent beside the trigger is the one the player has.
+        ("gameshot+john_doe", "John Doe", "online_game_shot", {}),
     ],
 )
 def test_triggers_of_tools_for_homedarts(trigger, player, kind, details):
@@ -149,6 +189,7 @@ def test_triggers_are_normalized_and_other_boards_ignored():
         {"trigger": "gameshot d10", "segment": "D10"},
     )
     assert parse("other") == ("", {"trigger": "other"})
+    assert parse("Other+Lea") == ("", {"trigger": "other+lea"})
 
 
 @pytest.mark.parametrize(
@@ -158,6 +199,15 @@ def test_triggers_are_normalized_and_other_boards_ignored():
         ("gameshot_Dennis", None, "Dennis"),
         ("MatchShot_John   Doe", None, "John Doe"),
         ("gameshot_Lea_2", "Sam", "Lea_2"),
+        ("GameShot+D20+Max   Muster", None, "Max Muster"),
+        ("180+{Lea}#", None, "Lea"),
+        ("180+{}", None, None),
+        # A version that does not know the placeholder sends it as it is.
+        ("busted", "{player}", None),
+        ("busted", "{player_ascii}", None),
+        # Every other name is one the games could have, however it was sent.
+        ("busted", "Le\u200da\x07", "Le\u200da"),
+        ("busted", "x" * 60, "x" * 20),
         # Notifications and file names render a name again, so it never holds
         # the characters of a template, as no player name does.
         ("busted", "{{ 6*7 }}", "6*7"),
@@ -193,8 +243,14 @@ def test_names_keep_their_case_and_lose_template_characters(trigger, player, nam
         "t20_t20_t20_t20",
         "t20_outside_t20",
         "gameshot_",
-        "gameshot+x",
+        # Ranges and "outside" join with nothing.
         "gameshot+outside",
+        "outside+lea",
+        "100-140+lea",
+        "range_100_140 lea",
+        "180+0-40",
+        "takeout+lea",
+        "+gameshot",
         "takeout",
         "board_started",
         "lobby_in",
@@ -259,8 +315,10 @@ async def test_options_switch_the_bridge_on_and_show_the_address(hass, aioclient
     assert url == f"http://homeassistant.lan:8123/api/webhook/{webhook_id}"
     effects = result["description_placeholders"]["effects"].split("\n")
     assert len(effects) == len(EFFECT_TRIGGERS)
-    assert effects[0] == f"Home Assistant: gameon;URL;{url}?event=gameon;gameon"
-    assert f"Home Assistant: 180;URL;{url}?event=180;180" in effects
+    assert effects[0] == (
+        f"Home Assistant: gameon;URL;{url}?event=gameon&player={{player}};gameon"
+    )
+    assert f"Home Assistant: 180;URL;{url}?event=180&player={{player}};180" in effects
     assert entry.options == {}
 
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
@@ -540,6 +598,7 @@ async def test_names_are_spelled_as_the_players_profile_spells_them(
     events = record_events(hass)
     client = await hass_client_no_auth()
     for query in (
+        "?event=gameshot+dennis+d20",
         "?event=gameshot_dennis",
         "?event=busted&player=DENNIS",
         "?event=matchshot_Kim",
@@ -547,8 +606,15 @@ async def test_names_are_spelled_as_the_players_profile_spells_them(
     ):
         assert await call(client, query=query) == (HTTPStatus.OK, "ok")
     await hass.async_block_till_done()
-    assert [event["name"] for event in events] == ["Dennis", "Dennis", "Kim", "6*7"]
-    assert events[0]["trigger"] == "gameshot_dennis"
+    assert [event["name"] for event in events] == [
+        "Dennis",
+        "Dennis",
+        "Dennis",
+        "Kim",
+        "6*7",
+    ]
+    assert events[0]["trigger"] == "gameshot dennis d20"
+    assert events[1]["trigger"] == "gameshot_dennis"
 
 
 @pytest.mark.parametrize(
@@ -558,20 +624,6 @@ async def test_names_are_spelled_as_the_players_profile_spells_them(
         ("GET", "?event=%20", None, HTTPStatus.BAD_REQUEST, "event missing"),
         ("GET", "?event=" + "1" * 65, None, HTTPStatus.BAD_REQUEST, "invalid event"),
         ("GET", "?event=game%01on", None, HTTPStatus.BAD_REQUEST, "invalid event"),
-        (
-            "GET",
-            "?event=180&player=" + "x" * 51,
-            None,
-            HTTPStatus.BAD_REQUEST,
-            "invalid player",
-        ),
-        (
-            "POST",
-            "",
-            r'{"event": "180", "player": "a\u0007b"}',
-            HTTPStatus.BAD_REQUEST,
-            "invalid player",
-        ),
         (
             "GET",
             "?event=180&x=" + "1" * 1024,
