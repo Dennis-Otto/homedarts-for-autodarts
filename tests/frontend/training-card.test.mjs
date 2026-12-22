@@ -103,8 +103,8 @@ test("the heatmap colours every hit bed from dark to light with its share", () =
   const byTitle = Object.fromEntries(beds.map((bed) => [bed.querySelector("title").textContent, bed]));
   assert.deepEqual(Object.keys(byTitle).sort(), [
     "25: 2 hits · 8.3%",
-    "Bull: 1 hits · 4.2%",
-    "D16: 1 hits · 4.2%",
+    "Bull: 1 hit · 4.2%",
+    "D16: 1 hit · 4.2%",
     "S1: 4 hits · 16.7%",
     "S20: 6 hits · 25.0%",
     "S5: 2 hits · 8.3%",

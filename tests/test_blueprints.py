@@ -749,6 +749,33 @@ async def test_visit_score_leaves_the_bot_out_unless_asked(hass):
     assert [call.data["score"] for call in every] == [180, 140, 100]
 
 
+async def test_visit_score_celebrates_one_visit_after_the_other(hass, freezer):
+    """A high visit during a long celebration, such as a song, gets its own after it."""
+    calls = async_mock_service(hass, "test", "celebrate")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass,
+        "visit_score",
+        {
+            "board_events": EVENTS,
+            "minimum_score": 100,
+            "celebration": [
+                {"action": "test.celebrate", "data": {"score": "{{ score }}"}},
+                {"delay": {"seconds": 10}},
+            ],
+        },
+    )
+    fire(hass, "visit_thrown", score=180, darts=3)
+    await until_waiting(hass, 10)
+    fire(hass, "visit_thrown", score=140, darts=3)
+    await settle(hass)
+    assert [call.data["score"] for call in calls] == [180]
+    await tick(hass, freezer, 10)
+    await until_waiting(hass, 10)
+    assert [call.data["score"] for call in calls] == [180, 140]
+    await pass_time(hass, freezer, 10)
+
+
 # -- dart caller ---------------------------------------------------------------------
 
 
@@ -1504,6 +1531,28 @@ async def test_takeout_actions(hass):
     fire(hass, "takeout_finished")
     await hass.async_block_till_done()
     assert (len(started), len(finished)) == (1, 1)
+
+
+async def test_the_end_of_a_takeout_waits_for_the_actions_of_its_start(hass, freezer):
+    """Darts pulled before a slow light is done still turn it off afterwards."""
+    finished = async_mock_service(hass, "test", "finished")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass,
+        "takeout",
+        {
+            "board_events": EVENTS,
+            "takeout_started": [{"delay": {"seconds": 5}}],
+            "takeout_finished": [{"action": "test.finished"}],
+        },
+    )
+    fire(hass, "takeout_started")
+    await until_waiting(hass, 5)
+    fire(hass, "takeout_finished")
+    await settle(hass)
+    assert not finished
+    await pass_time(hass, freezer, 5)
+    assert len(finished) == 1
 
 
 async def test_detection_follows_presence(hass):

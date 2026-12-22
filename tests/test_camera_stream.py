@@ -12,6 +12,10 @@ from custom_components.homedarts.errors import AutodartsConnectionError
 
 from .local_helpers import BASE, entity_id, setup_local, setup_v2
 
+# Only the requests of a test, none that the setup plans, however slow the machine is:
+# see tests/test_connection.py.
+pytestmark = pytest.mark.usefixtures("freezer")
+
 MJPEG = "multipart/x-mixed-replace; boundary=frame"
 FRAME = b"--frame\r\nContent-Type: image/jpeg\r\n\r\njpeg\r\n"
 SNAPSHOTS = "homeassistant.components.camera.Camera.handle_async_mjpeg_stream"
@@ -76,11 +80,7 @@ async def test_an_unreachable_stream_falls_back_to_snapshots(
     snapshots.assert_called_once()
 
 
-async def test_board_manager_1_sends_snapshots_without_asking(
-    hass, aioclient_mock, freezer
-):
-    # The clock stands still, so the read that the setup plans two seconds ahead
-    # doesn't ask the board meanwhile, however slow the machine is.
+async def test_board_manager_1_sends_snapshots_without_asking(hass, aioclient_mock):
     entry = await setup_local(hass, aioclient_mock)
     camera = AutodartsCamera(entry.runtime_data.local, 0)
     aioclient_mock.clear_requests()

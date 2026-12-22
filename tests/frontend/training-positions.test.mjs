@@ -78,6 +78,32 @@ test("the heatmap switches between beds, numbers and positions", async () => {
   assert.equal($(card, "svg[role=img]").getAttribute("aria-label"), "Dartboard colored by how often each bed was hit");
 });
 
+test("a grouping tells where it lies, and whether it got tighter or wider", async () => {
+  const groups = [
+    { ...GROUP, target: "T20", offset_x: 7, offset_y: -3, change: 5 },
+    // Less than a millimeter is no direction and no change.
+    { ...GROUP, target: "D16", offset_x: -0.6, offset_y: 0.6, change: 0.6 },
+    { ...GROUP, target: "S19", offset_x: -1, offset_y: 0, change: -1 },
+  ];
+  const { card } = setup({ mode: "positions" }, board([], { "": { positions: [[0, 0.6]], spread: groups } }));
+  await settle();
+  // A no-break space keeps a number and its unit together.
+  const plain = (element) => element.textContent.replaceAll(" ", " ");
+  const told = $$(card, ".heat .group").map((group) => {
+    const change = group.querySelector(".group-change");
+    return [
+      group.dataset.target,
+      plain(group.querySelector(".group-text")).split(" · ").at(-1),
+      change && [plain(change), change.classList.contains("better"), change.classList.contains("worse")],
+    ];
+  });
+  assert.deepEqual(told, [
+    ["T20", "7 mm right of center, 3 mm low", ["5 mm wider", false, true]],
+    ["D16", "centered", null],
+    ["S19", "1 mm left of center", ["1 mm tighter", true, false]],
+  ]);
+});
+
 test("a new palette colours the darts anew, without a new request", async () => {
   const asked = [];
   const { card } = setup({ mode: "positions" }, board(asked));

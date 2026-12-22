@@ -574,6 +574,7 @@ export default {
   "history_empty": "Abgeschlossene Aufnahmen erscheinen hier.",
   "no_darts": "Noch keine Darts in dieser Session. Leg los!",
   "new_session": "Neue Session",
+  "hit": "Treffer",
   "hits": "Treffer",
   "mode": "Trefferbild",
   "mode_beds": "Felder",

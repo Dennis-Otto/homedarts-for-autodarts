@@ -11167,7 +11167,8 @@ function createElements(Base) {
         const numbers = this._heatMode() === "numbers";
         const count = numbers ? levels.get(bed) : counts.get(key);
         const name = numbers ? (bed === "Bull" || bed === "25" ? "Bull" : bed.replace(/^\D+/, "")) : hitLabel(this._hass, key);
-        return [`${name}: ${count} ${this._t("hits")} · ${this._percent((count / total) * 100, 1)}`, count];
+        const hits = this._t(count === 1 ? "hit" : "hits");
+        return [`${name}: ${count} ${hits} · ${this._percent((count / total) * 100, 1)}`, count];
       };
       const beds = max ? [...levels.keys()].filter((bed) => bedPath(bed)).map((bed) => [bed, describe(bed)]) : [];
       const markup = beds
