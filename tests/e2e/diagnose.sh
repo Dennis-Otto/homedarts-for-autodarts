@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Sourced by run.sh, browser.sh, screenshots.sh and live_demo.sh: what a run that
-# failed or was stopped prints about the containers of its Compose project, and how a
-# signal stops it (docs/development.md#when-a-step-hangs), and how a run pulls its
-# images.
+# failed or was stopped prints about the containers of its Compose project, how a
+# signal stops it (docs/development.md#when-a-step-hangs), how a run pulls its images
+# and how it marks the lines of what runs side by side.
 
 # Run a command that pulls images, three times at most: a pull that the registry cuts
 # off, such as "unexpected EOF" from ghcr.io or "context deadline exceeded" from
@@ -33,6 +33,14 @@ diagnose() {
 	"$@" ps --all || true
 	"$@" stats --no-stream || true
 	"$@" exec -T homeassistant tail -n "${lines}" /config/home-assistant.log || true
+}
+
+# Every line of one of several runs side by side, marked with its name: [2/4] Demo ready.
+label() {
+	local line
+	while IFS= read -r line || [[ -n "${line}" ]]; do
+		printf '[%s] %s\n' "$1" "${line}"
+	done
 }
 
 # A signal stops the run as a failure, and the trap on EXIT then prints and keeps what

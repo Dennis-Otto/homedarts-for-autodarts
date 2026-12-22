@@ -39,14 +39,21 @@ OTHER_STEPS = {
     "Wait until Harden-Runner lets the hosts through",
 }
 
-# gh answers with the pages of the API, filtered by the --jq of the call.
+# gh answers with the pages of the API, or with the file named after the path that it is
+# asked for, filtered by the --jq of the call. It fails for $GH_FAILS, a part of the
+# call, or 1 for every one.
 GH = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$CALLS"
-if [[ -n "${GH_FAILS:-}" ]]; then
+if [[ -n "${GH_FAILS:-}" && ("$GH_FAILS" == 1 || "$*" == *"$GH_FAILS"*) ]]; then
   echo "HTTP 502: Bad Gateway" >&2
   exit 1
 fi
 filter="${@: -1}"
+answer="$PAGES/${2//[\\/?=]/_}.answer"
+if [[ -e "$answer" ]]; then
+  jq -r "$filter" "$answer"
+  exit
+fi
 for page in "$PAGES"/*.json; do
   jq -r "$filter" "$page"
 done
@@ -119,7 +126,7 @@ def decide(
 ) -> tuple[str, str, str]:
     """Whether the Home Assistant tests have to run, with the summary and the calls
     of gh. The decision for the live demo goes to the file "demo" of tmp_path."""
-    (tmp_path / "pages").mkdir()
+    (tmp_path / "pages").mkdir(exist_ok=True)
     for number, page in enumerate(pages):
         (tmp_path / "pages" / f"{number}.json").write_text(
             json.dumps(page), encoding="utf-8"
@@ -129,6 +136,7 @@ def decide(
         "EVENT": "pull_request",
         "NUMBER": "7",
         "CHANGED": str(sum(map(len, pages))),
+        "COMMIT": "merged",
     }
     result, outputs, summary, calls = run_step(tmp_path, "changes", event | env)
     assert result.returncode == 0, result.stderr
@@ -145,14 +153,134 @@ def changed(*names: str) -> list[list[dict[str, str]]]:
     return [[{"filename": name, "status": "modified"} for name in names]]
 
 
-@pytest.mark.parametrize("event", ["push", "schedule", "workflow_dispatch"])
-def test_main_the_night_and_a_manual_run_test_everything(tmp_path, event):
+@pytest.mark.parametrize("event", ["schedule", "workflow_dispatch"])
+def test_the_night_and_a_manual_run_test_everything(tmp_path, event):
     run, summary, calls = decide(tmp_path, [], EVENT=event, NUMBER="", CHANGED="")
 
     assert run == "true"
     assert demo_decision(tmp_path) == "true"
     assert f"A run of {event} tests everything." in summary
     assert calls == ""
+
+
+# The checks of a pull request that ran every test, and passed.
+PASSED = {
+    "e2e": [("github-actions", "success")],
+    "scenario": [("github-actions", "success")],
+    "live%20demo": [("github-actions", "success")],
+}
+
+
+def pushed(
+    tmp_path: Path,
+    head_tree: str = "tree",
+    merged_at: str | None = "2026-12-22T10:00:00Z",
+    checks: dict[str, list[tuple[str, str | None]]] | None = None,
+    **env: str,
+) -> tuple[str, str, str]:
+    """The decision for a push of the commit "merged", which GitHub links with the pull
+    request #7 of the head "head", with these results of its checks by their names."""
+    folder = tmp_path / "pages"
+    answers: dict[str, object] = {
+        "git/commits/merged": {"tree": {"sha": "tree"}},
+        "git/commits/head": {"tree": {"sha": head_tree}},
+        "commits/merged/pulls": [
+            {"number": 7, "merged_at": merged_at, "head": {"sha": "head"}}
+        ],
+    }
+    for name, results in (PASSED | (checks or {})).items():
+        answers[f"commits/head/check-runs?check_name={name}"] = {
+            "check_runs": [
+                {"app": {"slug": app}, "conclusion": conclusion}
+                for app, conclusion in results
+            ]
+        }
+    folder.mkdir()
+    for path, answer in answers.items():
+        name = re.sub(r"[/?=]", "_", f"repos/o/r/{path}")
+        (folder / f"{name}.answer").write_text(json.dumps(answer), encoding="utf-8")
+    return decide(tmp_path, [], EVENT="push", NUMBER="", CHANGED="", **env)
+
+
+@needs_jq
+def test_a_push_of_the_files_that_its_pull_request_tested_skips_the_tests(tmp_path):
+    # main takes only a pull request that is up to date with it, so the squash has the
+    # files of its head, and every job would run once more on what just passed.
+    run, summary, calls = pushed(tmp_path)
+
+    assert run == "false"
+    assert demo_decision(tmp_path) == "false"
+    assert "The pull request #7 tested the very files of this commit" in summary
+    assert calls.splitlines()[0].startswith("api repos/o/r/git/commits/merged ")
+
+
+@needs_jq
+@pytest.mark.parametrize(
+    ("skipped", "run", "demo"),
+    [
+        # Only the live demo had to run for the pull request, or everything but it.
+        ("scenario", "true", "false"),
+        ("live%20demo", "false", "true"),
+    ],
+)
+def test_a_push_runs_what_its_pull_request_skipped(tmp_path, skipped, run, demo):
+    # A change outside the list of what the tests use may still break them: the push
+    # finds it, as the decision 0967 says.
+    checks = {skipped: [("github-actions", "skipped")]}
+    decided, summary, _ = pushed(tmp_path, checks=checks)
+
+    assert (decided, demo_decision(tmp_path)) == (run, demo)
+    assert f"The Home Assistant tests run: {run}. The live demo runs: {demo}." in (
+        summary
+    )
+
+
+@needs_jq
+@pytest.mark.parametrize(
+    "difference",
+    [
+        # A merge that brought in more than the head had, past the rules of main.
+        {"head_tree": "other"},
+        # A pull request that only holds the commit, such as one into another branch.
+        {"merged_at": None},
+        {"checks": {"e2e": []}},
+        {"checks": {"e2e": [("github-actions", "failure")]}},
+        {"checks": {"e2e": [("github-actions", None)]}},
+        {
+            "checks": {
+                "e2e": [("github-actions", "success"), ("github-actions", "failure")]
+            }
+        },
+        # A check of the same name from another app says nothing about these tests.
+        {"checks": {"e2e": [("another-app", "success")]}},
+        # A pull request of the documentation alone, which ran no test.
+        {
+            "checks": {
+                "scenario": [("github-actions", "skipped")],
+                "live%20demo": [("github-actions", "skipped")],
+            }
+        },
+        {"GH_FAILS": "1"},
+        {"GH_FAILS": "/pulls"},
+        {"GH_FAILS": "git/commits/head"},
+        {"GH_FAILS": "check-runs"},
+    ],
+    ids=str,
+)
+def test_any_other_push_tests_everything(tmp_path, difference):
+    run, summary, _ = pushed(tmp_path, **difference)
+
+    assert run == "true"
+    assert demo_decision(tmp_path) == "true"
+    assert "A run of push tests everything." in summary
+
+
+def test_the_push_asks_for_the_names_of_the_jobs():
+    # A job under another name would never count as passed, and every push would run it.
+    (step,) = [step for step in JOBS["changes"]["steps"] if step.get("id") == "files"]
+    asked = re.findall(r'passed "\$head" ([\w%-]+)', step["run"])
+    names = {JOBS[job]["name"] for job in ("gate", "scenario", "live-demo")}
+    assert {name.replace("%20", " ") for name in asked} == names
 
 
 @needs_jq
@@ -413,7 +541,13 @@ WATCHDOG_SPEC.loader.exec_module(watchdog)
 # The workflows that run the scripts of tests/e2e, and the scripts that print the
 # state of their containers when a signal stops them (tests/e2e/diagnose.sh).
 TESTED_WORKFLOWS = ("e2e.yml", "visual.yml", "twice.yml")
-DIAGNOSED = ("run.sh", "browser.sh", "screenshots.sh", "live_demo.sh")
+DIAGNOSED = (
+    "run.sh",
+    "scenarios.sh",
+    "browser.sh",
+    "screenshots.sh",
+    "live_demo.sh",
+)
 
 
 def long_steps() -> list[tuple[str, dict, dict]]:
@@ -491,7 +625,8 @@ def test_every_phase_of_the_scenario_runs_out_of_time_before_its_step():
     ]
     assert len(budgets) > 1
     assert min(budgets) >= 120
-    assert max(budgets) + watchdog.GRACE < step_limit("e2e.yml", "run.sh")
+    for script in ("run.sh", "scenarios.sh"):
+        assert max(budgets) + watchdog.GRACE < step_limit("e2e.yml", script)
 
 
 def test_every_section_of_the_screenshots_runs_out_of_time_before_its_step():

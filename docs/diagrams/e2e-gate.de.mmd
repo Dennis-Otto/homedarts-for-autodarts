@@ -5,10 +5,11 @@ config:
 ---
 flowchart TB
   accTitle: Wann die End-to-End-Tests laufen
-  accDescr: Ein Push auf main, der nächtliche Lauf und ein Lauf auf Abruf führen die Test-Jobs immer aus. Für einen Pull Request fragt der Job changes die API nach seinen Dateien; nutzen die Tests eine davon oder sind die Dateien unbekannt, laufen die Test-Jobs, sonst werden sie in Sekunden übersprungen. Die Pflichtprüfung e2e besteht, wenn jeder Test-Job bestanden hat oder keiner laufen musste, und schlägt fehl, wenn ein Job fehlschlug oder abgebrochen wurde.
+  accDescr: Ein Push auf main wiederholt keinen Test, der in seinem Pull Request für genau dieselben Dateien bestanden hat, und führt jeden anderen aus; der nächtliche Lauf und ein Lauf auf Abruf führen die Test-Jobs immer aus. Für einen Pull Request fragt der Job changes die API nach seinen Dateien; nutzen die Tests eine davon oder sind die Dateien unbekannt, laufen die Test-Jobs, sonst werden sie in Sekunden übersprungen. Die Pflichtprüfung e2e besteht, wenn jeder Test-Job bestanden hat oder keiner laufen musste, und schlägt fehl, wenn ein Job fehlschlug oder abgebrochen wurde.
 
-  PR["Pull Request"] --> CHANGES{{"changes: ändert er, was<br/>die Tests nutzen?"}}
-  MAIN["Push auf main,<br/>jede Nacht, auf Abruf"] --> TESTS
+  PR["Pull Request"] --> CHANGES{{"changes: ändert er, was die Tests nutzen,<br/>und hat noch kein Pull Request<br/>diese Dateien getestet?"}}
+  PUSH["Push auf main"] --> CHANGES
+  NIGHT["Jede Nacht,<br/>auf Abruf"] --> TESTS
   CHANGES -- "ja, oder unbekannt" --> TESTS["Test-Jobs nebeneinander,<br/>etwa 5 Minuten:<br/>Szenario und Browsertest,<br/>auch auf dem ältesten<br/>unterstützten Home Assistant"]
   CHANGES -- "nein" --> SKIPPED["Test-Jobs übersprungen,<br/>in Sekunden"]
   TESTS -- "alle bestanden" --> PASS["Pflichtprüfung<br/>e2e besteht"]

@@ -3911,10 +3911,10 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
     """Every step in its order, each in one of four groups of about the same seconds,
     which browser-steps-table.md lists after a run. In CI the groups 1 and 2 share a
     runner (BROWSER_WORKERS=2): the steady heights, the longest step, run beside the
-    short steps of group 1. The groups 3 and 4 have a runner each, so that Safari's
-    WebKit in group 4 shares the CPU with no other browser: it failed to load the
-    scripts of Home Assistant while every screen size opened nine screens beside it.
-    Firefox runs in group 3, with no browser beside it either. A step that runs longer
+    short steps of group 1. The groups 3 and 4 run one after the other on a second
+    runner, so that Safari's WebKit in group 4 shares the CPU with no other browser: it
+    failed to load the scripts of Home Assistant while every screen size opened nine
+    screens beside it. Firefox, in group 3, has no browser beside it either. A step that runs longer
     than its budget fails (shards.BUDGET): one of about three times its longest run in
     CI, at least two minutes."""
     return [

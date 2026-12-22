@@ -81,7 +81,7 @@ HOSTS = {
 }
 # The scripts that start containers: Home Assistant, the simulated board, Playwright.
 CONTAINERS = re.compile(
-    r"\bbash tests/e2e/(run|browser|screenshots|visual|demo|live_demo)\.sh\b"
+    r"\bbash tests/e2e/(run|scenarios|browser|screenshots|visual|demo|live_demo)\.sh\b"
 )
 
 

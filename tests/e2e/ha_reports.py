@@ -78,6 +78,12 @@ def pattern(manifest: Mapping[str, Any]) -> re.Pattern[str]:
     )
 
 
+# Home Assistant's warning about an entity whose state took longer than 0.4 s to write:
+# it reads the clock on the wall, so a machine that stalls for a moment, such as a runner
+# with several Home Assistants, brings it for any entity. It names no line and no cause.
+SLOW = re.compile(r"Updating state for \S+ \(.*\) took \d+\.\d+ seconds\. ")
+
+
 def reports(
     messages: Iterable[str],
     manifest: Mapping[str, Any],
@@ -85,12 +91,14 @@ def reports(
     known: Iterable[Known] = KNOWN,
 ) -> list[str]:
     """The messages that report the integration to its author, apart from the known
-    reports that Home Assistant of ``version`` doesn't stop yet."""
+    reports that Home Assistant of ``version`` doesn't stop yet and from what only says
+    that the machine was slow."""
     found = pattern(manifest)
     accepted = tuple(known)
     return [
         message
         for message in messages
         if found.search(message)
+        and not SLOW.match(message)
         and not any(entry.covers(message, version) for entry in accepted)
     ]

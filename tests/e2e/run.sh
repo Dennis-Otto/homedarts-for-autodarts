@@ -28,7 +28,9 @@ cleanup() {
 		# CI keeps the complete logs of a failed run as an artifact.
 		if [[ -n "${E2E_ARTIFACTS:-}" ]]; then
 			mkdir -p "${E2E_ARTIFACTS}"
-			"${COMPOSE[@]}" exec -T homeassistant cat /config/home-assistant.log \
+			# The scenario restarts Home Assistant, which keeps the log of before beside it.
+			"${COMPOSE[@]}" exec -T homeassistant sh -c \
+				'cat /config/home-assistant.log.1 /config/home-assistant.log' \
 				>"${E2E_ARTIFACTS}/home-assistant-run.log" 2>/dev/null || true
 			"${COMPOSE[@]}" logs --no-color board-mock >"${E2E_ARTIFACTS}/board-mock-run.log" 2>/dev/null || true
 		fi

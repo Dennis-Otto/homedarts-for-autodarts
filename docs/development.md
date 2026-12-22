@@ -234,7 +234,10 @@ The [end-to-end test](https://github.com/Dennis-Otto/homedarts-for-autodarts/blo
 BOARD_MANAGER=1 bash tests/e2e/run.sh
 BOARD_MANAGER=2 bash tests/e2e/run.sh   # includes discovery by mDNS
 BOARD_MANAGER=2.1 bash tests/e2e/run.sh # the same, with the answers of Board Manager 2.1
+bash tests/e2e/scenarios.sh             # all three at once, as in CI
 ```
+
+In the middle of a leg, with a dart on the board, the scenario restarts Home Assistant: the leg, the training, the weekly report, the training calendar and every entity have to come back as they were, and the dart may not count twice.
 
 The log shows the seconds of every phase, such as `Scenario phase: resilience (46.3 s)`. A phase that hangs fails after its budget of time with the line that it waits at, as a step of the browser test does (see [When a step hangs](#when-a-step-hangs)).
 
@@ -281,7 +284,7 @@ After each step the log shows its seconds, such as `Browser step: steady heights
 
 ### The browser test in shards
 
-The steps take five minutes in a row, too long for one job. Each step belongs to one of four groups of about the same seconds (`steps()` in `tests/e2e/browser.py`), and `BROWSER_SHARD=k/n` runs the groups `g` with `(g - 1) % n = k - 1`: `1/1`, the default, every group, `1/2` the groups 1 and 3, `2/4` the group 2. `BROWSER_WORKERS=W` splits the shard of the machine once more: worker w runs the shard `(k - 1) * W + w` of `n * W` on a demo instance of its own, side by side, so `1/2` alone runs the groups 1 and 3, but `1/2` with two workers the shards `1/4` and `2/4`, the groups 1 and 2. Each worker has its browser, a Compose project of its own (`homedarts_browser_1`, …), the next port from 18125 on and a folder of its own among the artifacts (`shard-3-of-4`). Each line of a worker in the log begins with its shard, such as `[3/4]`. `browser.sh` refuses more shards than groups before it starts anything, such as `BROWSER_SHARD=2/4` with `BROWSER_WORKERS=2`.
+The steps take almost six minutes in a row. Each belongs to one of four groups of about the same seconds (`steps()` in `tests/e2e/browser.py`), and `BROWSER_SHARD=k/n` runs the k-th of n parts of the groups in their order: `1/1`, the default, every group, `1/2` the groups 1 and 2, `2/4` the group 2. `BROWSER_WORKERS=W` splits the shard of the machine once more: worker w runs the shard `(k - 1) * W + w` of `n * W` on a demo instance of its own, side by side, so `1/2` runs the same groups 1 and 2 with one worker, one after the other, and with two, the shards `1/4` and `2/4` at once. Each worker has its browser, a Compose project of its own (`homedarts_browser_1`, …), the next port from 18125 on and a folder of its own among the artifacts (`shard-3-of-4`). Each line of a worker in the log begins with its shard, such as `[3/4]`. `browser.sh` refuses more shards than groups before it starts anything, such as `BROWSER_SHARD=2/4` with `BROWSER_WORKERS=2`.
 
 ```sh
 BROWSER_WORKERS=4 bash tests/e2e/browser.sh                   # every step, four shards at once
@@ -303,7 +306,7 @@ The browser test waits for what it checks, never for a fixed time, which would b
 
 - `show()` opens a view on several pages at once: with a load of the page the first time, and then within the app, as its links do. That keeps the frontend and its websocket and takes a tenth of a second instead of a load of the whole app. An address with a query or a fragment, such as `?edit=1` for edit mode, loads the page, and so does every view after one: the app reads them only when it starts and keeps what they set in the views it opens within. It waits until the cards of the view have replaced those of the view before and have drawn.
 - `expect_state()` waits until every page shows the states that a move at the board sets, such as `num_throws` 2 after the second dart of a visit, or `local_status` `takeout_in_progress` while the darts are pulled. A state that the frontend doesn't know yet, as while it still connects, counts as not there yet, and the wait goes on.
-- `settle()` waits until a page has come to rest: its cards have drawn, no request of the frontend on Home Assistant's websocket waits for its answer, no frame came for 100 ms, no animation of a card is running, and the browser has drawn two frames since. A script that every page runs before Home Assistant's own follows the websocket for it.
+- `settle()` waits until a page has come to rest: its cards have drawn, no request of the frontend on Home Assistant's websocket waits for its answer, no frame came for 100 ms, no animation of a card is running, and the browser has drawn two frames since. A script that every page runs before Home Assistant's own follows the websocket for it. The pages of a step wait at the same time, each in a script of its own, so that a dozen of them take as long as the slowest; only when one doesn't settle does the test ask them one after the other, to name it.
 - `run_until()` lets the time of a timer of a card pass in a moment instead of waiting it out. The pages of *tournament* and *tablet screen* run Playwright's clock, which the step installs before the page loads (`page.clock.install()`), and `run_until()` runs that clock forward a second at a time, with every timer that falls due on the way, until what the timer leads to shows: the table with the next match after the eight seconds of the summary of a match, and idle mode once the scoreboard of the idle view has been quiet for ten seconds. A target that has not shown in the time that the step gives it on the clock of the page fails the step with what the card showed instead, so a summary that does not end or an idle mode that does not start still fails it, and the two steps take a few seconds instead of half a minute.
 
 <picture>
@@ -537,9 +540,10 @@ The script draws with mermaid-cli 11.12.0, which drew every picture, so that a d
 Every pull request, and every push to `main`, runs:
 
 - pytest on every core with a coverage gate, Ruff, strict mypy and the Node tests, with the coverage report in the job summary;
-- the Docker end-to-end test against both Board Manager generations and the browser test
-  in four shards, side by side, and both again against Home Assistant 2026.8.0, the oldest
-  supported release, when a pull request changes what they use (see
+- the Docker end-to-end test against every Board Manager and the browser test, side by
+  side, and both again against Home Assistant 2026.8.0, the oldest supported release, when
+  a pull request changes what they use; a push to `main` doesn't repeat them for the files
+  that its pull request tested (see
   [When the end-to-end tests run](#when-the-end-to-end-tests-run));
 - the [visual check](#visual-check) of the documentation images, when a pull request changes the integration, its blueprints or the screenshot tool;
 - HACS validation and hassfest;
@@ -647,14 +651,23 @@ bot with a new recording, starts that one job and none of Home Assistant:
 | `.github/workflows/e2e.yml` | the workflow itself |
 
 A renamed file counts by its old name too. When the API fails, or a pull request
-changes more files than the API lists (3000), the tests run. Every push to `main`,
-every night and every manual run tests everything. Every night they also run against the beta of
+changes more files than the API lists (3000), the tests run.
+
+A push to `main` repeats no test that just passed. `main` takes only a pull request that
+is up to date with it, so the commit of the merge has the same tree of files, byte for
+byte, as the head that the pull request tested. *changes* compares the two trees and
+reads the checks of that head: the test jobs that ran and passed there are skipped. Those
+that the pull request skipped run, so that a change from outside the table that still
+breaks a test shows on `main`. Every other push, such as one without a pull request, and
+one for which the API doesn't answer, tests everything, and so do every night and every
+manual run. Every night they
+also run against the beta of
 Home Assistant, and fail on each of its warnings that the integration uses what its
 next release stops ([Home Assistant's warnings about the integration](#home-assistants-warnings-about-the-integration)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/e2e-gate-dark.png">
-  <img src="images/en/e2e-gate-light.png" alt="When the end-to-end tests run: a push to main, the nightly run and a manual run always run the test jobs. For a pull request the job changes asks the API for its files; when the tests use one of them, or the files are unknown, the test jobs run side by side for about 5 minutes, otherwise they are skipped in seconds. The required check e2e passes when every test job passed or none had to run, and fails when a job failed or was cancelled." width="560">
+  <img src="images/en/e2e-gate-light.png" alt="When the end-to-end tests run: a push to main repeats no test that passed for the very same files in its pull request, and runs every other; the nightly run and a manual run always run the test jobs. For a pull request, the job changes asks the API for its files; when the tests use one of them, or the files are unknown, the test jobs run, otherwise they are skipped in seconds. The required check e2e passes when every test job passed or none had to run, and fails when a job failed or was cancelled." width="560">
 </picture>
 
 `main` requires one check of the end-to-end tests, `e2e`, from the job *gate*. A
@@ -667,27 +680,31 @@ the push. As the check doesn't carry the names of the test jobs, a new oldest
 Home Assistant changes no required check. When a test job fails and the flaky-test
 bot runs it again, the gate runs again with it.
 
-The test jobs run side by side. Three *scenario* jobs run `tests/e2e/run.sh`, on Board
-Manager 1, Board Manager 2 and Home Assistant 2026.8.0. Six *browser* jobs run the
-browser test, three for the current and three for the oldest supported Home Assistant.
-Each browser job pulls the images of Home Assistant and Playwright at once. The first
-runs two workers, `BROWSER_SHARD=1/2` with `BROWSER_WORKERS=2`, the cards, games and
-forms beside the steady heights; the second runs `BROWSER_SHARD=3/4`, the third
-`BROWSER_SHARD=4/4`, so the four [shards](#the-browser-test-in-shards) of a version run
-at the same time. The touch screens, Safari and accessibility have a runner of their
-own: twice, Safari's WebKit failed to load the scripts of Home Assistant itself while a
-second browser beside it opened the nine screens of *every screen size* at once on the
-four cores of a runner. `tests/test_e2e_shards.py` fails when the job with Safari runs a
-second worker. A step that fails fails only its job, and the flaky-test bot runs only
-that job and the gate again. The job names the shard and the step that failed in an
-annotation and in its summary, with the command that runs the step alone, such as
+The test jobs run side by side. The job *scenario* runs `tests/e2e/scenarios.sh`: the
+scenario on Board Manager 1, 2 and 2.1 and on Home Assistant 2026.8.0, all four at once
+on one runner. A scenario mostly waits for the timers of the integration, such as those
+of a lost connection, so four take little longer than one, while a runner for each
+spent most of its minutes on its images. Each line of its log begins with its setup, such
+as `[Board Manager 2.1]`, and the last lines name the setups that failed, each with the
+command that runs it alone. Four *browser* jobs run the browser test, two for the current
+and two for the oldest supported Home Assistant. Each browser job pulls the images of
+Home Assistant and Playwright at once. The first runs two workers, `BROWSER_SHARD=1/2`
+with `BROWSER_WORKERS=2`, the cards, games and forms beside the steady heights; the
+second runs `BROWSER_SHARD=2/2`, the [groups](#the-browser-test-in-shards) 3 and 4 one
+after the other. No other browser runs beside Safari: twice, its WebKit failed to load
+the scripts of Home Assistant itself while a second browser beside it opened the nine
+screens of *every screen size* at once on the four cores of a runner.
+`tests/test_e2e_shards.py` fails when the job with Safari runs a second worker. A step
+that fails fails only its job, and the flaky-test bot runs only that job and the gate
+again. The job names the shard and the step that failed in an annotation and in its
+summary, with the command that runs the step alone, such as
 `BROWSER_STEPS='steady heights' bash tests/e2e/browser.sh`. The nightly beta job runs
 the scenario and then every group of steps, one after another on one demo instance, for
 the same reason.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/e2e-shards-dark.png">
-  <img src="images/en/e2e-shards-light.png" alt="The end-to-end tests side by side: once the job changes finds something to test, nine test jobs start at the same time. Three run the scenario, for Board Manager 1, Board Manager 2 and Home Assistant 2026.8.0. Six run the browser test, three for the current and three for the oldest supported Home Assistant, so all four shards of a version run at once, each on a demo instance of its own. The first runner of a version runs two workers, the cards, games and forms beside the steady heights; the second runs the tablet, every screen size, Firefox and the dartboard without Autodarts; the third runs the touch screens, Safari and accessibility alone, so that Safari's WebKit shares its CPU with no other browser. The required check e2e waits for all of them." width="640">
+  <img src="images/en/e2e-shards-light.png" alt="The end-to-end tests side by side: once the job changes finds something to test, five test jobs start at the same time. One runs the scenario on four setups at once, for Board Manager 1, 2 and 2.1 and for Home Assistant 2026.8.0. Four run the browser test, two for the current and two for the oldest supported Home Assistant. The first runner of a version runs two workers, each on a demo instance of its own: the cards, games and forms beside the steady heights. The second runs the tablet, every screen size, Firefox, the dartboard without Autodarts, the touch screens, Safari and accessibility one after another, so that Safari's WebKit shares its CPU with no other browser. The required check e2e waits for all of them." width="640">
 </picture>
 
 `tests/test_consistency.py` fails when a compose file mounts, or the browser test
@@ -705,7 +722,7 @@ A check that fails explains itself, also to a contributor from a fork: the [PR c
 | --- | --- | --- |
 | *e2e*, which `main` requires | the test job that had to run and didn't pass | by the job that failed |
 | *release type*, which `main` requires | the types that fit the files of a pull request whose title makes a release without a change of the package | by a person, with a new title, which runs the check again |
-| *scenario (…)* | `tests/e2e/run.sh` with the Board Manager of the job, and how to run the oldest Home Assistant | by a person |
+| *scenario* | the setup that failed, and `tests/e2e/run.sh` with its Board Manager and Home Assistant | by a person |
 | *browser (…)* | `tests/e2e/browser.sh` with the `BROWSER_SHARD` of the job, and `BROWSER_STEPS` for one step | by a person |
 | *live demo* | `tests/e2e/live_demo.sh`, and `scripts/record_demo.py` for a recording that no longer fits | by a person |
 | *e2e (Home Assistant beta)*, at night | the scenario and the browser test with the beta image | by a person |

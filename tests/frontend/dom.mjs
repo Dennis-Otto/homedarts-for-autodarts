@@ -48,7 +48,7 @@ export const READY = {
   "binary_sensor.camera_problem": "off",
   "binary_sensor.hand_detected": "off",
   "binary_sensor.takeout_partial": "off",
-  "sensor.local_status": "Throw",
+  "sensor.local_status": "throw",
   "sensor.num_throws": "0",
   "switch.detection": "on",
   "button.start": "unknown",

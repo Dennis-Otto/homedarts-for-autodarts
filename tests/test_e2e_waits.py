@@ -250,12 +250,24 @@ def test_the_screenshot_tool_waits_for_a_page_until_it_has_loaded():
         assert "ready" in calls, f"{name}() does not wait with ready()"
 
 
+class PlaywrightError(Exception):
+    """What a call of Playwright raises, such as for a page that loaded meanwhile."""
+
+
+class PlaywrightTimeout(PlaywrightError):
+    """What a wait of Playwright raises when its time runs out."""
+
+
 def load_pages() -> types.ModuleType:
     """pages.py without Playwright, which only the browser test installs: what show()
     decides needs none of it."""
     sync_api = types.ModuleType("playwright.sync_api")
     vars(sync_api).update(
-        BrowserContext=object, Locator=object, Page=object, TimeoutError=TimeoutError
+        BrowserContext=object,
+        Locator=object,
+        Page=object,
+        Error=PlaywrightError,
+        TimeoutError=PlaywrightTimeout,
     )
     playwright = types.ModuleType("playwright")
     vars(playwright).update(sync_api=sync_api)
@@ -381,6 +393,95 @@ def test_a_state_the_frontend_does_not_know_yet_is_waited_for(frontend, expected
     """The waits for states, such as the one for the board between games, read null
     for a state not there yet and wait on; a TypeError ended them at once."""
     assert page_states(frontend, ["tournament"]) == {"tournament": expected}
+
+
+def settled(conditions: str, limit: int) -> dict:
+    """The answer of UNTIL of pages.py, run in Node, for conditions that read and may
+    change `seen`, and how often it asked each."""
+    script = (
+        "const seen = [0, 0];\n"
+        f"({load_pages().UNTIL})({limit}, {conditions}).then((answer) =>"
+        " process.stdout.write(JSON.stringify({ answer, seen })));"
+    )
+    result = subprocess.run(
+        [NODE or "node", "-e", script], capture_output=True, encoding="utf-8"
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+@pytest.mark.skipif(NODE is None, reason="the functions of the pages run in Node")
+def test_a_page_waits_for_one_condition_after_the_other():
+    # The second only counts from when the first holds, such as the animations of
+    # cards that have drawn.
+    conditions = "() => ++seen[0] === 3, () => seen[0] === 3 && ++seen[1] === 2"
+    assert settled(conditions, 5000) == {"answer": True, "seen": [3, 2]}
+
+
+@pytest.mark.skipif(NODE is None, reason="the functions of the pages run in Node")
+def test_a_page_gives_up_once_its_time_has_run_out():
+    answer = settled("() => ++seen[0] > 0, () => ++seen[1] < 0", 120)
+    assert answer["answer"] is False
+    assert answer["seen"][0] == 1
+    assert answer["seen"][1] > 1
+
+
+class Screen:
+    """A page beside others that answers what together() asks it, or raises."""
+
+    def __init__(self, name: str, answer: object, asked: list[str]) -> None:
+        self.url = f"{HA}/{name}"
+        self.viewport_size = {"width": 800, "height": 480}
+        self.name = name
+        self.answer = answer
+        self.asked = asked
+
+    def evaluate(self, expression: str, arg: object = None) -> object:
+        if "navigator.language" in expression:
+            return "de-DE"
+        if "window.__answer =" in expression:
+            self.asked.append(f"{self.name} starts")
+            return None
+        if "window.__answer" in expression:
+            self.asked.append(f"{self.name} answers")
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+        return {"num_throws": "1"}
+
+    def wait_for_function(self, expression: str, **options: object) -> None:
+        self.asked.append(f"{self.name} waits alone")
+        if self.answer is False:
+            raise PlaywrightTimeout("Timeout 15000ms exceeded.")
+
+
+def test_the_screens_of_a_step_wait_at_the_same_time():
+    # Every page starts before the first one is asked: a dozen in a row made the
+    # steady heights the longest step.
+    asked: list[str] = []
+    screens = [Screen(name, True, asked) for name in ("phone", "tablet")]
+    load_pages().expect_state(screens, {"num_throws": "2"})
+    assert asked == ["phone starts", "tablet starts", "phone answers", "tablet answers"]
+
+
+def test_a_screen_that_does_not_get_there_names_itself():
+    asked: list[str] = []
+    screens = [Screen("phone", True, asked), Screen("tablet", False, asked)]
+    pages = load_pages()
+    with pytest.raises(pages.Unsettled) as error:
+        pages.expect_state(screens, {"num_throws": "2"})
+    assert str(error.value) == (
+        f"{HA}/tablet at 800x480 in de-DE: expected {{'num_throws': '2'}},"
+        " the page shows {'num_throws': '1'}"
+    )
+
+
+def test_a_screen_that_loaded_meanwhile_is_waited_for_alone():
+    # A load ends what runs in the page, as Playwright says for the call.
+    asked: list[str] = []
+    gone = PlaywrightError("Execution context was destroyed")
+    load_pages().expect_state([Screen("phone", gone, asked)], {"num_throws": "2"})
+    assert asked[-1] == "phone waits alone"
 
 
 def test_safari_starts_signed_in_and_loads_its_page_once():

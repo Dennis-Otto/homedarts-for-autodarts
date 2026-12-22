@@ -7,10 +7,12 @@ answers like the [recorded Board Manager](../fixtures/board_manager/README.md) 1
 2.0.0 or 2.1.0, which `compose.yaml` mounts next to it, with the board ID and keys of the
 test and the state of the board it simulates; `tests/test_board_contract.py` fails
 when one of its answers takes another shape than its recording. CI runs
-the scenario on every push to `main`, every night, and in every pull request that
-changes what it runs or mounts: the integration, the blueprints, this folder, the
-recordings, the npm packages or `e2e.yml`, in jobs of its own for each Board Manager and the oldest
-supported Home Assistant, beside the browser test of the cards in four shards
+the scenario every night, in every pull request that changes what it runs or mounts,
+the integration, the blueprints, this folder, the recordings, the npm packages or
+`e2e.yml`, and on a push to `main` unless it ran for these very files in their pull
+request: on each
+Board Manager and on the oldest supported Home Assistant at once (`scenarios.sh`), beside
+the browser test of the cards
 (`browser.sh`, see [The browser test in shards](../../docs/development.md#the-browser-test-in-shards)).
 The required check `e2e` passes once these tests pass, or at once when a pull request
 changes none of these files; see
@@ -19,7 +21,8 @@ changes none of these files; see
 Run locally with Docker and Compose:
 
 ```bash
-bash tests/e2e/run.sh
+bash tests/e2e/run.sh       # one setup, Board Manager 1 unless BOARD_MANAGER says otherwise
+bash tests/e2e/scenarios.sh # every Board Manager side by side, as in CI
 ```
 
 The log shows the seconds of every phase of the scenario, such as
@@ -50,6 +53,10 @@ apart from reading the icon list of its frontend, and verifies:
   of a visit, an outage while darts are pulled and thrown again, failing and slow
   reads, malformed frames and a restart; visits, practice scores and entities
   must come through them
+- a restart of Home Assistant in the middle of a leg, with a dart on the board: the
+  leg, the training, the weekly report, the training calendar and every entity come back
+  as they were, the dart counts once, no event of before is announced again, and the leg
+  goes on
 - a takeout the board keeps on the empty board, as Board Manager 2.0.2 sometimes
   does, which the integration frees with one reset after ten seconds
 - on Board Manager 2.1, its second socket: a hand shows by a frame while the read
@@ -67,7 +74,7 @@ apart from reading the icon list of its frontend, and verifies:
   `homedarts.start_tournament` and played on the board: the order of play, the
   pause between the matches, the table, the tournament events and the profiles
 - diagnostics without the board ID, API key, webhook address or player names, and
-  logs without errors, tracebacks or secrets
+  logs without errors, tracebacks or secrets, before the restart and after it
 - a Home Assistant that stays off the internet: its onboarding would set up Radio
   Browser, which looks up radio stations there as soon as it starts, so
   `offline/radio_browser` takes its place as a custom integration and turns the offer
@@ -81,10 +88,12 @@ apart from reading the icon list of its frontend, and verifies:
 
 Optional environment variables:
 
-- `E2E_PORT`: host port for Home Assistant on `127.0.0.1`, default `18123`
+- `E2E_PORT`: host port for Home Assistant on `127.0.0.1`, default `18123`; for
+  `scenarios.sh` the first of its ports, default `18130`
 - `DOCKER_BIN`: Docker CLI path, default `docker`
 - `E2E_PROJECT_NAME`: Compose project name, default `homedarts_e2e`
 - `HOME_ASSISTANT_IMAGE`: pinned Home Assistant image override
+- `OLDEST_HOME_ASSISTANT`: an image on which `scenarios.sh` runs the scenario as well
 - `KEEP_E2E=1`: keep containers and the disposable volume after the suite
 - `E2E_PULL_PAUSE`: seconds between the attempts to pull the images, default `10`
 
