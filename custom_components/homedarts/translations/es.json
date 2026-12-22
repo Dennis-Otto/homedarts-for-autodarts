@@ -1571,7 +1571,7 @@
         },
         "halve_on_miss": {
           "name": "Mitad en Bermuda",
-          "description": "Bermuda: una tirada sin acierto divide los puntos a la mitad, como en play.autodarts.io. Desactivado, los puntos se mantienen."
+          "description": "Bermuda: una tirada sin acierto reduce los puntos a la mitad, como en play.autodarts.io. Desactivado, los puntos se mantienen."
         },
         "order": {
           "name": "Orden de Round the World",
