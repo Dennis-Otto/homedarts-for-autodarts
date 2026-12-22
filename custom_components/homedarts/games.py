@@ -255,6 +255,7 @@ class BoardGames:
         # completed visit, to undo it.
         reports = self._reports.checkpoint() if completed else {}
         records = self.records.checkpoint() if completed else {}
+        thrown: dict[str, Any] = {}
         for kind, attributes in self._recorded(observed, now):
             changed = True
             self.quality.record(kind, attributes)
@@ -267,6 +268,11 @@ class BoardGames:
                     "game": self.practice.kind,
                     "name": self.practice.thrower,
                 }
+            if kind == "visit_completed":
+                # The game still has the visit as it followed it last.
+                attributes.update(self.practice.visit_result())
+            elif kind == "visit_thrown":
+                thrown = attributes
             announced.append((kind, attributes, source))
             if kind == "visit_completed":
                 self._checkpoint(attributes, reports, records)
@@ -277,9 +283,10 @@ class BoardGames:
         # never shift onto them.
         visit = self.training.visit()
         aligned = _aligned(self._positions, len(visit))
-        for kind, attributes in self._recorded(
-            self.practice.track(visit, aligned, now=now), now
-        ):
+        played = self.practice.track(visit, aligned, now=now)
+        # The third dart was announced before the game knew it: a bust counts nothing.
+        thrown.update(self.practice.visit_result() if thrown else {})
+        for kind, attributes in self._recorded(played, now):
             changed = True
             announced.append((kind, attributes, source))
         darts = any(kind in DART_EVENTS for kind, _ in observed)

@@ -1319,6 +1319,14 @@ class PracticeGame:
         chosen."""
         return bool(self.mode.passes() and not self.over and self.bulling is None)
 
+    def visit_result(self) -> dict[str, Any]:
+        """What the visit on the board counts in the game, for its events, see
+        GameMode.visit_result: nothing in a bull-off, after the match, and for
+        darts thrown before the game started."""
+        if self.bulling or self.over or not self._thrown():
+            return {}
+        return self.mode.visit_result()
+
     def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
 

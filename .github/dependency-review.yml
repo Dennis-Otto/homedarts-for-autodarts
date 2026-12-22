@@ -15,8 +15,8 @@ retry-on-snapshot-warnings: true
 # dependencies that a pull request changes.
 allow-ghsas: []
 
-# The licenses a new dependency may have: free licenses that the MIT
-# license of this project can carry.
+# The licenses a new dependency may have: permissive ones and those of the LGPL and
+# the MPL, whose code the AGPL-3.0-or-later of this project can take in.
 allow-licenses:
   - 0BSD
   - Apache-2.0
@@ -43,7 +43,8 @@ allow-licenses:
   - Unicode-DFS-2016
   - Unlicense
   - Zlib
-# The cloud parts of Home Assistant's test base, which the integration never ships.
+# Dependencies that the integration never ships, with a license outside of the list
+# above or one that the review reads wrongly.
 allow-dependencies-licenses:
   # The tools of the blueprint bot (.github/copier-requirements.txt), which no release
   # ships: Copier's Jinja filters (GPL-3.0-only) and typing-extensions, whose
@@ -55,6 +56,7 @@ allow-dependencies-licenses:
   # (CC-BY-SA-4.0).
   - pkg:npm/%40cspell/dict-django
   - pkg:npm/%40cspell/dict-en-common-misspellings
+  # Packages that Home Assistant's test base brings in, such as those of its cloud.
   - pkg:pypi/hass-nabucasa
   - pkg:pypi/snitun
   - pkg:pypi/pyric

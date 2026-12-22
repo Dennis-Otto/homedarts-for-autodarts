@@ -63,3 +63,31 @@ def test_show_and_tell_asks_for_the_board_and_its_setup():
     fields = {field.get("id"): field for field in body}
     assert {"photo", "board_software", "screen", "automations"} <= set(fields)
     assert fields["photo"]["validations"]["required"] is True
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        "ISSUE_TEMPLATE/board_compatibility.yml",
+        "ISSUE_TEMPLATE/bug_report.yml",
+        "ISSUE_TEMPLATE/tester_report.yml",
+        "DISCUSSION_TEMPLATE/show-and-tell.yml",
+    ],
+)
+def test_every_form_that_asks_for_the_board_offers_each_kind_of_it(form):
+    """Someone at a dartboard with Bluetooth or a Winmau device finds it in the list,
+    and needs no version of an Autodarts software that the board does not have."""
+    body = yaml.safe_load((GITHUB / form).read_text("utf-8"))["body"]
+    (boards,) = [
+        field["attributes"]["options"]
+        for field in body
+        if field.get("id") in ("board_manager", "board_software")
+    ]
+    for kind in ("Board Manager 1", "Autodarts Desktop", "Winmau", "over Bluetooth"):
+        assert any(kind in option for option in boards), kind
+    versions = [
+        field.get("validations", {}).get("required", False)
+        for field in body
+        if field.get("id") in ("board_manager_version", "board_software_version")
+    ]
+    assert not any(versions)

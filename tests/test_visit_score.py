@@ -92,12 +92,12 @@ def test_a_score_becomes_the_darts_players_throw_for_it():
 @pytest.mark.parametrize("start", [2, 3, 32, 41, 60, 99, 159, 170, 301])
 @pytest.mark.parametrize("double_out", [True, False])
 def test_every_score_has_darts_exactly_when_three_darts_can_throw_it(start, double_out):
-    mode = DOUBLE if double_out else STRAIGHT
     """Every visit of three darts from the start, compared with the darts made up
     for its score: there are some exactly when one does what the rules say of the
     score, and they keep the rules. A checkout, and a bust where it can, ends
     with the last dart, so that every dart counts; any other bust comes as late
     as it can."""
+    mode = DOUBLE if double_out else STRAIGHT
     latest: dict[tuple[int, str | None], int] = {}
     for visit in itertools.product(SCORE_BEDS, repeat=3):
         points = sum(map(score, visit))
@@ -285,6 +285,9 @@ async def test_a_score_visit_checks_out_and_busts(hass):
     events = record(hass, coordinator)
     await act(hass, "enter_visit", score=45, darts_at_double=2)
     assert [kind for kind, _ in events].count("bust") == 1
+    completed = next(item for kind, item in events if kind == "visit_completed")
+    assert completed["score"] == 45
+    assert completed["scored"] == 0 and completed["bust"] is True
     assert value(hass, "sensor", "practice_remaining") == "40"
     await act(hass, "enter_visit", score=40, darts=2, darts_at_double=2)
     leg = next(item for kind, item in events if kind == "leg_won")
