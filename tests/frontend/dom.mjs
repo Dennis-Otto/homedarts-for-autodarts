@@ -4,8 +4,21 @@ import { after, afterEach } from "node:test";
 
 import { Window } from "happy-dom";
 
-// Dates read the same on every machine.
+// Dates read the same on every machine and on every day: the clock stands still at noon of
+// Tuesday, 15 December 2026, a few weeks after the games of the tests. With the real clock, a
+// test would read another date once its games are half a year old, when the cards show their
+// year. A test that lets time pass mocks the clock with its timers.
 process.env.TZ = "UTC";
+export const TODAY = Date.UTC(2026, 11, 15, 12);
+globalThis.Date = class Date extends globalThis.Date {
+  constructor(...moment) {
+    super(...(moment.length ? moment : [TODAY]));
+  }
+
+  static now() {
+    return TODAY;
+  }
+};
 
 export const window = new Window({ url: "http://localhost:8123/lovelace/0" });
 globalThis.window = window;
@@ -188,6 +201,11 @@ async function leaveThePage(where) {
   throw new Error(`${where} left ${left.length} timer${plural} running after its cards left the page:\n${left.join("\n")}`);
 }
 
+// happy-dom, like a browser, goes on when a listener of an event throws, and tells the window.
+// A test would pass with a tap that broke halfway: it fails with the error instead.
+const thrown = [];
+window.addEventListener("error", (event) => thrown.push(event.error));
+
 // The cards of a test leave the page when it ends. A card that stayed would go on in the next
 // tests with its real timers: the countdown of a tournament redrew it every second, and when
 // that happened while a later test mocked setTimeout, the card cleared its idle timer with
@@ -196,6 +214,8 @@ async function leaveThePage(where) {
 afterEach(async (context) => {
   context.mock.timers.reset();
   await leaveThePage(`The test "${context.name}"`);
+  const [error] = thrown.splice(0);
+  if (error) throw new Error(`A listener failed in the test "${context.name}"`, { cause: error });
 });
 
 // Cards that a file puts on the page outside its tests leave after the last one.

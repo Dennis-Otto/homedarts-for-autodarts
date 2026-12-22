@@ -230,8 +230,10 @@ test("the editor loads the board's plans, changes them and saves them", async ()
   assert.equal($(card, ".day").textContent, "Mo");
 
   // Typing changes the rows only; a choice and a tap draw the plans anew.
-  change($(card, '[data-edit="name"]'), "Abend", "input");
+  const name = $(card, '[data-edit="name"]');
+  change(name, "Abend", "input");
   change($(card, ".plan-amount"), "45", "input");
+  assert.equal($(card, '[data-edit="name"]') === name, true);
   change($(card, ".plan-game"), "singles", "change");
   assert.equal(card.shadowRoot.activeElement, $(card, ".plan-game"));
   // A select also reports its input, and a text field its change: each counts once,

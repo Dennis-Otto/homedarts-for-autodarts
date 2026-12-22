@@ -451,9 +451,11 @@ test("reset and calibration need a second tap within four seconds", (t) => {
   calibrate.click();
   assert.equal(hass.calls.length, 1);
 
-  // Tapping another action asks again for that one.
+  // Tapping another action asks again for that one, for four seconds of its own.
+  t.mock.timers.tick(3000);
   reset.click();
   assert.equal(calibrate.textContent, "Calibrate");
+  t.mock.timers.tick(3999);
   assert.equal(reset.textContent, "Confirm?");
   reset.click();
   assert.deepEqual(hass.calls.at(-1), ["button", "press", { entity_id: "button.dartboard_reset" }]);

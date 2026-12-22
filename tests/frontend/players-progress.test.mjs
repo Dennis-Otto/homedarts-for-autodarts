@@ -121,6 +121,20 @@ test("locked badges and players without a badge can be hidden", () => {
   assert.equal($(none, ".badges-section").hidden, true);
 });
 
+test("a badge says when it was earned, with the year once that is long ago", () => {
+  const earned = (date, language) => {
+    const attributes = {
+      catalogue: [{ id: "hat_trick", tiers: [1] }],
+      players: [{ name: "Alex", badges: { hat_trick: { tier: 1, dates: ["2024-01-01T20:00:00+00:00", date] } } }],
+    };
+    const card = players({}, { "sensor.achievements": { state: "1", attributes } }, language);
+    return text(card, ".badge .muted");
+  };
+  assert.equal(earned("2026-09-22T20:00:00+00:00", "de"), "Erreicht am 22.09., 20:00");
+  assert.equal(earned("2025-09-22T20:00:00+00:00", "de"), "Erreicht am 22.09.2025");
+  assert.equal(earned("2025-09-22T20:00:00+00:00", "en"), "Earned 09/22/2025");
+});
+
 test("a player's gallery shows the badges earned and the next goals, and opens to all of them", () => {
   const ids = ["maximum", "hat_trick", "ton_plus", "ton_forty", "high_finish", "short_leg"];
   const gallery = {

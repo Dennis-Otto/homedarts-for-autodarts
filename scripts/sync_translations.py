@@ -8,7 +8,8 @@ is its copy, and every other file of translations/ has the same keys in the same
 - every other translation takes the order of strings.json and loses the texts that
   strings.json no longer has;
 - the table of the card picker in homedarts-strategy.js becomes the copy of the texts
-  picker_* of each language in frontend/text/, as that small module can't import them.
+  picker_* and not_loaded of each language in frontend/text/, as that small module
+  can't import them.
 
 A text that a language misses stays missing, as only a person can write it: the
 script names the first one, for the contributor or for a maintainer or a native
@@ -35,6 +36,9 @@ FRONTEND = INTEGRATION / "frontend"
 STRATEGY = FRONTEND / "homedarts-strategy.js"
 # The table of the card picker in that module, one object over many lines.
 PICKER_TABLE = re.compile(r"^const PICKER_TEXT = \{.*?\};$", re.MULTILINE | re.DOTALL)
+# The texts of the cards that it keeps: those of the card picker, and the one in the place
+# of a card that did not load.
+PICKER_KEYS = ("picker_", "not_loaded")
 # Characters that look like a space but aren't, as escapes, so that a person sees them
 # in the file: the no-break spaces of French before : ; ? and !.
 INVISIBLE = {"\u00a0": "\\u00a0", "\u202f": "\\u202f"}
@@ -119,12 +123,12 @@ def sync(root: Path) -> tuple[list[str], list[str]]:
 
 
 def picker_texts(module: str) -> dict[str, str]:
-    """The texts of the card picker in a module of frontend/text/: JSON after "export
-    default", with comments on lines of their own."""
+    """The texts that the small module keeps, of a module of frontend/text/: JSON after
+    "export default", with comments on lines of their own."""
     lines = (line for line in module.split("\n") if not line.lstrip().startswith("//"))
     code = "\n".join(lines)
     texts = json.loads(code[code.index("{") : code.rindex("}") + 1])
-    return {key: text for key, text in texts.items() if key.startswith("picker_")}
+    return {key: text for key, text in texts.items() if key.startswith(PICKER_KEYS)}
 
 
 def with_picker_table(strategy: str, folder: Path) -> str:
