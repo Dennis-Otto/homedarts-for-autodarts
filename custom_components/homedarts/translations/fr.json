@@ -1145,7 +1145,7 @@
       "message": "Game shot, et le match, {name}\u00a0!"
     },
     "voice_match_drawn": {
-      "message": "Game shot, et la manche, {name}\u00a0! Le match est nul."
+      "message": "Game shot, et la manche, {name}\u00a0! Match nul."
     },
     "voice_game_shot": {
       "message": "Game shot\u00a0!"

@@ -49,6 +49,10 @@ DART_EVENTS = ("dart_detected", "dart_corrected")
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
+# How many visits the bot throws at once when a player throws while it is up: its
+# dart of the bull-off or the visit that ends a leg, and then the first visit of
+# the match or the leg, when it starts that as well.
+BOT_VISITS = 2
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 
@@ -207,7 +211,8 @@ class BoardGames:
 
     def interrupts_bot(self, state: dict[str, Any]) -> bool:
         """Whether a player throws while the bot is at the board, which then
-        throws the rest of its visit at once, see follow_visit."""
+        throws the rest of its visit at once, and the next one too where it is
+        up again, see follow_visit."""
         return self.practice.bot_up and bool(self.manual.board_darts(state))
 
     def follow_visit(
@@ -221,8 +226,10 @@ class BoardGames:
         """
         # The board's darts show, should the games fail.
         data.pop("throws", None)
-        if self.interrupts_bot(state):
+        visits = BOT_VISITS
+        while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
+            visits -= 1
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)

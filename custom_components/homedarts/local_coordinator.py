@@ -2,9 +2,9 @@
 
 AutodartsLocalCoordinator follows the board with its push notifications and
 reconciles them with periodic reads; it frees stuck takeouts, notices a hand the
-board sees all the time, raises the repair issues of the board and runs its actions. The reads besides the state
-are in BoardReads (reads.py), the generation of the Board Manager in
-BoardGeneration (generation.py). The training and the games run in
+board sees all the time, raises the repair issues of the board and runs its actions.
+The reads besides the state are in BoardReads (reads.py), the generation of the Board
+Manager in BoardGeneration (generation.py). The training and the games run in
 AutodartsGamesCoordinator, which it extends; a dartboard without Autodarts
 plays them without a Board Manager, see AutodartsManualCoordinator.
 """
@@ -1050,7 +1050,6 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
                 self.connection.poll_seconds = round(time.monotonic() - started, 3)
                 self._report_protocol()
                 self.update_interval = self._poll_interval()
-        await self.client.leave_first_socket()
         return data
 
     async def _poll(self) -> dict[str, Any]:
@@ -1099,6 +1098,9 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
             self._update_device_version()
         board_manager.check()
         await self.reads.read_host(board_manager.version != previous_version)
+        # Before the answer is taken over: what the second socket sends while the
+        # first one closes is newer than this read.
+        await self.client.leave_first_socket()
         if self._shutting_down:
             return self._unchanged()
         data, readings = dict(self.data or {}), dict(self.readings)

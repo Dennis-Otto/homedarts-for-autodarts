@@ -1044,6 +1044,12 @@ class PracticeGame:
         ]
 
     @property
+    def set_aside(self) -> bool:
+        """Whether the darts on the board count for no visit of the game: the
+        leg, the match or the game began after them."""
+        return bool(self._visit) and self._skip >= len(self._visit)
+
+    @property
     def kind(self) -> int | str | None:
         """The X01, Cricket or party game being played; None otherwise."""
         return self.mode.kind if self.mode.playing else None

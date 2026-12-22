@@ -195,8 +195,9 @@ async def test_the_gallery_lists_the_months_and_their_photos(hass, gallery):
         hass.config.language = language
         august = await source.async_browse_media(item(hass, "2026-08"))
         assert (august.title, august.children[0].title) == (title, photo_title)
-    with pytest.raises(BrowseError):
-        await source.async_browse_media(item(hass, "../secret"))
+    for identifier in ("../secret", "2026-00", "2026-13", "2026-09\n", "2026-9"):
+        with pytest.raises(BrowseError):
+            await source.async_browse_media(item(hass, identifier))
 
 
 async def test_only_photos_of_the_folder_resolve(hass, gallery):
@@ -424,6 +425,23 @@ async def test_thumbnails_are_small_copies_for_logged_in_users(
     hass.config.media_dirs = {}
     response = await client.get(root.children[0].thumbnail)
     assert response.status == 404
+
+
+async def test_a_photo_that_disappears_while_the_gallery_is_read_is_left_out(
+    hass, gallery
+):
+    """A new highlight deletes older ones, and a user cleans up, at any moment."""
+    read = highlight
+
+    def deleted(path: Path) -> Highlight | None:
+        if path.name == "kitchen.jpg":
+            path.unlink()
+        return read(path)
+
+    source = await async_get_media_source(hass)
+    with patch.object(highlights, "highlight", deleted):
+        root = await source.async_browse_media(item(hass))
+    assert [month.identifier for month in root.children] == ["2026-09", "2026-08"]
 
 
 def test_a_photo_that_disappears_while_it_is_read_has_no_thumbnail(gallery):

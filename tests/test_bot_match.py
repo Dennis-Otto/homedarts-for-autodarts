@@ -15,6 +15,8 @@ from pytest_homeassistant.common import (
 )
 
 from custom_components.homedarts.bot import Bot
+from custom_components.homedarts.errors import AutodartsConnectionError
+from custom_components.homedarts.local_api import AutodartsLocalClient
 from custom_components.homedarts.number import AutodartsBotLevel
 
 from .local_helpers import (
@@ -120,6 +122,42 @@ async def test_a_player_throwing_early_ends_the_bots_visit(
     assert alex["name"] == "Alex" and "bot" not in alex and alex["dart_index"] == 1
     assert coordinator.games.practice.snapshot()["visit"] == ["S20"]
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_setting_leaves_the_bots_visit(hass, aioclient_mock, freezer):
+    """Somebody who moves the slider of its pause or its level takes no darts from it."""
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20), board())
+    await pass_time(hass, freezer, 1.1)
+    await set_number(hass, "practice_bot_delay", 2)
+    await set_number(hass, "practice_bot_level", 100)
+    # The new pause runs from the change.
+    await pass_time(hass, freezer, 1.1)
+    assert len(bot_darts(events)) == 1 and coordinator.games.practice.bot_up
+    for _ in range(3):
+        await pass_time(hass, freezer, 2.1)
+    completed = [item for kind, item in events if kind == "visit_completed"]
+    assert [item["darts"] for item in completed] == [1, 3]
+    assert not coordinator.games.practice.bot_up
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_bot_throws_three_darts_while_the_board_never_answered(
+    hass, aioclient_mock, freezer
+):
+    """The board PC is off as Home Assistant starts, and the bot is up."""
+    off = AutodartsConnectionError("off")
+    with patch.object(AutodartsLocalClient, "get_state", side_effect=off):
+        entry, coordinator = await against_the_bot(hass, aioclient_mock)
+        events = record(hass, coordinator)
+        await act(hass, "next_player")
+        for _ in range(4):
+            await pass_time(hass, freezer, 1.1)
+        completed = [item for kind, item in events if kind == "visit_completed"]
+        assert [item["darts"] for item in completed] == [3]
+        assert not coordinator.games.practice.bot_up
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_what_players_cannot_do_while_the_bot_throws(
