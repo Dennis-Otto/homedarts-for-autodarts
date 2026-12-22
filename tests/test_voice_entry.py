@@ -160,6 +160,39 @@ async def test_the_next_player_after_a_game_shot_says_the_leg(hass):
     assert answer["message"] == "Game shot, and the leg, Alex! Sam, you require 101."
 
 
+async def test_a_leg_that_the_round_limit_decides_goes_to_its_winner(hass):
+    """The last visit of the leg is Sam's, and Alex has the lowest score: neither a
+    bust nor a leg for Sam."""
+    await setup_manual(hass)
+    await act(
+        hass, "start_game", game="501", players=["Alex", "Sam"], legs=2, max_rounds=1
+    )
+    await act(hass, "enter_visit", score=100)
+    answer = await say(hass, "enter_visit", score=60)
+    assert answer["message"] == "Game shot, and the leg, Alex! Sam, you require 501."
+    await act(hass, "enter_visit", score=60)
+    answer = await say(hass, "enter_visit", score=26)
+    assert answer["message"] == "Game shot, and the leg, Sam! Alex, you require 501."
+    # The leg that ends the match, with the last visit passed.
+    await act(hass, "enter_visit", score=100)
+    await act(hass, "throw_dart", segment="S1")
+    answer = await say(hass, "next_player")
+    assert answer["message"] == "Game shot, and the match, Alex!"
+
+
+async def test_a_team_wins_with_the_player_at_the_board(hass):
+    entry = await setup_manual(hass)
+    await act(hass, "start_game", game="101", players=["Alex", "Sam", "Kim", "Lea"])
+    practice = entry.runtime_data.local.games.practice
+    practice.set_option("teams", True)
+    practice.new_match()
+    for score in (61, 60, 0, 0):
+        await act(hass, "enter_visit", score=score)
+    # Alex and Kim are one side; Alex checks out.
+    answer = await say(hass, "enter_visit", checkout=True)
+    assert answer["message"] == "Game shot, and the match, Alex!"
+
+
 async def test_a_dart_of_cricket_says_its_bed_and_the_next_player(hass):
     await setup_manual(hass)
     await act(hass, "start_game", game="cricket", players=["Alex", "Sam"])

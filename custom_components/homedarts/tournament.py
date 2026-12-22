@@ -128,8 +128,11 @@ MAX_BOARDS = 8
 # The forecast of the end: a visit takes this many seconds at the board, the
 # takeout included, until the tournament has timed enough visits of its own; a
 # player without darts yet throws the default average or marks per round; an
-# X01 leg takes a visit for the checkout, and Cricket closes 21 marks.
+# X01 leg takes a visit for the checkout, and Cricket closes 21 marks. A match
+# that took more than BREAK_SECONDS for a visit had a break, such as a night, and
+# tells nothing about the pace.
 VISIT_SECONDS = 30
+BREAK_SECONDS = 120
 TIMED_VISITS = 10
 DEFAULT_RATES = {"average": 40.0, "mpr": 1.5}
 CHECKOUT_VISITS = 1
@@ -791,15 +794,17 @@ class Tournament:
         ]
 
     def _visit_seconds(self) -> float:
-        """How long a visit takes: as the matches played so far took them, once
-        they had enough of them, else the default."""
-        seconds, darts = 0.0, 0
+        """How long a visit takes: as the matches played so far without a break
+        took them, once they had enough of them, else the default."""
+        seconds, visits = 0.0, 0.0
         for match in self.matches:
             begun, ended = _moment(match.started), _moment(match.ended)
-            if match.played and begun and ended and ended > begun:
-                seconds += (ended - begun).total_seconds()
-                darts += sum(match.darts)
-        visits = darts / 3
+            if not (match.played and begun and ended and ended > begun):
+                continue
+            taken, thrown = (ended - begun).total_seconds(), sum(match.darts) / 3
+            if taken <= thrown * BREAK_SECONDS:
+                seconds += taken
+                visits += thrown
         return seconds / visits if visits >= TIMED_VISITS else VISIT_SECONDS
 
     def _length(self, index: int, rates: list[float], visit: float) -> timedelta:
@@ -1658,13 +1663,11 @@ class TournamentDirector:
 
     def free(self, practice: PracticeGame, board: str | None = None) -> bool:
         """Whether the practice game of a board can make way for its next match
-        by itself: it shows a result, or nothing is played. A match of the last
-        two players of the board started anew during the pause, by a change of
-        its settings, makes way until its first dart. Another game chosen
-        during the pause is played to its end first."""
-        if practice.winner is not None or (
-            practice.kind is None and practice.drill is None
-        ):
+        by itself: it shows a result, a win or a draw, or nothing is played. A
+        match of the last two players of the board started anew during the
+        pause, by a change of its settings, makes way until its first dart.
+        Another game chosen during the pause is played to its end first."""
+        if practice.over or (practice.kind is None and practice.drill is None):
             return True
         tournament = self.tournament
         if tournament is None or not self.waiting_at(board):

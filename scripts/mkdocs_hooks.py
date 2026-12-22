@@ -99,8 +99,6 @@ NOTE = (
     '<p>{text} <a href="{href}">{link}</a></p></div>'
 )
 TITLE_HEADING = re.compile(r"<h1\b.*?</h1>", re.DOTALL)
-# A version of a page in another language in its head, which the plugin i18n writes.
-VERSION = re.compile(r'<link\b[^>]*\brel="alternate"[^>]*\bhreflang="[^"]*"[^>]*>\s*')
 
 # The cards of the integration with the texts they import, and where the live demo
 # loads them from.
@@ -443,15 +441,9 @@ def on_post_page(output: str, page: Any, config: Any) -> str:
     """The head of the page, for search engines and the previews of shared links.
 
     A start page is titled with the name of its website alone, and a page that moved
-    leads to the page that took its place. A page that a further language shows in
-    English is a copy of the English page and no version of its own, so it names
-    none: the plugin i18n writes the versions of the English page into its head, and
-    the hooks of the blueprint, which run after these, keep them where the page has
-    two languages besides English. That is a gap of the blueprint,
-    Dennis-Otto/repo-blueprint#428; once it is fixed, the line below does nothing.
+    leads to the page that took its place. The hooks of the blueprint, which run
+    after these, name the versions of a page in other languages.
     """
-    if in_english(page):
-        output = VERSION.sub("", output)
     if page.file.src_uri in HOMES:
         name = escape(config.site_name)
         output = TITLE.sub(lambda _: f"<title>{name}</title>", output, count=1)
