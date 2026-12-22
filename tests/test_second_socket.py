@@ -390,18 +390,23 @@ async def test_the_parser_finds_the_same_readings_in_another_form(hass, form):
 # -- the motion follows the frames -------------------------------------------------
 
 
-async def test_hand_detected_follows_the_frames_without_a_read(hass, aioclient_mock):
+async def test_hand_detected_follows_the_frames_without_a_read(
+    hass, aioclient_mock, freezer
+):
+    # With the real clock, the read that the setup plans two seconds ahead came during
+    # the test on a slow machine. Here a frame comes every quarter of a second, the
+    # longest gap of a real board, and every timer due by then runs.
     coordinator = await following(hass, aioclient_mock)
     assert state(hass, "binary_sensor", "hand_detected") == "off"
     aioclient_mock.mock_calls.clear()
     receive(coordinator, motion(**A_HAND))
-    await hass.async_block_till_done()
+    await pass_time(hass, freezer, 0.25)
     assert state(hass, "binary_sensor", "hand_detected") == "on"
     receive(coordinator, motion(**hand_flags(isTakeoutPartial=True, isHand=True)))
-    await hass.async_block_till_done()
+    await pass_time(hass, freezer, 0.25)
     assert state(hass, "binary_sensor", "takeout_partial") == "on"
     receive(coordinator, motion())
-    await hass.async_block_till_done()
+    await pass_time(hass, freezer, 0.25)
     assert state(hass, "binary_sensor", "hand_detected") == "off"
     assert state(hass, "binary_sensor", "takeout_partial") == "off"
     assert reads_of(aioclient_mock, "/api/system") == 0
@@ -416,6 +421,8 @@ async def test_thirty_frames_a_second_cost_next_to_nothing(
     message = aiohttp.WSMessage(aiohttp.WSMsgType.TEXT, compact(vantage()), None)
     coordinator.async_receive(*client._event(message))
     await hass.async_block_till_done()
+    # Frames arrive again, also where a slow machine took seconds over the first one.
+    coordinator.async_receive(*client._event(message))
     before = coordinator.diagnostics()
     caplog.clear()
     caplog.set_level(logging.DEBUG)
@@ -505,7 +512,8 @@ async def test_the_reads_rest_while_frames_arrive_and_take_over_when_they_stop(
     assert state(hass, "binary_sensor", "hand_detected") == "on"
 
 
-async def test_a_read_never_overrules_the_frames(hass, aioclient_mock):
+async def test_a_read_never_overrules_the_frames(hass, aioclient_mock, freezer):
+    # The clock stands still, so the frame stays new however slow the machine is.
     coordinator = await following(hass, aioclient_mock)
     receive(coordinator, motion(**A_HAND))
     await hass.async_block_till_done()
@@ -655,12 +663,12 @@ def with_motion(states: list[dict]) -> list[dict]:
 
 
 async def test_the_darts_and_takeouts_of_a_real_board_count_once_on_the_second_socket(
-    hass, aioclient_mock
+    hass, aioclient_mock, freezer
 ):
+    # A read would bring back the first state. The clock stands still, so neither the
+    # timer nor the watch of the frames starts one, however slow the machine is.
     entry = await setup_local(hass, aioclient_mock, state=LEFT_OVER)
     coordinator = entry.runtime_data.local
-    # This read would bring back the first state, whenever a slow runner gets to it.
-    coordinator._async_unsub_refresh()
     client = coordinator.client
     client.interface_2_1 = True
     coordinator.stream_connected = True
