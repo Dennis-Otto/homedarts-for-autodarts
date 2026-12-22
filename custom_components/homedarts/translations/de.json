@@ -1331,7 +1331,7 @@
         "step": {
           "confirm": {
             "title": "Jetzt kalibrieren",
-            "description": "Das Board meldet, dass es nicht kalibriert ist oder die Kalibrierung einer Kamera fehlgeschlagen ist. Bis es kalibriert ist, können Darts falsch zählen.\n\nZiehe vorher alle Darts aus dem Board. Die Kalibrierung dauert ein paar Sekunden."
+            "description": "Das Board meldet, dass es nicht kalibriert ist oder seine letzte Kalibrierung fehlgeschlagen ist, für alle Kameras oder für eine. Bis eine Kalibrierung gelingt, können Darts falsch zählen.\n\nAchte darauf, dass das Licht des Boards an ist, und ziehe vorher alle Darts. Die Kalibrierung dauert ein paar Sekunden."
           }
         },
         "abort": {

@@ -31,7 +31,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .camera_health import CameraHealth
-from .const import DOMAIN, LIFECYCLE_STATUSES
+from .const import CALIBRATION_FAILED, DOMAIN, LIFECYCLE_STATUSES
 from .errors import AutodartsApiError, AutodartsConnectionError
 from .games_coordinator import AutodartsGamesCoordinator
 from .generation import BoardGeneration
@@ -180,19 +180,44 @@ def calibrating(data: dict[str, Any]) -> bool:
     )
 
 
+def calibration_result(
+    state: dict[str, Any], previous: dict[str, Any] | None
+) -> bool | None:
+    """Whether the calibration that this state of the board ends failed; None when it
+    ends none.
+
+    The board says so in its event, "Calibration failed" with the status Error or
+    "Calibration finished". Should another event have taken its place before a read,
+    the status after a running calibration tells: an error, or a detection that goes
+    on. One that stops instead leaves open how the calibration ended."""
+    event = str(state.get("event") or "").lower()
+    if event == CALIBRATION_FAILED:
+        return True
+    if event == "calibration finished":
+        return False
+    if previous is None or _lifecycle(previous)[1] != "calibrating":
+        return None
+    running, status = _lifecycle(state)
+    if status == "error":
+        return True
+    return False if running is True and status == "running" else None
+
+
 def calibration_problem(
-    data: dict[str, Any], previous: bool | None = None
+    data: dict[str, Any], previous: bool | None = None, failed: bool | None = None
 ) -> bool | None:
     """Whether a Board Manager 2 reports that it isn't calibrated, or that the fit of a
-    camera failed; unknown while it reports nothing of it. A running calibration
-    changes nothing yet: the result of the last one holds until it is done."""
+    camera failed, or whether the last calibration ended in an error, which leaves
+    Autodarts Desktop at its earlier fit and at calling itself calibrated; unknown
+    while the board said nothing of any of it. A running calibration changes nothing
+    yet: the result of the last one holds until it is done."""
     system = data.get("system") or {}
     calibrated = system.get("calibrated")
-    if calibrated is None and not system.get("calibration"):
+    if calibrated is None and not system.get("calibration") and failed is None:
         return None
     if calibrating(data):
         return previous is True
-    return calibrated is False or bool(failed_calibrations(data))
+    return calibrated is False or bool(failed_calibrations(data)) or failed is True
 
 
 @dataclass
@@ -243,6 +268,10 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
         self._first_poll = True
         # What the last finished calibration left: a problem, none, or unknown.
         self.calibration_problem: bool | None = None
+        # Whether the last calibration ended in an error, None before one ended. The
+        # board says it only until its next event, so it is stored: neither a standby
+        # nor a restart makes good for it, only a calibration that succeeds.
+        self.calibration_failed: bool | None = None
         self._identity_valid = True
         self._access_denied = False
         self._action_lock = asyncio.Lock()
@@ -288,12 +317,17 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
         self.free_stuck_takeout = not (
             isinstance(takeout, dict) and takeout.get("free_stuck") is False
         )
+        calibration = saved.get("calibration") if isinstance(saved, dict) else None
+        failed = calibration.get("failed") if isinstance(calibration, dict) else None
+        self.calibration_failed = failed if isinstance(failed, bool) else None
 
     def _stored(self) -> dict[str, Any]:
-        """The games, with the switch that frees a stuck takeout."""
+        """The games, with the switch that frees a stuck takeout and how the last
+        calibration ended."""
         return {
             **super()._stored(),
             "takeout": {"free_stuck": self.free_stuck_takeout},
+            "calibration": {"failed": self.calibration_failed},
         }
 
     @callback
@@ -627,6 +661,7 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
             self._guarded(lambda: self._follow_visit(data, state, source))
             if self._observed_state is not None:
                 self._observe_status(self._observed_state, state, source)
+            self._observe_calibration(self._observed_state, state)
             self._observed_state = state
         if "motion" in fields:
             self._observe_motion(self.readings.get("motion", {}), state, source)
@@ -637,11 +672,22 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
             data, self.readings, time.monotonic()
         )
 
+    def _observe_calibration(
+        self, previous: dict[str, Any] | None, state: dict[str, Any]
+    ) -> None:
+        """Keep how the last calibration ended, until the next one ends."""
+        failed = calibration_result(state, previous)
+        if failed is not None and failed != self.calibration_failed:
+            self.calibration_failed = failed
+            self.store.save_later()
+
     def _watch_calibration(self, data: dict[str, Any]) -> None:
-        """Suggest a calibration once the board reports none, and take the suggestion
-        back once it reports one again. Only a finished calibration counts: while
-        one runs, the problem and the repair stay as they were."""
-        self.calibration_problem = calibration_problem(data, self.calibration_problem)
+        """Suggest a calibration once the board reports none or one that failed, and
+        take the suggestion back once one holds again. Only a finished calibration
+        counts: while one runs, the problem and the repair stay as they were."""
+        self.calibration_problem = calibration_problem(
+            data, self.calibration_problem, self.calibration_failed
+        )
         if calibrating(data):
             return
         uncalibrated = self.calibration_problem is True
@@ -1201,6 +1247,7 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
                 "socket": self.client.socket_path,
                 "motion_frames": self._motion_frames_arrive(),
             },
+            "last_calibration_failed": self.calibration_failed,
             "stuck_takeout": {
                 "free": self.free_stuck_takeout,
                 "waiting": self._takeout_unsub is not None,

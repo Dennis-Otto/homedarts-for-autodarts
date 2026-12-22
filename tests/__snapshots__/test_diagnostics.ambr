@@ -7,6 +7,7 @@
       'board_manager_version': '1.0.7',
       'consecutive_failures': 0,
       'identity_valid': True,
+      'last_calibration_failed': None,
       'last_error': None,
       'realtime': dict({
         'connected': False,
@@ -272,6 +273,7 @@
       'board_manager_version': '2.0.0',
       'consecutive_failures': 0,
       'identity_valid': True,
+      'last_calibration_failed': None,
       'last_error': None,
       'realtime': dict({
         'connected': False,

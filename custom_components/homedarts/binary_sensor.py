@@ -199,4 +199,5 @@ class AutodartsLocalState(AutodartsBoardEntity, BinarySensorEntity):
         return {
             "blocker": (data.get("system") or {}).get("blocker"),
             "failed_cameras": failed_calibrations(data),
+            "last_calibration_failed": self.coordinator.calibration_failed,
         }

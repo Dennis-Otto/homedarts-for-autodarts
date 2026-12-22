@@ -27,7 +27,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
-from .const import SENSOR_BOARD_EVENT, SENSOR_LAST_THROW, SENSOR_NUM_THROWS
+from .const import (
+    CALIBRATION_FAILED,
+    SENSOR_BOARD_EVENT,
+    SENSOR_LAST_THROW,
+    SENSOR_NUM_THROWS,
+)
 from .entity import (
     AutodartsBoardEntity,
     AutodartsLocalEntity,
@@ -331,6 +336,14 @@ def _local_status(data: dict[str, Any]) -> str | None:
     return state if state in LOCAL_STATES else None
 
 
+def _error_reason(data: dict[str, Any]) -> str | None:
+    """Why the board reports an error, as far as its event names a known reason: the
+    event may also be the one before the error."""
+    event = str(_local(data).get("event")).lower()
+    failed = _local_status(data) == "error" and event == CALIBRATION_FAILED
+    return "calibration_failed" if failed else None
+
+
 def _camera_fps(data: dict[str, Any], index: int) -> float | None:
     fps = data.get("camera_stats", {}).get("fps")
     return _number(fps[index]) if isinstance(fps, list) and index < len(fps) else None
@@ -364,6 +377,7 @@ LOCAL_SENSORS = (
         device_class=SensorDeviceClass.ENUM,
         options=LOCAL_STATES,
         value_fn=_local_status,
+        attr_fn=lambda data: {"reason": _error_reason(data)},
     ),
     AutodartsSensorEntityDescription(
         key="last_throw_score",

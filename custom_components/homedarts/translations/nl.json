@@ -1331,7 +1331,7 @@
         "step": {
           "confirm": {
             "title": "Nu kalibreren",
-            "description": "Het bord meldt dat het niet gekalibreerd is, of dat de kalibratie van een camera is mislukt. Tot het gekalibreerd is, kunnen darts verkeerd tellen.\n\nHaal eerst alle darts uit het bord. De kalibratie duurt een paar seconden."
+            "description": "Het bord meldt dat het niet gekalibreerd is, of dat de laatste kalibratie is mislukt, voor alle camera's of voor één. Tot een kalibratie lukt, kunnen darts verkeerd tellen.\n\nControleer eerst of het licht van het bord aan is en haal alle darts eruit. De kalibratie duurt een paar seconden."
           }
         },
         "abort": {

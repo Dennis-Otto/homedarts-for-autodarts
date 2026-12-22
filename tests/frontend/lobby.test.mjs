@@ -1082,6 +1082,19 @@ test("the start stays at the bottom below both columns, and a live region reads 
   assert.equal(said.textContent, "");
 });
 
+test("the screen says that the board reports an error before a game starts on it", () => {
+  const { hass, card } = setup({ "sensor.local_status": "error" });
+  assert.equal(text(card, ".pill"), "Board reports an error");
+  tap(card, ".lobby-toggle");
+  const hints = () => $$(card, ".lobby-hint").map((hint) => hint.textContent);
+  assert.deepEqual(hints(), ["The board reports an error: check it before you start."]);
+  // Darts can also be entered by hand, so the game may start.
+  assert.equal($(card, ".lobby .start").disabled, false);
+  // With detection stopped, the start switches it on, which can solve the error.
+  card.hass = update(hass, { "switch.detection": "off" });
+  assert.deepEqual(hints(), ["Detection is stopped: the start switches it on."]);
+});
+
 test("a start with detection stopped switches detection on, which the screen says first", async () => {
   const { hass, card } = setup({ "switch.detection": "off" });
   tap(card, ".lobby-toggle");

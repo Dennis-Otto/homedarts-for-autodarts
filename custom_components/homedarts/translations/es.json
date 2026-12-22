@@ -1331,7 +1331,7 @@
         "step": {
           "confirm": {
             "title": "Calibrar ahora",
-            "description": "La diana indica que no está calibrada o que ha fallado la calibración de una cámara. Mientras no esté calibrada, los dardos pueden contarse mal.\n\nRetira antes todos los dardos de la diana. La calibración tarda unos segundos."
+            "description": "La diana indica que no está calibrada o que ha fallado su última calibración, en todas las cámaras o en una. Hasta que una calibración salga bien, los dardos pueden contarse mal.\n\nComprueba antes que la luz de la diana esté encendida y retira todos los dardos. La calibración tarda unos segundos."
           }
         },
         "abort": {

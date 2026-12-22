@@ -110,6 +110,7 @@ const STATUS_COLORS = {
   calibrating: "var(--purple-color, #8e24aa)",
   problem: "var(--error-color, #e53935)",
   offline: "var(--error-color, #e53935)",
+  unknown: "var(--secondary-text-color, #727272)",
 };
 
 const GOLD = "#ffd60a";
@@ -3836,6 +3837,7 @@ function lobbyHints(choice, ui) {
   }
   if (choice.tournament && ui.tournamentRunning) hints.push(t("lobby_tournament_running"));
   if (ui.detectionOff) hints.push(t("lobby_detection"));
+  else if (ui.boardError) hints.push(t("lobby_board_error"));
   return hints;
 }
 
@@ -6347,6 +6349,8 @@ const HINT_SECONDS = 5;
 const PLAY_STATUSES = ["status_ready", "status_full", "status_takeout", "status_hand"];
 // The same on a dartboard without Autodarts.
 const MANUAL_STATUSES = ["status_manual", "status_manual_full"];
+// What the status says while the board reports an error.
+const ERROR_STATUSES = ["status_error", "status_calibration_failed"];
 
 function boardStatus(stateOf) {
   const on = (name) => stateOf(name)?.state === "on";
@@ -6357,8 +6361,14 @@ function boardStatus(stateOf) {
   if (status === "manual") {
     return visitThrows(stateOf("visit")).length >= 3 ? ["takeout", "status_manual_full"] : ["ready", "status_manual"];
   }
-  if (!connected || connected.state !== "on") return ["offline", "status_offline"];
+  if (!connected || connected.state !== "on" || status === "offline") return ["offline", "status_offline"];
   if (on("calibrating") || status === "calibrating") return ["calibrating", "status_calibrating"];
+  // An error of the board comes before everything it says of its cameras and its darts,
+  // with its reason where the integration knows it.
+  if (status === "error") {
+    const failed = stateOf("status").attributes?.reason === "calibration_failed";
+    return ["problem", failed ? "status_calibration_failed" : "status_error"];
+  }
   if (on("cameraProblem")) return ["problem", "status_problem"];
   if (status === "starting") return ["stopped", "status_starting"];
   if (status === "stopping") return ["stopped", "status_stopping"];
@@ -6366,7 +6376,9 @@ function boardStatus(stateOf) {
   if (status.includes("takeout") || on("takeoutPartial")) return ["takeout", "status_takeout"];
   if (on("hand")) return ["takeout", "status_hand"];
   if (Number(stateOf("numThrows")?.state) >= 3) return ["takeout", "status_full"];
-  return ["ready", "status_ready"];
+  // Ready is only a board that says so, or one whose status sensor is switched off while
+  // its detection runs: a status that the integration doesn't know yet promises nothing.
+  return ["", "throw"].includes(status) ? ["ready", "status_ready"] : ["unknown", "status_unknown"];
 }
 
 // Whether detection runs: the detection switch tells, or without it the board status.
@@ -12525,6 +12537,7 @@ function createElements(Base) {
           confirmEnd: this._confirm === "end",
           confirmStart: this._confirm === "start",
           detectionOff: this._detectionOff(),
+          boardError: ERROR_STATUSES.includes(statusText),
           starting: Boolean(this._starting),
           error: this._lobbyError,
         };
