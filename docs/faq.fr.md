@@ -14,7 +14,13 @@ Des réponses courtes, chacune avec la page qui donne les détails ; ces pages 
 
 ### Ai-je besoin d'un compte Autodarts ou d'un abonnement ?
 
-Non. L'intégration parle au Board Manager sur le PC de votre cible, via votre propre réseau, sur le port TCP 3180. Elle n'a besoin d'aucun identifiant Autodarts, mot de passe ni clé d'API, ni d'aucun abonnement comme Autodarts Plus, et elle ne modifie jamais l'enregistrement de votre cible auprès d'Autodarts. Une cible sans Autodarts n'a besoin de rien d'Autodarts. [Configuration requise](installation.fr.md#configuration-requise)
+Pas pour HomeDarts lui-même. L'intégration parle au Board Manager sur le PC de votre cible, via votre propre réseau, sur le port TCP 3180. Elle n'a besoin d'aucun identifiant Autodarts, mot de passe ni clé d'API, ni d'aucun abonnement comme Autodarts Plus, et elle ne modifie jamais l'enregistrement de votre cible auprès d'Autodarts.
+
+Le logiciel d'une cible Autodarts, lui, a besoin d'un compte Autodarts : [Autodarts 2](https://autodarts.diy/getting-started/installation/) et [Autodarts Desktop](https://autodarts.diy/Autodarts-Desktop/Setup/) vous demandent de vous connecter quand vous installez la cible, et le Board Manager 1 demande un [identifiant de cible et une clé d'API](https://autodarts.diy/getting-started/first-startup/) de votre compte. Une cible sans Autodarts n'a besoin de rien d'Autodarts. [Configuration requise](installation.fr.md#configuration-requise)
+
+### Est-ce que cela fonctionne sans Internet ?
+
+HomeDarts, oui : les fléchettes arrivent par votre propre réseau, et les parties, les statistiques et le tableau des scores fonctionnent dans Home Assistant. Que la cible elle-même démarre sans Internet dépend du logiciel d'Autodarts sur le PC de la cible, et [selon Autodarts](https://autodarts.diy/FAQ/), il lui faut une connexion Internet. Un joueur a constaté qu'Autodarts Desktop 2.0.2 sous Linux ne lance la détection, après chaque démarrage, qu'une fois le serveur d'Autodarts joint ; ensuite, la cible répond sur le réseau local ([From Autodarts 1.x to 2.x](troubleshooting.md#from-autodarts-1x-to-2x), en anglais). Une cible [sans Autodarts](without-autodarts.md) n'a pas besoin d'Internet pour jouer.
 
 ### De quoi ai-je besoin ?
 

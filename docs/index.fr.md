@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Votre cible Autodarts en direct dans H
 
 **Votre cible Autodarts en direct dans Home Assistant : locale, en temps réel et prête pour les automatisations.**
 
-HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par Bluetooth. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. Pas de compte, pas de cloud, pas d'identifiant client.
+HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par Bluetooth. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. HomeDarts lui-même n'a besoin ni de compte, ni de cloud, ni d'identifiant client.
 
 **Convient-elle à votre cible ?** Une cible Autodarts avec un Board Manager sur votre réseau, une cible avec Bluetooth comme une Unicorn Smartboard ou une Granboard, ou n'importe quelle autre cible, dont vous saisissez les fléchettes sur un pavé numérique : voir les [appareils pris en charge](#appareils-pris-en-charge).
 

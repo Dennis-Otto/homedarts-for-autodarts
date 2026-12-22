@@ -14,7 +14,13 @@ Korte antwoorden, elk met de pagina die de details heeft; die pagina's zijn mees
 
 ### Heb ik een Autodarts-account of een abonnement nodig?
 
-Nee. De integratie praat met de Board Manager op je bord-pc, via je eigen netwerk, op TCP-poort 3180. Ze heeft geen Autodarts-login, wachtwoord of API-sleutel nodig, en geen abonnement zoals Autodarts Plus, en ze verandert nooit de registratie van je bord bij Autodarts. Een dartbord zonder Autodarts heeft helemaal niets van Autodarts nodig. [Vereisten](installation.nl.md#vereisten)
+Niet voor HomeDarts zelf. De integratie praat met de Board Manager op je bord-pc, via je eigen netwerk, op TCP-poort 3180. Ze heeft geen Autodarts-login, wachtwoord of API-sleutel nodig, en geen abonnement zoals Autodarts Plus, en ze verandert nooit de registratie van je bord bij Autodarts.
+
+De software van een Autodarts-bord heeft wel een Autodarts-account nodig: [Autodarts 2](https://autodarts.diy/getting-started/installation/) en [Autodarts Desktop](https://autodarts.diy/Autodarts-Desktop/Setup/) vragen je in te loggen wanneer je het bord instelt, en in Board Manager 1 vul je een [bord-ID en een API-sleutel](https://autodarts.diy/getting-started/first-startup/) uit je account in. Een dartbord zonder Autodarts heeft helemaal niets van Autodarts nodig. [Vereisten](installation.nl.md#vereisten)
+
+### Werkt het zonder internet?
+
+HomeDarts wel: de darts komen via je eigen netwerk binnen, en de spellen, de statistieken en het scorebord draaien in Home Assistant. Of het bord zelf zonder internet start, hangt af van de Autodarts-software op de bord-pc, en [volgens Autodarts](https://autodarts.diy/FAQ/) heeft die een internetverbinding nodig. Een speler merkte dat Autodarts Desktop 2.0.2 op Linux de detectie na elke start pas begint als het de server van Autodarts heeft bereikt; daarna antwoordt het bord in het lokale netwerk ([From Autodarts 1.x to 2.x](troubleshooting.md#from-autodarts-1x-to-2x), in het Engels). Een dartbord [zonder Autodarts](without-autodarts.md) heeft geen internet nodig om te spelen.
 
 ### Wat heb ik nodig?
 

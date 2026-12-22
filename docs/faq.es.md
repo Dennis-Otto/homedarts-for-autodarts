@@ -14,7 +14,13 @@ Respuestas cortas, cada una con la página que tiene los detalles; esas páginas
 
 ### ¿Necesito una cuenta de Autodarts o una suscripción?
 
-No. La integración habla con el Board Manager en el PC de tu diana a través de tu propia red, en el puerto TCP 3180. No necesita usuario de Autodarts, contraseña ni clave de API, ni una suscripción como Autodarts Plus, y nunca cambia el registro de tu diana en Autodarts. Una diana sin Autodarts no necesita nada de Autodarts. [Requisitos](installation.es.md#requisitos)
+Para HomeDarts en sí, no. La integración habla con el Board Manager en el PC de tu diana a través de tu propia red, en el puerto TCP 3180. No necesita usuario de Autodarts, contraseña ni clave de API, ni una suscripción como Autodarts Plus, y nunca cambia el registro de tu diana en Autodarts.
+
+El software de una diana Autodarts sí necesita una cuenta de Autodarts: [Autodarts 2](https://autodarts.diy/getting-started/installation/) y [Autodarts Desktop](https://autodarts.diy/Autodarts-Desktop/Setup/) te piden iniciar sesión cuando configuras la diana, y en el Board Manager 1 introduces un [ID de diana y una clave de API](https://autodarts.diy/getting-started/first-startup/) de tu cuenta. Una diana sin Autodarts no necesita nada de Autodarts. [Requisitos](installation.es.md#requisitos)
+
+### ¿Funciona sin internet?
+
+HomeDarts sí: los dardos llegan por tu propia red, y las partidas, las estadísticas y el marcador funcionan en Home Assistant. Que la diana en sí arranque sin internet depende del software de Autodarts en el PC de la diana y, [según Autodarts](https://autodarts.diy/FAQ/), necesita conexión a internet. Un jugador comprobó que Autodarts Desktop 2.0.2 en Linux no inicia la detección, después de cada arranque, hasta que ha contactado con el servidor de Autodarts; a partir de ahí, la diana responde en la red local ([From Autodarts 1.x to 2.x](troubleshooting.md#from-autodarts-1x-to-2x), en inglés). Una diana [sin Autodarts](without-autodarts.md) no necesita internet para jugar.
 
 ### ¿Qué necesito?
 

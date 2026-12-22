@@ -18,6 +18,8 @@ description: "Install HomeDarts for Autodarts from the Marketplace, add your boa
 
 The integration needs **no Autodarts login, password or API key**. It never changes your board's registration with Autodarts. It has no link to the Autodarts cloud either: Autodarts issues no client IDs to third-party integrations ([decision 0025](decisions/0025-no-cloud-link.md)).
 
+The Autodarts software on the board PC does need an **Autodarts account**: you sign in, or enter a board ID and an API key, when you set up the board there. The FAQ says [what works without the internet](faq.md#does-it-work-without-the-internet).
+
 ## Install
 
 ### From the Marketplace (recommended)

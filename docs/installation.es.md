@@ -20,6 +20,8 @@ Esta página describe la instalación y cómo añadir una diana. La reconfigurac
 
 La integración **no necesita usuario de Autodarts, contraseña ni clave de API**. Nunca cambia el registro de tu diana en Autodarts. Tampoco tiene enlace con la nube de Autodarts: Autodarts no da ID de cliente a integraciones de terceros ([decisión 0025](decisions/0025-no-cloud-link.md), en inglés).
 
+El software de Autodarts en el PC de la diana sí necesita una **cuenta de Autodarts**: inicias sesión, o introduces un ID de diana y una clave de API, cuando configuras la diana allí. Las [preguntas frecuentes](faq.es.md#funciona-sin-internet) dicen qué funciona sin internet.
+
 ## Instalar
 
 ### Desde el Marketplace (recomendado)

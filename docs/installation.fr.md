@@ -20,6 +20,8 @@ Cette page décrit l'installation et l'ajout d'une cible. La reconfiguration, le
 
 L'intégration n'a besoin d'**aucun identifiant Autodarts, mot de passe ni clé d'API**. Elle ne modifie jamais l'enregistrement de votre cible auprès d'Autodarts. Elle n'a pas non plus de lien avec le cloud d'Autodarts : Autodarts ne délivre pas d'identifiants client aux intégrations tierces ([décision 0025](decisions/0025-no-cloud-link.md), en anglais).
 
+Le logiciel d'Autodarts sur le PC de la cible, lui, a besoin d'un **compte Autodarts** : vous vous connectez, ou saisissez un identifiant de cible et une clé d'API, quand vous y installez la cible. Les [questions fréquentes](faq.fr.md#avant-de-commencer) disent ce qui fonctionne sans Internet.
+
 ## Installer
 
 ### Depuis le Marketplace (recommandé)
