@@ -35,6 +35,7 @@ from custom_components.homedarts.export import (
     default_folder,
     export_folder,
 )
+from custom_components.homedarts.report import SAVE_DELAY
 
 from .local_helpers import (
     S20,
@@ -353,10 +354,12 @@ async def test_day_and_time_of_the_report_are_settings(
     assert stored(hass_storage, entry, "report")["time"] == "20:00"
 
     events = record(hass, coordinator)
-    # A timer that fires early changes nothing.
-    await coordinator.reports._async_report(dt_util.utcnow())
+    await pass_time(hass, freezer, "2026-10-04 19:59:59+02:00")
     assert not events
     await pass_time(hass, freezer, "2026-10-04 20:00:00+02:00")
+    assert [kind for kind, _ in events] == ["weekly_report"]
+    # A timer that fires early changes nothing.
+    await coordinator.reports._async_report(dt_util.utcnow())
     assert [kind for kind, _ in events] == ["weekly_report"]
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["reports"] == {
@@ -365,6 +368,22 @@ async def test_day_and_time_of_the_report_are_settings(
         "journal_sessions": 0,
         "journal_matches": 0,
     }
+
+
+async def test_the_week_and_the_calendar_are_saved_while_the_board_plays(
+    hass, aioclient_mock, freezer, hass_storage
+):
+    """A power cut costs the last seconds, not everything since the last restart."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    await throw(hass, entry.runtime_data.local, T20, T20, S20)
+    freezer.tick(timedelta(minutes=10))
+    await press(hass, "reset_training")
+    freezer.tick(timedelta(seconds=SAVE_DELAY))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert stored(hass_storage, entry, "report")["counts"]["darts"] == 3
+    (session,) = stored(hass_storage, entry, "journal")["sessions"]
+    assert session["darts"] == 3
 
 
 async def test_x01_legs_bring_the_checkout_rate_of_the_week(hass, aioclient_mock):
@@ -513,6 +532,11 @@ async def test_the_journal_takes_over_the_stored_history_once(
     journal = stored(hass_storage, entry, "journal")
     # The session older than a year is not taken over.
     assert len(journal["sessions"]) == 1
+    # The history is still there at the next start, which takes nothing over twice.
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert await calendar_events(hass, ago(500), now.isoformat()) == events
+    assert await hass.config_entries.async_unload(entry.entry_id)
     assert await hass.config_entries.async_remove(entry.entry_id)
     for name in ("training", "report", "journal"):
         assert f"homedarts.{entry.entry_id}.{name}" not in hass_storage
@@ -739,10 +763,7 @@ async def test_export_to_an_allowed_folder_of_your_own(hass, aioclient_mock, tmp
         await export(hass, folder=str(share / ".secret"))
     assert error.value.translation_key == "export_folder"
     # A link cannot lead from an allowed folder to one that is not.
-    try:
-        (share / "link").symlink_to(tmp_path / ".homeassistant")
-    except OSError:
-        return  # Creating links needs rights Windows does not always grant.
+    (share / "link").symlink_to(tmp_path / ".homeassistant")
     with pytest.raises(ServiceValidationError):
         await export(hass, folder=str(share / "link" / "exports"))
     assert not (tmp_path / ".homeassistant" / "exports").exists()
@@ -794,6 +815,13 @@ async def test_exports_are_limited_per_hour(hass, aioclient_mock, tmp_path):
             await export(hass, what="sessions")
     assert error.value.translation_key == "export_limit"
     assert error.value.translation_placeholders == {"count": "2"}
+    # A second before the hour is over, still none.
+    with (
+        patch("custom_components.homedarts.export.EXPORT_LIMIT", 2),
+        patch("custom_components.homedarts.export.monotonic", return_value=4599.0),
+        pytest.raises(ServiceValidationError),
+    ):
+        await export(hass, what="sessions")
     # An hour later, the next export is written.
     with (
         patch("custom_components.homedarts.export.EXPORT_LIMIT", 2),
@@ -846,10 +874,7 @@ async def test_export_never_follows_a_link_out_of_the_configuration_folder(
     config = tmp_path / "config"
     config.mkdir()
     (tmp_path / "outside").mkdir()
-    try:
-        (config / "link").symlink_to(tmp_path / "outside", target_is_directory=True)
-    except OSError:
-        pytest.skip("Creating links needs rights Windows does not always grant.")
+    (config / "link").symlink_to(tmp_path / "outside", target_is_directory=True)
     hass.config.config_dir = str(config)
     await setup_local(hass, aioclient_mock, state=board())
     for folder in ("link", "link/exports"):

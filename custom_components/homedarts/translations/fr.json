@@ -1166,7 +1166,7 @@
       "message": "{bed}\u00a0: aucun point\u00a0!"
     },
     "voice_undone": {
-      "message": "Annulé\u00a0: {score} de {name}."
+      "message": "Annulé\u00a0: {score} pour {name}."
     },
     "voice_player": {
       "message": "Joueur {number}"

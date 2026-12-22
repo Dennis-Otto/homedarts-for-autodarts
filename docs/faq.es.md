@@ -52,7 +52,7 @@ Sí. Configura una diana sin Autodarts e introduce cada dardo en el teclado num�
 
 ### Mi diana Autodarts aún no tiene cámaras. ¿Puedo anotar a mano?
 
-Sí, en la propia diana: no hace falta una segunda diana. Activa *Entrada manual de la partida* en la vista *Ajustes de juego* del panel automático, y *Teclado para dardos introducidos a mano* en el editor del panel, desde su menú (⋮) → **Editar panel**, sección *Vista del marcador*. La vista *Marcador* muestra entonces el teclado numérico, y la detección no tiene que estar en marcha. Sus dardos cuentan para las partidas, el entrenamiento y las estadísticas de la diana, que se quedan con ella cuando lleguen las cámaras; entonces desactiva *Entrada manual de la partida* y las cámaras toman el relevo. Una diana sin Autodarts es el camino para una diana que no tiene Autodarts en absoluto, y lleva sus propias estadísticas. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Sí, en la propia diana: no hace falta una segunda diana. Activa *Entrada manual de la partida* en la vista *Ajustes de juego* del panel automático, y *Teclado para dardos introducidos a mano* en el editor del panel, desde su menú (⋮) → **Editar panel**, sección *Vista del marcador*. La vista *Marcador* muestra entonces el teclado numérico, y la detección no tiene que estar en marcha. Sus dardos cuentan para las partidas, el entrenamiento y las estadísticas de la diana, que se quedan con ella cuando lleguen las cámaras; entonces desactiva *Entrada manual de la partida* y las cámaras toman el relevo. *Diana sin Autodarts* es solo para una diana que no tiene nada de Autodarts, y lleva sus propias estadísticas. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### ¿Puedo jugar partidos en línea?
 
@@ -96,7 +96,7 @@ El indicador *Nube de la diana* de la tarjeta de estado de la diana es la propia
 
 ### ¿Dónde se guardan mis estadísticas?
 
-En el almacenamiento propio de Home Assistant, nunca en la nube: las sesiones de entrenamiento, la partida, los récords personales, los perfiles de los jugadores con sus partidos y el calendario de entrenamiento con un año de sesiones y partidos. Borrar la diana las borra, después de una [copia de seguridad](statistics.md#backups), y [`homedarts.export`](entities.md#export-training-data-homedartsexport) las exporta para una hoja de cálculo. [Stored data](how-it-works.md#stored-data)
+En el almacenamiento propio de Home Assistant, nunca en la nube: las sesiones de entrenamiento, la partida en curso, los récords personales, los perfiles de los jugadores con sus partidos y el calendario de entrenamiento con un año de sesiones y partidos. Borrar la diana las borra, después de una [copia de seguridad](statistics.md#backups), y [`homedarts.export`](entities.md#export-training-data-homedartsexport) las exporta para una hoja de cálculo. [Stored data](how-it-works.md#stored-data)
 
 ### Borré mi diana. ¿Se han perdido mis estadísticas?
 
