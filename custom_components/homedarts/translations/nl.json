@@ -886,6 +886,9 @@
     "storage_invalid": {
       "message": "De opgeslagen training van dit bord kan niet worden hersteld. Meld dit als fout; de opgeslagen gegevens blijven ongewijzigd."
     },
+    "takeover_not_saved": {
+      "message": "De training van dit bord kon bij de overname van de integratie Autodarts niet worden opgeslagen, bijvoorbeeld omdat de schijf vol is. Van het bord gaat niets verloren; Home Assistant probeert het opnieuw."
+    },
     "not_supported": {
       "message": "Dit bord ondersteunt deze actie niet."
     },

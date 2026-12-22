@@ -1,0 +1,7 @@
+### Bug fixes
+
+- **The weekly report arrives when Home Assistant was off as the week ended.** It was announced while Home Assistant was still starting, before the automations listen, so the notification of the blueprint never came. It now follows once Home Assistant has started. A new time zone of Home Assistant no longer splits a week into two reports, either.
+- **With the bull mode 50/50, a visit counts the outer bull as 50 everywhere.** The game took 50 off, while the score of the visit and of the dart, their events, the callers of the blueprints, the training and the answer of Assist after *Undo* said 25.
+- **Taking over a board of the integration Autodarts loses nothing on a full disk.** When the training could not be saved for HomeDarts, the takeover still deleted the old board with the only copy. It now leaves the old board as it is, says so, and tries again. Highlights, exports and voice packs also move when HomeDarts has saved some of its own already.
+- **A streak goes on when you merge the backup of another board.** A player who trained the days before on the other board keeps them, instead of the streak of one of the two boards.
+- **Half a blueprint no longer counts as changed by you.** A full disk or a stop of Home Assistant during an update could cut a blueprint off, which then stayed broken. A problem with the blueprints no longer keeps the boards from starting, either.

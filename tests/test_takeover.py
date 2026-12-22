@@ -3,6 +3,7 @@ Autodarts: their entities, device, stores, media and dashboards come over, and t
 old entry, the old cards and the old folder go."""
 
 import asyncio
+import copy
 import json
 import logging
 import threading
@@ -26,7 +27,9 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
+from homeassistant.util.file import WriteError
 from pytest_homeassistant.common import (
     MockConfigEntry,
     async_mock_service,
@@ -160,6 +163,35 @@ async def test_a_board_keeps_its_entities_device_and_stores(hass, hass_storage):
     ]
     assert hass_storage[storage_key(entry.entry_id)]["data"]["practice"]["game"] == 301
     assert f"{DOMAIN}.{entry.entry_id}.journal" in hass_storage
+
+
+@pytest.mark.expected_errors
+async def test_a_copy_that_cannot_be_saved_keeps_the_old_board(hass, hass_storage):
+    """Home Assistant only logs a store that it cannot write, as on a full disk; the
+    old entry, whose removal deletes its stores, waits until the copy is there."""
+    old = old_board(hass, hass_storage)
+    before = copy.deepcopy(hass_storage)
+    write = Store._async_write_data
+
+    async def full(store, data):
+        if store.key.startswith(f"{DOMAIN}."):
+            raise WriteError(OSError(28, "No space left on device"))
+        await write(store, data)
+
+    with patch.object(Store, "_async_write_data", full):
+        entry = (await take_over(hass))["result"]
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert "the disk is full" in entry.reason
+    assert hass.config_entries.async_get_entry(old.entry_id) is old
+    key = storage_key(old.entry_id, OLD_DOMAIN)
+    assert hass_storage[key] == before[key]
+    item = er.async_get(hass).async_get("sensor.garage_practice_remaining")
+    assert item.config_entry_id == old.entry_id
+    # With room again, the takeover goes on.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_get_entry(old.entry_id) is None
+    assert hass.states.get("sensor.garage_practice_remaining").state == "301"
 
 
 async def test_the_sensors_of_the_cloud_link_do_not_come_over(hass, hass_storage):
@@ -596,15 +628,37 @@ async def test_the_media_move_to_the_new_folders(hass, hass_storage, config_dir)
     (pack / ".autodarts-voice-pack").touch()
     (media / OLD_DOMAIN / "highlights").mkdir()
     (media / OLD_DOMAIN / "highlights" / "180.jpg").write_bytes(b"jpg")
-    # An export folder that the new integration already made stays where it is.
-    (media / OLD_DOMAIN / "exports").mkdir()
-    (media / DOMAIN / "exports").mkdir(parents=True)
     old_board(hass, hass_storage)
     await take_over(hass)
     assert (media / DOMAIN / "highlights" / "180.jpg").read_bytes() == b"jpg"
     assert (media / DOMAIN / "voices" / "Anna" / ".homedarts-voice-pack").exists()
     assert not (media / DOMAIN / "voices" / "Anna" / ".autodarts-voice-pack").exists()
-    assert (media / OLD_DOMAIN / "exports").is_dir()
+    assert not (media / OLD_DOMAIN).exists()
+
+
+async def test_the_media_join_those_of_a_board_set_up_anew(
+    hass, hass_storage, config_dir, caplog
+):
+    """A board set up beside its old entry may have saved photos and exports before
+    its repair takes the old one over."""
+    old, new = (config_dir / "media" / name for name in (OLD_DOMAIN, DOMAIN))
+    for folder in (old, new):
+        (folder / "highlights").mkdir(parents=True)
+        (folder / "exports").mkdir()
+        (folder / "exports" / "all.csv").write_text(folder.name, encoding="utf-8")
+    (old / "highlights" / "180.jpg").write_bytes(b"old")
+    (new / "highlights" / "140.jpg").write_bytes(b"new")
+    old_board(hass, hass_storage)
+    await take_over(hass)
+    assert sorted(path.name for path in (new / "highlights").iterdir()) == [
+        "140.jpg",
+        "180.jpg",
+    ]
+    assert not (old / "highlights").exists()
+    # A file whose name is taken stays, and the log names it.
+    assert (new / "exports" / "all.csv").read_text("utf-8") == DOMAIN
+    assert (old / "exports" / "all.csv").read_text("utf-8") == OLD_DOMAIN
+    assert f"{old / 'exports' / 'all.csv'} stays where it is" in caplog.text
 
 
 async def test_the_old_folder_stays_until_the_last_board_is_taken_over(
@@ -790,6 +844,7 @@ async def test_the_old_folder_goes_and_a_restart_is_offered(
         # The original integration of Trkal has the same domain.
         '{"domain": "autodarts", "codeowners": ["@Trkal"]}',
         '{"domain": "other", "codeowners": ["@Dennis-Otto"]}',
+        '{"domain": "autodarts", "codeowners": null}',
         "[]",
         "no JSON",
     ],

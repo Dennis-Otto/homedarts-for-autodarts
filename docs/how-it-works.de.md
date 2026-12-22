@@ -188,9 +188,9 @@ Der Wochenbericht zählt, was das Board erkennt, wie bei den Darts des Tages, un
 - **Checkout-Quote** folgt den X01-Übungslegs, die in der Woche verbucht wurden: ausgecheckte Legs pro Dart aufs Double, wie bei *Übungsspiel Checkout-Quote*.
 - **Legs und Matches** zählen, wie das Übungsspiel sie verbucht, wenn die Darts der entscheidenden Aufnahme gezogen werden; auch die Legs des Bots zählen.
 - **Gelöschte Spieler** verschwinden aus den Bestleistungen der laufenden und der letzten Woche, wie aus den persönlichen Bestleistungen.
-- **Die Woche** reicht vom Berichtstag und der Uhrzeit bis zum selben Tag und derselben Uhrzeit eine Woche später, in der Zeitzone von Home Assistant. Eine Woche mit Zeitumstellung ist eine Stunde länger oder kürzer; eine Uhrzeit, die die Uhr überspringt, zählt in der Zeit vor der Umstellung.
+- **Die Woche** reicht vom Berichtstag und der Uhrzeit bis zum selben Tag und derselben Uhrzeit eine Woche später, in der Zeitzone von Home Assistant. Eine Woche mit Zeitumstellung ist eine Stunde länger oder kürzer; eine Uhrzeit, die die Uhr überspringt, zählt in der Zeit vor der Umstellung. Bekommt Home Assistant eine andere Zeitzone, endet die laufende Woche zur Berichtszeit dort.
 - **Ein neuer Berichtstag oder eine neue Uhrzeit** beendet die laufende Woche bei ihrem nächsten Eintreten; diese Woche kann also kürzer oder länger sein.
-- **Verpasste Berichte.** Ein Bericht, der fällig wurde, während Home Assistant aus war, folgt beim nächsten Start; Wochen dazwischen hatten keine Darts und entfallen.
+- **Verpasste Berichte.** Ein Bericht, der fällig wurde, während Home Assistant aus war, folgt beim nächsten Start, sobald Home Assistant gestartet ist und die Automationen zuhören; Wochen dazwischen hatten keine Darts und entfallen.
 - **Speicherung.** Die laufende Woche und der letzte Bericht liegen in einem eigenen Speicher im Ordner `.storage` von Home Assistant. Sie werden höchstens alle zehn Sekunden gespeichert, sofort am Ende einer Woche und beim Beenden von Home Assistant, und zusammen mit der Integration gelöscht.
 
 ## Trainingskalender und Exporte

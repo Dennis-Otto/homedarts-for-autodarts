@@ -628,6 +628,10 @@ const visitThrows = (state) =>
     (dart) => dart && Number.isInteger(dart.number) && Number.isInteger(dart.multiplier)
   );
 
+// The points of a dart as the game counts them: with the bull mode 50/50, the outer bull
+// scores 50. A dart read from its segment alone has none of its own.
+const dartPoints = (dart) => finite(dart.score) ?? dart.number * dart.multiplier;
+
 // The integration's name of the bed a dart hit: S20, D16, T19, 25, BULL or MISS.
 function dartKey(dart) {
   if (dart.number === 0 || dart.multiplier === 0) return "MISS";
@@ -10152,7 +10156,7 @@ function createElements(Base) {
       const visit = this._state("visit");
       const total = usable(visit)
         ? visit.state
-        : known.reduce((sum, dart) => sum + dart.number * dart.multiplier, 0);
+        : known.reduce((sum, dart) => sum + dartPoints(dart), 0);
       el.score.textContent = darts.length || usable(visit) ? total : "–";
       el.progress.textContent = darts.length ? `${t("dart")} ${darts.length} ${t("of")} 3` : "";
       if (el.recent) {
@@ -10208,7 +10212,7 @@ function createElements(Base) {
       const marks = [dart.total ? "total" : kind(dart), index === count - 1 && "latest", picked && "picked", dead && "dead"];
       const style = ["slot", ...marks.filter(Boolean)].join(" ");
       const bed = label(this._hass, dart);
-      const points = dart.number * dart.multiplier;
+      const points = dartPoints(dart);
       // The spaces between the parts keep their words apart for screen readers.
       const content = `${head} <span class="segment">${escapeHtml(bed)}</span> <span class="value">${points} ${t("points")}</span>`;
       const nothing = dead ? this._t("cricket_dead") : "";
@@ -12625,7 +12629,7 @@ function createElements(Base) {
         const picked = Boolean(this._pick) && this._pick.dart === dart.dart;
         const style = ["dart", ...flags, ...(picked ? ["picked"] : []), ...(dead[index] ? ["dead"] : [])].join(" ");
         const bed = label(this._hass, dart);
-        const points = dart.number * dart.multiplier;
+        const points = dartPoints(dart);
         // The space keeps the bed and the points apart for screen readers.
         const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${points}</span>`;
         const nothing = dead[index] ? t("cricket_dead") : "";
