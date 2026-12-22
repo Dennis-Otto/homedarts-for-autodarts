@@ -1,5 +1,6 @@
 // Training analytics, board status and entity lookup shared by the cards.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -152,6 +153,61 @@ test("board status follows connection, detection and takeout", () => {
     "ready",
     "status_ready",
   ]);
+  // A board whose status sensor is switched off: its detection tells.
+  assert.deepEqual(boardStatus(states({ connected: "on", detection: "on" })), ["ready", "status_ready"]);
+});
+
+test("every state of the detection status has its words, and only a board that waits for a throw is ready", () => {
+  const expected = {
+    offline: ["offline", "status_offline"],
+    starting: ["stopped", "status_starting"],
+    stopping: ["stopped", "status_stopping"],
+    stopped: ["stopped", "status_stopped"],
+    throw: ["ready", "status_ready"],
+    takeout: ["takeout", "status_takeout"],
+    takeout_in_progress: ["takeout", "status_takeout"],
+    calibrating: ["calibrating", "status_calibrating"],
+    error: ["problem", "status_error"],
+    manual: ["ready", "status_manual"],
+    // What Home Assistant makes of a status that the integration doesn't know.
+    unknown: ["unknown", "status_unknown"],
+    unavailable: ["unknown", "status_unknown"],
+  };
+  // The states that the integration can send, from its own list: a new one needs its words here.
+  const sensor = readFileSync(new URL("../../custom_components/homedarts/sensor.py", import.meta.url), "utf8");
+  const sent = [.../^LOCAL_STATES = \[\n([^\]]+)\]/m.exec(sensor)[1].matchAll(/^ {4}"(\w+)",$/gm)].map(([, state]) => state);
+  assert.deepEqual([...sent, "unknown", "unavailable"].sort(), Object.keys(expected).sort());
+  const status = (state, more = {}) =>
+    boardStatus((name) => ({ connected: { state: "on" }, detection: { state: "on" }, status: { state }, ...more })[name]);
+  for (const [state, words] of Object.entries(expected)) assert.deepEqual(status(state), words, state);
+});
+
+test("an error of the board is a problem, whatever else the board last said", () => {
+  const status = (more, attributes) =>
+    boardStatus(
+      (name) => ({ connected: { state: "on" }, detection: { state: "on" }, status: { state: "error", attributes }, ...more })[name]
+    );
+  const error = ["problem", "status_error"];
+  const on = { state: "on" };
+  // A stopped detection, a hand, darts in the board and a camera don't hide it.
+  for (const more of [{ detection: { state: "off" } }, { hand: on }, { takeoutPartial: on }, { numThrows: { state: "3" } }, { cameraProblem: on }]) {
+    assert.deepEqual(status(more), error);
+  }
+  // The reason, where the integration knows it.
+  assert.deepEqual(status({}, { reason: "calibration_failed" }), ["problem", "status_calibration_failed"]);
+  for (const reason of [null, "camera_lost"]) assert.deepEqual(status({}, { reason }), error);
+  // Without the connection, the last error is old news; and the board calibrates again.
+  assert.deepEqual(status({ connected: { state: "off" } }), ["offline", "status_offline"]);
+  assert.deepEqual(status({ calibrating: on }), ["calibrating", "status_calibrating"]);
+});
+
+test("what is seen at a board counts more than a status nobody knows", () => {
+  const status = (more) =>
+    boardStatus((name) => ({ connected: { state: "on" }, status: { state: "unknown" }, ...more })[name])[1];
+  assert.equal(status({ detection: { state: "off" } }), "status_stopped");
+  assert.equal(status({ hand: { state: "on" } }), "status_hand");
+  assert.equal(status({ numThrows: { state: "3" } }), "status_full");
+  assert.equal(status({ numThrows: { state: "2" } }), "status_unknown");
 });
 
 test("entities are found per device and cameras grouped by number", () => {

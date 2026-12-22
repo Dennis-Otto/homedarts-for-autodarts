@@ -269,3 +269,12 @@ test("card forms and the card picker speak the language of the last Home Assista
     assert.equal(scoreboard.documentationURL, "https://dennis-otto.github.io/homedarts-for-autodarts/cards.html#scoreboard-card", lang);
   }
 });
+
+test("the short columns of a tournament's table are told apart in every language", async () => {
+  // Dutch had a G for the matches played and one for those drawn.
+  for (const code of ["de", "en", "es", "fr", "nl"]) {
+    const { default: words } = await import(`../../custom_components/homedarts/frontend/text/${code}.js`);
+    const columns = ["played", "won", "drawn", "lost", "points"].map((column) => words[`tournament_${column}`]);
+    assert.equal(new Set(columns).size, columns.length, `${code}: ${columns.join(" ")}`);
+  }
+});

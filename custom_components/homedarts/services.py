@@ -54,7 +54,7 @@ from .practice import (
     valid_start,
 )
 from .profiles import NAME_LENGTH, valid_name
-from .scoring import BULL_MODES, DOUBLE, MODES, STRAIGHT
+from .scoring import BULL_MODES, DOUBLE, MODES, STRAIGHT, points
 from .tournament import (
     FORMATS,
     MAX_ADVANCE,
@@ -1038,11 +1038,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
             await coordinator.async_undo_visit()
             if not answer:
                 return None
-            score = sum(
-                dart["number"] * dart["multiplier"]
-                for dart in coordinator.games.training.visit()
-            )
-            return await undone(hass, coordinator.games.practice, score)
+            games = coordinator.games
+            score = points(games.training.visit(), games.bull_mode)
+            return await undone(hass, games.practice, score)
 
         return await answered(call, "undone", act)
 

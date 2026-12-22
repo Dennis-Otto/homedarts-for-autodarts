@@ -50,13 +50,13 @@ There are four ways to start a game. All of them end in the same place: the *Pra
 2. **On the dashboard.** The *Live* view of the [automatic dashboard](cards.md#automatic-dashboard) has the practice controls: *Practice game*, the number of players, their names and start scores, legs, sets and the rules. Choosing a game starts it.
 3. **In an automation or script** with the action [`homedarts.start_game`](entities.md#start-a-practice-game-homedartsstart_game), which sets everything in one call:
 
-   ```yaml
-   action: homedarts.start_game
-   data:
-     game: "501"
-     players: [Alex, Sam]
-     legs: 3
-   ```
+    ```yaml
+    action: homedarts.start_game
+    data:
+      game: "501"
+      players: [Alex, Sam]
+      legs: 3
+    ```
 
 4. **By voice** with Assist: "Start Cricket for Alex and Sam". The [automation guide](automations.md#start-a-game-by-voice) has the automation.
 
@@ -135,7 +135,7 @@ Nobody has to guess what is fair: **Fair start** on the [new game screen](scoreb
 
 - **The strongest player keeps the game's score.** Everybody else starts from their share of it, by their average of the last 30 X01 legs: half the average, half the score. The score is rounded to 10 and is never below 101.
 - **For example,** in 501 Alex averages 60 and Sam 30: Alex starts from 501 and Sam from 250.
-- **A player without X01 legs** keeps the game's score, as there is nothing to go by, and the screen says so. A player from before this version, who has played no leg since, counts by their lifetime average.
+- **A player without X01 legs** keeps the game's score, as there is nothing to go by, and the screen says so. A player who has played no X01 leg since version 2.2 counts by their lifetime average.
 - **The bot** counts by its level, which is its average, and can be the strongest player, too. On the new game screen, its row shows its start score, which changes with its level.
 - **A team** plays from one score, by the average of both partners. The bot counts as a partner.
 - **Change them as you like:** the screen shows the scores, and − and + still change them. A new player, another game or another order works them out again. Turned off, everybody plays the game's score again.
@@ -184,26 +184,26 @@ Every match is an X01 match, with start scores for a handicap if you like, or a 
 
 1. **Start:** tap **New game** on the scoreboard, then **Tournament**. Choose the players, the format, with groups also the number of groups and how many of each go on, the game, the legs and sets or the best of, the points of the table and the rules, and tap **Start tournament**. Or start it from an automation:
 
-   ```yaml
-   action: homedarts.start_tournament
-   data:
-     players: [Alex, Sam, Kim, Lea]
-     format: round_robin
-     game: "501"
-     legs: 2
-   ```
+    ```yaml
+    action: homedarts.start_tournament
+    data:
+      players: [Alex, Sam, Kim, Lea]
+      format: round_robin
+      game: "501"
+      legs: 2
+    ```
 
-   Groups of four for 16 players, of which the first two go on into a knockout of eight:
+    Groups of four for 16 players, of which the first two go on into a knockout of eight:
 
-   ```yaml
-   action: homedarts.start_tournament
-   data:
-     players: [Alex, Sam, Kim, Lea, Max, Tom, Ida, Ben, Zoe, Eli, Noa, Mia, Leo, Ava, Jon, Uma]
-     format: groups_knockout
-     groups: 4
-     advance: 2
-     game: "501"
-   ```
+    ```yaml
+    action: homedarts.start_tournament
+    data:
+      players: [Alex, Sam, Kim, Lea, Max, Tom, Ida, Ben, Zoe, Eli, Noa, Mia, Leo, Ava, Jon, Uma]
+      format: groups_knockout
+      groups: 4
+      advance: 2
+      game: "501"
+    ```
 
 2. **Play:** the first match starts at once, and the title line of the scoreboard names the round, the group and the match. When a match is decided and the darts are pulled, the scoreboard shows its summary, then the table, the groups or the brackets with the next match and a countdown. The next match starts by itself; **Start now** skips the wait.
 3. **Winner:** after the last match, a banner names the winner, and the table or the bracket stays until a new match begins. `tournament_finished` can start the [light show](automations.md#light-show) or [announce the results](automations.md#announce-the-results-of-a-tournament).
@@ -227,7 +227,7 @@ The [entity reference](entities.md#tournaments) lists the tournament's settings,
 
 ### A tournament on several boards
 
-A club evening with two boards or more plays one tournament on all of them: every board plays a match of its own, and the table or the bracket takes the results of every board. Each board may be an Autodarts board or a [dartboard without Autodarts](without-autodarts.md), whose darts are entered on the keypad. Start the tournament on one board, which then holds it, and name the other boards in `boards`: in **Developer tools → Actions** with the device picker, or in an automation by their device or entry:
+A club evening with two boards or more plays one tournament on all of them: every board plays a match of its own, and the table or the bracket takes the results of every board. Each board may be an Autodarts board or a [dartboard without Autodarts](without-autodarts.md), whose darts are entered on the keypad. Start the tournament on one board, which then holds it, and name the other boards in `boards`: in **Settings → Tools → Actions** with the device picker, or in an automation by their device or entry:
 
 ```yaml
 action: homedarts.start_tournament
@@ -258,12 +258,13 @@ data:
 - **Round robin:** everyone plays everyone once, in rounds by the circle method: three or four players play 3 rounds, five or six play 5, seven or eight play 7. With an odd number of players, one player sits out every round. Within a round, a player of the round's last match opens the next round only when no other match can, and the first throw goes to the player of a match who had it less often.
 - **Points:** a won match is worth 2 points, as in the Premier League, a [draw](#best-of-and-draws) 1 and a lost one none. *Tournament points for a win*, *for a draw* and *for a loss*, or `win_points`, `draw_points` and `loss_points`, give others, from 0 to 10 each, such as 3, 1 and 0 as in football. A win is worth more than a loss, and a draw from a loss to a win; the start refuses other points.
 - **Tie-breakers:** players level on points are ranked by
-  1. the points they won in the matches among themselves, draws included,
-  2. the leg difference: legs won minus legs lost over all their matches, every leg of a match with sets included,
-  3. the 3-dart average over all their matches (Cricket: the marks per round),
-  4. the order of the draw.
+    1. the points they won in the matches among themselves, draws included,
+    2. the leg difference: legs won minus legs lost over all their matches, every leg of a match with sets included,
+    3. the 3-dart average over all their matches (Cricket: the marks per round),
+    4. the order of the draw.
 
-  So of two players level on points, the one who won their match goes first; of three players who beat each other in turn, the leg difference decides.
+    So of two players level on points, the one who won their match goes first; of three players who beat each other in turn, the leg difference decides.
+
 - **Knockout:** a bracket of 4, 8, 16 or 32 places, the fewest that hold the players: 4 places for three or four players, 8 for five to eight, 16 for nine to 16 and 32 for 17 to 32. The first player of the draw is seed 1, the second seed 2, and so on, placed as in professional draws: seed 1 meets the last seed first, seeds 1 and 2 can meet in the final at the earliest, and seeds 1 to 4 not before the semi-finals. Places the players do not fill are byes for the top seeds, who go straight into the next round, so byes fall in the first round only. The rounds are the round of 32, the round of 16, the quarter-finals, the semi-finals and the final.
 - **Double elimination:** the winners' bracket is a knockout as above. A player who loses there drops into the losers' bracket; a player who loses there is out. The rounds of the losers' bracket take turns: its players among themselves, then against the players who just dropped from the winners' bracket, crossed every other round, so that two players meet again as late as they can. The winner of the winners' final and the winner of the losers' final meet in the grand final. If the winner of the losers' bracket wins it, both have lost once, and a deciding final follows. So every player but the champion loses exactly two matches: three players play 4 or 5 matches, 32 play 62 or 63. Byes for the top seeds fall in the first round of the winners' bracket and in the first two rounds of the losers' bracket, where nobody drops in. Third is the loser of the losers' final.
 - **Groups and knockout:** two to eight groups, A to H, of three to eight players each, as *Tournament groups* or `groups` sets them; with 0, the default, groups of about four players, for example eight groups of four for 32 players. The draw goes into the groups like a snake: seed 1 into group A, seed 2 into group B, and so on, and from the last group back, so that every group gets one of the top seeds and no group has more than one player more than another. Every group plays a round robin and ranks its players by its rules above, and all groups play round by round: the first round of every group, then the second. The best of every group go on, as many as *Tournament qualifiers per group* or `advance` sets, one to four, two by default, always fewer than the smallest group has. In the knockout, the group winners are the top seeds in the order of the groups, then the second places, and so on, and every player goes where they meet the players of their own group as late as the bracket allows, never in its first round. The knockout begins when the last match of the groups is decided.
@@ -314,7 +315,7 @@ data:
 - **Double out** (the default): the last dart of a leg must hit a double or the bullseye. **Master out** takes a triple as well: the route finishes on one only where it saves a dart, such as `T20` for 60, and keeps the checkout chart's double otherwise. **Straight out** finishes on any bed.
 - **Double in and master in** (off by default): a player's score starts with the first double or bullseye of the leg, with master in also a triple; darts before it score nothing. The cards ask for it and outline the double ring. A bust takes the opening dart back. With double or master in and out, a start score of 3 cannot be won, since D1 leaves 1 and T1 ends on a triple; only master in and master out win it, with T1. Such a start score is refused.
 - **Changing the out mode:** a leg keeps the rules it started with. Changing the out mode during a leg, once a dart counted, applies from the next leg; before the first dart of a leg, between matches and in the other games it applies at once. So no leg becomes unwinnable: a player who stands on 1 in a leg without double out can still finish it with a single 1 when double out comes on. Another in mode, bull mode or round limit starts a new match.
-- **Bull mode:** with *Practice bull mode* 25/50, the outer bull scores 25 and the bullseye 50; with 50/50, the whole bull scores 50. Only the bullseye is a double, so with double out 50 still finishes on the bullseye, but on the way the route aims at the bull for 50: `BULL D20` for 90, where 25/50 plays `T18 D18`.
+- **Bull mode:** with *Practice bull mode* 25/50, the outer bull scores 25 and the bullseye 50; with 50/50, the whole bull scores 50, in the game as well as in the visit score, its events and what the callers say. Only the bullseye is a double, so with double out 50 still finishes on the bullseye, but on the way the route aims at the bull for 50: `BULL D20` for 90, where 25/50 plays `T18 D18`.
 - **Round limit:** with *Practice max rounds*, from 1 to 50, a leg ends after its last round: when every player has thrown that many visits without a checkout, the lowest score wins the leg, and the callers name the winner. Partners of a team share their score. On a tie for the lowest score the leg goes on, round by round, until one player or team alone has it or somebody checks out. The scoreboard shows the round, such as *Round 3/10*, and *Play-off* for the extra rounds. `0`, the default, plays without a limit.
 - **Bust:** a dart that goes below zero, leaves 1 with double or master out, or reaches 0 with a dart the out mode does not take busts the visit. The score returns to the start of the visit. The dart that busts counts as thrown; later darts of the visit do not.
 - **Game shot:** a dart that reaches exactly 0 wins the leg. `leg_won` is announced at once; the leg is booked when you pull the darts, so a correction before that still counts. Darts after the winning dart do not count.
@@ -410,9 +411,9 @@ Random Cricket with a secret: the six numbers of the leg stay hidden until a dar
 
 ## Party games
 
-Six pub classics and three games of play.autodarts.io for one to eight players, a whole party; Killer needs two. With five to eight, the scoreboard shows two rows of four tiles.
+Six pub classics and three games of play.autodarts.io for one to eight players, a whole party; Killer needs two. With five to eight, the scoreboard shows two rows of four tiles. They book a visit when you pull the darts and win legs and sets like any match. The cards show the round, the target and every player's points or lives, and outline the beds to aim at. Party games do not count for the X01 statistics.
 
-<img src="images/en/scoreboard-party.png" alt="Scoreboard in Killer for a party of eight, Alex to Ben, in two rows of four tiles: Alex at the board as a killer, Sam with two lives left" width="760"> They book a visit when you pull the darts and win legs and sets like any match. The cards show the round, the target and every player's points or lives, and outline the beds to aim at. Party games do not count for the X01 statistics.
+<img src="images/en/scoreboard-party.png" alt="Scoreboard in Killer for a party of eight, Alex to Ben, in two rows of four tiles: Alex at the board as a killer, Sam with two lives left" width="760">
 
 ### Shanghai
 

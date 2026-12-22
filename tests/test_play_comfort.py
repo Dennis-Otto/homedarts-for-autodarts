@@ -1,9 +1,14 @@
 """Corrections, darts entered by hand, passing the turn and undoing a visit in
 Home Assistant, with the entities and events they change."""
 
+from unittest.mock import patch
+
 import pytest
 import voluptuous as vol
 from homeassistant.exceptions import ServiceValidationError
+
+from custom_components.homedarts.errors import AutodartsConnectionError
+from custom_components.homedarts.local_api import AutodartsLocalClient
 
 from .local_helpers import (
     MISS,
@@ -16,6 +21,7 @@ from .local_helpers import (
     state,
     switch,
 )
+from .test_practice_setup import set_number
 
 S5 = ("S5", 5, 1)
 
@@ -361,3 +367,67 @@ async def test_no_undo_of_a_visit_a_tournament_took(hass, aioclient_mock):
     assert undoable(hass) is False
     with pytest.raises(ServiceValidationError):
         await act(hass, "undo_visit")
+
+
+async def test_darts_entered_by_hand_count_while_the_board_never_answered(
+    hass, aioclient_mock
+):
+    """The board PC is off as Home Assistant starts: the games play by hand all the
+    same, from the first dart on."""
+    off = AutodartsConnectionError("off")
+    with patch.object(AutodartsLocalClient, "get_state", side_effect=off):
+        entry = await setup_local(hass, aioclient_mock)
+        coordinator = entry.runtime_data.local
+        assert not coordinator.last_update_success
+        await switch(hass, "practice_manual_entry", True)
+        await start(hass, "501", players=["Alex", "Kim"])
+        events = record(hass, coordinator)
+        for _ in range(3):
+            await act(hass, "throw_dart", segment="T20")
+        assert kinds(events) == ["dart_detected"] * 3 + ["visit_thrown"]
+        with pytest.raises(ServiceValidationError) as error:
+            await act(hass, "throw_dart", segment="T20")
+        assert error.value.translation_key == "visit_full"
+        await act(hass, "next_player")
+        await act(hass, "enter_visit", score=100)
+        scores = coordinator.games.practice.snapshot()["scores"]
+        assert [score["remaining"] for score in scores] == [321, 401]
+        assert "local" not in coordinator.data
+        # Alex is up again, and the board comes back in the middle of the visit.
+        await act(hass, "throw_dart", segment="S20")
+    events.clear()
+    receive(coordinator, board(), board(T20))
+    await hass.async_block_till_done()
+    assert kinds(events) == ["dart_detected"]
+    assert coordinator.games.practice.snapshot()["visit"] == ["S20", "T20"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_setting_that_changes_no_game_leaves_the_visit(hass, aioclient_mock):
+    """A player loses no darts while somebody changes a setting; another game, another
+    session and no more keypad end a visit entered by hand."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await switch(hass, "practice_manual_entry", True)
+    await start(hass, "501", players=["Alex", "Kim"])
+    await act(hass, "throw_dart", segment="T20")
+    await set_number(hass, "training_daily_goal", 60)
+    await set_number(hass, "tournament_pause", 30)
+    await switch(hass, "training_auto_start", False)
+    await switch(hass, "achievements_enabled", False)
+    await act(hass, "throw_dart", segment="S20")
+    assert coordinator.games.practice.snapshot()["visit"] == ["T20", "S20"]
+    assert coordinator.games.practice.thrower == "Alex"
+    for end in (
+        lambda: switch(hass, "practice_manual_entry", False),
+        lambda: coordinator.async_new_session(),
+        lambda: coordinator.async_new_leg(),
+        lambda: coordinator.async_play(301),
+    ):
+        await switch(hass, "practice_manual_entry", True)
+        await start(hass, "501", players=["Alex", "Kim"])
+        await act(hass, "throw_dart", segment="T20")
+        await end()
+        assert coordinator.games.manual.extras == []
+        assert coordinator.games.training.visit() == []
+    assert await hass.config_entries.async_unload(entry.entry_id)

@@ -1,9 +1,11 @@
 """The calibration that Board Manager 2 reports: whether the board holds one, and on
-Board Manager 2.1 how exact the fit of each camera is.
+Board Manager 2.1 how exact the fit of each camera is; and a calibration that failed,
+which every generation says with its status and its event alone.
 
 tests/fixtures/board_manager holds what real boards answered: 2.0.0 and 2.0.2 report
 calibrated and blocker, 2.1.0 also the fit of each of its three cameras, with an
-error of 2.31, 1.33 and 0.40 pixels.
+error of 2.31, 1.33 and 0.40 pixels. No recording holds a failed calibration: its
+states come from the log of a board with Autodarts Desktop 3.0.2 in #952.
 """
 
 import json
@@ -13,21 +15,29 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.diagnostics import async_get_config_entry_diagnostics
 from custom_components.homedarts.local_api import (
     MAX_CAMERAS,
     AutodartsLocalClient,
+    board_state,
     calibration_summary,
 )
-from custom_components.homedarts.local_coordinator import calibration_problem
+from custom_components.homedarts.local_coordinator import (
+    calibration_problem,
+    calibration_result,
+)
 from custom_components.homedarts.quality import QUALITY_MINIMUM
+from custom_components.homedarts.storage import storage_key
 
 from .local_helpers import (
     BASE,
     board,
     entity_id,
+    local_entry_data,
+    mock_board_v2,
     recorded,
     setup_local,
     setup_v2,
@@ -375,6 +385,190 @@ async def test_the_board_and_the_correction_rate_share_one_repair(hass, aioclien
     assert issue(hass, entry) is None
     coordinator.async_receive("state", board())
     assert issue(hass, entry) is None
+
+
+# -- a calibration that failed ---------------------------------------------------
+
+# The states of a start whose calibration fails, as Autodarts Desktop 3.0.2 announced
+# them: it keeps the earlier fit of each camera and goes on calling itself calibrated.
+STARTING = {"running": True, "status": "starting", "event": "starting"}
+STARTED = {"running": True, "status": "throw", "event": "started"}
+CALIBRATING = {"running": True, "status": "calibrating", "event": "calibrationStarted"}
+FAILED = {"running": True, "status": "error", "event": "calibrationFailed"}
+STOPPING = {"running": False, "status": "stopping", "event": "stopping"}
+STOPPED = {"running": False, "status": "stopped", "event": "stopped"}
+FINISHED = {"running": True, "status": "throw", "event": "calibrationFinished"}
+
+
+def says(coordinator, *states: dict) -> None:
+    """The board announces its states, one after the other."""
+    for announced in states:
+        coordinator.async_receive(
+            "state", board_state({"connected": True, "throws": [], **announced})
+        )
+
+
+def problem(hass) -> tuple[str, bool | None]:
+    """Calibration problem, and what it says of the last calibration."""
+    return (
+        state(hass, "binary_sensor", "calibration_problem"),
+        attributes(hass, "binary_sensor", "calibration_problem").get(
+            "last_calibration_failed"
+        ),
+    )
+
+
+async def setup_kept_fit(hass, aioclient_mock, first: dict = STARTED):
+    """A board whose fits hold and which calls itself calibrated, all the time."""
+    return await setup_v2(
+        hass,
+        aioclient_mock,
+        recording="2.1.0",
+        state={"connected": True, "throws": [], **first},
+        system=system_2_1(),
+    )
+
+
+async def test_a_failed_calibration_is_a_problem_until_one_succeeds(
+    hass, aioclient_mock
+):
+    entry = await setup_kept_fit(hass, aioclient_mock)
+    coordinator = entry.runtime_data.local
+    assert problem(hass) == ("off", None)
+    says(coordinator, STARTING, STARTED, CALIBRATING)
+    assert problem(hass) == ("off", None)
+    says(coordinator, FAILED)
+    assert problem(hass) == ("on", True)
+    assert state(hass, "sensor", "local_status") == "error"
+    assert issue(hass, entry).translation_key == "calibration_missing"
+    # The board goes into standby and starts again with the earlier fit: no all-clear.
+    says(coordinator, STOPPING, STOPPED)
+    assert problem(hass) == ("on", True)
+    says(coordinator, STARTING, STARTED)
+    assert problem(hass) == ("on", True)
+    # Neither while the next calibration runs, nor when it fails again.
+    says(coordinator, CALIBRATING)
+    assert problem(hass) == ("on", True)
+    says(coordinator, FAILED)
+    assert problem(hass) == ("on", True)
+    says(coordinator, CALIBRATING, FINISHED)
+    assert problem(hass) == ("off", False)
+    assert issue(hass, entry) is None
+
+
+async def test_an_error_without_a_calibration_is_no_calibration_problem(
+    hass, aioclient_mock
+):
+    """Such as a short one while the cameras start, or a camera that is gone."""
+    entry = await setup_kept_fit(hass, aioclient_mock)
+    coordinator = entry.runtime_data.local
+    says(coordinator, STARTING, {**FAILED, "event": "starting"}, STARTED)
+    assert problem(hass) == ("off", None)
+    says(coordinator, {**FAILED, "event": "cameraLost"})
+    assert state(hass, "sensor", "local_status") == "error"
+    assert problem(hass) == ("off", None)
+    # Nor does it end the problem of a calibration that failed before.
+    says(coordinator, CALIBRATING, FAILED, STARTED, {**FAILED, "event": "cameraLost"})
+    assert problem(hass) == ("on", True)
+    says(coordinator, STARTED)
+    assert problem(hass) == ("on", True)
+
+
+async def test_a_failed_calibration_outlives_a_restart_of_home_assistant(
+    hass, aioclient_mock, hass_storage
+):
+    # Home Assistant starts while the board reports the error.
+    entry = await setup_kept_fit(hass, aioclient_mock, FAILED)
+    assert problem(hass) == ("on", True)
+    assert issue(hass, entry).translation_key == "calibration_missing"
+    # The board goes into standby, which its state no longer gives away.
+    says(entry.runtime_data.local, STOPPING, STOPPED)
+    answer(aioclient_mock, "/api/state", json=STOPPED)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    saved = hass_storage[storage_key(entry.entry_id)]["data"]
+    assert saved["calibration"] == {"failed": True}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert problem(hass) == ("on", True)
+    assert issue(hass, entry).translation_key == "calibration_missing"
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["connection"]["last_calibration_failed"] is True
+    says(entry.runtime_data.local, STARTING, STARTED, CALIBRATING, FINISHED)
+    assert problem(hass) == ("off", False)
+
+
+@pytest.mark.parametrize("stored", [None, "failed", {}, {"failed": "yes"}])
+async def test_an_unknown_end_of_the_last_calibration_is_no_problem(
+    hass, aioclient_mock, hass_storage, stored
+):
+    key = storage_key("stored-entry")
+    hass_storage[key] = {"version": 1, "key": key, "data": {"calibration": stored}}
+    mock_board_v2(
+        aioclient_mock, recording="2.1.0", state=running_2_1(), system=system_2_1()
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2, data=local_entry_data(), entry_id="stored-entry"
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert problem(hass) == ("off", None)
+
+
+async def test_a_board_that_says_nothing_of_its_calibration_still_tells_that_one_failed(
+    hass, aioclient_mock
+):
+    system = system_2_1()
+    del system["status"]["calibrated"], system["calibration"]
+    entry = await setup_v2(
+        hass, aioclient_mock, recording="2.1.0", state=running_2_1(), system=system
+    )
+    assert state(hass, "binary_sensor", "calibration_problem") == "unavailable"
+    says(entry.runtime_data.local, CALIBRATING, FAILED)
+    assert problem(hass) == ("on", True)
+    says(entry.runtime_data.local, CALIBRATING, FINISHED)
+    assert problem(hass) == ("off", False)
+
+
+async def test_board_manager_1_suggests_a_calibration_after_one_that_failed(
+    hass, aioclient_mock
+):
+    """Its events are the same, though it has no Calibration problem."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    says(coordinator, CALIBRATING, FAILED)
+    assert issue(hass, entry).translation_key == "calibration_missing"
+    says(coordinator, CALIBRATING, FINISHED)
+    assert issue(hass, entry) is None
+
+
+@pytest.mark.parametrize(
+    ("previous", "now", "failed"),
+    [
+        # The event of the board tells, whatever came before.
+        (None, FAILED, True),
+        (STOPPED, FAILED, True),
+        (None, FINISHED, False),
+        (CALIBRATING, {**STOPPED, "event": "calibrationFinished"}, False),
+        # Read too late for it, the status after a running calibration does.
+        (CALIBRATING, {**FAILED, "event": "error"}, True),
+        (CALIBRATING, {**FAILED, "event": None}, True),
+        (CALIBRATING, {**STARTED, "event": "throwDetected"}, False),
+        # One that still runs, or a detection that stopped meanwhile, tells nothing.
+        (CALIBRATING, CALIBRATING, None),
+        (CALIBRATING, STOPPING, None),
+        (CALIBRATING, STOPPED, None),
+        (CALIBRATING, {**STOPPED, "status": "throw"}, None),
+        # Without a calibration, neither does an error nor a throw.
+        (None, {**FAILED, "event": "error"}, None),
+        (STARTING, {**FAILED, "event": "starting"}, None),
+        (STARTED, {**STARTED, "event": "throwDetected"}, None),
+    ],
+)
+def test_how_a_calibration_ended(previous, now, failed):
+    before = None if previous is None else board_state(previous)
+    assert calibration_result(board_state(now), before) is failed
 
 
 async def test_board_manager_1_and_a_dartboard_without_autodarts_report_none(

@@ -1,14 +1,16 @@
 """Weekly report, training calendar and export in Home Assistant."""
 
+import asyncio
 import csv
 import io
 import json
 import zipfile
-from datetime import timedelta
+from datetime import time, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from homeassistant.core import CoreState
 from homeassistant.core_config import Config
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -17,6 +19,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
+    async_mock_service,
 )
 
 from custom_components.homedarts.diagnostics import (
@@ -151,10 +154,8 @@ async def test_the_weekly_report_counts_the_week_and_announces_it(
     assert report["average_change"] == -120.0
 
 
-async def test_a_report_due_while_home_assistant_was_stopped_follows_at_start(
-    hass, aioclient_mock, freezer, hass_storage
-):
-    freezer.move_to("2026-10-07 09:00:00+00:00")
+def overdue(hass, aioclient_mock, hass_storage) -> MockConfigEntry:
+    """A board whose report week ended while Home Assistant was stopped."""
     mock_board(aioclient_mock, state=board())
     entry = MockConfigEntry(domain="homedarts", version=2, data=local_entry_data())
     entry.add_to_hass(hass)
@@ -169,6 +170,14 @@ async def test_a_report_due_while_home_assistant_was_stopped_follows_at_start(
             "counts": {"darts": 120, "visits": 40, "visit_darts": 120, "points": 2000},
         },
     }
+    return entry
+
+
+async def test_a_report_due_while_home_assistant_was_stopped_follows_at_start(
+    hass, aioclient_mock, freezer, hass_storage
+):
+    freezer.move_to("2026-10-07 09:00:00+00:00")
+    entry = overdue(hass, aioclient_mock, hass_storage)
     assert await hass.config_entries.async_setup(entry.entry_id)
     # The frozen clock runs the report that is due now only when told to.
     async_fire_time_changed(hass)
@@ -181,6 +190,119 @@ async def test_a_report_due_while_home_assistant_was_stopped_follows_at_start(
     report = attributes(hass, "sensor", "weekly_report")
     assert report["week_start"] == "2026-10-05T07:00:00+00:00"
     assert state(hass, "sensor", "weekly_report") == "0"
+
+
+async def test_automations_hear_a_report_that_fell_due_while_home_assistant_was_stopped(
+    hass, aioclient_mock, freezer, hass_storage
+):
+    """Home Assistant arms the automations only once everything is set up."""
+    freezer.move_to("2026-10-07 09:00:00+00:00")
+    hass.set_state(CoreState.not_running)
+    entry = overdue(hass, aioclient_mock, hass_storage)
+    heard = async_mock_service(hass, "test", "report")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    events = entity_id(hass, "event", "board_events")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "triggers": {
+                    "trigger": "state",
+                    "entity_id": events,
+                    "not_from": "unavailable",
+                },
+                "actions": {
+                    "action": "test.report",
+                    "data": {"darts": "{{ trigger.to_state.attributes.get('darts') }}"},
+                },
+            }
+        },
+    )
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    # The new week has begun, but its announcement waits.
+    assert state(hass, "sensor", "weekly_report") == "0"
+    assert attributes(hass, "sensor", "weekly_report")["last_week"]["darts"] == 120
+    assert hass.states.get(events).state == "unknown"
+    await hass.async_start()
+    await hass.async_block_till_done()
+    assert attributes(hass, "event", "board_events")["event_type"] == "weekly_report"
+    assert [call.data for call in heard] == [{"darts": 120}]
+
+
+async def test_a_board_that_unloads_while_its_report_is_saved_announces_no_other(
+    hass, aioclient_mock, freezer, berlin
+):
+    freezer.move_to("2026-10-01 18:00:00+02:00")
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    reports = entry.runtime_data.local.reports
+    saving, saved = asyncio.Event(), asyncio.Event()
+    save = reports._report_store.async_save
+
+    async def slow(data):
+        saving.set()
+        await saved.wait()
+        await save(data)
+
+    with patch.object(reports._report_store, "async_save", slow):
+        freezer.move_to("2026-10-05 00:00:00+02:00")
+        async_fire_time_changed(hass)
+        await saving.wait()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        saved.set()
+        await hass.async_block_till_done()
+    with patch.object(reports, "_async_report") as report:
+        await pass_time(hass, freezer, "2026-10-12 00:00:00+02:00")
+    report.assert_not_called()
+
+
+async def test_a_dart_during_the_save_of_the_report_time_is_kept(
+    hass, aioclient_mock, freezer, hass_storage, berlin
+):
+    freezer.move_to("2026-10-01 18:00:00+02:00")
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    write = coordinator.reports._report_store.async_save
+
+    async def write_and_throw(data):
+        await write(data)
+        coordinator.async_receive("state", board(T20))
+
+    with patch.object(coordinator.reports._report_store, "async_save", write_and_throw):
+        await coordinator.reports.async_set_schedule(6, time(20, 0))
+    # Long before the delayed save of the dart.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor", "weekly_report") == "1"
+    assert stored(hass_storage, entry, "report")["counts"]["darts"] == 1
+
+
+async def test_a_new_time_zone_moves_the_end_of_the_week(
+    hass, aioclient_mock, freezer, berlin
+):
+    freezer.move_to("2026-10-01 18:00:00+02:00")
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    events = record(hass, coordinator)
+    await throw(hass, coordinator, T20)
+    # A change of another setting leaves the week as it is.
+    await hass.config.async_update(country="DE")
+    await hass.async_block_till_done()
+    report = attributes(hass, "sensor", "weekly_report")
+    assert report["week_end"] == "2026-10-04T22:00:00+00:00"
+    await hass.config.async_update(time_zone="America/New_York")
+    await hass.async_block_till_done()
+    report = attributes(hass, "sensor", "weekly_report")
+    assert report["week_end"] == "2026-10-05T04:00:00+00:00"
+    # Nothing at midnight in Berlin, and one report at that in New York.
+    await pass_time(hass, freezer, "2026-10-05 00:00:00+02:00")
+    assert not [kind for kind, _ in events if kind == "weekly_report"]
+    await pass_time(hass, freezer, "2026-10-05 00:00:00-04:00")
+    await pass_time(hass, freezer, "2026-10-06 00:00:00-04:00")
+    assert [
+        details["darts"] for kind, details in events if kind == "weekly_report"
+    ] == [1]
 
 
 async def test_day_and_time_of_the_report_are_settings(

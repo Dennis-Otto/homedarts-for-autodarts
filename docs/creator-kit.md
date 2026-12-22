@@ -35,7 +35,7 @@ HomeDarts for Autodarts is a free, open-source integration that connects an Auto
 | Price | Free, open source under the AGPL-3.0-or-later license |
 | Connection | Local and in real time with the Board Manager on the board PC; no Autodarts account, no cloud |
 | Games | X01 from 101 to 1001, six Cricket games, nine party games and eight training games |
-| Play | Up to four players or two teams of two, handicap start scores, a bot from level 20 to 120, tournaments of three to 32 players |
+| Play | Up to four players or two teams of two, up to eight in the party games, handicap start scores, a bot from level 20 to 120, tournaments of three to 32 players |
 | Scoreboard | A full-screen view for a tablet or TV, with the new game screen, dart corrections, a caller and idle mode |
 | Statistics | Personal bests, heatmaps of the real dart positions, trends, achievements, a leaderboard, a weekly report and exports |
 | Home | Seven dashboard cards, an automatic dashboard and seventeen blueprints, for example a light show on a 180 |
@@ -83,10 +83,13 @@ Recorded in the demo with a simulated board. MP4 works in video editors, on Redd
 
 Every screenshot of the documentation is in [`docs/images/en`](https://github.com/Dennis-Otto/homedarts-for-autodarts/tree/main/docs/images/en) and [`docs/images/de`](https://github.com/Dennis-Otto/homedarts-for-autodarts/tree/main/docs/images/de), all taken in the demo. A few that show the integration at a glance:
 
-| On the scoreboard | In Home Assistant |
-| --- | --- |
-| <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="100%"> | <img src="images/en/players-card.png" alt="Players card with the profiles of Alex, Sam and Kim with their pictures, their averages and personal bests, the head-to-head records of the players, and the recent matches" width="100%"> |
-| <img src="images/en/match-summary.png" alt="Scoreboard after Alex beat Sam 2 : 1 in 301: the match summary with legs, 3-dart average, first 9, checkout rate, highest checkout, 180s, 140+, 100+, best leg, darts at a double and darts of both players" width="100%"> | <img src="images/en/blueprints.png" alt="The blueprints page of Home Assistant with the seventeen HomeDarts blueprints, from asking Assist about your darts to the weekly report, and their file names" width="100%"> |
+<img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
+
+<img src="images/en/match-summary.png" alt="Scoreboard after Alex beat Sam 2 : 1 in 301: the match summary with legs, 3-dart average, first 9, checkout rate, highest checkout, 180s, 140+, 100+, best leg, darts at a double and darts of both players" width="760">
+
+<img src="images/en/players-card.png" alt="Players card with the profiles of Alex, Sam and Kim with their pictures, their averages and personal bests, the head-to-head records of the players, and the recent matches" width="760">
+
+<img src="images/en/blueprints.png" alt="The blueprints page of Home Assistant with the seventeen HomeDarts blueprints, from asking Assist about your darts to the weekly report, and their file names" width="760">
 
 ## Stream your games
 

@@ -192,6 +192,20 @@ def test_a_new_report_time_ends_the_running_week_at_its_next_occurrence():
     assert report.ends == utc("2026-10-06 22:00")
 
 
+@pytest.mark.parametrize("zone", ["America/New_York", "Asia/Tokyo"])
+def test_the_running_week_ends_at_the_report_time_of_a_new_time_zone(zone):
+    report = WeeklyReport()
+    # Before the first week, there is nothing to move.
+    report.move(BERLIN)
+    assert report.ends is None
+    report.set_schedule(6, time(20, 0), local("2026-09-30 12:00"))
+    started = report.started
+    dt_util.set_default_time_zone(ZoneInfo(zone))
+    report.move(BERLIN)
+    assert report.started == started
+    assert report.ends == datetime(2026, 10, 4, 20, 0, tzinfo=ZoneInfo(zone))
+
+
 def test_the_report_survives_a_restart():
     report = WeeklyReport()
     report.set_schedule(4, time(18, 30), local("2026-09-30 12:00"))

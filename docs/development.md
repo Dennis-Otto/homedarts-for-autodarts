@@ -91,7 +91,7 @@ The integration has building blocks of its own, which every module uses instead 
 - Tests keep working under the weekly [mutation tests](#mutation-tests), which run them several times in one process and in processes forked from it, against changed code in a copy of the repository: a test leaves its parameters unchanged, and one that reads the code as text or asks Git is marked `@pytest.mark.mutation_unsafe`.
 - User-facing text belongs in `strings.json` and every translation, card texts in every file of `frontend/text/`; see [Translations](#translations).
 - Update the README and `docs/` when behavior, setup, or supported versions change. The documentation is English, with a German translation next to each page (`docs/games.de.md` next to `docs/games.md`); update both, and follow [the pages of the website](#pages-of-the-website). Regenerate screenshots with `bash tests/e2e/screenshots.sh` when a visible card or dialog changes.
-- Local Board Manager communication must not log, store, or expose the board API key. Cloud tokens remain in the config entry.
+- Local Board Manager communication must not log, store, or expose the board API key.
 - Do not include real credentials, board IDs, API keys, private network addresses, or logs containing personal data. Use reserved documentation addresses such as `192.0.2.10` and clearly synthetic values in tests and documentation.
 
 ## Tests
@@ -194,13 +194,14 @@ A card on a dashboard runs timers: the countdown to the next match of a tourname
 
 - `tests/frontend/dom.mjs` follows the real timers that the cards and the tests set. When a test ends, its mocked timers end and its cards leave the page, so the next test starts with no card and no timer of it. A timer that still runs then would keep the file running for ever. Instead, the timer stops and the test fails with its name and what the timer calls:
 
-  ```text
-  ✖ a scoreboard of a waiting tournament counts down with real timers
-    Error: The test "a scoreboard of a waiting tournament counts down with real timers" left 1 timer running after its cards left the page:
-    setInterval(() => this._update(), 1000)
-  ```
+    ```text
+    ✖ a scoreboard of a waiting tournament counts down with real timers
+      Error: The test "a scoreboard of a waiting tournament counts down with real timers" left 1 timer running after its cards left the page:
+      setInterval(() => this._update(), 1000)
+    ```
 
-  Cards that a file puts on the page outside its tests leave after its last test, and the file fails the same way with its name.
+    Cards that a file puts on the page outside its tests leave after its last test, and the file fails the same way with its name.
+
 - A test that never ends fails after 60 seconds with its name (`--test-timeout=60000` in `package.json`), and the other files still run.
 
 Mocked timers (`context.mock.timers`) end with their test and do not count. To check that a card starts no timer, a test compares `timers()` of `dom.mjs` before and after, as *a scoreboard that left the page starts no countdown and no timer of the tournament* in `tests/frontend/tournament.test.mjs` does.
@@ -973,7 +974,7 @@ The texts of the cards are one module per language in `custom_components/homedar
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/card-files-dark.png">
-  <img src="images/en/card-files-light.png" alt="How a browser gets the cards and their texts: at every start, the integration digests every file of the cards, both modules and the texts of each language. Version and digest name a folder such as /homedarts/1.16.0-0123abcd/, from which every page loads homedarts-strategy.js, and the first card on a page homedarts-card.js. The card module imports text/en.js, text/de.js and the other languages beside it, from the same folder, and the browser keeps every file of the folder for a month. A release, or a text changed in one language, gives a new folder for every file, so no browser mixes files of two versions." width="560">
+  <img src="images/en/card-files-light.png" alt="How a browser gets the cards and their texts: at every start, the integration digests every file of the cards, both modules and the texts of each language. Version and digest name a folder such as /homedarts/2.8.2-0123abcd/, from which every page loads homedarts-strategy.js, and the first card on a page homedarts-card.js. The card module imports text/en.js, text/de.js and the other languages beside it, from the same folder, and the browser keeps every file of the folder for a month. A release, or a text changed in one language, gives a new folder for every file, so no browser mixes files of two versions." width="560">
 </picture>
 
 The integration serves every file of the folder at `/homedarts/<version>-<digest>/<path>`, compressed, and hands the small module to every page at its address (`card.py`), which imports the card module beside it. Relative imports keep the folder, so a change of any file, also of one text, moves all of them to new addresses, and no browser keeps an old text beside a new card. The folder of a version that has gone and the addresses without a version serve today's files, which browsers ask for again on every load.

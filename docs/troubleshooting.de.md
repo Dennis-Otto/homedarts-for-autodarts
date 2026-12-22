@@ -6,6 +6,10 @@ description: "Probleme von HomeDarts lösen: Einrichtung, Reparaturen, ein Board
 
 [← Dokumentation](README.de.md) · [English](troubleshooting.md)
 
+Fang mit der schnellen Prüfung an. Darunter stehen die Meldungen der Einrichtung, die Reparaturen, was beim Spielen schiefgehen kann, und wie du an die Logs für eine Fehlermeldung kommst.
+
+**Auf dieser Seite:** [Schnelle Prüfung](#schnelle-prüfung) · [Einrichtung](#einrichtung) · [Reparaturen](#reparaturen) · [Betrieb](#betrieb) · [Von Autodarts 1.x auf 2.x](#von-autodarts-1x-auf-2x) · [Diagnose und Logs](#diagnose-und-logs)
+
 ## Schnelle Prüfung
 
 1. **Läuft der Board Manager?** Öffne `http://<Board-IP>:3180` im Browser eines Geräts im selben Netzwerk. Board Manager 1 zeigt seine App; Board Manager 2 antwortet unter `http://<Board-IP>:3180/api/state`.
@@ -36,7 +40,7 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 | Hinweis | Bedeutung und Lösung |
 | --- | --- |
 | **Autodarts-Board-Adresse zeigt auf ein anderes Board** | Unter der eingerichteten Adresse antwortet ein Board mit anderer Board-ID, etwa nach vertauschten IP-Adressen. Die Entitäten bleiben nicht verfügbar, damit sie nie Daten eines fremden Boards zeigen. Öffne die Integration, wähle **Neu konfigurieren** und das richtige Board. Der Hinweis verschwindet dann von selbst. |
-| **Autodarts-Board kalibrieren** | Mindestens 20 % der letzten 100 Darts, bei mindestens 50 Darts insgesamt, mussten korrigiert werden, vom Board, auf der Anzeigetafel oder mit `homedarts.correct_dart`, siehe *Korrekturquote der Erkennung*. Zieh alle Darts, öffne den Hinweis und bestätige: Die Integration kalibriert alle Kameras und zählt wieder bei null. Der Hinweis verschwindet auch, sobald die Quote unter 10 % fällt. Auf Board Manager 2 kommt er auch, wenn das Board keine Kalibrierung meldet, siehe [unten](#das-board-meldet-ein-kalibrierungsproblem). |
+| **Autodarts-Board kalibrieren** | Mindestens 20 % der letzten 100 Darts, bei mindestens 50 Darts insgesamt, mussten korrigiert werden, vom Board, auf der Anzeigetafel oder mit `homedarts.correct_dart`, siehe *Korrekturquote der Erkennung*. Zieh alle Darts, öffne den Hinweis und bestätige: Die Integration kalibriert alle Kameras und zählt wieder bei null. Der Hinweis verschwindet auch, sobald die Quote unter 10 % fällt. Er kommt auch, wenn eine Kalibrierung mit einem Fehler endete, und auf Board Manager 2, wenn das Board keine Kalibrierung meldet, siehe [unten](#das-board-meldet-ein-kalibrierungsproblem). |
 | **Board auf den neuen Autodarts Board Manager umstellen** | Das Board nutzt noch den klassischen Board Manager 1, den Autodarts abschalten wird. Installiere Board Manager 2 auf dem Board-PC; die Integration stellt sich selbst um, und der Hinweis verschwindet. |
 | **Autodarts-Board sieht ständig eine Hand** | Das Board meldet eine Hand, die sich nicht bewegt, und erkennt keine Darts, siehe [unten](#keine-darts-weil-das-board-eine-hand-sieht). Bestätige den Hinweis, um die Erkennung neu zu starten. |
 | **Autodarts-Board unter neuer Adresse gefunden** | Das Board antwortet unter seiner eingestellten Adresse nicht mehr mit seiner Board-ID, aber unter einer anderen, unter der Board Manager 2 es angekündigt hat (mDNS), etwa nach einer DHCP-Änderung. Öffne den Hinweis und bestätige nur, wenn es dein Board ist: Die Integration prüft die Adresse noch einmal, wechselt zu ihr und lädt neu. Entitäten, Training und Einstellungen bleiben erhalten. Siehe [Adresswechsel](how-it-works.de.md#adresswechsel). |
@@ -81,12 +85,12 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 | *Dieses Board unterstützt die Aktion nicht.* | Der Board Manager kennt diesen Befehl nicht, zum Beispiel die Kamerastreams bei Board Manager 1. |
 | *Der Board Manager verweigert den Zugriff.* | Siehe **Autodarts-Board verweigert den Zugriff** unter [Reparaturen](#reparaturen). |
 | *Es ist kein Autodarts-Board mit lokaler Verbindung geladen.* | Jede `homedarts`-Aktion braucht ein lokal verbundenes, geladenes Board. Prüfe den Eintrag unter **Einstellungen → Geräte & Dienste**. |
-| Home Assistant meldet, dass du dazu nicht berechtigt bist (*Unauthorized*) | `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.link_player` und `homedarts.unlink_player` löschen die Daten der Spieler, schreiben sie heraus oder ersetzen sie, deshalb dürfen nur Administratoren sie ausführen, etwa nicht der Benutzer des Bildschirms am Board. Automationen führen sie auch aus. |
+| Home Assistant meldet, dass du dazu nicht berechtigt bist (*Unauthorized*) | `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.link_player` und `homedarts.unlink_player` löschen die Daten der Spieler, schreiben sie heraus oder ersetzen sie, und `homedarts.save_highlight` und `homedarts.generate_voice_pack` schreiben Dateien, deshalb dürfen nur Administratoren sie ausführen, etwa nicht der Benutzer des Bildschirms am Board. Automationen führen sie auch aus. |
 | *Es sind mehrere Autodarts-Boards eingerichtet. Wähle das Board.* | Bei mehreren Boards wählst du das Board in der Aktion, in YAML im Feld `config_entry_id`. |
 | Home Assistant meldet, dass der Konfigurationseintrag nicht gefunden wurde, zu einer anderen Integration gehört oder nicht geladen ist | Das in der Aktion gewählte Board wurde gelöscht, ist ein Eintrag einer anderen Integration oder ist nicht geladen. Wähle das Board neu; lädt ein Board nicht, steht der Grund an seinem Eintrag. |
 | *… steht mehrfach in der Spielerliste.* | Jeder Spieler braucht einen eigenen Namen. Spieler ohne Namen dürfen mehrfach vorkommen. |
 | *Ein Spielername darf keine geschweiften Klammern, kein Prozentzeichen, keine Raute (#) und keine Steuerzeichen enthalten.* | Home Assistant würde diese Zeichen als Beginn einer Vorlage lesen. Lass `{`, `}`, `%`, `#` und Steuerzeichen weg. |
-| *Killer braucht mindestens zwei Spieler.* | Nenne in der Aktion zwei bis vier Spieler oder stelle *Übungsspiel Spielerzahl* auf 2 oder mehr. |
+| *Killer braucht mindestens zwei Spieler.* | Nenne in der Aktion zwei bis acht Spieler oder stelle *Übungsspiel Spielerzahl* auf 2 oder mehr. |
 | *Es gibt kein Spielerprofil mit dem Namen …* | Prüfe die Schreibweise; Groß- und Kleinschreibung spielen keine Rolle. Der Sensor *Spielerprofile* listet alle Profile. |
 | *Es gibt keine Person … in Home Assistant.* | `homedarts.link_player` braucht eine Personen-Entität, etwa `person.alex`. Lege die Person zuerst unter **Einstellungen → Personen** an. |
 | *Teams brauchen vier Spieler: Spieler 1 und 3 gegen Spieler 2 und 4.* | Nenne vier Spieler oder stelle *Übungsspiel Spielerzahl* auf 4. |
@@ -94,7 +98,7 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 | *Startpunkte sind 0 (die des Spiels) oder 2 bis 1001.* | Korrigiere `start_scores` in der Aktion oder die Einstellung *Übungsspiel Startpunkte Spieler N*. |
 | *Die Startpunkte nennen … Werte, es spielen aber nur … Spieler.* | `start_scores` hat höchstens einen Wert pro Spieler, in Wurfreihenfolge; mit dem Bot zählt auch sein Platz. Lass die überzähligen Werte weg. |
 | *Teams spielen von den Startpunkten der Spieler 1 und 2, ein Wert pro Team.* | Im Team-Match gilt der erste Wert für Team 1 und der zweite für Team 2. Gib höchstens zwei an. |
-| *Startpunkte von 3 lassen sich mit Double-In und Double-Out nicht auschecken: …* | Das einzige Eröffnungs-Double, D1, lässt 1 übrig, und die kann kein Double beenden. Wähle andere Startpunkte oder schalte Double-In oder Double-Out aus. |
+| *Startpunkte von 3 lassen sich mit Double- oder Master-In und Double- oder Master-Out nicht auschecken, …* | Die einzigen Darts, die eröffnen, D1 und T1, lassen 1 übrig oder enden auf einem Triple. Wähle andere Startpunkte oder andere In- und Out-Modi: Nur Master-In mit Master-Out kann sie gewinnen. |
 | *… ist kein Feld des Boards.* | `segment` von `homedarts.correct_dart` und `homedarts.throw_dart` nimmt S1 bis S20, D1 bis D20, T1 bis T20, 25 für das äußere Bull, BULL für das Bullseye oder MISS. |
 | *Nenne das Feld mit segment oder die Stelle des Darts mit x und y.* | `homedarts.correct_dart` und `homedarts.throw_dart` brauchen das Feld, die Position oder beides. |
 | *Gib die Position mit x und y an …* | Eine Position braucht `x` und `y`, beide von -3 bis 3: 0 ist die Mitte, 1 der äußere Rand des Doppelrings, und `y` zeigt zur 20. |
@@ -116,8 +120,25 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 | *Es läuft kein Turnier.* | *Nächstes Turniermatch* und *Turnier beenden* brauchen ein laufendes Turnier. |
 | *Es läuft bereits ein Turnier.* | Es läuft immer nur ein Turnier. Beende es, bevor du ein neues startest. |
 | *Das Turnier ist vorbei.* | Das Finale ist gespielt; *Nächstes Turniermatch* hat kein Match mehr. Beende das Turnier oder starte ein neues. |
-| *… spielt im Turnier mit.* | Einen Spieler des laufenden Turniers kannst du nicht löschen. Beende zuerst das Turnier. |
+| *… spielt im Turnier mit.* | Einen Spieler des laufenden Turniers kannst du nicht umbenennen, zusammenführen oder löschen. Beende zuerst das Turnier. |
+| *… und … spielen beide im laufenden Match.* | Ein Spieler kann nicht zwei Plätze haben. Führe die beiden Profile zusammen, wenn das Match vorbei ist. |
 | *Das Turniermatch … gegen … läuft noch.* | *Nächstes Turniermatch* wartet auf die Pause zwischen zwei Matches. Spiel das Match zu Ende oder beende das Turnier. |
+| *Für dieses Board ist noch kein Match des Turniers bereit.* | Auf mehreren Boards wartet ein Board, bis ein anderes ein Ergebnis hat. Sein nächstes Match beginnt dann von selbst. |
+| *… spielt schon in einem Turnier.* | Ein Board spielt immer nur ein Turnier. Beende dieses oder lass das Board in `boards` weg. |
+| *Ein Sieg muss mehr Punkte bringen als eine Niederlage, …* | Korrigiere `win_points`, `draw_points` und `loss_points` oder die Einstellungen der Turnierpunkte: Ein Unentschieden zählt mindestens wie eine Niederlage und höchstens wie ein Sieg. |
+| *Es gibt keinen Trainingsplan namens …* | Nenne einen der vier Pläne der Integration mit seinem Schlüssel, etwa `warm_up`, oder einen eigenen mit seinem Namen. |
+| *Aus diesen Schritten wird kein Trainingsplan.* | Ein Plan hat ein bis zwölf Schritte, jeder ein Trainingsspiel mit höchstens einer Grenze; siehe [Trainingspläne](games.de.md#trainingspläne). |
+| *Die Punkte einer Aufnahme lassen sich eingeben, solange ein X01-Leg läuft; …* | In anderen Spielen und beim Ausbullen gibst du stattdessen die Darts der Aufnahme ein. |
+| *Keine Aufnahme ergibt … von … mit diesen Regeln und Darts.* | Prüfe die Punkte: 179 zum Beispiel ergeben keine drei Darts. |
+| *Keine Aufnahme checkt … mit diesen Regeln und Darts aus.* | Die Darts können den Rest nicht beenden, etwa 159 mit Double-Out. Gib stattdessen die Punkte der Aufnahme ein. |
+| *Das Board hat Darts dieser Aufnahme.* | Die Kameras haben schon Darts gesehen. Korrigiere sie oder zieh sie, bevor du die Aufnahme als Punkte eingibst. |
+| *… ist dran, nicht …* | Die Aktion nennt einen Spieler, der nicht am Board ist. Nenne den, der dran ist, oder lass `player` weg. |
+| *Die Kamera … gibt es nicht, oder sie ist deaktiviert.* | Die Kameras eines Autodarts-Boards sind anfangs deaktiviert: Aktiviere die Kamera auf der Geräteseite des Boards. |
+| *In der letzten Stunde wurden … Highlight-Fotos gespeichert, …* | Die Integration speichert höchstens 120 Fotos in einer Stunde. Versuche es später erneut, und prüfe, ob eine Automation im Kreis läuft. |
+| *Das Voice-Pack … gibt es schon, und es wurde nicht erzeugt, …* | Ein Pack, das die Integration nicht selbst aufgenommen hat, überschreibt sie nie. Wähle einen anderen Namen. |
+| *Das Backup … muss eine JSON-Datei außerhalb versteckter Ordner sein, …* | Gib den Pfad eines Backups in `www`, in einem Medienordner oder in einem Ordner aus `allowlist_external_dirs` an. |
+| *Das Backup … stammt aus einer neueren Version der Integration.* | Installiere diese Version von HomeDarts oder eine spätere, und stelle es dann wieder her. |
+| *Das Backup … enthält Darts, die dieses Board schon hat: …* | Zusammengeführt würden sie doppelt zählen. Führe jedes andere Board einmal zusammen, oder stelle es mit `mode: replace` wieder her. |
 
 ### HACS aktualisiert nicht auf 2.0
 
@@ -163,13 +184,25 @@ Der Status bleibt *Darts werden entnommen*, obwohl das Board leer ist, und neue 
 - Stoppe und starte die Erkennung, mit dem Schalter *Erkennung* oder indem du den Hinweis *Autodarts-Board sieht ständig eine Hand* bestätigst. Solange *Hängende Entnahme lösen* an ist, tut die Integration das nach einer Minute selbst, wenn kein von ihr geführtes Spiel läuft und kein Dart im Board steckt. Ein Match auf play.autodarts.io hält sie nicht auf.
 - Schaltet eine Routine das Licht des Boards, schalte es, bevor die Erkennung startet, oder [starte die Erkennung danach neu](automations.de.md#die-erkennung-nach-dem-licht-neu-starten).
 
+### Das Board meldet einen Fehler
+
+Die Live-Karte, die Board-Status-Karte und die Anzeigetafel werden rot und zeigen *Board meldet einen Fehler* oder, wenn das Board diesen Grund nennt, *Kalibrierung fehlgeschlagen*. *Erkennungsstatus* zeigt *Fehler*, und sein Attribut `reason` ist dann `calibration_failed`. Bis der Fehler behoben ist, zählen Darts womöglich nicht.
+
+- **Kalibrierung fehlgeschlagen:** Achte darauf, dass das Licht des Boards an ist, zieh alle Darts und tippe auf der Board-Status-Karte auf *Alle kalibrieren*. Ein Board, das beim Start kalibriert, scheitert im Dunkeln daran: Schalte sein Licht ein, bevor sein PC oder die Erkennung startet. Siehe [ein Kalibrierungsproblem](#das-board-meldet-ein-kalibrierungsproblem).
+- **Board meldet einen Fehler:** Autodarts Desktop oder der Board Manager nennt den Fehler, etwa eine Kamera, die nicht startet. Behebe ihn dort, dann stoppe und starte die Erkennung.
+- **Board-Status unbekannt**, in Grau, ist kein Fehler: Das Board meldet einen Status, den deine Version von HomeDarts nicht kennt. Aktualisiere HomeDarts; bleibt es dabei, [melde einen Fehler](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new/choose) mit der [Diagnose](#diagnosedaten-herunterladen), die den Status nennt.
+
 ### Eine Kamera wird als gestört gemeldet
 
 *Kamerastörung* geht an, wenn eine Kamera bei laufender Erkennung 15 Sekunden lang keine Bilder liefert. Prüfe Kabel und USB-Anschluss der Kamera und ob sie im Board Manager erscheint. Oft hilft auch eine neue Kalibrierung.
 
 ### Das Board meldet ein Kalibrierungsproblem
 
-*Kalibrierungsproblem* geht an, wenn ein Board mit Board Manager 2 meldet, dass es nicht kalibriert ist, oder auf Board Manager 2.1, dass die Kalibrierung einer Kamera fehlt oder ihr Fit fehlgeschlagen ist; sein Attribut `failed_cameras` nennt diese Kameras. Bis das Board kalibriert ist, können Darts falsch oder gar nicht zählen, deshalb kommt auch der Hinweis **Autodarts-Board kalibrieren**; er verschwindet, sobald das Board wieder eine Kalibrierung meldet. Zieh alle Darts und bestätige den Hinweis, oder drücke *Automatische Kalibrierung starten*. Schlägt ein Fit erneut fehl, liegt es meist am Board: eine verrutschte oder unscharfe Kamera, ein Dart oder eine Hand im Bild oder Licht, das sich seit der letzten Kalibrierung geändert hat. *Kalibrierungsabweichung* zeigt, wie genau die gültigen Fits sind: Ein Wert, der über Wochen steigt, sagt, dass eine Kamera abdriftet, lange bevor Darts falsch zählen. Das optionale *Calibration problem* des [Board problem alert](automations.de.md#board-problem-alert) schickt dir dann eine Nachricht.
+*Kalibrierungsproblem* geht an, wenn ein Board mit Board Manager 2 meldet, dass es nicht kalibriert ist, auf Board Manager 2.1, dass die Kalibrierung einer Kamera fehlt oder ihr Fit fehlgeschlagen ist, oder wenn die letzte Kalibrierung mit einem Fehler endete; sein Attribut `failed_cameras` nennt die Kameras, die das Board nennt. Bis das Board kalibriert ist, können Darts falsch oder gar nicht zählen, deshalb kommt auch der Hinweis **Autodarts-Board kalibrieren**; er verschwindet, sobald das Board wieder eine Kalibrierung meldet.
+
+Nach einer fehlgeschlagenen Kalibrierung arbeitet Autodarts Desktop 3 mit der früheren weiter, die vielleicht bei anderem Licht entstand oder bevor eine Kamera verrutschte. *Kalibrierungsproblem* und der Hinweis bleiben dann, bis eine Kalibrierung gelingt, auch nach einem Standby oder einem Neustart. Eine Kalibrierung, die gelang, während Home Assistant aus war, zählt nicht: Kalibriere noch einmal.
+
+Zieh alle Darts und bestätige den Hinweis, oder drücke *Automatische Kalibrierung starten*. Schlägt ein Fit erneut fehl, liegt es meist am Board: eine verrutschte oder unscharfe Kamera, ein Dart oder eine Hand im Bild oder Licht, das sich seit der letzten Kalibrierung geändert hat. *Kalibrierungsabweichung* zeigt, wie genau die gültigen Fits sind: Ein Wert, der über Wochen steigt, sagt, dass eine Kamera abdriftet, lange bevor Darts falsch zählen. Das optionale *Calibration problem* des [Board problem alert](automations.de.md#board-problem-alert) schickt dir dann eine Nachricht.
 
 ### Karte fehlt oder ist veraltet
 
@@ -222,7 +255,7 @@ Board-ID, Board-Name, Adressen und Spielernamen sind geschwärzt; Fehlermeldunge
 
 ### Debug-Protokollierung
 
-Wähle auf der Integrationsseite **Debug-Protokollierung aktivieren**, stelle das Problem nach und wähle **Debug-Protokollierung deaktivieren**. Home Assistant lädt dann das Protokoll herunter. Alternativ in `configuration.yaml`:
+Wähle auf der Integrationsseite **Debug-Protokoll aktivieren**, stelle das Problem nach und wähle **Debug-Protokoll deaktivieren**. Home Assistant lädt dann das Protokoll herunter. Alternativ in `configuration.yaml`:
 
 ```yaml
 logger:

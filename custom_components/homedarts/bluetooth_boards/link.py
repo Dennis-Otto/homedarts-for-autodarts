@@ -11,6 +11,7 @@ Assistant sees it once more, and otherwise on a backoff.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 from collections import deque
@@ -19,7 +20,11 @@ from typing import TYPE_CHECKING, Any
 
 from bleak.backends.characteristic import BleakGATTCharacteristic
 from bleak.exc import BleakError
-from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
+from bleak_retry_connector import (
+    BLEAK_RETRY_EXCEPTIONS,
+    BleakClientWithServiceCache,
+    establish_connection,
+)
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -46,6 +51,10 @@ REPEAT_SECONDS = 0.3
 # board that Home Assistant sees again is connected at once.
 RETRY_FIRST_SECONDS = 2.0
 RETRY_MAX_SECONDS = 300.0
+# What Bleak raises for a board that does not answer. Beside its own errors,
+# BlueZ and the proxies raise others, such as EOFError once the Bluetooth service
+# of the system restarts.
+CONNECTION_ERRORS = BLEAK_RETRY_EXCEPTIONS
 # How many unknown frames the diagnostics keep, for a tester to report.
 UNKNOWN_KEPT = 10
 # What the diagnostics count: attempts, frames and what came of them.
@@ -89,7 +98,8 @@ class BluetoothBoardLink:
         self._seen_unsub: CALLBACK_TYPE | None = None
         self._retry_unsub: CALLBACK_TYPE | None = None
         self._warm_unsub: CALLBACK_TYPE | None = None
-        self._retries = 0
+        # How long to wait after the next failed attempt.
+        self._wait = RETRY_FIRST_SECONDS
         self._connecting = False
         self._draining = False
         self._stopped = True
@@ -179,8 +189,8 @@ class BluetoothBoardLink:
         """Try again after a wait that doubles with every failed attempt."""
         if self._stopped:
             return
-        delay = min(RETRY_FIRST_SECONDS * 2**self._retries, RETRY_MAX_SECONDS)
-        self._retries += 1
+        delay = self._wait
+        self._wait = min(2 * delay, RETRY_MAX_SECONDS)
 
         @callback
         def retry(_now: Any) -> None:
@@ -225,7 +235,16 @@ class BluetoothBoardLink:
             await client.start_notify(
                 _notify_characteristic(client, self.model), self._notified
             )
-        except (BleakError, TimeoutError) as err:
+            if not client.is_connected:
+                # Its disconnection came before the client was the current one.
+                raise BleakError("The board went away as its hits started")
+        except asyncio.CancelledError:
+            # Unloaded meanwhile. A board that stays connected to nobody no longer
+            # advertises itself, so the next setup would not find it.
+            if client is not None:
+                await _let_go(client)
+            raise
+        except CONNECTION_ERRORS as err:
             self._counts["failures"] += 1
             self._last_error = type(err).__name__
             _LOGGER.debug("The %s did not connect: %s", self._name, err)
@@ -237,7 +256,7 @@ class BluetoothBoardLink:
             await _let_go(client)
             return
         self._client = client
-        self._retries = 0
+        self._wait = RETRY_FIRST_SECONDS
         self._counts["connections"] += 1
         self._warm_unsub = async_call_later(self.hass, WARM_UP_SECONDS, self._warmed)
         _LOGGER.info("The %s is connected", self._name)
@@ -275,7 +294,9 @@ class BluetoothBoardLink:
                 frame.text,
                 "unknown" if frame.bed is None else frame.bed or "nothing",
             )
-            if self._warm_unsub:
+            # Bleak hands over frames before start_notify returns, which starts
+            # the warm-up.
+            if self._client is None or self._warm_unsub:
                 self._counts["warm_up"] += 1
             elif frame.bed is None:
                 self._unknown.append(frame.text)
@@ -356,5 +377,5 @@ def _notify_characteristic(
 
 async def _let_go(client: BleakClientWithServiceCache) -> None:
     """Disconnect, even from a board or a proxy that is gone already."""
-    with contextlib.suppress(BleakError, TimeoutError):
+    with contextlib.suppress(*CONNECTION_ERRORS):
         await client.disconnect()

@@ -322,6 +322,29 @@ def test_the_bot_throws_the_rest_of_its_visit_when_a_player_throws():
     assert remaining(games)[1] < 501
 
 
+@pytest.mark.parametrize("bull_off", [True, False])
+def test_a_dart_thrown_early_never_counts_for_the_bot(bull_off):
+    """The bot is up twice in a row when it wins the bull-off, or a leg before the
+    one that it starts: it throws both visits, and the new dart is the player's."""
+    games = match("Alex", bot_level=120, legs=2, bull_off=bull_off)
+    if bull_off:
+        visit(games, S20)
+    else:
+        games.practice.players[1].remaining = 2
+        visit(games, T20, T20, T20)
+    assert games.practice.bot_up
+    announced, _ = play(games, board(T20))
+    assert games.practice.legs_total == (0 if bull_off else 1)
+    assert games.practice.starter == 1
+    kind, dart, source = announced[-1]
+    assert (kind, dart["name"], source) == ("dart_detected", "Alex", "websocket")
+    # The bot has thrown its first visit of the leg, and Alex has thrown one dart.
+    assert not games.practice.bot_up
+    alex, bot = remaining(games)
+    assert alex == 441 and bot < 501
+    assert games.practice.snapshot()["visit"] == ["T20"]
+
+
 def test_the_bot_ends_its_visit_after_its_darts():
     games = match("Alex", bot_level=5)
     visit(games, T20, T20, T20)

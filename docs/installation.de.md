@@ -11,8 +11,9 @@ description: "Installiere HomeDarts for Autodarts aus dem Marketplace, füge dei
 | Voraussetzung | Details |
 | --- | --- |
 | Home Assistant | **2026.8** oder neuer ([warum 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), auf Englisch) |
-| Autodarts-Board | Im Autodarts Board Manager eingerichtet und funktionsfähig: **Board Manager 2**, also Autodarts 2 ohne Bildschirm (Headless, empfohlen, getestet bis 2.1.0; ein Spieler nutzt ihn mit 3.0.1), oder der klassische **Board Manager 1**. Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows. Die **Winmau-Autodarts-Geräte** wie Autodarts X oder Lens sind noch nicht getestet; [berichte](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) gern, wie es mit deinem funktioniert |
+| Autodarts-Board | Im Autodarts Board Manager eingerichtet und funktionsfähig: **Board Manager 2**, also Autodarts 2 ohne Bildschirm (Headless, empfohlen, getestet bis 2.1.0; ein Spieler nutzt ihn mit 3.0.1), oder der klassische **Board Manager 1**. Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows. Die **Winmau-Autodarts-Geräte** wie Autodarts X sind noch nicht getestet; [berichte](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) gern, wie es mit deinem funktioniert. **Autodarts Lens** hat keinen Board Manager, deshalb gibst du seine Darts von Hand ein, wie ohne Autodarts |
 | Netzwerk | Home Assistant erreicht den Board-PC im lokalen Netzwerk, standardmäßig über TCP-Port **3180** |
+| Dartscheibe mit Bluetooth | Ein Unicorn Smartboard oder *(experimentell)* ein Granboard, ein DARTSLIVE Home oder eine Scheibe der App Smartness oder SDBplay, in Reichweite des Bluetooth von Home Assistant, siehe [Dartscheiben über Bluetooth](bluetooth.de.md) |
 | Ohne Autodarts | Jede Dartscheibe: Du gibst die Darts auf einem Tastenfeld ein, siehe [Spielen ohne Autodarts](without-autodarts.de.md); dafür braucht es weder einen Board-PC noch ein Netzwerk zum Board |
 
 Die Integration braucht **keine Autodarts-Anmeldung, kein Passwort und keinen API-Schlüssel**. Die Registrierung deines Boards bei Autodarts bleibt unverändert. Eine Verknüpfung mit der Autodarts-Cloud hat sie auch nicht: Autodarts vergibt keine Client-IDs an Integrationen von Dritten ([Entscheidung 0025](decisions/0025-no-cloud-link.md), auf Englisch).
@@ -43,22 +44,22 @@ Jede Änderung für Nutzer wird wenige Minuten, nachdem sie in `main` ankommt, z
 2. Lege in deiner Home-Assistant-Konfiguration den Ordner `custom_components/homedarts` an und entpacke die Datei dort. Danach gibt es `config/custom_components/homedarts/manifest.json`.
 3. Starte Home Assistant neu.
 
-Der Release-Workflow signiert jedes Paket: `gh attestation verify homedarts.zip --repo Dennis-Otto/homedarts-for-autodarts` prüft mit der GitHub CLI, dass es aus diesem Repository gebaut wurde.
+Der Release-Workflow signiert jedes Paket: `gh attestation verify homedarts.zip --repo Dennis-Otto/homedarts-for-autodarts` prüft mit der GitHub CLI, dass es aus diesem Repository gebaut wurde, siehe [signierte Release-Pakete](releases.md#signed-release-packages) (auf Englisch).
 
 ## Board hinzufügen
 
 [![Home Assistant öffnen und HomeDarts for Autodarts einrichten.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Es gibt drei Wege für ein Autodarts-Board; alle führen zum selben, vollständig lokalen Board. Ein vierter fügt eine [Dartscheibe ohne Autodarts](#4-eine-dartscheibe-ohne-autodarts) hinzu.
+Es gibt drei Wege für ein Autodarts-Board; alle führen zum selben, vollständig lokalen Board. Eine [Dartscheibe ohne Autodarts](#4-eine-dartscheibe-ohne-autodarts) und eine [Dartscheibe über Bluetooth](#5-eine-dartscheibe-über-bluetooth) haben ihren eigenen Weg.
 
 Welcher Weg zu deinem Board passt:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/add-board-dark.png">
-  <img src="images/de/add-board-light.png" alt="Welcher Weg zum Board passt: Eine Dartscheibe ohne Autodarts bekommt den vierten Weg, Dartscheibe ohne Autodarts, und ihre Darts gibst du auf dem Tastenfeld ein. Ein Autodarts-Board mit Board Manager 2 erscheint meist von selbst als Autodarts-Board gefunden unter Entdeckt: Wähle Hinzufügen und bestätige. Sonst gibst du die Adresse des Board-PCs ein, wenn du sie kennst, oder suchst Boards im Netzwerk; findet die Suche kein Board, öffnet sich das Adressformular. Jeder Weg mit Autodarts endet beim selben lokalen Board, einem Gerät mit all seinen Entitäten" width="480">
+  <img src="images/de/add-board-light.png" alt="Welcher Weg zum Board passt: Eine Dartscheibe ohne Autodarts bekommt den vierten Weg, Dartscheibe ohne Autodarts, und ihre Darts gibst du auf dem Tastenfeld ein; eine mit Bluetooth, etwa ein Granboard, bekommt den fünften, Dartscheibe über Bluetooth, und sendet ihre Darts selbst. Ein Autodarts-Board mit Board Manager 2 erscheint meist von selbst als Autodarts-Board gefunden unter Entdeckt: Wähle Hinzufügen und bestätige. Sonst gibst du die Adresse des Board-PCs ein, wenn du sie kennst, oder suchst Boards im Netzwerk; findet die Suche kein Board, öffnet sich das Adressformular. Jeder Weg mit Autodarts endet beim selben lokalen Board, einem Gerät mit all seinen Entitäten" width="480">
 </picture>
 
-<img src="images/de/setup-menu.png" alt="Das Einrichtungsmenü von HomeDarts: Boards im Netzwerk suchen, Board-Adresse eingeben oder eine Dartscheibe ohne Autodarts" width="580">
+<img src="images/de/setup-menu.png" alt="Das Einrichtungsmenü von HomeDarts: Boards im Netzwerk suchen, Board-Adresse eingeben, eine Dartscheibe über Bluetooth oder eine ohne Autodarts" width="580">
 
 ### 1. Automatische Erkennung (Board Manager 2)
 
@@ -87,6 +88,10 @@ Die Board-ID liest die Integration selbst aus. Nicht erreichbare Adressen und Bo
 Wähle **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben** und gib dem Board einen Namen, etwa *Keller*. Seine Darts gibst du auf dem Tastenfeld der Live-Karte und der Anzeigetafel ein, und die Spiele, das Training und die Statistiken funktionieren wie mit Autodarts; [Spielen ohne Autodarts](without-autodarts.de.md) erklärt alles. Ein Zuhause kann mehrere davon haben, neben Autodarts-Boards, und jede kann [später ihr Autodarts-Board bekommen](without-autodarts.de.md#autodarts-später).
 
 <img src="images/de/setup-manual.png" alt="Das Formular der Einrichtung für eine Dartscheibe ohne Autodarts, mit dem eingetragenen Namen Dartboard" width="580">
+
+### 5. Eine Dartscheibe über Bluetooth
+
+Schalte die Scheibe ein. Home Assistant findet sie von selbst und bietet sie unter **Einstellungen → Geräte & Dienste → Entdeckt** an: Wähle **Hinzufügen**. Sonst wählst du **Dartscheibe über Bluetooth (experimentell)** und dann die Scheibe. Home Assistant braucht einen Bluetooth-Adapter oder einen ESPHome-Bluetooth-Proxy in ihrer Reichweite, und die App des Herstellers darf nicht mit der Scheibe verbunden sein. [Dartscheiben über Bluetooth](bluetooth.de.md) nennt die Scheiben und zeigt den Rest.
 
 ### Nach der Einrichtung
 

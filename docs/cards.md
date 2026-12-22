@@ -31,11 +31,18 @@ The guides show the cards at work: [games and rules](games.md), [scoreboard at t
 
 - **Visit:** score, the three dart slots and a progress indicator. The latest dart is outlined. A dart with a pencil at its top right corrects with a tap: the [pad of the scoreboard](#correcting-and-entering-darts) opens below the slots, with its keys, its board, the loupe and the zoom. The bot's darts, and darts that older integrations report without their number, have no pencil.
 - **Last visits:** the scores of your last five visits, colored like the training card's chart. Hover one for its darts.
-- **Practice game:** while a [practice game](games.md) runs, the remaining score, the checkout route and busts appear above the dart slots, and the board outlines the bed to aim at next. Where no checkout exists, the [setup](entities.md#setup-hints) takes its place, for example *T20 T20 S17 leaves 32*, and the board outlines its first dart; "No checkout possible" appears only when no setup exists for a score that could be finished in one visit: up to 170 with double out, up to 180 without. The [bot](entities.md#bot) is listed as *Bot*. In a match, a list shows every player with the remaining score, legs, sets and average, and highlights the player at the board; [start scores](games.md#start-scores-handicap) of their own appear beside the names, and a team match lists the two teams. A won match shows its result in large type, for example 2 : 1, and the [match summary](#match-summary) instead of the list. In the [party games](games.md#party-games), the panel shows the round or hole, the target and every player's points or, in Killer, their number and lives, and who is out. The bull of Around the Clock and Halve-It, where the outer bull counts too, reads *Bull (25/50)*, and both bull beds are outlined. During a bull-off it lists the bed and the distance of every dart and who leads, and it says when a tie throws again. In the [Cricket games](games.md#cricket-games), a chalkboard shows the marks of every player or team on the numbers of the game, the points and the marks per round, dims the numbers everybody has closed and outlines the next open number on the board. Screen readers read the marks as words. In a [training game](games.md#training-games), the panel shows the target, the progress, darts and hit rate (Bob's 27: points and round; checkout training and 121 checkout: the route, or where the darts left cannot finish the score the [setup](entities.md#setup-hints) with the score it leaves, and the checkout rate; Catch 40, the JDC Challenge and the singles training: the round or part and the points), and the board outlines the beds of the target. The live card and the [scoreboard](#scoreboard-card) share how they show a game, so both always tell the same.
+- **Practice game:** while a [practice game](games.md) runs, it shows above the dart slots, and the board outlines the bed to aim at next. The live card and the [scoreboard](#scoreboard-card) share how they show a game, so both always tell the same.
+    - **X01:** the remaining score, the checkout route and busts. Where no checkout exists, the [setup](entities.md#setup-hints) takes its place, for example *T20 T20 S17 leaves 32*, and the board outlines its first dart. "No checkout possible" appears only when no setup exists for a score that could be finished in one visit: up to 170 with double out, up to 180 without.
+    - **A match:** every player with the remaining score, legs, sets and average, the player at the board highlighted; [start scores](games.md#start-scores-handicap) of their own beside the names, the two teams of a team match, and the [bot](entities.md#bot) as *Bot*. A won match shows its result in large type, for example 2 : 1, and the [match summary](#match-summary) instead of the list.
+    - **[Cricket games](games.md#cricket-games):** a chalkboard with the marks of every player or team on the numbers of the game, the points and the marks per round. It dims the numbers everybody has closed, and the board outlines the next open one. Screen readers read the marks as words.
+    - **[Party games](games.md#party-games):** the round or hole, the target and every player's points or, in Killer, their number and lives, and who is out.
+    - **[Training games](games.md#training-games):** the target, the progress, darts and hit rate. Bob's 27 has points and round instead; the checkout training and 121 checkout the route, or the [setup](entities.md#setup-hints) with the score it leaves, and the checkout rate; Catch 40, the JDC Challenge and the singles training the round or part and the points.
+    - **A bull-off:** the bed and the distance of every dart, who leads, and when a tie throws again.
+    - **The bull** of Around the Clock and Halve-It, where the outer bull counts too, reads *Bull (25/50)*, and both bull beds are outlined.
 - **Board:**
-  - Hit beds blink in the highlight color.
-  - Numbered markers show where each dart landed.
-  - The board glows in the detection status color of your theme: green (success) when ready, amber during a takeout, orange (warning) when stopped, purple while calibrating, red (error) when offline or when a camera has a problem.
+    - Hit beds blink in the highlight color.
+    - Numbered markers show where each dart landed.
+    - The board glows in the detection status color of your theme: green (success) when ready, amber during a takeout, orange (warning) when stopped, purple while calibrating, red (error) when offline, when a camera has a problem or when the board reports an error, and gray while the board reports a status that the integration doesn't know. The words beside it name the status; after a failed calibration they say *Calibration failed*, see [the board reports an error](troubleshooting.md#the-board-reports-an-error).
 - **Training statistics:** darts, 3-dart average, triples, bulls and 180s of the session.
 - **Connections:** Board Manager, realtime and cameras, with the marks of the [status card](#connections): a filled green dot while a link is up, a ring while it is down, a dash while it is unavailable. A screen reader says the state, such as *Cameras: Running*. Tap a chip for details.
 - **Controls:** start or stop detection, reset detection and calibrate. Resetting and calibrating need a second tap to confirm. Boards without a detection switch get the start or stop button that fits the board status.
@@ -111,24 +118,24 @@ highlight_color: "#00e5ff"
 - **3-dart average**, the number of darts and visits, and when the session started.
 - **Streak and daily goal:** the [training streak](entities.md#personal-bests-streak-and-daily-goal) in days and today's darts, with a bar towards the daily goal that turns green when you reach it.
 - **Heatmap:**
-  - Every bed is colored by how often you hit it, from a dark blue violet (rarely) through teal and green to a light yellow (most often). The colors get lighter with the hits, so they also read for color-blind players and in gray, and the legend below the board shows the counts at both ends. `heatmap_palette: thermal` brings back the former rainbow.
-  - Hover or tap a bed for its count and share. Screen readers get the counts of all hit beds as a list, the most hit first.
-  - In `numbers` mode, the heatmap sums each number's singles, doubles and triples instead.
-  - In `positions` mode, it shows where the darts landed, from the positions the board reports: a smoothed density from blue violet (few darts) to yellow (many), with the newest 300 darts as dots. For the session, the darts of the current visit show the moment they land, as blue pins, and join the logged darts when you pull them. Below the board, the [grouping](how-it-works.md#grouping) at up to three beds aimed at, for example *T20: grouping 38 mm · 80 % within 61 mm · 6 mm left of center*, with *4 mm tighter* when the newer darts group closer.
-  - In `aim` mode, it shows where the player scores the most points per dart with their own spread, from 30 darts aimed at a treble: every aim point colored by its points per dart, a ring at the best aim, and below the board the best aim against the treble 20, the treble 19 and the bull, for example *T19: best aim · 18.3 points per dart* and *T20: 17.3 points per dart -1.0*. With fewer darts, the card says how many are missing. [Where to aim](statistics.md#where-to-aim).
-  - The switches above the board choose the mode and whose darts it shows: the session, or a named player with all their hits and the positions of their last 1000 darts. The most hit beds follow the choice. [How positions are kept](how-it-works.md#dart-positions).
+    - Every bed is colored by how often you hit it, from a dark blue violet (rarely) through teal and green to a light yellow (most often). The colors get lighter with the hits, so they also read for color-blind players and in gray, and the legend below the board shows the counts at both ends. `heatmap_palette: thermal` brings back the former rainbow.
+    - Hover or tap a bed for its count and share. Screen readers get the counts of all hit beds as a list, the most hit first.
+    - In `numbers` mode, the heatmap sums each number's singles, doubles and triples instead.
+    - In `positions` mode, it shows where the darts landed, from the positions the board reports: a smoothed density from blue violet (few darts) to yellow (many), with the newest 300 darts as dots. For the session, the darts of the current visit show the moment they land, as blue pins, and join the logged darts when you pull them. Below the board, the [grouping](how-it-works.md#grouping) at up to three beds aimed at, for example *T20: grouping 38 mm · 80 % within 61 mm · 6 mm left of center*, with *4 mm tighter* when the newer darts group closer.
+    - In `aim` mode, it shows where the player scores the most points per dart with their own spread, from 30 darts aimed at a treble: every aim point colored by its points per dart, a ring at the best aim, and below the board the best aim against the treble 20, the treble 19 and the bull, for example *T19: best aim · 18.3 points per dart* and *T20: 17.3 points per dart -1.0*. With fewer darts, the card says how many are missing. [Where to aim](statistics.md#where-to-aim).
+    - The switches above the board choose the mode and whose darts it shows: the session, or a named player with all their hits and the positions of their last 1000 darts. The most hit beds follow the choice. [How positions are kept](how-it-works.md#dart-positions).
 - **Statistics:** highest visit, 100+, 140+ and 180 visits, triple rate, doubles, bulls and misses. 180s light up in gold. The 100+, 140+ and 180 counts grow when you pull the darts, once the visit is complete. *Details ›* below the tiles opens the details of the session's darts. Screen readers read every tile.
 - **Most hit beds:** the top five, with count and share: of the session's darts, or of the hits a player's profile counted.
 - **Personal bests:** every [personal best](entities.md#personal-bests-streak-and-daily-goal) that has a value: highest visit and checkout, the fewest darts for every start score, the best Cricket marks per round, the best session average, Around the Clock, the doubles training, Bob's 27, the 121 checkout, Catch 40, the JDC Challenge, the singles training and the longest training streak. The section appears with the first record.
 - **Recent visits:** a bar chart of your last visits with the session average as a dashed line.
-  - Bars are colored gray below 60, accent color from 60, green for 100+, orange for 140+ and gold for 180.
-  - The visits come from the recorder, so the chart survives page reloads, and every visit shows, also when the turn passes at the same moment, as it does in a practice game.
-  - An [undone visit](entities.md#undo-a-visit-homedartsundo_visit) leaves the chart; corrected, it comes back as a new visit. The bot's visits are left out, as they count for nobody.
+    - Bars are colored gray below 60, accent color from 60, green for 100+, orange for 140+ and gold for 180.
+    - The visits come from the recorder, so the chart survives page reloads, and every visit shows, also when the turn passes at the same moment, as it does in a practice game.
+    - An [undone visit](entities.md#undo-a-visit-homedartsundo_visit) leaves the chart; corrected, it comes back as a new visit. The bot's visits are left out, as they count for nobody.
 - **Past sessions:** end time, duration, darts, 3-dart average and highest visit of your last five finished sessions.
 - **Session controls:**
-  - *Start session* and *End session* switch the [training session](entities.md#training-session) on and off. Ending needs a second tap to confirm.
-  - *New session* ends the running session and starts the next one, also after a second tap.
-  - The line next to the buttons tells whether a session is running or when the last one ended.
+    - *Start session* and *End session* switch the [training session](entities.md#training-session) on and off. Ending needs a second tap to confirm.
+    - *New session* ends the running session and starts the next one, also after a second tap.
+    - The line next to the buttons tells whether a session is running or when the last one ended.
 - **Training plans:** for administrators, *Training plans* in the header opens the editor of the board's own [training plans](games.md#training-plans): names, the weekdays of the plan of the day, and steps of training games with their limits. It saves them to the options of the board, where YAML still finds them.
 
 ### Options
@@ -242,14 +249,14 @@ show_system: false
 - **Pictures:** players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) show the person's picture next to their name.
 - **Visit:** the three darts of the current visit along the bottom, and beside them its score. While the board is empty, and between games where the big number is the visit, that tile shows the last visit instead, which a tap takes back. A tap on a dart corrects it; see [correcting and entering darts](#correcting-and-entering-darts). Nothing on the card changes its height during a game: the lines for a route, a note and the details keep their room while empty, and a narrow tile keeps two lines for a long route from the start.
 - **Caller:** with `caller: true`, the screen at the board calls the game itself in the language of Home Assistant: English, German, Dutch, French or Spanish (other languages hear English). It calls only what counts:
-  - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a fanfare for a 180 that counted. The bot is called *Bot*.
-  - Cricket games: the marks of a visit, such as "5 marks". Shanghai, Halve-It and Bermuda: the points on the target; Count-Up and Round the World: the points of the visit; Gotcha: the points of the visit, or "No score" for a visit that went too far; Baseball: the runs, such as "3 runs". Killer, Golf, where the last dart counts, and the training games get no score calls.
-  - Checkout training, 121 checkout and Catch 40: what the next attempt or visit requires, such as "You require 121".
-  - Darts thrown after a bust or a game shot are not called.
+    - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a fanfare for a 180 that counted. The bot is called *Bot*.
+    - Cricket games: the marks of a visit, such as "5 marks". Shanghai, Halve-It and Bermuda: the points on the target; Count-Up and Round the World: the points of the visit; Gotcha: the points of the visit, or "No score" for a visit that went too far; Baseball: the runs, such as "3 runs". Killer, Golf, where the last dart counts, and the training games get no score calls.
+    - Checkout training, 121 checkout and Catch 40: what the next attempt or visit requires, such as "You require 121".
+    - Darts thrown after a bust or a game shot are not called.
 
-  It uses the speech output of the browser, so nothing needs to be set up in Home Assistant. Browsers play sound only after a tap: tap *Caller* on the scoreboard once to switch it on, and again to mute it. The button keeps its name; its pressed state and the speaker symbol show whether the caller is on.
+    It uses the speech output of the browser, so nothing needs to be set up in Home Assistant. Browsers play sound only after a tap: tap *Caller* on the scoreboard once to switch it on, and again to mute it. The button keeps its name; its pressed state and the speaker symbol show whether the caller is on.
 
-  An X01 visit counts from the score the integration says it started from, so a moment the screen missed, such as a takeout while a tablet woke up, never adds two visits up. A scoreboard that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile: it follows the game again from the states it finds when it is back. Two scoreboards of one board in a view call each call once.
+    An X01 visit counts from the score the integration says it started from, so a moment the screen missed, such as a takeout while a tablet woke up, never adds two visits up. A scoreboard that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile: it follows the game again from the states it finds when it is back. Two scoreboards of one board in a view call each call once.
 
 <img src="images/en/bot-match.webp" alt="Animation: a 301 match against the bot on the scoreboard. Alex throws and pulls the darts, the bot's three darts land one by one, and Alex is at the board again" width="760">
 
@@ -259,7 +266,7 @@ show_system: false
 
 <img src="images/en/scoreboard-cricket.png" alt="Scoreboard in Cricket between Alex and Sam: the chalkboard with marks, points and marks per round, and T19 as the next target" width="760">
 
-<img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 1, 3 and 2, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
+<img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 2, 3 and 1, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
 
 <img src="images/en/scoreboard-teams.png" alt="Scoreboard of a 501 team match: Alex and Kim with 45 left against Sam and Lea with 216, Sam at the board in bold with his average" width="760">
 
@@ -275,7 +282,7 @@ Choose the next game at the board, without a phone: tap **New game** below the s
 - **Players:** up to four, in a party game up to eight, in throwing order. Tap a name to add the player, ▲ and ▼ to move them, ✕ to remove them. The names come from the player profiles and the player name fields; players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) who is at home come first, with their picture and ⌂. Type a new name, or add a guest without one; a typed name goes in as the integration keeps it, without curly brackets, percent or number signs (*Tom #2* plays as *Tom 2*), and once in any upper and lower case (*WEISS* is *Weiß*). With nobody chosen, one player without a name throws. In X01 and the Cricket games, *+ Bot* seats the [bot](entities.md#bot) after the players, at level 60; − and + change its level in steps of 10, from 20 to 120, and ✕ sends it home. With the bot, up to three players play. Killer needs two players; training games take the first player only. In X01, − and + beside a player set a [start score](games.md#start-scores-handicap) of their own in steps of 100, from 101 to 1001.
 - **Format:** legs to win a set and sets to win, for a match of several players.
 - **Options:** for X01 the in and out mode, *Straight*, *Double* or *Master*, the bull mode *25/50* or *50/50* and *Max rounds* in steps up to 50, a tournament straight or double in and out alone; and the bull-off for a match, with bull-off by distance where the board offers it. With four players of X01 or a Cricket game, *Teams* plays 1 and 3 against 2 and 4. In X01, *Fair start* works the [start scores](games.md#fair-start) out from the averages.
-- **Start:** starts the game with [`homedarts.start_game`](entities.md#start-a-practice-game-homedartsstart_game), and the scoreboard shows it as soon as the integration started it. If the integration refuses the start, the screen stays with its players and shows why above the button. If detection is stopped, the start switches it on once the game started, because no dart counts without it; the screen says so above the button. The start stays at the bottom of the screen while the page scrolls. During a game, *End game* stops it after a second tap.
+- **Start:** starts the game with [`homedarts.start_game`](entities.md#start-a-practice-game-homedartsstart_game), and the scoreboard shows it as soon as the integration started it. If the integration refuses the start, the screen stays with its players and shows why above the button. If detection is stopped, the start switches it on once the game started, because no dart counts without it; the screen says so above the button, as it does while the board reports an error. The start stays at the bottom of the screen while the page scrolls. During a game, *End game* stops it after a second tap.
 
 The screen never opens in the preview of the card editor.
 
@@ -292,11 +299,11 @@ The darts of the visit along the bottom are buttons while `corrections` is on, w
 - **Correct a dart:** tap a dart the board read wrong. A pad opens with S, D and T, the numbers 1 to 20, 25, Bull and Miss; S, D or T is set to the dart's bed. Tap the multiplier, then the number, or 25, Bull or Miss, and [`homedarts.correct_dart`](entities.md#correct-a-dart-homedartscorrect_dart) puts the dart there. The remaining score and the visit follow at once. A second tap on the dart, or *Cancel*, closes the pad. The bot's darts cannot be corrected.
 - **Where the dart is:** *Keys | Board* at the top of the pad switches from the keys to the board. Tap the spot where the dart is: the bed follows from it, and the dart is logged there in the [dart positions](how-it-works.md#dart-positions). The dashed ring shows where the board saw the dart. A dart corrected with the keys has no position, because the board misread the spot as well. The board stays the pad's view until *Keys* is chosen, and the keypad uses it too.
 
-  <img src="images/en/correct-dart-board.webp" alt="Animation: the board read the second dart as T20 for 180; a tap on it opens the pad, Board shows the board with a dashed ring where the board saw the dart, and a tap on the single 20 above it corrects the visit to 140" width="760">
+    <img src="images/en/correct-dart-board.webp" alt="Animation: the board read the second dart as T20 for 180; a tap on it opens the pad, Board shows the board with a dashed ring where the board saw the dart, and a tap on the single 20 above it corrects the visit to 140" width="760">
 
 - **Small screens:** on a card narrower than 600 pixels or a screen lower than that, such as on a phone upright or on its side, the board of a correction opens two and a half times larger around where the board saw the dart; a dart without a position and the keypad open the whole board. A round magnifier switches between the two on every screen, on a phone from the board's corner as on a map: with its plus it zooms in around the dart being corrected or else the last dart with a position, with its minus it shows the whole board. A finger held on the board shows a loupe above it, or beside it near the top edge, with the spot under the finger enlarged and a cross on it; the dart goes where the finger lets go. Two fingers zoom up to five times and move the board, and set no dart. The loupe and the fingers work on every touch screen, also a large monitor; a mouse clicks as before.
 
-  <img src="images/en/correct-dart-loupe.webp" alt="Animation on a phone: the board read the second dart as T20 for 180; a tap on it and on Board opens the board zoomed in around the dashed ring where the board saw it; a finger slides up from the ring, the loupe above it shows the single 20 under a cross, and where the finger lets go the visit becomes 140" width="360">
+    <img src="images/en/correct-dart-loupe.webp" alt="Animation on a phone: the board read the second dart as T20 for 180; a tap on it and on Board opens the board zoomed in around the dashed ring where the board saw it; a finger slides up from the ring, the loupe above it shows the single 20 under a cross, and where the finger lets go the visit becomes 140" width="360">
 
 - **Keypad:** with `keypad: true`, a keypad shows while *Practice manual entry* is on, for darts the board missed or a player without cameras; on a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, for example on a TV without touch, and on one [over Bluetooth](bluetooth.md), which enters its own darts, it starts hidden unless the card sets `keypad: true`. On a dartboard without Autodarts, **Keypad** at the top of the card hides the keypad and shows it again; each browser keeps its choice for the board, so the tablet at the board and a phone each keep their own. On a board with Autodarts, *Practice manual entry* switches it. Every tap on a bed enters a dart with [`homedarts.throw_dart`](entities.md#enter-a-dart-homedartsthrow_dart), and the next dart starts from S again. *Next player* ends the visit without a takeout; it needs a second tap. While the bot is at the board, the keypad waits.
 - **Score:** in X01, *Keys | Board | Score* has a third view, the score of a visit: its digits in as many rows as the numbers of the keys, the score typed and what it leaves in the head, and **OK**, which sends [`homedarts.enter_visit`](entities.md#enter-a-visits-score-homedartsenter_visit). A score that no visit makes from where the player stands, such as 179, or 180 before the opening double with double in, says so, and **OK** waits for another. A checkout asks for its darts where it could take fewer than three, and for the darts at a double where they can differ; a visit that leaves a double in reach asks for the darts at it. The answers keep the rows of the digits, so the pad keeps its height, and *Cancel* goes back to the score. A keyboard types the score too: when the score view opens, the pad takes the focus; digits type the score, Backspace takes back a digit, and Enter sends it, also while a digit of the pad has the focus. During a question, the digits of its answers answer it, and Escape or Backspace go back to the score. The pad keeps the focus after a score went in, so the next one can be typed at once, and while the bot throws, the keys wait as the pad does. On a narrow pad, such as on a 360 pixel phone, the three views show icons, the dots of a keypad, the rings of the board and a sum, so they keep the line of S, D and T; their names stay their labels for screen readers.
@@ -430,7 +437,7 @@ Party games keep their scores on screen. The numbers come from the `summary` att
 
 <img src="images/en/players-card.png" alt="Players card with the profiles of Alex, Sam and Kim with their pictures, their averages and personal bests, the head-to-head records of the players, and the recent matches" width="760">
 
-- **Badges:** every player's [achievements](entities.md#achievements). An earned badge shows its tier in bronze, silver, gold or platinum, the next goal and how far the player has come; a locked badge is grayed out, with its progress where it can be counted. A player's gallery shows the badges earned and the three goals closest to being earned; *All 18 badges ▾* opens the rest, and *Show fewer* closes them again.
+- **Badges:** every player's [achievements](entities.md#achievements). An earned badge shows its tier in bronze, silver, gold or platinum, the next goal and how far the player has come; a locked badge is grayed out, with its progress where it can be counted. A player's gallery shows the badges earned and the three goals closest to being earned; *All 17 badges ▾* opens the rest, and *Show fewer* closes them again.
 - **Trends:** for every player who practiced in the weeks shown, a tile per figure: 3-dart average, first 9, checkout rate, doubles rate and darts over the weeks, a line of the weekly values, and an arrow that compares the newer half of the weeks with the older half (↗ better, ↘ worse, → about the same). For the darts it compares the darts per week of the complete weeks, a week without practice with none, so the current week, which has only begun, and an odd number of weeks never tip it. Weeks without practice are a dashed stretch of the line; without both halves to compare, the tile shows no arrow.
 - **Grouping:** where each player's darts land around the beds they aimed at most, in millimeters, with the change of the newer darts. [How the grouping is measured](how-it-works.md#grouping).
 
@@ -510,11 +517,29 @@ For every board, the dashboard gets up to six views in its tabs and the stream o
 | **Board** | Heart with a pulse line, `mdi:heart-pulse` | The [power and the light](#power-and-light) of the board when its options name them, the board status card, the board settings, the Board Manager update, the share of darts the board corrected and, on Board Manager 2, its *Calibration problem* and *Calibration error*; a [dartboard without Autodarts](without-autodarts.md) has only the power and the light here, and no such view without them |
 | **Stream overlay** | None | The scoreboard as the [stream overlay](scoreboard.md#stream-overlay) of a browser source in OBS, see-through along the bottom of the picture; the tabs leave it out, and its address is the one of the dashboard with `/overlay` at its end |
 
-| For playing | Players, settings and the board |
-| --- | --- |
-| <img src="images/en/dashboard-live.png" alt="The Live view of the automatic dashboard: the live card with the current visit, its three darts, the last visits, the training session and the board" width="380"><br>**Live** | <img src="images/en/dashboard-players.png" alt="The Players view: the profiles of five players with their averages and personal bests, and their head-to-head records" width="380"><br>**Players** |
-| <img src="images/en/dashboard-scoreboard.png" alt="The Scoreboard view: the scoreboard across the screen with the current visit in large digits, the session figures and the button for a new game" width="380"><br>**Scoreboard** | <img src="images/en/dashboard-games.png" alt="The Game settings view: the controls of the practice game, from the game and the players to the bull-off, beside the player names" width="380"><br>**Game settings** |
-| <img src="images/en/dashboard-training.png" alt="The Training view: the training card with the daily goal, the 3-dart average, the hit map and the statistics" width="380"><br>**Training** | <img src="images/en/dashboard-board.png" alt="The Board view: the dartboard socket and the board light, each with its toggle, above the board status card with the detection, the Board Manager, the connections and the cameras, beside the board settings, the software update, the correction rate and, on Board Manager 2, the calibration problem and the calibration error" width="380"><br>**Board** |
+The **Live** view:
+
+<img src="images/en/dashboard-live.png" alt="The Live view of the automatic dashboard: the live card with the current visit, its three darts, the last visits, the training session and the board" width="760">
+
+The **Scoreboard** view:
+
+<img src="images/en/dashboard-scoreboard.png" alt="The Scoreboard view: the scoreboard across the screen with the current visit in large digits, the session figures and the button for a new game" width="760">
+
+The **Training** view:
+
+<img src="images/en/dashboard-training.png" alt="The Training view: the training card with the daily goal, the 3-dart average, the hit map and the statistics" width="760">
+
+The **Players** view:
+
+<img src="images/en/dashboard-players.png" alt="The Players view: the profiles of five players with their averages and personal bests, and their head-to-head records" width="760">
+
+The **Game settings** view:
+
+<img src="images/en/dashboard-games.png" alt="The Game settings view: the controls of the practice game, from the game and the players to the bull-off, beside the player names" width="760">
+
+The **Board** view:
+
+<img src="images/en/dashboard-board.png" alt="The Board view: the dartboard socket and the board light, each with its toggle, above the board status card with the detection, the Board Manager, the connections and the cameras, beside the board settings, the software update, the correction rate and, on Board Manager 2, the calibration problem and the calibration error" width="760">
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
@@ -554,7 +579,7 @@ The integration never switches them by itself, and the board behaves as before: 
 
 ## Home Assistant Cast
 
-[Home Assistant Cast](https://www.home-assistant.io/integrations/cast/#home-assistant-cast) shows a dashboard on a TV through a Chromecast, or on a Google Nest Hub, without a browser on the device. The cards and the automatic dashboard work there too: Cast loads the dashboard resources of Home Assistant, and the integration keeps its small module there, `homedarts-strategy.js`, in the folder of its version under `/homedarts/`, such as `/homedarts/1.16.0-0123abcd/homedarts-strategy.js`. That module brings the cards along as soon as the dashboard shows one. The integration brings it up to date with every start of Home Assistant and removes it with its last board; a resource for `homedarts-card.js` from an earlier release goes by itself. *Settings → Dashboards → ⋮ → Resources* lists the module when advanced mode is on in your user profile. Browsers stay as they are: they load it once, as a resource and as part of Home Assistant.
+[Home Assistant Cast](https://www.home-assistant.io/integrations/cast/#home-assistant-cast) shows a dashboard on a TV through a Chromecast, or on a Google Nest Hub, without a browser on the device. The cards and the automatic dashboard work there too: Cast loads the dashboard resources of Home Assistant, and the integration keeps its small module there, `homedarts-strategy.js`, in the folder of its version under `/homedarts/`, such as `/homedarts/2.8.2-0123abcd/homedarts-strategy.js`. That module brings the cards along as soon as the dashboard shows one. The integration brings it up to date with every start of Home Assistant and removes it with its last board; a resource for `homedarts-card.js` from an earlier release goes by itself. *Settings → Dashboards → ⋮ → Resources* lists the module when advanced mode is on in your user profile. Browsers stay as they are: they load it once, as a resource and as part of Home Assistant.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/cast-dark.png">
@@ -563,15 +588,16 @@ The integration never switches them by itself, and the board behaves as before: 
 
 - **Resources in YAML:** if your configuration keeps the resources in YAML (`resource_mode: yaml`, or the older `mode: yaml`, under `lovelace:`), the integration can't add any. Add the lines yourself and restart Home Assistant:
 
-  ```yaml
-  lovelace:
-    resource_mode: yaml
-    resources:
-      - url: /homedarts/homedarts-strategy.js
-        type: module
-  ```
+    ```yaml
+    lovelace:
+      resource_mode: yaml
+      resources:
+        - url: /homedarts/homedarts-strategy.js
+          type: module
+    ```
 
-  Without a version in the address, browsers ask on every load whether the module changed, so they never keep an old one. They load the module a second time at this address, so add the lines only if you cast. Lines for `homedarts-card.js` from an earlier release can go: they load all the cards on every dashboard.
+    Without a version in the address, browsers ask on every load whether the module changed, so they never keep an old one. They load the module a second time at this address, so add the lines only if you cast. Lines for `homedarts-card.js` from an earlier release can go: they load all the cards on every dashboard.
+
 - **After an update,** restart Home Assistant and cast the dashboard again.
 
 The guide [scoreboard at the board](scoreboard.md#on-a-tv-with-home-assistant-cast) shows how to cast the scoreboard to the TV next to the board.

@@ -38,6 +38,8 @@ from custom_components.homedarts.local_coordinator import (
 from .local_helpers import (
     BASE,
     RECORDINGS,
+    T20,
+    board,
     entity_id,
     hand_flags,
     hand_recording,
@@ -318,11 +320,49 @@ async def test_a_board_without_the_second_socket_is_not_asked_again_and_again(ha
     assert asked_for(connect) == [BASE + SYSTEM_EVENTS, BASE + EVENTS]
 
 
+async def test_a_first_socket_that_breaks_while_it_is_left_leaves_nothing_behind(hass):
+    client = client_of(hass)
+    first = OpenSocket([])
+    second = Socket([], close_code=1000)
+    session = async_get_clientsession(hass)
+    connect = AsyncMock(side_effect=[first, second])
+    with patch.object(session, "ws_connect", new=connect):
+        events = REAL_EVENTS(client)
+        assert await anext(events) == ("connected", {})
+        client.interface_2_1 = True
+        first.close = AsyncMock()
+        await client.leave_first_socket()
+        with pytest.raises(AutodartsConnectionError):
+            await events.athrow(aiohttp.ClientConnectionResetError())
+        # The next socket that the board closes ends as any other, without a move.
+        assert [kind async for kind, _ in REAL_EVENTS(client)] == [
+            "connected",
+            "closed",
+        ]
+    assert asked_for(connect) == [BASE + EVENTS, BASE + SYSTEM_EVENTS]
+
+
 async def test_a_read_that_finds_2_1_moves_the_socket(hass, aioclient_mock):
     coordinator = await following(hass, aioclient_mock)
     with patch.object(coordinator.client, "leave_first_socket", AsyncMock()) as moved:
         await reread(hass, coordinator)
     moved.assert_awaited_once()
+
+
+async def test_a_dart_on_the_second_socket_while_the_first_one_closes_stays(
+    hass, aioclient_mock
+):
+    """The first socket waits up to five seconds for the board to close it. The second
+    one is open by then, and what it sends is newer than the read that moved to it."""
+    coordinator = await following(hass, aioclient_mock)
+
+    async def closes_slowly() -> None:
+        coordinator.async_receive("state", board(T20))
+
+    with patch.object(coordinator.client, "leave_first_socket", closes_slowly):
+        await reread(hass, coordinator)
+    assert coordinator.data["local"]["numThrows"] == 1
+    assert coordinator.data["training"]["darts"] == 1
 
 
 # -- the readings of a frame, without parsing it -------------------------------------

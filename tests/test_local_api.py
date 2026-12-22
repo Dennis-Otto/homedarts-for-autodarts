@@ -124,6 +124,12 @@ async def test_stopped_camera_html_response_is_not_an_image(client, aioclient_mo
         await client.get_camera_image(0)
 
 
+@pytest.mark.parametrize("fps", ["NaN", "1e999", "true", '"30"', "1" + "0" * 400])
+async def test_a_number_that_is_none_reads_as_unknown(client, aioclient_mock, fps):
+    aioclient_mock.get(f"{BASE}/api/state/stats", text=f'{{"fps": {fps}}}')
+    assert await client.get_stats() == {"fps": None}
+
+
 async def test_ipv6_url(hass):
     client = AutodartsLocalClient("2001:db8::1", 3180, async_get_clientsession(hass))
     assert client.base_url == "http://[2001:db8::1]:3180"

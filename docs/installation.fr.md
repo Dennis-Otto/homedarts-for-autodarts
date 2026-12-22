@@ -13,8 +13,9 @@ Cette page décrit l'installation et l'ajout d'une cible. La reconfiguration, le
 | Élément | Détails |
 | --- | --- |
 | Home Assistant | **2026.8** ou plus récent ([pourquoi 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), en anglais) |
-| Cible Autodarts | Installée et en état de marche dans le Board Manager d'Autodarts : **Board Manager 2**, Autodarts 2 sans écran (headless, recommandé, testé jusqu'à la version 2.1.0 ; un joueur l'utilise avec la 3.0.1), ou le **Board Manager 1** classique. Selon des joueurs, **Autodarts Desktop** fonctionne aussi : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Les **appareils de Winmau** comme Autodarts X ou Lens n'ont pas encore été testés ; [dites-nous](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) comment cela se passe avec le vôtre |
+| Cible Autodarts | Installée et en état de marche dans le Board Manager d'Autodarts : **Board Manager 2**, Autodarts 2 sans écran (headless, recommandé, testé jusqu'à la version 2.1.0 ; un joueur l'utilise avec la 3.0.1), ou le **Board Manager 1** classique. Selon des joueurs, **Autodarts Desktop** fonctionne aussi : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Les **appareils de Winmau** comme Autodarts X n'ont pas encore été testés ; [dites-nous](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) comment cela se passe avec le vôtre. **Autodarts Lens** n'a pas de Board Manager, ses fléchettes se saisissent donc à la main, comme sans Autodarts |
 | Réseau | Home Assistant atteint le PC de la cible sur le réseau local, par défaut sur le port TCP **3180** |
+| Cible avec Bluetooth | Une Unicorn Smartboard, ou *(expérimental)* une Granboard, une DARTSLIVE Home ou une cible de l'application Smartness ou SDBplay, à portée du Bluetooth de Home Assistant, voir [Dartboards over Bluetooth](bluetooth.md) |
 | Sans Autodarts | N'importe quelle cible : vous saisissez les fléchettes sur un pavé numérique, voir [Play without Autodarts](without-autodarts.md) ; il ne faut alors ni PC pour la cible ni réseau jusqu'à elle |
 
 L'intégration n'a besoin d'**aucun identifiant Autodarts, mot de passe ni clé d'API**. Elle ne modifie jamais l'enregistrement de votre cible auprès d'Autodarts. Elle n'a pas non plus de lien avec le cloud d'Autodarts : Autodarts ne délivre pas d'identifiants client aux intégrations tierces ([décision 0025](decisions/0025-no-cloud-link.md), en anglais).
@@ -49,16 +50,16 @@ Le workflow de publication signe chaque paquet : `gh attestation verify homedar
 
 [![Ouvrez votre Home Assistant et commencez à configurer HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Il y a trois façons d'ajouter une cible Autodarts. Toutes aboutissent à la même cible, entièrement locale. Une quatrième ajoute une [cible sans Autodarts](#4-une-cible-sans-autodarts).
+Il y a trois façons d'ajouter une cible Autodarts. Toutes aboutissent à la même cible, entièrement locale. Une [cible sans Autodarts](#4-une-cible-sans-autodarts) et une [cible via Bluetooth](#5-une-cible-via-bluetooth) ont chacune la leur.
 
 Quelle façon convient à votre cible :
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/add-board-dark.png">
-  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" lang="en" width="480">
+  <img src="images/en/add-board-light.png" alt="Which way to add a board: a dartboard without Autodarts gets the fourth way, Dartboard without Autodarts, and its darts are entered on the keypad; one with Bluetooth, such as a Granboard, gets the fifth, Dartboard over Bluetooth, and sends its darts itself. An Autodarts board with Board Manager 2 usually appears by itself as Autodarts board found under Discovered: select Add and confirm. Otherwise, enter the address of the board PC if you know it, or search for boards on this network, which opens the address form when it finds no board. Every way with Autodarts ends with the same local board, one device with all its entities" lang="en" width="480">
 </picture>
 
-<img src="images/en/setup-menu.png" alt="Le menu de configuration de HomeDarts : rechercher des cibles sur ce réseau, saisir l'adresse d'une cible, ou une cible sans Autodarts" width="580">
+<img src="images/en/setup-menu.png" alt="Le menu de configuration de HomeDarts : rechercher des cibles sur ce réseau, saisir l'adresse d'une cible, une cible via Bluetooth ou une cible sans Autodarts" width="580">
 
 ### 1. Détection automatique (Board Manager 2)
 
@@ -87,6 +88,10 @@ L'intégration lit l'identifiant de la cible dans le Board Manager. Elle refuse 
 Choisissez **Cible sans Autodarts : saisir soi-même chaque fléchette** et donnez un nom à la cible, comme *Garage*. Vous saisissez ses fléchettes sur le pavé numérique de la carte en direct et du tableau des scores, et les jeux, l'entraînement et les statistiques fonctionnent comme avec Autodarts ; [Play without Autodarts](without-autodarts.md) explique tout. Vous pouvez en avoir plusieurs, à côté de cibles Autodarts, et chacune peut [recevoir plus tard sa cible Autodarts](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="Le formulaire d'une cible sans Autodarts, avec le nom Dartboard rempli" width="580">
+
+### 5. Une cible via Bluetooth
+
+Allumez la cible. Home Assistant la trouve tout seul et la propose sous **Paramètres → Appareils et services → Découvertes** : sélectionnez **Ajouter**. Sinon, choisissez **Cible via Bluetooth (expérimental)**, puis la cible. Home Assistant a besoin d'un adaptateur Bluetooth ou d'un proxy Bluetooth ESPHome à sa portée, et l'application du fabricant ne doit pas être connectée à la cible. [Dartboards over Bluetooth](bluetooth.md) nomme les cibles et montre le reste.
 
 ### Après la configuration
 

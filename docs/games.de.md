@@ -50,13 +50,13 @@ Es gibt vier Wege, ein Spiel zu starten. Alle enden am selben Ort: im *Übungssp
 2. **Im Dashboard.** Die Ansicht *Live* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) hat die Steuerung des Übungsspiels: *Übungsspiel*, die Spielerzahl, die Namen und Startpunkte, Legs, Sätze und die Regeln. Die Wahl eines Spiels startet es.
 3. **In einer Automation oder einem Skript** mit der Aktion [`homedarts.start_game`](entities.de.md#übungsspiel-starten-homedartsstart_game), die alles in einem Aufruf einstellt:
 
-   ```yaml
-   action: homedarts.start_game
-   data:
-     game: "501"
-     players: [Alex, Sam]
-     legs: 3
-   ```
+    ```yaml
+    action: homedarts.start_game
+    data:
+      game: "501"
+      players: [Alex, Sam]
+      legs: 3
+    ```
 
 4. **Per Sprache** mit Assist: „Starte Cricket für Alex und Sam“. Die [Anleitung zu Automationen](automations.de.md#spiel-per-sprache-starten) enthält die Automation.
 
@@ -135,7 +135,7 @@ Niemand muss raten, was fair ist: **Fairer Start** in der [Spielauswahl](scorebo
 
 - **Der stärkste Spieler behält die Startpunkte des Spiels.** Alle anderen starten mit ihrem Anteil daran, nach ihrem Average der letzten 30 X01-Legs: halber Average, halbe Punkte. Die Punkte werden auf 10 gerundet und liegen nie unter 101.
 - **Zum Beispiel** werfen Alex bei 501 einen Average von 60 und Sam von 30: Alex startet mit 501, Sam mit 250.
-- **Ein Spieler ohne X01-Legs** behält die Startpunkte des Spiels, denn es gibt nichts, wonach es gehen könnte, und die Spielauswahl sagt das. Ein Spieler aus der Zeit vor dieser Version, der seither kein Leg gespielt hat, zählt mit seinem Average über die ganze Zeit.
+- **Ein Spieler ohne X01-Legs** behält die Startpunkte des Spiels, denn es gibt nichts, wonach es gehen könnte, und die Spielauswahl sagt das. Ein Spieler, der seit Version 2.2 kein X01-Leg gespielt hat, zählt mit seinem Average über die ganze Zeit.
 - **Der Bot** zählt mit seiner Stärke, die sein Average ist, und kann auch der stärkste Spieler sein. In der Spielauswahl zeigt seine Zeile seine Startpunkte, die sich mit der Stärke ändern.
 - **Ein Team** spielt von einem Wert, nach dem Average beider Partner. Der Bot zählt als Partner.
 - **Ändern, wie du willst:** Die Spielauswahl zeigt die Punkte, und − und + ändern sie weiterhin. Ein neuer Spieler, ein anderes Spiel oder eine andere Reihenfolge rechnen sie neu aus. Ausgeschaltet spielen wieder alle die Startpunkte des Spiels.
@@ -184,26 +184,26 @@ Jedes Match ist ein X01-Match, auf Wunsch mit Startpunkten als Handicap, oder ei
 
 1. **Starten:** Tippe auf der Anzeigetafel auf **Neues Spiel**, dann auf **Turnier**. Wähle die Spieler, das Format, bei Gruppen auch die Zahl der Gruppen und wie viele aus jeder weiterkommen, das Spiel, Legs und Sätze oder das Best of, die Punkte der Tabelle und die Regeln und tippe auf **Turnier starten**. Oder starte es aus einer Automation:
 
-   ```yaml
-   action: homedarts.start_tournament
-   data:
-     players: [Alex, Sam, Kim, Lea]
-     format: round_robin
-     game: "501"
-     legs: 2
-   ```
+    ```yaml
+    action: homedarts.start_tournament
+    data:
+      players: [Alex, Sam, Kim, Lea]
+      format: round_robin
+      game: "501"
+      legs: 2
+    ```
 
-   Vierergruppen für 16 Spieler, aus denen die ersten beiden in ein K.-o.-System mit acht Spielern kommen:
+    Vierergruppen für 16 Spieler, aus denen die ersten beiden in ein K.-o.-System mit acht Spielern kommen:
 
-   ```yaml
-   action: homedarts.start_tournament
-   data:
-     players: [Alex, Sam, Kim, Lea, Max, Tom, Ida, Ben, Zoe, Eli, Noa, Mia, Leo, Ava, Jon, Uma]
-     format: groups_knockout
-     groups: 4
-     advance: 2
-     game: "501"
-   ```
+    ```yaml
+    action: homedarts.start_tournament
+    data:
+      players: [Alex, Sam, Kim, Lea, Max, Tom, Ida, Ben, Zoe, Eli, Noa, Mia, Leo, Ava, Jon, Uma]
+      format: groups_knockout
+      groups: 4
+      advance: 2
+      game: "501"
+    ```
 
 2. **Spielen:** Das erste Match beginnt sofort, und die Titelzeile der Anzeigetafel nennt Runde, Gruppe und Match. Ist ein Match entschieden und sind die Darts gezogen, zeigt die Anzeigetafel seine Zusammenfassung, dann Tabelle, Gruppen oder Turnierbaum mit dem nächsten Match und einem Countdown. Das nächste Match beginnt von selbst; **Jetzt starten** überspringt das Warten.
 3. **Sieger:** Nach dem letzten Match nennt ein Banner den Sieger, und Tabelle oder Turnierbaum bleiben stehen, bis ein neues Match beginnt. `tournament_finished` kann die [Lichtshow](automations.de.md#light-show) starten oder [die Ergebnisse ansagen](automations.de.md#ergebnisse-eines-turniers-ansagen).
@@ -227,7 +227,7 @@ Die [Referenz der Entitäten](entities.de.md#turniere) nennt Einstellungen, Tast
 
 ### Ein Turnier auf mehreren Boards
 
-Ein Vereinsabend mit zwei Boards oder mehr spielt ein Turnier auf allen: Jedes Board spielt ein eigenes Match, und Tabelle oder Turnierbaum nehmen die Ergebnisse jedes Boards auf. Jedes Board kann ein Autodarts-Board sein oder eine [Dartscheibe ohne Autodarts](without-autodarts.de.md), deren Darts über das Tastenfeld eingegeben werden. Starte das Turnier auf einem Board, das es dann führt, und nenne die anderen Boards in `boards`: unter **Entwicklerwerkzeuge → Aktionen** mit der Geräteauswahl oder in einer Automation über ihr Gerät oder ihren Eintrag:
+Ein Vereinsabend mit zwei Boards oder mehr spielt ein Turnier auf allen: Jedes Board spielt ein eigenes Match, und Tabelle oder Turnierbaum nehmen die Ergebnisse jedes Boards auf. Jedes Board kann ein Autodarts-Board sein oder eine [Dartscheibe ohne Autodarts](without-autodarts.de.md), deren Darts über das Tastenfeld eingegeben werden. Starte das Turnier auf einem Board, das es dann führt, und nenne die anderen Boards in `boards`: unter **Einstellungen → Werkzeuge → Aktionen** mit der Geräteauswahl oder in einer Automation über ihr Gerät oder ihren Eintrag:
 
 ```yaml
 action: homedarts.start_tournament
@@ -258,12 +258,13 @@ data:
 - **Jeder gegen jeden:** Alle spielen einmal gegeneinander, in Runden nach dem Rutschsystem (Kreismethode): drei oder vier Spieler spielen 3 Runden, fünf oder sechs 5, sieben oder acht 7. Bei einer ungeraden Zahl setzt in jeder Runde ein Spieler aus. Ein Spieler des letzten Matches einer Runde eröffnet die nächste Runde nur, wenn kein anderes Match es kann, und den Anwurf eines Matches bekommt der Spieler, der ihn seltener hatte.
 - **Punkte:** Ein gewonnenes Match bringt 2 Punkte wie in der Premier League, ein [Unentschieden](#best-of-und-unentschieden) 1 und ein verlorenes keine. *Turnier Punkte für einen Sieg*, *für ein Unentschieden* und *für eine Niederlage* oder `win_points`, `draw_points` und `loss_points` geben andere vor, je 0 bis 10, etwa 3, 1 und 0 wie im Fußball. Ein Sieg ist mehr wert als eine Niederlage und ein Unentschieden liegt dazwischen; andere Punkte lehnt der Start ab.
 - **Bei Punktgleichheit** entscheiden nacheinander
-  1. die Punkte aus den Matches der punktgleichen Spieler untereinander, Unentschieden eingeschlossen,
-  2. die Leg-Differenz: gewonnene minus verlorene Legs aus allen ihren Matches, bei Matches mit Sätzen alle Legs,
-  3. der 3-Dart-Average aus allen ihren Matches (Cricket: die Marks pro Runde),
-  4. die Reihenfolge der Auslosung.
+    1. die Punkte aus den Matches der punktgleichen Spieler untereinander, Unentschieden eingeschlossen,
+    2. die Leg-Differenz: gewonnene minus verlorene Legs aus allen ihren Matches, bei Matches mit Sätzen alle Legs,
+    3. der 3-Dart-Average aus allen ihren Matches (Cricket: die Marks pro Runde),
+    4. die Reihenfolge der Auslosung.
 
-  Von zwei punktgleichen Spielern steht also vorn, wer das direkte Duell gewonnen hat; bei drei Spielern, die sich reihum geschlagen haben, entscheidet die Leg-Differenz.
+    Von zwei punktgleichen Spielern steht also vorn, wer das direkte Duell gewonnen hat; bei drei Spielern, die sich reihum geschlagen haben, entscheidet die Leg-Differenz.
+
 - **K.-o.-System:** ein Turnierbaum mit 4, 8, 16 oder 32 Plätzen, den wenigsten, die die Spieler fassen: 4 Plätze für drei oder vier Spieler, 8 für fünf bis acht, 16 für neun bis 16 und 32 für 17 bis 32. Der erste Spieler der Auslosung ist Nummer 1 der Setzliste, der zweite Nummer 2 und so weiter, gesetzt wie bei Profiturnieren: Nummer 1 trifft zuerst auf die letzte Nummer, die Nummern 1 und 2 können sich frühestens im Finale treffen und die Nummern 1 bis 4 nicht vor dem Halbfinale. Plätze, die die Spieler nicht füllen, sind Freilose für die besten Nummern, die direkt in die nächste Runde kommen; Freilose gibt es also nur in der ersten Runde. Die Runden heißen Sechzehntelfinale, Achtelfinale, Viertelfinale, Halbfinale und Finale.
 - **Doppel-K.-o.-System:** Die Gewinnerrunde ist ein K.-o.-System wie oben. Wer dort verliert, wechselt in die Verliererrunde; wer dort verliert, scheidet aus. Die Runden der Verliererrunde wechseln sich ab: ihre Spieler untereinander, dann gegen die Spieler, die gerade aus der Gewinnerrunde gekommen sind, jede zweite Runde über Kreuz, damit sich zwei Spieler so spät wie möglich wieder treffen. Der Sieger des Finales der Gewinner und der Sieger des Finales der Verlierer treffen sich im großen Finale. Gewinnt es der Sieger der Verliererrunde, haben beide einmal verloren, und ein Entscheidungsfinale folgt. So verliert jeder Spieler außer dem Turniersieger genau zwei Matches: Drei Spieler spielen 4 oder 5 Matches, 32 spielen 62 oder 63. Freilose für die besten Nummern gibt es in der ersten Runde der Gewinnerrunde und in den ersten beiden Runden der Verliererrunde, in die niemand nachrückt. Dritter wird der Verlierer des Finales der Verlierer.
 - **Gruppen und K.-o.-System:** zwei bis acht Gruppen, A bis H, mit je drei bis acht Spielern, wie *Turniergruppen* oder `groups` sie festlegen; mit 0, dem Standard, Gruppen von etwa vier Spielern, etwa acht Vierergruppen für 32 Spieler. Die Auslosung verteilt sich wie eine Schlange auf die Gruppen: Nummer 1 in Gruppe A, Nummer 2 in Gruppe B und so weiter, und von der letzten Gruppe zurück, damit jede Gruppe eine der besten Nummern bekommt und keine Gruppe mehr als einen Spieler mehr hat als eine andere. Jede Gruppe spielt jeder gegen jeden und ordnet ihre Spieler nach dessen Regeln oben, und alle Gruppen spielen Runde für Runde: die erste Runde jeder Gruppe, dann die zweite. Die Besten jeder Gruppe kommen weiter, so viele, wie *Turnier Weiter je Gruppe* oder `advance` festlegen, eins bis vier, standardmäßig zwei, immer weniger, als die kleinste Gruppe hat. Im K.-o.-System sind die Gruppensieger die besten Nummern in der Reihenfolge der Gruppen, dann die Zweiten und so weiter, und jeder Spieler kommt dorthin, wo er die Spieler seiner Gruppe so spät trifft, wie der Turnierbaum es erlaubt, nie in dessen erster Runde. Das K.-o.-System beginnt, sobald das letzte Gruppenmatch entschieden ist.
@@ -314,7 +315,7 @@ data:
 - **Double-Out** (der Standard): Der letzte Dart eines Legs muss ein Double oder das Bullseye treffen. **Master-Out** nimmt auch ein Triple: Der Weg endet nur dort auf einem, wo das einen Dart spart, etwa `T20` für 60, und behält sonst das Double der Checkout-Tabelle. **Straight-Out** checkt auf jedem Feld.
 - **Double-In und Master-In** (standardmäßig aus): Die Zählung eines Spielers beginnt mit dem ersten Double oder Bullseye des Legs, mit Master-In auch mit einem Triple; Darts davor zählen nichts. Die Karten fordern es und umranden den Doppelring. Ein Überwerfen nimmt den öffnenden Dart zurück. Mit Double- oder Master-In und -Out lassen sich Startpunkte von 3 nicht gewinnen, denn D1 lässt 1 übrig und T1 endet auf einem Triple; nur Master-In mit Master-Out gewinnt sie, mit T1. Solche Startpunkte werden abgelehnt.
 - **Out-Modus ändern:** Ein Leg behält die Regeln, mit denen es begonnen hat. Änderst du den Out-Modus während eines Legs, sobald ein Dart gezählt hat, gilt das ab dem nächsten Leg; vor dem ersten Dart eines Legs, zwischen zwei Matches und in den anderen Spielen gilt es sofort. So wird kein Leg unlösbar: Wer in einem Leg ohne Double-Out auf 1 steht, kann es mit einem Single 1 noch beenden, wenn Double-Out eingeschaltet wird. Ein anderer In-Modus, Bull-Modus oder eine andere Rundengrenze startet ein neues Match.
-- **Bull-Modus:** Mit *Übungsspiel Bull-Modus* 25/50 zählt das Single-Bull 25 und das Bullseye 50, mit 50/50 das ganze Bull 50. Nur das Bullseye ist ein Double: Mit Double-Out checkt 50 weiter auf dem Bullseye, aber unterwegs zielt der Weg für 50 aufs Bull: `BULL D20` für 90, wo 25/50 `T18 D18` spielt.
+- **Bull-Modus:** Mit *Übungsspiel Bull-Modus* 25/50 zählt das Single-Bull 25 und das Bullseye 50, mit 50/50 das ganze Bull 50, im Spiel wie in der Punktzahl der Aufnahme, ihren Ereignissen und den Ansagen. Nur das Bullseye ist ein Double: Mit Double-Out checkt 50 weiter auf dem Bullseye, aber unterwegs zielt der Weg für 50 aufs Bull: `BULL D20` für 90, wo 25/50 `T18 D18` spielt.
 - **Rundengrenze:** Mit *Übungsspiel maximale Runden*, 1 bis 50, endet ein Leg nach seiner letzten Runde: Hat jeder Spieler so viele Aufnahmen ohne Checkout geworfen, gewinnt die niedrigste Restpunktzahl das Leg, und die Caller nennen den Sieger. Partner eines Teams teilen sich den Rest. Bei Gleichstand der niedrigsten Restpunktzahl geht das Leg Runde um Runde weiter, bis ein Spieler oder Team sie allein hat oder jemand auscheckt. Die Anzeigetafel zeigt die Runde, etwa *Runde 3/10*, und *Stechen* für die Zusatzrunden. `0`, der Standard, spielt ohne Grenze.
 - **Überwerfen:** Ein Dart, der unter null geht, mit Double- oder Master-Out 1 übrig lässt oder 0 mit einem Dart erreicht, den der Out-Modus nicht nimmt, überwirft die Aufnahme. Der Rest springt auf den Beginn der Aufnahme zurück. Der überwerfende Dart zählt als geworfen, spätere Darts der Aufnahme nicht.
 - **Game shot:** Ein Dart, der genau 0 erreicht, gewinnt das Leg. `leg_won` wird sofort gemeldet; verbucht wird das Leg beim Ziehen der Darts, eine Korrektur davor zählt also noch. Darts nach dem Siegdart zählen nicht.
@@ -410,9 +411,9 @@ Random Cricket mit einem Geheimnis: Die sechs Zahlen des Legs bleiben verdeckt, 
 
 ## Partyspiele
 
-Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht Spieler, eine ganze Runde; Killer braucht zwei. Mit fünf bis acht zeigt die Anzeigetafel zwei Reihen mit je vier Kacheln.
+Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht Spieler, eine ganze Runde; Killer braucht zwei. Mit fünf bis acht zeigt die Anzeigetafel zwei Reihen mit je vier Kacheln. Sie verbuchen eine Aufnahme, wenn du die Darts ziehst, und gewinnen Legs und Sätze wie jedes Match. Die Karten zeigen die Runde, das Ziel und die Punkte oder Leben jedes Spielers und umranden die Felder, auf die du zielst. Partyspiele zählen nicht für die X01-Statistik.
 
-<img src="images/de/scoreboard-party.png" alt="Anzeigetafel bei Killer für eine Runde von acht, Alex bis Ben, in zwei Reihen mit je vier Kacheln: Alex am Board als Killer, Sam mit noch zwei Leben" width="760"> Sie verbuchen eine Aufnahme, wenn du die Darts ziehst, und gewinnen Legs und Sätze wie jedes Match. Die Karten zeigen die Runde, das Ziel und die Punkte oder Leben jedes Spielers und umranden die Felder, auf die du zielst. Partyspiele zählen nicht für die X01-Statistik.
+<img src="images/de/scoreboard-party.png" alt="Anzeigetafel bei Killer für eine Runde von acht, Alex bis Ben, in zwei Reihen mit je vier Kacheln: Alex am Board als Killer, Sam mit noch zwei Leben" width="760">
 
 ### Shanghai
 

@@ -32,6 +32,7 @@ from .progress import Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import PersonalRecords
+from .scoring import BULL_25_50, points
 from .tournament import FINISHED, MAX_BOARDS, TournamentDirector, points_of
 from .training import TrainingSession, hit_key, segments
 
@@ -48,6 +49,10 @@ DART_EVENTS = ("dart_detected", "dart_corrected")
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
+# How many visits the bot throws at once when a player throws while it is up: its
+# dart of the bull-off or the visit that ends a leg, and then the first visit of
+# the match or the leg, when it starts that as well.
+BOT_VISITS = 2
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 
@@ -161,6 +166,13 @@ class BoardGames:
         # and they stay here for drain should the step fail halfway.
         self._announced: list[Announcement] = []
 
+    @property
+    def bull_mode(self) -> str:
+        """What the outer bull scores now: 50 in an X01 game with the bull mode
+        50/50, as the game takes it off, and 25 in every other game."""
+        practice = self.practice
+        return practice.bull_mode if isinstance(practice.kind, int) else BULL_25_50
+
     # -- stored data -------------------------------------------------------------
 
     def restore(self, saved: object, now: datetime) -> None:
@@ -199,7 +211,8 @@ class BoardGames:
 
     def interrupts_bot(self, state: dict[str, Any]) -> bool:
         """Whether a player throws while the bot is at the board, which then
-        throws the rest of its visit at once, see follow_visit."""
+        throws the rest of its visit at once, and the next one too where it is
+        up again, see follow_visit."""
         return self.practice.bot_up and bool(self.manual.board_darts(state))
 
     def follow_visit(
@@ -213,8 +226,10 @@ class BoardGames:
         """
         # The board's darts show, should the games fail.
         data.pop("throws", None)
-        if self.interrupts_bot(state):
+        visits = BOT_VISITS
+        while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
+            visits -= 1
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)
@@ -233,6 +248,7 @@ class BoardGames:
         announced = self._announced
         changed = False
         self.plans.day = now.date()
+        self.training.bull_mode = self.bull_mode
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
         # The weekly report and the personal bests before they count a
@@ -955,7 +971,7 @@ class BoardGames:
         self.manual.replay(darts, checkpoint.positions)
         undone = {
             "darts": len(darts),
-            "score": sum(dart["number"] * dart["multiplier"] for dart in darts),
+            "score": points(darts, self.bull_mode),
             "segments": [dart["name"] or hit_key(dart) for dart in darts],
             "game": self.practice.kind,
             "name": self.practice.thrower,

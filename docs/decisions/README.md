@@ -6,7 +6,7 @@ description: "The decisions that shape HomeDarts for Autodarts, each with its co
 
 The decisions that shape this project, each with its reasons, so that a later change can see why things are as they are. A decision that changes an earlier one gets a new record, and the earlier one says which record replaces it.
 
-Copy [the template](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/docs/decisions/0000-template.md) to the next free number and describe the decision in the pull request that makes it.
+Open the pull request that makes the decision first, as a draft if needed. Then copy [the template](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/docs/decisions/0000-template.md) to a file named after the number of that pull request, or of the issue that it fixes, such as `0312-the-oldest-supported-release.md`, and describe the decision there. The release adds its row to this table.
 
 | Record | Decision | Status |
 | --- | --- | --- |

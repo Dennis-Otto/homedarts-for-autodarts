@@ -18,13 +18,17 @@ No. The integration talks to the Board Manager on your board PC over your own ne
 
 ### What do I need?
 
-Home Assistant 2026.8 or newer, and an Autodarts board in your network or any dartboard whose darts you enter on a keypad. The integration installs from the Marketplace of Home Assistant, or from [HACS](https://hacs.xyz) up to Home Assistant 2026.10. New to Home Assistant? [From zero to the scoreboard](getting-started.md) takes you from nothing to the first game on the scoreboard.
+Home Assistant 2026.8 or newer, and a dartboard: an Autodarts board in your network, a board with Bluetooth, or any other one whose darts you enter on a keypad. The integration installs from the Marketplace of Home Assistant, or from [HACS](https://hacs.xyz) up to Home Assistant 2026.10. New to Home Assistant? [From zero to the scoreboard](getting-started.md) takes you from nothing to the first game on the scoreboard.
 
 ### Does it work with Autodarts Desktop, Autodarts X or Lens?
 
 The integration needs a Board Manager that Home Assistant reaches in your network. Board Manager 2 is tested up to 2.1.0 and runs on 3.0.1 at a player's board, the classic Board Manager 1 works too, and players report that Autodarts Desktop works: 2.0.2 on Linux and 2.1.1 on Windows. Autodarts X has not been tested yet. A [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) tells us how it goes with yours, whether it works or not. [Supported devices](README.md#supported-devices)
 
 Lens scores with the camera of a phone or tablet inside the Autodarts app, without a Board Manager in your network, so the integration can't read its darts. Enter them on the keypad instead. A link through the Autodarts cloud won't come either: Autodarts issues no client IDs to third-party integrations ([decision 0025](decisions/0025-no-cloud-link.md)). [Play without Autodarts](without-autodarts.md)
+
+### Does it work with a Granboard or another dartboard with Bluetooth?
+
+Yes, with five makes: the Unicorn Smartboard, which passed every bed at a real board, and *(experimental)* the Granboard, the DARTSLIVE Home and the boards of the Smartness and SDBplay apps. Home Assistant receives their darts over its own Bluetooth, or through an ESPHome Bluetooth proxy near the board, so no phone and no app of the maker has to run. The darts of any other board go in on the keypad. [Dartboards over Bluetooth](bluetooth.md)
 
 ### Does it cost anything?
 
@@ -38,7 +42,7 @@ No. HomeDarts for Autodarts is an unofficial community project, not affiliated w
 
 ### I have no Autodarts board. Can I use it?
 
-Yes. Set up a dartboard without Autodarts and enter every dart on the keypad of the scoreboard, or by voice. Every game, the training and the statistics work. When your dartboard gets Autodarts later, it keeps the games, players and statistics. [Play without Autodarts](without-autodarts.md)
+Yes. Set up a dartboard without Autodarts and enter every dart on the keypad of the scoreboard, or by voice; a [board with Bluetooth](bluetooth.md) sends them itself. Every game, the training and the statistics work. When your dartboard gets Autodarts later, it keeps the games, players and statistics. [Play without Autodarts](without-autodarts.md)
 
 ### My Autodarts board has no cameras yet. Can I score by hand?
 
