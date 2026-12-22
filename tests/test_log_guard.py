@@ -205,6 +205,20 @@ def test_the_tracker_of_another_repository_is_no_report():
     assert ha_reports.reports([message], MANIFEST, HA_VERSION) == []
 
 
+def test_a_machine_that_stalled_is_no_report():
+    # The words of homeassistant/helpers/entity.py, from a run on a busy machine.
+    message = (
+        "Updating state for sensor.autodarts_board_achievements (<class "
+        "'custom_components.homedarts.sensor.AutodartsAchievements'>) took {} seconds. "
+        "Please create a bug report at "
+        "https://github.com/Dennis-Otto/homedarts-for-autodarts/issues"
+    )
+    assert ha_reports.reports([message.format("0.740")], MANIFEST, HA_VERSION) == []
+    # Only the warning as Home Assistant writes it, not another with its words.
+    other = f"The board broke. {message.format('0.740')}"
+    assert ha_reports.reports([other], MANIFEST, HA_VERSION) == [other]
+
+
 def test_a_known_report_passes_until_its_release():
     message = "Detected that custom integration 'homedarts' accesses hass.data directly"
     known = [
@@ -265,7 +279,8 @@ def scenario(monkeypatch, tmp_path):
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, "e2e_scenario", module)
     spec.loader.exec_module(module)
-    monkeypatch.setattr(module, "LOG", tmp_path / "home-assistant.log")
+    log = tmp_path / "home-assistant.log"
+    log.write_text(RUNNING, encoding="utf-8")
     monkeypatch.setattr(
         module, "MANIFEST", E2E.parents[1] / "custom_components/homedarts/manifest.json"
     )
@@ -284,7 +299,15 @@ def scenario(monkeypatch, tmp_path):
 
     run.ws = ws
     run.board = board
-    return SimpleNamespace(module=module, run=run, log=module.LOG)
+    return SimpleNamespace(module=module, run=run, log=log)
+
+
+# What the integration logs in every run, at debug level.
+RUNNING = (
+    "2026-10-25 01:02:03.000 DEBUG (MainThread) "
+    "[custom_components.homedarts.local_coordinator] Finished fetching homedarts_local "
+    "data in 0.013 seconds (success: True)\n"
+)
 
 
 def entry(level: str, name: str, message: str) -> dict:
@@ -296,7 +319,7 @@ async def test_the_scenario_fails_on_a_report_in_the_system_log(scenario):
         entry("WARNING", "homeassistant.helpers.frame", FRAME_REPORT)
     )
     with pytest.raises(scenario.module.E2EFailure) as failure:
-        await scenario.run.logs()
+        await scenario.run.logs(scenario.log)
     assert str(failure.value) == (
         f"Home Assistant reports the integration: {[FRAME_REPORT]}"
     )
@@ -304,7 +327,8 @@ async def test_the_scenario_fails_on_a_report_in_the_system_log(scenario):
 
 async def test_the_scenario_fails_on_a_report_in_the_log_file(scenario):
     scenario.log.write_text(
-        "2026-10-25 01:02:03.456 WARNING (MainThread) [homeassistant.loader] "
+        RUNNING
+        + "2026-10-25 01:02:03.456 WARNING (MainThread) [homeassistant.loader] "
         + CUSTOM_WARNING % "homedarts"
         + "\n2026-10-25 01:02:04.000 WARNING (MainThread) [homeassistant.helpers.frame] "
         + FRAME_REPORT
@@ -315,7 +339,7 @@ async def test_the_scenario_fails_on_a_report_in_the_log_file(scenario):
         entry("WARNING", "homeassistant.helpers.frame", FRAME_REPORT)
     )
     with pytest.raises(scenario.module.E2EFailure) as failure:
-        await scenario.run.logs()
+        await scenario.run.logs(scenario.log)
     # The same report in the system log and in the file is named once.
     assert str(failure.value) == (
         f"Home Assistant reports the integration: {[FRAME_REPORT]}"
@@ -324,14 +348,65 @@ async def test_the_scenario_fails_on_a_report_in_the_log_file(scenario):
 
 async def test_the_scenario_passes_a_log_without_reports(scenario):
     scenario.log.write_text(
-        "2026-10-25 01:02:03.456 WARNING (MainThread) [homeassistant.loader] "
+        RUNNING
+        + "2026-10-25 01:02:03.456 WARNING (MainThread) [homeassistant.loader] "
         + CUSTOM_WARNING % "homedarts"
         + "\n"
     )
     scenario.run.system_log.append(
         entry("WARNING", "homeassistant.loader", CUSTOM_WARNING % "homedarts")
     )
-    await scenario.run.logs()
+    await scenario.run.logs(scenario.log)
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        # Every check of the log passes on one that isn't there or says nothing.
+        (None, "Home Assistant wrote no "),
+        ("", "The log of Home Assistant has no record of the integration"),
+        (RUNNING + "key e2e-only-board-api-key\n", "contains the board API key"),
+        (RUNNING + "key e2e-only-tls-key\n", "contains the TLS key"),
+        (RUNNING + "GET /api/webhook/e2e-webhook\n", "contains the webhook address"),
+        (
+            RUNNING + "2026-10-25 01:02:04.000 ERROR (MainThread) [homeassistant] Oh\n"
+            "Traceback (most recent call last):\n",
+            "contains tracebacks",
+        ),
+    ],
+    ids=["no file", "no record", "API key", "TLS key", "webhook", "traceback"],
+)
+async def test_the_scenario_fails_on_what_the_log_must_not_say(scenario, text, problem):
+    if text is None:
+        scenario.log.unlink()
+    else:
+        scenario.log.write_text(text, encoding="utf-8")
+    with pytest.raises(scenario.module.E2EFailure, match=problem):
+        await scenario.run.logs(scenario.log)
+
+
+async def test_the_scenario_reads_the_log_of_before_the_restart_too(scenario):
+    earlier = scenario.log.with_name("home-assistant.log.1")
+    earlier.write_text(RUNNING + "key e2e-only-board-api-key\n", encoding="utf-8")
+    await scenario.run.logs(scenario.log)
+    with pytest.raises(scenario.module.E2EFailure, match="the board API key"):
+        await scenario.run.logs(earlier, scenario.log)
+
+
+async def test_an_expected_error_hides_no_other_error_of_its_entry(scenario):
+    # The system log groups what the WebSocket API logs of refused actions in one entry:
+    # the refused export of the scenario once hid every error after it.
+    refused = "[7] The export folder ../outside must not be hidden, and Home Assistant"
+    item = entry("ERROR", "homeassistant.components.websocket_api", refused)
+    scenario.run.system_log.append(item)
+    await scenario.run.logs(scenario.log)
+    item["message"].append("[8] Unknown error")
+    with pytest.raises(scenario.module.E2EFailure) as failure:
+        await scenario.run.logs(scenario.log)
+    assert str(failure.value) == (
+        "Home Assistant logged problems: "
+        "['ERROR homeassistant.components.websocket_api: [8] Unknown error']"
+    )
 
 
 async def test_a_known_report_hides_no_other_report_of_its_entry(scenario, monkeypatch):
@@ -360,5 +435,5 @@ async def test_a_known_report_hides_no_other_report_of_its_entry(scenario, monke
         }
     )
     with pytest.raises(scenario.module.E2EFailure) as failure:
-        await scenario.run.logs()
+        await scenario.run.logs(scenario.log)
     assert str(failure.value) == f"Home Assistant reports the integration: {[other]}"

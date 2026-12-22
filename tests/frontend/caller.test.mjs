@@ -60,6 +60,9 @@ test("between games the third dart calls the visit on the board, a 180 with a fa
   assert.deepEqual(calls(two, maximum), ["score", "fanfare"]);
   assert.deepEqual(calls(two, maximum, { ...all, call_sounds: false }), ["score"]);
   assert.deepEqual(calls(two, maximum, { ...all, call_scores: false }), []);
+  // The highest score below it has none.
+  const almost = callerState(visit(dart(20, 3), dart(20, 3), dart(19, 3)), idle, two);
+  assert.deepEqual(callerCalls(two, almost, all), [{ kind: "score", score: 177 }]);
   const misses = callerState(visit(dart(0, 0), dart(5, 0), dart(20, 0)), idle, two);
   assert.deepEqual(callerCalls(two, misses, all), [{ kind: "score", score: 0 }]);
 });
@@ -292,6 +295,8 @@ test("the caller names the winner of a leg or a match the round limit decides", 
   // Once called, and not when results are not called.
   assert.deepEqual(calls(leg, callerState(visit(), x01({ limit: limit("Sam") }), leg)), []);
   assert.deepEqual(calls(before, leg, { ...all, call_results: false }), []);
+  // The next match, which has decided no leg yet, calls none.
+  assert.deepEqual(calls(leg, callerState(visit(), x01({ limit: null }), leg)), []);
   const won = callerState(visit(), x01({ winner: 2, limit: limit("Sam") }), before);
   assert.deepEqual(callerCalls(before, won, all), [{ kind: "limit_match", name: "Sam" }]);
   const t = (key) =>

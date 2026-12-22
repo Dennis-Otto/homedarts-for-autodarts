@@ -1,12 +1,14 @@
-"""How tests/e2e/run.sh starts the scenario, checked without Docker.
+"""How tests/e2e/run.sh starts the scenario, and scenarios.sh every scenario of the CI
+side by side, checked without Docker.
 
-run.sh runs here with a stand-in for docker that only notes what it is asked to do,
-and whose pull of the images fails as often as a test asks, as one does that the
+The scripts run here with a stand-in for docker that only notes what it is asked to do,
+whose pull of the images fails as often as a test asks, as one does that the
 registry cuts off with "unexpected EOF", and whose scenario hangs when a test asks,
 until the containers go down.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -21,13 +23,19 @@ pytestmark = pytest.mark.skipif(
 )
 
 # Notes every call; the first $PULL_FAILURES pulls fail, and with $HANG the scenario
-# runs until the containers go down after it, as a "down" stops its "exec", or until
-# it is ended, which notes in $CALLS.ended how many calls came before.
+# runs until the containers of its project go down after it, as a "down" stops its "exec", or until
+# it is ended, which notes in $CALLS.ended how many calls came before. The scenario of a
+# project named in $FAIL fails, and each notes its setup in $CALLS.setups.
 DOCKER = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$CALLS"
+if [[ "$*" == *scenario.py* ]]; then
+  echo "$3 $BOARD_MANAGER $E2E_PORT ${HOME_ASSISTANT_IMAGE:-default}" >> "$CALLS.setups"
+  echo "Scenario phase of $3"
+  if [[ -n "${FAIL:-}" && "$*" == *"$FAIL "* ]]; then exit 1; fi
+fi
 if [[ -n "${HANG:-}" && "$*" == *scenario.py* ]]; then
   trap 'wc -l < "$CALLS" > "$CALLS.ended"; exit 143' TERM
-  while (($(grep -c ' down ' "$CALLS") < 2)); do sleep 0.1 & wait "$!"; done
+  while (($(grep -c -- "--project-name $3 .* down " "$CALLS") < 2)); do sleep 0.1 & wait "$!"; done
   exit 137
 fi
 if [[ "$*" == *" pull "* ]]; then
@@ -41,10 +49,14 @@ fi
 
 
 def run_sh(
-    tmp_path: Path, pull_failures: int, command: list[str] | None = None, **env: str
+    tmp_path: Path,
+    pull_failures: int,
+    command: list[str] | None = None,
+    script: str = "run.sh",
+    **env: str,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
-    """Run run.sh with the stand-in for docker, or a command that runs it as $RUN_SH;
-    the result and the calls of docker."""
+    """Run run.sh, or another script, with the stand-in for docker, or a command that
+    runs it as $RUN_SH; the result and the calls of docker."""
     docker = tmp_path / "docker"
     docker.write_text(DOCKER, encoding="utf-8", newline="\n")
     docker.chmod(0o755)
@@ -56,14 +68,27 @@ def run_sh(
         "CALLS": str(calls),
         "PULL_FAILURES": str(pull_failures),
         "E2E_PULL_PAUSE": "0",
-        "RUN_SH": str(E2E / "run.sh"),
+        "RUN_SH": str(E2E / script),
         **env,
     }
-    for name in ("E2E_ARTIFACTS", "KEEP_E2E", "HANG"):
+    # Only what a test asks for, also in CI, whose job names the oldest Home Assistant.
+    for name in (
+        "E2E_ARTIFACTS",
+        "KEEP_E2E",
+        "HANG",
+        "FAIL",
+        "GITHUB_ACTIONS",
+        "GITHUB_STEP_SUMMARY",
+        "HOME_ASSISTANT_IMAGE",
+        "OLDEST_HOME_ASSISTANT",
+        "BOARD_MANAGER",
+        "E2E_PORT",
+        "E2E_PROJECT_NAME",
+    ):
         if name not in env:
             environment.pop(name, None)
     result = subprocess.run(
-        command or ["bash", str(E2E / "run.sh")],
+        command or ["bash", str(E2E / script)],
         env=environment,
         capture_output=True,
         encoding="utf-8",
@@ -143,3 +168,130 @@ def test_a_signal_stops_a_hung_scenario_with_the_logs_of_a_failed_run(tmp_path):
     # outlives it.
     ended = tmp_path / "calls.ended"
     assert int(ended.read_text(encoding="utf-8")) == 4
+
+
+# scenarios.sh ------------------------------------------------------------------------
+
+OLDEST = "example.org/home-assistant:2026.8.0@sha256:0123"
+
+
+def setups(tmp_path: Path) -> list[str]:
+    """The project, Board Manager, port and Home Assistant of every scenario that ran."""
+    return sorted((tmp_path / "calls.setups").read_text("utf-8").splitlines())
+
+
+def test_every_scenario_of_the_ci_runs_beside_the_others(tmp_path):
+    result, calls = run_sh(
+        tmp_path, 0, script="scenarios.sh", OLDEST_HOME_ASSISTANT=OLDEST
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    # Each on containers and a port of its own, so that none sees another.
+    assert setups(tmp_path) == [
+        "homedarts_e2e_1 1 18130 default",
+        "homedarts_e2e_2 2 18131 default",
+        "homedarts_e2e_3 2.1 18132 default",
+        f"homedarts_e2e_4 2 18133 {OLDEST}",
+    ]
+    for number, name in enumerate(
+        ("Board Manager 1", "Board Manager 2", "Board Manager 2.1"), 1
+    ):
+        assert f"[{name}] Scenario phase of homedarts_e2e_{number}\n" in result.stdout
+        assert f"homedarts_e2e_{number}" in [
+            call.split()[2] for call in calls if " down " in call
+        ]
+    assert "[Home Assistant 2026.8.0] Scenario phase of homedarts_e2e_4\n" in (
+        result.stdout
+    )
+    # Both images come once, before the first scenario starts.
+    pulls = [n for n, call in enumerate(calls) if "homedarts_e2e_pull " in call]
+    assert len(pulls) == 2
+    assert max(pulls) < min(n for n, call in enumerate(calls) if " up " in call)
+    assert "failed" not in result.stdout
+
+
+def test_without_an_oldest_home_assistant_the_board_managers_run_alone(tmp_path):
+    result, _ = run_sh(
+        tmp_path, 0, script="scenarios.sh", HOME_ASSISTANT_IMAGE="example.org/ha:beta"
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert [setup.split()[1:] for setup in setups(tmp_path)] == [
+        ["1", "18130", "example.org/ha:beta"],
+        ["2", "18131", "example.org/ha:beta"],
+        ["2.1", "18132", "example.org/ha:beta"],
+    ]
+
+
+def test_a_scenario_that_fails_names_itself_and_lets_the_others_end(tmp_path):
+    summary = tmp_path / "summary.md"
+    result, _ = run_sh(
+        tmp_path,
+        0,
+        script="scenarios.sh",
+        OLDEST_HOME_ASSISTANT=OLDEST,
+        FAIL="homedarts_e2e_4",
+        E2E_ARTIFACTS=str(tmp_path / "artifacts"),
+        GITHUB_ACTIONS="true",
+        GITHUB_STEP_SUMMARY=str(summary),
+    )
+
+    assert result.returncode == 1
+    assert len(setups(tmp_path)) == 4
+    # The annotation begins its line, and comes after every line of the scenarios.
+    command = f"HOME_ASSISTANT_IMAGE={OLDEST} BOARD_MANAGER=2 bash tests/e2e/run.sh"
+    assert result.stdout.endswith(
+        "The scenario failed on Home Assistant 2026.8.0. Its lines in the log begin with"
+        f" [Home Assistant 2026.8.0]. Run it alone: {command}\n"
+        "::error title=Scenario failed on Home Assistant 2026.8.0::The scenario failed"
+        " on Home Assistant 2026.8.0; its lines in the log begin with [Home Assistant"
+        " 2026.8.0] and name the phase. The artifact of this job keeps its logs. Run it"
+        f" alone: {command}\n"
+    )
+    assert result.stdout.count("::error") == 1
+    text = summary.read_text(encoding="utf-8")
+    assert "### The scenario failed on Home Assistant 2026.8.0" in text
+    assert f"~~~sh\n{command}\n~~~" in text
+    # Its logs, in a folder of its own.
+    kept = [path.name for path in (tmp_path / "artifacts").iterdir()]
+    assert kept == ["home-assistant-2026.8.0"]
+
+
+def test_images_that_never_come_start_no_scenario_at_all(tmp_path):
+    result, calls = run_sh(tmp_path, 3, script="scenarios.sh")
+
+    assert result.returncode != 0
+    assert not (tmp_path / "calls.setups").exists()
+    assert not any(" up " in call for call in calls)
+    assert "Pulling the images failed 3 times; nothing started" in result.stderr
+
+
+def test_a_signal_ends_every_scenario_with_its_diagnosis(tmp_path):
+    # GitHub signals only scenarios.sh, which passes it on: each run.sh shows its
+    # containers and takes them down before the job ends.
+    result, calls = run_sh(
+        tmp_path,
+        0,
+        [
+            "bash",
+            "-c",
+            'bash "$RUN_SH" & run=$!\n'
+            'until [[ -e "$CALLS.setups" && $(wc -l < "$CALLS.setups") == 3 ]]; do\n'
+            "  sleep 0.1\n"
+            "done\n"
+            'kill -TERM "$run"\n'
+            'wait "$run"',
+        ],
+        script="scenarios.sh",
+        HANG="1",
+    )
+
+    assert result.returncode == 143, result.stdout + result.stderr
+    for number in (1, 2, 3):
+        project = f"compose --project-name homedarts_e2e_{number} "
+        shown = commands([call for call in calls if call.startswith(project)])
+        assert shown[-5:] == [*DIAGNOSIS, "down"]
+    failed = re.findall(
+        r"^The scenario failed on (.+) when SIGTERM stopped it\.", result.stdout, re.M
+    )
+    assert failed == ["Board Manager 1", "Board Manager 2", "Board Manager 2.1"]

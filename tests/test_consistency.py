@@ -911,20 +911,26 @@ def test_the_end_to_end_tests_run_the_oldest_supported_home_assistant():
         E2E_WORKFLOW["env"]["OLDEST_HOME_ASSISTANT"],
     )
     jobs = E2E_WORKFLOW["jobs"]
-    matrices = {
-        "scenario": jobs["scenario"]["strategy"]["matrix"]["include"],
-        "browser": jobs["browser"]["strategy"]["matrix"]["home_assistant"],
-    }
-    for job, matrix in matrices.items():
-        # The other jobs run the current release, the default of compose.yaml.
-        (entry,) = [entry for entry in matrix if entry.get("oldest")]
-        assert entry["name"] == f"Home Assistant {oldest}", job
-        (image,) = [
-            step["env"]["HOME_ASSISTANT_IMAGE"]
-            for step in jobs[job]["steps"]
-            if "HOME_ASSISTANT_IMAGE" in step.get("env", {})
-        ]
-        assert "env.OLDEST_HOME_ASSISTANT" in image, job
+    # The other browser jobs run the current release, the default of compose.yaml.
+    matrix = jobs["browser"]["strategy"]["matrix"]["home_assistant"]
+    (entry,) = [entry for entry in matrix if entry.get("oldest")]
+    assert entry["name"] == f"Home Assistant {oldest}"
+    (image,) = [
+        step["env"]["HOME_ASSISTANT_IMAGE"]
+        for step in jobs["browser"]["steps"]
+        if "HOME_ASSISTANT_IMAGE" in step.get("env", {})
+    ]
+    assert "env.OLDEST_HOME_ASSISTANT" in image
+    # scenarios.sh runs the scenario on the image of the workflow's own environment
+    # beside the current release (tests/test_e2e_run.py), so no step may replace it.
+    scenario = jobs["scenario"]
+    assert any(
+        "tests/e2e/scenarios.sh" in step.get("run", "") for step in scenario["steps"]
+    )
+    for part in (scenario, *scenario["steps"]):
+        assert not {"OLDEST_HOME_ASSISTANT", "HOME_ASSISTANT_IMAGE"} & set(
+            part.get("env", {})
+        )
 
 
 # How the pages name the oldest supported Home Assistant: "2026.8 or newer",

@@ -80,15 +80,17 @@ more by itself, and you can run it again in the tab Actions."""
 docs = "docs/development.md#when-the-end-to-end-tests-run"
 autofix = """A runner that stopped needs a run again, not a fix."""
 
-[check."scenario (*)"]
+[check.scenario]
 title = "The end-to-end scenario in Home Assistant"
 problem = """The scenario of `tests/e2e/run.sh` failed in a real Home Assistant in
 Docker, with a simulated Board Manager: the onboarding, the setup, a control, darts in
-real time, a fault of the board, persistence, the diagnostics, the removal, or the
-phase `logs`, which also fails on each warning of Home Assistant that the integration
-uses what a coming release stops or blocks its event loop. The log names the phase and
-the assertion that failed; the artifact `e2e-scenario-*` keeps the logs of Home
-Assistant and of the simulated board. A phase that hangs fails after its
+real time, a fault of the board, a restart of Home Assistant, the diagnostics, the
+removal, or the phase `logs`, which also fails on each warning of Home Assistant that
+the integration uses what a coming release stops or blocks its event loop. The job runs
+it on four setups at once: each line of the log begins with its setup, such as
+`[Board Manager 2.1]`, and the last lines name those that failed, each with the command
+that runs it alone. The log names the phase and the assertion that failed; the artifact
+`e2e-scenario-*` keeps the logs of Home Assistant and of the simulated board. A phase that hangs fails after its
 budget with `Watchdog: The phase … took longer than … s. It waits here:` and the stack
 of the coroutines that wait, down to the line that waits; a run that the step of the
 workflow stopped after seven minutes says `Stopped by SIGINT` and shows the state of
@@ -101,11 +103,11 @@ why = """It is the one test that runs the integration as it is installed, agains
 board that answers as a real one does: on Board Manager 1, on Board Manager 2 with its
 discovery by mDNS, on Board Manager 2.1 with the new shape of its answers, and on the
 oldest Home Assistant that `hacs.json` promises."""
-fix = """Run the scenario of the job that failed on your machine with Docker, fix what
-it shows, and push. For a warning of Home Assistant about the integration, change the
+fix = """Run the scenario that failed on your machine with Docker, fix what it shows, and
+push. For a warning of Home Assistant about the integration, change the
 code at the file and line it names; one the integration can't follow yet goes into
 `KNOWN` of `tests/e2e/ha_reports.py`, with its reason and the release it fails again
-from. The job named after a version of Home Assistant runs the image
+from. The setup named after a version of Home Assistant runs the image
 `OLDEST_HOME_ASSISTANT` of `.github/workflows/e2e.yml` with Board Manager 2: set it as
 `HOME_ASSISTANT_IMAGE`. For a phase that took too long, read its stack from the bottom:
 the last line is what it waited for, such as an entity that never changed or an
@@ -139,9 +141,8 @@ why = """The tests of the cards with Node can't see what a browser draws: these 
 use every card on phones, tablets and touch screens, in every language, as the
 players do at their boards."""
 fix = """Run the group of the job that failed on your machine with Docker, after
-`npm ci`: *groups 1 and 2* run with `BROWSER_SHARD=1/2 BROWSER_WORKERS=2`, *group 3*
-with `BROWSER_SHARD=3/4` and *group 4* with `BROWSER_SHARD=4/4`, and `BROWSER_STEPS`
-runs only the steps that it names. The jobs named after a version of Home Assistant
+`npm ci`: *groups 1 and 2* run with `BROWSER_SHARD=1/2 BROWSER_WORKERS=2` and *groups 3
+and 4* with `BROWSER_SHARD=2/2`, and `BROWSER_STEPS` runs only the steps that it names. The jobs named after a version of Home Assistant
 run the image `OLDEST_HOME_ASSISTANT` of `.github/workflows/e2e.yml`: set it as
 `HOME_ASSISTANT_IMAGE`. Fix the card that the screenshot shows, and push. For a step
 that took too long, read its stack from the bottom: the last lines of `browser.py` and

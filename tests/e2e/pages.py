@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping
 from urllib.parse import urlsplit
 
 from playwright.sync_api import BrowserContext, Locator, Page
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 # Milliseconds without a frame of the websocket before a page counts as settled:
@@ -156,6 +157,39 @@ STATES_ARE = f"""
 }}
 """
 
+# Waits in the page itself until its functions are true, one after the other, for as
+# long as `limit` milliseconds together; false when they are not by then.
+UNTIL = f"""
+async (limit, ...conditions) => {{
+  const end = performance.now() + limit;
+  for (const met of conditions) {{
+    while (!met()) {{
+      if (performance.now() > end) return false;
+      await new Promise((again) => setTimeout(again, {POLL}));
+    }}
+  }}
+  return true;
+}}
+"""
+# Whether the page settled, see settle(), and whether it shows the states, see
+# expect_state().
+SETTLED = f"""
+async ([scope, limit]) => {{
+  await ({FONTS})();
+  const settled = await ({UNTIL})(
+    limit,
+    () => ({CARDS_DRAWN})(),
+    () => ({WEBSOCKET_QUIET})({QUIET}),
+    () => ({ANIMATIONS})(scope).length === 0,
+  );
+  if (settled) await ({FRAMES})();
+  return settled;
+}}
+"""
+STATES_SHOWN = f"""
+([expected, limit]) => ({UNTIL})(limit, () => ({STATES_ARE})(expected))
+"""
+
 
 class Unsettled(AssertionError):
     """A page that did not reach what the test waits for."""
@@ -269,6 +303,19 @@ def wait_for(
             ) from error
 
 
+def together(pages: Iterable[Page], expression: str, arg: object) -> bool:
+    """Whether an async page function answers true on every page, run on all of them at
+    the same time: a dozen screens beside each other take as long as the slowest, not
+    as long as all of them in a row. False as well for a page that loaded meanwhile."""
+    pages = list(pages)
+    try:
+        for page in pages:
+            page.evaluate(f"(arg) => {{ window.__answer = ({expression})(arg); }}", arg)
+        return all(page.evaluate("() => window.__answer") for page in pages)
+    except PlaywrightError:
+        return False
+
+
 def within_app(current: str, url: str) -> bool:
     """Whether show() opens the address within the app on a page at the current one: a
     page of the same Home Assistant, where neither address has a query or a fragment.
@@ -328,6 +375,9 @@ def loaded(*pages: Page) -> None:
 def settle(*pages: Page, scope: str = "cards") -> None:
     """Wait until every page is settled: loaded, the animations of its cards (or with
     scope "page", of the whole page) ended, and two frames drawn since."""
+    if together(pages, SETTLED, [scope, 15000]):
+        return
+    # One after the other, which names the page that didn't settle and what it waits for.
     loaded(*pages)
     for page in pages:
         try:
@@ -348,6 +398,10 @@ def settle(*pages: Page, scope: str = "cards") -> None:
 def expect_state(pages: Iterable[Page], expected: Mapping[str, str]) -> None:
     """Wait until every page shows these states of Autodarts entities, by their
     translation keys, such as {"num_throws": "2"} after the second dart of a visit."""
+    pages = list(pages)
+    if together(pages, STATES_SHOWN, [dict(expected), 15000]):
+        return
+    # One after the other, which names the page and the states that it shows instead.
     for page in pages:
         try:
             page.wait_for_function(

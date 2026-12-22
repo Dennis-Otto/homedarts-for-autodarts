@@ -71,6 +71,7 @@ SKIPPED = frozenset(
         "tests/e2e/browser.sh",
         "tests/e2e/configuration.yaml",
         "tests/e2e/run.sh",
+        "tests/e2e/scenarios.sh",
         "tests/e2e/shards.py",
         "tests/fixtures/board_manager/README.md",
     }

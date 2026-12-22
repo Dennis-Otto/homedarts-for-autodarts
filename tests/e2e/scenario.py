@@ -14,6 +14,7 @@ import re
 import socket
 import time
 from collections.abc import Awaitable
+from contextlib import suppress
 from pathlib import Path
 
 import aiohttp
@@ -36,6 +37,8 @@ BOARD = f"http://board-mock:{PORT}"
 CLIENT_ID = f"{HA}/"
 PASSWORD = "e2e-only-password"
 LOG = Path("/config/home-assistant.log")
+# The log of the run before, which Home Assistant keeps when it starts.
+EARLIER_LOG = LOG.with_name(f"{LOG.name}.1")
 # The highlight gallery in the media folder of the Home Assistant container.
 GALLERY = Path("/media/homedarts/highlights")
 PHOTO = "2026-09-26_21-05-33_E2E Player_180.jpg"
@@ -89,8 +92,10 @@ EXPECTED_LOGS = (
     "realtime events at",
     # The online bridge explains an unknown trigger once.
     "The online bridge ignored the unknown event 'takeout'",
-    # The WebSocket API logs the refused export of the reports step.
+    # The WebSocket API logs the refused export of the reports step, and the highlight
+    # photo of the gallery step from a camera that is switched off.
     "The export folder ../outside must not be hidden",
+    "does not exist or is disabled. The cameras of an Autodarts board are disabled",
 )
 EXPECTED_TRACEBACKS = (
     "[custom_components.homedarts.local_coordinator] Full error:",
@@ -98,10 +103,6 @@ EXPECTED_TRACEBACKS = (
     # loop the first time a sentence of the voice blueprint has a number, and warns
     # about itself with a stack.
     "site-packages/unicode_rbnf/rbnf/",
-    # Home Assistant 2026.10.0b0 imports its schema codec in the event loop the first
-    # time a config flow answers, and warns about itself with a stack. Fixed upstream
-    # by home-assistant/core#183909 for 2026.10.0; drop this once beta has it.
-    "import_module with args ('probatio.codecs',)",
 )
 MANIFEST = Path("/config/custom_components/homedarts/manifest.json")
 # Where the integration and its blueprints name their icons (compose.yaml).
@@ -247,7 +248,7 @@ async def wait_for(probe, description: str, timeout: float = 30):  # noqa: ASYNC
         last = await probe()
         if last:
             return last
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(0.1)
     raise E2EFailure(f"Timed out waiting for {description}; last result: {last!r}")
 
 
@@ -307,18 +308,8 @@ class Scenario:
             },
         )
         self.headers = {"Authorization": f"Bearer {token['access_token']}"}
-
-        async def running():
-            # Onboarding answers before every configured integration has loaded.
-            async with self.session.get(
-                f"{HA}/api/config", headers=self.headers
-            ) as response:
-                return (
-                    response.status == 200
-                    and (await response.json())["state"] == "RUNNING"
-                )
-
-        await wait_for(running, "Home Assistant to finish starting", timeout=120)
+        # Onboarding answers before every configured integration has loaded.
+        await wait_for(self.running, "Home Assistant to finish starting", timeout=120)
         # Complete onboarding like a user, so the regular dashboards are served.
         await self.api("POST", "/api/onboarding/core_config")
         await self.api("POST", "/api/onboarding/analytics")
@@ -330,6 +321,18 @@ class Scenario:
                 "redirect_uri": f"{CLIENT_ID}?auth_callback=1",
             },
         )
+
+    async def running(self) -> bool:
+        """Whether Home Assistant has started; not while nobody answers at its port."""
+        with suppress(aiohttp.ClientError):
+            async with self.session.get(
+                f"{HA}/api/config", headers=self.headers
+            ) as response:
+                return (
+                    response.status == 200
+                    and (await response.json())["state"] == "RUNNING"
+                )
+        return False
 
     async def connect(self) -> None:
         self.socket = await self.session.ws_connect(f"{HA}/api/websocket")
@@ -348,6 +351,10 @@ class Scenario:
             "WebSocket authentication failed",
         )
         self.reader = asyncio.create_task(self._read())
+
+    async def follow_states(self) -> None:
+        """Put every change of a state on this connection into the events."""
+        await self.ws("subscribe_events", event_type="state_changed")
 
     async def _read(self) -> None:
         async for message in self.socket:
@@ -642,7 +649,7 @@ class Scenario:
         await self.expect_states({"realtime_connected": "on", "detection": "on"})
         await self.service("select", "select_option", "practice_game", option="301")
         await self.expect_states({"practice_game": "301", "practice_remaining": "301"})
-        await self.ws("subscribe_events", event_type="state_changed")
+        await self.follow_states()
 
         await self.board(
             "POST", "/control/state", json={"event": "Throw detected", "throws": [T20]}
@@ -1104,7 +1111,25 @@ class Scenario:
         async with self.session.get(f"{HA}{path}", headers=headers) as response:
             return response.status, await response.text(encoding="utf-8-sig")
 
-    async def reports(self, entry_id: str) -> None:
+    async def training_calendar(self) -> list[dict]:
+        """The sessions and matches that the training calendar lists for today."""
+        calendar = self.entity("training_calendar")
+        day = {
+            key: time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(moment))
+            for key, moment in (
+                ("start_date_time", time.time() - 86400),
+                ("end_date_time", time.time() + 3600),
+            )
+        }
+        answer = await self.call(
+            "calendar",
+            "get_events",
+            service_data=day,
+            target={"entity_id": calendar},
+        )
+        return answer[calendar]["events"]
+
+    async def reports(self) -> None:
         """Weekly report, training calendar and exports over the real API."""
         await self.expect_states(
             {"weekly_report_day": "monday", "weekly_report_time": "00:00:00"}
@@ -1132,28 +1157,9 @@ class Scenario:
 
         # A new session ends the one with the darts of the earlier steps.
         await self.service("button", "press", "reset_training")
-        calendar = self.entity("training_calendar")
-        period = {
-            "start_date_time": time.strftime(
-                "%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 86400)
-            ),
-            "end_date_time": time.strftime(
-                "%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() + 3600)
-            ),
-        }
-
-        async def listed():
-            events = (
-                await self.call(
-                    "calendar",
-                    "get_events",
-                    service_data=period,
-                    target={"entity_id": calendar},
-                )
-            )[calendar]["events"]
-            return events or None
-
-        events = await wait_for(listed, "the finished session in the calendar")
+        events = await wait_for(
+            self.training_calendar, "the finished session in the calendar"
+        )
         darts, average = int(training["darts"]), float(training["average"])
         check(
             [event["summary"] for event in events]
@@ -1217,16 +1223,6 @@ class Scenario:
             error["code"] == "service_validation_error",
             f"An export outside the configuration folder was not refused: {error}",
         )
-
-        store = Path(f"/config/.storage/homedarts.{entry_id}.journal")
-
-        async def persisted():
-            if not await asyncio.to_thread(store.exists):
-                return None
-            saved = await asyncio.to_thread(store.read_text)
-            return len(json.loads(saved)["data"]["sessions"]) == 1 or None
-
-        await wait_for(persisted, "the persisted training journal", timeout=30)
 
     async def start_game(self, **data) -> None:
         await self.api("POST", "/api/services/homedarts/start_game", json=data)
@@ -2224,32 +2220,132 @@ class Scenario:
         ]
         check(darts == ["T20", "T20"], f"Darts that counted: {darts}")
 
-    async def logs(self) -> None:
+    async def restart(self, entry_id: str) -> None:
+        """Home Assistant restarts in the middle of a leg, with a dart on the board: the
+        leg, the training and every entity come back as they were, the dart counts once,
+        nothing of before is announced again, and the leg goes on."""
+        await self.start_game(
+            game="301", players=["Alex", "Sam"], legs=1, double_out=False
+        )
+        await self.expect_states({"practice_remaining": "301"})
+        await self.visit(T20)
+        await self.board("POST", "/control/state", json={"throws": [S20]})
+        await self.expect_states({"practice_remaining": "281", "num_throws": "1"})
+        darts = int((await self.state("training_darts"))["state"])
+        last_event = await self.state("board_events")
+        calendar = await self.training_calendar()
+        check(len(calendar) > 1, f"No session and match in the calendar: {calendar}")
+        report = await self.state("weekly_report")
+        entities = set(self.entities.values())
+        # The journal of the reports step is on the disk by now, not only once Home
+        # Assistant stops: a power cut may not take a session with it.
+        store = Path(f"/config/.storage/homedarts.{entry_id}.journal")
+
+        async def persisted() -> bool:
+            if not await asyncio.to_thread(store.exists):
+                return False
+            saved = json.loads(await asyncio.to_thread(store.read_text))
+            return len(saved["data"]["sessions"]) >= 1
+
+        await wait_for(persisted, "the persisted training journal", timeout=30)
+
+        await self.socket.close()
+        # Home Assistant may be gone before it answers.
+        with suppress(aiohttp.ClientError):
+            await self.api("POST", "/api/services/homeassistant/restart", json={})
+
+        async def gone() -> bool:
+            return not await self.running()
+
+        await wait_for(gone, "Home Assistant to stop", timeout=60)
+        await wait_for(self.running, "Home Assistant to start again", timeout=120)
+        await self.connect()
+        await self.follow_states()
+        await self.expect_states(
+            {
+                "practice_game": "301",
+                "num_throws": "1",
+                "training_darts": str(darts),
+                "local_connected": "on",
+                "realtime_connected": "on",
+            },
+            timeout=60,
+        )
+        scores = (await self.state("practice_remaining"))["attributes"]["scores"]
+        check(
+            [item["name"] for item in scores] == ["Alex", "Sam"]
+            and scores[0]["remaining"] == 241,
+            f"The restart changed the leg: {scores}",
+        )
+        listed = await self.training_calendar()
+        check(listed == calendar, f"The restart changed {calendar} to {listed}")
+        week = await self.state("weekly_report")
+        check(
+            week["state"] == report["state"],
+            f"The restart changed the week of {report} to {week}",
+        )
+        event = await self.state("board_events")
+        check(
+            event["state"] == last_event["state"]
+            and event["attributes"]["event_type"]
+            == last_event["attributes"]["event_type"],
+            f"The restart announced {event} after {last_event}",
+        )
+        registered = {
+            item["entity_id"]
+            for item in await self.ws("config/entity_registry/list")
+            if item["platform"] == "homedarts"
+        }
+        check(
+            registered == entities,
+            f"The restart changed the entities: {registered ^ entities}",
+        )
+        # The darts go, and the next visit counts.
+        await self.board("POST", "/control/state", json={"throws": []})
+        await self.expect_states({"num_throws": "0"})
+        await self.board("POST", "/control/state", json={"throws": [T20]})
+        await self.expect_states(
+            {"last_throw": "T20", "training_darts": str(darts + 1)}
+        )
+        remaining = int((await self.state("practice_remaining"))["state"])
+        check(remaining in (241, 181), f"The leg doesn't go on, {remaining} left")
+        await self.board("POST", "/control/state", json={"throws": []})
+        await self.expect_states({"num_throws": "0"})
+
+    async def logs(self, *files: Path) -> None:
+        """No error, no report about the integration and no secret in the system log and
+        in the log files of Home Assistant. The system log forgets with a restart, so
+        this runs before it as well."""
         items = await self.ws("system_log/list")
+        # An entry of the system log groups the messages of one call site, such as every
+        # action that the WebSocket API refuses, so each message counts on its own.
         problems = [
-            item
+            f"{item['level']} {item['name']}: {message}"
             for item in items
-            if (
-                item["level"] in ("ERROR", "CRITICAL")
-                or item["name"].startswith("custom_components.homedarts")
-            )
-            and not any(
-                expected in " ".join(item["message"]) for expected in EXPECTED_LOGS
-            )
+            if item["level"] in ("ERROR", "CRITICAL")
+            or item["name"].startswith("custom_components.homedarts")
+            for message in item["message"]
+            if not any(expected in message for expected in EXPECTED_LOGS)
         ]
         check(not problems, f"Home Assistant logged problems: {problems}")
-        log = (
-            await asyncio.to_thread(LOG.read_text)
-            if await asyncio.to_thread(LOG.exists)
-            else ""
+        log = ""
+        for file in files:
+            # A log that isn't there would pass every check below.
+            check(
+                await asyncio.to_thread(file.exists),
+                f"Home Assistant wrote no {file}, which the scenario reads",
+            )
+            log += await asyncio.to_thread(file.read_text)
+        # The integration logs at debug level, so its records are in every log.
+        check(
+            "[custom_components.homedarts" in log,
+            "The log of Home Assistant has no record of the integration",
         )
         # Records start with a timestamp.
         records = re.split(r"\n(?=\d{4}-\d{2}-\d{2} )", log)
         # Home Assistant reports the integration, such as a deprecated call that its
         # next release stops, in a warning of any of its modules (ha_reports.py). The
-        # system log keeps the last 50 of every level, the file keeps them all. An
-        # entry of the system log groups the messages of one call site, such as every
-        # report of the frame helper, so each of them counts on its own.
+        # system log keeps the last 50 of every level, the file keeps them all.
         warnings = [message for item in items for message in item["message"]] + [
             match.group(1)
             for record in records
@@ -2336,11 +2432,13 @@ async def main() -> None:
         await phase("realtime", scenario.realtime(entry_id))
         await phase("resilience", scenario.resilience(entry_id), budget=150)
         await phase("online bridge", scenario.online_bridge(entry_id))
-        await phase("reports", scenario.reports(entry_id))
+        await phase("reports", scenario.reports())
         await phase("games", scenario.games())
         await phase("achievements", scenario.achievements())
         await phase("match summary", scenario.match_summary())
         await phase("play comfort", scenario.play_comfort())
+        await phase("logs before the restart", scenario.logs(LOG))
+        await phase("restart", scenario.restart(entry_id))
         await phase("voice", scenario.voice())
         await phase("voice entry", scenario.voice_entry())
         await phase("voice questions", scenario.voice_questions())
@@ -2353,7 +2451,7 @@ async def main() -> None:
         await phase("offline", scenario.offline())
         if INTERFACE_2_1:
             await phase("second socket", scenario.second_socket())
-        await phase("logs", scenario.logs())
+        await phase("logs", scenario.logs(EARLIER_LOG, LOG))
         await phase("removal", scenario.remove(entry_id))
         await scenario.socket.close()
     print(
