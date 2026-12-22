@@ -1019,11 +1019,15 @@ function amPm(locale, language) {
   return clocks.get(key);
 }
 
-// The order of day and month of the user profile's date format; YMD has no year here.
-const DATE_ORDERS = { DMY: ["day", "month"], MDY: ["month", "day"], YMD: ["month", "day"] };
+// The order of the numbers of a date in the user profile's date format.
+const DATE_ORDERS = { DMY: ["day", "month", "year"], MDY: ["month", "day", "year"], YMD: ["year", "month", "day"] };
+// Half a year: up to there, a day and a month without their year name one day only.
+const WITHOUT_YEAR = 183 * 86400000;
 
-// Day, month and time like "26.09., 14:05", in the server's or the browser's time zone,
-// with the date in the order of the user profile, as Home Assistant writes numeric dates.
+// Day, month and time like "26.09., 14:05", or day, month and year like "26.09.2026" for a
+// moment more than half a year ago, where the year tells more than the time of the day and
+// takes no more room. In the server's or the browser's time zone, with the date in the order
+// of the user profile, as Home Assistant writes numeric dates.
 function formatDateTime(hass, time) {
   const moment = new Date(time);
   if (Number.isNaN(moment.getTime())) return "";
@@ -1031,21 +1035,20 @@ function formatDateTime(hass, time) {
   const language = locale.language || hass?.language;
   const twelve = amPm(locale, language);
   const server = hass?.config?.time_zone;
+  const clock = { hour: twelve ? "numeric" : "2-digit", minute: "2-digit", hourCycle: twelve ? "h12" : "h23" };
   const format = formatter("date", locale.date_format === "system" ? undefined : language, {
     day: "2-digit",
     month: "2-digit",
-    hour: twelve ? "numeric" : "2-digit",
-    minute: "2-digit",
-    hourCycle: twelve ? "h12" : "h23",
+    ...(Date.now() - moment.getTime() > WITHOUT_YEAR ? { year: "numeric" } : clock),
     ...(server && locale.time_zone !== "local" ? { timeZone: server } : {}),
   });
   if (!hasOwn(DATE_ORDERS, locale.date_format)) return format.format(moment);
-  const order = DATE_ORDERS[locale.date_format];
-  // The language's separators stay; day and month take the places of the profile's order.
+  // The language's separators stay; day, month and year take the places of the profile's order.
   const parts = format.formatToParts(moment);
-  const value = (type) => parts.find((part) => part.type === type).value;
+  const numbers = new Map(parts.map((part) => [part.type, part.value]));
+  const order = DATE_ORDERS[locale.date_format].filter((type) => numbers.has(type));
   let next = 0;
-  return parts.map((part) => (["day", "month"].includes(part.type) ? value(order[next++]) : part.value)).join("");
+  return parts.map((part) => (order.includes(part.type) ? numbers.get(order[next++]) : part.value)).join("");
 }
 
 // Entity lookup ------------------------------------------------------------
@@ -3167,6 +3170,8 @@ const PARTY_PLAYERS = 8;
 const KNOWN_GAMES = ["101", "301", "501", "701", "901", "1001", ...CRICKET_GAMES, ...PARTY_GAMES, ...DRILLS];
 // A game that ended opens the new game screen after this pause, so the result shows first.
 const LOBBY_DELAY = 8000;
+// The longest time of a timer, almost 25 days: a browser runs a longer one at once.
+const LONGEST_TIMER = 2 ** 31 - 1;
 const LOBBY_OPTIONS = ["bull_off", "bull_off_distance", "teams", "three_in_a_bed", "fair_start"];
 // The round limit of X01 in the steps the screen offers, 0 for none, up to 50.
 const ROUND_STEPS = [0, 5, 10, 15, 20, 30, 50];
@@ -12403,7 +12408,7 @@ function createElements(Base) {
       }
       if (this._idle) return;
       const due = this._activity + Math.max(Number(c.idle_after) || 0, 5) * 1000;
-      this._idleTimer = setTimeout(() => this._idleOn(), Math.max(due - Date.now(), 0));
+      this._idleTimer = setTimeout(() => this._idleOn(), Math.min(Math.max(due - Date.now(), 0), LONGEST_TIMER));
     }
 
     _idleOn() {
@@ -12871,7 +12876,8 @@ function createElements(Base) {
 
     // The action the dialog asked for; its error stays in the dialog, in the words of the integration.
     async _confirmManage() {
-      const { action, name } = this._managing;
+      const asked = this._managing;
+      const { action, name } = asked;
       const { dialog } = this._el;
       const value = dialog.querySelector(".manage-input")?.value.trim();
       const confirm = dialog.querySelector(".manage-confirm");
@@ -12887,9 +12893,12 @@ function createElements(Base) {
           service,
           service_data: { ...data, ...this._entry() },
         });
+        // Closed and opened again meanwhile, the dialog asks something else.
+        if (this._managing !== asked) return;
         this._returnTo = action === "delete" ? null : value;
         dialog.close();
       } catch (failure) {
+        if (this._managing !== asked) return;
         error.textContent = failure?.message || this._t("manage_failed");
         error.hidden = false;
         confirm.disabled = false;

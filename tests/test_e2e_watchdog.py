@@ -37,6 +37,8 @@ needs_signals = pytest.mark.skipif(
 # timer of a budget of 0.2 s once rang 4.5 s late, and a test that asked for 2 s failed
 # with nothing wrong in the watchdog (#701).
 SOON = 10.0
+# The budget of a step that ends in time: far beyond such a stall.
+PLENTY = 60.0
 
 
 class Hung(AssertionError):
@@ -76,7 +78,7 @@ def test_a_step_that_ends_in_time_passes_and_leaves_no_alarm_behind():
 
 @needs_signals
 def test_a_budget_in_another_runs_out_on_its_own():
-    with watchdog.budget("a step", 5) as outer:
+    with watchdog.budget("a step", PLENTY) as outer:
         with (
             pytest.raises(Overrun, match=r"^a wait took longer than 0\.2 s$"),
             watchdog.budget("a wait", 0.2),
@@ -126,7 +128,7 @@ def test_an_alarm_that_no_budget_sent_goes_to_the_handler_before():
     alarms = []
     before = signal.signal(signal.SIGALRM, lambda *_: alarms.append("before"))
     try:
-        with watchdog.budget("a step", 5) as step:
+        with watchdog.budget("a step", PLENTY) as step:
             signal.raise_signal(signal.SIGALRM)
             assert alarms == ["before"]
         assert not step.fired
@@ -202,7 +204,7 @@ async def test_a_phase_that_hangs_fails_soon_after_its_budget(capsys):
 
 
 async def test_a_phase_that_ends_in_time_gives_its_result():
-    assert await watchdog.within("A phase", 5, asyncio.sleep(0, "done")) == "done"
+    assert await watchdog.within("A phase", PLENTY, asyncio.sleep(0, "done")) == "done"
 
 
 async def test_a_phase_that_fails_fails_as_it_did():
@@ -210,7 +212,7 @@ async def test_a_phase_that_fails_fails_as_it_did():
         raise Hung("a check of the phase")
 
     with pytest.raises(Hung, match=r"^a check of the phase$"):
-        await watchdog.within("A phase", 5, failing())
+        await watchdog.within("A phase", PLENTY, failing())
 
 
 # Playwright's sync API -----------------------------------------------------------

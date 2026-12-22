@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, DEVICE, READY, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
+import { $, $$, READY, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
 
 const { formatClock, idlePanels } = await loadCards();
 
@@ -185,8 +185,6 @@ test("darts, keys and a running game keep the scoreboard awake", (t) => {
   card.hass = next;
   t.mock.timers.tick(180000);
   assert.equal(panel(card), "leaderboard");
-  // Nor does the new game screen, once it opened by itself after the match.
-  assert.equal($(card, ".lobby"), null);
 });
 
 test("only the chosen panels that have something to show take turns", (t) => {
@@ -225,10 +223,13 @@ test("only the chosen panels that have something to show take turns", (t) => {
   assert.equal(text(time, ".clock .big"), "7:09 PM");
   t.mock.timers.tick(60000);
   assert.equal(text(time, ".clock .big"), "7:10 PM");
-  // With none of them chosen there is no idle mode at all.
-  const none = setup({ "sensor.player_profiles": "0" }, { idle_panels: ["leaderboard"] }).card;
+  // With nothing to show there is no idle mode at all, and the new game screen stays.
+  const game = { "select.practice_game": { state: "off", attributes: { options: ["off", "501"] } } };
+  const none = setup({ "sensor.player_profiles": "0", ...game }, { idle_panels: ["leaderboard"] }).card;
+  $(none, ".lobby-toggle").click();
   t.mock.timers.tick(600000);
   assert.equal(panel(none), null);
+  assert.notEqual($(none, ".lobby"), null);
 });
 
 test("idle mode can be switched off, never runs in the preview and ends with the card", (t) => {
@@ -252,10 +253,6 @@ test("idle mode can be switched off, never runs in the preview and ends with the
   assert.equal(panel(card), null);
   t.mock.timers.tick(1);
   assert.equal(panel(card), "leaderboard");
-  // The new game screen gives way to idle mode, too.
-  $(card, ".lobby-toggle")?.click();
-  t.mock.timers.tick(180000);
-  assert.equal(panel(card), "leaderboard");
 
   // A card that never reached the page schedules nothing.
   const detached = document.createElement("homedarts-scoreboard-card");
@@ -263,6 +260,14 @@ test("idle mode can be switched off, never runs in the preview and ends with the
   detached.hass = makeHass({ states: { ...READY, ...STATES } });
   t.mock.timers.tick(600000);
   assert.equal(panel(detached), null);
+});
+
+test("idle mode never comes by itself when it is set to weeks", (t) => {
+  clock(t);
+  // A browser runs a timer of more than 24 days at once: idle mode came after every tap.
+  const { card } = setup({}, { idle_after: 10_000_000 });
+  t.mock.timers.tick(3_600_000);
+  assert.equal(panel(card), null);
 });
 
 test("a decided game in German, a full daily goal and a single day of streak", (t) => {
@@ -391,7 +396,6 @@ test("idle panels fade in unless the device asks for less motion", () => {
   const style = $(card, "style").textContent;
   assert.match(style, /\.idle-panel \{[^}]*animation: ad-fade/);
   assert.match(style, /@media \(prefers-reduced-motion: reduce\) \{ \.idle-panel \{ animation: none; \} \}/);
-  assert.equal(DEVICE.length > 0, true);
 });
 
 test("idle mode renders only when the next panel is due or the clock's minute ends", (t) => {

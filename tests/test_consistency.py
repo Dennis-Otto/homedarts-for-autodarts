@@ -445,12 +445,23 @@ CARD_TEXT_SOURCES = {
 }
 
 
+# The small module of every page, without its copy of some texts of the cards.
+SMALL_MODULE = re.sub(
+    r"^const PICKER_TEXT = \{.*?^\};$",
+    "",
+    (INTEGRATION / "frontend" / "homedarts-strategy.js").read_text(encoding="utf-8"),
+    flags=re.MULTILINE | re.DOTALL,
+)
+
+
 def test_every_card_text_is_used():
     # A text that the cards never show would still go to the translators. The
     # integration hands the cards the achievements and the stages of the brackets.
     values = frozenset((*ACHIEVEMENTS, *NAMED_STAGES))
     keys = list(card_texts()["en"])
-    assert unused_card_texts(CARD, keys, values, CARD_TEXT_SOURCES) == []
+    assert "picker_live_description" not in SMALL_MODULE
+    code = f"{CARD}\n{SMALL_MODULE}"
+    assert unused_card_texts(code, keys, values, CARD_TEXT_SOURCES) == []
 
 
 def test_a_card_text_that_nothing_reads_is_found():
@@ -846,25 +857,13 @@ def test_what_only_the_release_carries_is_outside_the_key(name):
 def test_a_release_starts_the_screenshot_bot_once_and_not_the_visual_check():
     # A new major version changes an image that shows it, which reaches docs/images by
     # the bot: the release bot starts it by hand once the run of the release passed
-    # (decision 0173 of the blueprint), and not the push of the release as well, which
-    # would render every image a second time.
+    # (decision 0173 of the blueprint, whose own tests hold its workflows to it), and not
+    # the push of the release as well, which would render every image a second time.
     config = json.loads(
         (ROOT / "release-please-config.json").read_text(encoding="utf-8")
     )
     written = [file["path"] for file in config["packages"]["."]["extra-files"]]
     assert written == [RELEASE_ONLY]
-    bot = ROOT / ".github" / "workflows" / "screenshot-bot.yml"
-    # PyYAML reads the key "on" as True.
-    trigger = yaml.safe_load(bot.read_text(encoding="utf-8"))[True]
-    assert "workflow_run" not in trigger
-    assert "workflow_dispatch" in trigger
-    release = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    )
-    followers = release["jobs"]["followers"]
-    assert "needs.verify.result == 'success'" in followers["if"]
-    started = "\n".join(step.get("run", "") for step in followers["steps"])
-    assert "start screenshot-bot.yml Screenshots" in started
     for path in [
         *written,
         "CHANGELOG.md",

@@ -54,6 +54,27 @@ test("every highlighted bed of any dart has a drawable path", () => {
   );
 });
 
+test("every bed is drawn around its number, between its wires", () => {
+  // The radii of the beds on the board of 170 mm, as the Board Manager draws them.
+  const RINGS = { T: [97, 107], D: [160, 170], SI: [17, 97], SO: [107, 160], M: [170, 225] };
+  fc.assert(
+    fc.property(fc.integer({ min: 0, max: 19 }), fc.constantFrom(...Object.keys(RINGS)), (index, ring) => {
+      const path = bedPath(`${ring}${NUMBERS[index]}`);
+      // The four corners: the first point, the end of the line and the end of each arc.
+      const corners = [...path.matchAll(/(?:^M|L| 0 0 [01] )(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(([, x, y]) => [Number(x), -Number(y)]);
+      assert.equal(corners.length, 4, path);
+      const [inner, outer] = RINGS[ring];
+      const radii = corners.map(([x, y]) => Math.hypot(x, y)).sort((a, b) => a - b);
+      [inner, inner, outer, outer].forEach((radius, corner) => assert.ok(Math.abs(radii[corner] - radius) < 2, path));
+      // Half of the number to its left and half to its right.
+      const turns = corners.map(([x, y]) => (((Math.atan2(x, y) * 180) / Math.PI - index * 18 + 540) % 360) - 180);
+      for (const turn of turns) assert.ok(Math.abs(Math.abs(turn) - 9) < 0.2, `${turn}: ${path}`);
+      assert.equal(turns.filter((turn) => turn > 0).length, 2, path);
+    }),
+    RUNS
+  );
+});
+
 test("a dart position is attributed to the sector it points at", () => {
   fc.assert(
     fc.property(
