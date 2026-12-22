@@ -196,6 +196,32 @@ def test_a_setting_starts_only_the_game_made_with_it_anew(kind, setting):
         assert practice.mode.kind == played
 
 
+def test_the_darts_of_a_visit_are_aimed_where_the_cards_point():
+    """At the route while there is one and at the setup where there is none, in
+    X01 as in the checkout trainings."""
+    practice = PracticeGame()
+    practice.play(501)
+    practice.players[0].remaining = 80
+    aims = []
+    for thrown in range(3):
+        shown = practice.snapshot()
+        way = shown["checkout"] or shown["setup"]["route"]
+        aims.append(way.split()[0])
+        practice.track([dart("MISS")] * (thrown + 1), now=NOW)
+    assert aims == ["T20", "T20", "T16"]
+    assert practice.booking().aims == aims
+    # With double out off, a dart that can't finish 59 has no aim to know.
+    practice.out_mode = "straight"
+    practice.players[0].remaining = 59
+    assert practice.booking().aims[2] is None
+
+    practice.finish_visit(now=NOW)
+    practice.play("checkout_121")
+    practice.drills["checkout_121"].start = 169
+    practice.track([dart("T20"), dart("T20"), dart("S17")], now=NOW)
+    assert practice.booking().aims == ["T20", "T20", None]
+
+
 def test_a_party_game_announces_points_and_killer_its_lives():
     shanghai, killer = make_party("shanghai", 2), make_party("killer", 2)
     assert shanghai.min_players == 1 and killer.min_players == 2

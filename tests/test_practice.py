@@ -1,5 +1,7 @@
 """X01 practice games: counting down, busts, checkouts, corrections and matches."""
 
+import copy
+
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -447,3 +449,110 @@ def test_playing_alone_the_next_visit_is_announced_with_its_checkout():
             {**PLAYER_1, "remaining": 301, "checkout": None, "setup": None},
         )
     ]
+
+
+def test_a_seat_with_a_long_name_is_found_by_the_name_of_its_player():
+    """The cut at 20 characters leaves no space at the end of a seat's name,
+    by which its player would not be found there."""
+    game = match(2, p1="Abcdefghijklmnopqrs the First", p2="Sam")
+    assert game.names[:2] == ["Abcdefghijklmnopqrs", "Sam"]
+    # The seat plays, so another seat cannot take its name.
+    assert game.rename(1, "abcdefghijklmnopqrs") is False
+    game.forget("Abcdefghijklmnopqrs")
+    assert game.names[:2] == ["", "Sam"]
+
+
+def test_a_renamed_player_has_the_new_name_in_the_legs_and_the_summary():
+    """The cards show the summary of a match until the next dart."""
+    game = match(2, legs=2, p1="Alex", p2="Sam")
+    for winner in (2, 1, 1):
+        win_leg(game, winner)
+    assert game.rename_player("ALEX", "Alexander") is True
+    assert [leg["name"] for leg in game.legs] == ["Alexander", "Alexander", "Sam"]
+    snapshot = game.snapshot()
+    assert [player["name"] for player in snapshot["summary"]["players"]] == [
+        "Alexander",
+        "Sam",
+    ]
+    # Before the first match, there is no summary to change.
+    fresh = match(2, p1="Alex", p2="Sam")
+    assert fresh.rename_player("Alex", "Kim") is True and fresh.summary is None
+
+
+def test_a_start_score_restarts_only_a_match_that_it_changes():
+    game = match(2)
+    throw(game, "T20")
+    serial = game.serial
+    # The same score again, one of a seat that rests, and one out of range.
+    game.set_start(0, 0)
+    game.set_start(2, 501)
+    game.set_start(0, 1)
+    assert game.serial == serial and game.starts == [0, 0, 501, 0]
+    assert [player.remaining for player in game.players] == [241, 301]
+    game.set_start(1, 201)
+    assert game.serial == serial + 1
+    assert [player.remaining for player in game.players] == [301, 201]
+
+
+def test_in_a_team_only_the_start_score_of_the_first_player_counts():
+    game = match(4)
+    game.set_option("teams", True)
+    game.new_match()
+    throw(game, "T20")
+    serial = game.serial
+    game.set_start(3, 501)
+    assert game.serial == serial
+    game.set_start(1, 501)
+    assert game.serial == serial + 1
+    assert [player.remaining for player in game.players] == [301, 501, 301, 501]
+
+
+def test_a_start_score_leaves_every_game_but_x01_alone():
+    for kind in ("cricket", "shanghai", "bobs_27"):
+        game = match(2)
+        game.play(kind)
+        throw(game, "S20", "S19", "S1")
+        serial, stored = game.serial, game.stored()
+        game.set_start(0, 201)
+        assert game.serial == serial, kind
+        assert game.stored() == {**stored, "starts": [201, 0, 0, 0]}
+        # The next X01 match starts from it.
+        game.play(301)
+        assert [player.remaining for player in game.players] == [201, 301]
+
+
+def test_a_format_leaves_a_training_game_alone_and_restarts_a_match():
+    game = match(2)
+    game.play("bobs_27")
+    throw(game, "D1")
+    serial = game.serial
+    game.set_format(legs=3, sets=2)
+    assert game.serial == serial and game.drills["bobs_27"].score == 29
+    game.play(301)
+    assert (game.legs_to_win, game.sets_to_win) == (3, 2)
+    throw(game, "T20")
+    serial = game.serial
+    game.set_format(legs=2)
+    assert game.serial == serial + 1
+    assert [player.remaining for player in game.players] == [301, 301]
+
+
+def test_the_copy_for_the_undo_shares_the_history_and_nothing_else():
+    """A visit is booked with every takeout: copying 50 matches with their
+    summaries took most of its time, on the event loop of Home Assistant."""
+    game = match(2, p1="Alex", p2="Sam")
+    win_leg(game, 1)
+    checkpoint = game.checkpoint()
+    saved = checkpoint["profiles"]
+    assert saved["matches"][0]["players"] is game.profiles.matches[0]["players"]
+    before = copy.deepcopy(checkpoint)
+    game.play("golf", 2)
+    throw(game, "D1")
+    throw(game, "MISS")
+    game.play(301, 2)
+    for winner in (2, 1):
+        win_leg(game, winner)
+    game.profiles.rename("Alex", "Kim")
+    assert checkpoint == before
+    game.rewind(checkpoint, [], [], now=NOW)
+    assert game.profiles.stored() == before["profiles"]

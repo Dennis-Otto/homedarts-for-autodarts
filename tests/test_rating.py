@@ -413,8 +413,7 @@ def test_a_cricket_leg_is_no_recent_leg():
     assert profiles.players["alex"].recent_legs == []
 
 
-@pytest.mark.parametrize("join", [Profile.merge, Profile.absorb])
-def test_two_profiles_of_one_player_weigh_their_ratings_by_their_matches(join):
+def test_two_profiles_of_one_player_weigh_their_ratings_by_their_matches():
     mine = Profile(
         "Alex",
         rating=1100.0,
@@ -429,18 +428,17 @@ def test_two_profiles_of_one_player_weigh_their_ratings_by_their_matches(join):
         recent_legs=[[100, 15]],
         last_played="2026-10-02T20:00:00+00:00",
     )
-    join(mine, other)
+    mine.merge(other)
     assert (mine.rating, mine.rated_matches) == (1050.0, 40)
     # The legs of the profile that played last come first.
     assert mine.recent_legs == [[100, 15], [300, 15]]
 
 
-@pytest.mark.parametrize("join", [Profile.merge, Profile.absorb])
-def test_two_profiles_keep_the_newer_legs_of_the_first_and_stay_within_the_limit(join):
+def test_two_profiles_keep_the_newer_legs_of_the_first_and_stay_within_the_limit():
     legs = [[index, 9] for index in range(RECENT_LEGS)]
     mine = Profile("Alex", recent_legs=legs, last_played="2026-10-02T20:00:00+00:00")
     other = Profile("alex", recent_legs=[[1, 1]], last_played=None)
-    join(mine, other)
+    mine.merge(other)
     assert mine.recent_legs == legs
     assert (mine.rating, mine.rated_matches) == (START_RATING, 0)
 

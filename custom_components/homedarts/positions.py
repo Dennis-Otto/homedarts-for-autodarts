@@ -27,8 +27,9 @@ AIMS = (
     *(f"T{number}" for number in range(1, 21)),
     *(f"D{number}" for number in range(1, 21)),
 )
-# X01 visits that no checkout can finish aim at the treble 20.
-SCORING_AIM = "T20"
+# X01 visits that no checkout can finish and no setup prepares aim at the treble
+# 20, for its 60 points.
+SCORING_AIM, SCORING_POINTS = "T20", 60
 # Positions further out than this are no darts on the board.
 MAX_DISTANCE = 3.0
 # A grouping needs this many darts; the trend compares two halves of them.
@@ -63,12 +64,13 @@ def x01_aims(
 ) -> list[str | None]:
     """The bed each dart of an X01 visit was aimed at, where it is known.
 
-    With double out, a score one double finishes aims at that double; a score
-    no checkout can finish with the darts left is a scoring visit at the treble
-    20; otherwise the first bed of the route. `opening` is the place of the
-    double or treble that opens the leg with double or master in, while the leg
-    still needs one: darts up to it aim at any. Darts at a single, and darts
-    after a bust or the finish, have no aim either.
+    With double out, a score one double finishes aims at that double, and
+    otherwise a dart at the first bed of `route`: the way the cards show for the
+    darts left, a checkout or a setup. Without one, it is a scoring visit at the
+    treble 20, unless that is more than is left: then nobody knows. `opening` is
+    the place of the double or treble that opens the leg with double or master
+    in, while the leg still needs one: darts up to it aim at any. Darts at a
+    single, and darts after a bust or the finish, have no aim either.
     """
     aims: list[str | None] = []
     remaining: int | None = start
@@ -77,7 +79,8 @@ def x01_aims(
         if remaining is not None and (opening is None or index > opening):
             finish = aimed_at(remaining) if out_mode == DOUBLE else None
             path = route(remaining, VISIT_DARTS - index)
-            aim = finish or (path[0] if path else SCORING_AIM)
+            scoring = SCORING_AIM if remaining >= SCORING_POINTS else None
+            aim = finish or (path[0] if path else scoring)
         aims.append(aim if aim in AIMS else None)
         if remaining is None or (opening is not None and index < opening):
             continue
