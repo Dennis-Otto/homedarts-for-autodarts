@@ -58,6 +58,7 @@ PLAYER_SWITCH = "https://dennis-otto.github.io/player-switch-for-autodarts/"
 # section of one, with pymdownx.snippets, such as --8<-- "CHANGELOG.md".
 INCLUDE = re.compile(r'^--8<-- "([^":]+)(?::([\w-]+))?"$', re.MULTILINE)
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
+LIST_ITEM = re.compile(r"(?:[-*]|\d+\.) ")
 CODE = re.compile(r"`[^`\n]*`")
 MARKDOWN_LINK = re.compile(
     r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)"
@@ -390,6 +391,62 @@ def test_the_pages_about_a_shared_display_link_to_player_switch(page, language):
     """In the reader's language where the website of the extension has it."""
     text = (ROOT / page).read_text(encoding="utf-8")
     assert f"]({PLAYER_SWITCH}{language})" in text, page
+
+
+def broken_list_items(text: str) -> list[int]:
+    """The lines that MkDocs takes out of their list: what goes on with an item after
+    an empty line, a list in it too, needs four spaces, and an empty line after it.
+    GitHub takes two, so nobody sees it in the Markdown there."""
+    found = []
+    fence = item = goes_on = False
+    before = ""
+    for number, line in enumerate(text.split("\n"), start=1):
+        spaces = len(line) - len(line.lstrip(" "))
+        inside = item and 0 < spaces < 4
+        if inside and (not before.strip() or LIST_ITEM.match(line.lstrip(" "))):
+            found.append(number)
+        if goes_on and before.strip() and LIST_ITEM.match(line) and not fence:
+            found.append(number)
+        if line.lstrip(" ").startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and line.strip():
+            if spaces == 0:
+                item, goes_on = bool(LIST_ITEM.match(line)), False
+            elif item and spaces >= 4 and not before.strip():
+                goes_on = not LIST_ITEM.match(line.lstrip(" "))
+        if fence and spaces == 0:
+            item = False
+        before = line
+    return found
+
+
+def test_the_website_keeps_what_belongs_to_an_item_in_its_list():
+    """With two spaces, a numbered list starts at 1 again after each picture, a list in
+    a list is flat, and the items after a paragraph run together in it."""
+    broken = {
+        path.relative_to(ROOT).as_posix(): found
+        for path in sorted(DOCS.glob("**/*.md"))
+        if not path.name.startswith("README.")
+        and (found := broken_list_items(path.read_text(encoding="utf-8")))
+    }
+    assert not broken, f"Four spaces, and an empty line after: {broken}"
+
+
+@pytest.mark.parametrize(
+    ("text", "lines"),
+    [
+        ("- one\n  - two\n", [2]),
+        ("- one\n    - two\n- three\n", []),
+        ("1. one\n\n   more\n\n2. two\n", [3]),
+        ("1. one\n\n    more\n\n2. two\n", []),
+        ("- one\n\n    more\n- two\n", [4]),
+        ("- a long item\n  on two lines\n- two\n", []),
+        ("- one\n\n    ```yaml\n    a: 1\n    ```\n\n- two\n", []),
+        ("text\n\n```yaml\na:\n\n  b: 1\n```\n", []),
+    ],
+)
+def test_an_item_that_leaves_its_list_is_found(text, lines):
+    assert broken_list_items(text) == lines
 
 
 def test_the_card_picker_links_to_the_card_guide():

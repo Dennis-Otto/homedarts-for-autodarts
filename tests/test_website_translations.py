@@ -95,6 +95,7 @@ QUOTES = {
         ("**{}**", "config.step.user.menu_options.discover"),
         ("**{}**", "config.step.user.menu_options.local"),
         ("**{}**", "config.step.user.menu_options.manual"),
+        ("**{}**", "config.step.user.menu_options.bluetooth_board"),
     ),
     "faq": (
         ("**{}**", "config.step.user.menu_options.takeover"),

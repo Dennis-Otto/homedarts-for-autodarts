@@ -35,7 +35,7 @@ Ein anderes Board mit Bluetooth, etwa die DARTSLIVE-200S, eine Viper Vtooth oder
 [![Öffne deine Home-Assistant-Instanz und richte HomeDarts for Autodarts ein.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
 1. Schalte das Board ein. Home Assistant findet es von selbst und bietet es unter **Einstellungen → Geräte & Dienste → Entdeckt** an; wähle **Hinzufügen**. Hast du das Angebot verworfen, wähle die Schaltfläche oben oder öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen → HomeDarts for Autodarts**, wähle **Dartscheibe über Bluetooth (experimentell)** und das Board.
-2. Gib dem Board einen Namen, etwa *Granboard* oder *Kneipe*. Ein **Unicorn Smartboard** fragt außerdem nach der **Zahl neben der Taste**: der Zahl des Rings neben der Taste des Boards, 15 im Lieferzustand. Wähle **Absenden**. Die Integration legt ein Gerät mit diesem Namen und der Marke als Modell an, mit den Entitäten der Spiele, des Trainings und der Statistiken und der Diagnose-Entität *Bluetooth-Verbindung*. Ein Granboard, das vor Version 2.7 eingerichtet wurde, behält seine *Granboard-Verbindung*.
+2. Gib dem Board einen Namen, etwa *Granboard* oder *Kneipe*. Ein **Unicorn Smartboard** fragt außerdem nach der **Zahl neben der Taste**: der Zahl des Rings neben der Taste des Boards, 15 im Lieferzustand. Wähle **OK**. Die Integration legt ein Gerät mit diesem Namen und der Marke als Modell an, mit den Entitäten der Spiele, des Trainings und der Statistiken und der Diagnose-Entität *Bluetooth-Verbindung*. Ein Granboard, das vor Version 2.7 eingerichtet wurde, behält seine *Granboard-Verbindung*.
 3. Lege das Dashboard an: **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**. Seine Ansichten *Live* und *Anzeigetafel* zeigen die Darts, sobald sie das Board treffen.
 
 **Der Ring eines Unicorn Smartboards dreht sich,** damit sich die Felder gleichmäßig abnutzen. Das Board zählt seine Zahlen, als stünde die 15 neben der Taste. Hast du den Ring gedreht, öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, wähle **Konfigurieren** am Board und die Zahl, die jetzt neben der Taste steht. Dann zählt jeder Dart wieder in seiner Zahl.
@@ -70,9 +70,9 @@ Die Board-Ereignisse wie `visit_completed` oder `leg_won` kommen mit `manual: tr
 
 Hilf mit deinem Board, die Kennzeichnung *experimentell* von deiner Marke zu nehmen:
 
-1. Öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, das Menü (⋮) → [**Debug-Protokollierung aktivieren**](troubleshooting.de.md#debug-protokollierung).
+1. Öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, das Menü (⋮) → [**Debug-Protokoll aktivieren**](troubleshooting.de.md#debug-protokollierung).
 2. Drücke jedes Feld mit einem Dart oder einem Finger, und die Taste. Das Protokoll unter **Einstellungen → System → Protokolle** nennt jeden Frame und sein Feld, etwa `Granboard frame '3.4': T20` oder `Unicorn Smartboard frame '14 03': T20`.
-3. Ein Frame, den die Integration nicht kennt, heißt `unknown`. Die [Diagnose](troubleshooting.de.md#diagnosedaten-herunterladen) des Boards, **Diagnose herunterladen** im selben Menü, listet die letzten zehn unter `connection → bluetooth_board → unknown_frames`, mit der Marke unter `model` und den Zahlen der Verbindungen, Frames, Darts, Tastendrücke, Frames ohne Dart und doppelt gesendeten Treffer (`repeats`).
+3. Ein Frame, den die Integration nicht kennt, heißt `unknown`. Die [Diagnose](troubleshooting.de.md#diagnosedaten-herunterladen) des Boards, **Diagnosedaten herunterladen** im selben Menü, listet die letzten zehn unter `connection → bluetooth_board → unknown_frames`, mit der Marke unter `model` und den Zahlen der Verbindungen, Frames, Darts, Tastendrücke, Frames ohne Dart und doppelt gesendeten Treffer (`repeats`).
 4. Melde ein Feld, das falsch zählt, oder einen unbekannten Frame in einem [Issue](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues), mit der Marke, dem Frame und dem Feld, das du getroffen hast. Die Diagnose lässt die Bluetooth-Adresse des Boards weg.
 
 ## Ein anderes Board

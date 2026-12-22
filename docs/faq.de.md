@@ -18,13 +18,17 @@ Nein. Die Integration spricht über dein eigenes Netzwerk mit dem Board Manager 
 
 ### Was brauche ich?
 
-Home Assistant ab 2026.8 und ein Autodarts-Board in deinem Netzwerk oder eine beliebige Dartscheibe, deren Darts du auf einem Tastenfeld eingibst. Die Integration installierst du aus dem Marketplace von Home Assistant, bis Home Assistant 2026.10 aus [HACS](https://hacs.xyz). Neu bei Home Assistant? [Von null bis zur Anzeigetafel](getting-started.de.md) führt dich vom Nichts zum ersten Spiel auf der Anzeigetafel.
+Home Assistant ab 2026.8 und eine Dartscheibe: ein Autodarts-Board in deinem Netzwerk, eine Scheibe mit Bluetooth oder jede andere, deren Darts du auf einem Tastenfeld eingibst. Die Integration installierst du aus dem Marketplace von Home Assistant, bis Home Assistant 2026.10 aus [HACS](https://hacs.xyz). Neu bei Home Assistant? [Von null bis zur Anzeigetafel](getting-started.de.md) führt dich vom Nichts zum ersten Spiel auf der Anzeigetafel.
 
 ### Funktioniert es mit Autodarts Desktop, Autodarts X oder Lens?
 
 Die Integration braucht einen Board Manager, den Home Assistant in deinem Netzwerk erreicht. Board Manager 2 ist bis 2.1.0 getestet und läuft bei einem Spieler mit 3.0.1, der klassische Board Manager 1 funktioniert auch, und laut Berichten von Spielern läuft Autodarts Desktop: 2.0.2 unter Linux und 2.1.1 unter Windows. Autodarts X ist noch nicht getestet. Ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) sagt uns, wie es mit deinem läuft, ob es klappt oder nicht. [Unterstützte Geräte](README.de.md#unterstützte-geräte)
 
 Lens zählt mit der Kamera eines Handys oder Tablets in der Autodarts-App, ohne Board Manager in deinem Netzwerk, deshalb kann die Integration seine Darts nicht lesen. Gib sie stattdessen auf dem Tastenfeld ein. Eine Verbindung über die Autodarts-Cloud kommt auch nicht: Autodarts vergibt keine Client-IDs an Integrationen von Dritten ([Entscheidung 0025](decisions/0025-no-cloud-link.md), auf Englisch). [Spielen ohne Autodarts](without-autodarts.de.md)
+
+### Funktioniert es mit einem Granboard oder einer anderen Dartscheibe mit Bluetooth?
+
+Ja, mit fünf Marken: dem Unicorn Smartboard, das an einem echten Board jedes Feld bestanden hat, und *(experimentell)* dem Granboard, dem DARTSLIVE Home und den Scheiben der Apps Smartness und SDBplay. Home Assistant empfängt ihre Darts über sein eigenes Bluetooth oder über einen ESPHome-Bluetooth-Proxy nahe der Scheibe, deshalb muss kein Handy und keine App des Herstellers laufen. Die Darts jeder anderen Scheibe gibst du auf dem Tastenfeld ein. [Dartscheiben über Bluetooth](bluetooth.de.md)
 
 ### Kostet es etwas?
 
@@ -38,7 +42,7 @@ Nein. HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbi
 
 ### Ich habe kein Autodarts-Board. Kann ich sie nutzen?
 
-Ja. Richte eine Dartscheibe ohne Autodarts ein und gib jeden Dart auf dem Tastenfeld der Anzeigetafel oder per Sprache ein. Alle Spiele, das Training und die Statistik funktionieren. Bekommt deine Dartscheibe später Autodarts, behält sie die Spiele, die Spieler und die Statistik. [Spielen ohne Autodarts](without-autodarts.de.md)
+Ja. Richte eine Dartscheibe ohne Autodarts ein und gib jeden Dart auf dem Tastenfeld der Anzeigetafel oder per Sprache ein; eine [Scheibe mit Bluetooth](bluetooth.de.md) sendet sie selbst. Alle Spiele, das Training und die Statistik funktionieren. Bekommt deine Dartscheibe später Autodarts, behält sie die Spiele, die Spieler und die Statistik. [Spielen ohne Autodarts](without-autodarts.de.md)
 
 ### Mein Autodarts-Board hat noch keine Kameras. Kann ich die Darts von Hand eingeben?
 

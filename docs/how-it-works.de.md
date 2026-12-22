@@ -6,6 +6,10 @@ description: "Wie die Integration mit dem Board Manager spricht, ihre Entitäten
 
 [← Dokumentation](README.de.md) · [English](how-it-works.md)
 
+Wie HomeDarts mit deinem Board spricht, was es zählt und was es speichert, für alle, die es genau wissen wollen. Zum Spielen brauchst du nichts davon.
+
+**Auf dieser Seite:** [Architektur](#architektur) · [Aktualisierung](#aktualisierung) · [Verbindungsverhalten](#verbindungsverhalten) · [Board-Manager-Generationen](#board-manager-generationen) · [Adresswechsel](#adresswechsel) · [Trainingssession](#trainingssession) · [Übungsspiel](#übungsspiel) · [Regeln](#regeln) · [Match-Zusammenfassung](#match-zusammenfassung) · [Bestleistungen und Statistik](#bestleistungen-und-statistik) · [Wochenbericht](#wochenbericht) · [Trainingskalender und Exporte](#trainingskalender-und-exporte) · [Highlight-Galerie](#highlight-galerie) · [Fortschritt der Spieler](#fortschritt-der-spieler) · [Kamerazustand](#kamerazustand) · [Datenschutz](#datenschutz) · [Sicherheit](#sicherheit)
+
 ## Architektur
 
 <picture>
@@ -13,7 +17,9 @@ description: "Wie die Integration mit dem Board Manager spricht, ihre Entitäten
   <img src="images/de/architecture-light.png" alt="Architektur: Der Board Manager auf dem Board-PC sendet Echtzeitereignisse an HomeDarts in Home Assistant. Die Integration liest und steuert das Board per HTTP, speichert die Trainingssession lokal und stellt Entitäten, Board-Ereignisse, Karten und Automationen bereit." width="560">
 </picture>
 
-Ein Board ist ein Integrationseintrag mit einer Verbindung: direkt zum Board Manager in deinem Netzwerk. Sie braucht keine Anmeldung und liefert Steuerung, Echtzeitereignisse und Training. Eine Verknüpfung mit der Autodarts-Cloud gibt es nicht, weil Autodarts keine Client-IDs an Integrationen von Dritten vergibt ([Entscheidung 0025](decisions/0025-no-cloud-link.md), auf Englisch).
+Ein Autodarts-Board ist ein Integrationseintrag mit einer Verbindung: direkt zum Board Manager in deinem Netzwerk. Sie braucht keine Anmeldung und liefert Steuerung, Echtzeitereignisse und Training. Eine Verknüpfung mit der Autodarts-Cloud gibt es nicht, weil Autodarts keine Client-IDs an Integrationen von Dritten vergibt ([Entscheidung 0025](decisions/0025-no-cloud-link.md), auf Englisch).
+
+Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat keine solche Verbindung: Ihre Darts kommen vom Tastenfeld, per Sprache oder aus einer Aktion, die einer [Dartscheibe über Bluetooth](bluetooth.de.md) von der Scheibe, über das Bluetooth von Home Assistant. Spiele, Training und Statistik sind für jedes Board gleich; die nächsten Abschnitte bis zum Adresswechsel gelten für Autodarts-Boards.
 
 ## Aktualisierung
 
@@ -102,16 +108,17 @@ Das Übungsspiel folgt wie die Trainingssession den Darts der aktuellen Aufnahme
 
 - **Aufnahmen:** Eine Aufnahme hat drei Darts. Ein vierter Dart vor dem Ziehen zählt nicht. Darts, die das Board nicht erkennt, etwa Abpraller oder Darts auf dem Boden, zählen nicht; eine Aufnahme mit weniger Darts zählt nur die erkannten.
 - **Checkout-Weg:** Die Integration probiert jede Kombination für die restlichen Darts der Aufnahme und wählt den Weg, den die Checkout-Tabellen der Profis wählen, nach diesen Grundsätzen in dieser Reihenfolge:
-  1. Die wenigsten Darts, also das Bullseye bei 50 auch mit drei Darts in der Hand.
-  2. Kein Double als Stellwurf, und ein Double statt des Bullseyes zum Checkout.
-  3. Mit drei Darts in der Hand ein erstes Triple, dessen Single noch einen Checkout mit zwei Darts lässt: 129 beginnt mit T19, weil ein Single 20 den Rest 109 ließe.
-  4. Das größte erste Triple, meist T20.
-  5. Stellwürfe auf Triple 20 oder 19 oder auf ein Single zu D20, D16, D8, D18, D12, D10 oder D4. Mit zwei Darts übrig passt Triple 20 oder 19 zu jedem Double, wenn ihr Single noch einen Checkout mit einem Dart lässt: 70 mit zwei Darts ist T20 D5, mit dem Bull hinter einer Single 20.
-  6. Dann jeder Stellwurf zu den guten Doubles D20, D16, D8, D18 oder D12, dann alles andere; weniger Triples, größere Triples und das Checkout-Double in der Reihenfolge D20, D16, D8, D18, D12, D10, D4, D14, D6, D2 und die ungeraden Doubles.
+    1. Die wenigsten Darts, also das Bullseye bei 50 auch mit drei Darts in der Hand.
+    2. Kein Double als Stellwurf, und ein Double statt des Bullseyes zum Checkout.
+    3. Mit drei Darts in der Hand ein erstes Triple, dessen Single noch einen Checkout mit zwei Darts lässt: 129 beginnt mit T19, weil ein Single 20 den Rest 109 ließe.
+    4. Das größte erste Triple, meist T20.
+    5. Stellwürfe auf Triple 20 oder 19 oder auf ein Single zu D20, D16, D8, D18, D12, D10 oder D4. Mit zwei Darts übrig passt Triple 20 oder 19 zu jedem Double, wenn ihr Single noch einen Checkout mit einem Dart lässt: 70 mit zwei Darts ist T20 D5, mit dem Bull hinter einer Single 20.
+    6. Dann jeder Stellwurf zu den guten Doubles D20, D16, D8, D18 oder D12, dann alles andere; weniger Triples, größere Triples und das Checkout-Double in der Reihenfolge D20, D16, D8, D18, D12, D10, D4, D14, D6, D2 und die ungeraden Doubles.
 
-  So wird 144 zu T20 T20 D12, 136 zu T20 T20 D8, 130 zu T20 T20 D5, 127 zu T20 T17 D8, 73 zu T19 D8 und 64 zu T16 D8. Für 159, 162, 163, 165, 166, 168, 169 und alles über 170 gibt es mit Double-Out keinen Weg. Ohne Double-Out checkt das größte Feld: ein Single vor einem Double oder Triple.
+    So wird 144 zu T20 T20 D12, 136 zu T20 T20 D8, 130 zu T20 T20 D5, 127 zu T20 T17 D8, 73 zu T19 D8 und 64 zu T16 D8. Für 159, 162, 163, 165, 166, 168, 169 und alles über 170 gibt es mit Double-Out keinen Weg. Ohne Double-Out checkt das größte Feld: ein Single vor einem Double oder Triple.
 
-  Mit Master-Out kommt ein Weg auf einem Double zuerst, wo einer mit ebenso wenigen Darts auskommt, nach den Grundsätzen oben; ein Triple checkt nur, wo es einen Dart spart, ohne Double zum Stellen, mit weniger und größeren Triples davor und dem größten Triple zuletzt: 60 ist T20, 117 T20 T19, 171 T20 T20 T17 und 100 weiter T20 D20. Mit dem Bull-Modus 50/50 zählt das Bull auch außerhalb des Bullseyes 50: Ein Dart darauf stellt ein Double wie ein Single, also ist 90 BULL D20 und 70 BULL D10, während nur das Bullseye checkt. Ein Test probiert jeden Rest von 1 bis 190 mit einem bis drei Darts in jedem Out-Modus und Bull-Modus: Ein Weg besteht genau dort, wo die Darts checken können, geht auf, endet auf einem Feld, das der Out-Modus nimmt, und braucht die wenigsten Darts.
+    Mit Master-Out kommt ein Weg auf einem Double zuerst, wo einer mit ebenso wenigen Darts auskommt, nach den Grundsätzen oben; ein Triple checkt nur, wo es einen Dart spart, ohne Double zum Stellen, mit weniger und größeren Triples davor und dem größten Triple zuletzt: 60 ist T20, 117 T20 T19, 171 T20 T20 T17 und 100 weiter T20 D20. Mit dem Bull-Modus 50/50 zählt das Bull auch außerhalb des Bullseyes 50: Ein Dart darauf stellt ein Double wie ein Single, also ist 90 BULL D20 und 70 BULL D10, während nur das Bullseye checkt. Ein Test probiert jeden Rest von 1 bis 190 mit einem bis drei Darts in jedem Out-Modus und Bull-Modus: Ein Weg besteht genau dort, wo die Darts checken können, geht auf, endet auf einem Feld, das der Out-Modus nimmt, und braucht die wenigsten Darts.
+
 - **Stellwurf:** Wo die übrigen Darts nicht checken können, schlägt das Spiel stattdessen einen [Stellwurf](#stellwürfe) vor.
 - **Persönliche Wege:** Mit *Übungsspiel persönliche Checkout-Wege* gewinnen die starken Doubles des Spielers am Board, die beste Quote zuerst, gegen den üblichen Weg, sobald ein Weg mit gleich vielen Darts sie ohne Double als Stellwurf erreicht; zwischen Wegen zum selben Double entscheiden die Grundsätze oben. Stark ist ein Double mit mindestens 10 Darts darauf und einer Quote mindestens so hoch wie die des Spielers auf alle Doubles; ein nie getroffenes Double wird nie bevorzugt.
 - **Übungsspiel neues Leg** startet das Leg neu; die Darts des abgebrochenen Legs verlassen die Match-Averages und die Match-Zusammenfassung.

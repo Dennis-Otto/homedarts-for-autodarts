@@ -237,13 +237,14 @@ Eine Karte auf einem Dashboard hat Timer: den Countdown bis zum nächsten Match 
 
 - `tests/frontend/dom.mjs` verfolgt die echten Timer, die die Karten und die Tests stellen. Endet ein Test, enden seine simulierten Timer, und seine Karten verlassen die Seite, sodass der nächste Test ohne eine Karte und einen Timer von ihm beginnt. Ein Timer, der dann noch läuft, würde die Datei für immer laufen lassen. Stattdessen hält er an, und der Test schlägt fehl, mit seinem Namen und dem, was der Timer aufruft:
 
-  ```text
-  ✖ a scoreboard of a waiting tournament counts down with real timers
-    Error: The test "a scoreboard of a waiting tournament counts down with real timers" left 1 timer running after its cards left the page:
-    setInterval(() => this._update(), 1000)
-  ```
+    ```text
+    ✖ a scoreboard of a waiting tournament counts down with real timers
+      Error: The test "a scoreboard of a waiting tournament counts down with real timers" left 1 timer running after its cards left the page:
+      setInterval(() => this._update(), 1000)
+    ```
 
-  Karten, die eine Datei außerhalb ihrer Tests auf die Seite stellt, verlassen sie nach ihrem letzten Test, und die Datei schlägt genauso mit ihrem Namen fehl.
+    Karten, die eine Datei außerhalb ihrer Tests auf die Seite stellt, verlassen sie nach ihrem letzten Test, und die Datei schlägt genauso mit ihrem Namen fehl.
+
 - Ein Test, der nie endet, schlägt nach 60 Sekunden mit seinem Namen fehl (`--test-timeout=60000` in `package.json`), und die übrigen Dateien laufen weiter.
 
 Simulierte Timer (`context.mock.timers`) enden mit ihrem Test und zählen nicht. Um zu prüfen, dass eine Karte keinen Timer startet, vergleicht ein Test `timers()` aus `dom.mjs` davor und danach, wie es *a scoreboard that left the page starts no countdown and no timer of the tournament* in `tests/frontend/tournament.test.mjs` tut.
@@ -416,7 +417,7 @@ Die Texte der Karten sind ein Modul je Sprache in `custom_components/homedarts/f
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/card-files-dark.png">
-  <img src="images/de/card-files-light.png" alt="Wie ein Browser die Karten und ihre Texte bekommt: bei jedem Start bildet die Integration eine Prüfsumme über jede Datei der Karten, beide Module und die Texte jeder Sprache. Version und Prüfsumme benennen einen Ordner wie /homedarts/1.16.0-0123abcd/, aus dem jede Seite homedarts-strategy.js lädt und die erste Karte einer Seite homedarts-card.js. Das Kartenmodul importiert text/en.js, text/de.js und die anderen Sprachen daneben, aus demselben Ordner, und der Browser behält jede Datei des Ordners einen Monat lang. Ein Release oder ein geänderter Text einer Sprache ergibt einen neuen Ordner für jede Datei, sodass kein Browser Dateien zweier Versionen mischt." width="560">
+  <img src="images/de/card-files-light.png" alt="Wie ein Browser die Karten und ihre Texte bekommt: bei jedem Start bildet die Integration eine Prüfsumme über jede Datei der Karten, beide Module und die Texte jeder Sprache. Version und Prüfsumme benennen einen Ordner wie /homedarts/2.8.2-0123abcd/, aus dem jede Seite homedarts-strategy.js lädt und die erste Karte einer Seite homedarts-card.js. Das Kartenmodul importiert text/en.js, text/de.js und die anderen Sprachen daneben, aus demselben Ordner, und der Browser behält jede Datei des Ordners einen Monat lang. Ein Release oder ein geänderter Text einer Sprache ergibt einen neuen Ordner für jede Datei, sodass kein Browser Dateien zweier Versionen mischt." width="560">
 </picture>
 
 Die Integration liefert jede Datei des Ordners unter `/homedarts/<Version>-<Prüfsumme>/<Pfad>` aus, komprimiert, und gibt jeder Seite das kleine Modul unter seiner Adresse (`card.py`), das das Kartenmodul daneben importiert. Relative Importe behalten den Ordner. Ändert sich eine Datei, auch nur ein Text, bekommen alle neue Adressen, und kein Browser behält einen alten Text neben einer neuen Karte. Der Ordner einer vergangenen Version und die Adressen ohne Version liefern die heutigen Dateien, die Browser bei jedem Laden neu anfragen.
