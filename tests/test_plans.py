@@ -1291,10 +1291,10 @@ async def test_the_training_card_keeps_own_plans(hass, aioclient_mock, hass_ws_c
     assert read["result"]["plans"] == plans
 
     # A list that is not valid stays out, and the error says why in the
-    # language of the user, or else in that of Home Assistant.
+    # language of the user, also with its region, or else in that of Home Assistant.
     taken = [*plans, {"name": "evening", "steps": [{"drill": "doubles"}]}]
     refused = await plans_command(
-        client, "save_plans", device_id=device, plans=taken, language="de"
+        client, "save_plans", device_id=device, plans=taken, language="de-CH"
     )
     assert (refused["success"], refused["error"]["code"]) == (False, "invalid_format")
     assert refused["error"]["message"].startswith(

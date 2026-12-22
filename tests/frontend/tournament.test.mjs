@@ -1476,7 +1476,7 @@ test("a tournament on several boards shows what every board plays and the expect
   assert.equal(later.querySelector(".forecast"), null);
 });
 
-test("the boards come before the table, and a tournament at one board has none", () => {
+test("the boards come before the table, and a tournament at one board has only its expected end", () => {
   // An end still to come by the clock of the test.
   const ends = new Date(Date.now() + 3_600_000).toISOString();
   const view = tournamentView({ state: "round_2", attributes: { ...BOARDS, ends_at: ends } });
@@ -1489,6 +1489,15 @@ test("the boards come before the table, and a tournament at one board has none",
   assert.deepEqual([alone.board, alone.boards, alone.endsAt], [null, [], null]);
   assert.equal(tournamentBoards(alone, ui()), "");
   assert.equal(parse(tournamentHtml(alone, ui()).main).querySelector(".boards"), null);
+  // Its expected end shows all the same, between the next match and the table.
+  const ending = tournamentView({ state: "round_2", attributes: { ...ROUND_ROBIN, ends_at: ends } });
+  const single = parse(tournamentHtml(ending, ui()).main);
+  assert.deepEqual(
+    [...single.querySelector(".tournament").children].map((part) => part.className),
+    ["next-up", "forecast", "standings"]
+  );
+  assert.match(single.querySelector(".forecast").textContent, /^Expected end around \d/);
+  assert.equal(tournamentBoards(ending, ui(), Date.parse(ends)), "");
 });
 
 test("boards the sensor names oddly read as defaults", () => {

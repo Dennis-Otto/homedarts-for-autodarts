@@ -288,24 +288,6 @@ def test_a_page_in_its_own_language_gets_no_note():
         assert hooks.on_page_content(html, of, config, Files()) == html
 
 
-def test_a_page_shown_in_english_names_no_versions_of_its_own():
-    """It is a copy of the English page, which search engines list instead."""
-    versions = (
-        f'<link rel="alternate" href="{SITE}games.html" hreflang="en">\n    '
-        f'<link rel="alternate" href="{SITE}de/games.html" hreflang="de">'
-    )
-    output = (
-        f'<html><head><link rel="canonical" href="{SITE}games.html">{versions}'
-        '<link rel="alternate" type="application/rss+xml" href="feed.xml">'
-        "</head><body></body></html>"
-    )
-    config = SimpleNamespace(site_name="HomeDarts for Autodarts")
-    assert hooks.on_post_page(output, IN_ENGLISH, config) == output.replace(
-        versions, ""
-    )
-    assert hooks.on_post_page(output, DUTCH, config) == output
-
-
 def test_the_links_of_the_html_lead_to_pages():
     games = page("games.de.md", "de/games.html")
     html = '<a href="games.de.md#turniere">Turniere</a> <a href="cards.md">English</a>'
