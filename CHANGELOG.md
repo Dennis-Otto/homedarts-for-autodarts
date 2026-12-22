@@ -4,6 +4,16 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.8.3](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.2...v2.8.3) (2026-12-22)
+
+
+### Bug fixes
+
+* **cards:** show an error of the board as a problem, not as ready ([#953](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/953)) ([bac0ee0](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/bac0ee01d2540a4a9ee00811bcdbbab7a1398346))
+* count early darts, darts by hand and unfinished visits for the right player ([#954](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/954)) ([33041a9](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/33041a9bea4ffc2025e26f0ca4bb960a4979e6de))
+* dartboards with Bluetooth connect again reliably, and the winner's song ends with the next game ([#955](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/955)) ([e0aec20](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/e0aec2087f8b790ccc0a5c53056dd62a5306f689))
+* the weekly report reaches automations after a stop, and the 50/50 bull counts 50 ([#956](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/956)) ([06510b5](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/06510b5e155eba42a6d24a326bdd7b69de031277))
+
 ## [2.8.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.1...v2.8.2) (2026-12-21)
 
 ### Bug fixes
