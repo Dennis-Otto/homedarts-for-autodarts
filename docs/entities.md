@@ -70,12 +70,12 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `weekly_report` | The [report week](#weekly-report) ends, by default on Monday at midnight | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` and `summary` |
 | `achievement_unlocked` | A named player reaches a new tier of an [achievement](#achievements) | `player` (the seat 1–4 of the player at the board, or none), `name`, `achievement` (for example `maximum`), `tier` (1–4), `tiers` (how many the achievement has) and `threshold` (the value of the tier, for example 10 for ten 180s) |
 | `online_game_on` | [Online match](online-matches.md): a turn starts, or a moment without an effect of its own | `trigger`, `name` |
-| `online_visit` | Online match: a visit | `trigger`, `score`; for three darts also `darts` and `segments`; for a range `score_min` and `score_max` instead of `score` |
-| `online_dart` | Online match: a dart | `trigger`, `segment` (`T20`, `D16`, `S5`, `25`, `BULL` or `MISS`), `score` |
+| `online_visit` | Online match: a visit | `trigger`, `score`; for three darts also `darts` and `segments`; for a range `score_min` and `score_max` instead of `score`; `name` |
+| `online_dart` | Online match: a dart | `trigger`, `segment` (`T20`, `D16`, `S5`, `25`, `BULL` or `MISS`), `score`, `name` |
 | `online_busted` | Online match: a bust | `trigger`, `name` |
-| `online_game_shot` | Online match: a won leg | `trigger`, `segment` of the winning dart and `name`, if the trigger names them |
-| `online_match_shot` | Online match: a won match | `trigger`, `segment`, `name` as with `online_game_shot` |
-| `online_bull_off` | Online match: the bull-off begins | `trigger` |
+| `online_game_shot` | Online match: a won leg | `trigger`, `name`; `segment` of the winning dart and `segments` of the winning visit, if the trigger names them |
+| `online_match_shot` | Online match: a won match | `trigger`, `name`, `segment`, `segments` as with `online_game_shot` |
+| `online_bull_off` | Online match: the bull-off begins | `trigger`, `name` |
 | `online_tournament_ready` | A tournament match of yours is ready | `trigger` |
 | `online_match_left` | You left the online match | `trigger` |
 

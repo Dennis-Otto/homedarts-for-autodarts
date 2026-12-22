@@ -977,7 +977,7 @@ class Scenario:
         check(re.fullmatch("[0-9a-f]{64}", webhook_id) is not None, f"Address: {url}")
         effects = shown["description_placeholders"]["effects"].splitlines()
         check(
-            f"Home Assistant: 180;URL;{url}?event=180;180" in effects,
+            f"Home Assistant: 180;URL;{url}?event=180&player={{player}};180" in effects,
             f"Unexpected effects to import: {effects}",
         )
         done = await self.options(shown["flow_id"])

@@ -25,21 +25,23 @@ The optional **online bridge** brings these moments into Home Assistant with the
 
 1. Go to **Settings → Devices & services → HomeDarts for Autodarts**, open **Configure** (the cog) of your board, turn on **Receive online matches from Tools for Autodarts** and submit. Only entries with a local board have this switch; the options of a dartboard without Autodarts hold only its training plans and its [power and light](cards.md#power-and-light).
 2. The next step shows the secret address and ready-made lines for Tools for Autodarts. Copy the lines and submit. From now on, Home Assistant accepts calls at the address. Open the options again whenever you need the address.
-3. In the browser at the board, open the settings of Tools for Autodarts, turn on **WLED**, choose **Import CSV**, paste the lines and save. Each line is an effect of the type **URL** for one trigger; delete the ones you don't need.
+3. In the browser at the board, open the settings of Tools for Autodarts, turn on **WLED**, open its settings, choose **Add › Import CSV** on the *Effects* tab and paste the lines. Each line is an effect of the type **URL** for one trigger; delete the ones you don't need.
 4. Check that the moments arrive: open the address with `?event=gameon` added in a browser of your home network, or play a match. The **Online bridge last event** sensor on the device page, under *Diagnostic*, shows when the last moment arrived and its trigger.
 
 <img src="images/en/online-bridge.png" alt="The options of the Autodarts board in Home Assistant: the secret address for Tools for Autodarts, here masked, and the lines to import into its WLED settings, one for every trigger" width="580">
 
-To add an effect by hand, give it one trigger, the type **URL** and the address followed by `?event=` and the same trigger, for example `…/api/webhook/<secret>?event=busted`. The name of a player can follow as `&player=Lea`. An effect of the type **JSON API** works too, with a body such as `{"event": "busted", "player": "Lea"}`.
+To add an effect by hand, give it one trigger, the type **URL** and the address followed by `?event=` and the same trigger, for example `…/api/webhook/<secret>?event=busted`. The name of a player can follow as `&player=Lea`, or as `&player={player}`, which Tools for Autodarts fills in with whoever is up. An effect of the type **JSON API** works too, with a body such as `{"event": "busted", "player": "{player}"}`.
+
+**Who it was:** the ready-made lines end with `&player={player}`, so every event names the player who is up as `name`, for a caller or a notification such as *Lea busts*. This needs version 3.4 of Tools for Autodarts or later; with an older one, the events have no `name`. Lines that you imported before HomeDarts offered this go on as they are: to get the names, delete them there and import the new ones.
 
 ## Triggers and events
 
 | Trigger in Tools for Autodarts | Board event | Details |
 | --- | --- | --- |
-| `gameon`, `bot_throw` | `online_game_on` | Tools for Autodarts sends `gameon` at the start of every turn and after every moment without an effect of its own: a good moment to return to your normal light. |
+| `gameon`, `next_player`, `bot_throw` | `online_game_on` | Tools for Autodarts sends `gameon` at the start of a leg, of every turn without an effect on `next_player` or on the player's name, and after every moment without an effect of its own: a good moment to return to your normal light. |
 | `busted` | `online_busted` | A bust. |
-| `gameshot`, `gameshot+d10`, `gameshot_<name>` | `online_game_shot` | A won leg, with the `segment` of the winning dart or the `name` of the player when the trigger names them. The name keeps its case, `gameshot_Lea` gives `Lea`, and a player of your [profiles](entities.md#player-profiles) arrives as the profile spells the name: `gameshot_lea` gives `Lea` too. |
-| `matchshot`, `matchshot+bull`, `matchshot_<name>` | `online_match_shot` | A won match, with the same details. |
+| `gameshot`, `gameshot+d10`, `gameshot+t20_t15_d20`, `gameshot+<name>` | `online_game_shot` | A won leg, with the `segment` of the winning dart, the `segments` of the winning visit or the `name` of the player when the trigger names them. The name keeps its case, `gameshot+Lea` gives `Lea`, and a player of your [profiles](entities.md#player-profiles) arrives as the profile spells the name: `gameshot+lea` gives `Lea` too. `gameshot_<name>`, as Tools for Autodarts wrote it before version 3.6, works as well. |
+| `matchshot`, `matchshot+bull`, `matchshot+<name>` | `online_match_shot` | A won match, with the same details. |
 | `0` to `180` | `online_visit` | The `score` of a visit. |
 | `range_100_140` or `100-140` | `online_visit` | A visit in the range, with `score_min` and `score_max`. |
 | Three darts such as `t20_t20_t20` | `online_visit` | `score`, `darts` and `segments` (for example `["T20", "T20", "T20"]`). |
@@ -49,10 +51,12 @@ To add an effect by hand, give it one trigger, the type **URL** and the address 
 | `idle` | `online_match_left` | You left the match. |
 | `other` | none | A moment on another board; the bridge ignores it. |
 
-Every online event has `trigger` (as sent, in lowercase), `source` (`online`) and `name` when the address has `&player=`. Like every player name, `name` is at most 20 characters long and never contains `{`, `}`, `%` or `#`, which notifications and file names would read as a template: `&player={{ 6*7 }}` gives `6*7`. A plain number is always the score of a visit, so `25` is a visit of 25 points and `s25` a dart in the outer bull. The board triggers of Tools for Autodarts, such as `board_started`, `throw` or `takeout`, are not accepted: the board events report them directly from your board, faster and without a browser.
+Since version 3.6, Tools for Autodarts joins triggers with a plus: `180+lea` for a 180 of Lea, `busted+player2` for a bust of the second seat, `t20+lea+cricket` for a triple 20 of hers in Cricket. The bridge takes each of them as the event of its first part, with the name as `name` unless the address has one; ranges such as `100-140` join with nothing.
+
+Every online event has `trigger` (as sent, in lowercase; a plus in the address arrives as a space), `source` (`online`) and `name` when the address has `&player=`. Like every player name, `name` is at most 20 characters long and never contains `{`, `}`, `%` or `#`, which notifications and file names would read as a template: `&player={{ 6*7 }}` gives `6*7`. A plain number is always the score of a visit, so `25` is a visit of 25 points and `s25` a dart in the outer bull. The board triggers of Tools for Autodarts, such as `board_started`, `throw` or `takeout`, are not accepted: the board events report them directly from your board, faster and without a browser.
 
 - **Your own darts** come from the board anyway: `dart_detected`, `visit_thrown` and the takeout are faster than the extension and work without it. Use the online events for what only the match knows: busts, won legs and matches, and the darts of your opponents.
-- **Only your board:** Tools for Autodarts reports the moments of every player in the match, your opponents' as well. To react to your own board only, enter your board ID under **Board IDs** in its WLED settings and keep the `other` line: moments on other boards then send `other` instead.
+- **Only your board:** Tools for Autodarts reports the moments of every player in the match, your opponents' as well. To react to your own board only, keep the `other` line: while somebody at another board is up, Tools for Autodarts sends `other` instead. It finds out by itself who throws in your room.
 - **Light show:** turn on *Also react to online matches* in the [light show](automations.md#light-show) to play busts, won legs and won matches of online matches.
 
 A notification when a tournament match is ready:
@@ -84,7 +88,7 @@ mode: single
 
 - **A browser extension of a third party.** Moments arrive only while the Autodarts page is open in a browser with Tools for Autodarts and its WLED feature on. When the extension changes its triggers, the bridge may need an update. The events are never replayed.
 - **One effect per trigger.** Tools for Autodarts plays one effect per trigger and picks one at random when several effects share a trigger. A trigger that drives a WLED device in the extension and Home Assistant at the same time reaches each of them only now and then. Let Home Assistant drive your lights, for example with the light show, or use separate triggers.
-- **Effects only once.** With *trigger Effects only once* on, the extension skips an effect that is already playing, so the same moment twice in a row arrives once.
+- **Repeated moments.** With *Don't restart a running effect* on, the extension skips an effect that is already playing, so the same moment of the same player twice in a row arrives once.
 - **Mixed content.** play.autodarts.io is an https page, and browsers may block its calls to a plain http address; the extension warns about that when you enter one. What works:
   - An https address of Home Assistant with a trusted certificate, such as your Home Assistant Cloud address or your own domain. Turn on *Accept calls from outside your home network* unless the browser reaches that address inside your home network.
   - A plain http address in your home network, such as `http://homeassistant.local:8123`, if the browser lets the calls through: allow *Insecure content* for play.autodarts.io in the site settings of Chrome or Edge, and allow access to devices on your local network when the browser asks.

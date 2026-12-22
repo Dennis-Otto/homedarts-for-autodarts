@@ -70,12 +70,12 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `weekly_report` | Die [Berichtswoche](#wochenbericht) endet, standardmäßig montags um Mitternacht | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` und `summary` |
 | `achievement_unlocked` | Ein Spieler mit Namen erreicht eine neue Stufe eines [Erfolgs](#erfolge) | `player` (der Platz 1–4 des Spielers am Board oder keiner), `name`, `achievement` (etwa `maximum`), `tier` (1–4), `tiers` (wie viele Stufen der Erfolg hat) und `threshold` (der Wert der Stufe, etwa 10 für zehn 180er) |
 | `online_game_on` | [Online-Match](online-matches.de.md): Eine Aufnahme beginnt, oder ein Moment ohne eigenen Effekt | `trigger`, `name` |
-| `online_visit` | Online-Match: eine Aufnahme | `trigger`, `score`; bei drei Darts auch `darts` und `segments`; bei einem Bereich `score_min` und `score_max` statt `score` |
-| `online_dart` | Online-Match: ein Dart | `trigger`, `segment` (`T20`, `D16`, `S5`, `25`, `BULL` oder `MISS`), `score` |
+| `online_visit` | Online-Match: eine Aufnahme | `trigger`, `score`; bei drei Darts auch `darts` und `segments`; bei einem Bereich `score_min` und `score_max` statt `score`; `name` |
+| `online_dart` | Online-Match: ein Dart | `trigger`, `segment` (`T20`, `D16`, `S5`, `25`, `BULL` oder `MISS`), `score`, `name` |
 | `online_busted` | Online-Match: überworfen | `trigger`, `name` |
-| `online_game_shot` | Online-Match: ein gewonnenes Leg | `trigger`, `segment` des Siegerdarts und `name`, wenn der Trigger sie nennt |
-| `online_match_shot` | Online-Match: ein gewonnenes Match | `trigger`, `segment`, `name` wie bei `online_game_shot` |
-| `online_bull_off` | Online-Match: Das Ausbullen beginnt | `trigger` |
+| `online_game_shot` | Online-Match: ein gewonnenes Leg | `trigger`, `name`; `segment` des Siegerdarts und `segments` der Siegeraufnahme, wenn der Trigger sie nennt |
+| `online_match_shot` | Online-Match: ein gewonnenes Match | `trigger`, `name`, `segment`, `segments` wie bei `online_game_shot` |
+| `online_bull_off` | Online-Match: Das Ausbullen beginnt | `trigger`, `name` |
 | `online_tournament_ready` | Ein Turniermatch von dir ist bereit | `trigger` |
 | `online_match_left` | Du hast das Online-Match verlassen | `trigger` |
 
