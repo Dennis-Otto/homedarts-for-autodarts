@@ -8,8 +8,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # The tools go into .venv, which the container puts first on the PATH.
 python -m venv .venv
 .venv/bin/pip install --require-hashes -r requirements-test.txt
-# The frontend, if the project has one.
+# The frontend, if the project has one. A download that stalls ends after 30 seconds,
+# not after the five minutes of npm's own limit.
 if [[ -f package.json ]]; then
+  export NPM_CONFIG_FETCH_TIMEOUT=30000
   npm ci --ignore-scripts
 fi
 git config core.hooksPath .githooks
