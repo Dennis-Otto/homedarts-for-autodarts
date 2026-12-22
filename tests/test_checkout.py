@@ -1,11 +1,13 @@
 """Checkout routes: the ones players aim for, and never an impossible one."""
 
 from itertools import combinations_with_replacement
+from unittest.mock import patch
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from custom_components.homedarts import checkout as searches
 from custom_components.homedarts.checkout import (
     BEDS,
     BEDS_BY_BULL,
@@ -414,6 +416,24 @@ def test_a_setup_is_the_best_of_every_way_to_throw_the_darts(
             ), (remaining, darts)
             # Even three treble 20s leave too much above 230: nothing to set up.
             assert found is None or remaining - 60 * darts <= 230
+
+
+@pytest.mark.parametrize("out_mode", MODES)
+def test_the_thousands_of_ways_to_throw_are_worked_out_once(out_mode):
+    """A new score only looks up the ways that add up to it: working them all out
+    for every score kept the event loop from everything else meanwhile."""
+    checkout(170, 3, out_mode)
+    setup(169, 3, (), out_mode)
+    with (
+        patch.object(searches, "product", side_effect=AssertionError),
+        patch.object(
+            searches, "combinations_with_replacement", side_effect=AssertionError
+        ),
+    ):
+        route = searches._uncached_checkout(121, 3, out_mode)
+        plan = searches._uncached_setup(166, 3, (), out_mode)
+    assert route == ("T20", "25", "D18")
+    assert plan == (None if out_mode == STRAIGHT else Setup(("T20", "T20", "S14"), 32))
 
 
 def test_a_setup_avoids_the_outer_bull_and_the_small_trebles():
