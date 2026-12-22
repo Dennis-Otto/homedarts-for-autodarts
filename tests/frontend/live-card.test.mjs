@@ -101,6 +101,13 @@ test("the status pill and colour follow the board", () => {
     [{ "sensor.local_status": "Stopping" }, "Stopping detection", "var(--warning-color, #fb8c00)"],
     [{ "binary_sensor.takeout_partial": "on" }, "Removing darts", "var(--amber-color, #fbc02d)"],
     [{ "binary_sensor.hand_detected": "on" }, "Hand at the board", "var(--amber-color, #fbc02d)"],
+    [{ "sensor.local_status": "error" }, "Board reports an error", "var(--error-color, #e53935)"],
+    [
+      { "sensor.local_status": { state: "error", attributes: { reason: "calibration_failed" } } },
+      "Calibration failed",
+      "var(--error-color, #e53935)",
+    ],
+    [{ "sensor.local_status": "unknown" }, "Board status unknown", "var(--secondary-text-color, #727272)"],
   ];
   for (const [states, pill, color] of pills) {
     card.hass = update(hass, states);

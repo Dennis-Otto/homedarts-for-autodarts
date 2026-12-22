@@ -1331,7 +1331,7 @@
         "step": {
           "confirm": {
             "title": "Calibrer maintenant",
-            "description": "La cible indique qu'elle n'est pas calibrée, ou que le calibrage d'une caméra a échoué. Tant qu'elle n'est pas calibrée, des fléchettes peuvent être mal comptées.\n\nRetirez d'abord toutes les fléchettes de la cible. Le calibrage prend quelques secondes."
+            "description": "La cible indique qu'elle n'est pas calibrée, ou que son dernier calibrage a échoué, pour toutes les caméras ou pour une seule. Tant qu'un calibrage n'a pas réussi, des fléchettes peuvent être mal comptées.\n\nVérifiez d'abord que l'éclairage de la cible est allumé et retirez toutes les fléchettes. Le calibrage prend quelques secondes."
           }
         },
         "abort": {

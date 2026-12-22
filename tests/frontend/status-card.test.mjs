@@ -85,6 +85,25 @@ test("the detection switch stops and starts detection", () => {
   ]);
 });
 
+test("a board with an error is red, says why and offers what helps", () => {
+  const failed = { state: "error", attributes: { reason: "calibration_failed" } };
+  const { hass, card } = setup({ "sensor.local_status": failed });
+  assert.equal(text(card, ".pill"), "Calibration failed");
+  assert.equal(text(card, ".detection .state"), "Calibration failed");
+  assert.equal(card.style.getPropertyValue("--ad-status"), "var(--error-color, #e53935)");
+  // The detection stops, and the board calibrates, resets and restarts.
+  assert.deepEqual([$(card, ".toggle").getAttribute("aria-checked"), $(card, ".toggle").disabled], ["true", false]);
+  assert.equal($$(card, ".controls button").some((button) => button.disabled), false);
+  // An error with the detection off: a tap starts it.
+  card.hass = update(hass, { "sensor.local_status": "error", "switch.detection": "off" });
+  assert.equal(text(card, ".pill"), "Board reports an error");
+  $(card, ".toggle").click();
+  assert.deepEqual(hass.calls, [["switch", "turn_on", { entity_id: "switch.dartboard_detection" }]]);
+  // Every language has words of its own for it.
+  const words = ["de", "es", "fr", "nl"].map((language) => text(setup({ "sensor.local_status": failed }, {}, { language }).card, ".pill"));
+  assert.deepEqual(words, ["Kalibrierung fehlgeschlagen", "Calibración fallida", "Échec du calibrage", "Kalibratie mislukt"]);
+});
+
 test("without a detection switch the buttons follow the board status; offline or in the preview nothing happens", () => {
   // The board detects darts, so the switch is on and a tap stops detection.
   const hass = makeHass({ states: without("switch.detection") });

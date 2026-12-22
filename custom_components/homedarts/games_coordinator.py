@@ -181,8 +181,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._idle_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
         self._game_error_logged = False
-        # Whether the board itself reports a missing or failed calibration, which only
-        # a Board Manager 2 can (AutodartsLocalCoordinator).
+        # Whether the board itself reports a missing or failed calibration
+        # (AutodartsLocalCoordinator).
         self.board_uncalibrated = False
 
     # -- loading, starting and stopping ------------------------------------------
@@ -397,8 +397,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _report_quality(self) -> None:
-        """Suggest a calibration while the board reports none, or while many darts
-        need corrections. Both are one repair, with the same fix."""
+        """Suggest a calibration while the board reports none or one that failed, or
+        while many darts need corrections. Both are one repair, with the same fix."""
         issue = self._issue_id("calibration")
         quality = self.games.quality
         rate = quality.rate
@@ -408,7 +408,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._suggest_calibration(
                 issue, "calibration_recommended", {"rate": f"{rate:.0f}"}
             )
-        # A missing calibration is over once the board reports one; a high correction
+        # A missing calibration is over once the board holds one; a high correction
         # rate only once the rate is low again.
         elif rate is None or rate < RECOVERED_RATE or self._suggests_missing(issue):
             ir.async_delete_issue(self.hass, DOMAIN, issue)
