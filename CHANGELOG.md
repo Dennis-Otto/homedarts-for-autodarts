@@ -4,6 +4,33 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.8.3](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.2...v2.8.3) (2026-12-22)
+
+### Bug fixes
+
+- **Dartboards with Bluetooth connect again reliably.** A board that failed to connect for about three and a half days was never tried again, and an error of the Bluetooth service of the system ended the connection for good; both needed a reload of the integration. A reload in the moment the board connects no longer leaves it connected to nobody, which kept it from being found again, and the last dart that a board repeats as it connects no longer counts.
+- **The song of the winner ends with the next game.** Walk-on music let it play to its end, over the darts, when the next match started with its first dart, when the winning visit was undone, or when the first player of the next game had no song.
+- **The detection starts for a board that was still off.** With *Start and stop detection automatically*, someone who arrived before the board was up, for example because its PC starts with the light of the room, had to start the detection by hand. It now starts once the board answers.
+- **A board that a newer version stored can be deleted without an error in the log,** and a file in the folder of the backups that can't be read no longer stops a new board from setting up. A backup that a full disk cut off is no longer kept among the newest five.
+- **The weekly report no longer says that an average changed by -0.0.**
+- **An error of the board shows as a problem, no longer as ready:** while the board reported an error, such as after a calibration that failed, the live card, the board status card and the scoreboard said *Ready – throw!* in green. They now turn red and say *Calibration failed*, or *Board reports an error* for any other one, and the new game screen says it before the start. A status of the board that HomeDarts doesn't know yet reads *Board status unknown* in gray instead of ready. Automations find the reason of the error in the new attribute `reason` of *Detection status* ([#952](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/952)).
+- **Calibration problem also turns on after a calibration that failed:** Autodarts Desktop 3 then keeps the earlier calibration and still calls itself calibrated, so the sensor stayed off. It now stays on until a calibration succeeds, also through a standby and a restart, the repair *Calibrate the Autodarts board* comes with it, and the board problem alert reports it if you chose the sensor there. An error that has nothing to do with the calibration leaves it alone ([#952](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/952)).
+- A dart that you throw while the bot is at the board always counts for you. When the bot won the bull-off, or a leg before the one that it starts, it was up a second time, and your dart counted as its own and could even end the match.
+- The keypad, `homedarts.throw_dart` and `homedarts.enter_visit` work when the board PC has been off since Home Assistant started. The darts vanished without a word before, and the bot played with one dart less.
+- Changing a setting in the middle of a visit, such as the daily goal, the pause of the bot or the pause of a tournament, no longer ends a visit entered by hand or the visit of the bot. A new game, a new leg and the end of a training session still do.
+- On Board Manager 2.1, a dart that lands while the integration moves to the board's second connection no longer disappears from the cards until the next read.
+- The training calendar reads a year of sessions and matches much faster, so that a Raspberry Pi with many of them no longer stops for a moment when the calendar opens. The highlight gallery opens faster too, and it no longer fails when a photo is deleted at the same moment.
+- The words of the cards are clearer: a bust in the rules in German, French and Dutch, rounds that the French rules called legs, a draw that the French caller called worthless, two columns of the Dutch tournament table with the same letter, and one word for one thing in Dutch and Spanish.
+- **The weekly report arrives when Home Assistant was off as the week ended.** It was announced while Home Assistant was still starting, before the automations listen, so the notification of the blueprint never came. It now follows once Home Assistant has started. A new time zone of Home Assistant no longer splits a week into two reports, either.
+- **With the bull mode 50/50, a visit counts the outer bull as 50 everywhere.** The game took 50 off, while the score of the visit and of the dart, their events, the callers of the blueprints, the training and the answer of Assist after *Undo* said 25.
+- **Taking over a board of the integration Autodarts loses nothing on a full disk.** When the training could not be saved for HomeDarts, the takeover still deleted the old board with the only copy. It now leaves the old board as it is, says so, and tries again. Highlights, exports and voice packs also move when HomeDarts has saved some of its own already.
+- **A streak goes on when you merge the backup of another board.** A player who trained the days before on the other board keeps them, instead of the streak of one of the two boards.
+- **Half a blueprint no longer counts as changed by you.** A full disk or a stop of Home Assistant during an update could cut a blueprint off, which then stayed broken. A problem with the blueprints no longer keeps the boards from starting, either.
+
+### Performance
+
+- **Home Assistant no longer pauses while it looks for a checkout.** A score that came up for the first time kept Home Assistant from everything else for up to 16 milliseconds on a fast PC, and several times as long on a small host such as a Raspberry Pi. It now takes less than one. The suggestions are the same.
+
 ## [2.8.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.1...v2.8.2) (2026-12-21)
 
 ### Bug fixes
