@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Dein Autodarts-Board live in Home Assi
 
 **Dein Autodarts-Board live in Home Assistant: lokal, in Echtzeit und bereit für Automationen.**
 
-HomeDarts for Autodarts bringt dein Autodarts-Board nach Home Assistant: Darts erscheinen Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. Jede andere Dartscheibe spielt auch mit, ihre Darts von Hand eingegeben oder über Bluetooth gesendet. Spiele und trainiere damit, stell eine Anzeigetafel neben das Board, verfolge deine Statistik und lass dein Zuhause mitspielen. Kein Konto, keine Cloud, keine Client-ID.
+HomeDarts for Autodarts bringt dein Autodarts-Board nach Home Assistant: Darts erscheinen Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. Jede andere Dartscheibe spielt auch mit, ihre Darts von Hand eingegeben oder über Bluetooth gesendet. Spiele und trainiere damit, stell eine Anzeigetafel neben das Board, verfolge deine Statistik und lass dein Zuhause mitspielen. HomeDarts selbst braucht kein Konto, keine Cloud und keine Client-ID.
 
 **Passt es zu deinem Board?** Ein Autodarts-Board mit einem Board Manager in deinem Netzwerk, eine Dartscheibe mit Bluetooth wie ein Unicorn Smartboard oder ein Granboard oder jede andere Dartscheibe, deren Darts du auf einem Tastenfeld eingibst: siehe [Unterstützte Geräte](README.de.md#unterstützte-geräte).
 

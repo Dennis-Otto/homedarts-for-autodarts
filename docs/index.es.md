@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Tu diana Autodarts en directo en Home 
 
 **Tu diana Autodarts en directo en Home Assistant: local, en tiempo real y lista para automatizaciones.**
 
-HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo aparece una fracción de segundo después de clavarse, directamente desde el Board Manager de tu red. Cualquier otra diana también sirve, con sus dardos introducidos a mano o enviados por Bluetooth. Juega y entrena con ella, pon un marcador junto a la diana, sigue tus estadísticas y deja que tu casa participe. Sin cuenta, sin nube, sin ID de cliente.
+HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo aparece una fracción de segundo después de clavarse, directamente desde el Board Manager de tu red. Cualquier otra diana también sirve, con sus dardos introducidos a mano o enviados por Bluetooth. Juega y entrena con ella, pon un marcador junto a la diana, sigue tus estadísticas y deja que tu casa participe. HomeDarts en sí no necesita cuenta, ni nube, ni ID de cliente.
 
 **¿Sirve para tu diana?** Una diana Autodarts con un Board Manager en tu red, una diana con Bluetooth como una Unicorn Smartboard o una Granboard, o cualquier otra diana, cuyos dardos introduces en un teclado numérico: consulta los [dispositivos compatibles](#dispositivos-compatibles).
 

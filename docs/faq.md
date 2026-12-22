@@ -14,7 +14,13 @@ Short answers, each with the page that has the details. Your question is missing
 
 ### Do I need an Autodarts account or a subscription?
 
-No. The integration talks to the Board Manager on your board PC over your own network, on TCP port 3180. It needs no Autodarts login, password or API key, and no subscription such as Autodarts Plus, and it never changes your board's registration with Autodarts. A dartboard without Autodarts needs nothing from Autodarts at all. [Requirements](installation.md#requirements)
+Not for HomeDarts itself. The integration talks to the Board Manager on your board PC over your own network, on TCP port 3180. It needs no Autodarts login, password or API key, and no subscription such as Autodarts Plus, and it never changes your board's registration with Autodarts.
+
+The software of an Autodarts board does need an Autodarts account: [Autodarts 2](https://autodarts.diy/getting-started/installation/) and [Autodarts Desktop](https://autodarts.diy/Autodarts-Desktop/Setup/) ask you to sign in when you set up the board, and Board Manager 1 takes a [board ID and an API key](https://autodarts.diy/getting-started/first-startup/) from your account. A dartboard without Autodarts needs nothing from Autodarts at all. [Requirements](installation.md#requirements)
+
+### Does it work without the internet?
+
+HomeDarts does: the darts come over your own network, and the games, the statistics and the scoreboard run in Home Assistant. Whether the board itself starts without the internet is up to the Autodarts software on the board PC, and [Autodarts says](https://autodarts.diy/FAQ/) that it needs an internet connection. A player found that Autodarts Desktop 2.0.2 on Linux starts the detection only once it has reached the Autodarts server, after every start; from then on, the board answers in the local network ([From Autodarts 1.x to 2.x](troubleshooting.md#from-autodarts-1x-to-2x)). A dartboard [without Autodarts](without-autodarts.md) needs no internet to play.
 
 ### What do I need?
 

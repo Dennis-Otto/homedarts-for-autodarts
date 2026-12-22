@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Your Autodarts board, live in Home Ass
 
 **Your Autodarts board, live in Home Assistant: local, realtime and ready for automations.**
 
-HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts appear a fraction of a second after they land, straight from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth. Play and train with them, put a scoreboard next to the board, follow your statistics and let your home join in. No account, no cloud, no client ID.
+HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts appear a fraction of a second after they land, straight from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth. Play and train with them, put a scoreboard next to the board, follow your statistics and let your home join in. HomeDarts itself needs no account, no cloud and no client ID.
 
 **Does it fit your board?** An Autodarts board with a Board Manager in your network, a dartboard with Bluetooth such as a Unicorn Smartboard or a Granboard, or any other dartboard, whose darts you enter on a keypad: see the [supported devices](README.md#supported-devices).
 

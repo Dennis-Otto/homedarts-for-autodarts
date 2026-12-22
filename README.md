@@ -32,7 +32,7 @@ HomeDarts for Autodarts is an unofficial community project, not affiliated with 
 - **Any other dartboard: yes.** You enter the darts on a keypad, on a tablet or your phone, or tell them to Assist. [Play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)
 - **Winmau Autodarts devices such as Autodarts X** have not been tested yet; a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, whether it works or not. Autodarts Lens has no Board Manager, so its darts are entered on the keypad.
 
-You also need **Home Assistant 2026.8 or newer**. An Autodarts account isn't needed.
+You also need **Home Assistant 2026.8 or newer**. HomeDarts itself needs no Autodarts account, but [the software of an Autodarts board does](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#do-i-need-an-autodarts-account-or-a-subscription).
 
 ## Quick start
 
@@ -64,7 +64,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 
 ## Why
 
-- **Instant and local.** Darts appear in Home Assistant a fraction of a second after they land, straight from the Board Manager in your network. No account, no cloud, no client ID.
+- **Instant and local.** Darts appear in Home Assistant a fraction of a second after they land, straight from the Board Manager in your network. HomeDarts itself needs no account, no cloud and no client ID.
 - **A whole darts evening.** X01 from 101 to 1001, six Cricket games, nine party games and eight training games, alone, as a match of up to four, a party game of up to eight or a tournament of up to 32, with a scoreboard for the tablet at the board.
 - **Your progress in numbers.** Averages, heatmaps of the real dart positions, where to aim with your own spread, personal bests, badges, weekly trends, player profiles, a weekly report and a year of history, all kept in your home.
 - **Your home plays along.** Lights for a 180, a caller on your speakers, the board light for the takeout, a photo of your best checkout.

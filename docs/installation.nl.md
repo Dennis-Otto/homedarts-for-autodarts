@@ -20,6 +20,8 @@ Deze pagina beschrijft het installeren en het toevoegen van een bord. Het opnieu
 
 De integratie heeft **geen Autodarts-login, wachtwoord of API-sleutel** nodig. Ze verandert nooit de registratie van je bord bij Autodarts. Ze heeft ook geen koppeling met de cloud van Autodarts: Autodarts geeft geen client-ID's uit aan integraties van derden ([beslissing 0025](decisions/0025-no-cloud-link.md), in het Engels).
 
+De Autodarts-software op de bord-pc heeft wel een **Autodarts-account** nodig: je logt in, of vult een bord-ID en een API-sleutel in, wanneer je het bord daar instelt. In de [veelgestelde vragen](faq.nl.md#werkt-het-zonder-internet) staat wat er zonder internet werkt.
+
 ## Installeren
 
 ### Via de Marketplace (aanbevolen)

@@ -14,7 +14,7 @@ social: { cards_layout_options: { title: "Je Autodarts-bord live in Home Assista
 
 **Je Autodarts-bord live in Home Assistant: lokaal, in realtime en klaar voor automatiseringen.**
 
-HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die via Bluetooth binnenkomen. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. Geen account, geen cloud, geen client-ID.
+HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die via Bluetooth binnenkomen. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. HomeDarts zelf heeft geen account, geen cloud en geen client-ID nodig.
 
 **Past het bij je bord?** Een Autodarts-bord met een Board Manager in je netwerk, een dartbord met Bluetooth zoals een Unicorn Smartboard of een Granboard, of elk ander dartbord, waarvan je de darts op een toetsenblok invoert: zie [Ondersteunde apparaten](#ondersteunde-apparaten).
 

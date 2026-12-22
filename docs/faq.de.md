@@ -14,7 +14,13 @@ Kurze Antworten, jede mit der Seite, die die Einzelheiten hat. Deine Frage fehlt
 
 ### Brauche ich ein Autodarts-Konto oder ein Abo?
 
-Nein. Die Integration spricht über dein eigenes Netzwerk mit dem Board Manager auf deinem Board-PC, auf TCP-Port 3180. Sie braucht keine Autodarts-Anmeldung, kein Passwort, keinen API-Schlüssel und kein Abo wie Autodarts Plus, und sie ändert nie die Registrierung deines Boards bei Autodarts. Eine Dartscheibe ohne Autodarts braucht gar nichts von Autodarts. [Voraussetzungen](installation.de.md#voraussetzungen)
+Für HomeDarts selbst nicht. Die Integration spricht über dein eigenes Netzwerk mit dem Board Manager auf deinem Board-PC, auf TCP-Port 3180. Sie braucht keine Autodarts-Anmeldung, kein Passwort, keinen API-Schlüssel und kein Abo wie Autodarts Plus, und sie ändert nie die Registrierung deines Boards bei Autodarts.
+
+Die Software eines Autodarts-Boards braucht dagegen ein Autodarts-Konto: [Autodarts 2](https://autodarts.diy/getting-started/installation/) und [Autodarts Desktop](https://autodarts.diy/Autodarts-Desktop/Setup/) verlangen eine Anmeldung, wenn du das Board einrichtest, und in den Board Manager 1 trägst du eine [Board-ID und einen API-Schlüssel](https://autodarts.diy/getting-started/first-startup/) aus deinem Konto ein. Eine Dartscheibe ohne Autodarts braucht gar nichts von Autodarts. [Voraussetzungen](installation.de.md#voraussetzungen)
+
+### Funktioniert es ohne Internet?
+
+HomeDarts ja: Die Darts kommen über dein eigenes Netzwerk, und die Spiele, die Statistik und die Anzeigetafel laufen in Home Assistant. Ob das Board selbst ohne Internet startet, hängt von der Autodarts-Software auf dem Board-PC ab, und [laut Autodarts](https://autodarts.diy/FAQ/) braucht sie eine Internetverbindung. Ein Spieler hat festgestellt, dass Autodarts Desktop 2.0.2 unter Linux die Erkennung nach jedem Start erst beginnt, wenn es den Autodarts-Server erreicht hat; danach antwortet das Board im lokalen Netzwerk ([Von Autodarts 1.x auf 2.x](troubleshooting.de.md#von-autodarts-1x-auf-2x)). Eine Dartscheibe [ohne Autodarts](without-autodarts.de.md) braucht zum Spielen kein Internet.
 
 ### Was brauche ich?
 

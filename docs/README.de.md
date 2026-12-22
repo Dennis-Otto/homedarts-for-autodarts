@@ -25,7 +25,7 @@ Die [Website der Dokumentation](https://dennis-otto.github.io/homedarts-for-auto
 - **Jede andere Dartscheibe: ja.** Du gibst die Darts auf einem Tastenfeld ein, auf einem Tablet oder deinem Handy, oder sagst sie Assist. [Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)
 - **Winmau-Autodarts-Geräte wie Autodarts X** sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht. Autodarts Lens hat keinen Board Manager, deshalb gibst du seine Darts auf dem Tastenfeld ein.
 
-Außerdem brauchst du **Home Assistant ab 2026.8**. Ein Autodarts-Konto ist nicht nötig.
+Außerdem brauchst du **Home Assistant ab 2026.8**. HomeDarts selbst braucht kein Autodarts-Konto, [die Software eines Autodarts-Boards aber schon](https://dennis-otto.github.io/homedarts-for-autodarts/de/faq.html#brauche-ich-ein-autodarts-konto-oder-ein-abo).
 
 ## Schnellstart
 
@@ -57,7 +57,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 ## Warum
 
-- **Sofort und lokal.** Darts erscheinen in Home Assistant Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. Kein Konto, keine Cloud, keine Client-ID.
+- **Sofort und lokal.** Darts erscheinen in Home Assistant Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. HomeDarts selbst braucht kein Konto, keine Cloud und keine Client-ID.
 - **Ein ganzer Dartabend.** X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32, mit einer Anzeigetafel für das Tablet am Board.
 - **Deine Entwicklung in Zahlen.** Averages, Trefferbilder der echten Dart-Positionen, wohin du mit deiner eigenen Streuung zielst, Bestleistungen, Abzeichen, Wochentrends, Spielerprofile, ein Wochenbericht und ein Jahr Verlauf, alles bei dir zu Hause.
 - **Dein Zuhause spielt mit.** Licht für eine 180, ein Caller auf deinen Lautsprechern, das Boardlicht bei der Entnahme, ein Foto deines besten Checkouts.
