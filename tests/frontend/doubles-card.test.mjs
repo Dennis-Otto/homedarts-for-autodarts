@@ -127,6 +127,26 @@ test("one player's doubles come from the profiles, with every double they hit", 
   assert.match(text(german, ".empty"), /^Noch keine Doubles von Kim\./);
 });
 
+test("a name in the card's settings finds the player as the integration does", () => {
+  const player = { name: "Weiß", doubles: { attempts: 4, hits: 1 }, hits: { D8: 3 } };
+  const profiles = { "sensor.player_profiles": { state: "1", attributes: { players: [player] } } };
+  const { card } = setup(profiles, { player: "WEISS" });
+  assert.equal(text(card, ".title"), "Doubles · Weiß");
+  assert.equal($(card, ".empty").hidden, true);
+  // The heatmap of the training card, too, whose switch shows the player once.
+  const thrown = { "sensor.player_profiles": { state: "1", attributes: { players: [{ ...player, darts_thrown: 3 }] } } };
+  const hass = makeHass({ states: { "sensor.training_darts": "4", ...thrown } });
+  const training = mount("homedarts-training-card", hass, { player: "weiss" });
+  assert.deepEqual(
+    $$(training, "[data-source]").map((button) => [button.textContent, button.getAttribute("aria-pressed")]),
+    [
+      ["Session", "false"],
+      ["Weiß", "true"],
+    ]
+  );
+  assert.equal($$(training, ".heat-bed").length, 1);
+});
+
 test("the card fills with the first double hit and explains what a hit rate needs", () => {
   const { hass, card } = setup(favourite("unknown", { attempts: 0, hits: 0, rate: null, doubles: [] }));
   assert.equal($(card, ".empty").hidden, false);

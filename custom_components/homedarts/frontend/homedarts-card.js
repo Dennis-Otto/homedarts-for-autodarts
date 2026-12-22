@@ -4048,12 +4048,34 @@ function scoreHint(entry, points, t) {
   return fill(t("setup_leave"), { leave: left });
 }
 
+// The darts of a visit thrown while one double, or the bullseye, would have ended the leg;
+// those after a bust don't count.
+function atDouble(from, darts) {
+  let left = from;
+  let count = 0;
+  for (const dart of darts) {
+    if (left < 2) break;
+    if (left === 50 || (left <= 40 && left % 2 === 0)) count += 1;
+    left -= dart.points;
+  }
+  return count;
+}
+
+// The most darts at a double of the visits of `count` darts that score this and end like this:
+// 0 for 140 from 180, whose darts all go before a double is in reach, 1 for a checkout of 170.
+function mostAtDouble(entry, count, points, won) {
+  const thrown = (most) => (darts) =>
+    opens(entry, darts) && (visitOutcome(entry.from, darts, entry.out) === "won") === won && atDouble(entry.from, darts) >= most;
+  return counting(1, count).reverse().find((most) => someVisit(entry, count, points, thrown(most))) ?? 0;
+}
+
 const counting = (from, to) => [...Array(to - from + 1)].map((_, index) => from + index);
 
 // What a score takes besides itself: the darts of a checkout and the darts at a double,
-// asked where they can differ. With the answers so far, the next question, or the data
-// of homedarts.enter_visit once nothing is left to ask. A checkout goes in as one, so
-// that the integration refuses it rather than book a bust where it can't check out.
+// asked where they can differ, with no more of them than such a visit can have. With the
+// answers so far, the next question, or the data of homedarts.enter_visit once nothing is
+// left to ask. A checkout goes in as one, so that the integration refuses it rather than
+// book a bust where it can't check out.
 function scoreAnswer(entry, points, answers = {}) {
   const data = { score: points };
   const least = points === entry.from ? checkoutDarts(entry) : null;
@@ -4063,14 +4085,20 @@ function scoreAnswer(entry, points, answers = {}) {
     data.darts = answers.darts ?? 3;
     // Darts at a double count with double out alone.
     if (entry.out !== "double") return { data };
-    if (answers.doubles === undefined && data.darts > 1) return { ask: "doubles", choices: counting(1, data.darts) };
+    if (answers.doubles === undefined) {
+      const most = mostAtDouble(entry, data.darts, points, true);
+      if (most > 1) return { ask: "doubles", choices: counting(1, most) };
+    }
     data.darts_at_double = answers.doubles ?? 1;
     return { data };
   }
   // A visit that left a double in reach may have thrown at it; what is left where no double
   // finishes it, such as 159, goes in as it is and busts.
   if (entry.out === "double" && entry.from - points <= 50 && points !== entry.from) {
-    if (answers.doubles === undefined) return { ask: "doubles", choices: counting(0, 3) };
+    if (answers.doubles === undefined) {
+      const most = mostAtDouble(entry, 3, points, false);
+      return most ? { ask: "doubles", choices: counting(0, most) } : { data };
+    }
     data.darts_at_double = answers.doubles;
   }
   return { data };
@@ -4950,10 +4978,10 @@ function profileNames(hass) {
 
 // Everybody's doubles, or one player's from the profiles.
 function doublesView(doubles, profiles, player = "") {
-  const wanted = String(player || "").trim().toLowerCase();
+  const wanted = nameKey(player);
   if (wanted) {
     const profile = (Array.isArray(profiles?.attributes?.players) ? profiles.attributes.players : []).find(
-      (item) => typeof item?.name === "string" && item.name.trim().toLowerCase() === wanted
+      (item) => nameKey(item?.name) === wanted
     );
     // A profile counts every dart by the bed it hit.
     return { player: profile?.name ?? player, known: Boolean(profile), ...doubleCounts(profile?.doubles, profile?.hits) };
@@ -5713,12 +5741,12 @@ const PERIODS = ["all", "month", "week"];
 
 function leaderboardRecords(profiles, achievements, period = "all") {
   const weeks = PERIOD_WEEKS[period] ?? null;
-  const badges = new Map(badgesView(achievements).players.map((player) => [player.name.toLowerCase(), player]));
+  const badges = new Map(badgesView(achievements).players.map((player) => [nameKey(player.name), player]));
   const players = (Array.isArray(profiles?.attributes?.players) ? profiles.attributes.players : []).filter(
     (player) => player && named(player.name)
   );
   const rows = players.map((player) => {
-    const earned = badges.get(player.name.toLowerCase());
+    const earned = badges.get(nameKey(player.name));
     if (!weeks) {
       return {
         name: player.name,
@@ -9186,6 +9214,17 @@ function withFocus(element, key) {
   return [...element.querySelectorAll("[data-focus]")].find((item) => item.dataset.focus === key);
 }
 
+// The controls of a part that can take the focus now, in their order.
+const focusable = (element) => [...element.querySelectorAll("[data-focus]")].filter((item) => !item.disabled);
+
+// The keys of the controls around one of a part: those after it, then those before it, the
+// nearest first.
+function neighbours(element, control) {
+  const controls = focusable(element);
+  const place = controls.indexOf(control);
+  return [...controls.slice(place + 1), ...controls.slice(0, place).reverse()].map((item) => item.dataset.focus);
+}
+
 // What scrolls a node: the nearest part around it, across shadow roots, whose content
 // runs over and may scroll, else the page.
 function scrollerOf(node) {
@@ -9236,6 +9275,7 @@ function createElements(Base) {
     _initHints() {
       const root = this.shadowRoot;
       root.addEventListener("pointerdown", (event) => (this._pointer = event.pointerType), true);
+      root.addEventListener("keydown", () => (this._pointer = null), true);
       root.addEventListener("click", (event) => {
         const target = event.target.closest("[title]");
         const acts = target?.closest("button, a, input, select, label, [role=button], .tappable");
@@ -9293,9 +9333,14 @@ function createElements(Base) {
       this._render();
     }
 
-    // Home Assistant sets this in the card editor and picker, where taps must not act.
+    // Home Assistant sets this in the card editor and picker and in the edit mode of a
+    // dashboard, where taps must not act. It comes after the states and alone, so the card
+    // is drawn anew: after the edit mode its buttons and its idle mode come back at once,
+    // not with the next dart.
     set preview(value) {
+      const changed = Boolean(value) !== this.preview;
       this._preview = Boolean(value);
+      if (changed && this._built) this._update();
     }
 
     get preview() {
@@ -9386,7 +9431,8 @@ function createElements(Base) {
       this._message = null;
       this._index = entityIndex(hass, deviceId);
       this._ids = resolveKeys(this._index, this.constructor.keys);
-      const states = this._watched().map((id) => (id ? this._relevant(id, hass.states[id]) : undefined));
+      // The formats of the user profile change what the card shows as much as a state does.
+      const states = [hass.locale, ...this._watched().map((id) => (id ? this._relevant(id, hass.states[id]) : undefined))];
       const lang = language(hass);
       const rebuild = !this._built || this._language !== lang || this._deviceId !== deviceId;
       if (
@@ -9531,6 +9577,21 @@ function createElements(Base) {
       if (id) this._call("button", "press", { entity_id: id });
     }
 
+    // The config entry of the board, for the actions of the integration, which need it with
+    // several boards.
+    _entry() {
+      const device = this._hass.devices?.[this._deviceId];
+      // Home Assistant 2026.10 keeps a device's one config entry in config_entry_id and
+      // stops the other two fields later.
+      return device?.config_entry_id ?? device?.primary_config_entry ?? device?.config_entries?.[0] ?? null;
+    }
+
+    // The same as the data of an action, empty for a board without one.
+    _entryData() {
+      const entry = this._entry();
+      return entry ? { config_entry_id: entry } : {};
+    }
+
     // The switch starts and stops detection; boards without it have a button each.
     _toggleDetection() {
       if (this.preview) return;
@@ -9567,9 +9628,17 @@ function createElements(Base) {
       );
     }
 
+    // Whether what acts now is a keyboard or a screen reader: neither points at the card.
+    _keyboard() {
+      return !this._pointer;
+    }
+
     // Replace markup only when it changes, so animations and focus survive updates.
     // A focused element with data-focus gets the focus back after a change, and a
-    // text field what was typed in it and where the caret was. The markup is parsed
+    // text field what was typed in it and where the caret was, unless the markup says
+    // itself what is in the field. Where the focused control is gone or off, as a name
+    // just added or a stepper at its limit, a keyboard goes on at the nearest one after
+    // it, or else before it, instead of at the top of the page. The markup is parsed
     // apart and swapped in at once: Safari scrolls the page to its top when innerHTML
     // empties a part that holds most of it, as the new game screen does.
     _setHtml(element, html) {
@@ -9577,6 +9646,7 @@ function createElements(Base) {
       const active = this.shadowRoot.activeElement;
       const focus = active && element.contains(active) ? active.dataset.focus : undefined;
       const typed = active?.tagName === "INPUT" ? [active.value, active.selectionStart, active.selectionEnd] : null;
+      const near = focus && this._keyboard() ? neighbours(element, active) : [];
       const tapped = this._tapped && element.contains(this._tapped) ? this._tapped : null;
       const top = tapped?.getBoundingClientRect().top;
       const parsed = element.cloneNode(false);
@@ -9587,10 +9657,13 @@ function createElements(Base) {
       if (top >= 0 && top < window.innerHeight) this._keepPlace(element, tapped.dataset.focus, top);
       if (!focus) return;
       const target = withFocus(element, focus);
-      if (!target) return;
+      if (!target || target.disabled) {
+        near.map((key) => withFocus(element, key)).find((item) => item && !item.disabled)?.focus({ preventScroll: true });
+        return;
+      }
       // The control stays where it is; the page does not scroll to it.
       target.focus({ preventScroll: true });
-      if (!typed) return;
+      if (!typed || target.hasAttribute("value")) return;
       target.value = typed[0];
       target.setSelectionRange(typed[1], typed[2]);
     }
@@ -9625,19 +9698,12 @@ function createElements(Base) {
     // A tap on the offer of the plan of the day, or on Skip or Stop of the plan being played.
     _planAction(action, value) {
       if (this.preview) return;
-      const data = this._entry() ? { config_entry_id: this._entry() } : {};
+      const data = this._entryData();
       if (action === "start") this._call("homedarts", "start_plan", { ...data, plan: value });
       else if (this._confirmed(`plan_${action}`)) {
         this._call("homedarts", action === "skip" ? "next_plan_step" : "stop_plan", data);
       }
       this._update();
-    }
-    // The config entry of the board, for actions of the integration.
-    _entry() {
-      const device = this._hass.devices?.[this._deviceId];
-      // Home Assistant 2026.10 keeps a device's one config entry in config_entry_id and
-      // stops the other two fields later.
-      return device?.config_entry_id ?? device?.primary_config_entry ?? device?.config_entries?.[0] ?? null;
     }
 
     // The state of correcting and the taps that change it: the darts, the pad, and the
@@ -9652,6 +9718,7 @@ function createElements(Base) {
       this._padScore = false;
       this._typed = "";
       this._asking = null;
+      this._scoreTurn = null;
       this._padZoom = null;
       this._touches = new Map();
       this._gesture = null;
@@ -9696,7 +9763,7 @@ function createElements(Base) {
       const view = this._el.pad.querySelector(".pad-score");
       if (!view || event.ctrlKey || event.altKey || event.metaKey) return null;
       const asking = Boolean(this._asking);
-      const other = event.target.closest?.('button:not([data-pad="digit"], [data-pad="erase"])');
+      const other = event.target.closest?.('button:not([data-pad="digit"]):not([data-pad="erase"])');
       const selector = /^[0-9]$/.test(event.key)
         ? `[data-pad="${asking ? "answer" : "digit"}"][data-value="${event.key}"]`
         : {
@@ -9725,9 +9792,16 @@ function createElements(Base) {
       };
     }
 
-    // The keypad of darts entered by hand, and in an X01 leg its score view.
+    // The keypad of darts entered by hand, and in an X01 leg its score view. What is typed
+    // there is for the player at the board: it goes when the turn does.
     _keypadPad(view, disabled, base, extra) {
       const entry = scoreEntry(view);
+      const turn = entry && `${view.practice.player}|${entry.from}`;
+      if (this._scoreTurn !== turn) {
+        this._scoreTurn = turn;
+        this._typed = "";
+        this._asking = null;
+      }
       const scoring = Boolean(entry && this._padScore) && !this._pick;
       const score = scoring
         ? {
@@ -9763,8 +9837,7 @@ function createElements(Base) {
         this._asking = { ...next, answers };
         return;
       }
-      const config = this._entry() ? { config_entry_id: this._entry() } : {};
-      this._call("homedarts", "enter_visit", { ...config, ...next.data });
+      this._call("homedarts", "enter_visit", { ...this._entryData(), ...next.data });
       this._typed = "";
       this._asking = null;
     }
@@ -9923,7 +9996,7 @@ function createElements(Base) {
       if (this.preview) return;
       const focus = this._padFocus(action);
       const pick = this._pick;
-      const data = (extra) => ({ ...(this._entry() ? { config_entry_id: this._entry() } : {}), ...extra });
+      const data = (extra) => ({ ...this._entryData(), ...extra });
       if (action === "multiplier") {
         if (pick) pick.multiplier = Number(value);
         else this._multiplier = Number(value);
@@ -10744,6 +10817,8 @@ function createElements(Base) {
       if (this.preview) return;
       const dialog = this._el.plansDialog;
       const body = dialog.querySelector(".plans-body");
+      // An answer counts only for the opening that asked for it.
+      const opening = (this._opening = {});
       this._plans = null;
       this._plansError("");
       dialog.querySelector(".plans-save").disabled = true;
@@ -10756,12 +10831,13 @@ function createElements(Base) {
           language: language(this._hass),
         });
         // Closed meanwhile: the next opening loads them again.
-        if (!dialog.open) return;
+        if (!dialog.open || this._opening !== opening) return;
         this._planLimits = { ...PLAN_LIMITS, ...result.limits };
         this._plans = planRows(result.plans);
         dialog.querySelector(".plans-save").disabled = false;
         this._drawPlans(this._plans.length ? "plans:0:name" : "plans:add");
       } catch (failure) {
+        if (this._opening !== opening) return;
         // Nothing to edit: no plans that a save could overwrite.
         this._setHtml(body, "");
         this._plansError(failure?.message || this._t("plans_load_failed"));
@@ -10796,6 +10872,7 @@ function createElements(Base) {
         this._plansError(fill(this._t(problem[0]), problem[1]));
         return;
       }
+      const opening = this._opening;
       save.disabled = true;
       try {
         await this._hass.callWS({
@@ -10804,8 +10881,9 @@ function createElements(Base) {
           plans: storedPlans(this._plans),
           language: language(this._hass),
         });
-        dialog.close();
+        if (this._opening === opening) dialog.close();
       } catch (failure) {
+        if (this._opening !== opening) return;
         this._plansError(failure?.message || this._t("plans_failed"));
         save.disabled = false;
       }
@@ -10951,10 +11029,7 @@ function createElements(Base) {
 
     _profile(name) {
       const players = this._state("profiles")?.attributes?.players;
-      const wanted = name.toLowerCase();
-      return (Array.isArray(players) ? players : []).find(
-        (player) => typeof player?.name === "string" && player.name.toLowerCase() === wanted
-      );
+      return (Array.isArray(players) ? players : []).find((player) => nameKey(player?.name) === nameKey(name));
     }
 
     // The session or a player: hits for the beds and numbers, positions from the board.
@@ -10985,7 +11060,7 @@ function createElements(Base) {
         .filter((player) => named(player?.name) && (finite(player.darts_thrown) ?? 0) > 0)
         .map((player) => player.name)
         .sort((a, b) => a.localeCompare(b));
-      if (source && !names.some((name) => name.toLowerCase() === source.toLowerCase())) names.push(source);
+      if (source && !names.some((name) => nameKey(name) === nameKey(source))) names.push(source);
       el.sources.hidden = !names.length;
       this._setHtml(
         el.sources,
@@ -10993,7 +11068,7 @@ function createElements(Base) {
           .map(
             (name) =>
               `<button type="button" data-source="${escapeHtml(name)}" data-focus="${escapeHtml(`source:${name}`)}" aria-pressed="${
-                name.toLowerCase() === source.toLowerCase()
+                nameKey(name) === nameKey(source)
               }">${escapeHtml(name || this._t("heatmap_session"))}</button>`
           )
           .join("")
@@ -11652,10 +11727,11 @@ function createElements(Base) {
       super.setConfig(overlayConfig(config));
     }
 
-    // The overlay takes the window only outside the card editor and the edit mode.
+    // Whoever starts or ends the edit mode of the dashboard is at the screen: the idle time
+    // starts again.
     set preview(value) {
+      this._activity = Date.now();
       super.preview = value;
-      this._stage();
     }
 
     get preview() {
@@ -12135,6 +12211,7 @@ function createElements(Base) {
       if (this.preview || this._starting) return;
       if (action === "open") {
         this._openLobby(false);
+        this._lobbyFocus();
         return;
       }
       const choice = this._lobby;
@@ -12143,7 +12220,11 @@ function createElements(Base) {
       this._lobbyError = "";
       if (action === "close") {
         this._lobby = null;
-      } else if (action === "start") {
+        this._update();
+        this._lobbyFocus();
+        return;
+      }
+      if (action === "start") {
         // A new tournament stops the one being played, which needs a second tap.
         if (!choice.tournament || !this._tournamentRunning() || this._confirmed("start")) this._startGame(choice);
       } else if (action === "end") {
@@ -12167,6 +12248,15 @@ function createElements(Base) {
         this._say(this._lobbyValue(action, value));
       }
       this._update();
+    }
+
+    // A keyboard goes along with the new game screen: into it when it opens, or to the button of
+    // this key, and back to the button that opens it when it closes.
+    _lobbyFocus(key) {
+      if (!this._keyboard()) return;
+      const { main, lobby } = this._el;
+      const inside = key ? withFocus(main, key) : focusable(main)[0];
+      (this._lobby ? inside : (main.querySelector(".lobby-cta") ?? lobby)).focus({ preventScroll: true });
     }
 
     // What a stepper shows after its button, for a screen reader.
@@ -12227,7 +12317,10 @@ function createElements(Base) {
       } finally {
         this._starting = false;
       }
+      // The start button was off until now. Whoever left the card meanwhile stays away.
+      const here = Boolean(this.shadowRoot.activeElement);
       this._update();
+      if (here) this._lobbyFocus("start:");
     }
 
     // The integration checks a new lineup before it says that a tournament is being played:
@@ -12238,8 +12331,7 @@ function createElements(Base) {
         await this._action("start_tournament", data);
       } catch (failure) {
         if (failure?.translation_key !== "tournament_running" || !this._tournamentRunning()) throw failure;
-        const entry = this._entry();
-        await this._action("stop_tournament", entry ? { config_entry_id: entry } : {});
+        await this._action("stop_tournament", this._entryData());
         await this._action("start_tournament", data);
       }
     }
@@ -12379,8 +12471,11 @@ function createElements(Base) {
         this._activity = Date.now();
         this._idleOff();
       }
-      // Players who throw after a game do not need the screen that opened by itself.
+      // Players who throw after a game do not need the screen that opened by itself, and a
+      // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
+      const started = previous && previous.state !== "running" && state === "running" && !darts.length;
       if (previous && darts.length > previous.darts && this._lobby?.auto) this._lobby = null;
+      if (started) this._lobby = null;
       // The summary of a match comes first: the screen opens by itself only after it.
       const summaryEnded = Boolean(this._summaryShown && !summary);
       this._summaryShown = Boolean(summary);
@@ -12563,7 +12658,9 @@ function createElements(Base) {
       } else if (view.mode === "idle") {
         // Side by side, the two take the room of one. A stream has lobby: false, as nobody taps it.
         const offer = planOfferHtml(offeredPlan(planOffer(this._state("practice")), this._config), ui);
-        const open = games.length ? `<button type="button" class="lobby-cta" data-lobby="open">${escapeHtml(t("lobby_open"))}</button>` : "";
+        const open = games.length
+          ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(t("lobby_open"))}</button>`
+          : "";
         if (offer || open) main += `<div class="idle-actions">${offer}${open}</div>`;
       } else if (view.plan && !overlay) {
         main += planButtons(ui, this._confirm);
@@ -12730,13 +12827,11 @@ function createElements(Base) {
       });
     }
 
-    // The board's config entry, for the actions, which need it with several boards.
-    _entry() {
-      const device = this._hass.devices?.[this._deviceId];
-      // Home Assistant 2026.10 keeps it in config_entry_id, older releases in the others.
-      const entry = device?.config_entry_id || device?.primary_config_entry || device?.config_entries?.[0];
-      return entry ? { config_entry_id: entry } : {};
-    }
+    // A tap or a click anywhere else closes the menu. One listener for the life of the card,
+    // whose shadow root outlives every build.
+    _closeMenu = (event) => {
+      if (this._menu !== null && !event.target.closest(".manage-menu, [data-manage]")) this._toggleMenu(null);
+    };
 
     // The menu of a profile and the dialog that asks before its action.
     _buildManage() {
@@ -12747,10 +12842,7 @@ function createElements(Base) {
         else if (button) this._openManage(button.dataset.action);
       });
       profiles.addEventListener("keydown", (event) => this._menuKey(event));
-      // A tap or a click anywhere else closes the menu.
-      this.shadowRoot.addEventListener("pointerdown", (event) => {
-        if (this._menu !== null && !event.target.closest(".manage-menu, [data-manage]")) this._toggleMenu(null);
-      });
+      this.shadowRoot.addEventListener("pointerdown", this._closeMenu);
       dialog.querySelector(".manage-cancel").addEventListener("click", () => dialog.close());
       dialog.querySelector(".manage-form").addEventListener("submit", (event) => {
         event.preventDefault();
@@ -12884,7 +12976,7 @@ function createElements(Base) {
           type: "call_service",
           domain: "homedarts",
           service,
-          service_data: { ...data, ...this._entry() },
+          service_data: { ...data, ...this._entryData() },
         });
         this._returnTo = action === "delete" ? null : value;
         dialog.close();
@@ -12910,7 +13002,7 @@ function createElements(Base) {
           service_data: {
             format: this._config.export_format === "json" ? "json" : "csv",
             what: "all",
-            ...this._entry(),
+            ...this._entryData(),
           },
           return_response: true,
         });

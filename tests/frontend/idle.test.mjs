@@ -240,6 +240,13 @@ test("idle mode can be switched off, never runs in the preview and ends with the
   t.mock.timers.tick(600000);
   assert.equal(panel(off), null);
   assert.equal(panel(preview), null);
+  // Home Assistant sets the preview in the edit mode of a dashboard, too. After it, nothing else
+  // changes on the scoreboard, and idle mode comes in its time all the same.
+  preview.preview = false;
+  t.mock.timers.tick(179999);
+  assert.equal(panel(preview), null);
+  t.mock.timers.tick(1);
+  assert.equal(panel(preview), "leaderboard");
 
   const { card } = setup();
   t.mock.timers.tick(180000);

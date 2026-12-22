@@ -144,6 +144,11 @@ test("the live card corrects nothing of the bot, without its option or in the ed
   preview.preview = true;
   preview.hass = update(makeHass({ states: { ...READY, ...visit(...THROWS) } }), {});
   assert.deepEqual(slots(preview).map(([tag]) => tag), ["div", "div", "div"]);
+  // After the edit mode of the dashboard, the darts correct again at once.
+  preview.preview = false;
+  assert.deepEqual(slots(preview).map(([tag]) => tag), ["button", "button", "div"]);
+  preview.preview = true;
+  assert.deepEqual(slots(preview).map(([tag]) => tag), ["div", "div", "div"]);
   // An offline board keeps the darts correctable: Home Assistant corrects them.
   const { hass, card } = setup();
   $(card, '.slot[data-dart="2"]').click();

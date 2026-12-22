@@ -44,6 +44,10 @@ const FEATURES = [
     name: "<dialog>", pattern: /showModal\(/, safari: 15.4, chrome: 37, firefox: 98, script: true,
     shows: "only the editors of training plans and of players open one, after a tap",
   },
+  {
+    name: "a list in :not() of a selector", pattern: /(?:querySelector(?:All)?|closest|matches)[^\n]*:not\([^()\n]*,/,
+    safari: 9, chrome: 88, firefox: 84, script: true,
+  },
   { name: "Array.prototype.at()", pattern: /\.at\(/, safari: 15.4, chrome: 92, firefox: 90, script: true },
   { name: "Object.hasOwn()", pattern: /Object\.hasOwn\(/, safari: 15.4, chrome: 93, firefox: 92, script: true },
   { name: "Array.prototype.findLast()", pattern: /\.findLast(?:Index)?\(/, safari: 15.4, chrome: 97, firefox: 104, script: true },

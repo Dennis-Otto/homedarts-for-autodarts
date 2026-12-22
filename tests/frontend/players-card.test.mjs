@@ -419,6 +419,21 @@ function manage(card, name, action) {
   return $(card, ".manage-dialog");
 }
 
+test("a card built anew, as with every key in its editor, listens for a tap elsewhere only once", () => {
+  const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { user: ADMIN });
+  const listeners = new Set();
+  const add = card.shadowRoot.addEventListener;
+  card.shadowRoot.addEventListener = function (type, listener, ...rest) {
+    if (type === "pointerdown") listeners.add(listener);
+    return add.call(this, type, listener, ...rest);
+  };
+  for (const title of ["P", "Pl", "Pla"]) card.setConfig({ type: "custom:homedarts-players-card", title });
+  assert.equal(listeners.size, 1);
+  menuButton(card, "Alex").click();
+  tap($(card, ".title"));
+  assert.equal($(card, ".manage-menu"), null);
+});
+
 test("only administrators get the menu of a profile", () => {
   for (const user of [{ ...ADMIN, is_admin: false }, undefined]) {
     const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { user });
