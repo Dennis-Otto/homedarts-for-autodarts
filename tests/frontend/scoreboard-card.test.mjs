@@ -105,6 +105,12 @@ globalThis.SpeechSynthesisUtterance = Utterance;
 const tap = (card) => $(card, ".caller-toggle").click();
 const said = () => spoken.splice(0).map(([words]) => words);
 
+test("with the bull mode 50/50 the scoreboard shows 50 points for the outer bull", () => {
+  const outer = { number: 25, multiplier: 1, bed: "SingleOuter", score: 50 };
+  const { card } = setup({ ...visit(outer), ...game({ bull_mode: "50_50", remaining: 451, visit: ["25"] }) });
+  assert.deepEqual(slots(card)[0], ["dart", "25", "50"]);
+});
+
 test("between games the scoreboard shows the visit and the session", () => {
   const { card } = setup({ ...visit(T20), ...STATS });
   assert.equal(text(card, ".title"), "Dartboard");

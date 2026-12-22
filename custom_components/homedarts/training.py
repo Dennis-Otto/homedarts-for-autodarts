@@ -9,6 +9,7 @@ from typing import Any
 from .board import bed_name
 from .const import LIFECYCLE_STATUSES
 from .moments import parse_moment, stamp
+from .scoring import BULL_25_50, points, score
 
 # Finished sessions and completed visits kept for the cards.
 HISTORY_SIZE = 20
@@ -97,23 +98,23 @@ def hit_key(dart: dict[str, Any]) -> str:
     return bed_name(dart["number"], dart["multiplier"])
 
 
-def _visit_details(darts: list[dict[str, Any]]) -> dict[str, Any]:
+def _visit_details(darts: list[dict[str, Any]], bull_mode: str) -> dict[str, Any]:
     """Score, darts and segments of a visit, as its events announce them."""
     return {
-        "score": sum(d["number"] * d["multiplier"] for d in darts),
+        "score": points(darts, bull_mode),
         "darts": len(darts),
         "segments": [d["name"] or hit_key(d) for d in beds(darts)],
     }
 
 
-def _visit_summary(darts: list[dict[str, Any]]) -> dict[str, int]:
-    points = sum(d["number"] * d["multiplier"] for d in darts)
+def _visit_summary(darts: list[dict[str, Any]], bull_mode: str) -> dict[str, int]:
+    total = points(darts, bull_mode)
     # A visit has three darts; a missed takeout can merge more, which never scores.
     regular = 0 < len(darts) <= 3
     summary = {
-        name: int(regular and low <= points < high) for name, low, high in SCORE_BUCKETS
+        name: int(regular and low <= total < high) for name, low, high in SCORE_BUCKETS
     }
-    summary["scores_180"] = int(len(darts) == 3 and points == 180)
+    summary["scores_180"] = int(len(darts) == 3 and total == 180)
     return summary
 
 
@@ -230,6 +231,9 @@ class TrainingSession:
         # Throws since the baseline are announced; throws during a session count.
         self._tracked: list[bool] = []
         self._counting: list[bool] = []
+        # What the outer bull scores in the game on the board, see
+        # BoardGames.bull_mode.
+        self.bull_mode = BULL_25_50
         self._initialized = False
         self._removing = False
         # The current visit has announced its third dart.
@@ -303,7 +307,7 @@ class TrainingSession:
         known = beds(darts)
         return {
             "darts": len(darts),
-            "points": sum(d["number"] * d["multiplier"] for d in darts),
+            "points": points(darts, self.bull_mode),
             "doubles": sum(
                 d["multiplier"] == 2 and 1 <= d["number"] <= 20 for d in known
             ),
@@ -315,7 +319,7 @@ class TrainingSession:
             ),
             "misses": sum(hit_key(d) == "MISS" for d in known),
             "visits": int(bool(darts)),
-            **_visit_summary(darts if scores else []),
+            **_visit_summary(darts if scores else [], self.bull_mode),
         }
 
     def _manual_darts(self) -> int:
@@ -376,7 +380,7 @@ class TrainingSession:
         last = self._before_commit() if booked else None
         self._fold()
         if announce and announced:
-            visit = _visit_details(announced)
+            visit = _visit_details(announced, self.bull_mode)
             # Automations that announced the visit with its third dart skip it now.
             self._completed.append(
                 ("visit_completed", {**visit, "thrown": self._full, **flags})
@@ -543,7 +547,8 @@ class TrainingSession:
             return []
         self._full = True
         darts = announced[:3]
-        return [("visit_thrown", {**_visit_details(darts), **dart_flags(darts)})]
+        details = _visit_details(darts, self.bull_mode)
+        return [("visit_thrown", {**details, **dart_flags(darts)})]
 
     def _observe(
         self, state: dict[str, Any], now: datetime
@@ -613,7 +618,7 @@ class TrainingSession:
                             "dart_index": index + 1,
                             # Like the visit's segments, when the board names none.
                             "segment": dart["name"] or hit_key(dart),
-                            "score": dart["number"] * dart["multiplier"],
+                            "score": score(dart, self.bull_mode),
                             **details,
                             **dart_flags([dart]),
                         },

@@ -51,6 +51,8 @@ CONF_BUTTON_NUMBER: Final = "button_number"
 
 # Detection states around a start or stop; the cameras open or close meanwhile.
 LIFECYCLE_STATUSES: Final = ("starting", "stopping", "stopped", "calibrating", "error")
+# The event of the board with the status Error after a calibration that failed.
+CALIBRATION_FAILED: Final = "calibration failed"
 
 # Autodarts' guide to the headless Board Manager 2, which replaces the app.
 BOARD_MANAGER_2_URL: Final = (

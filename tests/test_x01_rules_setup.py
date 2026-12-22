@@ -16,6 +16,7 @@ from custom_components.homedarts.scoring import (
 )
 
 from .local_helpers import (
+    OUTER_BULL,
     S20,
     T20,
     board,
@@ -248,3 +249,46 @@ async def test_the_round_limit_decides_a_leg_without_a_record(hass, aioclient_mo
     practice.current = 1
     await throw(hass, coordinator, ("D20", 20, 2))
     assert bests["highest_checkout"]["value"] == 40
+
+
+async def test_the_outer_bull_scores_50_wherever_a_50_50_visit_shows(
+    hass, aioclient_mock
+):
+    """The game takes 50 off, so the visit, its events and the callers say so."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    events = record(hass, coordinator)
+
+    def scores(kind: str) -> list[int]:
+        return [details["score"] for event, details in events if event == kind]
+
+    await action(hass, "start_game", game="501", players=["Alex"], bull_mode=BULL_50_50)
+    for count in (1, 2, 3):
+        coordinator.async_receive("state", board(*[OUTER_BULL] * count))
+    await hass.async_block_till_done()
+    assert state(hass, "sensor", "last_throw_score") == "50"
+    visit = hass.states.get(entity_id(hass, "sensor", "local_visit_score"))
+    assert visit.state == "150"
+    assert [dart["score"] for dart in visit.attributes["throws"]] == [50, 50, 50]
+    assert scores("dart_detected") == [50, 50, 50]
+    assert scores("visit_thrown") == [150]
+    coordinator.async_receive("state", board())
+    await hass.async_block_till_done()
+    [completed] = [details for kind, details in events if kind == "visit_completed"]
+    assert (completed["score"], completed["call"]) == (150, "150")
+    assert state(hass, "sensor", "practice_remaining") == "351"
+    assert state(hass, "sensor", "training_points") == "150"
+    assert state(hass, "sensor", "training_scores_140") == "1"
+    answer = await hass.services.async_call(
+        DOMAIN, "undo_visit", {}, blocking=True, return_response=True
+    )
+    await hass.async_block_till_done()
+    assert answer["message"] == "Taken back: 150 of Alex."
+    assert scores("visit_undone") == [150]
+    # Outside X01, and without a game, the outer bull is 25 as on the board.
+    for game in ("cricket", "off"):
+        await select(hass, "practice_game", game)
+        events.clear()
+        await throw(hass, coordinator, OUTER_BULL)
+        assert scores("visit_completed") == [25]
+        assert scores("dart_detected") == [25]

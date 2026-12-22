@@ -137,10 +137,12 @@ Eine Erkennung, die du von Hand startest, während die Präsenz aus ist, läuft 
 | --- | --- | --- |
 | Board connection | | Der Sensor *Lokale Verbindung* deines Boards. |
 | Camera problem | | Der Sensor *Kamerastörung* deines Boards. |
-| Calibration problem | keiner | Optional. Der Sensor *Kalibrierungsproblem* eines Boards mit Board Manager 2: Er geht an, wenn das Board meldet, dass es nicht kalibriert ist oder die Kalibrierung einer Kamera fehlgeschlagen ist. Braucht Version 2.3.0 oder neuer der Integration. |
+| Calibration problem | keiner | Optional. Der Sensor *Kalibrierungsproblem* eines Boards mit Board Manager 2: Er geht an, wenn das Board meldet, dass es nicht kalibriert ist oder seine letzte Kalibrierung fehlgeschlagen ist, für alle Kameras oder für eine. Braucht Version 2.3.0 oder neuer der Integration. |
 | Grace period | 2 Minuten | Wie lange ein Problem dauern muss, bevor gewarnt wird, damit ein Neustart des Board Managers oder eine kurze Kalibrierung ruhig bleibt. |
 | Alert actions | | Zum Beispiel eine Benachrichtigung aufs Handy. `problem` ist `offline`, `cameras` oder `calibration`. |
 | Recovery actions | keine | Laufen, wenn ein Problem vorbei ist, vor dem gewarnt wurde; `recovered` ist dann `true`. |
+
+Der Blueprint beobachtet nur diese Sensoren. Für jeden anderen Fehler des Boards nimm eine eigene Automation mit *Erkennungsstatus* im Zustand `error` als Auslöser.
 
 Ein Problem zählt auch, wenn es beginnt, während der Sensor nicht verfügbar ist, etwa eine Kamera, die beim Neustart des Boards ausfällt. Endet ein Problem, während das Board offline ist, gibt es dafür keine eigene Entwarnung. War das Board länger als die Karenzzeit offline, folgt die Entwarnung der Verbindung; nach einem kürzeren Neustart bleibt eine Kamerastörung, die der Neustart behoben hat, ohne Entwarnung.
 

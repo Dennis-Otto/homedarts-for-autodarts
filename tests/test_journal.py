@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.util import dt as dt_util
 
+from custom_components.homedarts import journal as journal_module
 from custom_components.homedarts.cricket import CRICKET_GAMES
 from custom_components.homedarts.journal import (
     GAME_NAMES,
@@ -385,6 +386,31 @@ def test_events_of_a_period_overlap_it():
     assert summaries(-61, -30) == [f"session-{at(-60)}"]
     assert summaries(-20, 0) == [f"session-{at(-10)}"]
     assert summaries(-200, 0) == [f"session-{at(-60)}", f"session-{at(-10)}"]
+
+
+def test_a_period_works_out_the_titles_of_its_own_events_alone():
+    """A year holds thousands of entries, and Home Assistant stands still while the
+    calendar is read."""
+    hours = range(300, 0, -1)
+    journal = TrainingJournal()
+    journal.restore(
+        {
+            "sessions": [session(-60 * hour - 30, -60 * hour) for hour in hours],
+            "matches": [match(-60 * hour) for hour in hours],
+        }
+    )
+    with patch(
+        "custom_components.homedarts.journal._event", wraps=journal_module._event
+    ) as made:
+        events = journal.events(NOW - timedelta(hours=101), NOW - timedelta(hours=99))
+    # The session that runs into the period and the one within it, and two matches.
+    assert [event.uid for event in events] == [
+        f"session-{at(-60 * 100)}",
+        f"match-{at(-60 * 100)}",
+        f"session-{at(-60 * 99)}",
+        f"match-{at(-60 * 99)}",
+    ]
+    assert made.call_count == len(events)
 
 
 def test_the_journal_survives_a_restart():

@@ -55,6 +55,11 @@ _LOGGER = logging.getLogger(__name__)
 # A tournament match that is due waits this long before it looks again whether
 # the board is clear and no other game is played.
 FIXTURE_RETRY = timedelta(seconds=5)
+# A change of the training session.
+SESSION_EVENTS = ("session_started", "session_ended")
+# How a board stands that never answered since the start of Home Assistant: like one
+# whose detection is stopped, see ManualDarts.
+NO_ANSWER = {"running": False, "status": "Stopped", "numThrows": 0, "throws": []}
 # The calibration repair when the board itself reports no calibration; when many darts
 # need corrections it is calibration_recommended.
 CALIBRATION_MISSING = "calibration_missing"
@@ -181,8 +186,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._idle_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
         self._game_error_logged = False
-        # Whether the board itself reports a missing or failed calibration, which only
-        # a Board Manager 2 can (AutodartsLocalCoordinator).
+        # Whether the board itself reports a missing or failed calibration
+        # (AutodartsLocalCoordinator).
         self.board_uncalibrated = False
 
     # -- loading, starting and stopping ------------------------------------------
@@ -322,15 +327,29 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._play(lambda: games.follow_visit(data, state, source, dt_util.now()))
         self._schedule_bot()
 
+    def _state(self) -> dict[str, Any]:
+        """The board as it last said, or as it stands before it ever answered."""
+        return (self.data or {}).get("local") or NO_ANSWER
+
     def _refresh(self, source: str) -> None:
         """Follow the visit again after a change made in Home Assistant."""
-        data = dict(self.data or {})
-        self._guarded(lambda: self._follow_visit(data, data.get("local") or {}, source))
+        data, state = dict(self.data or {}), self._state()
+        self._guarded(lambda: self._follow_visit(data, state, source))
         self.data = data
         self.async_update_listeners()
 
-    async def _async_changed(self, events: list[Event] | None = None) -> None:
-        """Save a change of the session or the game at once, then announce it."""
+    def _start_without_board(self) -> None:
+        """Before a dart of Home Assistant's: the games follow a board that never
+        answered from now on. The darts of the first state count for nobody, so
+        that state has to come before the dart."""
+        if self._state() is NO_ANSWER:
+            self._refresh("manual")
+
+    async def _async_changed(
+        self, events: list[Event] | None = None, *, ends_visit: bool = False
+    ) -> None:
+        """Save a change of the session, the game or a setting at once, then
+        announce it; ends_visit ends a visit as described at _after_change."""
         announced = self.games.changed(events or [], dt_util.now())
         await self.store.async_save()
         for kind, attributes in announced:
@@ -338,16 +357,20 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.data = {**(self.data or {}), **self.games.snapshots()}
         self._schedule_idle_end()
         self.async_update_listeners()
-        self._after_change()
+        self._after_change(
+            ends_visit or any(kind in SESSION_EVENTS for kind, _ in announced)
+        )
 
     @callback
-    def _after_change(self) -> None:
+    def _after_change(self, ends_visit: bool = False) -> None:
         """A change of the game or the session ends a visit with darts of Home
-        Assistant's, entered by hand, undone or the bot's; the bot's next turn
-        waits anew."""
+        Assistant's, entered by hand, undone or the bot's. A setting that leaves
+        both as they are, such as the daily goal or the pause of the bot, leaves
+        the visit too. The bot's next dart waits anew."""
         self._cancel_bot()
-        if self.games.manual.extras:
-            self.games.manual.end_visit()
+        games = self.games
+        if games.manual.extras and (ends_visit or games.practice.set_aside):
+            games.manual.end_visit()
             self._refresh("manual")
         self._schedule_bot()
 
@@ -397,8 +420,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _report_quality(self) -> None:
-        """Suggest a calibration while the board reports none, or while many darts
-        need corrections. Both are one repair, with the same fix."""
+        """Suggest a calibration while the board reports none or one that failed, or
+        while many darts need corrections. Both are one repair, with the same fix."""
         issue = self._issue_id("calibration")
         quality = self.games.quality
         rate = quality.rate
@@ -408,7 +431,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._suggest_calibration(
                 issue, "calibration_recommended", {"rate": f"{rate:.0f}"}
             )
-        # A missing calibration is over once the board reports one; a high correction
+        # A missing calibration is over once the board holds one; a high correction
         # rate only once the rate is low again.
         elif rate is None or rate < RECOVERED_RATE or self._suggests_missing(issue):
             ir.async_delete_issue(self.hass, DOMAIN, issue)
@@ -529,9 +552,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return changed
 
     async def async_set_practice_option(self, option: str, enabled: bool) -> None:
-        """See BoardGames.set_practice_option."""
+        """See BoardGames.set_practice_option. Without the keypad, nobody could
+        go on with a visit entered by hand, so it ends."""
         self.games.set_practice_option(option, enabled)
-        await self._async_changed()
+        await self._async_changed(ends_visit=option == "manual_entry" and not enabled)
 
     async def async_set_x01_rule(self, rule: str, value: str | int) -> None:
         """See BoardGames.set_x01_rule."""
@@ -850,6 +874,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self, segment: dict[str, Any], position: tuple[float, float] | None = None
     ) -> None:
         """A dart entered by hand, as if the board had detected it there."""
+        self._start_without_board()
         with refusals():
             self.games.throw_dart(segment, position)
         self._refresh("manual")
@@ -864,9 +889,9 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """An X01 visit entered as its score, or with `checkout` as the checkout
         of what is left: the darts entered by hand in the visit so far give way to
         it, and the next player throws."""
-        state = (self.data or {}).get("local") or {}
+        self._start_without_board()
         with refusals():
-            self.games.enter_visit(state, points, darts, at_double, checkout)
+            self.games.enter_visit(self._state(), points, darts, at_double, checkout)
         # Ended at once: without darts, the visit of a dartboard without
         # Autodarts would end before its score is in.
         self._refresh("manual")
@@ -908,5 +933,6 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not self.games.practice.bot_up:
             # A step that was due when the game changed.
             return
+        self._start_without_board()
         self.games.bot_step()
         self._refresh("bot")
