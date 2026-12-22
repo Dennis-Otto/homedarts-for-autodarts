@@ -46,6 +46,7 @@ from .scoring import (
     DOUBLE,
     STRAIGHT,
     VISIT_DARTS,
+    bounded_count,
     evaluate_visit,
     fits,
     rate,
@@ -270,7 +271,9 @@ class DrillMode(GameMode):
         return {"drill_on_board": self.training.on_board}
 
     def rewind(self, checkpoint: dict[str, Any]) -> None:
-        self.training.on_board = checkpoint.get("drill_on_board", 0)
+        self.training.on_board = bounded_count(
+            checkpoint.get("drill_on_board"), 0, 10**6, 0
+        )
 
 
 class MatchMode(GameMode, ABC):

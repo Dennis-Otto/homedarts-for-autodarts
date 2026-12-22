@@ -22,7 +22,7 @@ from .bot import BOT_DARTS, Bot, aim_dart
 from .errors import ActionRefused
 from .lifecycle import GameLifecycle
 from .local_api import number
-from .manual import ManualDarts
+from .manual import ManualDarts, stored_position
 from .modes import VisitRefused
 from .moments import stamp
 from .plans import PlanRunner
@@ -193,13 +193,51 @@ class BoardGames:
                 self.tournament.running and not self.tournament.waiting,
                 stamp(now),
             )
+        practice = stored.get("practice")
+        if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
+            self._resume_visit(practice["visit"], now)
+
+    def _resume_visit(self, saved: dict[str, Any], now: datetime) -> None:
+        """Go on with the visit that was on the board when the games were stored.
+
+        Everything its darts brought was announced then. The first state of the
+        board tells how the visit went on, as after a gap in the connection:
+        while the board still shows its darts, the visit goes on, with those
+        that landed meanwhile; otherwise it ended, and its darts are booked.
+        """
+        if not self.training.resume_visit(saved, now):
+            return
+        visit = self.training.visit()
+        stored = saved.get("positions")
+        known = [
+            stored_position(position)
+            for position in (stored if isinstance(stored, list) else [])
+        ]
+        self._positions = _aligned(known, len(visit))
+        self.manual.restore(saved.get("manual"))
+        self.practice.resume_visit(saved, visit, self._positions, now)
+
+    def _stored_visit(self) -> dict[str, Any] | None:
+        """The visit on the board, for _resume_visit."""
+        visit = self.training.stored_visit()
+        if visit is None:
+            return None
+        return {
+            **visit,
+            "positions": _aligned(self._positions, len(self.training.visit())),
+            "manual": self.manual.stored(),
+            **self.practice.stored_visit(),
+        }
 
     def stored(self) -> dict[str, Any]:
-        """Training sessions, the practice game, personal bests, the players'
-        progress, the tournament and the training plan, saved together."""
+        """Training sessions, the practice game with the visit on the board,
+        personal bests, the players' progress, the tournament and the training
+        plan, saved together. The visit belongs to the practice game, whose
+        unknown parts an older release leaves out: it would keep one beside the
+        others as it was, for a later update to go on with."""
         return {
             **self.training.stored(),
-            "practice": self.practice.stored(),
+            "practice": {**self.practice.stored(), "visit": self._stored_visit()},
             "records": self.records.stored(),
             "progress": self.progress.stored(),
             "tournament": self.tournament.stored(),

@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from .const import LIFECYCLE_STATUSES
-from .training import DART_FLAGS, is_takeout, segments
+from .local_api import number
+from .training import DART_FLAGS, is_takeout, segments, stored_darts
 
 # Beds as the actions name them: S1 to T20, 25 for the outer bull, BULL and MISS.
 BEDS: dict[str, tuple[int, int]] = {
@@ -58,6 +59,14 @@ def _segment(dart: dict[str, Any]) -> dict[str, Any]:
     return {key: dart[key] for key in ("name", "number", "multiplier")}
 
 
+def stored_position(saved: object) -> tuple[float, float] | None:
+    """A position on the board as a store keeps it, or None."""
+    if not isinstance(saved, list | tuple) or len(saved) != 2:
+        return None
+    x, y = number(saved[0]), number(saved[1])
+    return None if x is None or y is None else (float(x), float(y))
+
+
 @dataclass
 class Extra:
     """A dart of Home Assistant's: entered by hand, thrown by the bot or replayed."""
@@ -97,6 +106,57 @@ class ManualDarts:
         self._board: list[dict[str, Any]] = []
         self._readings: list[dict[str, Any]] = []
         self._running = False
+
+    # -- storage -------------------------------------------------------------------
+
+    def stored(self) -> dict[str, Any]:
+        """The visit as Home Assistant knows it, on top of the board's darts,
+        for a restart in the middle of it."""
+        return {
+            "extras": [
+                {
+                    "dart": dict(extra.dart),
+                    "position": extra.position,
+                    "after": extra.after,
+                }
+                for extra in self.extras
+            ],
+            "fixes": [
+                {
+                    "place": place,
+                    "reading": dict(fix.reading),
+                    "dart": dict(fix.dart),
+                    "position": fix.position,
+                }
+                for place, fix in self.fixes.items()
+            ],
+            "hidden": [dict(dart) for dart in self.hidden],
+            "readings": [dict(dart) for dart in self._readings],
+        }
+
+    def restore(self, saved: object) -> None:
+        """The visit as stored; what is missing or broken in it is left out, and
+        then the visit ends with the first state of the board."""
+        data = saved if isinstance(saved, dict) else {}
+        self.hidden = stored_darts(data.get("hidden")) or []
+        self._readings = stored_darts(data.get("readings")) or []
+        extras, fixes = data.get("extras"), data.get("fixes")
+        for extra in extras if isinstance(extras, list) else []:
+            darts = (
+                stored_darts([extra.get("dart")]) if isinstance(extra, dict) else None
+            )
+            if darts and type(extra.get("after")) is int:
+                position = stored_position(extra.get("position"))
+                self.extras.append(Extra(darts[0], position, extra["after"]))
+        for fix in fixes if isinstance(fixes, list) else []:
+            darts = (
+                stored_darts([fix.get("reading"), fix.get("dart")])
+                if isinstance(fix, dict)
+                else None
+            )
+            if darts and type(fix.get("place")) is int:
+                position = stored_position(fix.get("position"))
+                self.fixes[fix["place"]] = Fix(darts[0], darts[1], position)
 
     @property
     def pending(self) -> bool:

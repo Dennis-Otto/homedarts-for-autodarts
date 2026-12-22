@@ -30,7 +30,8 @@ GAMES = Path(__file__).parents[1] / "custom_components" / "homedarts" / "games.p
 class Reports:
     """The weekly report and the journal, as far as the games use them."""
 
-    def __init__(self) -> None:
+    def __init__(self, now=NOW) -> None:
+        self.now = now
         self.counted: list[str] = []
         self.booked: list[str] = []
         self.rewound: list[dict] = []
@@ -38,7 +39,7 @@ class Reports:
         self.renamed: list[tuple[str, str]] = []
 
     def observe(self, events, now, booked=None):
-        assert now == NOW
+        assert now == self.now
         self.counted += [kind for kind, _ in events]
         self.booked += [kind for kind, _ in booked or []]
 

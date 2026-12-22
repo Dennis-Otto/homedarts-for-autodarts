@@ -1631,9 +1631,7 @@ class PracticeGame:
         stored = self.stored()
         profiles = stored.pop("profiles")
         saved: dict[str, Any] = {**copy.deepcopy(stored), "profiles": profiles}
-        saved["on_board"] = self._skip
-        saved.update(self.mode.checkpoint())
-        return saved
+        return {**saved, **self.stored_visit()}
 
     def rewind(
         self,
@@ -1649,10 +1647,26 @@ class PracticeGame:
         """
         self.mode = GameMode(self)
         self.restore(checkpoint)
-        # Darts that counted for no visit before the undo count for none after it.
-        self._visit, self._skip = [], checkpoint.get("on_board", 0)
+        self.resume_visit(checkpoint, visit, positions, now)
+
+    def stored_visit(self) -> dict[str, Any]:
+        """What the game knows of the visit on the board besides its darts: how
+        many of them were there when the leg or the training game began."""
+        return {"on_board": self._skip, **self.mode.checkpoint()}
+
+    def resume_visit(
+        self,
+        saved: dict[str, Any],
+        visit: list[dict[str, Any]],
+        positions: list[tuple[float, float] | None],
+        now: datetime,
+    ) -> None:
+        """The visit that was on the board when the game was stored, thrown
+        again. Darts that counted for no visit then count for none now."""
+        on_board = bounded_count(saved.get("on_board"), 0, len(visit), 0)
+        self._visit, self._skip = [], on_board
         self._announced = None
-        self.mode.rewind(checkpoint)
+        self.mode.rewind(saved)
         self.track(visit, positions, now=now)
 
     # -- state -----------------------------------------------------------------
