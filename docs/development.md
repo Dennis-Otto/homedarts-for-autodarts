@@ -583,7 +583,12 @@ advisories --fix` (from blueprint 1.0.8 on) writes a rule of Renovate for each i
 take. A single advisory goes into `[[IgnoredVulns]]` with a reason that starts with the
 pinned version, and into `allow-ghsas` of the dependency review. A consistency test fails
 as soon as the test base moves past an accepted version, so an exception leaves with the
-update that fixes it. The integration itself ships no Python dependencies.
+update that fixes it. OSV-Scanner reads the `osv-scanner.toml` beside each lock file, so the
+tools of the browser tests accept a single advisory that no update can fix yet in
+`tests/e2e/osv-scanner.toml`, as `[[IgnoredVulns]]` with a reason that starts with the
+pinned version, such as Pillow 13.0.0 until its fix of ImageMath is released; the same test
+fails once `tests/e2e/requirements-browser.txt` pins another version. The integration itself
+ships no Python dependencies.
 
 A Node tool can ask for a package in a range that its fix is outside of, such as ESLint
 with minimatch 10, whose advisory GHSA-g3hv-75wg-m249 is fixed only in minimatch 11. Such a
