@@ -67,7 +67,7 @@ Quelle façon convient à votre cible :
 
 Board Manager 2 s'annonce sur le réseau (mDNS, `_autodarts-board._tcp`). Home Assistant affiche alors **Cible Autodarts détectée** sous **Paramètres → Appareils et services → Découvertes**. Sélectionnez **Ajouter** et confirmez. La fenêtre indique l'adresse, la version du Board Manager et le nombre de caméras.
 
-Si la cible reçoit plus tard une nouvelle adresse IP, l'annonce met à jour automatiquement l'adresse configurée.
+Si la cible reçoit plus tard une nouvelle adresse IP, une réparation, *Cible Autodarts trouvée à une nouvelle adresse*, vous la propose : confirmez-la, et la cible se connecte à cette adresse. Home Assistant demande d'abord, car n'importe quel appareil de votre réseau peut annoncer une cible.
 
 ### 2. Rechercher des cibles sur ce réseau
 
@@ -77,13 +77,13 @@ Choisissez **Rechercher des cibles sur ce réseau**. L'intégration demande au s
 
 ### 3. Saisir l'adresse de la cible
 
-Choisissez **Saisir l'adresse de la cible** et saisissez l'adresse IP ou le nom d'hôte du PC de la cible, par exemple `192.0.2.10` ou `autodarts.local`, sans `http://` et sans port. Le port est normalement **3180**.
+Choisissez **Saisir l'adresse de la cible** et saisissez l'adresse IP ou le nom d'hôte du PC de la cible, par exemple `192.0.2.10` ou `autodarts.local`. L'adresse que votre navigateur affiche pour Board Manager, comme `http://192.0.2.10:3180`, convient aussi. Le port est normalement **3180**.
 
 <img src="images/en/setup-local.png" alt="Le formulaire pour saisir l'adresse et le port du Board Manager" width="580">
 
 L'intégration lit l'identifiant de la cible dans le Board Manager. Elle refuse les adresses injoignables ou sans cible configurée.
 
-> **Astuce :** donnez au PC de la cible une adresse IP fixe dans votre routeur. Avec Board Manager 2, la détection garde de toute façon l'adresse à jour.
+> **Astuce :** donnez au PC de la cible une adresse IP fixe dans votre routeur. Avec Board Manager 2, une réparation vous propose la nouvelle adresse quand elle change.
 
 ### 4. Une cible sans Autodarts
 

@@ -67,7 +67,7 @@ Qué forma encaja con tu diana:
 
 Board Manager 2 se anuncia en la red (mDNS, `_autodarts-board._tcp`). Home Assistant muestra entonces **Diana Autodarts encontrada** en **Configuración → Dispositivos y servicios → Descubierto**. Selecciona **Añadir** y confirma. La ventana indica la dirección, la versión del Board Manager y el número de cámaras.
 
-Si la diana recibe más tarde una nueva dirección IP, el anuncio actualiza automáticamente la dirección configurada.
+Si la diana recibe más tarde una nueva dirección IP, una reparación, *Diana Autodarts encontrada en una nueva dirección*, te la ofrece: confírmala y la diana se conecta allí. Home Assistant pregunta antes, porque cualquier dispositivo de tu red puede anunciar una diana.
 
 ### 2. Buscar dianas en esta red
 
@@ -77,13 +77,13 @@ Elige **Buscar dianas en esta red**. La integración pregunta al servicio públi
 
 ### 3. Introducir la dirección de la diana
 
-Elige **Introducir la dirección de la diana** e introduce la dirección IP o el nombre de host del PC de la diana, por ejemplo `192.0.2.10` o `autodarts.local`, sin `http://` y sin puerto. El puerto es normalmente **3180**.
+Elige **Introducir la dirección de la diana** e introduce la dirección IP o el nombre de host del PC de la diana, por ejemplo `192.0.2.10` o `autodarts.local`. También sirve la dirección que muestra tu navegador para Board Manager, como `http://192.0.2.10:3180`. El puerto es normalmente **3180**.
 
 <img src="images/en/setup-local.png" alt="El formulario para introducir la dirección y el puerto del Board Manager" width="580">
 
 La integración lee el ID de la diana del Board Manager. Rechaza las direcciones a las que no llega o que aún no tienen una diana configurada.
 
-> **Consejo:** dale al PC de la diana una dirección IP fija en tu router. Con Board Manager 2, el descubrimiento mantiene la dirección al día de todos modos.
+> **Consejo:** dale al PC de la diana una dirección IP fija en tu router. Con Board Manager 2, una reparación te ofrece la nueva dirección cuando cambia.
 
 ### 4. Una diana sin Autodarts
 

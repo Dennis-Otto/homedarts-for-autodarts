@@ -2,11 +2,14 @@
 
 import asyncio
 import csv
+import errno
 import io
 import json
 import zipfile
+from contextlib import contextmanager
 from datetime import time, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -797,6 +800,44 @@ async def test_exports_are_limited_per_hour(hass, aioclient_mock, tmp_path):
         patch("custom_components.homedarts.export.monotonic", return_value=4600.0),
     ):
         await export(hass, what="sessions")
+
+
+async def test_exports_at_the_same_time_keep_the_limit(hass, aioclient_mock, tmp_path):
+    """An automation that runs in parallel starts them before the first is written."""
+    folder = folders(hass, tmp_path)
+    await setup_local(hass, aioclient_mock, state=board())
+    with patch("custom_components.homedarts.export.EXPORT_LIMIT", 2):
+        results = await asyncio.gather(
+            *(export(hass, what="sessions") for _ in range(5)), return_exceptions=True
+        )
+    refused = [result for result in results if isinstance(result, Exception)]
+    assert [error.translation_key for error in refused] == ["export_limit"] * 3
+    assert len(list(folder.iterdir())) == 2
+
+
+@pytest.mark.parametrize("options", [{}, {"what": "sessions"}, {"format": "json"}])
+async def test_an_export_cut_off_by_a_full_disk_leaves_no_file(
+    hass, aioclient_mock, tmp_path, options
+):
+    folder = folders(hass, tmp_path)
+    await setup_local(hass, aioclient_mock, state=board())
+    opened = Path.open
+
+    @contextmanager
+    def full(path, *args, **kwargs):
+        """The first bytes still fit on the disk."""
+        with opened(path, *args, **kwargs) as file:
+
+            def write(content):
+                type(file).write(file, content[:10])
+                raise OSError(errno.ENOSPC, "No space left on device")
+
+            yield SimpleNamespace(write=write)
+
+    with patch.object(Path, "open", full), pytest.raises(HomeAssistantError) as error:
+        await export(hass, **options)
+    assert error.value.translation_key == "export_failed"
+    assert list(folder.iterdir()) == []
 
 
 async def test_export_never_follows_a_link_out_of_the_configuration_folder(

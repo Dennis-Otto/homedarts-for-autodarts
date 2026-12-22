@@ -361,7 +361,8 @@ async def test_options_switch_the_bridge_on_and_show_the_address(hass, aioclient
     assert entry.options["online_bridge_remote"] is True
     assert entry.runtime_data.bridge.remote is True
 
-    # A new address replaces the old one.
+    # A new address replaces the old one. The form still asks for it after an error
+    # of another field, or the old one would stay without a word.
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -369,7 +370,15 @@ async def test_options_switch_the_bridge_on_and_show_the_address(hass, aioclient
             "online_bridge": True,
             "online_bridge_remote": True,
             "online_bridge_new_address": True,
+            "plans": "no list",
         },
+    )
+    assert result["errors"] == {"plans": "plans_list"}
+    asked = {str(key): key.default for key in result["data_schema"].schema}
+    assert asked["online_bridge_new_address"]() is True
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {"online_bridge": True, "online_bridge_remote": True, "plans": []},
     )
     await hass.config_entries.options.async_configure(result["flow_id"], {})
     await hass.async_block_till_done()

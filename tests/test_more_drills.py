@@ -159,6 +159,19 @@ def test_catch_40_scores_by_the_darts_a_checkout_takes():
     assert drill.score == 5 and drill.index == 5 and drill.darts == 20
 
 
+def test_catch_40_scores_a_point_for_every_finish_in_the_second_visit():
+    """A dart that bounced out, which no board sees, took one of the three darts of
+    the first visit all the same: the finish of the second visit is no better."""
+    drill = CatchDrill()
+    throw(drill, "T15")
+    drill.track(json_darts("D8"))
+    assert drill.snapshot()["won"] and drill.snapshot()["score"] == 1
+    drill.finish_visit(now=NOW)
+    assert drill.score == 1 and drill.checkouts == 1
+    # The darts of the game are those that the board saw.
+    assert drill.darts == 2
+
+
 def test_catch_40_gives_three_points_for_99_in_three_darts():
     drill = CatchDrill()
     drill.index, drill.start = CATCH_TARGETS.index(99), 99

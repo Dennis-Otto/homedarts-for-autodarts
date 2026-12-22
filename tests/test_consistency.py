@@ -1218,6 +1218,19 @@ def test_node_tools_install_minimatch_with_the_fix_of_its_advisory():
         )
 
 
+def test_the_node_manifest_names_the_license_of_the_project():
+    # REUSE.toml gives every file its license, and so the project.
+    annotations = tomllib.loads((ROOT / "REUSE.toml").read_text(encoding="utf-8"))
+    (project,) = (
+        annotation["SPDX-License-Identifier"]
+        for annotation in annotations["annotations"]
+        if annotation["path"] == "**"
+    )
+    manifest = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert manifest["license"] == project
+    assert node_packages()[""]["license"] == project
+
+
 def test_node_overrides_leave_with_the_update_that_fixes_them():
     # An override raises a package that a tool asks for in a range too old for its fix.
     # It stays only while such a range exists, like an entry of osv-scanner.toml, or it

@@ -93,6 +93,33 @@ async def test_diagnostics_of_a_team_match_leave_out_the_team_names(
         assert name not in json.dumps(diagnostics)
 
 
+async def test_diagnostics_tell_the_options_without_what_the_user_named(
+    hass, aioclient_mock, hass_client
+):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    plan = {"name": "Evening of Alexandra", "steps": [{"drill": "bobs_27"}]}
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            "button_number": 15,
+            "power": "switch.garage_of_samuel",
+            "plans": [plan],
+            "online_bridge": True,
+            "online_bridge_webhook_id": "secret-address",
+        },
+    )
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert diagnostics["entry"]["options"] == {
+        "button_number": 15,
+        "power": True,
+        "light": False,
+        "own_plans": 1,
+    }
+    text = json.dumps(diagnostics)
+    for private in ("Alexandra", "samuel", "secret-address"):
+        assert private not in text
+
+
 async def test_diagnostics_of_board_manager_2(
     hass, aioclient_mock, hass_client, snapshot: SnapshotAssertion
 ):

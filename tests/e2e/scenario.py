@@ -443,8 +443,8 @@ class Scenario:
     # Scenario steps
 
     async def setup(self) -> str:
-        result = await self.local_flow("http://board-mock", PORT)
-        check(result["errors"] == {"host": "invalid_host"}, f"URL accepted: {result}")
+        result = await self.local_flow("board mock", PORT)
+        check(result["errors"] == {"host": "invalid_host"}, f"No host: {result}")
         result = await self.local_flow("board-mock", PORT + 1)
         check(
             result["errors"] == {"base": "cannot_connect_local"},

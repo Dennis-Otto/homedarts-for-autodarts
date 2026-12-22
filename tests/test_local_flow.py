@@ -38,7 +38,55 @@ async def test_create_local_entry_without_credentials(hass, aioclient_mock):
 
 
 @pytest.mark.parametrize(
-    "host", ["", "http://192.0.2.10:3180", "some host", "user@host", "192.0.2.10:3180"]
+    ("entered", "port"),
+    [
+        # As the browser shows the page of the Board Manager, whose port wins.
+        ("http://192.0.2.10:3181/monitor", 3181),
+        ("http://192.0.2.10", 3180),
+        (" 192.0.2.10:3181 ", 3181),
+        ("HTTP://192.0.2.10/", 3180),
+    ],
+)
+async def test_an_address_from_the_browser_is_accepted(
+    hass, aioclient_mock, entered, port
+):
+    mock_board(aioclient_mock, base=f"http://192.0.2.10:{port}")
+    result = await open_local(hass)
+    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"host": entered, "port": 3180}
+        )
+        await hass.async_block_till_done()
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert (result["data"]["host"], result["data"]["port"]) == ("192.0.2.10", port)
+    assert result["title"] == "Autodarts (192.0.2.10)"
+
+
+async def test_an_ipv6_address_from_the_browser_is_accepted(hass, aioclient_mock):
+    mock_board(aioclient_mock, base="http://[2001:db8::10]:3180")
+    result = await open_local(hass)
+    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"host": "[2001:db8::10]:3180", "port": 3180}
+        )
+        await hass.async_block_till_done()
+    assert result["data"]["host"] == "2001:db8::10"
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "",
+        "http://",
+        "some host",
+        "http://some host",
+        "user@host",
+        "http://user:word@192.0.2.10",
+        # The board has no certificate that Home Assistant could check.
+        "https://192.0.2.10:3180",
+        "192.0.2.10:99999",
+        "2001:db8::10::1",
+    ],
 )
 async def test_bad_host_has_useful_validation(hass, aioclient_mock, host):
     result = await open_local(hass)
@@ -47,6 +95,19 @@ async def test_bad_host_has_useful_validation(hass, aioclient_mock, host):
     )
     assert result["errors"] == {"host": "invalid_host"}
     await create_after_error(hass, aioclient_mock, result)
+
+
+async def test_the_form_keeps_what_was_entered_after_an_error(hass, aioclient_mock):
+    """A board that is off answers later: nobody types its address again."""
+    aioclient_mock.get("http://192.0.2.10:3181/api/state", status=503)
+    result = await open_local(hass)
+    for host, shown in (("192.0.2.10:3181", "192.0.2.10"), ("some host", "some host")):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"host": host, "port": 3181}
+        )
+        assert result["errors"]
+        defaults = {str(key): key.default() for key in result["data_schema"].schema}
+        assert defaults == {"host": shown, "port": 3181}
 
 
 async def create_after_error(hass, aioclient_mock, result):

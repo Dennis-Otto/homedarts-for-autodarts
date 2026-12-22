@@ -31,13 +31,13 @@
       },
       "local": {
         "title": "Lokaal bord verbinden",
-        "description": "Voer het IP-adres of de hostnaam van Board Manager in, zonder http:// of poort. Het bord moet al in Board Manager zijn ingesteld.",
+        "description": "Voer het IP-adres of de hostnaam in van de pc waarop Board Manager draait. Het bord moet al in Board Manager zijn ingesteld.",
         "data": {
           "host": "IP-adres of hostnaam van het bord",
           "port": "Poort"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de pc waarop Autodarts Board Manager draait, bijvoorbeeld 192.168.1.50. Zonder http:// en zonder poort.",
+          "host": "IP-adres of hostnaam van de pc waarop Autodarts Board Manager draait, bijvoorbeeld 192.168.1.50. Je kunt ook het adres van Board Manager uit je browser plakken.",
           "port": "API-poort van Board Manager, meestal 3180."
         }
       },

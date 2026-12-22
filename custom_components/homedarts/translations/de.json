@@ -31,13 +31,13 @@
       },
       "local": {
         "title": "Lokales Board verbinden",
-        "description": "Gib die IP-Adresse oder den Hostnamen des Board Managers ein, ohne http:// und ohne Port. Das Board muss bereits im Board Manager eingerichtet sein.",
+        "description": "Gib die IP-Adresse oder den Hostnamen des PCs ein, auf dem der Board Manager läuft. Das Board muss bereits im Board Manager eingerichtet sein.",
         "data": {
           "host": "Board-IP oder Hostname",
           "port": "Port"
         },
         "data_description": {
-          "host": "IP-Adresse oder Hostname des PCs mit dem Autodarts Board Manager, zum Beispiel 192.168.1.50. Ohne http:// und ohne Port.",
+          "host": "IP-Adresse oder Hostname des PCs mit dem Autodarts Board Manager, zum Beispiel 192.168.1.50. Du kannst auch die Adresse des Board Managers aus deinem Browser einfügen.",
           "port": "API-Port des Board Managers, normalerweise 3180."
         }
       },

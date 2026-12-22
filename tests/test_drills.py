@@ -15,6 +15,7 @@ from custom_components.homedarts.drills import (
     BobsDrill,
     CheckoutDrill,
     TargetDrill,
+    make_drill,
 )
 from custom_components.homedarts.practice import PracticeGame
 
@@ -266,6 +267,16 @@ def test_restore_ignores_broken_training_data():
     bobs = game.drills["bobs_27"]
     assert bobs.index == len(TARGETS) - 1 and bobs.score == BOBS_START
     assert bobs.results == []
+
+
+def test_restored_results_without_their_number_are_no_best():
+    ended = {"ended": "2026-10-01T20:00:00+00:00"}
+    for kind, key in (("around_the_clock", "darts"), ("bobs_27", "score")):
+        drill = make_drill(kind)
+        drill.restore({"results": [ended, {**ended, key: "x"}]})
+        assert len(drill.results) == 2 and drill.snapshot()["best"] is None
+        drill.restore({"results": [ended, {**ended, key: 30}]})
+        assert drill.snapshot()["best"] == 30
 
 
 @given(

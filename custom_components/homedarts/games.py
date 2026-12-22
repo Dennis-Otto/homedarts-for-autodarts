@@ -405,8 +405,12 @@ class BoardGames:
         """The practice game for the entities, and whether the last visit of a
         player can be undone now."""
         undo = self._undo is not None and self.training.can_undo()
+        practice = self.practice.snapshot()
+        drill = practice["drill"]
+        if drill and "best" in drill:
+            drill["best"] = self.records.best_of(drill["drill"], drill["best"])
         return {
-            **self.practice.snapshot(),
+            **practice,
             "undo": undo,
             "plan": self.plans.snapshot(),
             "plan_of_the_day": self.plans.offer(),
