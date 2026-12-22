@@ -16,7 +16,8 @@ import json
 import secrets
 import zipfile
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from time import monotonic
 from typing import Any
@@ -270,6 +271,27 @@ def csv_text(table: str, rows: list[dict[str, Any]]) -> str:
     return output.getvalue()
 
 
+def _file(
+    file_format: str, data: dict[str, list[dict[str, Any]]], exported: str
+) -> tuple[str, bytes]:
+    """The ending and the content of the export: JSON, a table as CSV or several
+    tables as a ZIP archive of them."""
+    if file_format == "json":
+        content = {"exported": exported, **data}
+        return "json", f"{json.dumps(content, indent=2, ensure_ascii=False)}\n".encode()
+    # With a byte order mark, spreadsheet programs read names with umlauts.
+    tables = {
+        table: csv_text(table, rows).encode("utf-8-sig") for table, rows in data.items()
+    }
+    if len(tables) == 1:
+        return "csv", next(iter(tables.values()))
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        for table, text in tables.items():
+            archive.writestr(f"{table}.csv", text)
+    return "zip", output.getvalue()
+
+
 def _write(
     config: Config,
     folder: str | None,
@@ -281,26 +303,15 @@ def _write(
     """Write the file and find its /local/ address; runs in the executor."""
     target = export_folder(config, folder)
     target.mkdir(parents=True, exist_ok=True)
-    if file_format == "json":
-        path = target / f"{name}.json"
-        content = json.dumps(
-            {"exported": exported, **data}, indent=2, ensure_ascii=False
-        )
-        with path.open("x", encoding="utf-8") as file:
-            file.write(content + "\n")
-    elif len(data) == 1:
-        ((table, rows),) = data.items()
-        path = target / f"{name}.csv"
-        # With a byte order mark, spreadsheet programs read names with umlauts.
-        with path.open("x", encoding="utf-8-sig", newline="") as file:
-            file.write(csv_text(table, rows))
-    else:
-        path = target / f"{name}.zip"
-        with zipfile.ZipFile(path, "x", zipfile.ZIP_DEFLATED) as archive:
-            for table, rows in data.items():
-                archive.writestr(
-                    f"{table}.csv", csv_text(table, rows).encode("utf-8-sig")
-                )
+    ending, content = _file(file_format, data, exported)
+    path = target / f"{name}.{ending}"
+    try:
+        with path.open("xb") as file:
+            file.write(content)
+    except OSError:
+        # Half an export, as of a full disk, is of no use and takes its space.
+        path.unlink(missing_ok=True)
+        raise
     return path, public_url(config.config_dir, path)
 
 
@@ -311,8 +322,11 @@ def _shown(folder: str | None) -> str:
     return "".join(char if char.isprintable() else "?" for char in folder)
 
 
-def _recent_exports(hass: HomeAssistant) -> deque[float]:
-    """When the exports of the last hour were written; refuses one too many."""
+@contextmanager
+def _counted(hass: HomeAssistant) -> Iterator[None]:
+    """Count an export among those of the last hour, and refuse one too many. It
+    counts before it is written, so that exports at the same time keep the limit
+    together, and no longer once it fails."""
     times = hass.data.setdefault(EXPORT_TIMES, deque())
     now = monotonic()
     while times and now - times[0] >= EXPORT_WINDOW:
@@ -323,7 +337,12 @@ def _recent_exports(hass: HomeAssistant) -> deque[float]:
             translation_key="export_limit",
             translation_placeholders={"count": str(EXPORT_LIMIT)},
         )
-    return times
+    times.append(now)
+    try:
+        yield
+    except HomeAssistantError:
+        times.remove(now)
+        raise
 
 
 async def async_export(
@@ -334,28 +353,27 @@ async def async_export(
     folder: str | None = None,
 ) -> dict[str, Any]:
     """Write the export and describe it for the service response."""
-    written = _recent_exports(hass)
     tables = EXPORT_TABLES if what == "all" else (what,)
     data = {table: TABLES[table](coordinator) for table in tables}
     now = dt_util.now()
     name = f"homedarts-{what}-{now:%Y%m%d-%H%M%S}-{secrets.token_hex(8)}"
-    try:
-        path, url = await hass.async_add_executor_job(
-            _write, hass.config, folder, name, file_format, data, now.isoformat()
-        )
-    except ExportFolderError as err:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="export_folder",
-            translation_placeholders={"folder": _shown(folder)},
-        ) from err
-    except OSError as err:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="export_failed",
-            translation_placeholders={"error": str(err)},
-        ) from err
-    written.append(monotonic())
+    with _counted(hass):
+        try:
+            path, url = await hass.async_add_executor_job(
+                _write, hass.config, folder, name, file_format, data, now.isoformat()
+            )
+        except ExportFolderError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="export_folder",
+                translation_placeholders={"folder": _shown(folder)},
+            ) from err
+        except OSError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="export_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
     return {
         "path": str(path),
         "url": url,

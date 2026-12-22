@@ -2595,9 +2595,10 @@ function drillParts(drill, ui) {
             visit,
             fact(`${drill.successes} / ${drill.attempts}`, t("drill_checked")),
             // The rate and the best show a dash until they are known, so the facts
-            // keep their lines from the first visit.
+            // keep their lines from the first visit. The checkout training draws its
+            // scores by chance, so it has no best.
             fact(drill.rate === null ? "– %" : percent(drill.rate)),
-            fact(drill.best === null ? "–" : String(drill.best), t("drill_best"), true),
+            ...(drill.kind === "checkout" ? [] : [fact(drill.best === null ? "–" : String(drill.best), t("drill_best"), true)]),
           ];
     return {
       big: String(drill.remaining ?? drill.target ?? "–"),

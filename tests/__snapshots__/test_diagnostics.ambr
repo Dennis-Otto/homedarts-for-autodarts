@@ -47,6 +47,12 @@
         'host': '**REDACTED**',
         'port': 3180,
       }),
+      'options': dict({
+        'button_number': None,
+        'light': False,
+        'own_plans': 0,
+        'power': False,
+      }),
       'version': 2,
     }),
     'local': dict({
@@ -312,6 +318,12 @@
         'board_id': '**REDACTED**',
         'host': '**REDACTED**',
         'port': 3180,
+      }),
+      'options': dict({
+        'button_number': None,
+        'light': False,
+        'own_plans': 0,
+        'power': False,
       }),
       'version': 2,
     }),

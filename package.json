@@ -2,7 +2,7 @@
   "name": "hacs-homedarts-development",
   "private": true,
   "description": "Development tooling for the dashboard cards of HomeDarts for Autodarts and the translation bot. Nothing here is published or shipped.",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "engines": {
     "node": ">=24"

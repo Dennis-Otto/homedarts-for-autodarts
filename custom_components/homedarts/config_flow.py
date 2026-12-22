@@ -32,6 +32,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from yarl import URL
 
 from . import bluetooth_boards, takeover
 from .bluetooth_boards.model import BoardModel
@@ -51,7 +52,7 @@ from .const import (
     DEFAULT_PORT,
     DOMAIN,
 )
-from .discovery import async_discover_boards, is_board_address
+from .discovery import async_discover_boards, board_port, is_board_address
 from .errors import AutodartsApiError, AutodartsConnectionError
 from .local_api import AutodartsLocalAuthError, AutodartsLocalClient, board_generation
 from .online import (
@@ -84,6 +85,23 @@ def _valid_host(host: str) -> bool:
     return True
 
 
+def _entered_address(text: str, port: int) -> tuple[str, int]:
+    """The host and the port of an address from the browser, such as
+    http://192.0.2.10:3180/monitor or 192.0.2.10:3180. Any other text stays as it
+    is, with the port of the form, for _valid_host to judge."""
+    text = text.strip().lower()
+    if _valid_host(text) or any(char.isspace() for char in text):
+        return text, port
+    try:
+        url = URL(text if "://" in text else f"http://{text}")
+    except ValueError:
+        return text, port
+    # The board is reached over plain HTTP and without a login.
+    if url.scheme != "http" or not url.host or url.user is not None:
+        return text, port
+    return url.host, url.explicit_port or port
+
+
 def _announced_host(discovery_info: ZeroconfServiceInfo) -> str | None:
     """The board's address; its own "ip" property only if it is the sender's.
 
@@ -100,16 +118,6 @@ def _announced_host(discovery_info: ZeroconfServiceInfo) -> str | None:
     # Prefer IPv4, which works without a zone or router advertisements.
     usable.sort(key=lambda address: not isinstance(address, IPv4Address))
     return str(usable[0]) if usable else None
-
-
-def _announced_port(discovery_info: ZeroconfServiceInfo) -> int:
-    """Board Manager 2 may announce its HTTPS port; the plain HTTP one is used."""
-    for value in (discovery_info.properties.get("insecurePort"), discovery_info.port):
-        if isinstance(value, str) and value.isdigit():
-            value = int(value)
-        if type(value) is int and 0 < value < 65536:
-            return value
-    return DEFAULT_PORT
 
 
 # The name a dartboard without Autodarts gets unless the user chooses another;
@@ -399,10 +407,6 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
         """Offer the boards Autodarts lists for this network."""
         if user_input is not None:
             board = self._found[user_input[CONF_BOARD_ID]]
-            # The address form keeps the found address if the board does not answer.
-            self._user_input.update(
-                {CONF_HOST: board["host"], CONF_PORT: board["port"]}
-            )
             return await self.async_step_local(
                 {CONF_HOST: board["host"], CONF_PORT: board["port"]}
             )
@@ -455,7 +459,9 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
         host = _announced_host(discovery_info)
         if host is None:
             return self.async_abort(reason="cannot_connect_local")
-        port = _announced_port(discovery_info)
+        port = board_port(
+            discovery_info.properties.get("insecurePort"), discovery_info.port
+        )
         try:
             identity = await self._async_identify(host, port)
         except (AutodartsApiError, ValueError):
@@ -519,8 +525,11 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
         """Create a local entry, or update an existing entry's local address."""
         errors = {"base": error} if error else {}
         if user_input is not None:
-            host = user_input[CONF_HOST].strip().lower()
-            port = user_input.get(CONF_PORT, DEFAULT_PORT)
+            host, port = _entered_address(
+                user_input[CONF_HOST], user_input.get(CONF_PORT, DEFAULT_PORT)
+            )
+            # After an error, the form shows what was entered, to be corrected.
+            self._user_input = {CONF_HOST: host, CONF_PORT: port}
             if not _valid_host(host):
                 errors[CONF_HOST] = "invalid_host"
             else:
@@ -780,7 +789,11 @@ class AutodartsOptionsFlow(OptionsFlowWithReload):
                 )
             ] = bool
             if self.config_entry.options.get(CONF_WEBHOOK_ID):
-                schema[vol.Required(CONF_NEW_ADDRESS, default=False)] = bool
+                schema[
+                    vol.Required(
+                        CONF_NEW_ADDRESS, default=values.get(CONF_NEW_ADDRESS, False)
+                    )
+                ] = bool
         schema[vol.Optional(CONF_PLANS, default=values.get(CONF_PLANS, []))] = (
             ObjectSelector()
         )

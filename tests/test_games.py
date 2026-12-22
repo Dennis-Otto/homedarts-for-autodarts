@@ -171,6 +171,24 @@ def test_darts_name_the_game_and_the_player_at_the_board():
     assert {"training", "practice", "quality"} <= data.keys()
 
 
+def test_a_training_game_keeps_showing_its_best_beyond_its_last_results():
+    """The game keeps its last ten results, which 121 fills in half an hour."""
+    games = BoardGames(Reports(), NOW, random.Random(1))
+    games.start_game("checkout_121")
+    play(games, board())
+    assert games.practice_snapshot()["drill"]["best"] is None
+    visit(games, T20, ("T11", 11, 3), ("D14", 14, 2))
+    assert games.practice_snapshot()["drill"]["best"] == 121
+    for _ in range(10 * 3):
+        visit(games, MISS)
+    drill = games.practice_snapshot()["drill"]
+    assert [result["success"] for result in drill["results"]] == [False] * 10
+    assert drill["best"] == 121
+    # The checkout training draws its scores by chance and has no best.
+    games.start_game("checkout")
+    assert "best" not in games.practice_snapshot()["drill"]
+
+
 def test_a_state_that_changes_nothing_keeps_the_revision():
     games = match("Alex")
     _, data = play(games, board(T20))

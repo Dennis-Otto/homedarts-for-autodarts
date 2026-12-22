@@ -64,7 +64,7 @@ Welcher Weg zu deinem Board passt:
 
 Board Manager 2 meldet sich selbst im Netzwerk (mDNS, `_autodarts-board._tcp`). Home Assistant zeigt dann **Autodarts-Board gefunden** unter **Einstellungen → Geräte & Dienste → Entdeckt**. Wähle **Hinzufügen** und bestätige. Der Dialog nennt Adresse, Board-Manager-Version und Anzahl der Kameras.
 
-Bekommt das Board später eine neue IP-Adresse, übernimmt die Integration sie automatisch aus der Ankündigung.
+Bekommt das Board später eine neue IP-Adresse, bietet eine Reparatur sie an, *Autodarts-Board unter neuer Adresse gefunden*: Bestätige sie, und das Board verbindet sich dort. Home Assistant fragt vorher, weil jedes Gerät in deinem Netzwerk ein Board ankündigen kann.
 
 ### 2. Boards im Netzwerk suchen
 
@@ -74,13 +74,13 @@ Wähle **Boards im Netzwerk suchen**. Die Integration fragt den öffentlichen Au
 
 ### 3. Board-Adresse eingeben
 
-Wähle **Board-Adresse eingeben** und trage die IP-Adresse oder den Hostnamen des Board-PCs ein, zum Beispiel `192.0.2.10` oder `autodarts.local`. Lass `http://` und den Port weg. Der Port ist normalerweise **3180**.
+Wähle **Board-Adresse eingeben** und trage die IP-Adresse oder den Hostnamen des Board-PCs ein, zum Beispiel `192.0.2.10` oder `autodarts.local`. Die Adresse, die dein Browser für den Board Manager zeigt, etwa `http://192.0.2.10:3180`, geht ebenso. Der Port ist normalerweise **3180**.
 
 <img src="images/de/setup-local.png" alt="Das Formular für Adresse und Port des Board Managers" width="580">
 
 Die Board-ID liest die Integration selbst aus. Nicht erreichbare Adressen und Boards ohne abgeschlossene Einrichtung werden abgelehnt.
 
-> **Tipp:** Gib dem Board-PC in deinem Router eine feste IP-Adresse. Mit Board Manager 2 hält die automatische Erkennung die Adresse ohnehin aktuell.
+> **Tipp:** Gib dem Board-PC in deinem Router eine feste IP-Adresse. Mit Board Manager 2 bietet eine Reparatur die neue Adresse an, wenn sie sich ändert.
 
 ### 4. Eine Dartscheibe ohne Autodarts
 

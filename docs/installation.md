@@ -64,7 +64,7 @@ Which way fits your board:
 
 Board Manager 2 announces itself on the network (mDNS, `_autodarts-board._tcp`). Home Assistant then shows **Autodarts board found** under **Settings → Devices & services → Discovered**. Select **Add** and confirm. The dialog names the address, the Board Manager version and the number of cameras.
 
-If the board later gets a new IP address, the announcement updates the configured address automatically.
+If the board later gets a new IP address, a repair, *Autodarts board found at a new address*, offers it: confirm it, and the board connects there. Home Assistant asks first, because any device in your network can announce a board.
 
 ### 2. Search for boards on this network
 
@@ -74,13 +74,13 @@ Choose **Search for boards on this network**. The integration asks the public Au
 
 ### 3. Enter the board address
 
-Choose **Enter board address** and enter the IP address or host name of the board PC, for example `192.0.2.10` or `autodarts.local`, without `http://` and without a port. The port is normally **3180**.
+Choose **Enter board address** and enter the IP address or host name of the board PC, for example `192.0.2.10` or `autodarts.local`. The address that your browser shows for the Board Manager, such as `http://192.0.2.10:3180`, works as well. The port is normally **3180**.
 
 <img src="images/en/setup-local.png" alt="The form to enter the Board Manager address and port" width="580">
 
 The integration reads the board ID from the Board Manager. It rejects addresses that are not reachable or that have no board set up yet.
 
-> **Tip:** give the board PC a fixed IP address in your router. With Board Manager 2, discovery keeps the address up to date anyway.
+> **Tip:** give the board PC a fixed IP address in your router. With Board Manager 2, a repair offers the new address when it changes.
 
 ### 4. A dartboard without Autodarts
 

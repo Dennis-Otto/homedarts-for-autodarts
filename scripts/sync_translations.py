@@ -37,7 +37,7 @@ STRATEGY = FRONTEND / "homedarts-strategy.js"
 PICKER_TABLE = re.compile(r"^const PICKER_TEXT = \{.*?\};$", re.MULTILINE | re.DOTALL)
 # Characters that look like a space but aren't, as escapes, so that a person sees them
 # in the file: the no-break spaces of French before : ; ? and !.
-INVISIBLE = {" ": "\\u00a0", " ": "\\u202f"}
+INVISIBLE = {"\u00a0": "\\u00a0", "\u202f": "\\u202f"}
 
 type Tree = dict[str, object]
 

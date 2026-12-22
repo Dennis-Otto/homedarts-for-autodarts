@@ -150,6 +150,14 @@ class PersonalRecords:
             "goal_day": _iso(self.goal_day),
         }
 
+    def best_of(self, record: str, value: float | int | None) -> float | int | None:
+        """The personal best of a record, or the value if that is better or the
+        only one: a training game knows the best of its last results alone."""
+        best: float | int | None = self.bests.get(record, {}).get("value")
+        if best is None or value is None:
+            return value if best is None else best
+        return max(best, value) if RECORDS[record] else min(best, value)
+
     # -- counting --------------------------------------------------------------
 
     def set_goal(self, goal: int, today: date) -> None:

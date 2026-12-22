@@ -64,7 +64,7 @@ Welke manier bij je bord past:
 
 Board Manager 2 meldt zich in het netwerk aan (mDNS, `_autodarts-board._tcp`). Home Assistant toont dan **Autodarts-bord gevonden** onder **Instellingen → Apparaten en diensten → Ontdekt**. Selecteer **Voeg toe** en bevestig. Het venster noemt het adres, de versie van de Board Manager en het aantal camera's.
 
-Krijgt het bord later een nieuw IP-adres, dan werkt de aanmelding het ingestelde adres automatisch bij.
+Krijgt het bord later een nieuw IP-adres, dan biedt een reparatie het aan, *Autodarts-bord gevonden op een nieuw adres*: bevestig het, en het bord verbindt daar. Home Assistant vraagt het eerst, omdat elk apparaat in je netwerk een bord kan aankondigen.
 
 ### 2. Borden zoeken in dit netwerk
 
@@ -74,13 +74,13 @@ Kies **Borden zoeken in dit netwerk**. De integratie vraagt de openbare zoekdien
 
 ### 3. Het bordadres invoeren
 
-Kies **Bordadres invoeren** en voer het IP-adres of de hostnaam van de bord-pc in, bijvoorbeeld `192.0.2.10` of `autodarts.local`, zonder `http://` en zonder poort. De poort is normaal **3180**.
+Kies **Bordadres invoeren** en voer het IP-adres of de hostnaam van de bord-pc in, bijvoorbeeld `192.0.2.10` of `autodarts.local`. Het adres dat je browser voor Board Manager toont, zoals `http://192.0.2.10:3180`, werkt ook. De poort is normaal **3180**.
 
 <img src="images/en/setup-local.png" alt="Het formulier om het adres en de poort van de Board Manager in te voeren" width="580">
 
 De integratie leest het ID van het bord uit de Board Manager. Ze weigert adressen die niet bereikbaar zijn of waar nog geen bord is ingesteld.
 
-> **Tip:** geef de bord-pc een vast IP-adres in je router. Met Board Manager 2 houdt de automatische aanmelding het adres sowieso actueel.
+> **Tip:** geef de bord-pc een vast IP-adres in je router. Met Board Manager 2 biedt een reparatie het nieuwe adres aan als het verandert.
 
 ### 4. Een dartbord zonder Autodarts
 
