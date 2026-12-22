@@ -8,17 +8,10 @@ import { test } from "node:test";
 
 import { $, READY, loadCards, makeHass, mount, settle, window } from "./dom.mjs";
 
-const {
-  LegacyContainers,
-  celebrationHtml,
-  doublesHtml,
-  doublesView,
-  legacyCss,
-  markedSelectors,
-  plainColours,
-  queryHolds,
-  styles,
-} = await loadCards();
+const { celebrationHtml, doublesHtml, doublesView } = await loadCards();
+const { LegacyContainers, legacyCss, markedSelectors, plainColours, queryHolds, styles } = await import(
+  "../../custom_components/homedarts/frontend/older-browsers.js"
+);
 
 // A browser that answers no when asked for what is newer than it. happy-dom makes its CSS
 // anew at every look, so the browser gets one of its own until the test ends.

@@ -59,10 +59,7 @@ def website(folder: Path) -> Path:
     """The demo as the website has it: its page, the cards and the project's icon."""
     shutil.copytree(DEMO, folder / "demo")
     shutil.copytree(BRANDING, folder / "branding")
-    shutil.copyfile(
-        FRONTEND / "homedarts-card.js", folder / "demo" / "homedarts-card.js"
-    )
-    shutil.copytree(FRONTEND / "text", folder / "demo" / "text")
+    shutil.copytree(FRONTEND, folder / "demo", dirs_exist_ok=True)
     return folder
 
 

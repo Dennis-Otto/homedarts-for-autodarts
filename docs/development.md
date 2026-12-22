@@ -12,6 +12,7 @@ description: "Develop the integration: the building blocks of the cards, the tes
 | --- | --- |
 | `custom_components/homedarts/` | The integration |
 | `custom_components/homedarts/frontend/homedarts-card.js` | The seven dashboard cards, served by the integration and imported with the first card on a page |
+| `custom_components/homedarts/frontend/older-browsers.js` | What the cards do in a browser [older than those they are made for](scoreboard.md#browsers): the calls it lacks and the styles rewritten as it reads them. `homedarts-card.js` imports it from the same folder, as it would any further module: a part that leaves that file goes into one of its own, without a build step |
 | `custom_components/homedarts/frontend/homedarts-strategy.js` | What [every page gets](#how-a-page-gets-the-cards): stand-ins for the seven cards and the automatic dashboard's strategy element, registered before Home Assistant's five seconds run out, with the texts of the pickers; they load the rest from `homedarts-card.js` |
 | `custom_components/homedarts/frontend/text/` | The [texts of the cards](#texts-of-the-cards), one module per language, which `homedarts-card.js` imports |
 | `blueprints/automation/homedarts/` | Automation blueprints |
