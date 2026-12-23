@@ -71,6 +71,7 @@ export class Show {
       id: time.board,
       fills: () => time.fills,
       types: () => !time.parts.pad.hidden,
+      alone: () => time.only,
       play: (sound, options) => this.play(sound, options),
       complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),
     });
@@ -232,6 +233,7 @@ export class Show {
   leave() {
     this.tension.set(null);
     this.stage.leave();
+    this.sounds.release(this);
     this.panel.close();
     // The films stay for the whole page, and would hold every card that ever was on it.
     this.films.watchers.delete(this.changed);

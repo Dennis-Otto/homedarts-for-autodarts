@@ -25,7 +25,7 @@ const visit = (points, more = {}) =>
 
 // A stage on a board of its own, with what it would ask of its card. `answers` says what plays
 // by the type of a moment; what a moment of it did is in `log`.
-function stageOf(t, answers = {}, { fills = true, types = false, id = "board" } = {}) {
+function stageOf(t, answers = {}, { fills = true, types = false, id = "board", alone } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: Date.UTC(2026, 11, 23) });
   const board = element("scoreboard");
   const main = element("main");
@@ -39,6 +39,7 @@ function stageOf(t, answers = {}, { fills = true, types = false, id = "board" } 
     id,
     fills: () => fills,
     types: () => types,
+    ...(alone && { alone: () => alone }),
     play: (sound, options) => {
       const played = { sound, options, stop: () => (played.stopped = true) };
       sounds.push(played);
@@ -216,12 +217,13 @@ test("the whole screen belongs to one moment of the page, which shows there once
 
 test("a moment takes less than the whole screen where the card can't or shouldn't give it", (t) => {
   const wide = { bust: { over: "screen" } };
-  const [whole, small, typing, scene] = stagesOf(
+  const [whole, small, typing, scene, second] = stagesOf(
     t,
     [wide],
     [wide, { fills: false }],
     [wide, { types: true }],
-    [{ bust: { over: "scene" } }]
+    [{ bust: { over: "scene" } }],
+    [{ bust: { over: "scene" } }, { alone: true }]
   );
   const over = ({ stage, layers, main }) => {
     const place = { offsetTop: 40, offsetLeft: 8, offsetWidth: 300, offsetHeight: 200 };
@@ -238,6 +240,8 @@ test("a moment takes less than the whole screen where the card can't or shouldn'
   // While somebody enters darts by hand, the keypad stays free.
   assert.deepEqual(over(typing), ["show-layer over-scene", "top: 40px; left: 8px; width: 300px; height: 200px;"]);
   assert.equal(over(scene)[0], "show-layer over-scene");
+  // A second screen shows no scene, and its place has no size.
+  assert.equal(over(second)[0], "show-layer over-card");
 });
 
 test("what fails at once comes in its light form, or as the glow of the card", async (t) => {
@@ -571,6 +575,21 @@ test("nothing sounds before the tap that browsers want, and what can't be read s
   gone.stop();
   assert.equal(await gone.heard, null);
   assert.deepEqual(context.played, []);
+});
+
+test("the sounds of a card that is gone belong to nobody, and those of the others stay theirs", async (t) => {
+  const { made, context } = soundsOf(t);
+  const [old, other, anew] = [{}, {}, {}];
+  const heard = async (key, owner) => {
+    const played = made.play(cheer, { board: "b", key, owner });
+    const plays = await played.heard;
+    context.played.at(-1).source.onended?.();
+    return plays;
+  };
+  assert.deepEqual([await heard("treble", old), await heard("hit", other)], [true, true]);
+  assert.deepEqual([await heard("treble", anew), await heard("hit", anew)], [null, null]);
+  made.release(old);
+  assert.deepEqual([await heard("treble", anew), await heard("hit", anew)], [true, null]);
 });
 
 test("what goes round and round rests while nobody sees the page, or Home Assistant is out of reach", async (t) => {

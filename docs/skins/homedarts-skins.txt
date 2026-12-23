@@ -565,7 +565,8 @@ export interface ShowOptions {
   /**
    * What it covers: the picture of the game, the whole card, or the whole screen; `card` where it isn't given.
    * It is a wish: the card takes less where the user or the browser doesn't give the whole screen, and
-   * leaves the keypad free for somebody who enters darts by hand.
+   * leaves the keypad free for somebody who enters darts by hand. On a second screen, where no picture of the
+   * game is, `scene` is the whole card.
    * @open
    */
   over?: "scene" | "card" | "screen";
@@ -699,8 +700,8 @@ export interface LivingUi extends Ui {
    * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only
    * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it: a sound that
    * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
-   * sound that still plays doesn't start again, so `update` can ask for it each time. It ends with the scene or the
-   * moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
+   * sound with `loop` that still plays doesn't start again, so `update` can ask for it each time; any other one begins
+   * anew, such as the hit of a dart right behind the last one. It ends with the scene or the moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
    * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
    * drums and the melody of one piece of music.
    */
