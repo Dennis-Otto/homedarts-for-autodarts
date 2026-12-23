@@ -325,7 +325,9 @@ class DrillMode(GameMode):
         return training.finish_visit(now)
 
     def snapshot(self, common: dict[str, Any]) -> dict[str, Any]:
-        return {"game": None, **common, "drill": self.training.snapshot()}
+        """The training game with the name of player 1, who trains."""
+        drill = {**self.training.snapshot(), "name": self.match._name(0)}
+        return {"game": None, **common, "drill": drill}
 
     def booking(self, booking: Booking, thrown: list[dict[str, Any]]) -> None:
         """Training games are for player 1; most know the bed aimed at."""

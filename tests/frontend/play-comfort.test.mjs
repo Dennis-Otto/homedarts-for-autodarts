@@ -80,13 +80,13 @@ test("a setup takes the place of the checkout where none exists", () => {
   assert.deepEqual(view.setup, { route: ["T20", "T20", "S17"], leave: 32 });
   assert.equal(view.botLevel, 60);
   assert.equal(view.scores[1].bot, true);
-  assert.equal("bot" in view.scores[0], false);
+  assert.equal(view.scores[0].bot, false);
   // The board outlines the setup's first dart.
   assert.deepEqual(aimBeds({ mode: "x01", practice: view }), hitBeds("T20"));
-  // Without a setup or a bot, the view has neither.
+  // Without a setup or a bot, the view says that there is none.
   const plain = practiceView(practice({ setup: null, bot: null })["sensor.practice_remaining"]);
-  assert.equal("setup" in plain, false);
-  assert.equal("botLevel" in plain, false);
+  assert.equal(plain.setup, null);
+  assert.equal(plain.botLevel, null);
   assert.deepEqual(aimBeds({ mode: "x01", practice: plain }), []);
 });
 

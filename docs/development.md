@@ -47,6 +47,12 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
 
+### What the cards know of a game
+
+`gameView()` in `games.js` says everything about the game on the board: its mode, such as `x01` or `party`, and one part with every field of that game. It reads the two sensors of the practice game alone. Whatever draws a game takes it from there and never from the entity of a setting, which can already be that of the next leg.
+
+`tests/frontend/game-view.mjs` lists every field with its type, what it means and the games that have it, in a form that a table or a file of types can be made of. `tests/frontend/game-view.test.mjs` holds the list against `tests/fixtures/game_states.json`, the states that the integration has of every game at the moments that differ, such as a bust, a won leg or an extra round. So a field that goes, comes or changes what it means fails a test, whichever side changes it: a new field gets its line in the list, and a new game its moments in `tests/test_game_states.py`. After a change on purpose, `GAME_STATES=write pytest tests/test_game_states.py` writes the states anew; look at their difference before you commit it.
+
 ## UI building blocks
 
 The cards are made of shared building blocks in `styles.js` and `card-base.js`: a change to a block reaches every card, and `tests/frontend/building-blocks.test.mjs` fails where a card leaves one out. Use them instead of styling a part anew.

@@ -26,6 +26,8 @@ test("the practice view reads the remaining score sensor", () => {
       visitFrom: null,
       teams: [],
       route: ["T20", "25", "D18"],
+      setup: null,
+      botLevel: null,
       bust: false,
       won: false,
       darts: 9,
@@ -119,8 +121,8 @@ test("a match brings every player's score", () => {
   assert.equal(view.name, null);
   assert.equal(view.legsToWin, 3);
   assert.deepEqual(view.scores, [
-    { player: 1, name: "Dennis", remaining: 121, start: null, team: null, legs: 1, sets: 0, average: 90 },
-    { player: 2, name: null, remaining: 281, start: null, team: null, legs: 0, sets: 0, average: null },
+    { player: 1, name: "Dennis", remaining: 121, start: null, team: null, bot: false, legs: 1, sets: 0, average: 90 },
+    { player: 2, name: null, remaining: 281, start: null, team: null, bot: false, legs: 0, sets: 0, average: null },
   ]);
 });
 
@@ -333,8 +335,8 @@ test("party games show points, lives and the beds of their target", async () => 
     rethrow: true,
     byDistance: true,
     throws: [
-      { player: 1, name: null, hit: "S20", distance: 11 },
-      { player: 2, name: null, hit: null, distance: null },
+      { player: 1, name: null, bot: false, hit: "S20", distance: 11 },
+      { player: 2, name: null, bot: false, hit: null, distance: null },
     ],
   });
 });

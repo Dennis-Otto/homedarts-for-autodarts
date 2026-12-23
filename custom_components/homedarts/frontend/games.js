@@ -19,8 +19,8 @@ function teamsView(teams) {
 
 const teamOf = (score) => (Number.isInteger(score.team) ? score.team : null);
 
-// The bot's seat among the scores: marked, the others as they were.
-export const botOf = (score) => (score.bot === true ? { bot: true } : {});
+// Whether a seat among the scores is the bot's.
+export const botOf = (score) => ({ bot: score.bot === true });
 
 // Who wins the leg with the darts on the board, and what the leg decides: not always the player
 // at the board, as in Killer and in Cut-Throat a dart can make somebody else win. Null while the
@@ -102,8 +102,8 @@ export function practiceView(state) {
     visitFrom: finite(attributes.visit_from),
     teams: teamsView(attributes.teams),
     route: route.filter((bed) => hitBeds(bed).length),
-    ...(setupView(attributes.setup) ? { setup: setupView(attributes.setup) } : {}),
-    ...(finite(attributes.bot?.level) ? { botLevel: attributes.bot.level } : {}),
+    setup: setupView(attributes.setup),
+    botLevel: finite(attributes.bot?.level),
     bust: attributes.bust === true,
     won: attributes.won === true,
     darts: finite(attributes.darts) ?? 0,
@@ -147,19 +147,26 @@ export const DRILLS = [
 export const SKILLS = ["scoring", "numbers", "doubles", "checkouts"];
 // Training games that check out a score, with a route to show.
 export const CHECKOUT_DRILLS = ["checkout", "checkout_121", "catch_40"];
+// Those of them that never end.
+export const ENDLESS_DRILLS = ["checkout", "checkout_121"];
 
 // The training game of the target sensor; a finished game has no target.
 export function drillView(state) {
   const attributes = state?.attributes || {};
   if (!state || state.state === "unavailable" || !DRILLS.includes(attributes.drill)) return null;
   const route = typeof attributes.checkout === "string" ? attributes.checkout.split(/\s+/) : [];
+  // Two of the checkout trainings never end, so they count no targets and no darts.
+  const count = (value, known) => finite(value) ?? (ENDLESS_DRILLS.includes(attributes.drill) ? null : known);
   return {
     kind: attributes.drill,
+    // Whoever trains: always player 1.
+    name: named(attributes.name),
     target: usable(state) ? String(state.state) : null,
     finished: attributes.finished === true,
-    progress: finite(attributes.progress) ?? 0,
-    targets: finite(attributes.targets) ?? 21,
-    darts: finite(attributes.darts) ?? 0,
+    progress: count(attributes.progress, 0),
+    targets: count(attributes.targets, 21),
+    darts: count(attributes.darts, 0),
+    hits: finite(attributes.hits),
     hitRate: finite(attributes.hit_rate),
     score: finite(attributes.score),
     average: finite(attributes.average),
@@ -174,7 +181,9 @@ export function drillView(state) {
     attempts: finite(attributes.attempts) ?? 0,
     successes: finite(attributes.successes) ?? 0,
     rate: finite(attributes.rate),
+    // The JDC Challenge: the part being played, and the points of its three parts.
     part: finite(attributes.part),
+    parts: Array.isArray(attributes.parts) ? attributes.parts.filter(Number.isInteger) : [],
     best: finite(attributes.best),
     thrown: gameVisit(attributes),
     completed: Array.isArray(attributes.results) ? attributes.results[0]?.completed === true : false,
@@ -316,6 +325,10 @@ export function partyView(state) {
     }));
   return {
     kind: attributes.game,
+    // How Gotcha has to be finished, and whether a visit without a hit halves the points, as
+    // in Halve-It always and in Bermuda unless it is played without.
+    outMode: attributes.game === "gotcha" ? outModeOf(attributes) : null,
+    halves: attributes.halve_on_miss === true,
     round: finite(attributes.round),
     rounds: finite(attributes.rounds),
     // The players of extra rounds after a tie.
@@ -476,8 +489,17 @@ export function planOffers(state) {
 
 // The game being played -------------------------------------------------------
 
-// What the board shows: a training game, a bull-off, Cricket, a party game, X01, or none.
+// What the board shows: a training game, a bull-off, Cricket, a party game, X01, or none. With a
+// game, also the number of its match, which tells one from the next, and whether no dart of it
+// has been thrown yet. Every field, with what it means, is in tests/frontend/game-view.mjs.
 export function gameView(stateOf) {
+  const view = gameOnBoard(stateOf);
+  if (view.mode === "idle") return view;
+  const { match, fresh } = stateOf("practice")?.attributes ?? {};
+  return { ...view, match: finite(match), fresh: fresh === true };
+}
+
+function gameOnBoard(stateOf) {
   const drill = drillView(stateOf("drill"));
   if (drill) {
     const plan = planView(stateOf("practice"));

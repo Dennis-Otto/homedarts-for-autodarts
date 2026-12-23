@@ -1953,7 +1953,7 @@ export function scoreboardCard(PadCard) {
     _visitTile(view, visit, darts, undo) {
       const t = (key) => this._t(key);
       // Before the first dart of a match, the last visit belongs to the game before.
-      const fresh = gameState(view) === "running" && this._state("practice")?.attributes?.fresh === true;
+      const fresh = gameState(view) === "running" && view.fresh;
       const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
       const current = view.mode !== "idle" && darts.length > 0;
       const score = current ? (usable(visit) ? visit.state : "–") : last ? String(last.score) : "–";
@@ -2102,7 +2102,7 @@ export function scoreboardCard(PadCard) {
     // What happened since the last update: darts, and a game that started or ended.
     _follow(visit, view, summary = null) {
       const state = gameState(view);
-      const match = this._state("practice")?.attributes?.match;
+      const { match } = view;
       const darts = visitThrows(visit);
       const signature = `${darts.map(dartKey).join(" ")}|${view.mode}|${state}`;
       const previous = this._followed;
@@ -2113,7 +2113,7 @@ export function scoreboardCard(PadCard) {
       }
       // Players who throw after a game do not need the screen that opened by itself, and a
       // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
-      const another = previous && (previous.state !== "running" || (match !== undefined && match !== previous.match));
+      const another = previous && (previous.state !== "running" || (match !== null && match !== previous.match));
       const started = another && state === "running" && !darts.length;
       if (previous && darts.length > previous.darts && this._lobby?.auto) this._lobby = null;
       if (started) this._lobby = null;
