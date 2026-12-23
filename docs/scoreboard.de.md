@@ -55,8 +55,23 @@ Die Vollbild-Taste oben rechts auf der Anzeigetafel zeigt die Anzeigetafel allei
 
 - **Der Bildschirm bleibt an,** solange die Anzeigetafel ihn füllt: Die Karte bittet den Browser, den Bildschirm anzulassen (Screen Wake Lock), und bittet erneut, wenn das Tablet die Seite nach einer anderen App wieder zeigt. Browser erlauben das einer Seite nur unter einer Adresse, die mit `https://` beginnt, etwa der von Home Assistant Cloud; das gilt auch für die Companion-App von Home Assistant, die Home Assistant in einem eigenen Browser zeigt.
 - **Wo der Browser es nicht kann,** etwa unter einer Adresse, die mit `http://` beginnt, sagt die Anzeigetafel das einmal, mit einem Link auf diesen Abschnitt. Schalte die automatische Bildschirmabschaltung in den Einstellungen des Tablets aus, zumindest am Ladegerät, oder öffne die Ansicht in einem Kiosk-Browser, der den Bildschirm anlässt. Die Android-Companion-App kann den Bildschirm auch selbst anlassen, mit einer Einstellung unter *Companion-App* in ihren Einstellungen.
-- **Wo die Taste erscheint:** in jedem Browser, der eine Seite ins Vollbild lässt, etwa Chrome, Edge, Firefox und Samsung Internet auf einem Tablet, einem Computer oder einem Handy, und Safari auf einem iPad. Safari auf dem iPhone zeigt nur Videos auf dem ganzen Bildschirm, dort bleibt die Taste weg: Lege die Ansicht stattdessen auf den Home-Bildschirm, der sie ohne die Leisten von Safari öffnet. Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) und das [Stream-Overlay](#stream-overlay) haben auch keine, sie füllen ihren Bildschirm ohnehin.
+- **Wo die Taste erscheint:** in jedem Browser, der eine Seite ins Vollbild lässt, etwa Chrome, Edge, Firefox und Samsung Internet auf einem Tablet, einem Computer oder einem Handy, und Safari auf einem iPad. Wo der Browser einer Seite kein Vollbild gibt, wie auf dem iPhone und in einer Seite, die ein iPad vom Home-Bildschirm öffnet, füllt dieselbe Taste stattdessen die Seite: Kopfzeile und Seitenleiste von Home Assistant verschwinden, und die Leisten des Browsers bleiben, wo er welche hat. Das geht ab Safari 17. Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) und das [Stream-Overlay](#stream-overlay) haben auch keine, sie füllen ihren Bildschirm ohnehin.
+- **Auf einem iPad** eignet sich für ein Spiel der Home-Bildschirm oder die Companion-App am besten, siehe [die Wege, auf einem iPad zu spielen](#die-wege-auf-einem-ipad-zu-spielen).
 - **Deine Wahl:** `fullscreen_button: false` blendet die Taste aus, und `keep_awake: false` überlässt den Bildschirm den Einstellungen des Tablets. Beides steht im Karteneditor und im Abschnitt *Ansicht Anzeigetafel* des [automatischen Dashboards](cards.de.md#automatisches-dashboard).
+
+### Die Wege, auf einem iPad zu spielen
+
+Am Board willst du die Anzeigetafel allein auf dem Bildschirm, und dort soll sie einen ganzen Abend lang bleiben, während du tippst und scrollst. Das iPad kann Home Assistant auf mehrere Arten öffnen, und darin unterscheiden sie sich:
+
+| Weg | Was du bekommst |
+| --- | --- |
+| **Die Companion-App oder ein Symbol auf dem Home-Bildschirm, mit der Vollbild-Taste** | Die Anzeigetafel allein auf dem Bildschirm. Scrollen, schnelles Tippen auf das Tastenfeld und Drehen des iPads lassen sie dort. Der beste Weg zu spielen. |
+| **Dasselbe ohne die Taste** | Keine Leisten eines Browsers, aber Kopfzeile und Seitenleiste von Home Assistant nehmen Platz weg. |
+| **Safari mit der Vollbild-Taste** | Die Anzeigetafel allein auf dem Bildschirm, mit dem ✕ von Safari in der Ecke oben links. Schnelles Wischen nach unten beendet das Vollbild, was auf der langen Seite für ein neues Spiel leicht passiert, und schnelles Tippen auf das Tastenfeld kann Safaris Warnung vor dem Tippen im Vollbild auslösen. Beides kann eine Seite nicht verhindern. |
+| **Chrome mit der Vollbild-Taste** | Dasselbe ✕ und dieselbe Warnung, denn Chrome läuft auf einem iPad mit der Technik von Safari. |
+| **Safari oder Chrome in einem Tab** | Die Leisten des Browsers sowie Kopfzeile und Seitenleiste von Home Assistant nehmen Platz weg. |
+
+Für ein Symbol auf dem Home-Bildschirm öffnest du Home Assistant in Safari und tippst auf **Teilen** und dann auf **Zum Home-Bildschirm**. Von selbst bleibt der Bildschirm nur unter einer Adresse an, die mit `https://` beginnt; stelle sonst in den Einstellungen des iPads die **Automatische Sperre** auf **Nie**, solange du spielst.
 
 ## Auf dem Fernseher mit Home Assistant Cast
 

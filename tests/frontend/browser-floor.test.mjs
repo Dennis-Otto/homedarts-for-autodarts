@@ -67,7 +67,7 @@ const FEATURES = [
   },
   {
     name: "popover", pattern: /\.showPopover\(/, safari: 17, chrome: 114, firefox: 125, script: true,
-    fallback: "the stream overlay asks for showPopover first and stays inside its card without it",
+    fallback: "the stream overlay asks for showPopover first and stays inside its card without it; so does full screen, whose button stays away",
   },
   // Not used, and void in a browser at the floor: a new use needs a fallback first.
   { name: "light-dark()", pattern: /light-dark\(/, safari: 17.5, chrome: 123, firefox: 120 },
@@ -177,6 +177,8 @@ test("the fallbacks the table promises are in the cards", () => {
   }
   // The stream overlay asks before it takes a popover.
   assert.match(CARDS, /typeof stage\.showPopover === "function"/);
+  // So does the full-screen button, where the browser has no full screen of its own.
+  assert.match(CARDS, /typeof HTMLElement\.prototype\.showPopover === "function"/);
 });
 
 // The cards, and the styles that each has on a page.
