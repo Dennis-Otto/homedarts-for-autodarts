@@ -4225,7 +4225,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "scoreboard editor",
             1,
-            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 10),
+            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 11),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("light theme", 1, lambda: light_theme(browser)),

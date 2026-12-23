@@ -95,7 +95,7 @@ test("the card loads the parts of a skin that somebody chose, with the tag and t
   await settle();
   const query = "?hacstag=71&v=1.0";
   assert.deepEqual(asked, [`${FOLDER}arcade-parts.js${query}`]);
-  assert.equal(inScene(card), `<img src="${FOLDER}a.png${query.replace("&", "&amp;")}">`);
+  assert.equal(inScene(card), `<img src="${FOLDER}a.png${query.replaceAll("&", "&amp;")}">`);
   assert.deepEqual(
     [...fonts].map((font) => font.said),
     [

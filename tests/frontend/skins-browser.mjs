@@ -64,10 +64,10 @@ Object.assign(window, {
     }
   },
 });
-// A gradient or a picture is a background and no color.
-const PATTERN = /gradient|url|nonsense|primary$/;
+// A gradient or a picture is a background and no color, nor is the name of one of the theme.
+const isColor = (value) => value !== "primary" && !/gradient|url|nonsense/.test(value);
 globalThis.CSS = {
-  supports: (property, value) => value === undefined || !(property === "color" ? PATTERN : /nonsense/).test(value),
+  supports: (property, value) => value === undefined || (property === "color" ? isColor(value) : !/nonsense/.test(value)),
 };
 Object.defineProperty(window, "CSS", { configurable: true, value: globalThis.CSS });
 Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
