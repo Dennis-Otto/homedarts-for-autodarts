@@ -8,6 +8,7 @@
 
 [![In the Home Assistant Marketplace](https://img.shields.io/badge/Marketplace-catalog-41BDF5.svg?logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration)
 [![Latest release](https://img.shields.io/github/v/release/Dennis-Otto/homedarts-for-autodarts?label=release)](https://github.com/Dennis-Otto/homedarts-for-autodarts/releases)
+[![Installations of HomeDarts that share their statistics with Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.homedarts.total&label=active%20installations&color=41BDF5&logo=homeassistant&logoColor=white)](https://dennis-otto.github.io/homedarts-for-autodarts/roadmap.html#reach)
 [![Home Assistant 2026.8 or newer](https://img.shields.io/badge/Home%20Assistant-2026.8%2B-41BDF5.svg?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Documentation](https://img.shields.io/badge/docs-website-526CFE.svg?logo=materialformkdocs&logoColor=white)](https://dennis-otto.github.io/homedarts-for-autodarts/)
 
