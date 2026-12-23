@@ -9,9 +9,9 @@
  *   node check-skin.mjs dist --json                the findings for a program
  *
  * It needs Node.js 22 or newer and an installed Chrome, Edge or Chromium (CHROME names another
- * one), and nothing from npm. The scoreboard comes from the website, so it is the one of the
- * latest release; --site takes another address or a folder with the website. The files of the
- * skin stay on this computer. The exit code is 1 when something is to be repaired.
+ * one), and nothing from npm. The scoreboard comes from the website, so it is always the newest
+ * one; --site takes another address or a folder with the website. The files of the skin stay
+ * on this computer. The exit code is 1 when something is to be repaired.
  *
  * Licence of this file: MIT-0.
  */

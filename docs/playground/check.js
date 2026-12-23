@@ -148,11 +148,24 @@ export function keyMoves(count) {
   return [...new Set([0, 2, Math.floor(count / 2), count - 2, count - 1])].filter((move) => move >= 0 && move < count);
 }
 
+// What fades or flies counts where it ends, or the speed of the computer would decide what is
+// found.
+function arrive(room) {
+  for (const animation of room.getAnimations({ subtree: true })) {
+    try {
+      animation.finish();
+    } catch {
+      // One without an end.
+    }
+  }
+}
+
 // What a drawing shows that it shouldn't.
 function look(stage, at, { size, contrast = false }) {
   const { window } = stage;
   const room = stage.scene();
   if (!room) return [];
+  arrive(room);
   const found = [];
   const { small, ...where } = { small: size === "phone" || size === "column", ...at, size };
   for (const text of textsOf(room, window)) {

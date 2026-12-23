@@ -35,5 +35,5 @@ Option 3, and the same check as a command for a terminal.
 
 - The website carries 0.7 MB of recorded games, 65 KB on the way to the browser, which only this page loads.
 - A new game or event needs a line in `tests/test_playground.py`: a test fails until every game and every event of the types is in it.
-- The playground always shows the card of the last release. Whoever makes a skin for the next one uses a checkout of the repository.
+- The playground always shows the newest card, that of `main`, which can be some days ahead of the last release.
 - What the check finds is what it looks for. A canvas has no text to read, and nobody can measure whether a skin is beautiful.

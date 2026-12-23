@@ -110,3 +110,7 @@ window.getComputedStyle = (element) => {
   const given = { ...PLAIN, ...styles.get(element.className) };
   return new Proxy(real, { get: (_, key) => given[key] ?? (typeof real[key] === "function" ? real[key].bind(real) : real[key]) });
 };
+
+// What moves in a scene.
+export const animations = [];
+window.Element.prototype.getAnimations = () => animations;

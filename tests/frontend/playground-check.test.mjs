@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 
 import { contrastOf, emptyField, keyMoves, partsOf, planOf, SIZES, summed } from "../../docs/playground/check.js";
 import { EVENTS, FINDINGS, GAMES, TEXT, wordsFor } from "../../docs/playground/texts.js";
-import { box, places, RECORDED, stage, styles } from "./playground-browser.mjs";
+import { animations, box, places, RECORDED, stage, styles } from "./playground-browser.mjs";
 import { frame } from "./skins-browser.mjs";
 import { window } from "./dom.mjs";
 
@@ -106,6 +106,13 @@ test("a text that isn't there, is cut off or can't be read is found with its pla
   places.set("far", box(9, 9, 50, 7));
   // Too small counts on a phone and in a column, and not on a tablet.
   assert.deepEqual(codes(summed(await check("size", { name: "501", size: "tablet" }))), ["broken"]);
+  // What still moves counts where it ends, and what never ends as it is.
+  const ended = [];
+  animations.push({ finish: () => ended.push(places.set("far", box(9, 9, 50, 20))) }, { finish: () => assert.fail("endless") });
+  assert.deepEqual(codes(summed(await check("size", { name: "501", size: "phone" }))), ["broken"]);
+  assert.ok(ended.length);
+  animations.length = 0;
+  places.set("far", box(9, 9, 50, 7));
   // What nobody sees is no fault.
   styles.set("far", { visibility: "hidden" });
   styles.set("tile", { opacity: "0.02" });
