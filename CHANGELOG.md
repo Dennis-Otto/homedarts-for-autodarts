@@ -4,6 +4,21 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.13.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.12.0...v2.13.0) (2026-12-23)
+
+### Features
+
+- **The scoreboard can wear a skin.** *Look* in the editor of the scoreboard and of the automatic dashboard gives it other colors, or a whole picture of its own for the running game, such as a chalkboard. Scores, darts, keypad and caller stay as they are. Install skins from the Marketplace, or [make one yourself](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) with a few lines of HTML: two to copy are there, and one file that explains it all to an AI. Without a skin, nothing changes.
+- **More about a game for your automations and cards of your own:** *Practice target* names the player who trains. *Practice remaining score* says in `next_player` who throws next, and in a party game whether a visit without a hit halves the points. The event `personal_best` names who held the record until then.
+- **The scoreboard misses no moment any more.** A 180, a bust or a checkout entered as its score is called and celebrated like one that was thrown, and so is a visit whose takeout the board noticed late. The match is called with the dart that decides it, once, and a visit that you take back stays silent.
+- **A leg that ends in a tie says so.** In Shanghai, Halve-It and Bermuda, the scoreboard, its caller, the voice assistant and the practice caller say that the leg is played again. The new event `leg_tied` is there for your automations.
+- **For cards and templates:** *Practice remaining score* tells in [`moments`](https://dennis-otto.github.io/homedarts-for-autodarts/entities.html#what-the-last-visits-did) what every dart, visit and leg did, such as a life lost in Killer or a number closed in Cricket, and in `result`, `leg`, `last_leg`, `starter` and `visit_id` what no card could tell from the scores. `stakes` says before the dart whether it can win the leg, the set or the match, for a light that dims or a crowd that falls silent.
+
+### Bug fixes
+
+- **The confetti of a won match falls once.** It came again when a tablet was turned or a window got another size, even in the next game.
+- **Killer and Cut-Throat name the right winner.** Whoever loses the own last life no longer reads *Game shot!*, a player who is out is no *Killer* any more, and a leg that a dart gives to somebody else shows and says who won it.
+
 ## [2.12.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.11.0...v2.12.0) (2026-12-23)
 
 ### Features
