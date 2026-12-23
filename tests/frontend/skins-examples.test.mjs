@@ -1,7 +1,7 @@
 // The skins that the documentation shows, in every game that HomeDarts has, and in one that comes
 // next year: people copy these files, and what they copy has to work.
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { window } from "./dom.mjs";
@@ -37,8 +37,14 @@ const next = frozen({
 
 test("the examples register without a word of complaint", () => {
   assert.deepEqual(said, []);
-  assert.deepEqual([...registry.known.keys()].sort(), ["chalk", "midnight"]);
+  assert.deepEqual([...registry.known.keys()].sort(), ["chalk", "first", "midnight"]);
   assert.equal(browser.hidden, false);
+});
+
+test("the page of the skins shows the first example as it is", () => {
+  const read = (path) => readFileSync(new URL(path, FOLDER), "utf8").replaceAll("\r\n", "\n");
+  const example = read("homedarts-first.js");
+  for (const page of ["../skins.md", "../skins.de.md"]) assert.ok(read(page).includes(`\`\`\`js\n${example}\`\`\`\n`), page);
 });
 
 test("an example draws every game with what is in it, and nothing that shows a mistake", () => {

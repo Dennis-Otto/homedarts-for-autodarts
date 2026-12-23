@@ -117,6 +117,15 @@ body:
       label: Board Manager or Autodarts Desktop version
       description: Shown on the device page in Home Assistant.
       placeholder: "2.0.0"
+  - type: dropdown
+    id: skin
+    attributes:
+      label: Skin of the scoreboard
+      description: For a problem of the scoreboard with a skin, choose Standard under Look in the editor of the card and try again. A skin has an author of its own, who wants to know what is wrong with it.
+      options:
+        - No skin
+        - It also happens with the look Standard
+        - It happens only with a skin
   - type: textarea
     id: diagnostics
     attributes:

@@ -1,0 +1,113 @@
+// docs/skins/homedarts-skins.txt: everything that somebody needs for a skin in one file, to hand
+// to an AI. It is made of the page of the documentation, the types, an example and the state of
+// every game, so it says the same as they do.
+//
+// After a change of one of them, write it anew: SKIN_API=write node --test tests/frontend/skins-text.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { loadCards } from "./dom.mjs";
+import { made, MOMENTS, STATES } from "./skins.mjs";
+import { changeOf } from "../../custom_components/homedarts/frontend/skins/change.js";
+
+await loadCards();
+
+const DOCS = new URL("../../docs/", import.meta.url);
+const read = (path) => readFileSync(new URL(path, DOCS), "utf8").replaceAll("\r\n", "\n");
+const FILE = "skins/homedarts-skins.txt";
+// So many beds are enough to see what the list is.
+const BEDS = 6;
+
+const INTRO = `HomeDarts skins, interface 1: everything in one file, to hand to an AI.
+
+HomeDarts is an integration of Home Assistant for dartboards. A skin gives its scoreboard another
+look. This file has the rules, the types, an example that draws every game, and the state of every
+game as a scene gets it. It is made of the documentation:
+https://dennis-otto.github.io/homedarts-for-autodarts/skins.html
+
+If you write a skin for somebody:
+- Write one file of plain JavaScript, homedarts-<name>.js, without a framework and without a build.
+- Use only what this file names. What isn't here doesn't exist: no class of the card, no entity.
+- Draw every game: begin with game.sides, side.score and game.note, then add what the wanted games
+  have besides. For a kind of game that you don't know, keep to these three or return null.
+- Put every value into HTML with ui.html, never by joining texts: a name of a player can be <b>.
+- Take sizes from cqw and cqh, so that the scene fits a phone and a TV. Look at one side and at
+  eight, at a long name, and at a game with sixty beds to aim at.
+- Load nothing from the internet. Leave out logos and fonts that nobody may pass on.
+- Keep text readable: a contrast of 4.5 to 1 at least.
+- Say how to install it: the file goes into the folder www of Home Assistant, and /local/<file> into
+  the resources of the dashboards as a JavaScript module. Then "Look" in the editor of the card.
+`;
+
+// A state as a scene gets it, each player once: wherever else the same player stands, their place.
+function shown({ game, ...rest }) {
+  const at = (key, value) => {
+    const place = game.players.indexOf(value);
+    if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
+    if (key === "aim" && value.length > BEDS) return [...value.slice(0, BEDS), `and ${value.length - BEDS} more`];
+    // The players of a list that isn't game.players itself.
+    if (["winners", "players"].includes(key) && value !== game.players) {
+      return value.map((player) => `= game.players[${game.players.indexOf(player)}]`);
+    }
+    return value;
+  };
+  return laidOut(JSON.parse(JSON.stringify({ ...rest, game }, at)));
+}
+
+// JSON with one line for everything that has nothing in it but words, numbers and lists of them.
+function laidOut(value, indent = "") {
+  const deep = (item) => item !== null && typeof item === "object";
+  const items = deep(value) ? Object.values(value) : [];
+  if (!items.some((item) => deep(item) && Object.values(item).some(deep)) && JSON.stringify(value).length < 260) {
+    return JSON.stringify(value).replace(/([,:])(?=["[{\d-]|null|true|false)/g, "$1 ");
+  }
+  const inner = `${indent}  `;
+  const list = Array.isArray(value);
+  const lines = Object.entries(value).map(([key, item]) => `${inner}${list ? "" : `"${key}": `}${laidOut(item, inner)}`);
+  return `${list ? "[" : "{"}\n${lines.join(",\n")}\n${indent}${list ? "]" : "}"}`;
+}
+
+function text() {
+  const page = read("skins.md");
+  const rules = page.slice(page.indexOf("## Make your own")).replace(/\]\((?!https)[^)]*\)/g, "]");
+  // The moment of each game that tells most.
+  const kinds = new Map();
+  for (const item of STATES) {
+    const state = made(item)?.state;
+    const known = kinds.get(state?.game.kind);
+    if (state && (known?.state.visit.events.length ?? -1) < state.visit.events.length) kinds.set(state.game.kind, { ...item, state });
+  }
+  const games = [...kinds.values()].map(
+    ({ moment, state }) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state)}\n`
+  );
+  const [before, after] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }));
+  const change = changeOf(before.state, after.state, { told: after.told, seen: 0, settings: false, still: false });
+  const news = after.told.map(({ event }) => event).filter((event) => event.visit === after.state.visit.id);
+  const names = (_, value) => (after.state.game.players.includes(value) ? `the player ${value.name}` : value);
+  return [
+    INTRO,
+    "# The rules",
+    rules,
+    "# The types: homedarts-skin.d.ts",
+    read("skins/homedarts-skin.d.ts"),
+    "# An example that draws every game: homedarts-chalk.js",
+    read("skins/homedarts-chalk.js"),
+    "# The state of every game",
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object.',
+    ...games,
+    "# What a living scene hears of a change",
+    `cause: ${JSON.stringify(change.cause)}, animate: ${change.animate}, events:`,
+    laidOut(JSON.parse(JSON.stringify(news, names))),
+    "",
+  ].join("\n\n");
+}
+
+test("the text file for an AI says what the documentation says", () => {
+  const now = text();
+  if (process.env.SKIN_API === "write") writeFileSync(new URL(FILE, DOCS), now);
+  assert.ok(read(FILE) === now, `docs/${FILE} is out of date: see the first lines of this test`);
+  assert.doesNotMatch(now.slice(now.indexOf("# The state of every game")), /undefined|\[object|NaN|= game\.players\[-1\]/);
+  // It has to fit into what an AI can read at once.
+  assert.ok(now.length < 200_000, `${now.length} characters`);
+});

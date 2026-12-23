@@ -44,6 +44,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
 | `<name>-card.js` | One card each |
 | `homedarts-card.js` | The card module, which names all of them |
+| `looks.js`, `homedarts-skins.js`, `skins/` | The [skins](#how-a-skin-reaches-the-scoreboard): what loads them, and a module of their own |
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
 
@@ -56,6 +57,27 @@ One surface at a time shows between the header and the darts of the scoreboard: 
 `gameView()` in `games.js` says everything about the game on the board: its mode, such as `x01` or `party`, and one part with every field of that game. It reads the two sensors of the practice game alone. Whatever draws a game takes it from there and never from the entity of a setting, which can already be that of the next leg.
 
 `tests/frontend/game-view.mjs` lists every field with its type, what it means and the games that have it, in a form that a table or a file of types can be made of. `tests/frontend/game-view.test.mjs` holds the list against `tests/fixtures/game_states.json`, the states that the integration has of every game at the moments that differ, such as a bust, a won leg or an extra round. So a field that goes, comes or changes what it means fails a test, whichever side changes it: a new field gets its line in the list, and a new game its moments in `tests/test_game_states.py`. After a change on purpose, `GAME_STATES=write pytest tests/test_game_states.py` writes the states anew; look at their difference before you commit it.
+
+### How a skin reaches the scoreboard
+
+[Skins](skins.md) are looks that other people make. `docs/skins/homedarts-skin.d.ts` is what they can count on: a name in it keeps its meaning as long as the interface has the number 1 ([decision 1007](decisions/1007-skins-draw-from-a-state-of-their-own.md)). So whatever changes inside, that file stays true.
+
+| File of `skins/` | What is in it |
+| --- | --- |
+| `state.js` | The state of a game that a scene gets, made of `gameView()` and the attributes in this one place |
+| `change.js` | What led from one state to the next, from the [facts of the integration](entities.md#what-the-last-visits-did) |
+| `html.js` | `ui.html`, which makes values safe, and the way in which what shows is brought up to date |
+| `helpers.js`, `settings.js`, `colors.js` | What a skin gets as `ui`, its settings, and its seven colors |
+| `registry.js` | The skins of the page: how they register, how their files load, and what is wrong with them |
+| `look.js` | The look of one scoreboard: the scene in its middle, or the standard look in its place |
+| `fields.js` | *Look* and the settings of a skin in the editors |
+
+- **A module of its own.** The files of `skins/` become `homedarts-skins.js`, which `looks.js` loads for the first card that has a look chosen, and for the editor. They import nothing of the cards, as that would bring a second copy of them: what they need is in `LOOK_TOOLS`, which `looks.js` hands over.
+- **The card keeps everything but the middle.** `_draw()` leaves the game to the look, which draws at the end of `_update()`, once everything around it has its place. `standard()` and `empty()` of what it gets put the standard look or nothing there. A skin that fails, is missing or says `null` ends in `standard()`.
+- **A new field, event or text** goes into `homedarts-skin.d.ts` with a comment that says what it means, and into `tests/fixtures/skin_api_1.json` and `docs/skins/homedarts-skins.txt`, which `SKIN_API=write node --test tests/frontend/skins-*.test.mjs` writes. A field that goes or changes its type fails `tests/frontend/skins-types.test.mjs`. A list marked `@open` can get longer.
+- **A new game** gets its values in `VALUES` and `GAMES` of `state.js` and its type. The tests then hold its state against the types, its words against those of the card, and the example *Chalk* draws it.
+- **A new surface for skins,** such as the new game screen, gets a state of its own, a name in `Scenes` and its place in `_draw()`: nothing else of the interface changes.
+- **To try a skin in real browsers,** open the card with the skin on a dashboard: the tests of the cards run in happy-dom, which has no layout.
 
 ## UI building blocks
 

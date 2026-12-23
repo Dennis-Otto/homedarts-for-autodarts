@@ -320,6 +320,7 @@ overlay_color: "#FF00FF"
 
 ## Tipps
 
+- **Ein anderes Aussehen:** Ein [Skin](skins.de.md) gibt der Anzeigetafel andere Farben oder ein eigenes Bild, etwa eine Kreidetafel, und du kannst selbst einen machen.
 - **Die Live-Karte auf einem zweiten Bildschirm:** Ein Handy oder zweites Tablet mit der [Live-Karte](cards.de.md#live-karte) zeigt die Scheibe mit jedem Dart dort, wo er gelandet ist, neben der Anzeigetafel.
 - **Bilder der Spieler:** [Verknüpfe die Spieler mit Personen](statistics.de.md#spieler-und-personen) von Home Assistant; Anzeigetafel, Spielauswahl und Ruhemodus zeigen ihre Bilder, und Spieler, die zu Hause sind, stehen vorn.
 - **Licht und Ton:** Die [Lichtshow](automations.de.md#light-show) und der [Übungs-Caller](automations.de.md#practice-caller) reagieren auf dasselbe Spiel, mit den Lampen und Lautsprechern deines Zuhauses.

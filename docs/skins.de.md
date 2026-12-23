@@ -1,0 +1,191 @@
+---
+description: "Gib der Anzeigetafel am Board ein anderes Aussehen: Installiere einen Skin aus dem Marketplace, oder mache mit ein paar Zeilen HTML deinen eigenen."
+---
+
+# Skins
+
+[← Dokumentation](README.de.md) · [English](skins.md)
+
+Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere Farben oder ein ganzes eigenes Bild für das laufende Spiel, etwa eine Kreidetafel, eine Leuchtreklame oder eine Dartscheibe, in die die Darts fliegen. Das Spiel selbst bleibt gleich. HomeDarts zählt, der Caller ruft, und Tastenfeld und Korrekturen funktionieren wie immer.
+
+<img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in weißer Handschrift auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
+
+**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+
+## Aussehen wählen
+
+Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
+
+Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Alles andere, etwa die Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
+
+In YAML nennt `skin` den Skin, und unter `skin_` mit seinem Namen stehen seine Einstellungen:
+
+```yaml
+type: custom:homedarts-scoreboard-card
+full_height: true
+skin: chalk
+skin_chalk:
+  chalk: "#9be7ff"
+```
+
+## Skin installieren
+
+**Ein Skin ist ein Programm von jemand anderem.** Wie jede Karte aus dem Marketplace kann er in Home Assistant alles, was du kannst. Installiere nur Skins von Leuten, denen du vertraust. HomeDarts hat ihn nicht geprüft.
+
+1. Öffne in Home Assistant **Einstellungen → Marketplace**, suche nach dem Skin und öffne ihn. Hast du nur seine Adresse bei GitHub, wähle **Über Link hinzufügen** und als Typ *Dashboard*. Home Assistant 2026.10 und älter haben noch keinen Marketplace: Geh dieselben Schritte in [HACS](https://hacs.xyz).
+2. Wähle **Installieren**, und lade die Seite neu, wenn Home Assistant danach fragt.
+3. Wähle den Skin unter [**Aussehen**](#aussehen-wählen).
+
+Ein Skin aus einer einzigen Datei braucht keinen Marketplace: Leg sie in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei Dateien für den Anfang, beide frei zu benutzen:
+
+- [homedarts-chalk.js](skins/homedarts-chalk.js): *Kreide*, das Bild oben, für jedes Spiel
+- [homedarts-midnight.js](skins/homedarts-midnight.js): *Mitternacht*, das gewohnte Aussehen in den Farben der Nacht
+
+<img src="images/de/skin-midnight.png" alt="Die Anzeigetafel mit dem Skin Mitternacht während eines 301-Matches: das gewohnte Aussehen in Weiß auf einem dunklen violetten Verlauf, mit einem violetten Rahmen um Alex, der wirft" width="760">
+
+## Wenn etwas nicht passt
+
+- **Statt des Skins siehst du das gewohnte Aussehen.** Die Liste unter *Aussehen* sagt hinter dem Namen des Skins, warum: Er ist nicht installiert, er braucht ein neueres HomeDarts, seine Dateien wurden nicht geladen, oder er hatte einen Fehler. Einzelheiten stehen in der Konsole des Browsers, mit der Adresse, bei der du sie melden kannst.
+- **Ein Skin hält die Seite an.** Lade sie neu: Nach dem zweiten Mal lässt HomeDarts diese Version des Skins aus, bis er ein Update bekommt. Mit `?homedarts_skin=standard` am Ende der Adresse startet eine Seite ganz ohne Skins.
+- **Etwas stimmt nicht, und du weißt nicht, wessen Fehler es ist.** Wähle unter *Aussehen* den *Standard*. Ist der Fehler noch da, [melde ihn bitte HomeDarts](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new/choose); ist er weg, möchte der Autor des Skins davon wissen.
+
+## Einen eigenen machen
+
+Du brauchst einen Texteditor und etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das hier ist ein ganzer:
+
+```js
+// The smallest skin: a name and a number for each side, in every game.
+// Licence of this file: MIT-0.
+(window.homedartsSkins ??= []).push({
+  id: "first",
+  name: "My first skin",
+  version: "0.1.0",
+  api: 1,
+  issues: "https://github.com/your-name/homedarts-first/issues",
+  colors: { background: "#101820", text: "#ffffff", muted: "#b8c4ce", accent: "#ffcc00", tile: "#22303c" },
+  styles: `
+    .wall { height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; text-align: center; }
+    .side { font-size: 5cqw; opacity: .6; transition: opacity .3s; }
+    .side.up { opacity: 1; }
+    b { display: block; font-size: 14cqw; line-height: 1; }
+    small { display: block; min-height: 1.3em; font-size: 3cqw; }
+  `,
+  scenes: {
+    game: ({ game }, ui) => ui.html`
+      <div class="wall">
+        ${game.sides.map((side) => ui.html`
+          <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
+            ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>
+          </div>`)}
+      </div>`,
+  },
+});
+```
+
+[Speichere sie](skins/homedarts-first.js), installiere sie als [einzelne Datei](#skin-installieren), wähle den Skin und ändere etwas. Browser behalten eine Datei aus dem Ordner `www` einen Monat, lade die Seite nach einer Änderung also mit **Strg+F5**, am Mac mit **⌘+Umschalt+R**. Auf einem Tablet ändere stattdessen die Adresse der Ressource, etwa in `/local/homedarts-first.js?v=2`.
+
+- **`id`** ist der Name, unter dem Dashboards den Skin kennen. Er ändert sich nie: Kleinbuchstaben, Ziffern und Bindestriche.
+- **`version`** steht in der Konsole neben einem Fehler und in der Adresse der Dateien; so erreicht eine neue Version jeden Browser sofort.
+- **`issues`** ist die Seite, auf der Leute melden, was am Skin nicht stimmt.
+- **`api: 1`** ist die Schnittstelle, für die der Skin gemacht ist.
+
+[homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund achtzig Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket und den Zahlen von Killer. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, und der Editor ergänzt die Felder beim Tippen und markiert, was es nicht gibt.
+
+**Du arbeitest mit einer KI?** Gib ihr [homedarts-skins.txt](skins/homedarts-skins.txt): die Regeln, die Typen, die Beispiele und den Stand jedes Spiels in einer Datei. Dann sag ihr, was dir vorschwebt.
+
+## Eine Szene
+
+`scenes.game` ist eine Funktion. Sie bekommt den Stand des Spiels und gibt zurück, was zu sehen ist. Die Karte fragt sie nach jedem Dart neu.
+
+**Drei Felder reichen für jedes Spiel,** auch für eines, das HomeDarts erst nächstes Jahr bekommt:
+
+| Feld | Was es ist |
+| --- | --- |
+| `game.sides` | Wofür eine Anzeigetafel eine Spalte hat: jeder Spieler oder jedes der zwei Teams, mit `name`, `up` (wirft gerade), `won`, `out`, `legs` und `sets` |
+| `side.score` | Die eine große Zahl: der Rest bei X01, Punkte, Leben bei Killer. `null`, wo es keine gibt, etwa beim Ausbullen |
+| `game.note` | Die Worte für den Moment in der Sprache des Nutzers: `T20 T19 D12`, `Beliebiges Double`, `Überworfen`. Sie gehören der Seite, die `up` ist; ist ein Trainingsspiel vorbei, sagen sie, wie es lief |
+
+Alles andere ist da, wenn du es willst. Einige der Felder:
+
+- **`game.kind`** ist das Spiel, etwa `"x01"`, `"cricket"` oder `"killer"`, und jedes hat eigene Felder: `route` und `leaves` bei X01, `rows` und `marks` bei Cricket, `lives` und `number` bei Killer, `scorecard` bei Golf.
+- **`game.aim`** hat die Felder, auf die als Nächstes gezielt wird, für eine Scheibe, die du zeichnest. **`darts`** hat die Darts im Board mit der Stelle, an der sie stecken.
+- **`match`** hat das Format, das Leg, wer gewonnen hat und was der nächste Dart entscheiden kann (`stakes`). In einem Trainingsspiel ist es `null`.
+- **`visit`** hat die Punkte der Aufnahme, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben.
+- **`room`** ist die Größe der Szene in Pixeln, und ob ein Tastenfeld neben ihr steht.
+
+Was eine Szene zurückgibt:
+
+- **`` ui.html`…` ``** macht HTML und macht jeden Wert sicher, den du einsetzt. Ein Name wie `<b>` bleibt ein Name. Listen gehen hinein, wie sie sind, und `null`, `undefined` und `false` sind nichts. Die Karte bringt das, was zu sehen ist, damit auf den neuen Stand: Gleiche Elemente bleiben, also laufen Übergänge. `data-key` bindet ein Element an einen Spieler, wohin er auch wandert.
+- **`null`** gibt diesem Spiel das gewohnte Aussehen. Zeichne die Spiele, die du magst, und lass die anderen.
+- **Eine lebende Szene** für ein Canvas oder eigene Animationen: [siehe unten](#szenen-die-leben).
+
+`ui` hat auch die Worte der Karte: `ui.bed("BULL")`, `ui.target("any_double")`, `ui.number(57.3, 1)` und `ui.t("score_legs")` in der Sprache und im Zahlenformat des Nutzers.
+
+Eine Szene ist **abgeschlossen**: Sie hat deine Styles und keine der Seite, und deine erreichen nichts anderes. Sie füllt einen Raum, der ein Größen-Container ist; `cqw` und `cqh` sind also ein Hundertstel seiner Breite und Höhe, auf dem Handy wie auf dem Fernseher. Sie ist ein Bild: Sie nimmt keine Tipps an, und Screenreader bekommen das Spiel von der Karte in Worten.
+
+## Farben
+
+`colors` allein ist schon ein Skin. Sieben Farben, jede kann fehlen:
+
+| Farbe | Wo sie zu sehen ist |
+| --- | --- |
+| `background` | Der Grund der ganzen Karte: eine Farbe, ein Verlauf oder ein Bild neben dem Skin |
+| `text`, `muted` | Text und Nebentext |
+| `line` | Rahmen und Trennlinien |
+| `accent` | Was gewählt ist, und der Spieler am Board |
+| `tile`, `tileText` | Die Kacheln der Darts, die Tasten und Schaltflächen, und der Text darauf |
+
+Bei einem Muster gib auch `tile` an: Die Karte legt es dann unter ihre Texte, damit sie lesbar bleiben. `colors` kann auch eine Funktion des Stands sein, `(state, ui) => ({ … })`, für eine Farbe je Spiel. Die Farben des Board-Status bleiben, wie sie sind.
+
+## Szenen, die leben
+
+Gib statt HTML ein Objekt mit `mount()` zurück, und zeichne selbst:
+
+```js
+const night = {
+  mount(root, state, ui) {
+    const canvas = root.appendChild(document.createElement("canvas"));
+    const pen = canvas.getContext("2d");
+    return {
+      update({ darts, room }, change, ui) {
+        if (change.cause === "first" || change.cause === "size") Object.assign(canvas, { width: room.width, height: room.height });
+        for (const event of change.events) if (event.type === "dart") { /* a dart flies in */ }
+        ui.frame((time, delta) => { /* draw; return false when nothing moves any more */ });
+      },
+      destroy() {},
+    };
+  },
+};
+const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
+```
+
+- **Gib dasselbe Objekt zurück,** solange die Szene weitergeht. Behalte nichts darin: `mount` läuft einmal für jede Karte und wieder, sobald die Karte auf die Seite zurückkommt.
+- **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort.
+- **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
+
+## Einstellungen, Schriften und Dateien
+
+- **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und `ui.settings` hat ihre Werte.
+- **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat. `@font-face` in `styles` bewirkt nichts.
+- **`shape`** ist die Breite einer Szene geteilt durch ihre Höhe, wo die Karte keine eigene Höhe hat.
+- **Ein großer Skin** meldet sich mit ein paar Zeilen an und nennt die Datei mit dem Rest: `from: import.meta.url, file: "arcade-parts.js"`. Die Karte lädt sie, sobald jemand den Skin gewählt hat. Diese Datei exportiert ihre Teile mit deren Namen, etwa `export const scenes = { … }`.
+- **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
+- **Alle Dateien liegen nebeneinander,** ohne Ordner: Der Marketplace bringt nur die Dateien direkt in `dist/`.
+
+## Veröffentlichen
+
+1. Lege ein Repository bei GitHub an, etwa `homedarts-arcade`, mit einer Readme, die ein Bild hat.
+2. Leg die Dateien in einen Ordner `dist/`, die erste mit dem Namen des Repositorys: `dist/homedarts-arcade.js`.
+3. Füge `hacs.json` mit `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }` hinzu.
+4. Wähle eine Lizenz, mit der andere ihn benutzen dürfen, etwa MIT, Apache-2.0, GPL-3.0 oder AGPL-3.0. Die Beispiele hier sind MIT-0: Nimm, was du magst, ohne ein Wort darüber.
+5. Erstelle ein Release. Danach installieren andere den Skin [über seine Adresse](#skin-installieren).
+
+Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
+
+## Worauf du dich verlassen kannst
+
+- **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
+- **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
+- **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
+- `scenes.game` und `colors` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

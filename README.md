@@ -155,6 +155,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - A new game screen to choose the game, the players and the format at the board, or to start a tournament, and a rematch with one tap
 - A caller that calls the game through the screen's browser, also with the recorded voice packs of darts-caller or a voice you record with Piper, and for blind and low-vision players every dart, the checkout route and the next target
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
+- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) that give the scoreboard another look, from the Marketplace or made by yourself with a few lines of HTML
 - A [stream overlay](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#stream-overlay) for OBS: the score, the route and the visit over the picture of your stream, see-through or on a key colour
 
 <p align="center"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/lobby.webp" alt="Animation: on the tablet, New game opens the game screen, Cricket and a second player are chosen and the game starts" width="600"></p>
@@ -310,6 +311,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 
 - [Games and rules](https://dennis-otto.github.io/homedarts-for-autodarts/games.html): how to start a game, matches, teams, handicaps, the bull-off, the match summary, tournaments and the rules of every game
 - [Scoreboard at the board](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html): a tablet or TV at the board, the new game screen, tournaments, the caller and idle mode
+- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html): another look for the scoreboard: choose one, install one, make your own
 - [Statistics and players](https://dennis-otto.github.io/homedarts-for-autodarts/statistics.html): sessions, personal bests, heatmaps and dart positions, where to aim, doubles, player profiles, the rating, achievements, trends, the leaderboard, reports, calendar, export and backups
 - [Automations](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html): seventeen blueprints, board events and ready-to-use examples
 - [Online matches](https://dennis-otto.github.io/homedarts-for-autodarts/online-matches.html): moments of online matches on play.autodarts.io in Home Assistant *(experimental)*
