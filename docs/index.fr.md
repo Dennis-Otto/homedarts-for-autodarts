@@ -1,4 +1,5 @@
 ---
+title: Autodarts dans Home Assistant
 description: "HomeDarts for Autodarts amène chaque fléchette dans Home Assistant : parties, tableau des scores, statistiques et automatisations. Local et gratuit, sans cloud."
 hide:
   - navigation

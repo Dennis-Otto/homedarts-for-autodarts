@@ -1,4 +1,5 @@
 ---
+title: Autodarts en Home Assistant
 description: "HomeDarts for Autodarts lleva cada dardo a Home Assistant: partidas, un marcador, estadísticas y automatizaciones. Local y gratis, sin cuenta en la nube."
 hide:
   - navigation

@@ -1,4 +1,5 @@
 ---
+title: Autodarts in Home Assistant
 description: "HomeDarts for Autodarts brengt elke dart naar Home Assistant: spellen, een scorebord, statistieken en automatiseringen. Lokaal en gratis, zonder cloudaccount."
 hide:
   - navigation
