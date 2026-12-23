@@ -334,7 +334,14 @@ class TournamentSetup:
             pause=bounded_count(data.get("pause"), 0, MAX_PAUSE, DEFAULT_PAUSE),
             summary=bounded_count(data.get("summary"), 0, MAX_SUMMARY, DEFAULT_SUMMARY),
             best_of=bounded_count(data.get("best_of"), MIN_BEST_OF, MAX_BEST_OF, 0),
-            **dict(zip(POINTS, restored_points(data), strict=True)),
+            # As they were set, one after the other: a start with points that make no
+            # sense together says so, and none of them is lost until then.
+            **{
+                key: bounded_count(data.get(key), 0, MAX_POINTS, default)
+                for key, default in zip(
+                    POINTS, (WIN_POINTS, DRAW_POINTS, LOSS_POINTS), strict=True
+                )
+            },
         )
 
 

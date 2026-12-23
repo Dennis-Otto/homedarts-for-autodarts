@@ -349,12 +349,26 @@ def test_stored_points_that_make_no_sense_fall_back_to_the_defaults(points):
     saved = stored(director(3, win_points=3)[0])["tournament"]
     assert Tournament.restored(saved).points == (3, 1, 0)
     assert Tournament.restored({**saved, **points}).points == (2, 1, 0)
-    kept = {"win_points": 3, "draw_points": 1, "loss_points": 0}
-    setup = TournamentSetup.restored({**kept, "best_of": 4})
-    assert (setup.points, setup.best_of) == ((3, 1, 0), 4)
-    assert TournamentSetup.restored({**kept, **points}).points == (2, 1, 0)
+
+
+@pytest.mark.parametrize(
+    ("points", "kept"),
+    [
+        ({"best_of": 4}, (3, 1, 0)),
+        # As somebody is about to set five points for a win, too: the start says that
+        # they make no sense yet, and a restart before it loses none of them.
+        ({"draw_points": 5}, (3, 5, 0)),
+        ({"win_points": 0}, (0, 1, 0)),
+        ({"win_points": "3"}, (2, 1, 0)),
+        ({"draw_points": 11}, (3, 1, 0)),
+        ({"loss_points": None}, (3, 1, 0)),
+    ],
+)
+def test_the_points_of_the_next_tournament_stay_as_they_were_set(points, kept):
+    saved = {"win_points": 3, "draw_points": 1, "loss_points": 0}
+    assert TournamentSetup.restored({**saved, **points}).points == kept
     # A setup from before version 2.8 has none.
-    assert TournamentSetup.restored({"win_points": 3}).points == (2, 1, 0)
+    assert TournamentSetup.restored({}).points == (2, 1, 0)
 
 
 def test_a_stored_setup_keeps_a_best_of_from_two_to_twenty_one():

@@ -497,17 +497,19 @@ class TrainingSession:
             "full": self._full,
         }
 
-    def can_undo(self) -> bool:
-        """Whether undo_visit can take the last completed visit back now: while the
-        board is empty, or shows only the darts of a visit that came back so."""
+    def can_undo(self, later: int = 0) -> bool:
+        """Whether undo_visit can take the last completed visit back now, or the one
+        before so many later ones: while the board is empty, or shows only the darts
+        of a visit that came back so."""
         return (
-            bool(self._last)
-            and self._last[-1]["session"] == self.started
+            len(self._last) > later
+            and self._last[-1 - later]["session"] == self.started
             and len(self._active) == self._undone
         )
 
-    def undo_visit(self) -> list[dict[str, Any]] | None:
-        """Take the last completed visit back as the current visit.
+    def undo_visit(self, later: int = 0) -> list[dict[str, Any]] | None:
+        """Take the last completed visit back as the current visit, or the one before
+        so many later ones, whose darts count no more.
 
         Its darts leave the session totals, the hits and the recent visits
         again, and come back as the darts of the current visit, so they can
@@ -515,16 +517,17 @@ class TrainingSession:
         make way for them and count no more. Only while no other dart is on the
         board and the session that counted them still runs; None otherwise.
         """
-        if not self.can_undo():
+        if not self.can_undo(later):
             return None
-        last = self._last.pop()
-        for key in COUNTERS:
-            self._committed[key] -= last["contribution"][key]
-        self._hits -= last["hits"]
-        self._highest_visit = last["highest"]
-        self._manual -= last["manual"]
-        self._total -= last["total"]
-        del self.recent_visits[:1]
+        for _ in range(later + 1):
+            last = self._last.pop()
+            for key in COUNTERS:
+                self._committed[key] -= last["contribution"][key]
+            self._hits -= last["hits"]
+            self._highest_visit = last["highest"]
+            self._manual -= last["manual"]
+            self._total -= last["total"]
+            del self.recent_visits[:1]
         darts: list[dict[str, Any]] = last["darts"]
         self._active = [dict(dart) for dart in darts]
         self._tracked = [True] * len(darts)
