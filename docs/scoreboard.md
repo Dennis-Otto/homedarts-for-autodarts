@@ -118,13 +118,11 @@ The screen starts the game with [`homedarts.start_game`](entities.md#start-a-pra
 
 The scoreboard always shows what is being played, and the player at the board is outlined:
 
-| Game | The scoreboard shows |
-| --- | --- |
-| X01 | Every player's or team's remaining score, legs, sets and average; the checkout route, a bust or the game shot of the player at the board, and where no checkout exists the [setup](games.md#x01) with the score it leaves |
-| Cricket games | A large chalkboard with the marks of every player or team, the points and the marks per round; the next open number in the top-left corner, and [frames](games.md#cricket-games) where the player at the board scores or had better close |
-| Party games | The round and the target, every player's points, in Killer their number beside the name and their lives, in Golf and Baseball a scorecard of every hole or inning |
-| Bull-off | The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again |
-| Training games | The target in large type with the round, the points or the hit rate |
+- **X01:** Every player's or team's remaining score, legs, sets and average; the checkout route, a bust or the game shot of the player at the board, and where no checkout exists the [setup](games.md#x01) with the score it leaves
+- **Cricket games:** A large chalkboard with the marks of every player or team, the points and the marks per round; the next open number in the top-left corner, and [frames](games.md#cricket-games) where the player at the board scores or had better close
+- **Party games:** The round and the target, every player's points, in Killer their number beside the name and their lives, in Golf and Baseball a scorecard of every hole or inning
+- **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
+- **Training games:** The target in large type with the round, the points or the hit rate
 
 Along the bottom it shows the three darts of the current visit and their score, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more and for nine marks in Cricket; `celebrations: false` switches them off, and with reduced motion in the system they stay away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
 
@@ -228,11 +226,9 @@ call_route: true
 call_target: true
 ```
 
-| Option | What the caller says |
-| --- | --- |
-| `call_darts: bed` | Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again. |
-| `call_route: true` | In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, with the score it finishes: "62: Treble 10, Double 16". |
-| `call_target: true` | In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes. |
+- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again.
+- `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, with the score it finishes: "62: Treble 10, Double 16".
+- `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes.
 
 A visit of Sam at 81 in a match, with all three on:
 
@@ -298,11 +294,9 @@ Stream your games: the scoreboard alone, without its card, lies over the picture
 
 In the dashboard's settings, the section *Stream overlay view* chooses the rest:
 
-| Setting | Choices |
-| --- | --- |
-| *Overlay* (`overlay`) | `transparent`, see-through, for a browser source; or `chroma`, on a key colour, for software that can't show see-through pages, such as a capture of a window. Add the filter **Chroma Key** to the source in OBS, with *Key Color Type* *Custom* and the key colour. |
-| *Place in the picture* (`overlay_layout`) | `lower_third`, the players side by side along the bottom with the visit beside them; `corner`, a box in the top-left corner with a line for each of up to four players; or `full`, the whole picture, for a scene of its own, with the [match summary](cards.md#match-summary) and the table or the bracket of a [tournament](#tournaments) between matches. |
-| *Key colour* (`overlay_color`) | The colour under a `chroma` overlay, `#00FF00` by default. Take `#FF00FF` when your room is green. |
+- ***Overlay* (`overlay`):** `transparent`, see-through, for a browser source; or `chroma`, on a key colour, for software that can't show see-through pages, such as a capture of a window. Add the filter **Chroma Key** to the source in OBS, with *Key Color Type* *Custom* and the key colour.
+- ***Place in the picture* (`overlay_layout`):** `lower_third`, the players side by side along the bottom with the visit beside them; `corner`, a box in the top-left corner with a line for each of up to four players; or `full`, the whole picture, for a scene of its own, with the [match summary](cards.md#match-summary) and the table or the bracket of a [tournament](#tournaments) between matches.
+- ***Key colour* (`overlay_color`):** The colour under a `chroma` overlay, `#00FF00` by default. Take `#FF00FF` when your room is green.
 
 <img src="images/en/scoreboard-overlay-corner.png" alt="The stream overlay in the top-left corner on the key colour, before the chroma key filter of OBS takes the green out: Practice 501, Alex with 84 left and the route T20 D12, Sam with 375, and below them the visit with T20" width="760">
 
@@ -332,24 +326,22 @@ overlay_color: "#FF00FF"
 
 ## If something is off
 
-| What you see | What helps |
-| --- | --- |
-| Darts are not counted | Detection is stopped: the status at the top right says *Detection stopped*. In a running game, the scoreboard says so and has the button **Start detection**; the new game screen's start switches it on as well, and so do the [board status card](cards.md#board-status-card) and the live card. If the status is red, the board is offline or [reports an error](troubleshooting.md#the-board-reports-an-error), or a camera has a problem. Also check that *Practice game* is not *Off* and that no [online match](online-matches.md) holds the board. |
-| *The board does not answer* during a game | The board PC or its network is away. The game keeps its scores and waits. To go on meanwhile, tap **Enter the darts by hand**: the keypad shows on this screen, and *Practice manual entry* is switched on. Once the board is back, its darts count again; **Keypad** at the top puts the keypad away. |
-| *The board is still waiting for the takeout* during a game | For 15 seconds the board has seen a hand or a takeout that doesn't end, and counts no dart. Pull all darts and step back from the board. If the notice stays, tap **Restart detection**: that takes a few seconds, and the game keeps its scores. A visit that is still on the board ends with it. More in [Darts are not counted after a takeout](troubleshooting.md#darts-are-not-counted-after-a-takeout). |
-| The screen goes dark during a game | In full screen the scoreboard keeps the screen on only at an `https://` address, in the browser and in the Companion app alike; elsewhere it says so once. Switch off the screen timeout of the tablet; see [full screen](#full-screen). |
-| The caller stays silent | Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device. |
-| The caller speaks with the browser's voice despite a voice pack | The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**. |
-| The new game screen does not open | It never opens in the preview of the card editor, and not with `lobby: false`. |
-| The screen shows an old version of the card after an update | Reload the page. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*. |
-| Idle mode starts during a game | Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`. |
-| A tap on a dart does nothing | The dart belongs to the bot, the card has `corrections: false`, or it is the preview of the card editor. |
-| The keypad does not show | It never shows on the TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast), where nobody taps. Elsewhere it needs the card's `keypad: true` (in the automatic dashboard: its settings, *Scoreboard view*) and *Practice manual entry* on, and it waits while the bot is at the board. On a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, and on one [over Bluetooth](bluetooth.md) once the card sets `keypad: true`. On a screen where **Keypad** at the top of the card hid it, a tap on **Keypad** shows it again. |
-| OBS shows the sign-in page of Home Assistant | Right-click the browser source, choose **Interact** and sign in as the user for OBS; keep *Shutdown source when not visible* off, so that it stays signed in. |
-| The overlay shows on a green screen | It is set to `chroma`: add the filter **Chroma Key** to the source in OBS with the key colour, or set it to `transparent`. |
-| OBS shows Home Assistant around the overlay | The browser source of OBS before version 31 is too old to put the overlay above the page, which then shows it inside the card: update OBS. |
-| The overlay covers the dashboard, and *Edit dashboard* can't be reached | Open the address of the view with `?edit=1` at its end, such as `http://homeassistant.local:8123/darts/overlay?edit=1`: in edit mode the overlay shows inside the card, which you can then edit or delete. |
-| The overlay shows nothing | No game runs: between games the overlay leaves the picture to the stream. Start a game, and the board shows. |
-| No picture next to a name | The player is not linked to a person, or the person has no picture. See [players and persons](statistics.md#players-and-persons). |
+- **Darts are not counted:** Detection is stopped: the status at the top right says *Detection stopped*. In a running game, the scoreboard says so and has the button **Start detection**; the new game screen's start switches it on as well, and so do the [board status card](cards.md#board-status-card) and the live card. If the status is red, the board is offline or [reports an error](troubleshooting.md#the-board-reports-an-error), or a camera has a problem. Also check that *Practice game* is not *Off* and that no [online match](online-matches.md) holds the board.
+- ***The board does not answer* during a game:** The board PC or its network is away. The game keeps its scores and waits. To go on meanwhile, tap **Enter the darts by hand**: the keypad shows on this screen, and *Practice manual entry* is switched on. Once the board is back, its darts count again; **Keypad** at the top puts the keypad away.
+- ***The board is still waiting for the takeout* during a game:** For 15 seconds the board has seen a hand or a takeout that doesn't end, and counts no dart. Pull all darts and step back from the board. If the notice stays, tap **Restart detection**: that takes a few seconds, and the game keeps its scores. A visit that is still on the board ends with it. More in [Darts are not counted after a takeout](troubleshooting.md#darts-are-not-counted-after-a-takeout).
+- **The screen goes dark during a game:** In full screen the scoreboard keeps the screen on only at an `https://` address, in the browser and in the Companion app alike; elsewhere it says so once. Switch off the screen timeout of the tablet; see [full screen](#full-screen).
+- **The caller stays silent:** Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
+- **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**.
+- **The new game screen does not open:** It never opens in the preview of the card editor, and not with `lobby: false`.
+- **The screen shows an old version of the card after an update:** Reload the page. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
+- **Idle mode starts during a game:** Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`.
+- **A tap on a dart does nothing:** The dart belongs to the bot, the card has `corrections: false`, or it is the preview of the card editor.
+- **The keypad does not show:** It never shows on the TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast), where nobody taps. Elsewhere it needs the card's `keypad: true` (in the automatic dashboard: its settings, *Scoreboard view*) and *Practice manual entry* on, and it waits while the bot is at the board. On a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, and on one [over Bluetooth](bluetooth.md) once the card sets `keypad: true`. On a screen where **Keypad** at the top of the card hid it, a tap on **Keypad** shows it again.
+- **OBS shows the sign-in page of Home Assistant:** Right-click the browser source, choose **Interact** and sign in as the user for OBS; keep *Shutdown source when not visible* off, so that it stays signed in.
+- **The overlay shows on a green screen:** It is set to `chroma`: add the filter **Chroma Key** to the source in OBS with the key colour, or set it to `transparent`.
+- **OBS shows Home Assistant around the overlay:** The browser source of OBS before version 31 is too old to put the overlay above the page, which then shows it inside the card: update OBS.
+- **The overlay covers the dashboard, and *Edit dashboard* can't be reached:** Open the address of the view with `?edit=1` at its end, such as `http://homeassistant.local:8123/darts/overlay?edit=1`: in edit mode the overlay shows inside the card, which you can then edit or delete.
+- **The overlay shows nothing:** No game runs: between games the overlay leaves the picture to the stream. Start a game, and the board shows.
+- **No picture next to a name:** The player is not linked to a person, or the person has no picture. See [players and persons](statistics.md#players-and-persons).
 
 More help: [troubleshooting](troubleshooting.md).
