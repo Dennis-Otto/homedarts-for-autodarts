@@ -4806,7 +4806,9 @@ def skin_at_home(browser: Browser, code: str) -> None:
     editor = dialog.locator("homedarts-strategy-editor")
     editor.locator("> ha-form").wait_for(timeout=15000)
     editor.evaluate(LOOK_CHOSEN)
-    expect(editor.get_by_text("Neon", exact=True).first).to_be_visible()
+    # The list of the looks has the name as well, and shows it only when it is open.
+    look = editor.get_by_text("Neon", exact=True).filter(visible=True)
+    expect(look.first).to_be_visible()
     dialog_shot(page, dialog, "first-skin-look")
     # As far as the look, the first field of the section.
     path = OUTPUT / "first-skin-look.png"
