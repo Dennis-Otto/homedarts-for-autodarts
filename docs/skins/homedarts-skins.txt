@@ -665,6 +665,8 @@ export interface LivingUi extends Ui {
    * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
    * sound that still plays doesn't start again, so `update` can ask for it each time. It ends with the scene or the
    * moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
+   * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
+   * drums and the melody of one piece of music.
    */
   play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
   /**

@@ -11,6 +11,8 @@ const LISTEN = 120;
 const FADE_OUT = 0.3;
 // How often a sound that waits looks whether something can sound now, in milliseconds.
 const HOLD = 400;
+// So far ahead a loop is started, in seconds, as only then the browser keeps to the time exactly.
+const LEAD = 0.02;
 // The sounds that a page remembers to have played.
 const KEPT_PLAYED = 50;
 
@@ -63,8 +65,18 @@ export class Sounds {
     const buffer = typeof sound === "function" ? await this.decode(sound, context) : sound;
     if (played.ended) return null;
     if (!this.ready) return this.hold(played);
-    const at = from();
+    let at = from();
     if (at >= buffer.duration) return null;
+    let when = 0;
+    if (played.loop) {
+      when = context.currentTime + LEAD;
+      // Loops of the same length run in step, as the layers of a piece of music: a later one comes
+      // in where the first one is by then. That one begins at its beginning, as a heart has to beat
+      // with the picture.
+      const first = [...this.playing].find((one) => one.loop && Math.abs(one.long - buffer.duration) < 0.001);
+      if (first) at = (when - first.began) % buffer.duration;
+      Object.assign(played, { long: buffer.duration, began: when - at });
+    }
     if (!this.bus) {
       this.bus = context.createGain();
       this.bus.connect(context.destination);
@@ -83,7 +95,7 @@ export class Sounds {
     };
     this.playing.add(played);
     this.listen();
-    source.start(0, at);
+    source.start(when, at);
     return true;
   }
 

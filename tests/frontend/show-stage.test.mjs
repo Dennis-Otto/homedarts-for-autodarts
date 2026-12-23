@@ -590,6 +590,42 @@ test("what goes round and round begins with the tap, and comes back after the so
   assert.equal(made.holding, null);
 });
 
+test("loops of the same length run in step, whenever each of them comes in", async (t) => {
+  const { made, voice, context } = soundsOf(t);
+  const layer = async (key, long = 8) => {
+    context.long = long;
+    const played = made.play(async () => key, { board: "b", key, owner: made, loop: true });
+    await played.heard;
+    return played;
+  };
+  const place = () => context.played.map(({ when, from }) => [when, from].map((time) => Number(time.toFixed(3))));
+  // The first one begins at its beginning, as does one of another length, such as a heart.
+  const bass = await layer("bass");
+  context.currentTime = 13;
+  await layer("heart", 1.698);
+  assert.deepEqual(place(), [[10.02, 0], [13.02, 0]]);
+  // Three seconds later, and more than a round later: always where the bass is by then.
+  await layer("drums");
+  context.currentTime = 29.5;
+  await layer("melody");
+  assert.deepEqual(place().slice(2), [[13.02, 3], [29.52, 3.5]]);
+  // The first one is gone, and the others keep the time.
+  bass.stop();
+  context.currentTime = 31;
+  await layer("choir");
+  assert.deepEqual(place().at(-1), [31.02, 5]);
+  // After the sound was off, they begin anew, and together.
+  voice.callerAudio.unlocked = false;
+  t.mock.timers.tick(120);
+  voice.callerAudio.unlocked = true;
+  context.currentTime = 50;
+  t.mock.timers.tick(400);
+  await settled();
+  const again = context.played.slice(5).filter(({ data }) => data !== "heart");
+  assert.deepEqual([again.length, new Set(again.map(({ when, from }) => (when - from).toFixed(3))).size], [3, 1]);
+  for (const played of [...made.playing]) made.stop(played);
+});
+
 test("a sound that is decoded only once the sound is off again waits as well", async (t) => {
   const { made, voice, context } = soundsOf(t);
   const slow = async () => {

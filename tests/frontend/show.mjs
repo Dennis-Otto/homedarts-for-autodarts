@@ -94,7 +94,7 @@ export class Audio {
   createBufferSource() {
     const source = {
       connect: (to) => to,
-      start: (_, from) => this.played.push({ source, from, loop: source.loop, data: source.buffer.data }),
+      start: (when, from) => this.played.push({ source, when, from, loop: source.loop, data: source.buffer.data }),
       stop: () => (source.stopped = true),
     };
     return source;
