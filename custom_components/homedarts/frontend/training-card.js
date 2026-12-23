@@ -188,6 +188,8 @@ const TRAINING_CSS = `${BASE_CSS}${DIALOG_CSS}
     position: relative; height: 104px; display: flex; align-items: stretch; gap: 4px; margin-top: 8px;
     container-type: inline-size;
   }
+  /* Before the first visit, a line of text needs no room for the bars. */
+  .history-chart.bare { height: auto; margin-top: 0; }
   @container (max-width: 560px) { .visit-bar.far { display: none; } }
   .visit-bar {
     flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
@@ -1195,6 +1197,7 @@ export function trainingCard(CardBase) {
       // The stream draws only while the chart exists: without it, the stream is closed.
       const chart = this._el.history;
       const visits = this._visits.slice(-this._historySize());
+      chart.classList.toggle("bare", !visits.length);
       if (!visits.length) {
         chart.removeAttribute("role");
         chart.removeAttribute("aria-label");

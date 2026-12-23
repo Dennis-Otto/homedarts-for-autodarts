@@ -327,7 +327,9 @@ class BoardGames:
                 thrown = attributes
             announced.append((kind, attributes, source))
             if kind == "visit_completed":
-                self._checkpoint(attributes, reports, records)
+                if not self.practice.set_aside:
+                    # Darts from before the game are no visit of it to take back.
+                    self._checkpoint(attributes, reports, records)
                 self._book_visit(source, now, bot=attributes.get("bot") is True)
         if (positions := _throw_positions(state)) is not None:
             self._positions = positions

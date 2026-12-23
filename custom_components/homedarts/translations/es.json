@@ -1152,6 +1152,9 @@
     },
     "restore_failed": {
       "message": "No se ha podido restaurar la copia de seguridad: {error}"
+    "restore_unload": {
+      "message": "No se pudo restaurar la copia de seguridad porque la diana no se descargó. Reinicia Home Assistant y vuelve a restaurar la copia."
+    },
     },
     "unknown_game": {
       "message": "Ningún juego se llama «{game}». Nombra uno de los juegos de práctica, como 501, Cricket o Around the Clock."

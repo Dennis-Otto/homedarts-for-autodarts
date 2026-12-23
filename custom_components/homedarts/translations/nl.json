@@ -1152,6 +1152,9 @@
     },
     "restore_failed": {
       "message": "De back-up kon niet worden teruggezet: {error}"
+    "restore_unload": {
+      "message": "De back-up kon niet worden teruggezet, omdat het bord niet werd ontladen. Start Home Assistant opnieuw en zet de back-up daarna nog eens terug."
+    },
     },
     "unknown_game": {
       "message": "Geen spel heet ‘{game}’. Noem een van de oefenspellen, zoals 501, Cricket of Around the Clock."

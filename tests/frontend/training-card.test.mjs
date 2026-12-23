@@ -252,6 +252,8 @@ test("the history loads the visits of the session from the recorder, then follow
   );
   assert.equal(text(card, ".history-chart"), "Completed visits appear here.");
   assert.equal($(card, ".history-chart").getAttribute("role"), null);
+  // A line of text takes no room for bars that are not there yet.
+  assert.equal($(card, ".history-chart").classList.contains("bare"), true);
   send(streams[0], [
     visitRow("2026-09-26T14:29:59.000+00:00", 99),
     visitRow("2026-09-26T14:31:00.000+00:00", 60),
@@ -259,6 +261,7 @@ test("the history loads the visits of the session from the recorder, then follow
     visitRow("2026-09-26T14:33:00.000+00:00", 140, ["T20", "T20", "D10"]),
   ]);
   const chart = $(card, ".history-chart");
+  assert.equal(chart.classList.contains("bare"), false);
   assert.equal(chart.getAttribute("role"), "img");
   assert.equal(chartLabel(card), "Recent visits: 60, 140");
   const bars = $$(card, ".visit-bar");

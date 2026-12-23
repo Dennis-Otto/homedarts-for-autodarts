@@ -1152,6 +1152,9 @@
     },
     "restore_failed": {
       "message": "Impossible de restaurer la sauvegarde\u00a0: {error}"
+    "restore_unload": {
+      "message": "La sauvegarde n'a pas pu être restaurée, car la cible ne s'est pas déchargée. Redémarrez Home Assistant, puis restaurez à nouveau la sauvegarde."
+    },
     },
     "unknown_game": {
       "message": "Aucun jeu ne s'appelle «\u00a0{game}\u00a0». Nommez un des jeux d'entraînement, par exemple 501, Cricket ou Around the Clock."

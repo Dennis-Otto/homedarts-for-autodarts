@@ -1152,6 +1152,9 @@
     },
     "restore_failed": {
       "message": "Das Backup konnte nicht wiederhergestellt werden: {error}"
+    "restore_unload": {
+      "message": "Das Backup konnte nicht wiederhergestellt werden, weil sich das Board nicht entladen ließ. Starte Home Assistant neu und stelle das Backup dann noch einmal wieder her."
+    },
     },
     "unknown_game": {
       "message": "Kein Spiel heißt „{game}“. Nenne eines der Übungsspiele, etwa 501, Cricket oder Around the Clock."

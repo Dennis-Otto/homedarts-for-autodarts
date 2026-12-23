@@ -1152,6 +1152,9 @@
     },
     "restore_failed": {
       "message": "The backup could not be restored: {error}"
+    "restore_unload": {
+      "message": "The backup could not be restored, as the board did not unload. Restart Home Assistant, then restore the backup again."
+    },
     },
     "unknown_game": {
       "message": "No game is called \"{game}\". Name one of the practice games, such as 501, Cricket or Around the Clock."

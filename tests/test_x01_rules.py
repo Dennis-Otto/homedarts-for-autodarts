@@ -10,7 +10,6 @@ from custom_components.homedarts.practice import (
     X01_RULES,
     PracticeGame,
     VisitRefused,
-    unwinnable_rules,
     valid_rule,
     valid_settings,
 )
@@ -23,6 +22,7 @@ from custom_components.homedarts.scoring import (
     evaluate_visit,
     fits,
     score,
+    unwinnable_rules,
     visit_darts,
 )
 
@@ -194,6 +194,20 @@ def test_a_start_of_3_is_unwinnable_with_double_or_master_in_and_out_unless_both
     assert game.unwinnable([3, 0, 0, 0], {"double_in": False}) is False
     both = {"double_in": True, "in_mode": out_mode, "out_mode": out_mode}
     assert game.unwinnable([3, 0, 0, 0], both) is unwinnable_rules(out_mode, out_mode)
+
+
+def test_a_start_of_3_from_an_empty_seat_plays_the_score_of_the_game():
+    game = PracticeGame()
+    game.set_rule("in_mode", DOUBLE)
+    # Nobody sits at the second seat, so its start score is nobody's problem yet.
+    game.starts[1] = 3
+    assert not game.unwinnable()
+    game.play(501, 2)
+    assert [player.remaining for player in game.players] == [501, 501]
+    # With rules that win it, the player starts from 3.
+    game.set_rule("in_mode", STRAIGHT)
+    game.new_match()
+    assert [player.remaining for player in game.players] == [501, 3]
 
 
 def test_double_in_and_double_out_set_the_modes_double_or_straight():

@@ -63,10 +63,12 @@ from .scoring import (
     MASTER,
     MODES,
     STRAIGHT,
+    UNWINNABLE_START,
     VISIT_DARTS,
     bounded_count,
     rate,
     seat_after,
+    unwinnable_rules,
 )
 from .scoring import average as _average
 from .summary import HIGH_VISITS, Tally
@@ -117,10 +119,6 @@ DRAWN = "drawn"
 MATCH_ENDS = ("match_won", "match_drawn")
 # A leg with a round limit ends after this many rounds at most.
 ROUND_LIMIT = 50
-# A start score that no dart can win with double or master in and out, but for
-# master in and master out: the only openers, D1 and T1, leave 1 or end the leg
-# on a treble.
-UNWINNABLE_START = 3
 
 
 def valid_start(value: object) -> bool:
@@ -141,14 +139,6 @@ def valid_party_rule(rule: str, value: object) -> bool:
     if rule == "gotcha_target":
         return valid_gotcha_target(value)
     return rule in PARTY_RULES and value in WORLD_ORDERS
-
-
-def unwinnable_rules(in_mode: str, out_mode: str) -> bool:
-    """Whether these In and Out modes cannot win a start score of 3."""
-    return STRAIGHT not in (in_mode, out_mode) and (in_mode, out_mode) != (
-        MASTER,
-        MASTER,
-    )
 
 
 def valid_delay(value: object) -> bool:

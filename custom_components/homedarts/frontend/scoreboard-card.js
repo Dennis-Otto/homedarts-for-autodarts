@@ -73,6 +73,8 @@ import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import {
   callerAudio,
+  resumeCaller,
+  wakeCaller,
   callerCalls,
   callerSounds,
   callerState,
@@ -1183,6 +1185,7 @@ export function scoreboardCard(PadCard) {
     // Back on the screen counts as a look at it: the idle time starts again.
     connectedCallback() {
       if (!this._el) return;
+      document.addEventListener("visibilitychange", wakeCaller);
       this._activity = Date.now();
       this._rejoin();
       this._update();
@@ -1196,6 +1199,7 @@ export function scoreboardCard(PadCard) {
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      document.removeEventListener("visibilitychange", wakeCaller);
       this._leave();
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
@@ -1505,7 +1509,7 @@ export function scoreboardCard(PadCard) {
       if (callerAudio.unlocked) {
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!callerAudio.context && Context) callerAudio.context = new Context();
-        callerAudio.context?.resume?.();
+        resumeCaller();
         // Speaking inside the tap keeps browsers from blocking later calls.
         this._speak(this._t("caller_on"));
         // Each time the caller is switched on, the pack is asked for anew, with the files
@@ -2149,6 +2153,7 @@ export function scoreboardCard(PadCard) {
     // A tap or a key at the screen.
     _touch() {
       this._activity = Date.now();
+      wakeCaller();
       if (this._idle) {
         this._idleOff();
         this._lobby = this._resting ?? null;

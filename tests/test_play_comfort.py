@@ -352,6 +352,12 @@ async def test_a_new_game_ends_a_visit_entered_by_hand(hass, aioclient_mock):
     assert coordinator.games.practice.snapshot()["visit"] == []
     assert state(hass, "sensor", "practice_remaining") == "501"
     assert coordinator.games.training.snapshot()["darts"] == 1
+    # Nor is it a visit of the new game to take back.
+    assert undoable(hass) is False
+    await act(hass, "throw_dart", segment="S20")
+    await act(hass, "next_player")
+    await act(hass, "undo_visit")
+    assert undoable(hass) is False
 
 
 async def test_the_undo_of_a_visit_a_tournament_took_reopens_its_match(

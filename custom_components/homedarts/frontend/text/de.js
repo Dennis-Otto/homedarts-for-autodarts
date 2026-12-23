@@ -123,7 +123,7 @@ export default {
   "drill_jdc_challenge": "JDC Challenge",
   "drill_singles": "Singles-Training",
   "drill_part": "Teil",
-  "drill_best": "Bestes",
+  "drill_best": "Bestwert",
   "cricket": "Cricket",
   "cricket_cut_throat": "Cut-Throat Cricket",
   "cricket_tactics": "Tactics",

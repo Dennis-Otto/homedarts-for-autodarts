@@ -291,6 +291,20 @@ export function callerText(call, t) {
 // One audio context for every card; browsers allow sound only after a tap.
 export const callerAudio = { unlocked: false, context: null };
 
+// Browsers start and resume sound only after a tap; one that still refuses says so in vain,
+// as the next tap asks again.
+export const resumeCaller = () => callerAudio.context?.resume?.()?.catch?.(() => {});
+
+// A tablet that slept, or a phone call in between, can leave the audio context suspended:
+// the recorded calls and the fanfare then stay silent. It goes on as the page shows again,
+// or at the latest with the next tap, where the browser wants one.
+export function wakeCaller() {
+  const { unlocked, context } = callerAudio;
+  // iOS calls it interrupted.
+  if (!unlocked || !["suspended", "interrupted"].includes(context?.state) || document.visibilityState === "hidden") return;
+  resumeCaller();
+}
+
 // What the caller of each board said last, by its device: the states of Home Assistant it
 // called and the calls. Every card of a view gets the same states, so two scoreboards of one
 // board work out the same calls from them: the second one says none that the first one said,

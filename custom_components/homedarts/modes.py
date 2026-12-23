@@ -46,12 +46,14 @@ from .positions import cricket_aims, x01_aims
 from .scoring import (
     DOUBLE,
     STRAIGHT,
+    UNWINNABLE_START,
     VISIT_DARTS,
     bounded_count,
     evaluate_visit,
     fits,
     rate,
     score,
+    unwinnable_rules,
     visit_darts,
     visits_after,
 )
@@ -351,6 +353,9 @@ class X01Mode(MatchMode):
         own = match.starts[index % 2 if match._teamed() else index]
         return own or self.game
 
+        if own == UNWINNABLE_START and unwinnable_rules(match.in_mode, match.out_mode):
+            # Set while the seat was empty, or before these rules: nobody could win it.
+            return self.game
     def restore(self, saved: dict[str, Any]) -> None:
         """A score above the start, or nothing left without a won match,
         starts the leg anew."""

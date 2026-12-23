@@ -165,6 +165,7 @@ async def test_a_deleted_board_comes_back_as_it_was_from_its_backup(
     assert json.dumps(contents(after)) == json.dumps(contents(before))
 
 
+@pytest.mark.expected_errors
 async def test_a_board_with_nothing_stored_leaves_no_backup(
     hass, aioclient_mock, hass_storage, media
 ):
@@ -540,6 +541,28 @@ async def test_the_newest_five_backups_of_a_board_stay(
     assert backups(media) == sorted(written[-KEPT_BACKUPS:])
 
 
+async def test_a_restore_keeps_the_backup_that_it_brings_back(
+    hass, aioclient_mock, freezer, media
+):
+    """What the board holds is backed up first, which pushed out the oldest of five
+    backups, also when that was the one to bring back."""
+    freezer.move_to(NOW)
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    await play(hass, entry, "Alex")
+    written = []
+    for second in range(KEPT_BACKUPS):
+        path = Path((await call(hass, "backup"))["path"])
+        os.utime(path, (1_000_000 + second, 1_000_000 + second))
+        written.append(path)
+    response = await call(hass, "restore", file=str(written[0]), mode="replace")
+    previous = Path(response["previous"])
+    assert backups(media) == sorted([*written, previous])
+    # The next backup keeps the newest five again.
+    os.utime(previous, (2_000_000, 2_000_000))
+    path = Path((await call(hass, "backup"))["path"])
+    assert backups(media) == sorted([*written[2:], previous, path])
+
+
 async def test_a_backup_that_cannot_be_written_is_explained(
     hass, aioclient_mock, media
 ):
@@ -551,6 +574,7 @@ async def test_a_backup_that_cannot_be_written_is_explained(
     assert error.value.translation_key == "backup_failed"
 
 
+@pytest.mark.expected_errors
 async def test_a_board_that_does_not_start_can_be_backed_up(
     hass, aioclient_mock, hass_storage, media
 ):
@@ -809,7 +833,9 @@ async def test_a_board_that_does_not_unload_keeps_its_data(hass, aioclient_mock,
     ):
         await call(hass, "restore", file=file)
     assert unload.called
-    assert error.value.translation_key == "restore_failed"
+    # In the language of Home Assistant, with what helps: nothing in English is put in.
+    assert error.value.translation_key == "restore_unload"
+    assert not error.value.translation_placeholders
 
 
 @pytest.mark.expected_errors
