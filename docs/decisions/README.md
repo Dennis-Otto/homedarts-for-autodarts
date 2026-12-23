@@ -19,7 +19,7 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0007](0007-the-repository-blueprint.md) | Follow the repository blueprint | accepted |
 | [0008](0008-betas-for-testers.md) | Give testers a beta after every change for users | accepted |
 | [0009](0009-german-pages-next-to-the-english-ones.md) | Put each German page next to its English page, for the language switch of the website | accepted |
-| [0010](0010-end-to-end-tests-behind-one-check.md) | Run the end-to-end tests only for the changes they test, behind one required check | accepted; since [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md), a push to `main` skips the tests that its pull request passed for the same files |
+| [0010](0010-end-to-end-tests-behind-one-check.md) | Run the end-to-end tests only for the changes they test, behind one required check | accepted; since [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md), a push to `main` skips the tests that its pull request passed for the same files, and since [0979](0979-a-merge-that-changes-no-test-runs-none.md) those that it skipped |
 | [0011](0011-entities-by-topic-without-coordinator-internals.md) | Update the entities of fast readings by topic, without the internals of Home Assistant's coordinator | accepted |
 | [0012](0012-images-in-groups-from-fresh-demos.md) | Render the images of the documentation in fixed groups, each from a fresh demo | accepted |
 | [0013](0013-jobs-reach-only-the-hosts-they-need.md) | Let the jobs of the project's workflows reach only the hosts they need, and the Home Assistant under test none | accepted |
@@ -43,4 +43,6 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0031](0031-the-tests-run-on-home-assistants-own-test-plugin.md) | Run the tests on Home Assistant's own test plugin, pytest-homeassistant | accepted |
 | [0854](0854-tournament-matches-as-a-best-of-with-draws.md) | Tournament matches as the best of a number of legs, with draws in the tables | accepted |
 | [0906](0906-more-dartboards-over-bluetooth.md) | More dartboards over Bluetooth, through one link for every make | accepted |
-| [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md) | Repeat no end-to-end test after the merge that its pull request passed for the same files | accepted |
+| [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md) | Repeat no end-to-end test after the merge that its pull request passed for the same files | accepted; since [0979](0979-a-merge-that-changes-no-test-runs-none.md), a push runs none of them once the check `e2e` of its pull request passed |
+| [0977](0977-the-cards-are-many-files-and-one-download.md) | The cards are many files in the repository and one download for a browser | accepted |
+| [0979](0979-a-merge-that-changes-no-test-runs-none.md) | Run no end-to-end test after a merge whose pull request passed the check for them | accepted |
