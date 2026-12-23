@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 
-import { contrastOf, keyMoves, partsOf, planOf, SIZES, summed } from "../../docs/playground/check.js";
+import { contrastOf, emptyField, keyMoves, partsOf, planOf, SIZES, summed } from "../../docs/playground/check.js";
 import { EVENTS, FINDINGS, GAMES, TEXT, wordsFor } from "../../docs/playground/texts.js";
 import { box, places, RECORDED, stage, styles } from "./playground-browser.mjs";
 import { frame } from "./skins-browser.mjs";
@@ -110,6 +110,34 @@ test("a text that isn't there, is cut off or can't be read is found with its pla
   styles.set("far", { visibility: "hidden" });
   styles.set("tile", { opacity: "0.02" });
   assert.deepEqual(await check("size", { name: "501", size: "phone" }), []);
+});
+
+test("a wrong name of a field is one finding, however many players and games it is in", async () => {
+  const { made, check } = await showing(
+    skin("({ game }, ui) => ui.html`${game.sides.map((side) => ui.html`<div data-key=${side.key}><b>${side.name}</b> ${side.nickname}</div>`)}`")
+  );
+  await check("files");
+  const found = [];
+  for (const name of ["501", "killer"]) {
+    // Each of these scenes draws for the first time.
+    for (const known of made.registry.known.values()) known.hinted.clear();
+    found.push(...(await check("game", { name })));
+  }
+  const [one, ...more] = summed(found);
+  assert.deepEqual(more, []);
+  assert.deepEqual([one.level, one.code, one.value, one.tag, one.names], ["warning", "empty_field", "undefined", "</b>", ["501", "killer"]]);
+  assert.match(wordsFor(one, "de"), /^Die Szene setzt undefined in ihr HTML, nach <\/b>\./);
+  const tags = {
+    '<div class="side up" data-key="1.2">': '<div class="…" data-key="…">',
+    '<div class="tile">Alex Berger ': '<div class="…">',
+    '<div class="side ': '<div class="…',
+    // The card says the last 40 characters, which can begin in the middle of a tag.
+    'ss="side up" data-key="1.2">': 'data-key="…">',
+    'side up" data-key="1.2': 'data-key="…',
+    "that throws now, with 40 to finish: ": "…",
+  };
+  for (const [before, tag] of Object.entries(tags)) assert.equal(emptyField(`NaN was put into HTML, after: ${before}`).tag, tag);
+  assert.equal(emptyField("hue is no part of a skin"), null);
 });
 
 test("a weak contrast is found where the ground is known", async () => {

@@ -5,7 +5,16 @@
 
 export const IDEAS = [
   { id: "accent", find: /accent: "#ffcc00"/, put: 'accent: "#ff4fa3"' },
-  { id: "big", find: /font-size: 2\.8em; line-height: 1\.1;/, put: "font-size: 3.6em; line-height: 1; font-weight: 900;" },
+  {
+    // As large as fits beside the others: four of them share a row.
+    id: "big",
+    find: /font-size: 2\.5em; line-height: 1\.1;/,
+    put: "font-size: min(3.6em, 50cqw / var(--columns)); line-height: 1; font-weight: 900;",
+    also: {
+      find: /game\.sides\.length \/ 4\)\}"/,
+      put: 'game.sides.length / 4)}; --columns: ${Math.min(game.sides.length, 4)}"',
+    },
+  },
   {
     id: "glow",
     find: /\.side\.up \{ opacity: 1; \}(?!\n {4}\.side\.up b)/,

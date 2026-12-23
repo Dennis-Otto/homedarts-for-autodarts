@@ -260,6 +260,13 @@ test("what is wrong stands below the code, once, and leads to its line", async (
   assert.equal($("shade").querySelector(".wrong").textContent, "three\n");
   await press($("status").querySelector("button"));
   assert.deepEqual([$("code").selectionStart, $("code").selectionEnd], [8, 13]);
+  // The same field for two players is one line.
+  stage.given.run = () => {
+    for (const value of [1, 2]) stage.says({ level: "warning", code: "empty_field", value: "undefined", tag: "<b>", at: value });
+    return [skinOf()];
+  };
+  await type("two");
+  assert.deepEqual([...$("status").children].map(({ className }) => className), ["good", "warning"]);
   // A hint is no fault: the skin runs.
   stage.given.run = () => {
     stage.says({ level: "hint", text: "a hint" });

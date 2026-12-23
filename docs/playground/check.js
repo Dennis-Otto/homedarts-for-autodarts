@@ -320,6 +320,16 @@ export function planOf(names) {
   ];
 }
 
+// What the card says about `undefined` or `NaN` in the HTML of a scene, as a finding. It names
+// what stands before by its tag alone: with the names and the scores of the players in it, one
+// wrong name of a field would be a finding for each of them.
+export function emptyField(text) {
+  const [, value, before] = /^(undefined|NaN) was put into HTML, after: (.*)$/s.exec(text) ?? [];
+  if (!value) return null;
+  const [tag] = /<[^<]*$/.exec(before) ?? /[\w-]+="[^"]*(?:"[^"]*)?$/.exec(before) ?? ["…"];
+  return finding("warning", "empty_field", { value, tag: tag.replaceAll(/="[^"]*("|$)/g, '="…$1').replace(/>.*$/s, ">") });
+}
+
 const LEVELS = ["error", "warning", "hint"];
 
 // The findings as somebody reads them: the worst first, and what shows in many places once,
@@ -327,9 +337,9 @@ const LEVELS = ["error", "warning", "hint"];
 export function summed(findings) {
   const kinds = new Map();
   for (const found of findings) {
-    const { level, code, text, value, file, line, side, name } = found;
+    const { level, code, text, value, tag, file, line, side, name } = found;
     // One mistake in a line often fails in every game.
-    const key = JSON.stringify([level, code, line ? text.replace(/^failed in \w+/, "") : text, value, file, line, side]);
+    const key = JSON.stringify([level, code, line ? text.replace(/^failed in \w+/, "") : text, value, tag, file, line, side]);
     const kind = kinds.get(key) ?? { ...found, times: 0, names: [] };
     kind.times += 1;
     if (name && !kind.names.includes(name)) kind.names.push(name);

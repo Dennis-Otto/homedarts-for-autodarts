@@ -169,7 +169,15 @@ def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
     expect(status).to_have_text("My first skin 0.1.0 runs")
 
     for skin in checked:
-        page.locator("#start").select_option(skin)
+        name, _, ideas = skin.partition(" with ")
+        page.locator("#start").select_option(name)
+        if ideas:
+            # Whoever takes every idea still has a skin without a fault.
+            for left in range(page.locator("#idealist button").count(), 0, -1):
+                expect(page.locator("#idealist button")).to_have_count(left)
+                page.locator("#idealist button").first.click()
+            expect(page.locator("#ideas")).to_be_hidden()
+            expect(status).to_have_text("My first skin 0.1.0 runs")
         page.locator("#run").click()
         expect(page.locator("#result")).to_be_visible(timeout=150_000)
         found = page.locator("#findings").inner_text()
@@ -228,7 +236,12 @@ def main() -> None:
                         context.close()
             # The check takes half a minute for each skin, so one browser does it.
             failed += [
-                plays(browser, address, "desktop", ("first", "chalk")),
+                plays(
+                    browser,
+                    address,
+                    "desktop",
+                    ("first", "first with every idea", "chalk"),
+                ),
                 plays(browser, address, "phone", ()),
             ]
             browser.close()

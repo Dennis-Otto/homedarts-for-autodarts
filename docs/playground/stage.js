@@ -4,7 +4,7 @@
  * what to show, and hears what the skin did (wire.js); check-skin.mjs speaks to it directly.
  */
 
-import { CHECKS } from "./check.js";
+import { CHECKS, emptyField } from "./check.js";
 import { addressesOf, blobAddress, isModule } from "./files.js";
 import { Board, Games, hassOf, LONG_NAMES, NAMES } from "./games.js";
 import { Leaks } from "./leaks.js";
@@ -79,7 +79,10 @@ export class Stage {
     };
     const hint = registry.hint.bind(registry);
     registry.hint = (skin, text) => {
-      if (!skin.hinted.has(text)) this.say("hint", text);
+      if (!skin.hinted.has(text)) {
+        const { level = "hint", ...known } = emptyField(text) ?? { text };
+        this.say(level, known);
+      }
       hint(skin, text);
     };
     const complain = registry.complain.bind(registry);

@@ -398,9 +398,10 @@ export class Playground {
     }
     const here = (one) => one.line && one.file === this.file;
     const alone = Object.keys(this.files).length === 1 ? this.main : null;
+    // One mistake can show at several places of a scene.
+    const said = new Map(list.map((one) => [wordsFor(one, this.language, alone), one]));
     el.status.replaceChildren(
-      ...list.slice(0, 6).map((one) => {
-        const text = wordsFor(one, this.language, alone);
+      ...[...said].slice(0, 6).map(([text, one]) => {
         return this.make("p", { className: one.level }, here(one) ? this.button(text, () => editor.go(one.line)) : text);
       })
     );
