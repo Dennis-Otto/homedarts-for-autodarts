@@ -1391,6 +1391,12 @@ class PracticeGame:
 
     # -- a player who leaves -------------------------------------------------------
 
+    @property
+    def decides(self) -> bool:
+        """Whether the leg is decided once the visit at the board ends: a dart of it
+        has won, or it is the last one of the last round."""
+        return self._announced == "won" or self.mode.last_visit()
+
     def seat_of(self, name: str) -> int | None:
         """The seat of a player of the match, in any upper and lower case; a player
         without a name goes by the number of the seat."""
@@ -1435,7 +1441,9 @@ class PracticeGame:
         elif up and not self._thrown():
             assert self.party is not None
             self.current = self.party.next(seat)
-        self._announced = None
+        if up:
+            # What another player's darts have won or bust is announced already.
+            self._announced = None
         events: Events = [("player_left", {**who, "players": len(self.players)})]
         return [*events, self._turn()] if up and not self.last_one else events
 

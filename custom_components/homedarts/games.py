@@ -1044,13 +1044,13 @@ class BoardGames:
         practice.rematch()
 
     def leaves_last(self, name: str) -> bool:
-        """Whether the player who leaves is up with the visit that completes the last
-        round of the leg: it ends the leg, which nobody has to play anew."""
+        """Whether the player who leaves is up with the visit that decides the leg:
+        it ends the leg, which nobody has to play anew."""
         practice = self.practice
         return (
             practice.bulling is None
             and practice.seat_of(name) == practice.current
-            and practice.mode.last_visit()
+            and practice.decides
         )
 
     def _fair_starts(self, game: int, humans: int, bot_level: int) -> list[int]:

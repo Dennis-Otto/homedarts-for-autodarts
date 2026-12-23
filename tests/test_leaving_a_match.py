@@ -217,6 +217,22 @@ def test_the_visit_that_decides_the_leg_ends_it(game, rules, visits):
     assert not games.leaves_last("Alex")
 
 
+def test_who_leaves_right_after_the_winning_dart_has_won():
+    games = games_of(101, FRIENDS[:3])
+    play(games, board(T20), board(T20, ("S1", 1, 1)), board(T20, ("S1", 1, 1), D20))
+    assert games.leaves_last("Alex") and not games.leaves_last("Sam")
+
+
+def test_a_win_is_announced_once_when_somebody_else_leaves_before_the_takeout():
+    games = games_of(101, FRIENDS[:3])
+    darts = [board(T20), board(T20, ("S1", 1, 1)), board(T20, ("S1", 1, 1), D20)]
+    won = play(games, *darts)[0]
+    leave(games, "Kim")
+    won += play(games, darts[-1], takeout(), board())[0]
+    assert [kind for kind, _ in kinds(won)].count("match_won") == 1
+    assert games.practice.victor()["winner"] == "Alex"
+
+
 def test_a_round_that_only_the_player_who_leaves_had_open_is_over():
     games = games_of("count_up", FRIENDS[:3], rounds=2)
     visit(games, S20)

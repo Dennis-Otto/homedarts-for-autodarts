@@ -793,7 +793,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_leave_match(self, name: str) -> None:
         """A player leaves the match being played, see BoardGames.leave_match. The
-        visit that ends the last round is ended first, as it decides the leg."""
+        visit that decides the leg is ended first, and the leg with it."""
         games = self.games
         if games.leaves_last(name):
             await self.async_next_player()
