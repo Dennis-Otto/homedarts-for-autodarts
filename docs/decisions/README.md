@@ -48,3 +48,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0979](0979-a-merge-that-changes-no-test-runs-none.md) | Run no end-to-end test after a merge whose pull request passed the check for them | accepted |
 | [0989](0989-the-visual-check-shows-what-a-pull-request-changes.md) | The visual check shows what a pull request changes, and what one sees of it | accepted |
 | [1014](1014-skins-draw-from-a-state-of-their-own.md) | Skins draw the scoreboard from a state of their own, in a sealed scene | accepted |
+| [1017](1017-skins-are-made-in-a-playground.md) | Skins are made and checked in a playground on the website | accepted |

@@ -618,6 +618,15 @@ mkdocs serve
 
 Then open <http://127.0.0.1:8000/demo/index.html>; `?lang=de` at its end opens it in German.
 
+### Playground for skins
+
+The [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) in `docs/playground/` is where people make a [skin](skins.md) of the scoreboard: they change its code, and the real card plays recorded games with it.
+
+- `tests/test_playground.py` plays the games with the engine, by chance and with one seed for each, and `docs/playground/games.json` keeps what the two sensors of a game say after each move. After a change on purpose, write it anew: `PLAYGROUND=write pytest tests/test_playground.py`.
+- The skin runs on a stage (`stage.html`), in a frame that shares nothing with the page around it (`screen.js`), and both only send each other messages (`wire.js`). So a skin can neither read the page nor stop it, and a loop without an end costs nobody the code (`loops.js`). `mkdocs serve` lets no other origin load its files, so its stage belongs to the page.
+- `check.js` is *Check my skin*. The page and `check-skin.mjs`, the command for authors, run the same parts on the same stage.
+- `tests/frontend/playground-*.test.mjs` and `check-skin.test.mjs` test all of it in happy-dom, the command in an installed Chrome, and the job *live demo* opens the page in Chromium, WebKit and Firefox. The picture of the documentation comes from the section *playground* of the [screenshot tool](#screenshot-bot).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/live-demo-dark.png">
   <img src="images/en/live-demo-light.png" alt="How the live demo of the website plays the cards: scripts/record_demo.py lets the integration play a 501 against the bot, a Cricket game and a tournament in the Home Assistant of the tests, at a simulated board on a clock that moves only with the games. After every move it keeps the states that changed and the positions of the darts in docs/demo/timeline.json. The screenshot bot records it anew with the images, and its pull request brings it to main. The website builds from main and puts the cards of the integration next to the page of the demo. In the browser, demo.js replays the steps and hands the states to the cards as Home Assistant would, at the time of the replay; a button of a card only says that this is a recording. The live demo job of the end-to-end tests plays it in every language on a desktop and a phone." width="480">
@@ -748,6 +757,7 @@ bot with a new recording, starts that one job and none of Home Assistant:
 | --- | --- |
 | `custom_components/homedarts/frontend/` | the cards that it plays |
 | `docs/demo/`, `docs/branding/`, `scripts/mkdocs_hooks.py` | the page, its recording and what the website gives it |
+| `docs/playground/`, `docs/skins/` | the [playground for skins](#playground-for-skins), which it opens too, and the skins to begin with |
 | `tests/e2e/live_demo.py`, `tests/e2e/live_demo.sh`, `tests/e2e/diagnose.sh`, `tests/e2e/requirements-browser.txt` | its browser test, and how it pulls the image of the browser |
 | `.github/workflows/e2e.yml` | the workflow itself |
 
