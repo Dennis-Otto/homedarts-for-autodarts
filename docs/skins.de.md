@@ -249,7 +249,7 @@ const moment = (event, state, ui) => {
 | `undefined`, oder kein `return` | Das normale Leuchten und Konfetti |
 
 - **Du musst ihn nie beenden.** Das macht der nächste Dart, ein Tipp, eine zurückgenommene Aufnahme oder die Uhr, und Bild und Ton blenden aus. Alles, was du mit `ui.frame`, `ui.play` und `ui.signal` begonnen hast, endet mit ihm.
-- **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam, oder die großen Dateien sind noch nicht da.
+- **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam oder hat keine Grafikkarte, oder die großen Dateien sind noch nicht da.
 - **`prepare(ui)`** holt die großen Dateien einmal pro Seite, hinter dem ersten Bild des Spiels: `prepare: (ui) => ui.load("champion.mp4")`. Bis es fertig ist, ist `ui.effects` `light`.
 - **`sounds`** hat deine Töne unter ihren Namen, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` spielt einen mit einem Moment ab, `ui.play("cheer")` in dem, was lebt. Vor dem ersten Tipp auf der Anzeigetafel hört ihn niemand, und er wird leiser, während der Caller spricht. Eine Halle, die den ganzen Abend murmelt, ist `ui.play("crowd", { loop: true })` in einer Szene, die lebt: Sie beginnt, sobald der Ton an ist, und mit `volume(0.1, 2)` hält sie den Atem an. Eine Funktion statt der Datei macht den Ton mit Code: Sie gibt die Bytes einer WAV-Datei zurück.
 - **`ui.room`** ist die Größe dessen, was dort lebt, denn ein Moment über dem ganzen Bildschirm ist größer als die Szene.
@@ -287,6 +287,8 @@ node check-skin.mjs dist --pictures pictures
 - run: curl -fsSO https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
 - run: node check-skin.mjs . --pictures pictures
 ```
+
+**Dein Skin zeichnet 3D?** Ein Runner von GitHub hat keine Grafikkarte. `ui.effects` ist dort also `"light"`, und die Prüfung sieht deinen Skin so, wie ein solches Gerät ihn zeigt. Das sagt sie am Ende. Die volle Show prüfst du auf einem Rechner mit Grafikkarte, auf der Spielwiese oder im Terminal.
 
 **Andere Geräte haben andere Schriften.** Was unter Windows gerade noch passt, kann unter Linux oder auf einem Tablet abgeschnitten sein, weil die Buchstaben dort breiter sind. Lass ein Zehntel der Breite frei, oder bring [eine Schrift](#einstellungen-schriften-und-dateien) mit.
 

@@ -373,7 +373,7 @@ export interface Ui {
   readonly motion: "full" | "reduced";
   /**
    * How much show there shall be. `full`: films, 3D, large files. `light`: HTML, CSS and SVG, and nothing to
-   * load. One word for many reasons: the user wants it light, less motion, a slow device, mobile data, or `prepare`
+   * load. One word for many reasons: the user wants it light, less motion, a slow device or one without a graphics card, mobile data, or `prepare`
    * isn't done yet.
    */
   readonly effects: "full" | "light";

@@ -225,7 +225,7 @@ const moment = (event, state, ui) => {
 | `undefined`, or no `return` | The standard glow and confetti |
 
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
-- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow, or the large files aren't there yet.
+- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.
 - **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
@@ -263,6 +263,8 @@ node check-skin.mjs dist --pictures pictures
 - run: curl -fsSO https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
 - run: node check-skin.mjs . --pictures pictures
 ```
+
+**Your skin draws 3D?** A runner of GitHub has no graphics card, so `ui.effects` is `"light"` there, and the check sees your skin as such a device does. It says so at its end. The full show is checked on a computer with a graphics card, in the playground or in a terminal.
 
 **Other devices have other fonts.** What just fits on Windows can be cut off on Linux or on a tablet, as its letters are wider. Leave a tenth of the width free, or bring a font along.
 
@@ -654,7 +656,7 @@ export interface Ui {
   readonly motion: "full" | "reduced";
   /**
    * How much show there shall be. `full`: films, 3D, large files. `light`: HTML, CSS and SVG, and nothing to
-   * load. One word for many reasons: the user wants it light, less motion, a slow device, mobile data, or `prepare`
+   * load. One word for many reasons: the user wants it light, less motion, a slow device or one without a graphics card, mobile data, or `prepare`
    * isn't done yet.
    */
   readonly effects: "full" | "light";

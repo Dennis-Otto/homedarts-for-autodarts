@@ -116,6 +116,11 @@ test("the report says the worst first, with the place of each finding", () => {
     "Arcade 1.0\nREPAIR  Broken. (501 and 1 more, move 5, tv, 9 times)\nLOOK AT  Folder.\nCONSIDER  Standard. (golf, move 1)\n1 to repair, 1 to look at, 1 to consider"
   );
   assert.equal(report({ about: { name: "Arcade", version: "1.0" }, found: [] }), "Arcade 1.0\nNothing to complain about: every game, on every screen.");
+  // Without a graphics card, it says as what it has seen the skin.
+  const plain = "Checked without a graphics card, so as the skin looks where ui.effects is \"light\".";
+  assert.equal(report({ about: null, found: [], graphics: true }).includes(plain), false);
+  assert.ok(report({ about: null, found: [], graphics: false }).endsWith(`\n${plain}`));
+  assert.ok(summaryOf({ about: null, found: [], graphics: false }).endsWith(`\n\n${plain}\n`));
   assert.match(report({ about: null, found: [{ level: "error", words: "Nothing.", names: [], times: 1 }] }), /^REPAIR {2}Nothing\.\n1 to repair/);
 });
 
@@ -205,7 +210,7 @@ test("a skin is checked in the installed browser, with pictures", { skip: instal
   writeFileSync(join(loop, "homedarts-skin.d.ts"), readFileSync(join(ROOT, "docs/skins/homedarts-skin.d.ts"), "utf8").replaceAll("\n", "\r\n"));
   const { found: hung, folder: where } = await check({ place: loop, site, longest: 3 });
   assert.equal(where, loop);
-  assert.match(hung[0].words, /^Drawing the first game didn't come to an end in 3 seconds/);
+  assert.match(hung[0].words, /^Drawing the first game didn't come to an end in 3 seconds\. .*[Ll]ook for a loop without an end/);
   // The width of a PNG stands behind its first sixteen bytes.
   assert.equal(readFileSync(join(pictures, "501-phone.png")).readUInt32BE(16), SIZES.phone.width);
 });

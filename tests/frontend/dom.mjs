@@ -173,6 +173,9 @@ export function update(hass, states) {
 
 export const withLanguage = (hass, language) => ({ ...hass, language, locale: { ...hass.locale, language } });
 
+// A device with a graphics card, which draws 3D; happy-dom draws nothing.
+window.HTMLCanvasElement.prototype.getContext = (kind) => (kind === "webgl2" ? { getExtension: () => null } : null);
+
 // Home Assistant's app element lets the module register its cards.
 export async function loadCards() {
   if (!customElements.get("home-assistant")) customElements.define("home-assistant", class extends HTMLElement {});
