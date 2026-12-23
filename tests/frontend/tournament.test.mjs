@@ -626,6 +626,18 @@ test("between matches the result shows, then the table with the next match and a
   assert.equal($(card, ".visit").hidden, false);
 });
 
+test("a game ended by hand right after a match of a tournament starts nothing else before the table shows", (context) => {
+  clock(context);
+  const { hass, card } = setup({ ...OPENING, ...practice(["Kim", "Sam"]) });
+  card.hass = update(hass, { "sensor.practice_remaining": "unknown", ...tournament() });
+  // The tournament goes on in a moment, so neither a new game nor a training plan is offered.
+  assert.equal(shown(card), false);
+  assert.equal(text(card, ".meta"), "Tournament · Round 1 · Match 1 of 3 · Training");
+  assert.equal($(card, ".main .idle-actions"), null);
+  context.mock.timers.tick(5000);
+  assert.equal(shown(card), true);
+});
+
 test("an overlay beside the stream keeps the result of a match, the whole picture shows the table", (context) => {
   clock(context);
   for (const [layout, table] of [

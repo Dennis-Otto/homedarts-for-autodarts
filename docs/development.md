@@ -47,6 +47,10 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
 
+### What the middle of the scoreboard shows
+
+One surface at a time shows between the header and the darts of the scoreboard: the new game screen, an idle panel, a tournament between its matches, the summary of a match, the game, the board without a game, or nothing in the overlay of a stream. `_surface()` in `scoreboard-card.js` decides which, and gathers its data; `SURFACES` has a function for each that makes its texts and its markup of that data and the helpers of `ui` alone; and `_draw()` is the one place that puts them onto the screen. A new surface gets its function in `SURFACES` and its place in `_surface()`, and reads nothing from the card itself.
+
 ### What the cards know of a game
 
 `gameView()` in `games.js` says everything about the game on the board: its mode, such as `x01` or `party`, and one part with every field of that game. It reads the two sensors of the practice game alone. Whatever draws a game takes it from there and never from the entity of a setting, which can already be that of the next leg.

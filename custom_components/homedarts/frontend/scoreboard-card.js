@@ -101,6 +101,51 @@ const WAITS = {
   takeout: { after: 15000, text: "takeout_waits", button: "restart_detection" },
 };
 
+// What the middle of the scoreboard can show, one surface at a time, each drawn from its data
+// and the helpers of `ui` alone: its markup, with the title, the line below it and the banner
+// that go with it. _surface() says which one shows and gathers its data, and _draw() is the
+// one way from there onto the screen.
+export const SURFACES = {
+  // The new game screen, below the banner of the game that it lies over.
+  lobby: ({ choice, banner, bannerKind }, ui) => ({
+    title: ui.t("lobby_title"),
+    meta: "",
+    banner,
+    bannerKind,
+    main: lobbyHtml(choice, ui),
+  }),
+  // A panel of the idle mode, whose own markup idlePanels() has made already, as only that
+  // tells whether it has something to show.
+  panel: ({ panel, html }, ui) => ({
+    title: ui.name,
+    meta: ui.t(`idle_panel_${panel}`),
+    main:
+      `<div class="idle-panel" data-panel="${panel}">${html}</div>` +
+      `<div class="idle-back muted">${escapeHtml(ui.t("idle_back"))}</div>`,
+  }),
+  // A tournament between its matches.
+  tournament: ({ tournament }, ui) => tournamentHtml(tournament, ui),
+  // The match that ended, in numbers.
+  summary: ({ view, summary }, ui) => scoreboardHtml({ ...view, summary }, ui),
+  // The game being played or just over, with the buttons of a training plan.
+  game: ({ view, plan }, ui) => {
+    const board = scoreboardHtml(view, ui);
+    return { ...board, main: board.main + (plan ? planButtons(ui, ui.confirm) : "") };
+  },
+  // The board without a game, with what a tap can start. Side by side, the two take the room
+  // of one.
+  board: ({ view, offer, opens }, ui) => {
+    const board = scoreboardHtml(view, ui);
+    const open = opens
+      ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(ui.t("lobby_open"))}</button>`
+      : "";
+    const taps = planOfferHtml(offer, ui) + open;
+    return { ...board, main: board.main + (taps ? `<div class="idle-actions">${taps}</div>` : "") };
+  },
+  // The overlay between games, when the picture belongs to the stream.
+  nothing: () => ({ title: "", meta: "", main: "" }),
+};
+
 // Two tiles beside each other on a narrow screen, an odd last one in the middle.
 const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
@@ -2226,6 +2271,99 @@ export function scoreboardCard(PadCard) {
 
     // Rendering -----------------------------------------------------------------
 
+    // Which surface the middle shows, with its data and the helpers that draw it: the new game
+    // screen above all, then the idle panel that is due, a tournament between its matches, the
+    // summary of a match, the game, and without one the board.
+    _surface({ view, summary, tournament, games }) {
+      const overlay = this._overlay;
+      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
+      if (this._lobby) return this._lobbySurface(view, summary, games, ui);
+      const panels = this._idle ? this._idlePanels() : [];
+      if (panels.length) return { surface: "panel", data: panels[this._idle.index % panels.length], ui };
+      // Only the whole picture of an overlay has room for the table or the bracket.
+      if (tournament.shown && (!overlay || overlay.layout === "full")) {
+        const between = {
+          ...ui,
+          fresh: this._bracket.fresh,
+          startNow: Boolean(this._ids.tournamentNext) && !this.preview,
+          undo: Boolean(this._config.corrections && !this.preview && this._undoable()),
+          confirmUndo: this._confirm === "undo-result",
+        };
+        return { surface: "tournament", data: { tournament: tournament.tournament }, ui: between };
+      }
+      const { label } = tournament;
+      // A game that is over offers itself once more, with one tap; the matches of a
+      // tournament and the steps of a training plan follow each other by themselves.
+      const over = !overlay && !this._tournamentOwned && !view.plan && gameState(view) === "over";
+      const again = over && games.length ? this._rematch() : null;
+      if (summary) return { surface: "summary", data: { view, summary, label, again }, ui };
+      if (view.mode !== "idle") {
+        // Nobody taps a stream.
+        return { surface: "game", data: { view, label, again, plan: Boolean(view.plan) && !overlay }, ui };
+      }
+      if (overlay) return { surface: "nothing", data: { label }, ui };
+      // While the result of a tournament match still shows, the tournament says what comes next.
+      const offer = label ? null : offeredPlan(planOffers(this._state("practice")), this._config);
+      return { surface: "board", data: { view, label, offer, opens: !label && games.length > 0 }, ui };
+    }
+
+    // The new game screen and the game that it lies over, whose banner stays.
+    _lobbySurface(view, summary, games, ui) {
+      const choice = this._lobby;
+      const { title, meta, banner, bannerKind } = scoreboardHtml({ ...view, summary }, ui);
+      const [, statusText] = this._status();
+      return {
+        surface: "lobby",
+        data: { choice, banner, bannerKind },
+        ui: {
+          ...ui,
+          games,
+          tournamentGames: this._tournamentGames(),
+          tournamentRunning: this._tournamentRunning(),
+          now: this._now(view, title, meta, ui.links),
+          name: (game) => this._gameName(game),
+          suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
+          distance: Boolean(this._ids.bullOffDistance),
+          teams: Boolean(this._ids.teams),
+          bed: Boolean(this._ids.threeInABed),
+          detectionOff: this._detectionOff(),
+          boardError: ERROR_STATUSES.includes(statusText),
+          starting: Boolean(this._starting),
+          error: this._lobbyError,
+        },
+      };
+    }
+
+    // Draws a surface: its title and the line below, the banner with the offer to play once
+    // more, and what the middle of the card shows.
+    _draw(surface, data, ui) {
+      const el = this._el;
+      const { title, meta, banner = "", bannerKind = "", main } = SURFACES[surface](data, ui);
+      el.board.classList.toggle("choosing", surface === "lobby");
+      el.board.classList.toggle("idling", surface === "panel");
+      el.board.classList.toggle("quiet", surface === "nothing");
+      this._text(el.title, title);
+      // The match view names the round of its tournament.
+      this._text(el.meta, [data.label, meta].filter(Boolean).join(" · "));
+      const { again } = data;
+      el.again.hidden = !again;
+      this._setHtml(el.again, again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
+      el.outcome.hidden = !banner && !again;
+      el.outcome.classList.toggle("offers", Boolean(again));
+      el.banner.hidden = !banner;
+      // The result stays on one line: 3 : 1.
+      this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
+      el.banner.classList.toggle("rethrow", bannerKind === "rethrow");
+      // The same idle panel with a new minute or number keeps its element, so it does not fade in again.
+      const shown = el.main.firstElementChild;
+      if (surface === "panel" && shown?.dataset.panel === data.panel) {
+        this._setHtml(shown, data.html);
+        el.main._adHtml = main;
+      } else {
+        this._setHtml(el.main, main);
+      }
+    }
+
     _update() {
       const c = this._config;
       const el = this._el;
@@ -2241,9 +2379,7 @@ export function scoreboardCard(PadCard) {
 
       const visit = this._state("visit");
       const view = gameView((name) => this._state(name));
-      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats() };
       const summary = this._matchSummary(view);
-      const board = scoreboardHtml({ ...view, summary }, ui);
       const tournament = this._tournamentState(view);
       this._announce(visit, view, tournament.tournament);
       this._follow(visit, view, summary);
@@ -2251,110 +2387,29 @@ export function scoreboardCard(PadCard) {
       if (!games.length) this._lobby = null;
       // Another view of the dashboard, such as that of the live card, asks for a new game.
       else if (this.isConnected && !this.preview && !overlay && newGameAsked()) this._openLobby(false);
-      const panels = this._idle ? this._idlePanels() : [];
-      const panel = panels.length ? panels[this._idle.index % panels.length] : null;
-      let { title, meta, banner, main } = board;
-      // Between games the overlay leaves the picture to the stream; only the whole picture
-      // has room for the table or the bracket of a tournament.
-      const between = tournament.shown && (!overlay || overlay.layout === "full");
-      const quiet = Boolean(overlay) && view.mode === "idle" && !between;
-      if (quiet) ({ title, meta, banner, main } = { title: "", meta: "", banner: "", main: "" });
-      let hints = "";
-      if (this._lobby) {
-        const choice = this._lobby;
-        const lobbyUi = {
-          ...ui,
-          games,
-          tournamentGames: this._tournamentGames(),
-          tournamentRunning: this._tournamentRunning(),
-          now: this._now(view, title, meta, ui.links),
-          // The action that waits for its second tap, such as "end" or "leave:Sam".
-          confirm: this._confirm,
-          name: (game) => this._gameName(game),
-          suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
-          distance: Boolean(this._ids.bullOffDistance),
-          teams: Boolean(this._ids.teams),
-          bed: Boolean(this._ids.threeInABed),
-          detectionOff: this._detectionOff(),
-          boardError: ERROR_STATUSES.includes(statusText),
-          starting: Boolean(this._starting),
-          error: this._lobbyError,
-        };
-        title = t("lobby_title");
-        meta = "";
-        main = lobbyHtml(choice, lobbyUi);
-        hints = [this._lobbyError, ...lobbyHints(choice, lobbyUi)].filter(Boolean).join(" ");
-      } else if (panel) {
-        title = ui.name;
-        meta = t(`idle_panel_${panel.panel}`);
-        banner = "";
-        main =
-          `<div class="idle-panel" data-panel="${panel.panel}">${panel.html}</div>` +
-          `<div class="idle-back muted">${escapeHtml(t("idle_back"))}</div>`;
-      } else if (between) {
-        ({ title, meta, banner, main } = tournamentHtml(tournament.tournament, {
-          ...ui,
-          fresh: this._bracket.fresh,
-          startNow: Boolean(this._ids.tournamentNext) && !this.preview,
-          undo: Boolean(c.corrections && !this.preview && this._undoable()),
-          confirmUndo: this._confirm === "undo-result",
-        }));
-      } else if (tournament.label) {
-        meta = [tournament.label, meta].filter(Boolean).join(" · ");
-      } else if (view.mode === "idle") {
-        // Side by side, the two take the room of one. A stream has lobby: false, as nobody taps it.
-        const offer = planOfferHtml(offeredPlan(planOffers(this._state("practice")), this._config), ui);
-        const open = games.length
-          ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(t("lobby_open"))}</button>`
-          : "";
-        if (offer || open) main += `<div class="idle-actions">${offer}${open}</div>`;
-      } else if (view.plan && !overlay) {
-        main += planButtons(ui, this._confirm);
-      }
-      // Between games the big button opens the new game screen; the header needs none.
-      el.lobby.hidden = !games.length || Boolean(this._lobby) || main.includes('class="lobby-cta"');
-      el.board.classList.toggle("choosing", Boolean(this._lobby));
-      el.board.classList.toggle("idling", Boolean(panel));
-      el.board.classList.toggle("quiet", quiet);
-      this._text(el.title, title);
-      this._text(el.meta, meta);
-      // A game that is over offers itself once more, with one tap; the matches of a
-      // tournament and the steps of a training plan follow each other by themselves.
-      const over = !this._lobby && !panel && !overlay && !this._tournamentOwned && !view.plan && gameState(view) === "over";
-      const again = over && games.length ? this._rematch() : null;
-      el.again.hidden = !again;
-      this._setHtml(el.again, again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
-      el.outcome.hidden = !banner && !again;
-      el.outcome.classList.toggle("offers", Boolean(again));
-      el.banner.hidden = !banner;
-      // The result stays on one line: 3 : 1.
-      this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
-      el.banner.classList.toggle("rethrow", board.bannerKind === "rethrow");
-      // The same idle panel with a new minute or number keeps its element, so it does not fade in again.
-      const shown = el.main.firstElementChild;
-      if (panel && shown?.dataset.panel === panel.panel) {
-        this._setHtml(shown, panel.html);
-        el.main._adHtml = main;
-      } else {
-        this._setHtml(el.main, main);
-      }
+      const { surface, data, ui } = this._surface({ view, summary, tournament, games });
+      this._draw(surface, data, ui);
+      const lobby = surface === "lobby";
+      // The big button of the board without a game opens the new game screen; the header needs none.
+      el.lobby.hidden = !games.length || lobby || data.opens === true;
       // The hints of the new game screen are read out when they change; what is typed stays.
+      const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);
       this._hints = hints;
-      const field = this._lobby ? el.main.querySelector(".lobby-name") : null;
+      const field = lobby ? el.main.querySelector(".lobby-name") : null;
       if (field && field !== this.shadowRoot.activeElement) field.value = this._lobby.draft;
       // The countdown to the next match changes every second, the rest stays; on the page only,
       // because nothing but leaving it stops the countdown.
-      const counting = this.isConnected && between && !this._lobby && !panel && tournament.tournament.status === "waiting";
+      const counting = this.isConnected && surface === "tournament" && data.tournament.status === "waiting";
       const countdown = el.main.querySelector(".countdown");
-      if (countdown) countdown.textContent = tournamentCountdown(tournament.tournament, Date.now(), t);
+      if (countdown) countdown.textContent = tournamentCountdown(data.tournament, Date.now(), t);
       if (counting !== Boolean(this._tournamentTick)) {
         clearInterval(this._tournamentTick);
         this._tournamentTick = counting ? setInterval(() => this._update(), 1000) : null;
       }
       // The new game screen, the idle panels, the match summary and the tournament need the room of the
       // visit; an overlay between games shows none.
-      const away = Boolean(this._lobby || panel || summary || between || quiet);
+      const away = !["game", "board"].includes(surface);
       const darts = visitThrows(visit).slice(-3);
       const pad = this.preview || away ? null : this._pad(view, darts);
       const waits = this._waitsHtml(!pad && !away && !this.preview && !onCast() && gameState(view) === "running");
