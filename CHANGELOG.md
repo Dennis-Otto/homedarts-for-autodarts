@@ -4,6 +4,20 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.10.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.9.0...v2.10.0) (2026-12-23)
+
+
+### Features
+
+* **cards:** read the scoreboard from the oche, play a rematch with one tap, start a game from the first view ([#983](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/983)) ([7f098a0](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/7f098a0a916d375686b85fab17d1f9b4d26bb613))
+* **cards:** take a player out of a tournament, and take a wrong result back ([#982](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/982)) ([7f098a0](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/7f098a0a916d375686b85fab17d1f9b4d26bb613))
+* keep a visit across a restart, let players leave a tournament, and learn the aim from Cricket ([#981](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/981)) ([7f098a0](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/7f098a0a916d375686b85fab17d1f9b4d26bb613))
+
+
+### Bug fixes
+
+* say names right in French, and use one German word for the darts at a double ([#978](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/978)) ([7f098a0](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/7f098a0a916d375686b85fab17d1f9b4d26bb613))
+
 ## [2.9.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.3...v2.9.0) (2026-12-23)
 
 ### Features
