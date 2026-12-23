@@ -9,14 +9,14 @@
   colors: { background: "#101820", text: "#ffffff", muted: "#b8c4ce", accent: "#ffcc00", tile: "#22303c" },
   styles: `
     .wall { height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; text-align: center; }
-    .side { font-size: 5cqw; opacity: .6; transition: opacity .3s; }
+    .side { font-size: min(5cqw, 20cqw / var(--sides)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
-    b { display: block; font-size: 14cqw; line-height: 1; }
-    small { display: block; min-height: 1.3em; font-size: 3cqw; }
+    b { display: block; font-size: 2.8em; line-height: 1.1; }
+    small { display: block; min-height: 1.3em; font-size: .6em; }
   `,
   scenes: {
     game: ({ game }, ui) => ui.html`
-      <div class="wall">
+      <div class="wall" style="--sides: ${game.sides.length}">
         ${game.sides.map((side) => ui.html`
           <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
             ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>

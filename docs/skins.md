@@ -8,7 +8,7 @@ description: "Give the scoreboard at the board another look: install a skin from
 
 A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a whole picture of its own for the running game, such as a chalkboard, a neon sign or a dartboard that the darts fly into. The game itself stays the same. HomeDarts counts, the caller calls, the keypad and the corrections work as ever.
 
-<img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white handwriting on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
+<img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
 
 **On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
@@ -65,14 +65,14 @@ You need a text editor and some HTML and CSS. A skin is one file of JavaScript, 
   colors: { background: "#101820", text: "#ffffff", muted: "#b8c4ce", accent: "#ffcc00", tile: "#22303c" },
   styles: `
     .wall { height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; text-align: center; }
-    .side { font-size: 5cqw; opacity: .6; transition: opacity .3s; }
+    .side { font-size: min(5cqw, 20cqw / var(--sides)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
-    b { display: block; font-size: 14cqw; line-height: 1; }
-    small { display: block; min-height: 1.3em; font-size: 3cqw; }
+    b { display: block; font-size: 2.8em; line-height: 1.1; }
+    small { display: block; min-height: 1.3em; font-size: .6em; }
   `,
   scenes: {
     game: ({ game }, ui) => ui.html`
-      <div class="wall">
+      <div class="wall" style="--sides: ${game.sides.length}">
         ${game.sides.map((side) => ui.html`
           <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
             ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>

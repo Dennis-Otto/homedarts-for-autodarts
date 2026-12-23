@@ -10,7 +10,7 @@ const styles = `
     box-sizing: border-box; height: 100%; padding: 2cqmin; display: grid; gap: 2cqmin;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
     --size: min(calc(95cqw / var(--columns)), calc(115cqh / var(--rows)));
-    font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; text-align: center;
+    font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", ui-rounded, sans-serif; text-align: center;
   }
   .side {
     display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; overflow: hidden;
