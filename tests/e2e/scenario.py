@@ -1701,8 +1701,8 @@ class Scenario:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
-        language, and is compressed but on no page yet, and a module beside it holds
-        what draws the skins. The small module is a dashboard resource too, which Home
+        language, and is compressed but on no page yet. Two modules beside it hold what
+        draws the skins and what plays at the big moments. The small module is a dashboard resource too, which Home
         Assistant Cast loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
@@ -1713,9 +1713,10 @@ class Scenario:
         folder = f"/homedarts/{version}-{hashlib.sha256(content).hexdigest()[:8]}"
         url = f"{folder}/homedarts-card.js"
         strategy_url = f"{folder}/homedarts-strategy.js"
-        skins_url = f"{folder}/homedarts-skins.js"
+        # The modules beside it, each with the files of one folder.
+        beside = {f"{folder}/homedarts-{part}.js": part for part in ("skins", "show")}
         sources = {}
-        for address in (url, strategy_url, skins_url):
+        for address in (url, strategy_url, *beside):
             async with self.session.get(f"{HA}{address}") as response:
                 sources[address] = await response.text()
                 check(
@@ -1728,10 +1729,17 @@ class Scenario:
                 )
         source = sources[url]
         for name in files.keys() - {"homedarts-strategy.js"}:
-            skins = name == "homedarts-skins.js" or name.startswith("skins/")
-            for address in (url, skins_url):
+            home = next(
+                (
+                    address
+                    for address, part in beside.items()
+                    if name == f"homedarts-{part}.js" or name.startswith(f"{part}/")
+                ),
+                url,
+            )
+            for address in (url, *beside):
                 held = sources[address].count(f"// {name}\n")
-                wanted = int((address == skins_url) == skins)
+                wanted = int(address == home)
                 check(
                     held == wanted, f"{address} holds {name} {held} times, not {wanted}"
                 )
@@ -1764,7 +1772,8 @@ class Scenario:
         async with self.session.get(f"{HA}/") as response:
             page = await response.text()
         check(url not in page, "Every page loads the whole card module")
-        check(skins_url not in page, "Every page loads the module of the skins")
+        for address, part in beside.items():
+            check(address not in page, f"Every page loads the module of the {part}")
         check(strategy_url in page, "Dashboards do not load the small module")
         resources = [
             (item["type"], item["url"])
@@ -1776,7 +1785,7 @@ class Scenario:
             f"The dashboard resources for Cast are {resources}",
         )
         cast = "https://cast.home-assistant.io"
-        for address in (url, strategy_url, skins_url):
+        for address in (url, strategy_url, *beside):
             async with self.session.get(
                 f"{HA}{address}", headers={"Origin": cast}
             ) as response:

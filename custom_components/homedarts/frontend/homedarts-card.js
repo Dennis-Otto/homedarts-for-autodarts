@@ -60,6 +60,7 @@ export * from "./lobby.js";
 export * from "./keypad.js";
 export * from "./idle.js";
 export * from "./caller.js";
+export * from "./showtime.js";
 export * from "./aim-map.js";
 export * from "./editors.js";
 export * from "./dashboard.js";

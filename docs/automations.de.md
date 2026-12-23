@@ -742,6 +742,7 @@ Mit einer *Clip camera* nimmt das Highlight-Foto jeden Moment auch als Clip auf:
 - **Ein Clip nach dem anderen:** Eine Kamera nimmt immer nur einen Clip auf. Ein Moment, der kommt, während der Clip des vorigen noch läuft, bekommt sein Foto ohne Clip, und das Protokoll sagt, warum; der Clip davor läuft bis zum Ende.
 - [`homedarts.save_highlight`](entities.de.md#highlight-foto-speichern-homedartssave_highlight) nimmt den Clip im Hintergrund mit [`camera.record`](https://www.home-assistant.io/integrations/camera/) von Home Assistant auf, das nur in Ordner schreibt, in die Home Assistant schreiben darf, etwa den Medienordner der Galerie. Eine ältere Version der Integration lässt die Clips im Ordner, ihre Galerie listet aber nur die Fotos.
 - Mit dem [Stream-Overlay](scoreboard.de.md#stream-overlay) der Anzeigetafel zeigt die Kamera deines Streams auch die Punkte.
+- Die Anzeigetafel kann jeden Clip in der nächsten Pause [als Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) abspielen, sobald er aufgenommen ist.
 
 ### Lichtshow mit WLED und anderem Licht
 

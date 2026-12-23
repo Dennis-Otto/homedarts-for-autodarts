@@ -53,7 +53,8 @@ Object.assign(window, {
       this.callback = callback;
     }
 
-    observe() {
+    observe(element) {
+      this.watched ??= element;
       observers.add(this);
     }
 

@@ -28,12 +28,16 @@ const dash = (value, make) => (value === null || value === undefined ? "–" : m
 
 /**
  * `skin` is what you push, for the defaults of its settings; `over` has other values of them, and
- * the language, light or dark and the motion.
+ * the language, light or dark, the motion, how much of a show it may be, whether it is a second
+ * screen, and the size of the place.
  * @param {{ settings?: { id: string, default?: string | number | boolean }[] }} [skin]
- * @param {{ settings?: object, language?: string, scheme?: "light" | "dark", motion?: "full" | "reduced" }} [over]
+ * @param {{ settings?: object, language?: string, scheme?: "light" | "dark", motion?: "full" | "reduced", effects?: "full" | "light", alone?: boolean, room?: { width: number, height: number } }} [over]
  */
-export function fakeUi(skin = {}, { settings = {}, language = "en", scheme = "dark", motion = "full" } = {}) {
+export function fakeUi(skin = {}, over = {}) {
+  const { settings = {}, language = "en", scheme = "dark", motion = "full", effects = "full", alone = false, room = { width: 1280, height: 720 } } = over;
   const loops = new Set();
+  const clocks = new Set();
+  let now = 0;
   const ended = new AbortController();
   return {
     html: (parts, ...values) =>
@@ -41,6 +45,8 @@ export function fakeUi(skin = {}, { settings = {}, language = "en", scheme = "da
     raw: (html) => new Html(String(html ?? "")),
     escape,
     file: (name) => name,
+    load: async (name) => name,
+    film: (name, options = {}) => ({ film: name, ...options }),
     t: (key, values = {}) => [key, ...Object.values(values)].join(" "),
     bed: (bed) => dash(bed, () => ({ BULL: "Bull", MISS: "Miss" })[bed] ?? bed),
     target: (target) => dash(target, () => (target === "BULL" ? "Bull" : target.replaceAll("_", " "))),
@@ -49,10 +55,22 @@ export function fakeUi(skin = {}, { settings = {}, language = "en", scheme = "da
     language,
     scheme,
     motion,
+    effects,
+    alone,
     settings: { ...Object.fromEntries((skin.settings ?? []).map((setting) => [setting.id, setting.default])), ...settings },
-    // What only a living scene has. `step` draws the frame at this time, as the browser does.
+    // What only a living scene or a moment has. `step` draws the frame at this time, as the browser
+    // does, and calls what `after` had to wait for until then. Nothing sounds.
+    room,
+    play: () => ({ stop() {}, volume() {} }),
+    after(milliseconds, callback) {
+      const clock = { at: now + milliseconds, callback };
+      clocks.add(clock);
+      return { stop: () => clocks.delete(clock) };
+    },
     frame: (callback) => loops.add(callback),
     step(time, delta = 16) {
+      now = time;
+      for (const clock of clocks) if (clock.at <= now && clocks.delete(clock)) clock.callback();
       for (const callback of loops) if (callback(time, delta) === false) loops.delete(callback);
       return loops.size;
     },

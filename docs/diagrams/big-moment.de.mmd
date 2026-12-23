@@ -1,0 +1,22 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
+flowchart TB
+  accTitle: Was ein großer Moment zeigt
+  accDescr: Ein Dart bringt einen großen Moment, etwa eine 180, einen Game Shot oder das Match. Gibt es in deinem Ordner einen Film dafür, der sich abspielen lässt, läuft er über den ganzen Bildschirm. Gibt es keinen, leuchtet die Anzeigetafel und Konfetti fliegt wie immer. In jedem Fall zählt die Anzeigetafel darunter weiter. Der nächste Dart, ein Tipp, die Taste Escape, eine zurückgenommene Aufnahme oder das Ende des Films beendet den Moment, spätestens nach zwanzig Sekunden, und die Anzeigetafel ist frei für das Spiel.
+
+  DART["Ein Dart bringt einen großen Moment:<br/>eine 180, einen Game Shot, das Match"] --> FILM{{"Gibt es einen Film dafür,<br/>der sich abspielen lässt?<br/>180.mp4, leg_won.mp4,<br/>match_won-alex.mp4"}}
+  FILM -- "ja" --> PLAYS["Der Film läuft<br/>über den ganzen Bildschirm"]
+  FILM -- "nein" --> GLOW["Leuchten und Konfetti<br/>wie immer"]
+  PLAYS --> OVER["Der nächste Dart, ein Tipp, Zurücknehmen<br/>oder sein Ende beendet ihn,<br/>spätestens nach 20 Sekunden"]
+  GLOW --> OVER
+  OVER --> FREE["Die Anzeigetafel, die darunter weiterzählte"]
+
+  classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px
+  classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+  classDef warn fill:#f59e0b2e,stroke:#f59e0b,stroke-width:2px
+  class FILM,OVER bot
+  class FREE done
+  class PLAYS warn

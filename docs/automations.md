@@ -714,6 +714,7 @@ With a *Clip camera*, the highlight photo also records each moment as a clip: fr
 - **One clip at a time:** a camera records one clip at a time. A moment that comes while the clip of the one before is still recording gets its photo without a clip, and the log says why; the clip before it records to the end.
 - [`homedarts.save_highlight`](entities.md#save-a-highlight-photo-homedartssave_highlight) records the clip in the background with Home Assistant's [`camera.record`](https://www.home-assistant.io/integrations/camera/), which writes only to folders Home Assistant may write to, such as the media folder of the gallery. An older version of the integration keeps the clips in the folder, but its gallery lists only the photos.
 - With the [stream overlay](scoreboard.md#stream-overlay) of the scoreboard, the camera of your stream shows the score as well.
+- The scoreboard can play each clip [as a replay](films.md#a-replay-from-a-camera) in the next break, once it is recorded.
 
 ### Light show with WLED and other lights
 

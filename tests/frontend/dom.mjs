@@ -51,18 +51,30 @@ Object.defineProperty(window.ShadowRoot.prototype, "activeElement", {
 
 // Node writes both values of a failed assertion out in full, 1,000 levels deep. An element
 // links to its page and so to every card on it: instead of a message, the failure took all
-// the memory of the machine. An element stands in the message as its tag.
-const holdsElement = (value) =>
-  value instanceof window.Node || (Array.isArray(value) && value.some(holdsElement));
-const readable = (value) => {
-  if (Array.isArray(value)) return value.map(readable);
-  if (!(value instanceof window.Node)) return value;
-  return value instanceof window.Element ? value.cloneNode(false).outerHTML : value.nodeName;
+// the memory of the machine. An element stands in the message as its tag, and an object of a
+// class of ours or of the browser, which may lead to one, as its name.
+const plain = (value) => [Object.prototype, null].includes(Object.getPrototypeOf(value));
+const ofNode = (value) => globalThis[value.constructor?.name] === value.constructor;
+const leadsToPage = (value, seen = new Set()) => {
+  if (typeof value !== "object" || value === null || seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value) || plain(value)) return Object.values(value).some((one) => leadsToPage(one, seen));
+  return value instanceof window.Node || !ofNode(value);
+};
+const readable = (value, above = []) => {
+  if (!leadsToPage(value)) return value;
+  if (above.includes(value)) return "[Circular]";
+  const inside = (one) => readable(one, [...above, value]);
+  if (value instanceof window.Element) return value.cloneNode(false).outerHTML;
+  if (value instanceof window.Node) return value.nodeName;
+  if (Array.isArray(value)) return value.map(inside);
+  if (plain(value)) return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, inside(one)]));
+  return `[${value.constructor.name}]`;
 };
 for (const name of ["equal", "strictEqual", "notEqual", "notStrictEqual", "deepEqual", "deepStrictEqual"]) {
   const check = assert[name];
   assert[name] = function checked(actual, expected, message) {
-    if (!holdsElement(actual) && !holdsElement(expected)) {
+    if (!leadsToPage(actual) && !leadsToPage(expected)) {
       check(actual, expected, message);
       return;
     }

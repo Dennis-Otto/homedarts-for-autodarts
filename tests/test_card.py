@@ -26,7 +26,7 @@ from custom_components.homedarts.card import (
     async_register_card,
     async_remove_card_resources,
 )
-from custom_components.homedarts.card_bundle import SKINS, bundle
+from custom_components.homedarts.card_bundle import SHOW, SKINS, bundle
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.sensor import AutodartsVisitSensor
 
@@ -209,9 +209,11 @@ FILES = {
     path.relative_to(FRONTEND).as_posix(): path.read_bytes()
     for path in sorted(FRONTEND.rglob("*.js"))
 }
-# What a browser gets of them: three files, the last only with a look of somebody else.
+# What a browser gets of them: four files, the last two only with something to show at the big
+# moments, or with a look of somebody else.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
+    SHOW: bundle(FILES, SHOW),
     SKINS: bundle(FILES, SKINS),
     "homedarts-strategy.js": FILES["homedarts-strategy.js"],
 }

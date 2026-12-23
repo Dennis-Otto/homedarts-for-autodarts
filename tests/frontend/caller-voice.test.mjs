@@ -89,6 +89,8 @@ function homeAssistant({ pack = { pack: "russ-bray", sounds: SOUNDS }, answer, w
   const asked = [];
   const fetched = [];
   const callWS = (message) => {
+    // The scoreboard asks for the films of the big moments as well: there are none here.
+    if (message.type === "homedarts/films") return Promise.reject({ code: "unknown_command" });
     asked.push(message);
     if (answer) return answer(message);
     return message.pack === "russ-bray" ? Promise.resolve(pack) : Promise.reject({ code: "not_found" });

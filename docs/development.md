@@ -44,6 +44,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
 | `<name>-card.js` | One card each |
 | `homedarts-card.js` | The card module, which names all of them |
+| `showtime.js`, `homedarts-show.js`, `show/` | What plays at the [big moments](#how-a-big-moment-reaches-the-scoreboard): what loads it, and a module of its own |
 | `looks.js`, `homedarts-skins.js`, `skins/` | The [skins](#how-a-skin-reaches-the-scoreboard): what loads them, and a module of their own |
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
@@ -58,6 +59,27 @@ One surface at a time shows between the header and the darts of the scoreboard: 
 
 `tests/frontend/game-view.mjs` lists every field with its type, what it means and the games that have it, in a form that a table or a file of types can be made of. `tests/frontend/game-view.test.mjs` holds the list against `tests/fixtures/game_states.json`, the states that the integration has of every game at the moments that differ, such as a bust, a won leg or an extra round. So a field that goes, comes or changes what it means fails a test, whichever side changes it: a new field gets its line in the list, and a new game its moments in `tests/test_game_states.py`. After a change on purpose, `GAME_STATES=write pytest tests/test_game_states.py` writes the states anew; look at their difference before you commit it.
 
+### How a big moment reaches the scoreboard
+
+A 180, a game shot or a won match can show a [film of the user](films.md) in place of the glow and the confetti. The integration says what happened ([decision 1010](decisions/1010-the-integration-tells-what-happened.md)), and `factsOf()` in `caller.js` finds what is new. `_celebrate()` in `scoreboard-card.js` hands that to its `Showtime`, and shows the glow only where nothing else comes.
+
+| File of `show/` | What is in it |
+| --- | --- |
+| `stage.js` | The place where a moment plays: which one, over what, for how long, and everything that ends it |
+| `film.js` | A film or a picture as a moment |
+| `sound.js` | The sound of the page beside the caller: once for a board, quieter while the caller speaks |
+| `films.js` | The films of the user: which one says a fact best, and what the page keeps in memory |
+| `panel.js` | The list of the films on the scoreboard, where administrators add and delete them |
+| `replay.js` | The clip of a highlight, which `highlights.py` tells of once it is recorded, with the word *Replay* in its corner |
+| `tension.js`, `words.js` | The heartbeat before a dart that can win, and the words of the second screen |
+| `show.js` | All of it for one scoreboard, with its buttons |
+
+- **A module of its own.** The files of `show/` become `homedarts-show.js`, 13 KB. `showtime.js`, which is part of the card, loads it only where there is something to show: a film in the folder, the tension, the replay, the second screen, or an administrator on the new game screen. As with the skins, what it needs of the cards is handed over, in `SHOW_TOOLS`.
+- **The card ends a moment, never the moment itself.** A dart, a tap, Escape, a correction, a hidden page or the clock ends it (`Stage.end()`), and its signal, its sounds, its film and its WebGL contexts go with it. So nothing can keep the scoreboard covered.
+- **What plays is a source.** `stage.sources` are functions `(fact, light) => answer`, asked in their order: `undefined` asks on, and `null` means that the moment shows nothing. An answer has `over` (`"scene"`, `"card"` or `"screen"`), `ms` and `mount(place)`. The film of the user is the first source, so it wins over everything else, and the `moment` of a skin the second one ([decision 1019](decisions/1019-the-card-ends-every-big-moment.md)).
+- **The names of the files** are read by `film_moment()` of `films.py`. The integration and the cards have to take the same players for one: `tests/fixtures/film_names.json` holds both to it.
+- **Without Home Assistant,** `new Stage({ board, main, id, fills, types, play, complain })` needs nothing but elements, as `tests/frontend/show-stage.test.mjs` shows.
+
 ### How a skin reaches the scoreboard
 
 [Skins](skins.md) are looks that other people make. `docs/skins/homedarts-skin.d.ts` is what they can count on: a name in it keeps its meaning as long as the interface has the number 1 ([decision 1014](decisions/1014-skins-draw-from-a-state-of-their-own.md)). So whatever changes inside, that file stays true.
@@ -70,6 +92,7 @@ One surface at a time shows between the header and the darts of the scoreboard: 
 | `helpers.js`, `settings.js`, `colors.js` | What a skin gets as `ui`, its settings, and its seven colors |
 | `registry.js` | The skins of the page: how they register, how their files load, and what is wrong with them |
 | `look.js` | The look of one scoreboard: the scene in its middle, or the standard look in its place |
+| `moment.js` | What a skin answers to a big moment, as something for the [stage of the card](#how-a-big-moment-reaches-the-scoreboard) |
 | `fields.js` | *Look* and the settings of a skin in the editors |
 
 - **A module of its own.** The files of `skins/` become `homedarts-skins.js`, which `looks.js` loads for the first card that has a look chosen, and for the editor. They import nothing of the cards, as that would bring a second copy of them: what they need is in `LOOK_TOOLS`, which `looks.js` hands over.
