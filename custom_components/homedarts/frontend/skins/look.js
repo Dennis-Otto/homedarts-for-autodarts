@@ -3,15 +3,15 @@
  * gives it back to the standard look wherever the skin has none, or fails.
  *
  * The card draws everything else as ever, and tells the look with each of its updates what
- * the middle shows. A moment, such as a 180, will be asked for in show(), where the news of a
- * change are known; until then the celebration of the card lies over a scene as over the
- * standard look.
+ * the middle shows. What a skin has for a big moment, such as a 180, plays on the stage of the
+ * card (show/stage.js), which asks celebrate() for it.
  */
 
 import { changeOf, lastTold } from "./change.js";
 import { paint, readColors, schemeOf } from "./colors.js";
-import { helpers, livingHelpers } from "./helpers.js";
+import { helpers, helpersWith, livingHelpers } from "./helpers.js";
 import { Html, render } from "./html.js";
+import { CALM_CSS, filmOf, momentOf } from "./moment.js";
 import { settingsOf } from "./settings.js";
 import { skinState } from "./state.js";
 
@@ -31,11 +31,7 @@ const ROOM_CSS = `
     font: 400 16px/1.25 system-ui, sans-serif; color: var(--ad-text);
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important;
-    }
-  }
+  ${CALM_CSS}
 `;
 
 // What the card needs for the place of a scene. Where the card has no height of its own, the
@@ -62,8 +58,10 @@ export class Look {
     this.sheet.textContent = card.styles(PLACE_CSS(card.tileWords));
     // The size of the scene, once the card has a place for it.
     this.size = null;
-    // What the card says of the middle; null while it shows no game.
+    // What the card says of the middle; null while it shows no game. `said` is what it said
+    // last of the game, whatever shows.
     this.middle = null;
+    this.said = null;
     // The colors where no scene shows a game, see colorless().
     this.plain = null;
     // The state for which the scene had nothing, or failed.
@@ -86,12 +84,15 @@ export class Look {
 
   // What the card asks for ------------------------------------------------------------------
 
-  // Every update of the card ends here.
-  draw(middle) {
+  // Every update of the card ends here. `said` is what it knows of the game, which goes on
+  // below the summary of a match, or below the new game screen.
+  draw(middle, said = middle) {
     this.middle = middle;
+    this.said = said;
     if (this.host.isConnected) this.registry.looks.add(this);
     const { skin } = this;
     if (skin?.file) this.registry.fetch(skin);
+    this.bring(skin);
     if (!middle) {
       this.end();
       this.dress(skin);
@@ -99,6 +100,7 @@ export class Look {
       this.surround();
       this.later();
     } else this.show();
+    this.prepare();
   }
 
   // The scene goes with the page that the card was on: Home Assistant keeps the cards of a
@@ -122,6 +124,7 @@ export class Look {
   off() {
     this.end();
     this.wear(null, null);
+    this.showtime.from(null);
     this.registry.looks.delete(this);
   }
 
@@ -275,6 +278,83 @@ export class Look {
     this.buttons.hidden = !this.middle.buttons;
   }
 
+  // The big moments ---------------------------------------------------------------------------
+
+  // The show of the card, see showtime.js.
+  get showtime() {
+    return this.host._showtime;
+  }
+
+  // Whether the skin may use everything: films, 3D and large files. Not where the user or the
+  // device wants it light, and not before the skin has what it needs.
+  get effects() {
+    const { show } = this.showtime;
+    return this.skin?.ready && show && !show.light ? "full" : "light";
+  }
+
+  // Tells the card whether the skin has moments of its own.
+  bring(skin) {
+    const { moment, sounds, prepare } = skin?.parts ?? {};
+    const own = skin && !skin.trouble && Boolean(moment || sounds || prepare);
+    this.showtime.from(own ? this : null);
+  }
+
+  // Gets what the full show needs: behind the first drawing of a game, as nothing is as urgent as
+  // that, and once the show of the card is there. Asked for with each drawing.
+  prepare() {
+    const { skin, showtime } = this;
+    const { source, show } = showtime;
+    const drawn = this.middle && (this.shown || !skin?.parts?.scenes?.game);
+    if (source !== this || !drawn || !show || show.light || this.host.preview) return;
+    this.registry.prepare(skin, this.helpers(skin), (sound) => show.sounds.ahead(sound));
+  }
+
+  // What the skin has for a fact of the game, asked for by the stage, `light` once the full one
+  // failed. The game has this fact already: the card told it before.
+  celebrate = (fact, light) => {
+    const { registry, skin } = this;
+    const { moment, styles = "" } = skin.parts;
+    const known = () => (this.host._state("practice") ? skinState(this.card, this.input(this.said)) : null);
+    const made = moment ? known() : null;
+    const event = made?.told.find((item) => item.event.id === fact.id)?.event;
+    if (!event) return undefined;
+    const complain = (error) => registry.complain(skin, `failed in moment() for ${event.type} (${error?.message ?? error})`, error);
+    const ui = helpersWith(this.helpers(skin), { effects: light ? "light" : this.effects });
+    let before = made;
+    const change = (size) => {
+      const now = known() ?? before;
+      const what = changeOf(before.state, now.state, { told: now.told, seen: lastTold(before.told), settings: false, still: false });
+      const was = before.state;
+      before = now;
+      return { now: now.state, what: size ? Object.freeze({ cause: "size", events: [], before: was, animate: false }) : what };
+    };
+    try {
+      return momentOf(registry.guarded(skin, () => moment(event, made.state, ui)), {
+        ui,
+        change,
+        complain,
+        state: made.state,
+        styles: (more) => this.card.styles(`${more}${styles}`),
+        dressed: (root) => !this.card.containerQueries() && new this.card.LegacyContainers(root),
+        guarded: (action) => registry.guarded(skin, action),
+        sound: (name) => registry.sound(skin, name),
+      });
+    } catch (error) {
+      complain(error);
+      return undefined;
+    }
+  };
+
+  // The sounds of a scene: each of them once at a time, and all of them end with it.
+  play(skin, sounds, name, options) {
+    const data = this.registry.sound(skin, name);
+    const { show } = this.showtime;
+    if (!data || !show) return { stop() {} };
+    const played = show.play(data, { ...options, key: `scene ${skin.id} ${name}` });
+    sounds.add(played);
+    return played;
+  }
+
   // The middle -----------------------------------------------------------------------------
 
   standard() {
@@ -310,7 +390,7 @@ export class Look {
       if (typeof skin.parts.colors === "function") this.wear(skin, this.colorless(skin));
       return this.standard();
     }
-    const text = JSON.stringify([made.state, ui.language, ui.motion, this.scheme, this.host._hass.locale]);
+    const text = JSON.stringify([made.state, ui.language, ui.motion, ui.effects, this.scheme, this.host._hass.locale]);
     if (text === this.refused) return this.standard();
     if (text === this.shown?.text) return;
     const began = performance.now();
@@ -330,9 +410,9 @@ export class Look {
   }
 
   // What the state is made of.
-  input() {
+  input(said = this.middle) {
     const { card, host, size } = this;
-    const { data, ui, pad } = this.middle;
+    const { data, ui, pad } = said;
     const { plan } = data.view;
     return {
       view: data.view,
@@ -343,6 +423,8 @@ export class Look {
       tournament: data.label,
       board: { name: host._deviceName(), status: host._status()[0], byHand: host._manualBoard() },
       room: {
+        width: 0,
+        height: 0,
         ...size,
         keypad: pad ? (pad.board ? "board" : "keys") : null,
         screen: card.onCast() ? "cast" : host._fullscreen ? "full" : "card",
@@ -376,7 +458,7 @@ export class Look {
     if (!(drawing instanceof Html) && typeof drawing?.mount !== "function") throw new TypeError(nonsense(drawing));
     if (!this.stage) this.build(skin);
     const { shown } = this;
-    const [facts, before] = [JSON.stringify([ui.language, ui.motion, this.scheme]), shown?.state ?? null];
+    const [facts, before] = [JSON.stringify([ui.language, ui.motion, ui.effects, this.scheme]), shown?.state ?? null];
     this.shown = { state, text, facts };
     if (drawing instanceof Html) {
       if (!this.room || this.living) this.enter();
@@ -406,9 +488,10 @@ export class Look {
   mount(skin, scene, state, ui) {
     this.enter();
     const ended = new AbortController();
-    const living = { scene, ended, live: null };
+    const sounds = new Set();
+    const living = { scene, ended, sounds, live: null };
     this.living = living;
-    living.ui = livingHelpers(ui, ended.signal, (action) => {
+    const run = (action) => {
       try {
         // Only the first frame after an update has the mark: sixty times a second is too often.
         if (living.drawn) return action();
@@ -420,7 +503,17 @@ export class Look {
         this.standard();
         return false;
       }
-    });
+    };
+    const play = (name, options) => this.play(skin, sounds, name, options);
+    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play });
+    // A browser has few WebGL contexts and takes the oldest one away for a new one: a scene that
+    // lost its own begins anew.
+    const lost = () => {
+      this.leave();
+      this.shown = null;
+      this.later();
+    };
+    this.room.addEventListener("webglcontextlost", lost, { capture: true, signal: ended.signal });
     living.live = scene.mount(this.room, state, living.ui);
     if (typeof living.live?.update !== "function") {
       throw new TypeError("mount() has to return { update(state, change, ui) { … } }");
@@ -432,6 +525,7 @@ export class Look {
     const { living } = this;
     this.living = null;
     living?.ended.abort();
+    for (const sound of living?.sounds ?? []) sound.stop();
     try {
       living?.live?.destroy?.();
     } catch (error) {
@@ -447,11 +541,20 @@ export class Look {
         hass: this.host._hass,
         scheme: this.asking ? (this.dark ? "dark" : "light") : this.scheme,
         motion: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full",
+        effects: this.effects,
       });
       const settings = settingsOf(skin.settings, this.host._config[`skin_${skin.id}`], this.color);
       const file = (name) => this.registry.address(skin, name);
       const hint = (text) => this.registry.hint(skin, text);
-      this.helped = { skin, ui: helpers(this.card, { about, settings, file, hint }) };
+      const load = async (name) => (await this.registry.keep(skin, name)).address;
+      const film = (name, options) => {
+        const { show } = this.showtime;
+        if (!show) throw new Error("ui.film() is an answer of moment(), and nothing for a scene");
+        const read = async (address) => (await this.registry.keep(skin, address)).blob.arrayBuffer();
+        const kept = (address) => this.registry.keptAt(skin, address);
+        return filmOf(show.film, { file, kept, read, sound: (one) => this.registry.sound(skin, one) })(name, options);
+      };
+      this.helped = { skin, ui: helpers(this.card, { about, settings, file, load, film, hint }) };
     }
     return this.helped.ui;
   }

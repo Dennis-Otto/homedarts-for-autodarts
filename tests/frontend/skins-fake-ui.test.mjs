@@ -22,7 +22,7 @@ for (const name of ["first", "chalk"]) {
 }
 const real = (skin, values = {}) =>
   helpers(cards, {
-    about: () => ({ hass: { language: "en" }, scheme: "dark", motion: "full" }),
+    about: () => ({ hass: { language: "en" }, scheme: "dark", motion: "full", effects: "full" }),
     settings: settingsOf(skin.settings ?? [], values, (value) => value ?? null),
     file: (name) => name,
     hint: () => {},
@@ -50,7 +50,7 @@ test("the test that the documentation shows runs, and finds a name that is HTML"
 });
 
 test("it has every helper, and its own two for the frames", () => {
-  const all = livingHelpers(real({}), new AbortController().signal, (action) => action());
+  const all = livingHelpers(real({}), window.document.body, new AbortController().signal, (action) => action(), {});
   assert.deepEqual(Object.keys(fakeUi()).filter((name) => !["step", "end"].includes(name)).sort(), Object.keys(all).sort());
 });
 
@@ -85,6 +85,26 @@ test("the settings have their defaults, and a test can choose others", () => {
   assert.deepEqual(fakeUi(skin).settings, { led: "red", speed: 1 });
   const ui = fakeUi(skin, { settings: { speed: 2 }, language: "de", scheme: "light", motion: "reduced" });
   assert.deepEqual([ui.settings, ui.language, ui.scheme, ui.motion], [{ led: "red", speed: 2 }, "de", "light", "reduced"]);
+});
+
+test("a moment names its film, and its clocks run with the steps of the test", async () => {
+  const ui = fakeUi({}, { effects: "light", room: { width: 640, height: 360 } });
+  assert.deepEqual([ui.effects, ui.room, fakeUi().room.width], ["light", { width: 640, height: 360 }, 1280]);
+  assert.deepEqual([ui.film("180.mp4", { sound: false }), ui.film("leg.mp4")], [{ film: "180.mp4", sound: false }, { film: "leg.mp4" }]);
+  assert.equal(await ui.load("180.mp4"), "180.mp4");
+  ui.play("cheer", { loop: true }).stop();
+  const log = [];
+  ui.after(100, () => log.push("one"));
+  ui.after(200, () => log.push("two"));
+  ui.after(150, () => log.push("never")).stop();
+  ui.step(99);
+  assert.deepEqual(log, []);
+  ui.step(120);
+  ui.after(100, () => log.push("three"));
+  ui.step(200);
+  assert.deepEqual(log, ["one", "two"]);
+  ui.step(220);
+  assert.deepEqual(log, ["one", "two", "three"]);
 });
 
 test("a living scene gets its frames when the test says so, and hears of its end", () => {

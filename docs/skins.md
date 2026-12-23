@@ -10,7 +10,7 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 <img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white handwriting on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
 
-**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Choose a look
 
@@ -109,7 +109,7 @@ Everything else is there when you want it. A few of the fields:
 
 - **`game.kind`** is the game, such as `"x01"`, `"cricket"` or `"killer"`, and each kind has fields of its own: `route` and `leaves` in X01, `rows` and `marks` in Cricket, `lives` and `number` in Killer, `scorecard` in Golf.
 - **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
-- **`match`** has the format, the leg, who won and what the next dart can decide (`stakes`). It is `null` in a training game.
+- **`match`** has the format, the leg, who won, and what the next dart can decide with which beds (`stakes`). It is `null` in a training game.
 - **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.
 - **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
@@ -183,6 +183,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **Return the same object** as long as the scene goes on. Keep nothing in it: `mount` runs once for each card, and again whenever the card comes back to the page.
 - **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once.
 - **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
+- **`ui.after(700, blink)`** calls you once after so many milliseconds. Its clock stands still on a page that nobody sees and ends with the scene, so a scene that rests costs nothing. **`ui.room`** is the size of the place.
 
 **HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
 
@@ -200,6 +201,33 @@ const styles = `
   @keyframes hit { from { transform: scale(3); opacity: 0; } }
 `;
 ```
+
+## Big moments
+
+`moment` is a function as well. The card asks it at every big moment, such as a 180, a bust, a leg or the match, and what it returns lies over the scoreboard, which goes on below:
+
+```js
+const moment = (event, state, ui) => {
+  if (event.type === "visit" && event.points === 180) return ui.html`<div class="big">180!<small>${event.player.name}</small></div>`;
+  if (event.type === "match_won") return ui.film("champion.mp4");
+};
+```
+
+| You return | What shows |
+| --- | --- |
+| `` ui.html`…` `` | Your HTML over the card, for two and a half seconds. Animate it with CSS |
+| `{ html, over, ms, sound }` | The same over the `"scene"`, the `"card"` or the whole `"screen"`, for longer, or with one of your `sounds` |
+| `ui.film("180.mp4")` | A film or a picture beside the skin, over the whole screen, with its sound |
+| `{ mount(root, state, ui) { … } }` | A moment that draws by itself, as a [scene that lives](#scenes-that-live), for a canvas or a 3D world |
+| `null` | Nothing at all |
+| `undefined`, or no `return` | The standard glow and confetti |
+
+- **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
+- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow, or the large files aren't there yet.
+- **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.
+- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
+- **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
+- **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
 
 ## Settings, fonts and files
 
@@ -245,5 +273,5 @@ Only take pictures, fonts and logos that you may pass on.
 - **Everything that [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes.game` and `colors` are new and can still change until the first skins have run with them through one release.
+- `scenes.game`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.

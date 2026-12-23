@@ -5,7 +5,9 @@ import type {
   GameState,
   Kind,
   Living,
+  LivingMoment,
   LivingScene,
+  Moment,
   Scene,
   Side,
   Skin,
@@ -49,6 +51,33 @@ window.homedartsSkins?.push(night);
 export const waits: Scene<GameState> = ({ game }, ui) =>
   ui.html`${game.next?.name} ${game.sides.length < game.maxPlayers && game.noteKind === "bust" ? game.shortNote : ui.t("bust_short")}`;
 export const rest = (game: X01Game): number | undefined => game.next?.remaining;
+
+// The big moments: in HTML, with more to say, as a film, and one that draws by itself.
+const rocket: LivingMoment = {
+  mount(root, state, ui) {
+    const heart = ui.play("heart", { loop: true, volume: 0.4 });
+    ui.after(1500, () => root.append(`${ui.room.width} × ${ui.room.height}`)).stop();
+    ui.frame((time) => time < 4000);
+    return {
+      done: new Promise((resolve) => setTimeout(resolve, 4000)),
+      update: ({ darts, match }) => void (darts.length === 0 && !match?.stakes?.beds.includes("D20") && heart.stop()),
+      destroy: () => root.replaceChildren(String(state.game.sides.length)),
+    };
+  },
+};
+const moment: Moment = (event, state, ui) => {
+  if (ui.effects === "light") return ui.html`<b>${event.player.name}</b>`;
+  if (event.type === "match_won") return ui.film("champion.mp4", { sound: false, fit: "cover", black: "clear" });
+  if (event.type === "leg_won") return { ...rocket, over: "screen", ms: 6000, sound: "cheer" };
+  if (event.type === "bust") return { html: ui.html`<i>${event.player.name}</i>`, over: "scene" };
+  return state.match ? undefined : null;
+};
+export const show: Skin = {
+  ...base,
+  sounds: { cheer: "cheer.mp3", heart: () => new Uint8Array(44), hit: async () => new ArrayBuffer(44) },
+  prepare: async (ui) => [await ui.load("champion.mp4"), await import(ui.file("three.js"))],
+  moment,
+};
 
 // A side of one game is a side of any, and an event says by its type what it has.
 export const left = (sides: X01Side[]): number => sides.reduce((sum, side) => sum + side.remaining, 0);
