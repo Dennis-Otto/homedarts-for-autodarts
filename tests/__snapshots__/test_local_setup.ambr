@@ -87,6 +87,7 @@
     'board-1_practice_target': 'sensor.autodarts_board_practice_target | - | enabled | - | - | - | practice_target | named',
     'board-1_practice_teams': 'switch.autodarts_board_practice_teams | config | enabled | - | - | - | practice_teams | named',
     'board-1_practice_three_in_a_bed': 'switch.autodarts_board_practice_wild_mouse_three_in_a_bed | config | enabled | - | - | - | practice_three_in_a_bed | named',
+    'board-1_practise_next': 'sensor.autodarts_board_practise_next | - | enabled | enum | - | - | practise_next | named',
     'board-1_realtime_connected': 'binary_sensor.autodarts_board_realtime_connection | diagnostic | enabled | connectivity | - | - | realtime_connected | named',
     'board-1_reset': 'button.autodarts_board_reset_detection | - | enabled | - | - | - | reset | named',
     'board-1_reset_training': 'button.autodarts_board_new_training_session | - | enabled | - | - | - | reset_training | named',

@@ -79,6 +79,12 @@ async def test_the_demo_plays_every_game_to_its_end(hass, aioclient_mock, freeze
     assert {player for answer in answers for player in answer} >= {"", "Alex", "Kim"}
     # With the aim model, as the aim map of the training card asks for it.
     assert all("aim" in found for answer in answers for found in answer.values())
+    # Whether each player gets better, and the summary of each match, newest first.
+    forms = [name for step in steps for name in step.get("forms", {})]
+    assert {"Alex", "Kim"} <= set(forms)
+    summaries = [step["summaries"] for step in steps if "summaries" in step]
+    assert [len(found) for found in summaries][-1] == len(winners)
+    assert all(len(match["players"]) == 2 for match in summaries[-1])
     # Only a recording that passed every check above replaces the website's.
     if target := os.environ.get("DEMO_TIMELINE"):
         await hass.async_add_executor_job(

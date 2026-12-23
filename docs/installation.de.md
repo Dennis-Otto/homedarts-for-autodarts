@@ -8,13 +8,11 @@ description: "Installiere HomeDarts for Autodarts aus dem Marketplace, füge dei
 
 ## Voraussetzungen
 
-| Voraussetzung | Details |
-| --- | --- |
-| Home Assistant | **2026.8** oder neuer ([warum 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), auf Englisch) |
-| Autodarts-Board | Im Autodarts Board Manager eingerichtet und funktionsfähig: **Board Manager 2**, also Autodarts 2 ohne Bildschirm (Headless, empfohlen, getestet bis 2.1.0; ein Spieler nutzt ihn mit 3.0.1), oder der klassische **Board Manager 1**. Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows. Die **Winmau-Autodarts-Geräte** wie Autodarts X sind noch nicht getestet; [berichte](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) gern, wie es mit deinem funktioniert. **Autodarts Lens** hat keinen Board Manager, deshalb gibst du seine Darts von Hand ein, wie ohne Autodarts |
-| Netzwerk | Home Assistant erreicht den Board-PC im lokalen Netzwerk, standardmäßig über TCP-Port **3180** |
-| Dartscheibe mit Bluetooth | Ein Unicorn Smartboard oder *(experimentell)* ein Granboard, ein DARTSLIVE Home oder eine Scheibe der App Smartness oder SDBplay, in Reichweite des Bluetooth von Home Assistant, siehe [Dartscheiben über Bluetooth](bluetooth.de.md) |
-| Ohne Autodarts | Jede Dartscheibe: Du gibst die Darts auf einem Tastenfeld ein, siehe [Spielen ohne Autodarts](without-autodarts.de.md); dafür braucht es weder einen Board-PC noch ein Netzwerk zum Board |
+- **Home Assistant:** **2026.8** oder neuer ([warum 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), auf Englisch)
+- **Autodarts-Board:** Im Autodarts Board Manager eingerichtet und funktionsfähig: **Board Manager 2**, also Autodarts 2 ohne Bildschirm (Headless, empfohlen, getestet bis 2.1.0; ein Spieler nutzt ihn mit 3.0.1), oder der klassische **Board Manager 1**. Laut Berichten von Spielern funktioniert auch **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows. Die **Winmau-Autodarts-Geräte** wie Autodarts X sind noch nicht getestet; [berichte](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) gern, wie es mit deinem funktioniert. **Autodarts Lens** hat keinen Board Manager, deshalb gibst du seine Darts von Hand ein, wie ohne Autodarts
+- **Netzwerk:** Home Assistant erreicht den Board-PC im lokalen Netzwerk, standardmäßig über TCP-Port **3180**
+- **Dartscheibe mit Bluetooth:** Ein Unicorn Smartboard oder *(experimentell)* ein Granboard, ein DARTSLIVE Home oder eine Scheibe der App Smartness oder SDBplay, in Reichweite des Bluetooth von Home Assistant, siehe [Dartscheiben über Bluetooth](bluetooth.de.md)
+- **Ohne Autodarts:** Jede Dartscheibe: Du gibst die Darts auf einem Tastenfeld ein, siehe [Spielen ohne Autodarts](without-autodarts.de.md); dafür braucht es weder einen Board-PC noch ein Netzwerk zum Board
 
 Die Integration braucht **keine Autodarts-Anmeldung, kein Passwort und keinen API-Schlüssel**. Die Registrierung deines Boards bei Autodarts bleibt unverändert. Eine Verknüpfung mit der Autodarts-Cloud hat sie auch nicht: Autodarts vergibt keine Client-IDs an Integrationen von Dritten ([Entscheidung 0025](decisions/0025-no-cloud-link.md), auf Englisch).
 

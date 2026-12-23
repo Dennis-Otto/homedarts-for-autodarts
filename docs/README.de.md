@@ -58,7 +58,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 ## Warum
 
 - **Sofort und lokal.** Darts erscheinen in Home Assistant Sekundenbruchteile, nachdem sie landen, direkt vom Board Manager in deinem Netzwerk. HomeDarts selbst braucht kein Konto, keine Cloud und keine Client-ID.
-- **Ein ganzer Dartabend.** X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32, mit einer Anzeigetafel für das Tablet am Board.
+- **Ein ganzer Dartabend.** X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und neun Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32, mit einer Anzeigetafel für das Tablet am Board.
 - **Deine Entwicklung in Zahlen.** Averages, Trefferbilder der echten Dart-Positionen, wohin du mit deiner eigenen Streuung zielst, Bestleistungen, Abzeichen, Wochentrends, Spielerprofile, ein Wochenbericht und ein Jahr Verlauf, alles bei dir zu Hause.
 - **Dein Zuhause spielt mit.** Licht für eine 180, ein Caller auf deinen Lautsprechern, das Boardlicht bei der Entnahme, ein Foto deines besten Checkouts.
 
@@ -111,8 +111,9 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 ### Trainieren
 
 - Trainingssessions, die mit dem ersten Dart beginnen und die letzten 20 Sessions behalten
-- Acht Trainingsspiele: Around the Clock, Doppeltraining, Checkout-Training, Bob's 27, der 121-Checkout, Catch 40, die JDC Challenge und das Singles-Training
+- Neun Trainingsspiele: Around the Clock, Doppeltraining, Checkout-Training, Bob's 27, der 121-Checkout, Catch 40, die JDC Challenge, das Singles-Training und 99 Darts auf die Triple 20
 - [Trainingspläne](https://dennis-otto.github.io/homedarts-for-autodarts/de/games.html#trainingspläne), die mehrere Trainingsspiele nacheinander spielen, mit einem Plan des Tages nur einen Tipp entfernt und eigenen Plänen, die du in der Trainingskarte anlegst
+- Eine Antwort auf *Wirst du besser?* nach zwei Wochen, auf einer Skala für Punkten, Zahlen, Doubles und Checkouts, und ein Tipp für [das, was du als Nächstes üben solltest](https://dennis-otto.github.io/homedarts-for-autodarts/de/statistics.html#wirst-du-besser)
 - Ein Tagesziel, eine Trainingsserie und Bestleistungen mit einem Ereignis, sobald du eine übertriffst
 
 <img src="images/de/training-game.webp" alt="Animation: Around the Clock auf der Live-Karte; jeder Treffer bringt das Ziel weiter und umrandet die Felder der nächsten Zahl" width="100%">

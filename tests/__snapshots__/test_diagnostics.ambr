@@ -133,6 +133,7 @@
         'visit': list([
         ]),
         'visit_from': 501,
+        'weak_spot': None,
         'winner': None,
         'won': False,
       }),
@@ -380,6 +381,7 @@
         'summary': None,
         'teams': None,
         'undo': False,
+        'weak_spot': None,
       }),
       'quality': dict({
         'corrected': 0,

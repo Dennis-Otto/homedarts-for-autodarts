@@ -34,7 +34,7 @@ HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Aut
 | Früherer Name | Autodarts, bis Version 1.18; Autodarts hat um einen eigenen Namen gebeten ([Von Autodarts zu HomeDarts](new-name.de.md)) |
 | Preis | Kostenlos, Open Source unter der Lizenz AGPL-3.0-or-later |
 | Verbindung | Lokal und in Echtzeit mit dem Board Manager auf dem Board-PC; HomeDarts selbst braucht kein Autodarts-Konto und keine Cloud, die Software des Boards [braucht ein Konto](faq.de.md#brauche-ich-ein-autodarts-konto-oder-ein-abo) |
-| Spiele | X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele |
+| Spiele | X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und neun Trainingsspiele |
 | Spielen | Bis zu vier Spieler oder zwei Teams zu zweit, bei den Partyspielen bis zu acht, Handicap-Startpunkte, ein Bot mit Stärke 20 bis 120, Turniere für drei bis 32 Spieler |
 | Anzeigetafel | Eine Vollbild-Ansicht für Tablet oder Fernseher, mit Spielauswahl, Korrekturen, Caller und Ruhemodus |
 | Statistik | Bestleistungen, Trefferbilder der echten Dart-Positionen, Trends, Erfolge, Bestenliste, Wochenbericht und Exporte |
@@ -151,7 +151,7 @@ HomeDarts for Autodarts: dein Dartboard im Smart Home, mit Anzeigetafel, Bot und
 Ich spiele an einem Autodarts-Board und wollte das ganze Spiel in Home Assistant haben, nicht nur die letzte Punktzahl. Eine vollständige Lösung habe ich nicht gefunden, also habe ich in meiner Freizeit eine gebaut: **HomeDarts for Autodarts**, kostenlos und Open Source unter der Lizenz AGPL-3.0-or-later.
 
 - **Lokal und in Echtzeit.** Die Integration spricht mit dem Board Manager auf dem Board-PC in deinem Netzwerk. HomeDarts selbst braucht kein Autodarts-Konto und keine Cloud.
-- **Ein Dartautomat für zu Hause.** X01, sechs Cricket-Spiele, neun Party- und acht Trainingsspiele, ein Bot mit Stärke 20 bis 120 und Turniere, auf einer Anzeigetafel im Vollbild für Tablet oder Fernseher, mit Caller.
+- **Ein Dartautomat für zu Hause.** X01, sechs Cricket-Spiele, neun Party- und neun Trainingsspiele, ein Bot mit Stärke 20 bis 120 und Turniere, auf einer Anzeigetafel im Vollbild für Tablet oder Fernseher, mit Caller.
 - **Jeder Dart für deine Automationen.** Ereignisse für jeden Dart, jede Aufnahme, jedes Überwerfen, Leg und Match, sieben Dashboard-Karten und siebzehn Blueprints, von der Licht-Show beim 180er bis zum Wochenbericht. Die Statistik mit Trefferbildern bleibt in deinem Home Assistant.
 
 **Erst ausprobieren:** Die [Live-Demo](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html?lang=de) spielt die Karten in deinem Browser, ganz ohne Installation. Kein Autodarts-Board? Sie zählt auch Darts, die du auf einem Tastenfeld eingibst.

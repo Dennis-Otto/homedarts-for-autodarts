@@ -10,13 +10,13 @@ Jeder Dart, den das Board erkennt, wird in Home Assistant zu einer Zahl: dein 3-
 
 <img src="images/de/dashboard-strategy.png" alt="Die Trainingsansicht des automatischen Dashboards: die Trainingskarte mit 3-Dart-Average, Trefferbild, Statistik, Bestleistungen und letzten Aufnahmen, die Doubles-Karte und die Grafiken der Darts pro Tag und des 3-Dart-Averages" width="760">
 
-**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
+**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Wirst du besser?](#wirst-du-besser) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
 
 ## Wo du was findest
 
 | Wo | Was es zeigt |
 | --- | --- |
-| [Trainingskarte](cards.de.md#trainingskarte) | Die laufende Session: 3-Dart-Average, Trefferbild nach Feldern, Zahlen oder Dart-Positionen für die Session oder jeden Spieler, die Zielkarte, Statistik, Bestleistungen, letzte Aufnahmen und vergangene Sessions |
+| [Trainingskarte](cards.de.md#trainingskarte) | Ob du [besser wirst](#wirst-du-besser) und was du als Nächstes übst; die laufende Session: 3-Dart-Average, Trefferbild nach Feldern, Zahlen oder Dart-Positionen für die Session oder jeden Spieler, die Zielkarte, Statistik, Bestleistungen, letzte Aufnahmen und vergangene Sessions |
 | [Spielerkarte](cards.de.md#spielerkarte) | Statistik und Bestleistungen jedes Spielers mit Namen, Abzeichen, Wochentrends und Streuung, direkte Vergleiche, letzte Matches und der Export |
 | [Bestenliste](cards.de.md#bestenliste) | Die Rekorde aller Spieler, insgesamt, in den letzten vier Wochen oder in dieser Woche |
 | [Doubles-Karte](cards.de.md#doubles-karte) | Die Quote jedes Doubles, für alle oder einen Spieler |
@@ -43,6 +43,27 @@ Eine Trainingssession zählt die Darts, die du wirfst, egal was du spielst: ein 
 
 [Alle Trainingsentitäten](entities.de.md#trainingssession) · [So wird gezählt](how-it-works.de.md#trainingssession)
 
+## Wirst du besser?
+
+Der 3-Dart-Average eines Abends kann das nicht sagen: Hundert Darts auf Doubles ziehen ihn nach unten, so gut sie auch landen. Deshalb betrachtet die Trainingskarte vier Fähigkeiten für sich, über die Tage, an denen du sie geübt hast, und beantwortet zwei Fragen: Wird es besser, und was solltest du als Nächstes üben?
+
+<img src="images/de/training-form.png" alt="Der Abschnitt Wirst du besser der Trainingskarte für Alex: beim Treffen einer Zahl besser; beim Punkten, bei Doubles und Checkouts etwa gleich. Darunter ein Balken für jede der vier Fähigkeiten auf der Skala des 3-Dart-Averages, die Doubles weit hinter den anderen, und Als Nächstes üben: Doubles, mit dem Doppeltraining und Bob's 27 hinter der Taste Starten" width="480">
+
+| Fähigkeit | Was zählt |
+| --- | --- |
+| **Punkten** | Die Punkte einer X01-Aufnahme, die über 170 beginnt, wo jeder Dart auf Punkte geht, und von [99 auf Triple 20](games.de.md#99-auf-triple-20) |
+| **Zahlen treffen** | Die Darts, die ihre Zahl treffen, bei Around the Clock und im Singles-Training |
+| **Doubles** | Die Darts, die das Double treffen, auf das sie geworfen wurden, in jedem Spiel |
+| **Checkouts** | Die Finishes des Checkout-Trainings und des 121-Checkouts |
+
+- **Besser, schlechter oder gleich:** Die neuere Hälfte deiner Trainingstage wird mit der älteren verglichen, von den letzten 16 Tagen mit dieser Fähigkeit. Bei vier Abenden in der Woche gibt es nach zwei Wochen eine Antwort. Wenige Darts sagen wenig, deshalb gilt als *etwa gleich*, was Zufall sein kann; alle vier zusammen zeigen eine Änderung früher.
+- **Eine Skala:** Die Balken zeigen den 3-Dart-Average von jemandem, der so wirft. Wer 50 im Average spielt, trifft 18 % der Darts auf ein Double und schafft 63 % der Finishes von 61 bis 100 in drei Aufnahmen. Der kürzeste Balken bremst dich am meisten. [Woher die Skala kommt](how-it-works.de.md#die-form-eines-spielers).
+- **Als Nächstes üben** nennt die schwächste Fähigkeit oder eine, über die noch nichts bekannt ist, und **Starten** beginnt etwa eine Viertelstunde Training dafür: den Plan [*Schwachstelle*](games.de.md#trainingspläne). Das Checkout-Training nimmt dann die Finishes, die dir am meisten fehlen. Im automatischen Dashboard öffnet sich damit die Anzeigetafel.
+- **Ohne danach zu suchen:** Die Anzeigetafel bietet ohne Spiel dasselbe Training statt des [Plans des Tages](games.de.md#trainingspläne) an. Der Trainingsbericht und der Wochenbericht enden mit dem, was besser wurde und was als Nächstes kommt, etwa *Alex wird besser: Doubles. Als Nächstes üben: Checkouts.*
+- **Frag Assist:** „Werde ich besser?“ und „Was soll ich üben?“, mit dem Blueprint [Ask Assist about your darts](automations.de.md#ask-assist-about-your-darts).
+- **Auch ohne Namen:** Wer allein spielt, braucht keinen Spielernamen. Die Karte zeigt, wer zuletzt allein geübt hat, oder den Spieler, den der Schalter über dem Trefferbild wählt.
+- **In Automationen:** Der Sensor [*Als Nächstes üben*](entities.de.md#als-nächstes-üben) hat alles davon, zum Beispiel für die [Trainings-Erinnerung](automations.de.md#training-reminder). Das Ereignis [`form_improved`](entities.de.md#board-ereignisse) kommt am Ende einer Trainingssession, mit der eine Fähigkeit besser wurde, für jede Fähigkeit höchstens einmal in vier Wochen.
+
 ## Bestleistungen, Serie und Tagesziel
 
 Home Assistant behält den besten Wert jeder Bestleistung und meldet `personal_best`, wenn du eine übertriffst, etwa für die [Lichtshow](automations.de.md#light-show):
@@ -55,7 +76,7 @@ Home Assistant behält den besten Wert jeder Bestleistung und meldet `personal_b
 | Beste Marks pro Runde im Cricket | Gewonnenen Cricket-Legs, nicht im Team-Match |
 | Bester Session-Average | Beendeten Sessions mit mindestens 30 Darts |
 | Around the Clock, Doppeltraining | Den wenigsten Darts eines beendeten Spiels |
-| Bob's 27, Catch 40, JDC Challenge, Singles-Training | Der höchsten Punktzahl |
+| Bob's 27, Catch 40, JDC Challenge, Singles-Training, 99 auf Triple 20 | Der höchsten Punktzahl |
 | Checkout-Training, 121-Checkout | Dem höchsten gecheckten Rest |
 | Längste Serie | Tagen in Folge mit mindestens einem Dart |
 
@@ -228,7 +249,7 @@ Eine Person ist ein Spieler: Verknüpfst du die Person mit einem anderen Spieler
 
 <img src="images/de/weekly-report-notification.png" alt="Benachrichtigung „Deine Dartwoche“ in Home Assistant mit Darts, 3-Dart-Average und Trainingsserie der Woche" width="468">
 
-Endet die Woche, standardmäßig montags um Mitternacht, fasst `weekly_report` sie zusammen: Darts, Trainingszeit, Sessions, der 3-Dart-Average und seine Änderung zur Vorwoche, die beste Aufnahme, 180er, die Checkout-Quote, die Serie, die Tage mit erreichtem Tagesziel und die neuen Bestleistungen. Der [Blueprint Weekly report](automations.de.md#deutscher-wochenbericht) schickt ihn auf dein Handy. *Tag des Wochenberichts* und *Uhrzeit des Wochenberichts* verschieben das Ende der Woche; der Sensor *Wochenbericht* zeigt die laufende Woche.
+Endet die Woche, standardmäßig montags um Mitternacht, fasst `weekly_report` sie zusammen: Darts, Trainingszeit, Sessions, der 3-Dart-Average und seine Änderung zur Vorwoche, die beste Aufnahme, 180er, die Checkout-Quote, die Serie, die Tage mit erreichtem Tagesziel, die neuen Bestleistungen und [was besser wurde](#wirst-du-besser). Der [Blueprint Weekly report](automations.de.md#deutscher-wochenbericht) schickt ihn auf dein Handy. *Tag des Wochenberichts* und *Uhrzeit des Wochenberichts* verschieben das Ende der Woche; der Sensor *Wochenbericht* zeigt die laufende Woche.
 
 [Alle Werte des Berichts](entities.de.md#wochenbericht) · [So wird die Woche gezählt](how-it-works.de.md#wochenbericht)
 
@@ -266,7 +287,7 @@ Ein Board behält seine Zahlen, wenn es gelöscht wird: Bevor Home Assistant sei
   <img src="images/de/board-backup-light.png" alt="Wie ein Board seine Daten behält, wenn es gelöscht wird: Bevor ein gelöschtes Board seine Speicher verliert, schreibt HomeDarts ein Backup nach homedarts/backups im Medienordner, die neuesten fünf je Board; homedarts.backup schreibt eins auf Wunsch. Ein wieder hinzugefügtes Board mit derselben Board-ID bietet das neueste Backup mit einer Reparatur an. homedarts.restore mit Ersetzen holt die Speicher zurück, wie sie waren; mit Zusammenführen kommen die Spieler eines anderen Boards mit ihren Zahlen, Abzeichen und ihrem Kalender dazu, und dasselbe Backup ändert beim zweiten Mal nichts" width="620">
 </picture>
 
-- **Wo:** in `homedarts/backups/<Board-ID>` im Medienordner, `/media/homedarts/backups/…` unter Home Assistant OS, der wie bei den Exporten eine Anmeldung braucht. Die neuesten fünf Backups jedes Boards bleiben. Backups enthalten Spielernamen.
+- **Wo:** in `homedarts/backups/<Board-ID>` im Medienordner, `/media/homedarts/backups/…` unter Home Assistant OS, der wie bei den Exporten eine Anmeldung braucht. Die neuesten fünf Backups jedes Boards bleiben, und ein älteres, das du wiederherstellst, verdrängt das vorher geschriebene Backup nicht. Backups enthalten Spielernamen.
 - **Auf Wunsch:** [`homedarts.backup`](entities.de.md#board-sichern-homedartsbackup) schreibt ein Backup, etwa bevor du etwas ausprobierst, und gibt seinen Pfad und einen Download-Link zurück.
 - **Wieder da:** Ein Board, das mit derselben Board-ID und noch ohne gespeicherte Daten wieder hinzugefügt wird, zeigt die Reparatur *Ein Backup von … ist vorhanden*, die zuerst fragt. Wählst du **Backup wiederherstellen** und bestätigst, lädt das Board mit seinem neuesten Backup mit Spielerdaten neu. Mit **Neuanfang behalten** fängt es neu an: Das Board behält, was es seitdem gespeichert hat, das Backup bleibt im Medienordner, und der Hinweis wandert zu den ignorierten Reparaturen, aus denen du es später noch wiederherstellen kannst. Eine [Dartscheibe ohne Autodarts](installation.de.md#4-eine-dartscheibe-ohne-autodarts) bekommt mit jeder Einrichtung eine neue Board-ID; wird sie ohne eigenes Backup wieder hinzugefügt, zeigt sie *Ein Backup von … ist für … vorhanden* mit dem neuesten Backup mit Spielerdaten einer gelöschten Dartscheibe ohne Autodarts, benannt nach dieser Scheibe. Ist es wiederhergestellt, werden die Backups der gelöschten Scheibe die der neuen. [`homedarts.restore`](entities.de.md#backup-wiederherstellen-homedartsrestore) stellt jedes Backup wieder her, auch in einer Automation oder einem Skript.
 - **Zwei Boards, ein Spieler:** Jedes Board führt eine eigene Statistik. `homedarts.restore` mit `mode: merge` fügt die Spieler aus dem Backup eines anderen Boards diesem Board hinzu. Ein Name in beliebiger Groß- und Kleinschreibung ist derselbe Spieler, dessen Darts, Legs, Matches, Checkouts, Doubles, Wochentrends und Abzeichen sich addieren, mit den besseren Bestleistungen beider Boards. Die Sessions und Matches aus dem Kalender des anderen Boards kommen zu denen dieses Boards dazu. Was nur zu diesem Board gehört, bleibt, etwa das laufende Spiel und seine Einstellungen, und ein schon zusammengeführtes Backup ändert beim zweiten Mal nichts. Die Spieler eines Boards werden einmal je Quell-Board zusammengeführt, sodass kein Dart doppelt zählt. Bevor eine Wiederherstellung schreibt, sichert das Board, was es enthält.

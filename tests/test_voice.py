@@ -36,6 +36,8 @@ async def start(hass, respond: bool = False, **data):
         ("Cut Throat", "cut_throat"),
         ("121", "checkout_121"),
         ("JDC", "jdc_challenge"),
+        ("99 at treble", "treble_20"),
+        ("99 auf Triple 20", "treble_20"),
         # A spoken number is a number.
         (501, "501"),
         (101, "101"),

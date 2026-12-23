@@ -439,7 +439,7 @@ function partyRound(party, t) {
 // A training game: the target, what happened and the facts about the game.
 // A fact reads "12 darts", or with its name first "Round 3 / 21".
 function drillParts(drill, ui) {
-  const { t, percent } = ui;
+  const { t, format, percent } = ui;
   const fact = (value, name = "", lead = false) => ({ value, name, lead });
   const big = drill.finished ? "✓" : targetText(ui, drill.target ?? "–");
   if (drill.kind === "bobs_27") {
@@ -488,7 +488,7 @@ function drillParts(drill, ui) {
       facts,
     };
   }
-  if (drill.kind === "jdc_challenge" || drill.kind === "singles") {
+  if (["jdc_challenge", "singles", "treble_20"].includes(drill.kind)) {
     const step =
       drill.kind === "jdc_challenge"
         ? fact(`${drill.part ?? 1} / 3`, t("drill_part"), true)
@@ -499,6 +499,8 @@ function drillParts(drill, ui) {
       facts: [
         step,
         fact(String(drill.score ?? 0), t("drill_points")),
+        // What it is worth in a leg, with a dash until the first dart.
+        ...(drill.kind === "treble_20" ? [fact(`Ø ${drill.average === null ? "–" : format(drill.average, 1)}`)] : []),
         fact(drill.best === null ? "–" : String(drill.best), t("drill_best"), true),
       ],
     };

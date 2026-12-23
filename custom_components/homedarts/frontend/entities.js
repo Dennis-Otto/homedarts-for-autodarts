@@ -44,6 +44,8 @@ export const DEFAULTS = {
 export const TRAINING_DEFAULTS = {
   mode: "beds",
   board_style: "muted",
+  show_form: true,
+  scoreboard_path: "",
   show_heatmap: true,
   show_stats: true,
   show_bests: true,
@@ -209,6 +211,9 @@ export const TRAINING_KEYS = {
   today: "sensor.darts_today",
   bests: "sensor.personal_best",
   profiles: "sensor.player_profiles",
+  // The form of who practised alone last, and whether a game is on the board.
+  form: "sensor.practise_next",
+  game: "select.practice_game",
 };
 
 export const STATUS_KEYS = {

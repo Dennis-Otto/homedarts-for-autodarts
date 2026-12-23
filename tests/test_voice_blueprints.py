@@ -32,6 +32,7 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
 )
 
+from custom_components.homedarts.coach import SKILLS
 from custom_components.homedarts.const import LANGUAGES
 from custom_components.homedarts.positions import DartLog
 from custom_components.homedarts.voice import names
@@ -1582,6 +1583,21 @@ ASKED = {
             "No player has thrown yet.",
             "Alex, aim at Triple 19: 14.2 points per dart.",
         ),
+        (
+            "What should I practise?",
+            "Play any training game, and I can tell you.",
+            "Alex, play any training game, and I can tell you.",
+        ),
+        (
+            "What should I practice next?",
+            "Play any training game, and I can tell you.",
+            "Alex, play any training game, and I can tell you.",
+        ),
+        (
+            "Am I getting better?",
+            "Practise on a few more evenings, and I can tell you.",
+            "Alex, practise on a few more evenings, and I can tell you.",
+        ),
     ],
     "de": [
         (
@@ -1659,6 +1675,21 @@ ASKED = {
             "Noch hat kein Spieler geworfen.",
             "Alex, ziel auf Triple 19: 14,2 Punkte pro Dart.",
         ),
+        (
+            "Was soll ich üben?",
+            "Spiel ein beliebiges Trainingsspiel, dann kann ich es dir sagen.",
+            "Alex, spiel ein beliebiges Trainingsspiel, dann kann ich es dir sagen.",
+        ),
+        (
+            "Was soll ich als Nächstes üben?",
+            "Spiel ein beliebiges Trainingsspiel, dann kann ich es dir sagen.",
+            "Alex, spiel ein beliebiges Trainingsspiel, dann kann ich es dir sagen.",
+        ),
+        (
+            "Werde ich besser?",
+            "Übe noch ein paar Abende, dann kann ich es dir sagen.",
+            "Alex, übe noch ein paar Abende, dann kann ich es dir sagen.",
+        ),
     ],
     "es": [
         (
@@ -1721,6 +1752,16 @@ ASKED = {
             "Todavía no ha lanzado ningún jugador.",
             "Alex, apunta a Triple 19: 14,2 puntos por dardo.",
         ),
+        (
+            "¿Qué debo practicar?",
+            "Juega cualquier juego de entrenamiento y te lo digo.",
+            "Alex, juega cualquier juego de entrenamiento y te lo digo.",
+        ),
+        (
+            "¿Estoy mejorando?",
+            "Entrena unas tardes más y te lo digo.",
+            "Alex, entrena unas tardes más y te lo digo.",
+        ),
     ],
     "fr": [
         (
@@ -1777,6 +1818,16 @@ ASKED = {
             f"Où dois-je viser{NBSP}?",
             "Aucun joueur n'a encore lancé.",
             f"Alex, visez Triple 19{NBSP}: 14,2 points par fléchette.",
+        ),
+        (
+            "Que dois-je travailler ?",
+            "Jouez à n'importe quel jeu d'entraînement et je vous le dirai.",
+            "Alex, jouez à n'importe quel jeu d'entraînement et je vous le dirai.",
+        ),
+        (
+            "Est-ce que je progresse ?",
+            "Entraînez-vous encore quelques soirs et je vous le dirai.",
+            "Alex, entraînez-vous encore quelques soirs et je vous le dirai.",
         ),
     ],
     "nl": [
@@ -1839,6 +1890,16 @@ ASKED = {
             "Waar moet ik op mikken?",
             "Er heeft nog geen speler gegooid.",
             "Alex, mik op Triple 19: 14,2 punten per dart.",
+        ),
+        (
+            "Wat moet ik oefenen?",
+            "Speel een willekeurig trainingsspel, dan kan ik het zeggen.",
+            "Alex, speel een willekeurig trainingsspel, dan kan ik het zeggen.",
+        ),
+        (
+            "Word ik beter?",
+            "Oefen nog een paar avonden, dan kan ik het zeggen.",
+            "Alex, oefen nog een paar avonden, dan kan ik het zeggen.",
         ),
     ],
 }
@@ -1934,6 +1995,10 @@ def test_assist_answers_with_the_words_of_the_integration():
             assert leaderboard in said[key].lower(), (language, key)
         for bed, spoken in said["beds"].items():
             assert spoken == messages[f"voice_bed_{bed}"]["message"], (language, bed)
+        for skill, spoken in said["skills"].items():
+            assert spoken == messages[f"skill_{skill}"]["message"], (language, skill)
+        assert said["practise"] == messages["form_next"]["message"], language
+        assert said["better"] == messages["form_better_alone"]["message"], language
 
 
 @pytest.mark.parametrize("language", ASKED)
@@ -1963,6 +2028,8 @@ QUESTIONS = {
     "streak": "How long is my streak?",
     "leader": "Who leads the leaderboard?",
     "aim": "Where should I aim?",
+    "practise": "What should I practise?",
+    "better": "Am I getting better?",
 }
 
 
@@ -2054,6 +2121,71 @@ async def test_assist_finds_the_player_to_aim_for(hass, freezer, hass_admin_user
         assert await ask(hass, "Where should I aim?", user_id="someone") == (
             "Alex, aim at Triple 19: 14.2 points per dart."
         )
+
+
+# What a player gets better at, worse at and the same, and what comes next.
+FORMS = [
+    (
+        "doubles",
+        {"scoring": "up", "doubles": "down", "checkouts": "steady"},
+        "practise next: doubles.",
+        "getting better: scoring. Worse than before: doubles.",
+    ),
+    (
+        "numbers",
+        {"scoring": "up", "checkouts": "up"},
+        "practise next: hitting a number.",
+        "getting better: scoring, checkouts.",
+    ),
+    (
+        "checkouts",
+        {"doubles": "down"},
+        "practise next: checkouts.",
+        "worse than before: doubles.",
+    ),
+    (
+        "scoring",
+        {"doubles": "steady"},
+        "practise next: scoring.",
+        "about the same as before.",
+    ),
+]
+
+
+@pytest.mark.parametrize(("following", "trends", "practise", "better"), FORMS)
+async def test_assist_knows_the_form_of_a_player(
+    hass, freezer, hass_admin_user, following, trends, practise, better
+):
+    """What to practise next and what got better: of a named player, of whoever
+    asks, and of somebody who plays without a name."""
+    freezer.move_to(TUESDAY)
+    await listen(hass, "en")
+    await evening(hass, freezer)
+    profiles = entity(hass, "sensor", "player_profiles")
+    shown = hass.states.get(profiles)
+    form = {"practise_next": following, "skills": trends}
+    players = [
+        {**player, **(form if player["name"] == "Sam" else {})}
+        for player in shown.attributes["players"]
+    ]
+    hass.states.async_set(profiles, "2", {**shown.attributes, "players": players})
+    assert await ask(hass, "What should Sam practise?") == f"Sam, {practise}"
+    assert await ask(hass, "Is Sam getting better at darts?") == f"Sam, {better}"
+    assert await ask(hass, "What should Bob practise?") == (
+        "I don't know a player called Bob."
+    )
+    # Nobody has a name: the sensor of whoever practised alone last knows.
+    hass.states.async_set(profiles, "0", {**shown.attributes, "players": []})
+    coach = entity(hass, "sensor", "practise_next")
+    skills = [{"skill": skill, "trend": trends.get(skill)} for skill in SKILLS]
+    hass.states.async_set(
+        coach, following, {**hass.states.get(coach).attributes, "skills": skills}
+    )
+    for question, answer in (
+        ("What should I practise next?", practise),
+        ("Am I getting better?", better),
+    ):
+        assert await ask(hass, question) == f"{answer[0].upper()}{answer[1:]}"
 
 
 async def test_assist_answers_on_the_days_and_weeks_after(hass, freezer):

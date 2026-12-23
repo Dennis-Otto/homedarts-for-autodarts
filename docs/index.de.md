@@ -1,4 +1,5 @@
 ---
+title: Autodarts in Home Assistant
 description: "HomeDarts for Autodarts bringt jeden Dart nach Home Assistant: Spiele, eine Anzeigetafel, Statistik und Automationen. Lokal und kostenlos, ohne Cloud-Konto."
 hide:
   - navigation
@@ -57,7 +58,7 @@ HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung 
 
     ---
 
-    Trainingssessions, die mit dem ersten Dart beginnen, acht Trainingsspiele von Around the Clock bis zur JDC Challenge, ein Tagesziel, eine Trainingsserie und Bestleistungen.
+    Trainingssessions, die mit dem ersten Dart beginnen, neun Trainingsspiele von Around the Clock bis zur JDC Challenge, ein Tagesziel, eine Trainingsserie und Bestleistungen.
 
     [:octicons-arrow-right-24: Trainingsspiele](games.de.md#trainingsspiele)
 

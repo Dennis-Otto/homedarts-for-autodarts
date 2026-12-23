@@ -88,6 +88,7 @@ async def test_version_1_entries_are_migrated_without_passwords(
     assert entry.state == ConfigEntryState.LOADED
 
 
+@pytest.mark.expected_errors
 async def test_unreachable_version_1_board_is_migrated_later(hass, aioclient_mock):
     aioclient_mock.get(BASE + "/api/config", status=503)
     entry = MockConfigEntry(
@@ -100,6 +101,7 @@ async def test_unreachable_version_1_board_is_migrated_later(hass, aioclient_moc
     assert dict(entry.data) == {"host": "192.0.2.10", "port": 3180}
 
 
+@pytest.mark.expected_errors
 async def test_entry_of_a_newer_integration_version_is_left_alone(hass):
     data = {**local_entry_data(), "future_setting": True}
     entry = MockConfigEntry(domain="homedarts", version=3, data=data)
@@ -145,6 +147,7 @@ async def test_entries_lose_the_data_of_the_cloud_link(hass, aioclient_mock, nam
     assert not hass.config_entries.flow.async_progress()
 
 
+@pytest.mark.expected_errors
 async def test_entry_that_only_the_cloud_reached_asks_for_the_address(hass):
     entry = MockConfigEntry(
         domain="homedarts",
@@ -468,6 +471,7 @@ async def test_board_manager_update_shows_on_the_device(hass, aioclient_mock, fr
     assert registry.async_get(device.id).sw_version == "1.0.8"
 
 
+@pytest.mark.expected_errors
 async def test_version_1_cloud_entry_without_board_address_asks_for_the_address(hass):
     """Only the local address helps, so no login is started."""
     old = {"email": "player@example.com", "password": "secret", "board_id": "board-1"}

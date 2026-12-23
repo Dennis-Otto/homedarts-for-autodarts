@@ -244,15 +244,19 @@ def freezer(request, freezer):
     return freezer
 
 
-# Loggers of the integration, those Home Assistant reports its entities with,
-# and those of the WebSocket commands and webhooks it offers, which answer a
-# crashing handler with an error of their own.
+# Loggers of the integration, those Home Assistant reports its entities with, those of
+# its entry, which says there that it does not load or unload, those of its listeners,
+# and those of the WebSocket commands and webhooks it offers, which answer a crashing
+# handler with an error of their own.
 WATCHED_LOGGERS = (
     "custom_components.homedarts",
     "homeassistant.helpers.entity",
     "homeassistant.helpers.entity_platform",
     "homeassistant.components.websocket_api",
     "homeassistant.components.webhook",
+    "homeassistant.config_entries",
+    "homeassistant.helpers.dispatcher",
+    "homeassistant.helpers.event",
 )
 # How the coordinator reports a board that is away, once per outage.
 UNAVAILABLE = re.compile(r"Error fetching homedarts_local data: ")

@@ -44,9 +44,10 @@ GitHub. The hooks lead them to the pages of the website where MkDocs alone can't
 
 They also give search engines and the previews of shared links what they need:
 
-- A start page is titled with the name of the website alone. Material does so on
-  the English one, but titles the others after their tab, such as "Start -
-  HomeDarts for Autodarts" the German one.
+- A start page is titled with the words that people search for, the title of its
+  front matter, and the name of the website: "Autodarts in Home Assistant - HomeDarts
+  for Autodarts". One without a title has the name alone, as Material gives the English
+  one, and not its tab, such as "Start - HomeDarts for Autodarts" the German one.
 - A page that moved, such as LOCAL-CONTROL.md, keeps the old links of GitHub
   working. Its front matter names the page that took its place, moved:
   installation.md, and the hooks make it lead there at once, in the language of
@@ -435,12 +436,14 @@ def on_page_content(html: str, page: Any, config: Any, files: Any) -> str:
 def on_post_page(output: str, page: Any, config: Any) -> str:
     """The head of the page, for search engines and the previews of shared links.
 
-    A start page is titled with the name of its website alone, and a page that moved
-    leads to the page that took its place. The hooks of the blueprint, which run
+    A start page is titled with the title of its front matter and the name of its
+    website, or with that name alone, and a page that moved leads to the page that took
+    its place. The hooks of the blueprint, which run
     after these, name the versions of a page in other languages.
     """
     if page.file.src_uri in HOMES:
-        name = escape(config.site_name)
+        title = page.meta.get("title")
+        name = escape(f"{title} - {config.site_name}" if title else config.site_name)
         output = TITLE.sub(lambda _: f"<title>{name}</title>", output, count=1)
         output = SHARED_TITLE.sub(lambda match: f'{match[1]}{name}"', output)
     if (address := page.meta.get(REDIRECT)) is not None:

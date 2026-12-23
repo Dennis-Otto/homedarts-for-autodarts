@@ -227,6 +227,7 @@ def stored_training(hass_storage, **store) -> str:
     return key
 
 
+@pytest.mark.expected_errors
 async def test_a_store_of_a_newer_major_version_stops_the_setup(
     hass, aioclient_mock, hass_storage
 ):

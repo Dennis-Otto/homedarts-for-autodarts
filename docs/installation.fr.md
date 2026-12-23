@@ -10,13 +10,11 @@ Cette page décrit l'installation et l'ajout d'une cible. La reconfiguration, le
 
 ## Configuration requise
 
-| Élément | Détails |
-| --- | --- |
-| Home Assistant | **2026.8** ou plus récent ([pourquoi 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), en anglais) |
-| Cible Autodarts | Installée et en état de marche dans le Board Manager d'Autodarts : **Board Manager 2**, Autodarts 2 sans écran (headless, recommandé, testé jusqu'à la version 2.1.0 ; un joueur l'utilise avec la 3.0.1), ou le **Board Manager 1** classique. Selon des joueurs, **Autodarts Desktop** fonctionne aussi : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Les **appareils de Winmau** comme Autodarts X n'ont pas encore été testés ; [dites-nous](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) comment cela se passe avec le vôtre. **Autodarts Lens** n'a pas de Board Manager, ses fléchettes se saisissent donc à la main, comme sans Autodarts |
-| Réseau | Home Assistant atteint le PC de la cible sur le réseau local, par défaut sur le port TCP **3180** |
-| Cible avec Bluetooth | Une Unicorn Smartboard, ou *(expérimental)* une Granboard, une DARTSLIVE Home ou une cible de l'application Smartness ou SDBplay, à portée du Bluetooth de Home Assistant, voir [Dartboards over Bluetooth](bluetooth.md) |
-| Sans Autodarts | N'importe quelle cible : vous saisissez les fléchettes sur un pavé numérique, voir [Play without Autodarts](without-autodarts.md) ; il ne faut alors ni PC pour la cible ni réseau jusqu'à elle |
+- **Home Assistant :** **2026.8** ou plus récent ([pourquoi 2026.8](decisions/0022-home-assistant-2026-8-as-the-oldest-release.md), en anglais)
+- **Cible Autodarts :** Installée et en état de marche dans le Board Manager d'Autodarts : **Board Manager 2**, Autodarts 2 sans écran (headless, recommandé, testé jusqu'à la version 2.1.0 ; un joueur l'utilise avec la 3.0.1), ou le **Board Manager 1** classique. Selon des joueurs, **Autodarts Desktop** fonctionne aussi : la version 2.0.2 sous Linux et la 2.1.1 sous Windows. Les **appareils de Winmau** comme Autodarts X n'ont pas encore été testés ; [dites-nous](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) comment cela se passe avec le vôtre. **Autodarts Lens** n'a pas de Board Manager, ses fléchettes se saisissent donc à la main, comme sans Autodarts
+- **Réseau :** Home Assistant atteint le PC de la cible sur le réseau local, par défaut sur le port TCP **3180**
+- **Cible avec Bluetooth :** Une Unicorn Smartboard, ou *(expérimental)* une Granboard, une DARTSLIVE Home ou une cible de l'application Smartness ou SDBplay, à portée du Bluetooth de Home Assistant, voir [Dartboards over Bluetooth](bluetooth.md)
+- **Sans Autodarts :** N'importe quelle cible : vous saisissez les fléchettes sur un pavé numérique, voir [Play without Autodarts](without-autodarts.md) ; il ne faut alors ni PC pour la cible ni réseau jusqu'à elle
 
 L'intégration n'a besoin d'**aucun identifiant Autodarts, mot de passe ni clé d'API**. Elle ne modifie jamais l'enregistrement de votre cible auprès d'Autodarts. Elle n'a pas non plus de lien avec le cloud d'Autodarts : Autodarts ne délivre pas d'identifiants client aux intégrations tierces ([décision 0025](decisions/0025-no-cloud-link.md), en anglais).
 

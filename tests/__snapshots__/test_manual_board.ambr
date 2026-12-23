@@ -56,6 +56,7 @@
     'manual_0123456789abcdef0123456789abcdef_practice_target': 'sensor.garage_practice_target | - | enabled | - | - | - | practice_target | named',
     'manual_0123456789abcdef0123456789abcdef_practice_teams': 'switch.garage_practice_teams | config | enabled | - | - | - | practice_teams | named',
     'manual_0123456789abcdef0123456789abcdef_practice_three_in_a_bed': 'switch.garage_practice_wild_mouse_three_in_a_bed | config | enabled | - | - | - | practice_three_in_a_bed | named',
+    'manual_0123456789abcdef0123456789abcdef_practise_next': 'sensor.garage_practise_next | - | enabled | enum | - | - | practise_next | named',
     'manual_0123456789abcdef0123456789abcdef_reset_training': 'button.garage_new_training_session | - | enabled | - | - | - | reset_training | named',
     'manual_0123456789abcdef0123456789abcdef_tournament': 'sensor.garage_tournament | - | enabled | enum | - | - | tournament | named',
     'manual_0123456789abcdef0123456789abcdef_tournament_advance': 'number.garage_tournament_qualifiers_per_group | config | enabled | - | - | - | tournament_advance | named',

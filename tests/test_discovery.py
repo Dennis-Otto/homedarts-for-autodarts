@@ -30,6 +30,7 @@ from .local_helpers import (
     mock_board,
     mock_board_v2,
     second_board_config,
+    without_setup,
 )
 
 OTHER = "http://192.0.2.20:3180"
@@ -234,7 +235,7 @@ async def test_announced_plain_http_port_is_used(
     result = await hass.config_entries.flow.async_init(
         "homedarts", context={"source": SOURCE_ZEROCONF}, data=info
     )
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
         await hass.async_block_till_done()
     assert result["data"]["port"] == expected
@@ -332,6 +333,7 @@ async def test_known_board_at_its_address_is_identified_once(hass, aioclient_moc
     assert paths.count("/api/state") == 1
 
 
+@pytest.mark.expected_errors
 async def test_known_board_without_address_is_offered_the_announced_one(
     hass, aioclient_mock, hass_client
 ):
@@ -477,7 +479,7 @@ async def test_search_lists_a_board_without_a_name_by_its_address(hass, aioclien
     )
     options = result["data_schema"].schema["board_id"].container
     assert options["board-2"] == "Autodarts · 192.0.2.40"
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"board_id": "board-2"}
         )
@@ -514,7 +516,7 @@ async def test_unavailable_search_falls_back_to_address(hass, aioclient_mock):
     assert result["step_id"] == "local"
     assert result["errors"] == {"base": "discovery_failed"}
     mock_board(aioclient_mock)
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": "192.0.2.10", "port": 3180}
         )

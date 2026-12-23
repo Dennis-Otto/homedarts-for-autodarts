@@ -785,9 +785,10 @@ def training_game_animation(page: Page) -> None:
 
 
 def training_plan_animation(page: Page) -> None:
-    """A training plan on the scoreboard: the idle screen offers the plan of the
-    day, one tap starts it, and two taps on Skip move on to its next step. Not a
-    dart lands, so the pictures after it show the same darts of the day."""
+    """A training plan on the scoreboard: the idle screen offers the training for the
+    weakest skill of whoever practises alone, one tap starts it, and two taps on Skip
+    move on to its next step. Not a dart lands, so the pictures after it show the same
+    darts of the day."""
     pull_darts()
     game(page, "off")
     board = tablet(page)
@@ -2066,8 +2067,8 @@ def part_shot(page: Page, name: str, tag: str, selectors: list[str]) -> None:
 
 
 def progress_cards(page: Page) -> None:
-    """Badges, trends and groupings of the demo players, Alex's darts and aim map,
-    and the records."""
+    """Badges, trends and groupings of the demo players, Alex's darts, form and aim
+    map, and the records."""
     size = page.viewport_size
     page.set_viewport_size({"width": size["width"], "height": 2000})
     players = "homedarts-players-card"
@@ -2092,11 +2093,13 @@ def progress_cards(page: Page) -> None:
     page.wait_for_function(
         f"() => ({find(training)})().some((c) =>"
         " c.shadowRoot.querySelectorAll('.heat-layer .position').length > 100"
-        " && c.shadowRoot.querySelectorAll('.heat .group').length >= 2)",
+        " && c.shadowRoot.querySelectorAll('.heat .group').length >= 2"
+        " && c.shadowRoot.querySelectorAll('.form .skill').length === 4)",
         timeout=60000,
     )
     ready(page)
     part_shot(page, "training-positions", training, [".heat"])
+    part_shot(page, "training-form", training, [".form"])
     # Alex's aim map, which the worker of the card draws from Alex's spread.
     page.locator(f"{training} button[data-mode='aim']").click()
     page.wait_for_function(
@@ -3397,7 +3400,8 @@ def blueprints_page(page: Page) -> None:
     view = blueprint_list(context)
     require_every_blueprint(view)
     page_shot(view, "blueprints")
-    blueprint_form(view, "HomeDarts: light show", "blueprint-light-show", 900)
+    # So high that the lights and their moments show whole.
+    blueprint_form(view, "HomeDarts: light show", "blueprint-light-show", 1070)
     # So high that its short form shows whole, with the sections that open closed.
     blueprint_form(
         blueprint_list(context), "HomeDarts: walk-on music", "blueprint-walk-on", 1150

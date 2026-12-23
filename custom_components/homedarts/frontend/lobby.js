@@ -426,6 +426,7 @@ const RULES_DOCS = {
   bobs_27: "bobs-27",
   checkout_121: "121-checkout",
   singles: "singles-training",
+  treble_20: ["99-at-treble-20", "99-auf-triple-20"],
 };
 
 // How the chosen game is played, and a link to all its rules; nothing for a game the
