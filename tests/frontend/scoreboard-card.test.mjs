@@ -422,6 +422,23 @@ test("a 180 brings confetti over the scoreboard, also without the caller, unless
   }
 });
 
+test("the confetti of a moment that is over doesn't fall again when a tablet is turned", () => {
+  const { hass, card } = setup(x01(501));
+  const pieces = () => $$(card, ".celebrate i").length;
+  const next = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
+  card.hass = next;
+  assert.equal(pieces(), 36);
+  // Home Assistant lays the dashboard out anew and attaches the same card again.
+  document.body.append(card);
+  card.hass = { ...next };
+  assert.equal(pieces(), 0);
+  // The next one has its confetti.
+  const after = update(next, { ...visit(), ...x01(321, []) });
+  card.hass = after;
+  card.hass = update(after, { ...visit(T20, T20, T20), ...x01(141, ["T20", "T20", "T20"]) });
+  assert.equal(pieces(), 36);
+});
+
 test("the caller is off by default and says nothing", () => {
   const { hass, card } = setup(game({ remaining: 501 }));
   assert.equal($(card, ".caller-toggle"), null);

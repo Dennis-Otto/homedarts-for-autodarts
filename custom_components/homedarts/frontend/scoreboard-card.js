@@ -1279,6 +1279,9 @@ export function scoreboardCard(PadCard) {
       document.removeEventListener("visibilitychange", wakeCaller);
       this._leave();
       this._look?.off();
+      // What it celebrated is over. Home Assistant attaches the card anew when a tablet is
+      // turned, and the confetti would fall again.
+      if (this._el) this._setHtml(this._el.celebrate, "");
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
       clearTimeout(this._tournamentTimer);
