@@ -729,9 +729,11 @@ next release stops ([Home Assistant's warnings about the integration](#home-assi
 
 `main` requires one check of the end-to-end tests, `e2e`, from the job *gate*. A
 matrix that a condition skips reports none of its job names, and a skipped job counts
-as passed, so the gate always runs and decides itself: it passes when every test job
-passed, or when *changes* found nothing for them to test, and fails when a test job
-failed, was cancelled or was skipped although it had to run. A pull request that
+as passed, so the gate runs whatever became of the jobs and decides itself: it passes
+when every test job passed, or when *changes* found nothing for them to test, and fails
+when a test job failed, ran out of its time or was skipped although it had to run. Only
+a run that a newer push cancelled ends without it: GitHub lists `e2e` as cancelled then,
+which is no pass, and the run of the new commit starts at once. A pull request that
 changes only the documentation or other workflows gets `e2e` about a minute after
 the push. As the check doesn't carry the names of the test jobs, a new oldest
 Home Assistant changes no required check. When a test job fails and the flaky-test

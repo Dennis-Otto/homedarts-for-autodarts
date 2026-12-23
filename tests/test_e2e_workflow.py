@@ -489,8 +489,14 @@ def test_the_required_check_waits_for_every_test_of_a_pull_request():
         (ROOT / ".github" / "repository.project.toml").read_text(encoding="utf-8")
     )
     assert gate["name"] in project["branch"]["required_checks"]
-    # A skipped job counts as passed, so the gate must never be skipped.
-    assert gate["if"] == "always()"
+    # A skipped job counts as passed, so the gate must run when a job that it needs
+    # failed or was skipped. Only the run that a newer push cancelled ends without it,
+    # which GitHub lists as cancelled, no pass: under always() it kept the run of the
+    # new commit waiting for a runner (decision 1466 of the blueprint).
+    assert gate["if"] == "${{ !cancelled() }}"
+    assert WORKFLOW["concurrency"]["cancel-in-progress"] == (
+        "${{ github.event_name == 'pull_request' }}"
+    )
     # Every job but the beta, which runs only at night and on demand.
     tests = {
         name
