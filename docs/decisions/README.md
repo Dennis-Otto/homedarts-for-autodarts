@@ -46,3 +46,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md) | Repeat no end-to-end test after the merge that its pull request passed for the same files | accepted; since [0979](0979-a-merge-that-changes-no-test-runs-none.md), a push runs none of them once the check `e2e` of its pull request passed |
 | [0977](0977-the-cards-are-many-files-and-one-download.md) | The cards are many files in the repository and one download for a browser | accepted |
 | [0979](0979-a-merge-that-changes-no-test-runs-none.md) | Run no end-to-end test after a merge whose pull request passed the check for them | accepted |
+| [0989](0989-the-visual-check-shows-what-a-pull-request-changes.md) | The visual check shows what a pull request changes, and what one sees of it | accepted |
