@@ -69,6 +69,9 @@ export const STATUS_DEFAULTS = {
 
 export const DOUBLES_DEFAULTS = { heatmap_palette: "accessible" };
 
+// The formats of the export: csv_semicolon opens in columns in Excel where a comma is
+// the decimal mark.
+export const EXPORT_FORMATS = ["csv", "csv_semicolon", "json"];
 export const PLAYERS_DEFAULTS = {
   show_head_to_head: true,
   show_matches: true,

@@ -321,6 +321,8 @@ During a [tournament](entities.md#tournaments), the scoreboard follows it:
 - **During a match:** the title line names the round and the match, for example *Tournament · Semi-final · Match 5 of 7*.
 - **Between the matches:** the [summary](#match-summary) of a match stays for *Tournament summary duration* (8 seconds), then, during *Tournament pause*, the table of a round robin, the tables of the groups, side by side with the places that go on marked, or the bracket shows, a double elimination's losers' bracket below its winners' bracket, with the next match, its round, a countdown to its start and the expected end of the tournament. Brackets of 16 and 32 places have smaller boxes. *Start now* starts it at once. During a tournament, the new game screen does not open by itself.
 - **Table:** the position, matches played, won and lost, with [draws](games.md#best-of-and-draws) also drawn, legs won and lost, the leg difference, the 3-dart average (Cricket: MPR) and the points, whose title names the points of a win, a draw and a loss. The players of the next match are marked, the winner of the tournament gets 🏆. A drawn match ends with "The match is a draw, 2 : 2!", and the history lists it as a draw.
+- **A player who left:** the table marks the player as *left*, and the bracket shows *w/o* instead of a score where the opponent went on without a match. The new game screen lists everybody who may still have a match under *A player has to go home*; the second tap takes a player out with [`homedarts.withdraw_player`](entities.md#tournaments).
+- **Undo the result,** between the matches and after the last one, takes the visit back that decided a match, with a second tap, while [`undo`](entities.md#undo-a-visit-homedartsundo_visit) of *Practice remaining score* allows it and `corrections` is on.
 - **Bracket:** a column for every round, with the match for third place below the final; byes, open places and results; the next match is outlined. A player who goes on slides into the next round; on devices set to reduce motion, the places fill without moving.
 - **Winner:** after the last match, a banner names the winner of the tournament, and the table or the bracket stays until a new match begins.
 - **Caller:** with the caller on and `call_results`, it announces every match as it starts, "Next match: Alex against Sam", a drawn match, "Game shot, and the leg! The match is a draw.", and the winner of the tournament.
@@ -460,7 +462,7 @@ Party games keep their scores on screen. The numbers come from the `summary` att
 | `trend_weeks` | 4–12 | `12` | Weeks in the trends |
 | `show_spread` | boolean | `true` | Show the groupings |
 | `export` | boolean | `false` | Show an *Export* button. It exports the sessions, matches and profiles with [`homedarts.export`](entities.md#export-training-data-homedartsexport) to `homedarts/exports` in the media folder and downloads the file through Home Assistant with your login. Exports contain player names, so only administrators can export and download; for other users, such as the one of a wall tablet, the export fails. |
-| `export_format` | `csv`, `json` | `csv` | Format of the export; CSV comes as a ZIP file with one table each |
+| `export_format` | `csv`, `csv_semicolon`, `json` | `csv` | Format of the export; CSV comes as a ZIP file with one table each, and `csv_semicolon` opens in columns in Excel in German, French, Spanish and Dutch |
 | `accent_color` | [color](#colors) | theme primary color | Labels, the balance bars, progress and trend lines |
 
 ## Leaderboard card

@@ -463,6 +463,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
+  .leaving p { margin: 0 0 10px; font-size: 13px; }
   .name-entry { display: flex; gap: 8px; }
   .lobby-name {
     flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px;
@@ -556,10 +557,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   }
   .pairing .vs { font-size: .5em; font-weight: 600; color: var(--ad-muted-text); }
   .countdown { font-size: clamp(13px, 1.8cqi, 22px); font-weight: 600; color: var(--ad-muted-text); }
-  .start-next {
+  .start-next, .undo-result {
     min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
     font: inherit; font-size: clamp(13px, 1.7cqi, 20px); font-weight: 700;
     color: #fff; background: var(--ad-accent-fill); border: none;
+  }
+  .undo-result {
+    align-self: center; font-weight: 600; color: var(--primary-text-color); background: none;
+    border: 1px solid var(--ad-line, var(--divider-color, rgba(127,127,127,.4)));
   }
   /* When a tournament is expected to end, and on several boards a box per board above it, the card's own marked. */
   .forecast { margin: 0; text-align: center; font-size: clamp(12px, 1.6cqi, 18px); color: var(--ad-muted-text); }
@@ -594,6 +599,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .standings .who { width: 40%; max-width: 0; text-align: left; font-weight: 700; }
   .standings .player-name { display: flex; align-items: center; min-width: 0; }
   .standings .player-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A player who left the tournament, whose name gives way first. */
+  .standings .left { flex: none; margin-inline-start: .7em; font-size: max(.6em, 11px); font-weight: 600; color: var(--ad-muted-text); }
   .standings tbody tr { border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); }
   .standings .rank { width: 2em; font-weight: 800; color: var(--ad-accent-text); }
   .standings .points { font-weight: 800; }
@@ -634,6 +641,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .slot .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .slot.open .who { font-weight: 500; font-style: italic; color: var(--ad-muted-text); }
   .slot .score { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .slot .score abbr { font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--ad-muted-text); }
   .slot.won { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
   .slot.lost { color: var(--ad-muted-text); }
   .duel.crowned .slot.won .who::after { content: " 🏆"; }
@@ -1330,7 +1338,8 @@ export function scoreboardCard(PadCard) {
       this._el.main.addEventListener("click", (event) => {
         const target = event.target.closest("[data-lobby]");
         if (target && !target.disabled) this._lobbyAction(target.dataset.lobby, target.dataset.value);
-        if (event.target.closest("[data-tournament]") && !this.preview) this._press(this._ids.tournamentNext);
+        const tournament = event.target.closest("[data-tournament]");
+        if (tournament && !this.preview) this._tournamentAction(tournament.dataset.tournament);
         const plan = event.target.closest("[data-plan]");
         if (plan) this._planAction(plan.dataset.plan, plan.dataset.value);
       });
@@ -1539,6 +1548,8 @@ export function scoreboardCard(PadCard) {
           if (this._tournamentRunning()) this._press(this._ids.tournamentStop);
           this._call("select", "select_option", { entity_id: this._ids.game, option: "off" });
         }
+      } else if (action === "leave") {
+        if (this._confirmed(`leave:${value}`)) this._withdraw(value);
       } else if (action === "mode") {
         const next = lobbyChange(choice, action, value);
         const games = (next.tournament ? this._tournamentGames() : this._lobbyGames()).flatMap((group) => group.games);
@@ -1711,6 +1722,31 @@ export function scoreboardCard(PadCard) {
     }
 
     // Tournament ------------------------------------------------------------------
+
+    // The buttons between the matches: the next match at once, or, with a second tap, the
+    // visit back that decided the last one.
+    _tournamentAction(action) {
+      if (action === "next") this._press(this._ids.tournamentNext);
+      else if (this._confirmed("undo-result")) this._call("homedarts", "undo_visit", this._entryData());
+      this._update();
+    }
+
+    // The players who may leave the tournament; none where the integration is too old to
+    // take one out.
+    _leavers() {
+      if (!this._tournamentRunning() || !this._hass.services?.homedarts?.withdraw_player) return [];
+      return tournamentView(this._state("tournament")).active;
+    }
+
+    async _withdraw(player) {
+      try {
+        await this._action("withdraw_player", { ...this._entryData(), player });
+        this._say(fill(this._t("tournament_has_left"), { name: player }));
+      } catch (failure) {
+        this._lobbyError = await this._refusal(failure);
+      }
+      this._update();
+    }
 
     _tournamentRunning() {
       return ["playing", "waiting"].includes(tournamentView(this._state("tournament"))?.status);
@@ -1928,6 +1964,8 @@ export function scoreboardCard(PadCard) {
           games,
           tournamentGames: this._tournamentGames(),
           tournamentRunning: this._tournamentRunning(),
+          leavers: this._leavers(),
+          confirmLeave: this._confirm?.startsWith("leave:") ? this._confirm.slice(6) : null,
           name: (game) => this._gameName(game),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
           distance: Boolean(this._ids.bullOffDistance),
@@ -1957,6 +1995,8 @@ export function scoreboardCard(PadCard) {
           ...ui,
           fresh: this._bracket.fresh,
           startNow: Boolean(this._ids.tournamentNext) && !this.preview,
+          undo: Boolean(c.corrections && !this.preview && this._undoable(visitThrows(visit))),
+          confirmUndo: this._confirm === "undo-result",
         }));
       } else if (tournament.label) {
         meta = [tournament.label, meta].filter(Boolean).join(" · ");

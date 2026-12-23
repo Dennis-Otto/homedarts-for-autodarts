@@ -605,6 +605,23 @@ export function lobbyHtml(choice, ui) {
     lobbyHints(choice, ui)
       .map((hint) => `<span class="lobby-hint">${escapeHtml(hint)}</span>`)
       .join("");
+  // Somebody has to go home: a second tap takes the player out of the tournament.
+  const leaving = ui.leavers.length
+    ? block(
+        "tournament_leave",
+        `<p class="muted">${text("tournament_leave_hint")}</p><div class="suggestions">${ui.leavers
+          .map((name) =>
+            button(
+              "leave",
+              name,
+              escapeHtml(ui.confirmLeave === name ? fill(t("tournament_leave_confirm"), { name }) : name),
+              ` class="suggestion${ui.confirmLeave === name ? " confirm" : ""}"`
+            )
+          )
+          .join("")}</div>`,
+        "leaving"
+      )
+    : "";
   const actions =
     `<div class="lobby-actions">${hints}` +
     (ui.running || ui.tournamentRunning
@@ -657,7 +674,7 @@ export function lobbyHtml(choice, ui) {
           "options"
         )
       : "") +
-    `</div>${actions}</section>`
+    `${leaving}</div>${actions}</section>`
   );
 }
 

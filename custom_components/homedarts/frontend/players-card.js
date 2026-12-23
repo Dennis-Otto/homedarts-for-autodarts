@@ -5,7 +5,7 @@
 
 import { styles } from "./older-browsers.js";
 import { cssColor, escapeHtml, fill } from "./texts.js";
-import { LOBBY_LIMITS, nameKey, PLAYERS_DEFAULTS, PLAYERS_KEYS } from "./entities.js";
+import { EXPORT_FORMATS, LOBBY_LIMITS, nameKey, PLAYERS_DEFAULTS, PLAYERS_KEYS } from "./entities.js";
 import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
@@ -425,7 +425,7 @@ export function playersCard(CardBase) {
           domain: "homedarts",
           service: "export",
           service_data: {
-            format: this._config.export_format === "json" ? "json" : "csv",
+            format: EXPORT_FORMATS.includes(this._config.export_format) ? this._config.export_format : EXPORT_FORMATS[0],
             what: "all",
             ...this._entryData(),
           },

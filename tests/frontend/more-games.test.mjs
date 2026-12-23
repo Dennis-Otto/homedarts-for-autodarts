@@ -368,11 +368,12 @@ test("the new training games show their target, points and beds", () => {
   assert.match(html.main, /<div class="big">81<\/div>/);
   assert.match(html.main, /<span>drill_visit <b>2 \/ 3<\/b><\/span><span><b>1 \/ 4<\/b> drill_checked<\/span><span><b>25 %<\/b> <\/span><span>drill_best <b>124<\/b><\/span>/);
   assert.deepEqual(drillBeds(view), ["T19"]);
-  // Until the first finish, a dash keeps the place of the best. The checkout training
-  // draws its scores by chance and has no best, so it shows none.
+  // Until the first finish, a dash keeps the place of the best, also in the checkout
+  // training, whose best is the highest score checked out.
   const first = { remaining: 81, checkout: "T19 D12", attempts: 4, successes: 0 };
   assert.match(board(drill("121", { drill: "checkout_121", ...first })).main, /drill_best <b>–<\/b>/);
-  assert.doesNotMatch(board(drill("81", { drill: "checkout", ...first })).main, /drill_best/);
+  assert.match(board(drill("81", { drill: "checkout", ...first })).main, /drill_best <b>–<\/b>/);
+  assert.match(board(drill("81", { drill: "checkout", ...first, best: 164 })).main, /drill_best <b>164<\/b>/);
 
   const catch40 = drill("63", {
     drill: "catch_40",
