@@ -409,7 +409,7 @@ export function skinState(card, input) {
           leg: whole(attributes.leg) ?? 1,
           starter: at(attributes.starter),
           fresh: view.fresh,
-          stakes: text(attributes.stakes),
+          stakes: attributes.stakes ? { decides: attributes.stakes, beds: list(attributes.stakes_beds) } : null,
           result: result
             ? { decides: result.decides, winners: winners.map(at).filter(Boolean), draw: result.draw, final: result.final }
             : null,

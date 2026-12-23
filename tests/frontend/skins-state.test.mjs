@@ -192,7 +192,7 @@ test("a match says its legs and sets, who began it and how it ends", () => {
   const cup = state("101", "a finish with the darts left", { tournament: "Tournament · Final" });
   assert.deepEqual(cup.match.tournament, { name: "Tournament · Final" });
   // What the next dart can decide comes from the integration, which alone knows the rules.
-  assert.equal(state("101", "the next dart can win the leg").match.stakes, "leg");
+  assert.deepEqual(state("101", "the next dart can win the leg").match.stakes, { decides: "leg", beds: ["D20"] });
 });
 
 test("players have a name to show, a seat, a picture and a key; the bot has its level", () => {

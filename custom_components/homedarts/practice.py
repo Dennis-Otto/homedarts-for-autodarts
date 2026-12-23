@@ -63,6 +63,7 @@ from .scoring import (
     DOUBLE,
     MASTER,
     MODES,
+    SCORE_BEDS,
     STRAIGHT,
     UNWINNABLE_START,
     VISIT_DARTS,
@@ -1453,6 +1454,10 @@ class PracticeGame:
             return None
         return self.decision(self.current)[0] if self.mode.decisive() else None
 
+    def winning_beds(self) -> list[str]:
+        """Every bed with which the next dart decides what is at stake."""
+        return [hit_key(dart) for dart in SCORE_BEDS if self.mode.wins(dart)]
+
     def following(self, winner: int | None) -> int | None:
         """The seat, from 1, of who throws once the darts are pulled, where `winner` is
         the seat that the darts on the board make win the leg. None alone, where no more
@@ -1957,7 +1962,8 @@ class PracticeGame:
             if self.mode.playing and self.bulling is None
             else None,
             "result": self.result(None),
-            "stakes": self.stakes(),
+            "stakes": (stakes := self.stakes()),
+            "stakes_beds": self.winning_beds() if stakes else [],
             "next_player": None,
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
