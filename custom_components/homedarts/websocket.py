@@ -1,8 +1,9 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
-form of a player for the training card, the summary of a match of the history for the players card, the sounds of a voice
-pack for the caller of the scoreboard, the own training plans of a board for
-the editor of the training card, and the power and the light of a board for the
-Board view of the automatic dashboard."""
+form of a player for the training card, the summary of a match of the history for
+the players card, the sounds of a voice pack for the caller of the scoreboard and
+the films for its big moments, the own training plans of a board for the editor of
+the training card, and the power and the light of a board for the Board view of the
+automatic dashboard."""
 
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .calls import speaks
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
+from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .plans import (
     MAX_DARTS,
@@ -44,6 +46,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_form)
     websocket_api.async_register_command(hass, ws_match_summary)
     websocket_api.async_register_command(hass, ws_voice_pack)
+    websocket_api.async_register_command(hass, ws_films)
     websocket_api.async_register_command(hass, ws_plans)
     websocket_api.async_register_command(hass, ws_save_plans)
     websocket_api.async_register_command(hass, ws_controls)
@@ -157,6 +160,17 @@ async def ws_voice_pack(
         )
         return
     connection.send_result(msg["id"], {"pack": msg["pack"], "sounds": sounds})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/films"})
+@websocket_api.async_response
+async def ws_films(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The films of the user for the big moments, with addresses that need no login."""
+    connection.send_result(
+        msg["id"], await async_films(hass, connection.refresh_token_id)
+    )
 
 
 # The limits of own plans, for the fields of the editor.

@@ -1,0 +1,32 @@
+{
+  "why": "What the name of a film says, for the integration (film_moment of films.py), and the players it is for, for the integration (player_key of films.py) and the cards (playerKey of frontend/show/films.js) alike.",
+  "names": {
+    "180.mp4": ["180", null],
+    "180+2.MP4": ["180", null],
+    "0.gif": ["0", null],
+    "026.mp4": ["26", null],
+    "100+.webm": ["100+", null],
+    "100++2.webm": ["100+", null],
+    "140+-alex.mp4": ["140+", "alex"],
+    "180-Alex+12.mp4": ["180", "alex"],
+    "180 anna-lena.mov": ["180", "anna lena"],
+    "checkout_170.mp4": ["checkout_170", null],
+    "Checkout 100+ Sam.mp4": ["checkout_100+", "sam"],
+    "match_won.mp4": ["match_won", null],
+    "Match Won.mp4": ["match_won", null],
+    "match-won-Alex.mp4": ["match_won", "alex"],
+    "match_won_tom_2.webp": ["match_won", "tom 2"],
+    "leg_won-.mp4": ["leg_won", null],
+    "gameshot+3.mp4": ["leg_won", null],
+    "matchshot Weiß.mp4": ["match_won", "weiss"],
+    "busted.gif": ["bust", null],
+    "player_out-kim.jpeg": ["player_out", "kim"],
+    "personal_best.png": ["personal_best", null]
+  },
+  "none": ["181.mp4", "999.mp4", "won.mp4", "party.mp4", "dart.mp4", "visit.mp4", "-180.mp4", "180alex.mp4", "+2.mp4", "checkout.mp4"],
+  "players": [
+    ["Anna-Lena", "anna lena", "ANNA_LENA", "Anna  Lena"],
+    ["Weiß", "WEISS"],
+    ["Tom 2", "tom-2", "Tom #2"]
+  ]
+}

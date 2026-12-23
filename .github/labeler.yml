@@ -107,6 +107,7 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/frontend/**
           - custom_components/homedarts/card*.py
+          - custom_components/homedarts/films.py
           - custom_components/homedarts/voices.py
           - custom_components/homedarts/websocket.py
           - tests/frontend/**
