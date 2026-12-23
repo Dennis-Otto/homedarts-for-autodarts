@@ -56,6 +56,25 @@ function fullscreen(t, { refuse = false } = {}) {
   return { calls, escape };
 }
 
+// A browser with popovers but without full screen, as an iPad that opens the page from its
+// home screen: a popover lies above everything else on the page.
+function popovers(t) {
+  const shown = new Set();
+  const { prototype } = window.HTMLElement;
+  prototype.showPopover = function showPopover() {
+    shown.add(this);
+  };
+  prototype.hidePopover = function hidePopover() {
+    assert.ok(this.isConnected, "a browser throws for a card that left the page");
+    shown.delete(this);
+  };
+  t.after(() => {
+    delete prototype.showPopover;
+    delete prototype.hidePopover;
+  });
+  return shown;
+}
+
 // The screen wake lock of a browser in a secure context. Each request waits for an
 // answer: grant() gives the lock, refuse() says no, as with the battery saver on.
 function wakeLock(t) {
@@ -116,7 +135,7 @@ function visibility(t) {
 }
 
 test("the button is there only where the browser offers full screen and the settings want it", (t) => {
-  // happy-dom, like an iPhone, offers no full screen to a page.
+  // happy-dom, like an older iPhone, offers neither full screen nor popovers.
   assert.equal(button(setup()).hidden, true);
   Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: false });
   t.after(() => delete document.fullscreenEnabled);
@@ -207,6 +226,58 @@ test("a browser that refuses full screen leaves the scoreboard as it is", async 
   await settle();
   assert.deepEqual(browser.calls, ["enter"]);
   assert.deepEqual(shown(card), NORMAL);
+});
+
+test("where the browser offers no full screen, the same button fills the page", async (t) => {
+  const shownAbove = popovers(t);
+  const lock = wakeLock(t);
+  const card = setup();
+  const filled = () => [shownAbove.has(card), card.getAttribute("popover"), card.hasAttribute("data-filled")];
+  assert.equal(button(card).hidden, false);
+  assert.deepEqual(filled(), [false, null, false]);
+  button(card).click();
+  assert.deepEqual(filled(), [true, "manual", true]);
+  assert.deepEqual(shown(card), FULL);
+  // The screen stays on, as in the full screen of a browser.
+  await lock.grant();
+  assert.equal(lock.held(), 1);
+  button(card).click();
+  assert.deepEqual(filled(), [false, null, false]);
+  assert.deepEqual(shown(card), NORMAL);
+  assert.equal(lock.held(), 0);
+  // Escape leaves it too, and any other key doesn't.
+  button(card).click();
+  const press = (key) => window.dispatchEvent(new window.KeyboardEvent("keydown", { key }));
+  press("a");
+  assert.deepEqual(filled(), [true, "manual", true]);
+  press("Escape");
+  assert.deepEqual(filled(), [false, null, false]);
+  assert.deepEqual(shown(card), NORMAL);
+  // So does a double tap.
+  button(card).click();
+  $(card, ".main").click();
+  $(card, ".main").click();
+  assert.deepEqual(filled(), [false, null, false]);
+});
+
+test("a scoreboard that fills the page leaves that with the page", (t) => {
+  popovers(t);
+  const card = setup();
+  button(card).click();
+  card.remove();
+  assert.equal(card.hasAttribute("popover"), false);
+  document.body.append(card);
+  assert.equal(card.hasAttribute("data-filled"), false);
+  assert.deepEqual(shown(card), NORMAL);
+});
+
+test("a browser that offers full screen keeps its own, popovers or not", (t) => {
+  popovers(t);
+  const browser = fullscreen(t);
+  const card = setup();
+  button(card).click();
+  assert.deepEqual(browser.calls, ["enter"]);
+  assert.equal(card.hasAttribute("popover"), false);
 });
 
 test("a double tap on the scoreboard leaves full screen, a tap on a control does not count", (t) => {
@@ -391,6 +462,9 @@ test("full screen fills the screen from edge to edge, with a button the size of 
   const has = (pattern) => assert.match(style, pattern);
   has(/:host\(:fullscreen\) \{ overflow-y: auto; background: var\(--primary-background-color, #111\); \}/);
   has(/:host\(:fullscreen\) ha-card \{ height: auto; min-height: 100%; border: none; border-radius: 0; \}/);
+  // Where the card fills the page instead, it does so as a popover, without the look of one.
+  has(/:host\(\[data-filled\]\) \{\s*position: fixed; inset: 0;[^}]*height: 100dvh; max-width: none; max-height: none;/);
+  has(/:host\(\[data-filled\]\) ha-card \{ height: auto; min-height: 100%; border: none; border-radius: 0; \}/);
   // Without Home Assistant's header, only the safe areas take room from the height.
   has(/\.scoreboard\.fullscreen \{\s*--ad-taken: calc\(\s*var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\) \+/);
   has(/touch-action: manipulation;\s*\}/);

@@ -34,6 +34,7 @@ import {
   focusable,
   FULLSCREEN_CONTROLS,
   fullscreenOffered,
+  fullscreenOfBrowser,
   holdPage,
   leaveOverlay,
   newGameAsked,
@@ -218,6 +219,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
      it. Two quick taps leave full screen instead of zooming. */
   :host(:fullscreen) { overflow-y: auto; background: var(--primary-background-color, #111); }
   :host(:fullscreen) ha-card { height: auto; min-height: 100%; border: none; border-radius: 0; }
+  /* The same where the browser offers no full screen: a popover above everything else on the
+     page, whose own colors, border and size go. */
+  :host([data-filled]) {
+    position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; color: inherit;
+    background: var(--primary-background-color, #111);
+    padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+      var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  }
+  :host([data-filled]) ha-card { height: auto; min-height: 100%; border: none; border-radius: 0; }
   .scoreboard.fullscreen {
     --ad-taken: calc(
       var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
@@ -1291,7 +1302,8 @@ export function scoreboardCard(PadCard) {
       this._idleOff();
       this._stage();
       // The browser leaves full screen with a card that leaves the page, and tells the page.
-      if (this._fullscreen) this._fullscreenChanged();
+      if (this._filled) this._fill(false);
+      else if (this._fullscreen) this._fullscreenChanged();
     }
 
     // Full screen shows the scoreboard alone on the screen, without the bars of the
@@ -1299,15 +1311,41 @@ export function scoreboardCard(PadCard) {
     // browser handles, or a double tap on the scoreboard leaves it.
     _toggleFullscreen() {
       if (this.preview) return;
+      if (this._filled || !fullscreenOfBrowser()) {
+        this._fill(!this._filled);
+        return;
+      }
       // The browser may say no, for example to a page in a frame: the card stays as it is.
       const asked = this._fullscreen ? document.exitFullscreen() : this.requestFullscreen();
       asked.catch(() => {});
     }
 
+    // Where the browser offers no full screen, the card lies above everything else on the page.
+    _fill(on) {
+      this._filled = on;
+      if (on) {
+        this.popover = "manual";
+        this.showPopover();
+        window.addEventListener("keydown", this._fillKey);
+      } else {
+        window.removeEventListener("keydown", this._fillKey);
+        // A card that left the page has its popover closed already.
+        if (this.isConnected) this.hidePopover();
+        this.removeAttribute("popover");
+      }
+      this.toggleAttribute("data-filled", on);
+      this._fullscreenChanged();
+    }
+
+    // Escape leaves it, as it leaves the full screen of a browser.
+    _fillKey = (event) => {
+      if (event.key === "Escape") this._fill(false);
+    };
+
     // The browser tells the card when it enters and leaves full screen, also when Escape or
     // a gesture of the system left it.
     _fullscreenChanged = () => {
-      this._fullscreen = this.isConnected && this.getRootNode().fullscreenElement === this;
+      this._fullscreen = this._filled === true || (this.isConnected && this.getRootNode().fullscreenElement === this);
       this._showFullscreen();
       this._keepAwake();
     };

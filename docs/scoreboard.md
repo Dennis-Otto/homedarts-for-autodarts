@@ -55,8 +55,23 @@ The full-screen button at the top right of the scoreboard puts the scoreboard al
 
 - **The screen stays on** while the scoreboard fills it: the card asks the browser for a screen wake lock and asks again when the tablet shows the page after another app. Browsers give it to a page only at an address that starts with `https://`, such as the one of Home Assistant Cloud; that holds for the Home Assistant Companion app too, which shows Home Assistant in a browser of its own.
 - **Where the browser can't,** for example at an address that starts with `http://`, the scoreboard says so once, with a link to this section. Switch off the screen timeout in the settings of the tablet, at least while it is on the charger, or open the view in a kiosk browser that keeps the screen on. The Android Companion app can also keep the screen on by itself, with a setting under *Companion app* in its settings.
-- **Where the button shows:** in every browser that lets a page go full screen, such as Chrome, Edge, Firefox and Samsung Internet on a tablet, a computer or a phone, and Safari on an iPad. Safari on an iPhone shows only videos on the whole screen, so the button stays away there: add the view to the home screen instead, which opens it without the bars of Safari. The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) and the [stream overlay](#stream-overlay) have no button either, as they fill their screen anyway.
+- **Where the button shows:** in every browser that lets a page go full screen, such as Chrome, Edge, Firefox and Samsung Internet on a tablet, a computer or a phone, and Safari on an iPad. Where the browser gives a page no full screen, as on an iPhone and in a page that an iPad opens from its home screen, the same button fills the page instead: Home Assistant's header and sidebar disappear, and the bars of the browser stay where it has any. That takes Safari 17 or newer. The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) and the [stream overlay](#stream-overlay) have no button either, as they fill their screen anyway.
+- **On an iPad,** the home screen or the Companion app suits a game best, see [the ways to play on an iPad](#the-ways-to-play-on-an-ipad).
 - **Your choice:** `fullscreen_button: false` hides the button, and `keep_awake: false` leaves the screen to the settings of the tablet. Both are in the card editor and in the section *Scoreboard view* of the [automatic dashboard](cards.md#automatic-dashboard).
+
+### The ways to play on an iPad
+
+What you want at the board is the scoreboard alone on the screen, which stays there while you tap and scroll through a whole evening. The iPad has several ways to open Home Assistant, and they differ in that:
+
+| Way | What you get |
+|---|---|
+| **The Companion app, or an icon on the home screen, with the full-screen button** | The scoreboard alone on the screen. Scrolling, quick taps on the keypad and turning the iPad leave it there. The best way to play. |
+| **The same without the button** | No bars of a browser, but Home Assistant's header and sidebar take their room. |
+| **Safari with the full-screen button** | The scoreboard alone on the screen, with Safari's ✕ in its top left corner. A quick swipe down ends full screen, which happens easily on the long new game screen, and quick taps on the keypad can bring up Safari's warning about typing in full screen. A page can prevent neither. |
+| **Chrome with the full-screen button** | The same ✕ and the same warning, as Chrome on an iPad runs on the engine of Safari. |
+| **Safari or Chrome in a tab** | The bars of the browser, and Home Assistant's header and sidebar, take their room. |
+
+For an icon on the home screen, open Home Assistant in Safari, tap **Share** and then **Add to Home Screen**. The screen stays on by itself only at an address that starts with `https://`; otherwise set **Auto-Lock** in the settings of the iPad to **Never** while you play.
 
 ## On a TV with Home Assistant Cast
 
