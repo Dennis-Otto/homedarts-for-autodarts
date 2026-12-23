@@ -29,6 +29,15 @@ RECORDS: dict[str, bool] = {
 SCORED_DRILLS = ("catch_40", "jdc_challenge", "singles", "treble_20")
 # Training games whose highest finish checked out is the record.
 FINISHED_DRILLS = ("checkout", "checkout_121")
+# Records of a leg, which its winner holds; the others are those of a visit, of a
+# training game or of a session.
+LEG_RECORDS = frozenset(
+    {
+        "highest_checkout",
+        "best_cricket_mpr",
+        *(f"fewest_darts_{game}" for game in GAMES),
+    }
+)
 # A session average needs this many darts to count as a record.
 SESSION_DARTS = 30
 DAILY_GOAL_MAX = 2000

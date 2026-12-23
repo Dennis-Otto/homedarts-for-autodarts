@@ -399,6 +399,9 @@ def test_what_is_undone_and_thrown_again_leaves_no_trace(game, visits, back):
         # The darts of the day were thrown, whatever became of them, and the checkout
         # training draws its finishes by chance.
         del stored["records"], stored["practice"]["drills"]["checkout"]
+        # What was told anew has other numbers, and tells the same.
+        journal = stored["practice"].pop("moments")["told"]
+        stored["told"] = [{**fact, "id": None} for fact in journal]
     assert kept == known
     known, seen = straight.training.snapshot(), games.training.snapshot()
     assert {key: seen[key] for key in COUNTERS} == {key: known[key] for key in COUNTERS}

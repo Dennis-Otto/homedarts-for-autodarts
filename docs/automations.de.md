@@ -294,6 +294,7 @@ Lass die Kalibrierungstaste leer, wenn die Board-Einstellung *Beim Start kalibri
 | Leg won | `{{ call }}` | Wird gesagt, wenn ein Dart ein Leg gewinnt, das nicht das Match entscheidet: „Game shot, und das Leg, Sam!“, im Team-Match mit dem Namen des Teams. |
 | Match won | `{{ call }}` | Wird gesagt, wenn ein Dart das Match entscheidet: „Game shot, und das Match, Sam!“, im Team-Match mit dem Namen des Teams. |
 | Match drawn | `{{ call }}` | Wird gesagt, wenn das letzte Leg eines [Turniermatches](games.de.md#best-of-und-unentschieden) über eine gerade Zahl von Legs es ausgeglichen lässt. |
+| Leg tied | `{{ call }}` | Wird gesagt, wenn ein Leg von [Shanghai](games.de.md#shanghai), [Halve-It](games.de.md#halve-it) oder [Bermuda](games.de.md#bermuda) mit mehreren Spielern gleichauf an der Spitze endet und deshalb noch einmal gespielt wird. |
 | Leg won on the round limit | `{{ call }}` | Wird gesagt, wenn die niedrigste Restpunktzahl ein X01-Leg an der [Rundengrenze](games.de.md#x01) gewinnt, außer es entscheidet das Match: „Rundenlimit, und das Leg, Sam!“. |
 | Match won on the round limit | `{{ call }}` | Wird gesagt, wenn die Rundengrenze das Match entscheidet: „Rundenlimit, und das Match, Sam!“. |
 | Bull-off throw | leer | Wird gesagt, wenn der nächste Spieler zum Ausbullen wirft; `{{ call }}` sagt „Sam, dein Wurf aufs Bull“. Der erste Spieler des Ausbullens wird nicht aufgerufen. |
@@ -638,6 +639,7 @@ Mit Home Assistant auf Deutsch sagt der Übungs-Caller seine Ansagen ohne eigene
 | Leg won | `Game shot und das Leg{{ ' für ' ~ (team or who) if team or who }}!` |
 | Match won | `Game shot und das Match für {{ team or who }}!` |
 | Match drawn | `Game shot und das Leg für {{ who }}! Das Match endet unentschieden.` |
+| Leg tied | `Gleichstand! Noch einmal von vorn.` |
 | Leg won on the round limit | `Rundengrenze, das Leg geht an {{ team or who }} mit {{ remaining }} Rest!` |
 | Match won on the round limit | `Rundengrenze, das Match geht an {{ team or who }}!` |
 | Bull-off throw | `{{ who }}, dein Wurf aufs Bull` |
@@ -681,6 +683,7 @@ Home Assistant übersetzt keine Blueprints. Deshalb gibt die Integration jedem E
 | `bust` | „Überworfen“ | „No score“ |
 | `leg_won`, `match_won` | „Game shot, und das Leg, Sam!“, „Rundenlimit, und das Match, Sam!“ | „Game shot, and the leg, Sam!“, „Round limit, and the match, Sam!“ |
 | `match_drawn` | „Game shot, und das Leg, Sam! Das Match endet unentschieden.“ | „Game shot, and the leg, Sam! The match is a draw.“ |
+| `leg_tied` | „Das Leg endet unentschieden. Es wird noch einmal gespielt.“ | „The leg is a tie. It is played again.“ |
 | `bull_off_won` | „Sam beginnt. Game on!“ | „Sam to throw first. Game on!“ |
 | `visit_thrown`, `visit_completed` | „Einhundertachtzig!“, „Keine Punkte“ bei 0, sonst die Punkte | „One hundred and eighty!“, „No score“ |
 | `dart_detected` | „Triple 20“, „Doppel 16“, „5“, „25“, „Bull“, „Fehlwurf“ | „Treble 20“, „Double 16“, „5“, „25“, „Bull“, „Miss“ |

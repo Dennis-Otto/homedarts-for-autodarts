@@ -72,7 +72,7 @@ Spielernamen dürfen keine geschweiften Klammern, kein Prozentzeichen, keine Rau
 - **Korrekturen zählen.** Korrigierst du einen Dart in Autodarts oder auf der Anzeigetafel vor der Entnahme, folgt das Spiel der Korrektur; siehe [Korrekturen und von Hand eingegebene Darts](#korrekturen-und-von-hand-eingegebene-darts).
 - **Der Wurf wechselt mit der Entnahme,** auch nach dem Überwerfen. Live-Karte und Anzeigetafel heben den Spieler am Board hervor.
 - **Was die Karten zeigen:** Rest und Checkout-Weg, die Kreidetafel von Cricket, Runde und Ziel eines Partyspiels oder das Ziel eines Trainingsspiels. Die Scheibe umrandet das Feld, auf das du zielst. [Live-Karte](cards.de.md#live-karte), [Anzeigetafel](scoreboard.de.md).
-- **Ereignisse für deine Automationen:** `bust`, `leg_won`, `match_won`, `match_drawn`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` und die Turnier-Ereignisse kommen in dem Moment, in dem sie passieren, für Caller und [Lichtshows](automations.de.md#light-show).
+- **Ereignisse für deine Automationen:** `bust`, `leg_won`, `match_won`, `match_drawn`, `leg_tied`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` und die Turnier-Ereignisse kommen in dem Moment, in dem sie passieren, für Caller und [Lichtshows](automations.de.md#light-show).
 - **Trainingssessions zählen weiter.** Übungsspiel und [Trainingssession](statistics.de.md#trainingssessions) sind unabhängig; ein Dart zählt in beiden.
 
 ## Korrekturen und von Hand eingegebene Darts
@@ -449,7 +449,7 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 - Sieben Runden auf die Zahlen 1 bis 7; das klassische Kneipenspiel geht über 1 bis 20 oder neun Runden.
 - Jeder Dart in einem Feld der Rundenzahl bringt seinen Wert. Ein Fehlwurf neben der Zahl zählt nichts.
 - Single, Double und Triple der Zahl in einer Aufnahme, ein *Shanghai*, gewinnen das Leg sofort; spätere Darts der Aufnahme zählen nicht.
-- Nach sieben Runden gewinnen die meisten Punkte. Bei gleichen Punkten gewinnt, wer öfter getroffen hat; bei gleich vielen Treffern wird das Leg neu gespielt, und der nächste Spieler beginnt es.
+- Nach sieben Runden gewinnen die meisten Punkte. Bei gleichen Punkten gewinnt, wer öfter getroffen hat; bei gleich vielen Treffern wird das Leg neu gespielt, und der nächste Spieler beginnt es: Die Anzeigetafel und ihr Caller sagen es, und das Ereignis `leg_tied` meldet es deinen Automationen.
 
 ### Halve-It
 

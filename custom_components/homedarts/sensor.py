@@ -767,8 +767,8 @@ class AutodartsLastSessionSensor(AutodartsStoredEntity, SensorEntity):
 class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
     """Remaining score and checkout of X01, the target of Cricket or a training game."""
 
-    # Darts, scores, results and the match summary are for cards; the
-    # recorder keeps the state.
+    # Darts, scores, results, the match summary and what the last visits did are
+    # for cards; the recorder keeps the state.
     _unrecorded_attributes = frozenset(
         {
             "visit",
@@ -776,6 +776,10 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "scores",
             "results",
             "summary",
+            "moments",
+            "visit_id",
+            "result",
+            "last_leg",
             "plan",
             "plan_of_the_day",
             "weak_spot",

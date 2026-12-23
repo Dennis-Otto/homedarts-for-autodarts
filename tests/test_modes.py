@@ -79,6 +79,7 @@ def test_no_game_counts_nothing():
     assert mode.summary_entry(0, player, practice.tallies[0]) == {}
     assert mode.stored() == {"drawn": None, "party": None}
     assert mode.checkpoint() == {}
+    assert mode.count(False) is None and mode.aimed(0) is None
     with pytest.raises(VisitRefused) as refused:
         mode.score_visit(60, None, None, False)
     assert refused.value.key == "visit_not_x01"
@@ -138,12 +139,18 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     restored = PracticeGame()
     restored.restore(json.loads(saved))
     # The number of the match came after the modes, and starts at 0; a match
-    # that ends in a draw came with version 2.8, and 99 at treble 20 with 2.12.
+    # that ends in a draw came with version 2.8, and 99 at treble 20 and the facts
+    # of the visits with 2.12.
     stored = json.loads(text(restored))
     assert stored["drills"].pop("treble_20") == TrebleDrill().stored()
     assert stored.pop("serial") == 0
     assert stored.pop("draws") is False
     assert stored.pop("tied") is False
+    assert stored.pop("moments") == {"last": 0, "told": []}
+    assert stored.pop("places") == list(range(1, len(stored["players"]) + 1))
+    assert stored.pop("last_leg") is None
+    for number in ("visit_id", "first_visit", "leg"):
+        assert stored.pop(number) == 1
     assert json.dumps(stored) == saved
 
 

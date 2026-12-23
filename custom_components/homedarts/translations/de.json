@@ -740,6 +740,7 @@
               "leg_won": "Leg gewonnen",
               "match_won": "Match gewonnen",
               "match_drawn": "Match unentschieden",
+              "leg_tied": "Leg unentschieden",
               "turn_changed": "Spielerwechsel",
               "game_started": "Spiel gestartet",
               "game_ended": "Spiel beendet",
@@ -1268,6 +1269,9 @@
     },
     "caller_bull_off_turn": {
       "message": "{name}, dein Wurf aufs Bull"
+    },
+    "caller_leg_tied": {
+      "message": "Das Leg endet unentschieden. Es wird noch einmal gespielt."
     },
     "caller_bull_off": {
       "message": "{name} beginnt. Game on!"

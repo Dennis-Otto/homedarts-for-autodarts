@@ -740,6 +740,7 @@
               "leg_won": "Manche gagnée",
               "match_won": "Match gagné",
               "match_drawn": "Match nul",
+              "leg_tied": "Manche à égalité",
               "turn_changed": "Changement de joueur",
               "game_started": "Partie démarrée",
               "game_ended": "Partie terminée",
@@ -1268,6 +1269,9 @@
     },
     "caller_bull_off_turn": {
       "message": "{name}, lancez pour le bull"
+    },
+    "caller_leg_tied": {
+      "message": "La manche se termine à égalité. Elle est rejouée."
     },
     "caller_bull_off": {
       "message": "{name} commence. Game on\u00a0!"

@@ -4,7 +4,8 @@ blueprint:
     Calls the practice game on your speakers like a caller on stage: what a
     player requires when a checkout is possible, "No score" after a bust, the
     game shot of a leg or the match, a tournament match that ends in a draw,
-    the winner when the round limit of X01 decides them, and optionally the
+    a leg of Shanghai, Halve-It or Bermuda that ends in a tie, the winner when
+    the round limit of X01 decides them, and optionally the
     score of every visit of X01, the score to leave when no checkout is
     possible and the bull-off.
 
@@ -190,6 +191,16 @@ blueprint:
           default: "{{ call }}"
           selector:
             text: {}
+        tie_message:
+          name: Leg tied
+          description: >-
+            Said when a leg of Shanghai, Halve-It or Bermuda ends with several
+            players level at the top, so that it is played again. `{{ call }}`
+            says "The leg is a tie. It is played again." in the language of
+            Home Assistant. Needs version 2.12.0 or later of the integration.
+          default: "{{ call }}"
+          selector:
+            text: {}
         round_limit_leg_message:
           name: Leg won on the round limit
           description: >-
@@ -266,6 +277,7 @@ triggers:
         - leg_won
         - match_won
         - match_drawn
+        - leg_tied
         - bull_off_won
 
 variables:
@@ -364,6 +376,7 @@ variables:
   leg_text: !input leg_message
   match_text: !input match_message
   draw_text: !input draw_message
+  tie_text: !input tie_message
   limit_leg_text: !input round_limit_leg_message
   limit_match_text: !input round_limit_match_message
   bull_off_turn_text: !input bull_off_turn_message
@@ -385,6 +398,7 @@ variables:
     {%- elif kind == 'leg_won' %}{{ '' if deciding else (limit_leg_text if rounds else leg_text) }}
     {%- elif kind == 'match_won' %}{{ limit_match_text if rounds else match_text }}
     {%- elif kind == 'match_drawn' %}{{ draw_text }}
+    {%- elif kind == 'leg_tied' %}{{ tie_text }}
     {%- endif %}
   speakers: !input speakers
   language: !input language
