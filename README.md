@@ -17,7 +17,7 @@
 
 **HomeDarts for Autodarts** makes your dartboard part of your smart home. A tablet or TV at the board becomes the scoreboard, a caller announces the score, your lights flash for a 180, and every dart counts for your statistics. X01, Cricket, party games, training, tournaments and a bot are included.
 
-It runs in [Home Assistant](https://www.home-assistant.io/), the free software for a smart home, in your own network: no account, no cloud, nothing to pay.
+It runs in [Home Assistant](https://www.home-assistant.io/), the free software for a smart home, in your own network. HomeDarts itself needs no account and no cloud, and costs nothing.
 
 <img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/hero.webp" alt="Animation: a 301 match on the live card and the scoreboard side by side. Alex throws three triple 20s, the beds light up and the scoreboard counts down to 121; Sam scores 85; Alex checks out 121 with T20, outer bull and D18 for the game shot" width="100%">
 

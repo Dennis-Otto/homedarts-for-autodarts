@@ -6,7 +6,7 @@
 
 **HomeDarts for Autodarts** macht deine Dartscheibe zu einem Teil deines Smart Homes. Ein Tablet oder Fernseher am Board wird zur Anzeigetafel, ein Caller sagt die Punkte an, dein Licht blinkt bei einer 180, und jeder Dart zählt für deine Statistik. X01, Cricket, Partyspiele, Training, Turniere und ein Bot sind dabei.
 
-Es läuft in [Home Assistant](https://www.home-assistant.io/), der kostenlosen Software fürs Smart Home, in deinem eigenen Netzwerk: kein Konto, keine Cloud, nichts zu bezahlen.
+Es läuft in [Home Assistant](https://www.home-assistant.io/), der kostenlosen Software fürs Smart Home, in deinem eigenen Netzwerk. HomeDarts selbst braucht kein Konto und keine Cloud und kostet nichts.
 
 <img src="images/de/hero.webp" alt="Animation: ein 301-Match auf der Live-Karte und der Anzeigetafel nebeneinander. Alex wirft drei Triple 20, die Felder leuchten auf und die Anzeigetafel zählt auf 121 herunter; Sam wirft 85; Alex checkt 121 mit T20, Single-Bull und D18 zum Game shot" width="100%">
 
