@@ -83,7 +83,7 @@ A TV with a Chromecast, or a Google Nest Hub, shows the scoreboard without a bro
 
 The scoreboard adapts to the shape of the screen. With `full_height: true` it is exactly the screen below the toolbar: a banner, the visit or the keypad make the numbers and tables smaller instead of pushing the page past the screen, so nothing needs scrolling, from a small 800 × 480 display to a TV. On a phone it leaves room for the browser's address bar, and in the companion app for the status bar and the home indicator.
 
-- **Landscape tablet or TV:** the best choice for X01 and the party games, whose player tiles sit side by side.
+- **Landscape tablet or TV:** the best choice for X01 and the party games, whose player tiles sit side by side. A party of five to eight stands in two rows as even as they can be.
 
     <img src="images/en/scoreboard-teams.png" alt="The scoreboard on a landscape tablet: a 501 team match of Alex and Kim with 45 left against Sam and Lea with 216" width="760">
 
@@ -91,13 +91,15 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
     <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
 
-- **Phone:** everything fits one screen, upright or on its side. With the keypad or the board to tap, every player's score becomes one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen from top to bottom. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
+- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen from top to bottom. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
-- **Distance:** the remaining score is the largest text on the screen and grows with it. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
+- **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
 
 ## Choose the next game
 
-Tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a match or a training game ends, with the last choice ready for a rematch; a dart thrown instead closes it again. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
+After a match, **Rematch** beside the result plays it once more with one tap: the same game, players and settings, and the player whose name the button says begins, the next one in the order. After a game of one player it says **Play again**. A bot keeps throwing after the players, and with a bull-off the bull decides who begins.
+
+For another game, tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a training game or a party game ends, with the last choice ready; a dart thrown instead closes it again. On the *Live* view of the [automatic dashboard](cards.md#automatic-dashboard), **New game** below the visit opens it too, from a phone in the hand for example. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
 
 Beside **New game**, one tap starts the [plan of the day](games.md#training-plans). While a plan runs, the header says which step you are on, and **Skip** and **Stop** below the score leave the step or end the plan, each after a second tap.
 
@@ -120,7 +122,7 @@ The scoreboard always shows what is being played, and the player at the board is
 | --- | --- |
 | X01 | Every player's or team's remaining score, legs, sets and average; the checkout route, a bust or the game shot of the player at the board, and where no checkout exists the [setup](games.md#x01) with the score it leaves |
 | Cricket games | A large chalkboard with the marks of every player or team, the points and the marks per round; the next open number in the top-left corner, and [frames](games.md#cricket-games) where the player at the board scores or had better close |
-| Party games | The round and the target, every player's points, in Killer their number and lives, in Golf and Baseball a scorecard of every hole or inning |
+| Party games | The round and the target, every player's points, in Killer their number beside the name and their lives, in Golf and Baseball a scorecard of every hole or inning |
 | Bull-off | The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again |
 | Training games | The target in large type with the round, the points or the hit rate |
 

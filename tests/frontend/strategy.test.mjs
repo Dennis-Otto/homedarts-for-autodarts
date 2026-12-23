@@ -44,6 +44,8 @@ test("one board gets a live, a scoreboard, a training and a board view", () => {
     type: "custom:homedarts-card",
     device_id: "dev1",
     grid_options: { columns: "full" },
+    // Between games, its button leads to the scoreboard view.
+    scoreboard_path: "scoreboard",
   });
   assert.equal(scoreboard.panel, true);
   assert.deepEqual(scoreboard.cards, [
@@ -84,6 +86,11 @@ test("several boards get their own named views", () => {
   assert.equal(config.views[0].title, "Live · Club board");
   assert.equal(config.views[6].title, "Scoreboard · Garage");
   assert.equal(config.views[7].sections[0].cards[0].device_id, "dev2");
+  // The button of each live card leads to the scoreboard of its own board.
+  assert.deepEqual(
+    [config.views[0], config.views[5]].map((view) => view.sections[0].cards[0].scoreboard_path),
+    ["scoreboard-1", "scoreboard-2"]
+  );
   // The overlay of each board is its own, too, and the tabs leave it out.
   assert.deepEqual(
     [config.views[4], config.views[9]].map((view) => [view.title, view.subview, view.cards[0].device_id]),

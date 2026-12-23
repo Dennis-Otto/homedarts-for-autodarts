@@ -68,7 +68,7 @@ The [scoreboard guide](scoreboard.md#set-up-the-screen) has the details and the 
 
 ## 7. Play your first game
 
-Tap **New game** on the scoreboard. Choose 501, add yourself, add the **bot** with **+ Bot** if you play alone, and tap **Start 501**. Throw your darts: the scoreboard counts, shows your checkout route and passes the turn after every visit.
+Tap **New game** on the *Live* view or on the scoreboard. Choose 501, add yourself, add the **bot** with **+ Bot** if you play alone, and tap **Start 501**. Throw your darts: the scoreboard counts, shows your checkout route and passes the turn after every visit.
 
 If the board misreads a dart, tap it in the visit and correct it. The [games guide](games.md#start-a-game) shows every game and the other ways to start one.
 

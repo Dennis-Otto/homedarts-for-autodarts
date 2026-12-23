@@ -447,6 +447,9 @@ export default {
   "lobby_start": "Start {game}",
   "lobby_close": "Close",
   "lobby_end": "End game",
+  "rematch": "Rematch",
+  "play_again": "Play again",
+  "rematch_first": "{name} starts",
   "lobby_start_lower": "Lower start score: {name}",
   "lobby_start_raise": "Higher start score: {name}",
   "teams": "Teams (1 + 3 against 2 + 4)",
@@ -576,6 +579,8 @@ export default {
   "celebrations": "Celebrate 180s, tons and game shots",
   "summary_seconds": "Match summary (seconds)",
   "summary_seconds_helper": "How long the summary stays after a match; 0 keeps it until the next game starts.",
+  "scoreboard_path": "Scoreboard view",
+  "scoreboard_path_helper": "The view with your scoreboard, such as /homedarts/scoreboard: between games, the button New game opens the new game screen there. Leave it empty for no button.",
   // Training card
   "training": "Training",
   "average_long": "3-dart average",

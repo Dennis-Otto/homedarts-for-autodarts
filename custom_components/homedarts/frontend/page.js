@@ -88,9 +88,31 @@ export function leaveOverlay() {
     window.history.back();
     return;
   }
-  const dashboard = window.location.pathname.split("/").slice(0, 2).join("/");
-  window.history.pushState(null, "", dashboard);
+  openPage(window.location.pathname.split("/").slice(0, 2).join("/"));
+}
+
+// Goes to a page of Home Assistant, such as another view of the dashboard, as its own
+// links do.
+export function openPage(path) {
+  window.history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+// The end of an address that asks the scoreboard there for its new game screen: the live
+// card, whose button has no such screen itself, opens the view of the scoreboard with it.
+const NEW_GAME = "#new-game";
+// The path starts with a slash and the dashboard, or names a view of this dashboard alone.
+export function newGamePage(path) {
+  const [, dashboard] = window.location.pathname.split("/");
+  return `${path.startsWith("/") ? path : `/${dashboard}/${path}`}${NEW_GAME}`;
+}
+
+// Whether this page was opened for a new game. The request counts once: a page that is
+// loaded again, or reached by going back, shows the scoreboard.
+export function newGameAsked() {
+  if (window.location.hash !== NEW_GAME) return false;
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  return true;
 }
 
 // The screen ------------------------------------------------------------------

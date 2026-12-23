@@ -46,7 +46,7 @@ Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 100
 
 Es gibt vier Wege, ein Spiel zu starten. Alle enden am selben Ort: im *Übungsspiel* deines Boards, dem die [Live-Karte](cards.de.md#live-karte), die [Anzeigetafel](scoreboard.de.md) und die [Board-Ereignisse](entities.de.md#board-ereignisse) folgen.
 
-1. **Am Bildschirm neben dem Board.** Tippe auf der [Anzeigetafel](scoreboard.de.md#das-nächste-spiel-wählen) auf **Neues Spiel**, wähle Spiel, Spieler und Format und tippe auf **Starten**. Einige Sekunden nach dem Ende eines Spiels öffnet sich die Auswahl auch von selbst, bereit für eine Revanche. **Turnier** in derselben Auswahl startet ein [Turnier](#turniere).
+1. **Am Bildschirm neben dem Board.** Tippe auf der [Anzeigetafel](scoreboard.de.md#das-nächste-spiel-wählen) auf **Neues Spiel**, wähle Spiel, Spieler und Format und tippe auf **Starten**. Nach einem Match spielt **Revanche** es noch einmal, und der nächste Spieler beginnt. **Turnier** in derselben Auswahl startet ein [Turnier](#turniere).
 2. **Im Dashboard.** Die Ansicht *Live* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) hat die Steuerung des Übungsspiels: *Übungsspiel*, die Spielerzahl, die Namen und Startpunkte, Legs, Sätze und die Regeln. Die Wahl eines Spiels startet es.
 3. **In einer Automation oder einem Skript** mit der Aktion [`homedarts.start_game`](entities.de.md#übungsspiel-starten-homedartsstart_game), die alles in einem Aufruf einstellt:
 

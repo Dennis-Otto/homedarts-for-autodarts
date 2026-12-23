@@ -321,10 +321,15 @@ test("a balanced grid keeps a tile from standing alone in the last row", () => {
   const rule = (query, body) => assert.ok(style.includes(`@container ${query} { ${body}`), `${query} ${body}`);
   // Where three player tiles fit, four stand two by two instead of three and one.
   rule("(min-width: 686px) and (max-width: 905.98px)", ".profiles.balanced.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }");
-  // Where four fit, five stand three and two, the last tile filling its row.
+  // Where four fit, five stand three and two, the last tile filling its row from its place on.
   rule(
     "(min-width: 906px) and (max-width: 1125.98px)",
-    ".profiles.balanced.n5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .profiles.balanced.n5 > :last-child { grid-column-end: -1; }"
+    ".profiles.balanced.n5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .profiles.balanced.n5 > :last-child { grid-column: 2 / -1; }"
+  );
+  // Three in two columns: the last one is as wide as the two above it.
+  rule(
+    "(min-width: 466px) and (max-width: 685.98px)",
+    ".profiles.balanced.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .profiles.balanced.n3 > :last-child { grid-column: 1 / -1; }"
   );
   // Seven in three columns: the last one stands in the middle.
   rule(

@@ -225,7 +225,7 @@ test("party games keep their scores on screen", () => {
   };
   const card = mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...killer } }));
   assert.equal($(card, ".summary"), null);
-  assert.equal($(card, ".main .player.winner .name").textContent, "Sam Winner");
+  assert.equal($(card, ".main .player.winner .name").textContent, "Sam 12 Winner");
   assert.equal(text(card, ".banner"), "Sam wins the match!");
 });
 

@@ -140,7 +140,11 @@ const FULL = { grid_options: { columns: "full" } };
 // rate stay whole on every screen.
 const tile = (row) => ({ type: "tile", ...FULL, ...(typeof row === "string" ? { entity: row } : row) });
 
-// The live card alone, so the board and the game stay in sight on every screen.
+// The view of the board's scoreboard on this dashboard.
+const scoreboardPath = (board) => `scoreboard${board.slug}`;
+
+// The live card alone, so the board and the game stay in sight on every screen. It is the
+// first view of the dashboard, so its button leads to the new game screen of the scoreboard.
 function liveDashboardView(board) {
   return {
     title: `${board.t("view_live")}${board.suffix}`,
@@ -148,7 +152,7 @@ function liveDashboardView(board) {
     icon: "mdi:bullseye-arrow",
     type: "sections",
     max_columns: 2,
-    sections: [{ type: "grid", column_span: 2, cards: [board.card(CARD_TYPE, FULL)] }],
+    sections: [{ type: "grid", column_span: 2, cards: [board.card(CARD_TYPE, { ...FULL, scoreboard_path: scoreboardPath(board) })] }],
   };
 }
 
@@ -215,7 +219,7 @@ function scoreboardOptions(config) {
 function scoreboardDashboardView(board, options = {}) {
   return {
     title: `${board.t("view_scoreboard")}${board.suffix}`,
-    path: `scoreboard${board.slug}`,
+    path: scoreboardPath(board),
     icon: "mdi:scoreboard-outline",
     panel: true,
     cards: [board.card(SCOREBOARD_TYPE, { full_height: true, ...options })],

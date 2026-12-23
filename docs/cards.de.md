@@ -31,6 +31,7 @@ Die Anleitungen zeigen die Karten im Einsatz: [Spiele und Regeln](games.de.md), 
 
 - **Aufnahme:** Punkte, die drei Dart-Felder und der Fortschritt. Der jüngste Dart ist hervorgehoben. Ein Dart mit einem Stift oben rechts wird mit einem Tipp korrigiert: Das [Tastenfeld der Anzeigetafel](#darts-korrigieren-und-eingeben) öffnet sich unter den Dart-Feldern, mit seinen Tasten, seiner Scheibe, der Lupe und dem Zoom. Die Darts des Bots und Darts, die ältere Integrationen ohne ihre Nummer melden, haben keinen Stift.
 - **Vorige Aufnahmen:** die Punkte deiner letzten fünf Aufnahmen, eingefärbt wie im Diagramm der Trainingskarte. Mit dem Mauszeiger siehst du die Darts.
+- **Neues Spiel:** Zwischen den Spielen hat die Karte des [automatischen Dashboards](#automatisches-dashboard) über den Darts eine Taste, die die [Spielauswahl](#spielauswahl) der Anzeigetafel öffnet. Die Option `scoreboard_path` gibt einer Karte auf einem eigenen Dashboard dieselbe Taste.
 - **Übungsspiel:** Läuft ein [Übungsspiel](games.de.md), steht es über den Dart-Feldern, und die Scheibe umrandet das nächste Zielfeld. Live-Karte und [Anzeigetafel](#anzeigetafel) zeigen ein Spiel auf dieselbe Weise an und sagen daher immer dasselbe.
     - **X01:** Restpunkte, Checkout-Weg und Überwerfen. Wo kein Checkout möglich ist, tritt der [Stellwurf](entities.de.md#stellwürfe) an seine Stelle, etwa *T20 T20 S17 Rest 32*, und die Scheibe umrandet seinen ersten Dart. „Kein Checkout möglich“ erscheint nur, wenn es keinen Stellwurf gibt, bei einem Rest, der sich in einer Aufnahme beenden ließe: bis 170 mit Double-Out, bis 180 ohne.
     - **Ein Match:** alle Spieler mit Restpunkten, Legs, Sätzen und Average, der Spieler am Board hervorgehoben; eigene [Startpunkte](games.de.md#startpunkte-handicap) neben den Namen, die beiden Teams eines Team-Matches und der [Bot](entities.de.md#bot) als *Bot*. Ein gewonnenes Match zeigt sein Ergebnis in großer Schrift, etwa 2 : 1, und statt der Liste die [Match-Zusammenfassung](#match-zusammenfassung).
@@ -83,6 +84,7 @@ Auf dem Handy stapelt die Live-Karte Aufnahme, Scheibe, Statistik und Steuerung:
 | `show_practice` | Wahrheitswert | `true` | Übungsspiel und nächstes Zielfeld anzeigen |
 | `show_summary` | Wahrheitswert | `true` | Die [Match-Zusammenfassung](#match-zusammenfassung) anzeigen, wenn ein X01- oder Cricket-Match endet |
 | `summary_seconds` | 0–600 | `0` | Wie lange die Zusammenfassung bleibt, in Sekunden; `0` zeigt sie bis zum nächsten Spiel |
+| `scoreboard_path` | Pfad | keiner | Die Ansicht mit deiner [Anzeigetafel](#anzeigetafel), etwa `/homedarts/scoreboard`, oder nur `scoreboard` für eine Ansicht desselben Dashboards: Zwischen den Spielen öffnet **Neues Spiel** dort die Spielauswahl |
 | `corrections` | Wahrheitswert | `true` | Einen Dart der Aufnahme mit einem Tipp darauf korrigieren |
 | `keypad` | Wahrheitswert | `false` | Das [Tastenfeld](#darts-korrigieren-und-eingeben) für von Hand eingegebene Darts zeigen, solange *Übungsspiel manuelle Eingabe* an ist |
 | `show_connection` | Wahrheitswert | `true` | Verbindungen anzeigen |
@@ -282,11 +284,11 @@ show_system: false
 
 <img src="images/de/scoreboard-teams.png" alt="Anzeigetafel eines 501-Team-Matches: Alex und Kim mit Rest 45 gegen Sam und Lea mit Rest 216, Sam am Board fett mit seinem Average" width="760">
 
-Das [automatische Dashboard](#automatisches-dashboard) hat eine Ansicht *Anzeigetafel*, die die Karte über den ganzen Bildschirm zeigt. Mit `full_height` ist die Anzeigetafel genau einen Bildschirm hoch: Zahlen und Tabellen wachsen und schrumpfen mit dem Platz, den Banner, Aufnahme und Tastenfeld lassen, sodass nichts gescrollt werden muss, vom 800 × 480-Display bis zum Fernseher. Ein Tablet im Hochformat zeigt zwei Spieler übereinander, drei oder vier zu zweit nebeneinander. Auf dem Handy lässt die bildschirmfüllende Anzeigetafel Platz für die Adresszeile des Browsers. Die Vollbild-Taste oben rechts zeigt die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant, und lässt den Bildschirm so lange an; siehe [Vollbild](scoreboard.de.md#vollbild). Die Anleitung [Anzeigetafel am Board](scoreboard.de.md) zeigt Schritt für Schritt, wie du ein Tablet oder einen Fernseher, den Caller und den Ruhemodus einrichtest.
+Das [automatische Dashboard](#automatisches-dashboard) hat eine Ansicht *Anzeigetafel*, die die Karte über den ganzen Bildschirm zeigt. Mit `full_height` ist die Anzeigetafel genau einen Bildschirm hoch: Jede Kachel und jede Tabelle füllt den Platz, den Banner, Aufnahme und Tastenfeld lassen, mit Rest, Name, Checkout-Weg und Average in einer Schrift für die Abwurflinie, sodass nichts gescrollt werden muss, vom 800 × 480-Display bis zum Fernseher. Ein Tablet im Hochformat zeigt zwei Spieler übereinander, drei oder vier zu zweit nebeneinander. Auf dem Handy lässt die bildschirmfüllende Anzeigetafel Platz für die Adresszeile des Browsers. Die Vollbild-Taste oben rechts zeigt die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant, und lässt den Bildschirm so lange an; siehe [Vollbild](scoreboard.de.md#vollbild). Die Anleitung [Anzeigetafel am Board](scoreboard.de.md) zeigt Schritt für Schritt, wie du ein Tablet oder einen Fernseher, den Caller und den Ruhemodus einrichtest.
 
 ### Spielauswahl
 
-Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Einige Sekunden nach dem Ende eines Matches oder Trainingsspiels, oder nach seiner [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl für eine Revanche; wirft stattdessen jemand einen Dart, schließt sie sich wieder.
+Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Auswahl, Cricket wird gewählt, Sam kommt zu Alex, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -559,7 +561,7 @@ Pro Board entstehen bis zu sechs Ansichten in den Tabs und das Stream-Overlay. S
 
 | Ansicht | Tab | Inhalt |
 | --- | --- | --- |
-| **Live** | Zielscheibe mit Pfeil, `mdi:bullseye-arrow` | Die Live-Karte über die volle Breite, damit Board und Spiel auch auf dem Handy im Blick bleiben |
+| **Live** | Zielscheibe mit Pfeil, `mdi:bullseye-arrow` | Die Live-Karte über die volle Breite, damit Board und Spiel auch auf dem Handy im Blick bleiben; zwischen den Spielen führt **Neues Spiel** zur Spielauswahl der Anzeigetafel |
 | **Anzeigetafel** | Anzeigetafel, `mdi:scoreboard-outline` | Die [Anzeigetafel](#anzeigetafel) über den ganzen Bildschirm, für ein Tablet oder einen Fernseher am Board |
 | **Training** | Diagramm in einem Kasten, `mdi:chart-box-outline` | Die Trainingskarte, die [Doubles-Karte](#doubles-karte), das Tagesziel, die Serie und die letzte Bestleistung, Diagramme deiner Darts und Averages und die Trainingseinstellungen |
 | **Spieler** | Personengruppe, `mdi:account-group` | Die [Spielerkarte](#spielerkarte) und die [Bestenliste](#bestenliste), sobald der erste benannte Spieler ein Profil hat |
