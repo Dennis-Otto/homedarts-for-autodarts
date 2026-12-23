@@ -740,6 +740,7 @@
               "tournament_started": "Tournoi démarré",
               "tournament_match_finished": "Match du tournoi terminé",
               "tournament_player_withdrawn": "Un joueur a quitté le tournoi",
+              "tournament_player_joined": "Un joueur a rejoint le tournoi",
               "tournament_finished": "Tournoi terminé",
               "online_game_on": "En ligne\u00a0: game on",
               "online_visit": "En ligne\u00a0: volée",
@@ -753,6 +754,7 @@
               "weekly_report": "Rapport hebdomadaire",
               "achievement_unlocked": "Succès débloqué",
               "visit_undone": "Volée annulée",
+              "player_left": "Un joueur a quitté le match",
               "player_renamed": "Joueur renommé"
             }
           },
@@ -1007,6 +1009,30 @@
     "tournament_player_out": {
       "message": "{name} n'a plus de match à jouer dans le tournoi."
     },
+    "already_in_tournament": {
+      "message": "{name} est déjà dans le tournoi."
+    },
+    "tournament_went_on": {
+      "message": "{name} ne peut pas revenir\u00a0: le tournoi a continué avec ses adversaires."
+    },
+    "late_round_robin": {
+      "message": "{name} n'est pas dans ce tournoi. Seul un tournoi toutes rondes accepte les joueurs qui arrivent en retard."
+    },
+    "tournament_full": {
+      "message": "Un tournoi toutes rondes accueille {max} joueurs au maximum."
+    },
+    "no_rematch": {
+      "message": "Il n'y a pas de match terminé à rejouer."
+    },
+    "not_in_match": {
+      "message": "{name} ne participe pas à ce match."
+    },
+    "team_player_leaves": {
+      "message": "Un match par équipes a besoin de ses quatre joueurs. Terminez plutôt la partie."
+    },
+    "last_two_players": {
+      "message": "Sans {name}, il n'y a plus d'adversaire. Terminez plutôt la partie."
+    },
     "board_in_tournament": {
       "message": "{board} joue déjà un tournoi. Terminez d'abord ce tournoi."
     },
@@ -1174,6 +1200,12 @@
     },
     "voice_undone": {
       "message": "Annulé\u00a0: {score} pour {name}."
+    },
+    "voice_left": {
+      "message": "{name} est parti."
+    },
+    "voice_joined": {
+      "message": "{name} est dans le tournoi."
     },
     "voice_player": {
       "message": "Joueur {number}"
@@ -1954,8 +1986,22 @@
       }
     },
     "withdraw_player": {
-      "name": "Retirer un joueur du tournoi",
-      "description": "Retire du tournoi un joueur qui doit rentrer chez lui. Les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte. Un match qu'il est en train de jouer s'arrête. Cela ne peut pas être annulé.",
+      "name": "Retirer un joueur",
+      "description": "Retire du jeu un joueur qui doit rentrer chez lui. Dans un tournoi, les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte\u00a0; un match qu'il est en train de jouer s'arrête. Dans un match à trois joueurs ou plus, les autres continuent là où ils en sont.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "player": {
+          "name": "Joueur",
+          "description": "Le nom du joueur, sans distinction entre majuscules et minuscules. Un joueur sans nom est désigné par le numéro de sa place, par exemple 3."
+        }
+      }
+    },
+    "join_tournament": {
+      "name": "Rejoindre le tournoi",
+      "description": "Fait entrer un joueur dans le tournoi en cours\u00a0: celui qui l'avait quitté revient, avec les matchs attribués à ses adversaires, tant qu'aucun de ces résultats n'a mené à un match déjà commencé\u00a0; tout autre joueur rejoint en retard un tournoi toutes rondes et rencontre tous les autres.",
       "fields": {
         "config_entry_id": {
           "name": "Cible",
@@ -1964,6 +2010,16 @@
         "player": {
           "name": "Joueur",
           "description": "Le nom du joueur, sans distinction entre majuscules et minuscules."
+        }
+      }
+    },
+    "rematch": {
+      "name": "Revanche",
+      "description": "Rejoue le match qui vient de se terminer, avec les mêmes joueurs et les mêmes règles. Le joueur suivant dans l'ordre commence, et le bot garde sa place après les joueurs.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
         }
       }
     },

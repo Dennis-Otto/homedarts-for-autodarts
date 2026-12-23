@@ -490,6 +490,12 @@
     "withdraw_player": {
       "service": "mdi:account-cancel-outline"
     },
+    "join_tournament": {
+      "service": "mdi:account-plus-outline"
+    },
+    "rematch": {
+      "service": "mdi:replay"
+    },
     "correct_dart": {
       "service": "mdi:pencil-outline"
     },

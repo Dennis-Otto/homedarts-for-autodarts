@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 
 # Put together the images that the groups of the screenshot tool rendered on runners
-# of their own, and compare them with the committed ones, as visual.sh does after it
-# rendered every group itself. The visual check (visual.yml) runs it for each
-# language after the jobs of its groups, which leave the images of group k in
+# of their own, and compare them with those that main renders, or else with the
+# committed ones, as visual.sh does after it rendered every group itself. The visual
+# check (visual.yml) runs it for each language after the jobs of its groups, which leave the images of group k in
 # tests/e2e/artifacts/rendered-<language>-<k>-<key>/, with the key of what the images
 # are rendered from (tests/e2e/render_key.py); scripts/screenshots.sh, whose shards
 # the screenshot bot renders, leaves them in tests/e2e/artifacts/rendered-<language>-<k>/.
+#
+# tests/e2e/artifacts/main-<language>-<k>/ holds the images of group k that main
+# renders (render_key.py main), for a pull request. An image of docs/images may still
+# show what main showed before its last changes, until the pull request of the
+# screenshot bot merges: compared with it, every pull request would list what others
+# changed before it. The images of a group without that folder compare with the
+# committed ones, and the report says so.
 #
 # Afterwards docs/images holds the new images and tests/e2e/artifacts/visual/ the
 # report of compare.py, as after visual.sh. Every image in docs/images comes from the
@@ -81,5 +88,39 @@ for name in "${!from[@]}"; do
 done
 echo "Put together ${#from[@]} images of ${GROUP_COUNT} groups in ${LANGUAGES}."
 
+# The images before are those that main renders, where they are here.
+declare -A main
+without=()
+for language in ${LANGUAGES}; do
+	for ((group = 1; group <= GROUP_COUNT; group++)); do
+		images=("${ARTIFACTS}/main-${language}-${group}/${language}"/*)
+		if ((${#images[@]} == 0)); then
+			without+=("group ${group} in ${language}")
+		fi
+		for image in "${images[@]}"; do
+			name="${language}/${image##*/}"
+			main["${name}"]=1
+			# One that main renders, has not committed yet and this change no longer
+			# renders is nowhere to delete.
+			if [[ -n "${from[${name}]:-}" || -e "${REFERENCE}/${name}" ]]; then
+				mkdir -p "${REFERENCE}/${language}"
+				cp "${image}" "${REFERENCE}/${name}"
+			fi
+		done
+	done
+done
+reference=main
+if ((${#without[@]})); then
+	reference=committed
+	printf 'No images of main of %s: they compare with the committed ones.\n' "${without[@]}"
+else
+	# An image that main doesn't render is new, also when this change brings its file.
+	for name in "${!from[@]}"; do
+		if [[ -z "${main[${name}]:-}" ]]; then
+			rm -f -- "${REFERENCE}/${name}"
+		fi
+	done
+fi
+
 "${PYTHON:-python3}" "${SCRIPT_DIR}/compare.py" "${REFERENCE}" "${IMAGES}" "${OUTPUT}" \
-	--languages "$(tr ' ' ',' <<<"${LANGUAGES}")"
+	--languages "$(tr ' ' ',' <<<"${LANGUAGES}")" --reference "${reference}"

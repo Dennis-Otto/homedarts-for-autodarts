@@ -499,18 +499,14 @@ test("the game settings offer the team switch, the Golf and Count-Up options and
     states: {},
   };
   const games = dashboardStrategy(hass).views.find((view) => view.path === "games");
-  assert.deepEqual(games.sections[0].cards.slice(1), [
-    {
-      type: "entities",
-      entities: [
-        "select.board_practice_game",
-        "switch.board_teams",
-        "select.board_golf_holes",
-        "number.board_count_up_rounds",
-      ],
-    },
-    { type: "entities", title: "Start scores (handicap)", entities: ["number.board_start_1", "number.board_start_2"] },
-  ]);
+  assert.deepEqual(
+    games.sections.map((section) => [section.cards[0].heading, section.cards.at(-1).entities]),
+    [
+      ["Game and players", ["select.board_practice_game", "switch.board_teams"]],
+      ["Rules of X01", ["number.board_start_1", "number.board_start_2"]],
+      ["Rules of single games", ["select.board_golf_holes", "number.board_count_up_rounds"]],
+    ]
+  );
 });
 
 test("a team names a missing player by number, and a scorecard needs no round count", () => {

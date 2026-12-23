@@ -74,13 +74,13 @@ export const DOUBLES_DEFAULTS = { heatmap_palette: "accessible" };
 
 // The formats of the export: csv_semicolon opens in columns in Excel where a comma is
 // the decimal mark.
-export const EXPORT_FORMATS = ["csv", "csv_semicolon", "json"];
+export const EXPORT_FORMATS = ["auto", "csv", "csv_semicolon", "json"];
 export const PLAYERS_DEFAULTS = {
   show_head_to_head: true,
   show_matches: true,
   // The export writes a file with player names; the button appears on request.
   export: false,
-  export_format: "csv",
+  export_format: "auto",
   show_badges: true,
   show_locked: true,
   show_trends: true,

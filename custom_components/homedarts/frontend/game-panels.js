@@ -169,7 +169,11 @@ function partyNote(party, ui) {
   const current = party.scores.find((score) => score.player === party.player);
   if (party.won) return note(t("game_shot"), "won");
   if (party.needsPlayers) return note(t("needs_players"));
-  if (killer && party.phase === "choose") return note(t("killer_choose"));
+  if (killer && party.phase === "choose") {
+    // The number of the dart on the board that somebody else has: it picks nothing.
+    const number = party.taken;
+    return note(number ? fill(t("killer_taken"), { number }) : t("killer_choose"), number ? "taken" : "");
+  }
   if (party.target) return `<span class="bed">${escapeHtml(targetText(ui, party.target))}</span>`;
   if (current?.left !== null && current?.left !== undefined) return note(fill(t("gotcha_left"), { points: current.left }));
   if (killer && current?.killer) return note(t("killer_hunt"));

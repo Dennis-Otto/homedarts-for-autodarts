@@ -252,6 +252,31 @@ ENGLISH = [
         f'"{LONG_NAME[:20]}…" is too long for a player name, which has at most 20'
         " characters.",
     ),
+    # A player goes home, a rematch and a player who comes late.
+    (
+        "Start 501 for Alex, Sam and Kim",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex", "Sam", "Kim"]},
+        "Game on: 501 with Alex, Sam and Kim.",
+    ),
+    (
+        "Sam leaves the match",
+        "withdraw_player",
+        {"player": "Sam"},
+        "Sam has left. Alex, you require 501.",
+    ),
+    (
+        "Rematch",
+        "rematch",
+        {},
+        "There is no finished match to play again.",
+    ),
+    (
+        "Kim joins the tournament",
+        "join_tournament",
+        {"player": "Kim"},
+        "No tournament is being played.",
+    ),
 ]
 
 # The same with Home Assistant in German.
@@ -452,6 +477,31 @@ GERMAN = [
         f"„{LONG_NAME[:20]}…“ ist zu lang für einen Spielernamen, der höchstens 20"
         " Zeichen hat.",
     ),
+    # A player goes home, a rematch and a player who comes late.
+    (
+        "Starte 501 für Alex, Sam und Kim",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex", "Sam", "Kim"]},
+        "Game on: 501 mit Alex, Sam und Kim.",
+    ),
+    (
+        "Sam verlässt das Spiel",
+        "withdraw_player",
+        {"player": "Sam"},
+        "Sam ist raus. Alex, du brauchst 501.",
+    ),
+    (
+        "Revanche",
+        "rematch",
+        {},
+        "Es gibt kein beendetes Match für eine Revanche.",
+    ),
+    (
+        "Kim kommt ins Turnier",
+        "join_tournament",
+        {"player": "Kim"},
+        "Es läuft kein Turnier.",
+    ),
 ]
 
 # The same with Home Assistant in Spanish.
@@ -636,6 +686,31 @@ SPANISH = [
         "enter_visit",
         {"score": 100, "player": LONG_NAME},
         f"«{LONG_NAME[:20]}…» es demasiado largo para un nombre de jugador, que tiene como máximo 20 caracteres.",
+    ),
+    # A player goes home, a rematch and a player who comes late.
+    (
+        "Juega 501 para Alex, Sam y Kim",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex", "Sam", "Kim"]},
+        "Game on: 501 con Alex, Sam y Kim.",
+    ),
+    (
+        "Sam deja la partida",
+        "withdraw_player",
+        {"player": "Sam"},
+        "Sam se ha ido. Alex, te quedan 501.",
+    ),
+    (
+        "Revancha",
+        "rematch",
+        {},
+        "No hay ningún partido terminado que repetir.",
+    ),
+    (
+        "Kim vuelve al torneo",
+        "join_tournament",
+        {"player": "Kim"},
+        "No se está jugando ningún torneo.",
     ),
 ]
 
@@ -822,6 +897,31 @@ FRENCH = [
         {"score": 100, "player": LONG_NAME},
         f"«\xa0{LONG_NAME[:20]}…\xa0» est trop long pour un nom de joueur, qui compte au plus 20 caractères.",
     ),
+    # A player goes home, a rematch and a player who comes late.
+    (
+        "Lance 501 pour Alex, Sam et Kim",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex", "Sam", "Kim"]},
+        "Game on\xa0: 501 avec Alex, Sam et Kim.",
+    ),
+    (
+        "Sam quitte la partie",
+        "withdraw_player",
+        {"player": "Sam"},
+        "Sam est parti. Alex, il vous reste 501.",
+    ),
+    (
+        "Revanche",
+        "rematch",
+        {},
+        "Il n'y a pas de match terminé à rejouer.",
+    ),
+    (
+        "Kim rejoint le tournoi",
+        "join_tournament",
+        {"player": "Kim"},
+        "Aucun tournoi n'est en cours.",
+    ),
 ]
 
 # The same with Home Assistant in Dutch.
@@ -1007,6 +1107,31 @@ DUTCH = [
         {"score": 100, "player": LONG_NAME},
         f"‘{LONG_NAME[:20]}…’ is te lang voor een spelersnaam, die hoogstens 20 tekens heeft.",
     ),
+    # A player goes home, a rematch and a player who comes late.
+    (
+        "Speel 501 voor Alex, Sam en Kim",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex", "Sam", "Kim"]},
+        "Game on: 501 met Alex, Sam en Kim.",
+    ),
+    (
+        "Sam verlaat het spel",
+        "withdraw_player",
+        {"player": "Sam"},
+        "Sam is weg. Alex, je hebt nog 501 nodig.",
+    ),
+    (
+        "Revanche",
+        "rematch",
+        {},
+        "Er is geen afgelopen wedstrijd om opnieuw te spelen.",
+    ),
+    (
+        "Kim doet mee aan het toernooi",
+        "join_tournament",
+        {"player": "Kim"},
+        "Er wordt geen toernooi gespeeld.",
+    ),
 ]
 SPOKEN = {"en": ENGLISH, "de": GERMAN, "es": SPANISH, "fr": FRENCH, "nl": DUTCH}
 
@@ -1135,6 +1260,12 @@ def bed_of(spoken: str) -> str:
 
 def meant(blueprint: str, key: str, sentence: str, spoken: str) -> tuple[str, dict]:
     """The action that these words ask for, with its data."""
+    if key in ("rematch_sentences", "leave_sentences", "join_sentences"):
+        return {
+            "rematch_sentences": ("rematch", {}),
+            "leave_sentences": ("withdraw_player", {"player": "Alex"}),
+            "join_sentences": ("join_tournament", {"player": "Alex"}),
+        }[key]
     if blueprint == "start_game_by_voice":
         data = {
             "game": "Cricket" if "{game}" in sentence else 501,
@@ -1160,7 +1291,10 @@ def meant(blueprint: str, key: str, sentence: str, spoken: str) -> tuple[str, di
 @pytest.mark.parametrize(
     ("blueprint", "keys"),
     [
-        ("start_game_by_voice", ["sentences"]),
+        (
+            "start_game_by_voice",
+            ["sentences", "rematch_sentences", "leave_sentences", "join_sentences"],
+        ),
         (
             "enter_darts_by_voice",
             [

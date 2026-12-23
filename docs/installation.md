@@ -65,7 +65,7 @@ Which way fits your board:
 
 ### 1. Automatic discovery (Board Manager 2)
 
-Board Manager 2 announces itself on the network (mDNS, `_autodarts-board._tcp`). Home Assistant then shows **Autodarts board found** under **Settings → Devices & services → Discovered**. Select **Add** and confirm. The dialog names the address, the Board Manager version and the number of cameras.
+Board Manager 2 announces itself on the network (mDNS, `_autodarts-board._tcp`). Home Assistant then shows **Autodarts Board** with its address under **Settings → Devices & services → Discovered**. Select **Add** and confirm *Autodarts board found*. The dialog names the address, the Board Manager version and the number of cameras.
 
 If the board later gets a new IP address, a repair, *Autodarts board found at a new address*, offers it: confirm it, and the board connects there. Home Assistant asks first, because any device in your network can announce a board.
 

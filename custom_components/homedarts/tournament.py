@@ -31,7 +31,7 @@ from __future__ import annotations
 import copy
 import random
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -146,6 +146,7 @@ TOURNAMENT_EVENTS = (
     "tournament_started",
     "tournament_match_finished",
     "tournament_player_withdrawn",
+    "tournament_player_joined",
     "tournament_finished",
 )
 PLAYING = "playing"
@@ -681,6 +682,93 @@ class Tournament:
                 self._settle(index, at)
         return freed
 
+    # -- players who come back or come late --------------------------------------
+
+    def returned(self, player: int, at: str) -> Tournament | None:
+        """The tournament with a player back who had left it: the matches that went
+        to the opponents are open again. None once the tournament went on with one
+        of those results, in a match that was played or is being played."""
+        saved = self.stored()
+        saved["withdrawals"] = [
+            item for item in saved["withdrawals"] if item["player"] != player
+        ]
+        open_again = set()
+        for index, (match, stored) in enumerate(
+            zip(self.matches, saved["matches"], strict=True)
+        ):
+            if match.walkover and match.loser == player:
+                open_again.add(index)
+                stored.update(
+                    winner=None, walkover=False, started=None, ended=None, board=None
+                )
+        back = self._again(
+            saved, at, {index: index for index in range(len(self.matches))}
+        )
+        kept = all(
+            index in open_again
+            or not match.on_board
+            or back.matches[index].winner == match.winner
+            for index, match in enumerate(self.matches)
+        )
+        return back if kept and self._plays_on(back) else None
+
+    def joined(self, name: str, rate: float | None, at: str) -> Tournament:
+        """The round robin with one more player, who came late: drawn anew for all
+        of them, with every match as it was. The newcomer meets everybody, also
+        those who have left, and starts from the start score of the game."""
+        saved = self.stored()
+        for key, value in (("players", name), ("starts", 0), ("rates", rate)):
+            saved[key].append(value)
+        places = {
+            frozenset(match.players): index for index, match in enumerate(self.matches)
+        }
+        drawn = round_robin(len(saved["players"]))
+        moved = {
+            places[pair]: index
+            for index, match in enumerate(drawn)
+            if (pair := frozenset(match.players)) in places
+        }
+        stored: list[dict[str, Any]] = [{} for _ in drawn]
+        for old, new in moved.items():
+            stored[new] = saved["matches"][old]
+        saved["matches"] = stored
+        return self._again(saved, at, moved)
+
+    def _again(
+        self, saved: dict[str, Any], at: str, moved: dict[int, int]
+    ) -> Tournament:
+        """The tournament of a changed store, going on where this one is: the boards
+        keep the matches they play, at their new place in the order of play, and
+        the opponents of players who left win the matches open again."""
+        again = Tournament.restored(saved)
+        assert again is not None
+        for number, seat in enumerate(self.seats):
+            again.seats[number] = replace(seat)
+            if seat.match is not None:
+                place = again.seats[number].match = moved[seat.match]
+                begun = self.matches[seat.match]
+                again.matches[place].started = begun.started
+                again.matches[place].board = begun.board
+        again.refresh()
+        playing = {seat.match for seat in again.seats}
+        for index, match in enumerate(again.matches):
+            if not match.decided and index not in playing:
+                match.started = match.board = None
+                again._settle(index, at)
+        return again
+
+    def _plays_on(self, other: Tournament) -> bool:
+        """Whether the boards can go on with their matches in the other tournament."""
+        return all(
+            seat.match is None
+            or (
+                other.matches[seat.match].ready
+                and other.matches[seat.match].players
+                == self.matches[seat.match].players
+            )
+            for seat in self.seats
+        )
+
     # -- results ---------------------------------------------------------------
 
     def _averages(self, scored: list[int], darts: list[int]) -> list[float | None]:
@@ -1123,7 +1211,7 @@ class Tournament:
         elif saved.get("status") == WAITING and tournament.last_played() is not None:
             tournament.status = WAITING
         else:
-            tournament.seats[0].match = tournament.upcoming()
+            tournament.seats[0].match = tournament._begun(matches)
         # A match no board plays has not begun.
         playing = {seat.match: number for number, seat in enumerate(tournament.seats)}
         for index, match in enumerate(tournament.matches):
@@ -1131,6 +1219,19 @@ class Tournament:
                 match.started = match.started if index in playing else None
                 match.board = playing.get(index) if tournament.several else None
         return tournament
+
+    def _begun(self, saved: object) -> int | None:
+        """The match that one board was playing, by its stored start: others may be
+        open before it, see joined and returned. Without one, the first to play."""
+        for index, stored in enumerate(saved if isinstance(saved, list) else []):
+            if (
+                index < len(self.matches)
+                and self.matches[index].ready
+                and isinstance(stored, dict)
+                and _moment(stored.get("started")) is not None
+            ):
+                return index
+        return self.upcoming()
 
     def _restore_withdrawals(self, saved: object) -> None:
         """The players who left; the stored matches have their walkovers."""
@@ -1169,6 +1270,9 @@ class Tournament:
         match = self.matches[index]
         if match.bye:
             return True
+        if self.format == ROUND_ROBIN and saved.get("players") == match.players[::-1]:
+            # Drawn before a player came late: who throws first stays.
+            match.players.reverse()
         winner, ended = saved.get("winner"), saved.get("ended")
         # Up to version 2.7, no match ended in a draw.
         draw = winner is None and saved.get("draw") is True
@@ -1802,6 +1906,49 @@ class TournamentDirector:
             tournament.seats[number].key if number else None for number in freed
         ]
 
+    def admit(
+        self, name: str, now: datetime, practice: PracticeGame
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """A player who left the tournament being played comes back, or one who came
+        late joins a round robin, see Tournament.returned and Tournament.joined:
+        the events it brings."""
+        tournament = self.tournament
+        if tournament is None:
+            raise ActionRefused("no_tournament")
+        if tournament.status == FINISHED:
+            raise ActionRefused("tournament_finished")
+        at = now.isoformat()
+        player = tournament.entrant(name)
+        if player is not None:
+            name = tournament.players[player]
+            if player not in [item.player for item in tournament.withdrawals]:
+                raise ActionRefused("already_in_tournament", name=name)
+            back = tournament.returned(player, at)
+            if back is None:
+                raise ActionRefused("tournament_went_on", name=name)
+            self.tournament = back
+        else:
+            check_names([name])
+            name = _name(name)
+            if tournament.format != ROUND_ROBIN:
+                raise ActionRefused("late_round_robin", name=name)
+            if len(tournament.players) >= MAX_ROUND_ROBIN:
+                raise ActionRefused("tournament_full", max=str(MAX_ROUND_ROBIN))
+            rate = practice.profiles.rate(name, tournament.game in CRICKET_GAMES)
+            self.tournament = tournament.joined(name, rate, at)
+        return [
+            (
+                "tournament_player_joined",
+                {
+                    **self._about(self.tournament),
+                    "name": name,
+                    "returned": player is not None,
+                    "players": list(self.tournament.players),
+                    "withdrawn": self._withdrawn(self.tournament),
+                },
+            )
+        ]
+
     def clear(self, practice: PracticeGame, board: str | None = None) -> None:
         """The match of a board ended with a player who left: its practice game
         stops, without a result, and waits for the next match, or gets back its
@@ -1971,7 +2118,8 @@ class TournamentDirector:
         upcoming = None if finished else self._shown(number)
         taken = {seat.match for seat in tournament.seats if seat.match is not None}
         if current is not None:
-            following = tournament.after(current, taken)
+            # Matches of a player who came late or came back may be open before it.
+            following = tournament.after(-1, taken)
         else:
             following = None if finished else self._waits_for(number)
         last = tournament.last_played(number if tournament.several else None)

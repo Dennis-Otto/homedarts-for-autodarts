@@ -155,11 +155,12 @@ test("every card has the form of its own options", () => {
   assert.equal(players.schema[2].schema[6].default, false);
   assert.deepEqual(players.schema[3].selector, { number: { min: 4, max: 12, step: 1, mode: "slider" } });
   assert.deepEqual(labels(players.schema[4]), [
+    "CSV that fits your number format",
     "CSV (a ZIP file with one table each)",
     "CSV for Excel with a decimal comma",
     "JSON",
   ]);
-  assert.equal(players.computeHelper({ name: "export_format" }), "Default: CSV (a ZIP file with one table each)");
+  assert.equal(players.computeHelper({ name: "export_format" }), "Default: CSV that fits your number format");
   const leaderboard = formOf("homedarts-leaderboard-card");
   assert.deepEqual(names(leaderboard.schema), [
     "device_id",

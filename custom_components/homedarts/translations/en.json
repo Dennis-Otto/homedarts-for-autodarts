@@ -740,6 +740,7 @@
               "tournament_started": "Tournament started",
               "tournament_match_finished": "Tournament match finished",
               "tournament_player_withdrawn": "Player left the tournament",
+              "tournament_player_joined": "Player joined the tournament",
               "tournament_finished": "Tournament finished",
               "online_game_on": "Online: game on",
               "online_visit": "Online: visit",
@@ -753,6 +754,7 @@
               "weekly_report": "Weekly report",
               "achievement_unlocked": "Achievement unlocked",
               "visit_undone": "Visit undone",
+              "player_left": "Player left the match",
               "player_renamed": "Player renamed"
             }
           },
@@ -1007,6 +1009,30 @@
     "tournament_player_out": {
       "message": "{name} has no match left in the tournament."
     },
+    "already_in_tournament": {
+      "message": "{name} is in the tournament already."
+    },
+    "tournament_went_on": {
+      "message": "{name} cannot come back: the tournament has gone on with the opponents."
+    },
+    "late_round_robin": {
+      "message": "{name} is not in this tournament. Only a round robin takes players who come late."
+    },
+    "tournament_full": {
+      "message": "A round robin takes up to {max} players."
+    },
+    "no_rematch": {
+      "message": "There is no finished match to play again."
+    },
+    "not_in_match": {
+      "message": "{name} does not play in this match."
+    },
+    "team_player_leaves": {
+      "message": "A team match needs all four players. End the game instead."
+    },
+    "last_two_players": {
+      "message": "Without {name}, nobody is left to play against. End the game instead."
+    },
     "board_in_tournament": {
       "message": "{board} plays in a tournament already. Stop that tournament first."
     },
@@ -1174,6 +1200,12 @@
     },
     "voice_undone": {
       "message": "Taken back: {score} of {name}."
+    },
+    "voice_left": {
+      "message": "{name} has left."
+    },
+    "voice_joined": {
+      "message": "{name} is in the tournament."
     },
     "voice_player": {
       "message": "Player {number}"
@@ -1954,8 +1986,22 @@
       }
     },
     "withdraw_player": {
-      "name": "Withdraw tournament player",
-      "description": "Takes a player who has to go home out of the tournament. The matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them. A match the player is playing stops. This cannot be undone.",
+      "name": "Withdraw player",
+      "description": "Takes a player who has to go home out of the game. In a tournament, the matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops. In a match of three or more players, the others play on from where they are.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "player": {
+          "name": "Player",
+          "description": "The player name, in any upper and lower case. A player without a name goes by the number of the seat, such as 3."
+        }
+      }
+    },
+    "join_tournament": {
+      "name": "Join tournament",
+      "description": "Brings a player into the tournament being played: one who left it comes back, with the matches that had gone to the opponents, as long as none of those results led to a match that has begun; anybody else joins a round robin late and meets every player.",
       "fields": {
         "config_entry_id": {
           "name": "Board",
@@ -1964,6 +2010,16 @@
         "player": {
           "name": "Player",
           "description": "The player name, in any upper and lower case."
+        }
+      }
+    },
+    "rematch": {
+      "name": "Rematch",
+      "description": "Plays the match that has just ended once more, with the same players and rules. The next player in the order begins, and the bot keeps its seat after the players.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
         }
       }
     },

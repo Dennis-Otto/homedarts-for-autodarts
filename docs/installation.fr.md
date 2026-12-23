@@ -65,7 +65,7 @@ Quelle façon convient à votre cible :
 
 ### 1. Détection automatique (Board Manager 2)
 
-Board Manager 2 s'annonce sur le réseau (mDNS, `_autodarts-board._tcp`). Home Assistant affiche alors **Cible Autodarts détectée** sous **Paramètres → Appareils et services → Découvertes**. Sélectionnez **Ajouter** et confirmez. La fenêtre indique l'adresse, la version du Board Manager et le nombre de caméras.
+Board Manager 2 s'annonce sur le réseau (mDNS, `_autodarts-board._tcp`). Home Assistant affiche alors **Autodarts Board** avec son adresse sous **Paramètres → Appareils et services → Découvertes**. Sélectionnez **Ajouter** et confirmez **Cible Autodarts détectée**. La fenêtre indique l'adresse, la version du Board Manager et le nombre de caméras.
 
 Si la cible reçoit plus tard une nouvelle adresse IP, une réparation, *Cible Autodarts trouvée à une nouvelle adresse*, vous la propose : confirmez-la, et la cible se connecte à cette adresse. Home Assistant demande d'abord, car n'importe quel appareil de votre réseau peut annoncer une cible.
 

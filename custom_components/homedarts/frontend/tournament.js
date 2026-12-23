@@ -332,13 +332,18 @@ function tournamentBody(view, ui, fresh = new Set()) {
 function tournamentStage(view, ui, fresh) {
   if (view.format === "round_robin") return tournamentTable(view, ui);
   if (view.format === "groups_knockout" && !knockoutBegun(view)) return tournamentGroups(view, ui);
-  if (!view.losers.length) return tournamentBracket(view, ui, fresh);
+  // Both brackets of a double elimination share the screen, one above the other.
+  const rows = bracketRows(view.bracket) + bracketRows(view.losers);
+  if (!view.losers.length) return tournamentBracket(view, ui, fresh, rows);
   return (
-    tournamentBracket(view, ui, fresh) +
+    tournamentBracket(view, ui, fresh, rows) +
     `<div class="section-label losers-label">${escapeHtml(ui.t("tournament_losers_bracket"))}</div>` +
-    tournamentBracket({ ...view, bracket: view.losers, winner: null }, ui, fresh)
+    tournamentBracket({ ...view, bracket: view.losers, winner: null }, ui, fresh, rows)
   );
 }
+
+// The matches one above the other in the fullest round of a bracket.
+const bracketRows = (bracket) => Math.max(0, ...bracket.map((round) => round.matches.length));
 
 // Every place of the bracket with its player and whether the match decided it,
 // so that a place filled since the last look can be animated.
@@ -367,13 +372,13 @@ export function freshSlots(before, after) {
 
 // The knockout bracket: a column per round; the match for third place below the final.
 // The last round crowns the champion: the final, or the grand final of a double
-// elimination. A bracket of 16 or 32 places has smaller boxes.
-function tournamentBracket(view, ui, fresh = new Set()) {
+// elimination. The more matches stand one above the other, the smaller are their boxes, so
+// that a TV, where nobody scrolls, shows them all.
+function tournamentBracket(view, ui, fresh, rows) {
   const { t } = ui;
   const live = (view.status === "waiting" ? view.next : view.current)?.match ?? null;
   const crown = view.winner ? lastOf(view.bracket.filter((round) => round.stage !== "third_place"))?.stage : null;
-  const widest = Math.max(0, ...view.bracket.map((round) => round.matches.length));
-  const size = widest > 8 ? " huge" : widest > 4 ? " big" : "";
+  const size = rows > 8 ? " huge" : rows > 4 ? " big" : "";
   const box = (match, stage, index) => {
     const decided = match.winner !== null && !match.bye;
     const slots = match.players.map((name, side) => {
@@ -417,7 +422,7 @@ function tournamentBracket(view, ui, fresh = new Set()) {
           : "") +
         `</div></div>`
     );
-  return `<div class="bracket${size}">${columns.join("")}</div>`;
+  return `<div class="bracket${size}" style="--rows:${rows}">${columns.join("")}</div>`;
 }
 
 // The visit that decided the last match, taken back with its result by a second tap. The

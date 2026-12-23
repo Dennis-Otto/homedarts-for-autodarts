@@ -477,7 +477,7 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
             async_offer_address(self.hass, entry, host, port)
         self._abort_if_unique_id_configured()
         self._async_abort_entries_match({CONF_BOARD_ID: identity["board_id"]})
-        self.context["title_placeholders"] = {"name": host}
+        self.context["title_placeholders"] = {"name": f"Autodarts Board {host}"}
         if self._held_by_old_integration(board_id):
             # A board of the integration under its former name: take it over.
             return await self.async_step_takeover()

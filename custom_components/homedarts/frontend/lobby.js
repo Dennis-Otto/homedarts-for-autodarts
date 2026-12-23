@@ -134,6 +134,8 @@ export function lobbyChoice(board, games) {
     best_of: bestOfLegs(board.best_of),
     ...tablePoints(board),
     draft: "",
+    // What the screen asks about the game on the board: who leaves it, or who joins its tournament.
+    now: null,
   };
 }
 
@@ -235,6 +237,8 @@ export function lobbyChange(choice, action, value) {
       .slice(0, playerLimit(next));
     next.players = kept.map(([name]) => name);
     next.starts = kept.map(([, start]) => start);
+  } else if (action === "now") {
+    next.now = next.now === value ? null : value;
   } else if (action === "format" && TOURNAMENT_FORMATS.includes(value)) {
     next.format = value;
   } else if (action === "groups") {
@@ -314,6 +318,26 @@ export function lobbyChange(choice, action, value) {
     if (botSeat(next)) next.botStart = next.starts[seatedPlayers(next).length % (TEAM_SIZE / 2)];
   }
   return next;
+}
+
+// Whether a name is one of the players of a choice already.
+export const lobbyHas = (choice, name) => choice.players.some((player) => nameKey(player) === nameKey(cleanName(name)));
+
+// How many matches a tournament of the chosen players has, at least and at most: a double
+// elimination plays its grand final again when the winner of the losers' bracket wins it.
+export function tournamentMatches(choice) {
+  const count = choice.players.length;
+  const pairs = (players) => (players * (players - 1)) / 2;
+  if (choice.format === "round_robin") return [pairs(count), pairs(count)];
+  if (choice.format === "double_knockout") return [2 * count - 2, 2 * count - 1];
+  let matches = 0;
+  if (choice.format === "groups_knockout") {
+    const { shown } = groupSetup(choice);
+    for (let group = 0; group < shown; group += 1) matches += pairs(Math.floor((count + group) / shown));
+  }
+  const entrants = knockoutPlayers(choice);
+  matches += entrants - 1 + Number(choice.third_place && entrants >= THIRD_PLACE_PLAYERS);
+  return [matches, matches];
 }
 
 // Names to add: players at home first, then everybody else with a profile or a name field.
@@ -417,6 +441,52 @@ function lobbyRulesHtml(game, ui) {
     `<p>${escapeHtml(ui.t(`rules_${key}`))}</p>` +
     `<a class="link" href="${escapeHtml(link)}" target="_blank" rel="noreferrer">` +
     `${escapeHtml(ui.t("lobby_rules_more"))}${cueHtml("details", true)}</a></div>`
+  );
+}
+
+// The game on the board above the choice of the next one: what is played, who has to go
+// home, who joins the tournament, and the end of it. Leaving and the end need a second tap.
+function lobbyNowHtml(choice, ui, button, text) {
+  const { now } = ui;
+  if (!now) return "";
+  const chip = (action, { value, label }, question) =>
+    button(
+      action,
+      value,
+      escapeHtml(ui.confirm === `${action}:${value}` ? fill(ui.t(question), { name: label }) : label),
+      ` class="suggestion${ui.confirm === `${action}:${value}` ? " confirm" : ""}"`
+    );
+  const fold = (kind, label) =>
+    button("now", kind, text(label), ` class="secondary" aria-expanded="${choice.now === kind}"`);
+  const joins = now.back.length > 0 || now.late;
+  const opened = {
+    leave: now.leavers.length
+      ? `<p class="muted">${text(now.tournament ? "tournament_leave_hint" : "match_leave_hint")}</p>` +
+        `<div class="suggestions">${now.leavers.map((player) => chip("leave", player, "tournament_leave_confirm")).join("")}</div>`
+      : "",
+    join: joins
+      ? `<p class="muted">${text(now.late ? "tournament_join_hint" : "tournament_back_hint")}</p>` +
+        `<div class="suggestions">${[...now.back, ...now.known].map((player) => chip("join", player, "tournament_join_confirm")).join("")}</div>` +
+        (now.late
+          ? `<div class="name-entry"><input class="lobby-late" type="text" maxlength="${LOBBY_LIMITS.name}" autocomplete="off"` +
+            ` enterkeyhint="done" data-focus="lobby-late" placeholder="${text("lobby_name")}" aria-label="${text("tournament_join")}">` +
+            `${button("join-name", undefined, text("lobby_add"))}</div>`
+          : "")
+      : "",
+  };
+  return (
+    `<div class="lobby-now" role="group" aria-label="${text("lobby_now")}"><div class="section-label">${text("lobby_now")}</div>` +
+    `<p class="now-title"><b>${escapeHtml(now.title)}</b>${now.meta ? ` <span class="muted">${escapeHtml(now.meta)}</span>` : ""}</p>` +
+    `<div class="now-actions">` +
+    (now.leavers.length ? fold("leave", "tournament_leave") : "") +
+    (joins ? fold("join", now.late ? "tournament_join" : "tournament_back") : "") +
+    button(
+      "end",
+      undefined,
+      text(ui.confirm === "end" ? "confirm" : now.tournament ? "tournament_stop" : "lobby_end"),
+      ` class="secondary${ui.confirm === "end" ? " confirm" : ""}"`
+    ) +
+    `</div>${opened[choice.now] ? `<div class="now-opened">${opened[choice.now]}</div>` : ""}</div>`
   );
 }
 
@@ -526,7 +596,9 @@ export function lobbyHtml(choice, ui) {
       : "");
   const entry =
     `<div class="name-entry"><input class="lobby-name" type="text" maxlength="${LOBBY_LIMITS.name}" autocomplete="off"` +
-    ` enterkeyhint="done" data-focus="lobby-name" placeholder="${text("lobby_name")}"` +
+    // A field that takes no more names says why.
+    ` enterkeyhint="done" data-focus="lobby-name"` +
+    ` placeholder="${full ? text("lobby_full", { count: playerLimit(choice) }) : text("lobby_name")}"` +
     ` aria-label="${text("lobby_new_player")}"${full}>` +
     `${button("add-name", undefined, text("lobby_add"), full)}</div>`;
   const match = choice.tournament || (!rules.drill && choice.players.length + Number(bot) > 1);
@@ -620,7 +692,9 @@ export function lobbyHtml(choice, ui) {
   const formats = choice.tournament
     ? `<div class="formats">${TOURNAMENT_FORMATS.map((format) =>
         button("format", format, text(`tournament_${format}`), ` class="option" aria-pressed="${choice.format === format}"`)
-      ).join("")}</div>`
+      ).join("")}</div><p class="muted format-about">${text(`tournament_about_${choice.format}`)}${
+        lobbyBlocked(choice) ? "" : ` ${matchesText(choice, ui)}`
+      }</p>`
     : "";
   // The start waits for the answer of the integration, which one tap asks for.
   const blocked = lobbyBlocked(choice) || ui.starting;
@@ -631,47 +705,33 @@ export function lobbyHtml(choice, ui) {
     lobbyHints(choice, ui)
       .map((hint) => `<span class="lobby-hint">${escapeHtml(hint)}</span>`)
       .join("");
-  // Somebody has to go home: a second tap takes the player out of the tournament.
-  const leaving = ui.leavers.length
-    ? block(
-        "tournament_leave",
-        `<p class="muted">${text("tournament_leave_hint")}</p><div class="suggestions">${ui.leavers
-          .map((name) =>
-            button(
-              "leave",
-              name,
-              escapeHtml(ui.confirmLeave === name ? fill(t("tournament_leave_confirm"), { name }) : name),
-              ` class="suggestion${ui.confirmLeave === name ? " confirm" : ""}"`
-            )
-          )
-          .join("")}</div>`,
-        "leaving"
-      )
-    : "";
+  // Where the players are below the games, the start bar says who plays, and a tap goes there.
+  const names = [...choice.players.map(shown), ...(bot ? [t("bot")] : [])];
+  const who = button(
+    "who",
+    undefined,
+    `<span class="who-label">${text("lobby_players")}</span> <span class="who-names">${
+      names.length ? escapeHtml(names.join(", ")) : text("lobby_nobody_short")
+    }</span>${cueHtml("details", true)}`,
+    ' class="lobby-who"'
+  );
   const actions =
     `<div class="lobby-actions">${hints}` +
-    (ui.running || ui.tournamentRunning
-      ? button(
-          "end",
-          undefined,
-          text(ui.confirmEnd ? "confirm" : ui.tournamentRunning ? "tournament_stop" : "lobby_end"),
-          ` class="secondary${ui.confirmEnd ? " confirm" : ""}"`
-        )
-      : "") +
+    who +
     button("close", undefined, text("lobby_close"), ' class="secondary"') +
     button(
       "start",
       undefined,
-      ui.confirmStart
+      ui.confirm === "start"
         ? text("confirm")
         : choice.tournament
           ? text("tournament_start")
           : text("lobby_start", { game: ui.name(choice.game) }),
-      ` class="start${ui.confirmStart ? " confirm" : ""}"${blocked ? " disabled" : ""}${ui.starting ? ' aria-busy="true"' : ""}`
+      ` class="start${ui.confirm === "start" ? " confirm" : ""}"${blocked ? " disabled" : ""}${ui.starting ? ' aria-busy="true"' : ""}`
     ) +
     `</div>`;
   return (
-    `<section class="lobby" aria-label="${text("lobby_label")}">` +
+    `<section class="lobby" aria-label="${text("lobby_label")}">${lobbyNowHtml(choice, ui, button, text)}` +
     `<div class="lobby-games">${modes}${games}</div>` +
     `<div class="lobby-setup">${block(
       "lobby_players",
@@ -700,7 +760,7 @@ export function lobbyHtml(choice, ui) {
           "options"
         )
       : "") +
-    `${leaving}</div>${actions}</section>`
+    `</div>${actions}</section>`
   );
 }
 
@@ -711,6 +771,13 @@ const lobbyBlocked = (choice) => {
   const [fewest, most] = tournamentPlayers(choice.format);
   return choice.players.length < fewest || choice.players.length > most;
 };
+
+// "6 matches.", or "6 to 7 matches." for a double elimination.
+function matchesText(choice, ui) {
+  const [least, most] = tournamentMatches(choice);
+  const key = least === most ? "tournament_matches" : "tournament_matches_range";
+  return escapeHtml(fill(ui.t(key), { count: least, most }));
+}
 
 // What holds the start back or what it does besides: too few players, a training
 // game that one player plays, or detection that the start switches on.
@@ -738,6 +805,7 @@ export function lobbyHints(choice, ui) {
     hints.push(t("lobby_fair_unknown"));
   }
   if (choice.tournament && ui.tournamentRunning) hints.push(t("lobby_tournament_running"));
+  else if (ui.now?.on) hints.push(t("lobby_replaces"));
   if (ui.detectionOff) hints.push(t("lobby_detection"));
   else if (ui.boardError) hints.push(t("lobby_board_error"));
   return hints;

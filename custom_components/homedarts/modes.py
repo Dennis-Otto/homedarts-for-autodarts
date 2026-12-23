@@ -41,7 +41,7 @@ from .cricket import (
 )
 from .doubles import aimed_at, hits
 from .drills import CatchDrill, CheckoutDrill, Drill
-from .party import Gotcha, PartyGame, Shanghai, Visit, inner_single
+from .party import Gotcha, Killer, PartyGame, Shanghai, Visit, inner_single
 from .positions import cricket_aims, x01_aims
 from .scoring import (
     DOUBLE,
@@ -53,6 +53,7 @@ from .scoring import (
     rate,
     score,
     visit_darts,
+    visits_after,
 )
 from .scoring import average as _average
 from .training import hit_key
@@ -171,6 +172,21 @@ class GameMode:
     ) -> list[dict[str, Any]]:
         """The darts of a visit entered as its score, which only X01 takes."""
         raise VisitRefused("visit_not_x01")
+
+    def last_visit(self) -> bool:
+        """Whether the leg is decided once the player at the board has thrown,
+        as the last one of its last round."""
+        return False
+
+    def leave(self, seat: int) -> bool:
+        """A player leaves the leg being played; whether the seat goes with them.
+        The match keeps its seats until this is done, and then takes the seat of
+        the player away or leaves it, with a player who is out of the game."""
+        return True
+
+    def turn(self, seat: int) -> int:
+        """Who throws once somebody has left, where `seat` is next in the seats."""
+        return seat
 
     def turn_details(self) -> dict[str, Any]:
         """What callers need to announce the player at the board next."""
@@ -654,6 +670,23 @@ class X01Mode(MatchMode):
         )
         match._book_leg(now, rounds=rounds)
         return events
+
+    def last_visit(self) -> bool:
+        match = self.match
+        players = len(match.players)
+        visits = match.leg_visits + 1
+        return bool(
+            match.max_rounds
+            and visits >= match.max_rounds * players
+            and visits % players == 0
+        )
+
+    def leave(self, seat: int) -> bool:
+        match = self.match
+        match.leg_visits = visits_after(
+            match.leg_visits, seat, match.starter, len(match.players)
+        )
+        return True
 
     def turn_details(self) -> dict[str, Any]:
         """The score left, and once the leg is open the checkout route, or
@@ -1246,6 +1279,19 @@ class PartyMode(MatchMode):
         if not match.over:
             events.append(match._turn())
         return events
+
+    def last_visit(self) -> bool:
+        return self.ready and self.party.last_visit(self.match.current)
+
+    def leave(self, seat: int) -> bool:
+        """In Killer, once everybody has a number, the player keeps the seat and is
+        out of the game."""
+        stays = isinstance(self.party, Killer) and not self.party.choosing
+        self.party.leave(seat)
+        return not stays
+
+    def turn(self, seat: int) -> int:
+        return self.party.turn(seat)
 
     def turn_details(self) -> dict[str, Any]:
         """The points, or Killer's lives, and what to aim at."""

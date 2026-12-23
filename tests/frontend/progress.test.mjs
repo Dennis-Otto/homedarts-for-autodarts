@@ -40,6 +40,7 @@ const TEXT = {
   badge_earned: "Earned {date}",
   badge_progress: "{value} of {goal}",
   badge_best: "Best so far: {value}",
+  badge_next: "Next: {goal}",
   tier_1: "Bronze",
   tier_2: "Silver",
   tier_3: "Gold",
@@ -217,9 +218,9 @@ test("badges show the next goal, the progress and when they were earned", () => 
   const { players } = badgesView(achievements);
   const html = badgesHtml(players[0], ui);
   assert.match(html, /data-badge="maximum" style="--tier:#a9b6c4"/);
-  assert.match(html, /<b>180 · Silver<\/b><span>180s in X01: 100<\/span><span class="muted">37 of 100<\/span>/);
+  assert.match(html, /<b>180 · Silver<\/b><span>Next: 180s in X01: 100<\/span><span class="muted">37 of 100<\/span>/);
   assert.match(html, /<span class="badge-bar"><i style="width:37%"><\/i><\/span>/);
-  assert.match(html, /<b>Short leg · Bronze<\/b><span>A 501 leg in 15 darts or fewer<\/span><span class="muted">Best so far: 17<\/span>/);
+  assert.match(html, /<b>Short leg · Bronze<\/b><span>Next: A 501 leg in 15 darts or fewer<\/span><span class="muted">Best so far: 17<\/span>/);
   // A badge of a single tier is gold and has no tier name.
   assert.match(html, /data-badge="hat_trick" style="--tier:#ffd60a">.*<b>Hat trick<\/b>/);
   assert.match(html, /Earned on 2026-07-01T20:00:00\+02:00/);

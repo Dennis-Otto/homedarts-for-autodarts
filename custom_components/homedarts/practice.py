@@ -50,6 +50,7 @@ from .party import (
     PARTY_GAMES,
     WORLD_ORDERS,
     BullOff,
+    Killer,
     PartyGame,
     make_party,
     valid_gotcha_target,
@@ -65,6 +66,7 @@ from .scoring import (
     VISIT_DARTS,
     bounded_count,
     rate,
+    seat_after,
 )
 from .scoring import average as _average
 from .summary import HIGH_VISITS, Tally
@@ -972,6 +974,17 @@ class PracticeGame:
         )
         self._next_leg()
 
+    def rematch(self) -> None:
+        """A new match of the same players, who all move up one seat: the second one
+        throws first, and partners stay partners."""
+        humans = self.humans
+        seats = min(humans, MAX_PLAYERS)
+        teamed = self._teamed()
+        starts = [self.starts[seat % 2 if teamed else seat] for seat in range(seats)]
+        self.names[:humans] = [*self.names[1:humans], self.names[0]]
+        self.starts[:seats] = [*starts[1:], starts[0]]
+        self.new_match()
+
     def new_leg(self) -> None:
         """Start the leg again from the full score: what it added to the
         match counts no more, and darts already thrown do not count.
@@ -1376,6 +1389,73 @@ class PracticeGame:
         """The round of the X01 leg being played, from 1."""
         return self.leg_visits // len(self.players) + 1
 
+    # -- a player who leaves -------------------------------------------------------
+
+    @property
+    def decides(self) -> bool:
+        """Whether the leg is decided once the visit at the board ends: a dart of it
+        has won, or it is the last one of the last round."""
+        return self._announced == "won" or self.mode.last_visit()
+
+    def seat_of(self, name: str) -> int | None:
+        """The seat of a player of the match, in any upper and lower case; a player
+        without a name goes by the number of the seat."""
+        key = clean_name(name).casefold()
+        seats = [seat for seat in range(len(self.players)) if seat != self.bot_seat]
+        named = [seat for seat in seats if key and self.names[seat].casefold() == key]
+        guests = [
+            seat for seat in seats if not self.names[seat] and key == str(seat + 1)
+        ]
+        return next(iter([*named, *guests]), None)
+
+    def leaves_enough(self, seat: int) -> bool:
+        """Whether enough players are left to play on without this one: two, or in
+        Killer, once it has begun, one, who has won then."""
+        party = self.party
+        if isinstance(party, Killer) and not party.choosing:
+            return True
+        return len(self.players) > 2
+
+    def leave(self, seat: int) -> Events:
+        """A player leaves the match, which goes on without them from where it is.
+        What they have thrown in the leg counts for no statistic, like a leg that
+        nobody ends, and their darts on the board count for no visit."""
+        players = len(self.players)
+        who = {"game": self.mode.kind, "name": self._name(seat), "player": seat + 1}
+        up = (self.bulling.thrower if self.bulling else self.current) == seat
+        if self.mode.leave(seat):
+            # The name stays in the first seat that nobody plays from now on.
+            self.names.insert(players - 1, self.names.pop(seat))
+            if players <= MAX_PLAYERS:
+                self.starts.insert(players - 1, self.starts.pop(seat))
+            del self.players[seat], self.tallies[seat]
+            self.set_starter = seat_after(self.set_starter, seat, players)
+            self.starter = seat_after(self.starter, seat, players)
+            self.current = self.mode.turn(seat_after(self.current, seat, players))
+            if self.bulling:
+                # Who throws first is decided anew among those who stay.
+                self.bulling = BullOff(list(range(players - 1)))
+                up = True
+            if up:
+                self._skip = len(self._visit)
+        elif up and not self._thrown():
+            assert self.party is not None
+            self.current = self.party.next(seat)
+        if up:
+            # What another player's darts have won or bust is announced already.
+            self._announced = None
+        events: Events = [("player_left", {**who, "players": len(self.players)})]
+        return [*events, self._turn()] if up and not self.last_one else events
+
+    @property
+    def last_one(self) -> bool:
+        """Whether only one player of Killer is still in the game, as the others have
+        left it."""
+        party = self.party
+        return (
+            isinstance(party, Killer) and not party.choosing and len(party.alive) == 1
+        )
+
     # -- bull-off ----------------------------------------------------------------
 
     def _book_bull_off(self) -> Events:
@@ -1694,6 +1774,10 @@ class PracticeGame:
             # leg short of winning it, and a match that did.
             "draws": self.draws,
             "draw": self.tied,
+            # The number of the match, which tells the cards one from the next, and
+            # whether it has seen no dart yet.
+            "match": self.serial,
+            "fresh": self.mode.playing and self.fresh,
             # Copies: Home Assistant keeps the attributes of every state it wrote.
             "legs": [dict(leg) for leg in self.legs],
             "summary": copy.deepcopy(self.summary),

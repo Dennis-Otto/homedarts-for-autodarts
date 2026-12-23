@@ -66,7 +66,8 @@ IMAGES = {
     # the images of an earlier run with the same key (tests/e2e/render_key.py)
     "api.github.com",
 }
-COMPARISON = {"github.com", *PYTHON_PACKAGES}
+# The code, and the run that kept the images of main (tests/e2e/render_key.py).
+COMPARISON = {*GITHUB, *PYTHON_PACKAGES}
 
 HOSTS = {
     ("e2e.yml", "changes"): {"api.github.com"},

@@ -95,6 +95,13 @@ class GameLifecycle:
     def stored(self) -> dict[str, Any]:
         return {"serial": self.serial, "ended": self.ended, "game": dict(self.game)}
 
+    def lineup_changed(self, practice: PracticeGame) -> None:
+        """A player left the game being played: who is left ends it."""
+        lineup = practice.lineup()
+        self.game.update(
+            {key: lineup[key] for key in ("players", "names", "bot_player")}
+        )
+
     def follow(
         self,
         practice: PracticeGame,

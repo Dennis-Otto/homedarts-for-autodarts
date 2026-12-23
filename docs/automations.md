@@ -449,6 +449,9 @@ An empty message stays silent. The score can use `remaining`, `checkout` (the ro
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Sentences | In five languages | What you say to Assist. `{game}` is the game and `{players}` the players; parts in [brackets] are optional, (a\|b) means a or b. |
+| Rematch | In five languages | Sentences that play the match that has just ended once more. |
+| A player leaves | In five languages | Sentences that take a player, `{player}`, out of the match or the tournament. |
+| A player joins the tournament | In five languages | Sentences that bring a player, `{player}`, into the tournament being played. |
 | Bot level | 60 | The 3-dart average the bot plays when a sentence ends in "bot". |
 | Board | | The board to play on. Needed only with more than one board. |
 
@@ -457,16 +460,18 @@ Say for example:
 - "Start 501 for Alex and Sam", "Play 301 with Alex, Sam and Kim" or "Start five hundred one"
 - "Start the game Cricket for Alex and Sam", "Play a game of Around the Clock"
 - "Start 501 for Alex against the bot", "Play 501 for Alex and the bot", "Play the game Cricket against the bot"
-- in German "Starte 501 für Alex und Sam", "Starte das Spiel Doppeltraining" or "Spiele 501 gegen den Bot"
-- in Spanish "Juega 501 para Alex y Sam", "Juega una partida de Around the Clock" or "Juega 501 contra el bot"
-- in French "Lance 501 pour Alex et Sam", "Lance la partie Cricket pour Alex" or "Joue 501 contre le bot"
-- in Dutch "Speel 501 voor Alex en Sam", "Start het spel Dubbeltraining" or "Speel 501 tegen de bot"
+- "Rematch", "Sam leaves the match" or "Kim joins the tournament"
+- in German "Starte 501 für Alex und Sam", "Starte das Spiel Doppeltraining", "Spiele 501 gegen den Bot", "Revanche" or "Sam verlässt das Spiel"
+- in Spanish "Juega 501 para Alex y Sam", "Juega una partida de Around the Clock", "Juega 501 contra el bot", "Revancha" or "Sam deja la partida"
+- in French "Lance 501 pour Alex et Sam", "Lance la partie Cricket pour Alex", "Joue 501 contre le bot", "Revanche" or "Sam quitte la partie"
+- in Dutch "Speel 501 voor Alex en Sam", "Start het spel Dubbeltraining", "Speel 501 tegen de bot", "Revanche" or "Sam verlaat het spel"
 
 Assist answers "Game on: 501 with Alex and Sam." in the language of Home Assistant, or says what was wrong, such as a game it does not know, Killer with one player, more players than the game takes or a name longer than 20 characters.
 
 - **The game:** X01 is 101, 301, 501, 701, 901 or 1001, as digits or as words in the language of Home Assistant (see [numbers](#numbers-by-voice)). Every other game follows the word "game", "Spiel", "partida", "partie" or "spel" and is named as the game list shows it, in any language of the integration: "Around the Clock", "Bob's 27", "Doubles training", "Doppeltraining". The beginning of a name is enough where it fits one game alone, such as "Cut Throat".
 - **The players:** one word each, joined by "and", "und", "y", "et", "en" or a comma. A player who already has a profile keeps its spelling, even when the voice assistant writes the name in lower case, and can have a name of several words: with a profile *Anna Lena*, "Start 501 for Alex and Anna Lena" is a game of two. A new name of several words, typed once in the lobby or in *Practice player 1*, works from the first game on. Without players, the players stay as they are.
 - **The bot:** a sentence that ends in "bot" plays against the bot, which takes a seat after the players; any other sentence starts the game without the bot. The bot is never a player, also not in "Play 501 for Alex and the bot", "Spiele 501 für Alex und den Bot", "Juega 501 para Alex y el bot", "Joue 501 pour Alex et le bot" or "Speel 501 voor Alex en de bot".
+- **Coming and going:** the player who leaves or joins is found by the name, also one of several words and as the voice assistant writes it. Assist says who throws next, or why it could not be. [The rules](games.md#a-player-leaves).
 - **Why a number or the word "game":** Assist hears the sentences of an automation before its own commands. A sentence such as "Start {game} for {players}" would also catch "Start a timer for 5 minutes", and the timer would never run. With a number or the word for a game, your other commands stay as they are, in every language.
 - **New sentences:** an automation keeps the sentences you saved in it. After the update of the integration and the restart, the new version of the blueprint is there; for its sentences, leave *Sentences* at its default. Sentences of your own stay as they are.
 

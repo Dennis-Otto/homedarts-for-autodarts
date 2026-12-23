@@ -65,7 +65,7 @@ Qué forma encaja con tu diana:
 
 ### 1. Descubrimiento automático (Board Manager 2)
 
-Board Manager 2 se anuncia en la red (mDNS, `_autodarts-board._tcp`). Home Assistant muestra entonces **Diana Autodarts encontrada** en **Configuración → Dispositivos y servicios → Descubierto**. Selecciona **Añadir** y confirma. La ventana indica la dirección, la versión del Board Manager y el número de cámaras.
+Board Manager 2 se anuncia en la red (mDNS, `_autodarts-board._tcp`). Home Assistant muestra entonces **Autodarts Board** con su dirección en **Configuración → Dispositivos y servicios → Descubierto**. Selecciona **Añadir** y confirma **Diana Autodarts encontrada**. La ventana indica la dirección, la versión del Board Manager y el número de cámaras.
 
 Si la diana recibe más tarde una nueva dirección IP, una reparación, *Diana Autodarts encontrada en una nueva dirección*, te la ofrece: confírmala y la diana se conecta allí. Home Assistant pregunta antes, porque cualquier dispositivo de tu red puede anunciar una diana.
 

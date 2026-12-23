@@ -65,7 +65,7 @@ Welke manier bij je bord past:
 
 ### 1. Automatisch gevonden (Board Manager 2)
 
-Board Manager 2 meldt zich in het netwerk aan (mDNS, `_autodarts-board._tcp`). Home Assistant toont dan **Autodarts-bord gevonden** onder **Instellingen → Apparaten en diensten → Ontdekt**. Selecteer **Voeg toe** en bevestig. Het venster noemt het adres, de versie van de Board Manager en het aantal camera's.
+Board Manager 2 meldt zich in het netwerk aan (mDNS, `_autodarts-board._tcp`). Home Assistant toont dan **Autodarts Board** met het adres onder **Instellingen → Apparaten en diensten → Ontdekt**. Selecteer **Voeg toe** en bevestig **Autodarts-bord gevonden**. Het venster noemt het adres, de versie van de Board Manager en het aantal camera's.
 
 Krijgt het bord later een nieuw IP-adres, dan biedt een reparatie het aan, *Autodarts-bord gevonden op een nieuw adres*: bevestig het, en het bord verbindt daar. Home Assistant vraagt het eerst, omdat elk apparaat in je netwerk een bord kan aankondigen.
 

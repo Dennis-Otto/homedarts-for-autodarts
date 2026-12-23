@@ -40,7 +40,7 @@ Le Marketplace est la boutique des intégrations et des cartes de la communauté
 
 [![Ouvrez votre Home Assistant et commencez à configurer HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Avec Board Manager 2, Home Assistant trouve en général la cible tout seul : **Paramètres → Appareils et services** affiche **Cible Autodarts détectée** sous *Découvertes*. Sélectionnez **Ajouter** et confirmez. L'animation montre le chemin d'ici jusqu'au tableau des scores, en moins d'une minute.
+Avec Board Manager 2, Home Assistant trouve en général la cible tout seul : **Paramètres → Appareils et services** affiche **Autodarts Board** avec son adresse sous *Découvertes*. Sélectionnez **Ajouter** et confirmez **Cible Autodarts détectée**. L'animation montre le chemin d'ici jusqu'au tableau des scores, en moins d'une minute.
 
 <img src="images/en/setup.webp" alt="Animation : la configuration en cinq étapes légendées, en anglais, sur l'écran d'un téléphone. 1 : Home Assistant affiche la cible trouvée sous Découvertes. 2 : ajouter et confirmer dans la fenêtre Cible Autodarts détectée ; la cible est configurée et sa page d'appareil s'ouvre. 3 : paramètres, tableaux de bord, ajouter un tableau de bord. 4 : la recherche trouve HomeDarts, le titre HomeDarts, créer. 5 : le nouveau tableau de bord s'ouvre sur la vue en direct, puis sur le tableau des scores, qui compte trois triples 20 jusqu'à 180" width="100%">
 

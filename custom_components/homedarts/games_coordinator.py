@@ -654,6 +654,12 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.games.start_game(game, **setup)
         await self._async_changed()
 
+    async def async_rematch(self) -> None:
+        """Play the match that has just ended once more, see BoardGames.rematch."""
+        with refusals():
+            self.games.rematch()
+        await self._async_changed()
+
     async def async_set_bot(
         self, level: int | None = None, delay: float | None = None
     ) -> None:
@@ -762,15 +768,44 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_withdraw_player(self, name: str) -> None:
         """A player leaves the tournament, on whichever of its boards it is asked
-        for, see BoardGames.withdraw_player."""
+        for, or the match on the board, see BoardGames.withdraw_player."""
         if (host := self._tournament_host()) is not None:
             await host.async_withdraw_player(name)
+            return
+        if self.games.match_on:
+            await self._async_leave_match(name)
             return
         with refusals():
             events, freed = self.games.withdraw_player(name, dt_util.utcnow())
         for board in _coordinators(self.hass, [games.key for games in freed]):
             board._moved()
         await self._async_tournament(events)
+
+    async def async_join_tournament(self, name: str) -> None:
+        """A player comes back into the tournament or joins it late, on whichever of
+        its boards it is asked for, see BoardGames.join_tournament."""
+        if (host := self._tournament_host()) is not None:
+            await host.async_join_tournament(name)
+            return
+        with refusals():
+            events = self.games.join_tournament(name, dt_util.utcnow())
+        await self._async_tournament(events)
+
+    async def _async_leave_match(self, name: str) -> None:
+        """A player leaves the match being played, see BoardGames.leave_match. The
+        visit that decides the leg is ended first, and the leg with it."""
+        games = self.games
+        if games.leaves_last(name):
+            await self.async_next_player()
+            if games.practice.over:
+                return
+        with refusals():
+            self._play(lambda: games.leave_match(name, dt_util.now()))
+        self._cancel_bot()
+        if games.manual.extras and games.practice.set_aside:
+            # Darts entered by hand for the player who left.
+            games.manual.end_visit()
+        self._refresh("manual")
 
     async def async_next_tournament_match(self) -> None:
         """Start the next match without waiting for the pause to end."""

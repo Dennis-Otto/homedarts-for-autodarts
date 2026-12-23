@@ -1,6 +1,7 @@
 """A job of the visual check takes the images of an earlier run when they were
 rendered from the same files, and only from a run of this repository's own visual
-check on one of its own branches, never of a fork (tests/e2e/render_key.py)."""
+check on one of its own branches, never of a fork, and the job that compares them
+takes the images that main renders the same way (tests/e2e/render_key.py)."""
 
 import http.client
 import importlib.util
@@ -28,6 +29,7 @@ OWN = 1001
 FORK = 2002
 KEY = "c0ffee" * 10 + "c0de"
 NAME = f"rendered-en-2-{KEY}"
+MANIFEST = json.dumps({"domain": "homedarts", "version": "2.8.3"})
 
 
 def workflow(name: str) -> dict:
@@ -66,6 +68,7 @@ def repository(tmp_path, monkeypatch):
         ".github/workflows/visual.yml",
     ]:
         write(tmp_path, path, "first\n")
+    write(tmp_path, render_key.MANIFEST, MANIFEST)
     commit(tmp_path, "first")
     return tmp_path
 
@@ -108,6 +111,27 @@ def test_a_change_of_what_the_render_reads_changes_the_key(repository, path):
     write(repository, path, "second\n")
     commit(repository, "second")
     assert render_key.key("en", "1", repository) != before
+
+
+@pytest.mark.parametrize(
+    ("changed", "same"),
+    [
+        ({"version": "2.9.0"}, True),
+        ({"version": "3.0.0"}, False),
+        ({"domain": "other"}, False),
+        ({"requirements": ["bleak"]}, False),
+    ],
+    ids=["release", "major", "domain", "new"],
+)
+def test_the_key_knows_of_the_version_what_the_demo_shows(repository, changed, same):
+    # The demo shows the major version alone. With the whole version in the key, the
+    # images of main had none under its key after a release, whose pull request
+    # renders nothing: the next pull requests rendered everything anew.
+    before = render_key.key("en", "1", repository)
+    manifest = json.dumps(json.loads(MANIFEST) | changed)
+    write(repository, render_key.MANIFEST, manifest)
+    commit(repository, "the manifest")
+    assert (render_key.key("en", "1", repository) == before) is same
 
 
 def test_a_new_file_of_an_input_changes_the_key(repository):
@@ -548,6 +572,102 @@ def test_without_the_files_of_the_runner_the_step_prints(step, monkeypatch, caps
     assert printed.startswith(f"name=rendered-de-1-{KEY}\n### The images of group 1")
 
 
+# The images of main ----------------------------------------------------------------
+
+# The render_key.py of main, which knows the key of its files itself.
+MAIN_SCRIPT = f"""import sys
+if sys.argv[1:] == ["key", "en", "3"]:
+    sys.exit("no key")
+print("{KEY}" if sys.argv[1:] == ["key", "en", "2"] else "0" * 64)
+"""
+
+
+@pytest.fixture
+def of_main(step, tmp_path, monkeypatch):
+    """main checked out in a folder, the folder of the artifacts and a stand-in for the
+    download of gh, which leaves an image or fails."""
+    write(tmp_path / "main", "tests/e2e/render_key.py", MAIN_SCRIPT)
+    monkeypatch.setattr(render_key, "ARTIFACTS", tmp_path / "artifacts")
+    downloads: list[list[str]] = []
+    failing: list[bool] = []
+    run = subprocess.run
+
+    def stand_in(command, **options):
+        if command[0] != "gh":
+            return run(command, **options)
+        assert options == {"check": True, "timeout": render_key.DOWNLOAD}
+        downloads.append(command)
+        write(Path(command[-1]), "en/card.png", "image")
+        if failing:
+            raise subprocess.TimeoutExpired(command, render_key.DOWNLOAD)
+        return None
+
+    monkeypatch.setattr(render_key.subprocess, "run", stand_in)
+    return tmp_path, step[1], downloads, failing
+
+
+def listing_of(name: str) -> str:
+    return LISTING.replace(NAME, name)
+
+
+def test_the_images_of_main_come_from_the_run_that_kept_them(of_main, answers, capsys):
+    root, summary, downloads, _ = of_main
+    known, _ = answers
+    known[LISTING] = {"artifacts": [artifact(42)]}
+    known[run_path(42)] = workflow_run(42)
+    known[listing_of(f"rendered-en-1-{'0' * 64}")] = {"artifacts": []}
+    # Left by a run before, on a machine.
+    write(root, "artifacts/main-en-1/en/old.png", "old")
+
+    assert render_key.main(["main", "en", "3", str(root / "main")]) == 0
+
+    target = root / "artifacts" / "main-en-2"
+    (download,) = downloads
+    assert download[:6] == ["gh", "run", "download", "42", "--repo", REPOSITORY]
+    assert download[6:] == ["--name", NAME, "--dir", str(target)]
+    assert (target / "en" / "card.png").is_file()
+    # A group whose images nobody kept, and one without a key, have no folder.
+    assert sorted(path.name for path in (root / "artifacts").iterdir()) == ["main-en-2"]
+    text = summary.read_text(encoding="utf-8")
+    assert text.startswith("### The images that main renders (en)\n")
+    assert "- group 1: no run of the visual check kept them, or they expired\n" in text
+    assert (
+        f"- group 2: from run [Visual check #112](https://github.com/{REPOSITORY}"
+        "/actions/runs/42), on the branch `feat/cards`\n"
+    ) in text
+    assert "- group 3: they can't be taken (" in text
+    assert "::warning::The images that main renders can't be taken (" in (
+        capsys.readouterr().out
+    )
+
+
+def test_a_download_of_the_images_of_main_that_breaks_off_leaves_none(of_main, answers):
+    # Half of the images of a group would show the other half as new.
+    root, _summary, downloads, failing = of_main
+    known, _ = answers
+    known[LISTING] = {"artifacts": [artifact(42)]}
+    known[run_path(42)] = workflow_run(42)
+    failing.append(True)
+
+    note = render_key.images_of_main("en", "2", root / "main")
+
+    assert "they can't be taken (" in note
+    assert "timed out" in note
+    assert len(downloads) == 1
+    assert not (root / "artifacts" / "main-en-2").exists()
+
+
+def test_the_images_of_a_fork_never_stand_for_those_of_main(of_main, answers):
+    root, _, downloads, _ = of_main
+    known, _ = answers
+    known[LISTING] = {"artifacts": [artifact(42, head=FORK)]}
+
+    note = render_key.images_of_main("en", "2", root / "main")
+
+    assert note == "no run of the visual check kept them, or they expired"
+    assert downloads == []
+
+
 @pytest.mark.parametrize(
     "arguments",
     [
@@ -558,6 +678,8 @@ def test_without_the_files_of_the_runner_the_step_prints(step, monkeypatch, caps
         ["key", "en", "0"],
         ["find", "en", "1/3"],
         ["key", "en", "1", "extra"],
+        ["main", "en", "4"],
+        ["main", "en", "4", "folder", "extra"],
     ],
 )
 def test_the_command_line_refuses_what_it_does_not_know(arguments, capsys):
@@ -661,6 +783,38 @@ def test_the_key_knows_everything_that_the_render_step_gets(name):
     }
     assert render_key.FORMAT == 1
     assert ".github/workflows/" + name in render_key.WORKFLOWS
+
+
+def test_the_job_of_a_language_takes_the_images_of_main_before_it_compares():
+    job = workflow("visual.yml")["jobs"]["compare"]
+    names = [step.get("name") for step in job["steps"]]
+    take = job["steps"][names.index("Take the images that main renders")]
+    # GitHub merges the pull request into main for its checks: main is the first parent
+    # of the commit checked out, whose parents come with a depth of two.
+    (checkout,) = [
+        step
+        for step in job["steps"]
+        if step.get("uses", "").startswith("actions/checkout@")
+    ]
+    assert checkout["with"]["fetch-depth"] == 2
+    assert take["run"].splitlines() == [
+        'git worktree add --quiet --detach "$RUNNER_TEMP/main" HEAD^1',
+        'python3 tests/e2e/render_key.py main "$LANGUAGE" 4 "$RUNNER_TEMP/main"',
+    ]
+    assert take["env"] == {
+        "LANGUAGE": "${{ matrix.language }}",
+        "GITHUB_TOKEN": "${{ github.token }}",
+    }
+    # A run on demand has no main to compare with but the committed images, and
+    # without the images of main the check still compares with those.
+    assert take["if"] == "${{ github.event_name == 'pull_request' }}"
+    assert take["continue-on-error"] is True
+    # The downloads of the groups end before the step does.
+    assert take["timeout-minutes"] * 60 > 4 * render_key.DOWNLOAD
+    assert names.index("Take the images that main renders") < names.index(
+        "Put the groups together and compare them with the images of main"
+    )
+    assert job["permissions"] == {"actions": "read", "contents": "read"}
 
 
 def test_the_job_of_a_language_takes_the_images_of_every_key():

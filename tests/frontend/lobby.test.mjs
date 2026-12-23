@@ -195,6 +195,7 @@ test("the choice starts from what the board has set, with every name once", () =
     draw_points: 1,
     loss_points: 0,
     draft: "",
+    now: null,
   });
   const plain = lobbyChoice({ game: "off", players: null, names: [], legs: 2.5, sets: null }, ["301", "501"]);
   // Players without names need not be chosen.
