@@ -1,5 +1,6 @@
 // Playing comfort on the cards: setup hints, the bot, correcting and entering darts, and the bot in the lobby.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { $, $$, DEVICE, READY, loadCards, makeHass, mount, settle, text, update, withLanguage } from "./dom.mjs";
@@ -951,4 +952,31 @@ test("at full height, the board of the keypad takes the height that its row has,
   // A height of 100 % is that of the whole pad in Safari, and the board covered the keys below it.
   const rule = /\.scoreboard\.full \.pad\.on-board > \.pad-board \{([^}]*)\}/.exec($(card, "style").textContent)[1];
   assert.match(rule, /height: auto;.*align-self: stretch; contain: size;/);
+});
+
+test("the button that ends the visit says what comes next, and goes with the end of the game", () => {
+  const states = JSON.parse(readFileSync(new URL("../fixtures/game_states.json", import.meta.url), "utf8"));
+  const said = (game, moment, ...throws) => {
+    const { practice: board, drill } = states.find((state) => state.game === game && state.moment === moment);
+    const { card } = setup(
+      {
+        "sensor.practice_remaining": board,
+        ...(drill && { "sensor.practice_target": drill }),
+        ...visit(...throws),
+        "switch.practice_manual_entry": "on",
+      },
+      { keypad: true }
+    );
+    const button = $(card, '.pad [data-pad="next"]');
+    return button && button.textContent;
+  };
+  assert.equal(said("501", "a visit under way"), "Next player");
+  assert.equal(said("301", "alone, before the first dart"), "Next turn");
+  assert.equal(said("around_the_clock", "two numbers hit"), "Next turn");
+  // The dart that wins the leg is on the board: the next leg follows.
+  assert.equal(said("101", "the leg won, the darts still in the board", dart(17, 3), dart(25, 2)), "Continue");
+  // The match is over and its darts are pulled: nobody throws next.
+  assert.equal(said("101", "the match won"), null);
+  assert.equal(said("cricket", "a match that ended level"), null);
+  assert.equal(said("around_the_clock", "played to its end"), null);
 });

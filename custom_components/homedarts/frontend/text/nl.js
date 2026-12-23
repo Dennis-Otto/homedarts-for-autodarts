@@ -338,6 +338,8 @@ export default {
   "pad_bot_wait": "De bot gooit; het toetsenblok wacht op jouw beurt.",
   "pad_seen": "Waar het bord hem zag",
   "next_player": "Volgende speler",
+  "next_turn": "Volgende beurt",
+  "go_on": "Verder",
   "undo_visit": "Laatste beurt ongedaan maken",
   "undo_before": "Ook de beurt ervoor ongedaan maken",
   "undo_hint": "Neemt de laatste beurt terug tot er een dart van de volgende is ingevoerd; nog een keer, de beurt ervoor",

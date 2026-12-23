@@ -338,6 +338,8 @@ export default {
   "pad_bot_wait": "El bot está lanzando; el teclado espera tu turno.",
   "pad_seen": "Donde lo vio la diana",
   "next_player": "Siguiente jugador",
+  "next_turn": "Siguiente turno",
+  "go_on": "Continuar",
   "undo_visit": "Deshacer la última tirada",
   "undo_before": "Deshacer también la tirada anterior",
   "undo_hint": "Deshace la última tirada hasta que se introduce un dardo de la siguiente; otra vez, la tirada anterior",

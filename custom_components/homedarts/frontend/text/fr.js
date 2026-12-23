@@ -338,6 +338,8 @@ export default {
   "pad_bot_wait": "Le bot lance\u00a0; le pavé attend votre tour.",
   "pad_seen": "Là où la cible l'a vue",
   "next_player": "Joueur suivant",
+  "next_turn": "Volée suivante",
+  "go_on": "Continuer",
   "undo_visit": "Annuler la dernière volée",
   "undo_before": "Annuler aussi la volée d'avant",
   "undo_hint": "Annule la dernière volée jusqu'à la saisie d'une fléchette de la suivante\u00a0; encore une fois, la volée d'avant",
