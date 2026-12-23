@@ -434,6 +434,8 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `overlay` | `off`, `transparent`, `chroma` | `off` | Das [Stream-Overlay](scoreboard.de.md#stream-overlay) für eine Browserquelle von OBS: die Anzeigetafel allein über dem Bild eines Streams, durchsichtig oder auf einer Keyfarbe; auf einem Dashboard nimmt es das ganze Fenster ein |
 | `overlay_layout` | `lower_third`, `corner`, `full` | `lower_third` | Wo das Overlay im Bild liegt: die Spieler nebeneinander am unteren Rand, ein Kasten in der Ecke oben links oder das ganze Bild |
 | `overlay_color` | Farbe | `#00FF00` | Die Keyfarbe unter einem `chroma`-Overlay, die der Chroma-Key-Filter von OBS herausnimmt |
+| `skin` | Text | `standard` | Das [Aussehen](skins.de.md) der Anzeigetafel: der Name eines Skins, den du installiert hast, etwa `chalk` |
+| `skin_…` | Einstellungen | die des Skins | Die Einstellungen dieses Skins unter seinem Namen, etwa `skin_chalk` |
 | `accent_color` | [Farbe](#farben) | Primärfarbe des Designs | Spieler am Board, Wege und Aufnahmepunkte |
 
 Im Einzelnen:
@@ -610,7 +612,7 @@ Die Ansicht **Board**:
 
 Die Spieleinstellungen haben außerdem *Ausbullen nach Abstand* bei den Regeln des Übungsspiels und *Turnier Dauer der Zusammenfassung* bei den Turniereinstellungen. Die meisten Spiele brauchen nichts davon: Die [Spielauswahl](#spielauswahl) der Anzeigetafel stellt Spiel, Spieler und Regeln ein.
 
-In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button` und `keep_awake`, wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
+In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
 
 ```yaml
 strategy:
@@ -676,6 +678,7 @@ Alle Optionen lassen sich im visuellen Editor einstellen. Er ist ein Formular vo
 - Die Geräteauswahl bietet nur die Boards von HomeDarts an.
 - Schalter zeigen ihren Standard, bis du sie änderst; Listen nennen ihren Standard unter dem Feld.
 - Caller-Optionen, Spielauswahl, Ruhemodus sowie Darts korrigieren und eingeben der Anzeigetafel stehen in eingeklappten Abschnitten; die Doubles-Karte bietet die benannten Spieler an.
+- *Aussehen* der Anzeigetafel listet die [Skins](skins.de.md), die du installiert hast, mit den Einstellungen des gewählten darunter.
 - Eine Option, die das Formular nicht darstellen kann, etwa ein vertipptes `layout`, schickt den Editor in die Code-Ansicht, mit einer Meldung, die sie nennt.
 
 <img src="images/de/card-editor.png" alt="Der visuelle Editor der Live-Karte" width="608">

@@ -63,6 +63,7 @@ export * from "./caller.js";
 export * from "./aim-map.js";
 export * from "./editors.js";
 export * from "./dashboard.js";
+export * from "./looks.js";
 export * from "./card-base.js";
 export * from "./live-card.js";
 export * from "./training-card.js";

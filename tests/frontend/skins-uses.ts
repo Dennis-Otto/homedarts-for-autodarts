@@ -1,0 +1,80 @@
+// What a skin does with the types of docs/skins/homedarts-skin.d.ts, and what they don't let it
+// do: TypeScript checks this file in skins-types.test.mjs, and nothing runs it.
+import type {
+  GameEvent,
+  GameState,
+  Kind,
+  Living,
+  LivingScene,
+  Scene,
+  Side,
+  Skin,
+  X01Game,
+  X01Side,
+} from "../../docs/skins/homedarts-skin.js";
+
+const base = { id: "night", name: { en: "Night", de: "Nacht" }, version: "1.0.0", api: 1, issues: "https://example.com" } as const;
+
+// A living scene, on a canvas.
+const canvas: LivingScene<GameState> = {
+  mount(root, state, ui): Living<GameState> {
+    const pen = root.appendChild(document.createElement("canvas")).getContext("2d");
+    root.addEventListener("pointermove", () => {}, { signal: ui.signal });
+    return {
+      update({ game, room }, change, ui) {
+        if (change.cause === "size") pen?.clearRect(0, 0, room.width, room.height);
+        for (const event of change.events) if (event.type === "life_lost") pen?.fillText(event.by.name, event.lives, 0);
+        if (game.kind === "killer") for (const side of game.sides) pen?.fillText(side.name, side.lives, 0);
+        ui.frame((time, delta) => time < delta);
+        ui.render(root, ui.html`<b>${change.before?.visit.points}</b>`);
+      },
+    };
+  },
+};
+
+// A scene for each kind of game, one of them living.
+const scenes: Partial<Record<Kind, Scene<GameState>>> = {
+  golf: ({ game }, ui) => (game.kind === "golf" ? ui.html`${game.players.map((player) => player.scorecard.length)}` : null),
+};
+export const night: Skin = {
+  ...base,
+  settings: [{ id: "speed", type: "number", label: "Speed", min: 0, max: 1, step: 0.1, default: 0.5 }],
+  colors: (state, ui) => (state?.game.kind === "killer" ? { background: "red" } : { accent: String(ui.settings.speed) }),
+  shape: ({ game }) => (game.sides.length > 4 ? { narrow: 0.5 } : null),
+  scenes: { game: (state, ui) => (state.game.mode === "x01" ? canvas : (scenes[state.game.kind]?.(state, ui) ?? null)) },
+};
+window.homedartsSkins?.push(night);
+
+// What to show for one who waits, and a note where there is little room for it.
+export const waits: Scene<GameState> = ({ game }, ui) =>
+  ui.html`${game.next?.name} ${game.sides.length < game.maxPlayers && game.noteKind === "bust" ? game.shortNote : ui.t("bust_short")}`;
+export const rest = (game: X01Game): number | undefined => game.next?.remaining;
+
+// A side of one game is a side of any, and an event says by its type what it has.
+export const left = (sides: X01Side[]): number => sides.reduce((sum, side) => sum + side.remaining, 0);
+export const any = (sides: X01Side[]): Side[] => sides;
+export function words(event: GameEvent): string {
+  switch (event.type) {
+    case "leg_won":
+      return `${event.winners.map((player) => player.name)} ${event.how} ${event.checkout}`;
+    case "personal_best":
+      return `${event.player.name} ${event.previousName}`;
+    case "number_taken":
+      return event.owner.name;
+    case "target_done":
+      return `${event.target} ${event.hits}`;
+    default:
+      return event.player.name;
+  }
+}
+
+// @ts-expect-error a plain text is no HTML
+export const plain: Skin = { ...base, scenes: { game: () => "<b>" } };
+// @ts-expect-error a scene can't be async
+export const later: Skin = { ...base, scenes: { game: async () => null } };
+// @ts-expect-error a skin says where its bugs go
+export const silent: Skin = { id: "silent", name: "Silent", version: "1", api: 1 };
+// @ts-expect-error a select names its values
+export const bare: Skin = { ...base, settings: [{ id: "aim", type: "select", label: "Aim", default: "off" }] };
+// @ts-expect-error a text of the card that isn't promised
+export const word: Scene<GameState> = (_, ui) => ui.html`${ui.t("lobby_title")}`;

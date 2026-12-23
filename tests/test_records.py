@@ -48,11 +48,18 @@ def test_the_first_value_sets_a_record_quietly_and_beating_it_announces_it():
                 "value": 121,
                 "previous": 40,
                 "name": "Alex",
+                "previous_name": "Alex",
             },
         ),
         (
             "personal_best",
-            {"record": "fewest_darts_501", "value": 18, "previous": 24, "name": "Alex"},
+            {
+                "record": "fewest_darts_501",
+                "value": 18,
+                "previous": 24,
+                "name": "Alex",
+                "previous_name": "Alex",
+            },
         ),
     ]
     latest = records.snapshot(MONDAY.date())["latest"]

@@ -422,6 +422,23 @@ test("a 180 brings confetti over the scoreboard, also without the caller, unless
   }
 });
 
+test("the confetti of a moment that is over doesn't fall again when a tablet is turned", () => {
+  const { hass, card } = setup(x01(501));
+  const pieces = () => $$(card, ".celebrate i").length;
+  const next = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
+  card.hass = next;
+  assert.equal(pieces(), 36);
+  // Home Assistant lays the dashboard out anew and attaches the same card again.
+  document.body.append(card);
+  card.hass = { ...next };
+  assert.equal(pieces(), 0);
+  // The next one has its confetti.
+  const after = update(next, { ...visit(), ...x01(321, []) });
+  card.hass = after;
+  card.hass = update(after, { ...visit(T20, T20, T20), ...x01(141, ["T20", "T20", "T20"]) });
+  assert.equal(pieces(), 36);
+});
+
 test("the caller is off by default and says nothing", () => {
   const { hass, card } = setup(game({ remaining: 501 }));
   assert.equal($(card, ".caller-toggle"), null);
@@ -862,10 +879,10 @@ test("the full-height scoreboard fits the screen, lays out a portrait tablet and
   has(/\.lobby-actions \{\s*--ad-card-fill: [^;]+;\s*grid-column: 1 \/ -1;\s*position: sticky;/);
   // The start bar covers what scrolls beneath it, also with a see-through card, and stays
   // above a phone's home indicator.
-  has(/background: linear-gradient\(var\(--ad-card-fill\), var\(--ad-card-fill\)\), var\(--primary-background-color, #111\);/);
+  has(/background: var\(--ad-own-background, linear-gradient\(var\(--ad-card-fill\), var\(--ad-card-fill\)\), var\(--primary-background-color, #111\)\);/);
   has(/padding: 10px var\(--ad-pad\) calc\(10px \+ var\(--safe-area-inset-bottom, env\(safe-area-inset-bottom, 0px\)\)\);/);
   // Accent text and fills are darkened for contrast; pressed buttons show in High Contrast.
-  has(/--ad-accent-text: color-mix\(in srgb, var\(--ad-accent\) 60%, var\(--primary-text-color, #212121\)\);/);
+  has(/--ad-accent-text: color-mix\(in srgb, var\(--ad-accent\) 60%, var\(--ad-text, #212121\)\);/);
   has(/--ad-accent-fill: color-mix\(in srgb, var\(--ad-accent\) 70%, #000\);/);
   // A route's bed is a tag, framed and never filled like a button; the next one is tinted.
   has(/\.bed:first-child \{ font-weight: 800; background: color-mix\(in srgb, var\(--ad-accent\) 16%, transparent\); \}/);

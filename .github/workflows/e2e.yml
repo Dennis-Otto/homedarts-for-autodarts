@@ -165,10 +165,10 @@ jobs:
               --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | length > 0 and all(. == "success")')" == true ]]
           }
           # What the tests run or mount: the integration, the blueprints, the tests
-          # with the demo and the browser test, the recorded answers of the Board
-          # Manager, axe-core of the npm packages, and this workflow.
+          # with the demo and the browser test, the skins that it puts on, the recorded
+          # answers of the Board Manager, axe-core of the npm packages, and this workflow.
           # tests/test_consistency.py keeps it in step with the mounts.
-          tested='^(custom_components/|blueprints/|tests/e2e/|tests/fixtures/board_manager/|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'
+          tested='^(custom_components/|blueprints/|docs/skins/|tests/e2e/|tests/fixtures/board_manager/|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'
           # What the live demo plays: the cards, the page of the website with its
           # branding and hook, its browser test with the pull of its image
           # (diagnose.sh) and this workflow. A pull request that

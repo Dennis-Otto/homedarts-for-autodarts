@@ -94,6 +94,7 @@ async def test_an_undone_misread_180_is_no_personal_best(hass, aioclient_mock):
         "previous": 100,
         "name": None,
         "source": "manual",
+        "previous_name": None,
     }
     assert {key: records.latest[key] for key in ("value", "previous")} == {
         "value": 140,

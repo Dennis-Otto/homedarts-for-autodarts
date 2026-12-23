@@ -901,9 +901,12 @@ test("the editors hand hostile text to the form of Home Assistant as data and ma
     editor.remove();
     // A card's form refuses an option it cannot offer with a message, which Home Assistant
     // shows as text, with the option written as JSON in it.
-    const choices = Object.keys(CARDS).flatMap((type) => {
-      const form = customElements.get(type).getConfigForm();
-      const fields = formFields(form.schema).filter(({ selector }) => selector.select && !selector.select.custom_value);
+    const forms = new Map();
+    for (const type of Object.keys(CARDS)) forms.set(type, await customElements.get(type).getConfigForm());
+    const choices = [...forms].flatMap(([type, form]) => {
+      const fields = formFields(form.schema).filter(
+        ({ name, selector }) => selector.select && !selector.select.custom_value && name !== "skin"
+      );
       return fields.map((field) => [type, form, field]);
     });
     assert.ok(new Set(choices.map(([type]) => type)).size >= 4);

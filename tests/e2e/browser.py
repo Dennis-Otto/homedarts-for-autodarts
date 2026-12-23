@@ -1020,6 +1020,232 @@ def scoreboard(browser: Browser) -> None:
     page.close()
 
 
+# The skins that the documentation shows, and one that fails.
+SKINS = Path(__file__).resolve().parents[2] / "docs" / "skins"
+BROKEN_SKIN = """
+(window.homedartsSkins ??= []).push({
+  id: "broken", name: "Broken", version: "1.0", api: 1, issues: "https://example.com/issues",
+  scenes: { game() { throw new Error("no chalk left"); } },
+});
+"""
+# A module that every dashboard loads, as the Marketplace adds one, and gone again.
+ADD_RESOURCE = """
+async (url) => {
+  const hass = document.querySelector('home-assistant').hass;
+  const made = await hass.callWS({ type: 'lovelace/resources/create', res_type: 'module', url });
+  return made.id;
+}
+"""
+REMOVE_RESOURCE = """
+async (id) => {
+  const hass = document.querySelector('home-assistant').hass;
+  await hass.callWS({ type: 'lovelace/resources/delete', resource_id: id });
+}
+"""
+# The scoreboard as its editor would set it, with another look.
+WEAR = f"""
+(skin) => {{
+  const card = ({SCOREBOARD_CARDS})()[0];
+  card.setConfig({{ ...card._ownConfig, skin }});
+}}
+"""
+WORN = f"""
+() => {{
+  const card = ({SCOREBOARD_CARDS})()[0];
+  const main = card.shadowRoot.querySelector('.main');
+  const scene = main.querySelector('.scene');
+  const text = (element) => element?.textContent.replace(/\\s+/g, ' ').trim() ?? null;
+  const room = scene?.shadowRoot.querySelector('.room');
+  return {{
+    scene: text(room),
+    room: room ? [room.clientWidth, room.clientHeight] : null,
+    hidden: Boolean(scene?.inert && scene.getAttribute('aria-hidden') === 'true'),
+    spoken: text(main.querySelector('.visually-hidden')),
+    standard: Boolean(main.querySelector(':scope > .players, :scope > .cricket')),
+    background: getComputedStyle(card.shadowRoot.querySelector('.scoreboard')).backgroundColor,
+    darts: [...card.shadowRoot.querySelectorAll('.visit .segment')].map(text),
+  }};
+}}
+"""
+
+
+def skins(browser: Browser) -> None:
+    """A skin from the resources of the dashboards draws the game in the real frontend,
+    the card keeps the darts and the words for a screen reader, and a skin that fails
+    leaves the standard look."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    page.add_init_script(CAPTURE_ERRORS)
+    # The files as /local serves them: the demo has no folder www.
+    page.route(
+        "**/local/*",
+        lambda route: route.fulfill(
+            path=SKINS
+            / urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
+        ),
+    )
+    view = f"{HA}/homedarts-auto/scoreboard"
+    loaded = (
+        f"() => ({SCOREBOARD_CARDS})().some((card) =>"
+        " card.shadowRoot?.querySelector('.main'))"
+    )
+    page.goto(view)
+    page.wait_for_function(loaded, timeout=30000)
+    resource = page.evaluate(ADD_RESOURCE, "/local/homedarts-chalk.js")
+    page.goto(view)
+    page.wait_for_function(loaded, timeout=30000)
+
+    def wait(condition: str) -> dict:
+        page.wait_for_function(
+            f"() => {{ const state = ({WORN})(); return {condition}; }}", timeout=15000
+        )
+        return page.evaluate(WORN)
+
+    def game(option: str) -> None:
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": option}],
+        )
+
+    for index, name in ((0, "Alex"), (1, "Sam")):
+        page.evaluate(SET_NAME, [index, name])
+    page.evaluate(
+        CALL_SERVICE, ["number", "set_value", "practice_players", {"value": 2}]
+    )
+    game("501")
+    wait("state.standard")
+    page.evaluate(WEAR, "chalk")
+    state = wait("state.scene?.includes('Alex 501')")
+    check(
+        state["hidden"]
+        and "Sam 501" in state["scene"]
+        and "Alex" in state["spoken"]
+        and state["room"][0] > 800
+        and state["room"][1] > 300
+        and state["background"] == "rgb(34, 49, 43)",
+        f"Scoreboard with a skin {state}",
+    )
+    # The handwriting comes from the file beside the skin.
+    page.wait_for_function(
+        "() => [...document.fonts].some((font) =>"
+        " font.family === 'Kalam' && font.status === 'loaded')",
+        timeout=15000,
+    )
+    # A dart reaches the scene, and its tile stays the card's.
+    control({"event": "Throw detected", "throws": [T20]})
+    state = wait("state.scene?.includes('Alex 441')")
+    check(state["darts"][0] == "T20", f"The darts below a skin {state}")
+    control({"status": "Takeout in progress", "event": "Takeout started"})
+    control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    # A game with rows of its own, and one player alone.
+    game("cricket")
+    state = wait("state.scene?.includes('Bull')")
+    check("20" in state["scene"], f"Cricket with a skin {state}")
+
+    # One that fails costs nobody the game, and says whom to tell.
+    page.evaluate(BROKEN_SKIN)
+    with page.expect_console_message(
+        lambda message: message.text.startswith("HomeDarts: the skin Broken 1.0")
+    ) as told:
+        page.evaluate(WEAR, "broken")
+        state = wait("state.standard")
+    check(state["scene"] is None, f"Scoreboard with a broken skin {state}")
+    check(
+        "failed in cricket (no chalk left)" in told.value.text
+        and "Report it at https://example.com/issues" in told.value.text,
+        f"A broken skin says {told.value.text!r}",
+    )
+    page.evaluate(REMOVE_RESOURCE, resource)
+    page.evaluate(
+        CALL_SERVICE, ["number", "set_value", "practice_players", {"value": 1}]
+    )
+    game("off")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# A skin with a drawing that loses the place of a dart with the next one, in a card that has
+# no height of its own; what the room of the scene and its place measure.
+ROUND_SKIN = f"""
+() => {{
+  (window.homedartsSkins ??= []).push({{
+    id: "round", name: "Round", version: "1.0", api: 1, issues: "https://example.com/issues",
+    scenes: {{
+      game: ({{ darts }}, ui) => ui.html`<svg viewBox="0 0 9 9">${{
+        darts.length ? ui.html`<circle r="1"></circle>` : ui.html`<circle r="1" cx="4"></circle>`
+      }}</svg>`,
+    }},
+  }});
+  const card = ({SCOREBOARD_CARDS})()[0];
+  card.setConfig({{ ...card._ownConfig, full_height: false, skin: "round" }});
+}}
+"""
+ROOM_AND_PLACE = f"""
+() => {{
+  const place = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.main > .scene');
+  const room = place?.shadowRoot.querySelector('.room');
+  return room && {{
+    room: room.getBoundingClientRect().height,
+    place: place.getBoundingClientRect().height,
+    circle: room.querySelector('circle').outerHTML,
+  }};
+}}
+"""
+
+
+def skins_in_safari(playwright: Playwright) -> None:
+    """A scene is as high as its place in WebKit as well, where Safari up to 16 made it
+    two pixels higher, and a drawing that loses a shape writes nothing to the console."""
+    browser = playwright.webkit.launch()
+    try:
+        context = browser.new_context(
+            **playwright.devices["iPhone 13"],
+            locale="en-US",
+            storage_state=signed_in_before(),
+        )
+        page = context.new_page()
+        said: list[str] = []
+        page.on("console", lambda message: said.append(message.text))
+        page.goto(f"{HA}/homedarts-auto/scoreboard")
+        page.wait_for_function(
+            f"() => ({SCOREBOARD_CARDS})().some((card) =>"
+            " card.shadowRoot?.querySelector('.main'))",
+            timeout=60000,
+        )
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": "501"}],
+        )
+        page.evaluate(ROUND_SKIN)
+
+        def drawn(circle: str) -> dict:
+            page.wait_for_function(
+                f"(wanted) => ({ROOM_AND_PLACE})()?.circle.includes('cx') === wanted",
+                arg="cx" in circle,
+                timeout=15000,
+            )
+            return page.evaluate(ROOM_AND_PLACE)
+
+        size = drawn("cx")
+        check(
+            size["place"] > 300 and abs(size["room"] - size["place"]) < 0.5,
+            f"The room of a scene and its place in WebKit {size}",
+        )
+        control({"event": "Throw detected", "throws": [T20]})
+        drawn("")
+        control({"status": "Takeout in progress", "event": "Takeout started"})
+        control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        drawn("cx")
+        noise = [text for text in said if "attribute" in text]
+        check(not noise, f"A drawing that changes writes to the console: {noise}")
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": "off"}],
+        )
+    finally:
+        browser.close()
+
+
 # Calls an action of the integration through the logged-in frontend.
 CALL_ACTION = """
 async ([service, data]) => {
@@ -4033,6 +4259,8 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("progress and leaderboard", 1, lambda: progress(browser)),
         Step("status card", 1, lambda: status(browser)),
         Step("scoreboard", 1, lambda: scoreboard(browser)),
+        Step("skins", 1, lambda: skins(browser)),
+        Step("skins in Safari", 1, lambda: skins_in_safari(playwright)),
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
@@ -4084,7 +4312,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "scoreboard editor",
             1,
-            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 10),
+            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 11),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("light theme", 1, lambda: light_theme(browser)),

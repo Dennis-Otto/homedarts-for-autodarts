@@ -147,15 +147,6 @@
             'visit': 3,
           }),
           dict({
-            'dart': None,
-            'previous': 25,
-            'record': 'highest_visit',
-            'seat': 2,
-            'type': 'personal_best',
-            'value': 50,
-            'visit': 3,
-          }),
-          dict({
             'bed': 'T20',
             'dart': 1,
             'points': 60,
@@ -200,6 +191,7 @@
           dict({
             'dart': None,
             'previous': 50,
+            'previous_name': None,
             'record': 'highest_visit',
             'seat': 2,
             'type': 'personal_best',
@@ -208,6 +200,7 @@
           }),
         ]),
         'name': '**REDACTED**',
+        'next_player': 2,
         'opened': True,
         'out_mode': 'double',
         'plan': None,
@@ -499,6 +492,7 @@
         'max_rounds': 0,
         'moments': list([
         ]),
+        'next_player': None,
         'out_mode': 'double',
         'plan': None,
         'plan_of_the_day': '**REDACTED**',

@@ -55,6 +55,9 @@ TAKEOUT = 99
 # bullseye does; here `BULL` is always the bullseye.
 AIMS = {"D": "any_double", "T": "any_treble", "25": "any_bull", "50": "BULL"}
 
+# The highest visit of a board so far is told from this many points on.
+TOLD_VISIT = 100
+
 # The keys of a fact that name a seat, or a list of seats.
 SEATS = ("seat", "by", "owner", "winners")
 
@@ -332,14 +335,20 @@ class Teller(Moments):
         self._match.visit_id = max(self._match.visit_id, ended.visit + 1)
 
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
-        """A personal best that the visit booked last brought in a game: of the player
-        who threw it, or with `leg` of the winner of the leg it ended."""
+        """A best of the board that the visit booked last brought in a game: by the
+        player who threw it, or with `leg` by the winner of the leg it ended. A new
+        board beats its highest visit all the time: below 100, that is nothing to
+        tell."""
         if self._booked is None:
+            return
+        if best["record"] == "highest_visit" and best["value"] < TOLD_VISIT:
             return
         visit, seat = self._booked
         if leg:
             seat = self._match.legs[0]["player"]
-        details = {key: best[key] for key in ("record", "value", "previous")}
+        details = {
+            key: best[key] for key in ("record", "value", "previous", "previous_name")
+        }
         self.add(visit, seat, "personal_best", details, now)
 
     # -- the facts of a visit ----------------------------------------------------

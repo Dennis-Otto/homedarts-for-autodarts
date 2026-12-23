@@ -1,0 +1,2869 @@
+HomeDarts skins, interface 1: everything in one file, to hand to an AI.
+
+HomeDarts is an integration of Home Assistant for dartboards. A skin gives its scoreboard another
+look. This file has the rules, the types, an example that draws every game, and the state of every
+game as a scene gets it. It is made of the documentation:
+https://dennis-otto.github.io/homedarts-for-autodarts/skins.html
+
+If you write a skin for somebody:
+- Write one file of plain JavaScript, homedarts-<name>.js, without a framework and without a build.
+- Use only what this file names. What isn't here doesn't exist: no class of the card, no entity.
+- Draw every game: begin with game.sides, side.score and game.note, then add what the wanted games
+  have besides. For a kind of game that you don't know, keep to these three or return null.
+- Put every value into HTML with ui.html, never by joining texts: a name of a player can be <b>.
+- Take sizes from cqw and cqh, so that the scene fits a phone and a TV. Look at one side and at
+  eight, at a long name, and at a game with sixty beds to aim at.
+- Load nothing from the internet. Leave out logos and fonts that nobody may pass on.
+- Keep text readable: a contrast of 4.5 to 1 at least.
+- Say how to install it: the file goes into the folder www of Home Assistant, and /local/<file> into
+  the resources of the dashboards as a JavaScript module. Then "Look" in the editor of the card.
+
+
+# The rules
+
+## Make your own
+
+You need a text editor and some HTML and CSS. A skin is one file of JavaScript, and this is a whole one:
+
+```js
+// The smallest skin: a name and a number for each side, in every game.
+// Licence of this file: MIT-0.
+(window.homedartsSkins ??= []).push({
+  id: "first",
+  name: "My first skin",
+  version: "0.1.0",
+  api: 1,
+  issues: "https://github.com/your-name/homedarts-first/issues",
+  colors: { background: "#101820", text: "#ffffff", muted: "#b8c4ce", accent: "#ffcc00", tile: "#22303c" },
+  styles: `
+    .wall { height: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(22cqw, 1fr)); align-content: center; text-align: center; }
+    .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .side.up { opacity: 1; }
+    b { display: block; font-size: 2.5em; line-height: 1.1; }
+    small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
+  `,
+  scenes: {
+    game: ({ game }, ui) => ui.html`
+      <div class="wall" style="--rows: ${Math.ceil(game.sides.length / 4)}">
+        ${game.sides.map((side) => ui.html`
+          <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
+            ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>
+          </div>`)}
+      </div>`,
+  },
+});
+```
+
+[Save it], install it as [a single file], choose it, and change something. Browsers keep a file of the folder `www` for a month, so after a change load the page with **Ctrl+F5**, on a Mac **⌘+Shift+R**. On a tablet, change the address of the resource instead, such as `/local/homedarts-first.js?v=2`.
+
+- **`id`** is the name by which dashboards know the skin. It never changes: lower-case letters, digits and hyphens.
+- **`version`** stands in the console beside an error and in the address of the files, so a new version reaches every browser at once.
+- **`issues`** is the page where people report what is wrong with the skin.
+- **`api: 1`** is the interface that the skin is made for.
+
+[homedarts-chalk.js] is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts]. Visual Studio Code reads it: put it beside your file, and the editor completes the fields as you type and marks what doesn't exist.
+
+**You work with an AI?** Give it [homedarts-skins.txt]: the rules, the types, the examples and the state of every game in one file. Then say what you have in mind.
+
+## A scene
+
+`scenes.game` is a function. It gets the state of the game and returns what shows. The card asks it again after every dart.
+
+**Three fields are enough for every game,** also for one that HomeDarts gets next year:
+
+| Field | What it is |
+| --- | --- |
+| `game.sides` | What a scoreboard has a column for: each player, or each of the two teams, with `name`, `up` (throws now), `won`, `out`, `legs` and `sets` |
+| `side.score` | The one big number: what is left in X01, points, lives in Killer. `null` where there is none, as in the bull-off |
+| `game.note` | The words for the moment, in the language of the user: `T20 T19 D12`, `Any double`, `Bust`. They belong to the side that is `up`, or once a training game is over, say how it went |
+
+Everything else is there when you want it. A few of the fields:
+
+- **`game.kind`** is the game, such as `"x01"`, `"cricket"` or `"killer"`, and each kind has fields of its own: `route` and `leaves` in X01, `rows` and `marks` in Cricket, `lives` and `number` in Killer, `scorecard` in Golf.
+- **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
+- **`match`** has the format, the leg, who won and what the next dart can decide (`stakes`). It is `null` in a training game.
+- **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.
+- **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
+- **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
+
+- **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
+- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
+
+**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them. A keypad stands beside the scene or below it.
+
+What a scene returns:
+
+- **`` ui.html`…` ``** makes HTML and makes every value safe that you put in. A name such as `<b>` stays a name. Lists go in as they are, and `null`, `undefined` and `false` are nothing. The card brings what shows up to date with it: elements that are the same stay, so transitions run. `data-key` ties an element to a player wherever it moves.
+- **`null`** gives this game the standard look. Draw the games that you like, and leave the others.
+- **A living scene,** for a canvas or animations of your own: [see below].
+
+`ui` has the words of the card as well: `ui.bed("BULL")`, `ui.target("any_double")`, `ui.number(57.3, 1)` and `ui.t("score_legs")` in the language and the number format of the user.
+
+A scene is **sealed**: it has your styles and none of the page, and your styles reach nothing else. It fills a room that is a size container, so `cqw` and `cqh` are a hundredth of its width and height, on a phone as on a TV. It is a picture: it takes no taps, and screen readers get the game from the card in words.
+
+These are real rooms, in pixels, alone and with the *Keys* or the *Board* of the keypad. Killer with eight players in the smallest one is the hardest picture of all:
+
+| Screen | The scene alone | With *Keys* | With *Board* |
+| --- | --- | --- | --- |
+| Phone upright, in a dashboard | 344 × 430 | 344 × 430 | 344 × 430 |
+| Phone upright, `full_height` | 360 × 580 | 360 × 270 | 360 × 110 |
+| Phone on its side, `full_height` | 810 × 190 | 400 × 190 | 400 × 190 |
+| Tablet upright, `full_height` | 780 × 880 | 780 × 650 | 780 × 170 |
+| Tablet on its side, `full_height` | 1120 × 420 | 660 × 440 | 660 × 440 |
+| TV, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
+
+A result above it, such as *Alex wins the match*, takes some 50 more: a phone on its side then leaves 810 × 140. A scene never gets less than 96 of height.
+
+## Colors
+
+`colors` alone is a skin. Seven colors, each one optional:
+
+| Color | Where it shows |
+| --- | --- |
+| `background` | The ground of the whole card: a color, a gradient or a picture beside the skin |
+| `text`, `muted` | Text, and secondary text |
+| `line` | Frames and dividers |
+| `accent` | What is chosen, and the player at the board |
+| `tile`, `tileText` | The dart tiles, the keys and the buttons, and the text on them |
+
+On a pattern, give `tile` as well: the card then lays it under its texts, so that they stay readable. The colors of the board status stay as they are.
+
+`colors` can also be a function, `(state, ui) => ({ … })`: for colors that follow a setting of your skin, or the game. It holds for the whole card as well, so `state` is `null` wherever your scene draws no game, such as on the new game screen: write `state?.game.kind`.
+
+## Scenes that live
+
+Return an object with `mount()` in place of HTML, and draw by yourself:
+
+```js
+const night = {
+  mount(root, state, ui) {
+    const canvas = root.appendChild(document.createElement("canvas"));
+    const pen = canvas.getContext("2d");
+    return {
+      update({ darts, room }, change, ui) {
+        if (change.cause === "first" || change.cause === "size") Object.assign(canvas, { width: room.width, height: room.height });
+        for (const event of change.events) if (event.type === "dart") { /* a dart flies in */ }
+        ui.frame((time, delta) => { /* draw; return false when nothing moves any more */ });
+      },
+      destroy() {},
+    };
+  },
+};
+const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
+```
+
+- **Return the same object** as long as the scene goes on. Keep nothing in it: `mount` runs once for each card, and again whenever the card comes back to the page.
+- **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once.
+- **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
+
+**HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
+
+```js
+const last = {
+  game({ darts, visit }, ui) {
+    const dart = darts.at(-1) ?? null;
+    return ui.html`<div class="wall">
+      ${dart && ui.html`<b class="hit" data-key="${visit.id}.${darts.length}">${ui.bed(dart.bed)}</b>`}
+    </div>`;
+  },
+};
+const styles = `
+  .hit { animation: hit .4s; }
+  @keyframes hit { from { transform: scale(3); opacity: 0; } }
+`;
+```
+
+## Settings, fonts and files
+
+- **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
+- **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
+- **`shape`** is the width of a scene divided by its height, where the card has no height of its own.
+- **A large skin** pushes a few lines and names the file with the rest: `from: import.meta.url, file: "arcade-parts.js"`. The card loads it once somebody has chosen the skin. That file exports its parts by their names, such as `export const scenes = { … }`.
+- **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
+- **All files lie side by side,** without folders: the Marketplace brings only the files directly in `dist/`.
+- **You write in many modules?** Join them with a bundler, such as esbuild or Rollup, into the one file that `file` names. So an update brings all of them at once.
+
+## Test it
+
+[homedarts-fake-ui.mjs] is a stand-in for `ui`, so that a scene draws in Node, without a browser:
+
+```js
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fakeUi } from "./homedarts-fake-ui.mjs";
+import { scenes } from "../dist/arcade-parts.js";
+
+test("a name stays a name", () => {
+  const sides = [{ key: "1", name: "<b>", up: true, score: 501 }];
+  const { html } = scenes.game({ game: { kind: "x01", sides, note: "" } }, fakeUi());
+  assert.match(html, /&lt;b&gt;/);
+});
+```
+
+The states of all games, also with eight players, are in [homedarts-skins.txt]. What you export for your tests alone, call `_draw` or so: with `_` in front, the card says nothing about it.
+
+## Publish it
+
+1. Create a repository on GitHub, such as `homedarts-arcade`, with a readme that has a picture.
+2. Put the files into a folder `dist/`, the first one with the name of the repository: `dist/homedarts-arcade.js`.
+3. Add `hacs.json` with `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }`.
+4. Choose a licence that lets others use it, such as MIT, Apache-2.0, GPL-3.0 or AGPL-3.0. The examples here are MIT-0: take what you like, without a word about it. Only the font of *Chalk*, Kalam by the Indian Type Foundry, has a licence of its own, the [SIL Open Font License]: pass it on with the font.
+5. Create a release. People then install the skin [with its address].
+
+Only take pictures, fonts and logos that you may pass on.
+
+## What you can rely on
+
+- **Everything that [homedarts-skin.d.ts] names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
+- **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
+- **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
+- `scenes.game` and `colors` are new and can still change until the first skins have run with them through one release.
+- **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.
+
+
+# The types: homedarts-skin.d.ts
+
+/**
+ * The interface for skins of the HomeDarts scoreboard, api 1.
+ *
+ * A skin gives the scoreboard card another look. It draws; the card keeps the game: the rules, the
+ * scores, the keypad, the corrections and the notices about the board.
+ *
+ * Start with three fields: `state.game.sides`, `side.score` and `state.game.note` are enough to draw
+ * every game, also one that HomeDarts gets next year. Everything else is there for looks that know a
+ * game well.
+ *
+ * What you can rely on
+ * - Everything in this file keeps its name, its type and its meaning as long as `api` stays the same.
+ * - What is not in this file is not promised, even if you find it: classes, elements, entities.
+ * - `null` means "there is none" or "not known". A field that is listed here is never missing and never
+ *   `undefined`.
+ * - New fields, events, texts and helpers can come at any time without a new `api`, and types marked
+ *   `@open` can get new values: a new game, a new status. Return `null` for a game that you don't
+ *   know, and treat any other value that you don't know as the comment at its type says.
+ * - Parts marked `@preview` can still change. The first ones stop being that once real skins have run
+ *   with them through one release.
+ * - The state is plain, frozen data, and you never get half of one.
+ *
+ * Words
+ * - **player, side**: a side is what a scoreboard has a column for: a player, or a team of two.
+ * - **visit**: up to three darts of one player, until they are pulled out of the board.
+ * - **leg, set, match**: legs make a set, sets make the match. Alone, legs simply count up.
+ *
+ * Licence of this file: MIT-0. Copy it into your repository.
+ */
+
+export as namespace HomeDartsSkins;
+
+/* ------------------------------------------------------------------------------------------- *
+ * A skin
+ * ------------------------------------------------------------------------------------------- */
+
+declare global {
+  interface Window {
+    /** Create it if it isn't there, and push: `(window.homedartsSkins ??= []).push({ … })`. It doesn't matter whether the skin or the card loads first. */
+    homedartsSkins?: { push(...skins: Skin[]): unknown };
+  }
+}
+
+/** What a skin pushes. A small skin has its parts right here; a large one names the file that has them. */
+export interface Skin extends Partial<SkinParts> {
+  /** Lower-case letters, digits and hyphens, 2 to 32 characters, beginning with a letter. Users have it in their dashboards, so it never changes. `standard` is taken. */
+  id: string;
+  /** The name in the card editor. */
+  name: LocalText;
+  /** The version of the skin. It stands in the console beside an error, and in the address of its files. */
+  version: string;
+  /** The interface that the skin is made for. */
+  api: 1;
+  /** Where people report what is wrong with the skin: a page with `https://`. The card names it beside an error, so that your bugs reach you. */
+  issues: string;
+  /** What users can set. The card editor shows it in this order below the look. */
+  settings?: Setting[];
+  /** `import.meta.url` of this file: the place of all other files of the skin. */
+  from?: string;
+  /**
+   * The module with the parts, beside this file: `"arcade-parts.js"`. The card loads it once somebody
+   * has chosen the skin, always the one of this version. It exports the parts by their names. Load
+   * further modules with `import(ui.file("killer.js"))`: a static `import` brings old files after an update.
+   */
+  file?: string;
+}
+
+/** What a skin draws. Every part is optional: without it, that part looks standard. */
+export interface SkinParts {
+  /**
+   * The colors of the whole card, whatever it shows: colors alone are a skin. As a function, they can
+   * follow a setting of the skin, light or dark (`ui.scheme` is that of the dashboard here), and the
+   * game: `state` is that of `scenes.game`, and `null` wherever your scene draws no game, such as on the
+   * new game screen and in the summary of a match. `null` as the answer: the colors of the dashboard.
+   * @preview
+   */
+  colors: Colors | ((state: GameState | null, ui: Ui) => Colors | null);
+  /** CSS for the scenes of the skin, and for nothing else on the page. No `@font-face`: see `fonts`. */
+  styles: string;
+  /** Fonts that lie beside the skin. The card loads them; use them by their `family`. */
+  fonts: Font[];
+  /** What the skin draws. A name that the card doesn't know yet is ignored. */
+  scenes: Scenes;
+  /**
+   * The width of a scene divided by its height, where the card doesn't give it a height: not at full
+   * height and not in full screen. As a function, it follows the game, such as the number of its sides.
+   */
+  shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
+}
+
+/* The big moments, such as a 180 or a won match, come as a part of their own, `moment(event, state, ui)`.
+ * How they live (films, sound, a queue) is still being tried, so they aren't here yet. The events that
+ * they get are: see GameEvent. Until then, the standard celebration shows over a skin. */
+
+export interface Scenes {
+  /**
+   * The running game: from its start, before the first dart, with the bull-off, until the next game or
+   * the summary of the match takes its place. The card doesn't ask for it between games, nor for a game
+   * that can't be played yet, such as Killer with one player.
+   * @preview
+   */
+  game?: Scene<GameState>;
+}
+
+/** One text for everybody, or one for each language, with `en` for all others. */
+export type LocalText = string | { en: string; [language: string]: string };
+
+export interface Shape {
+  /** From 500 pixels of width on. Default: 16 / 9. */
+  wide?: number;
+  /** Below. Default: 4 / 5. */
+  narrow?: number;
+}
+
+export interface Font {
+  family: string;
+  /** `"rye.woff2"`, beside the skin: the Marketplace of Home Assistant brings no folders. The browser loads a font once a scene has text in it. */
+  file: string;
+  /** As in CSS. Default: `normal`. */
+  weight?: string;
+  style?: string;
+}
+
+/**
+ * Colors as data. What you leave out stays that of the dashboard; `text` and `tileText` also serve where
+ * `muted` and the text on a tile are left out. The card derives all others. The colors of the board
+ * status stay those of the card.
+ */
+export interface Colors {
+  /** The ground of the whole card: any CSS background without an address on the internet, also a gradient or a pattern. */
+  background?: string;
+  /** Any CSS color, from here on. */
+  text?: string;
+  /** Secondary text. */
+  muted?: string;
+  /** Frames and dividers. */
+  line?: string;
+  /** Frames and buttons of what is chosen, the player at the board, the target. */
+  accent?: string;
+  /** The ground of the dart tiles, the keys, the buttons and the notices. */
+  tile?: string;
+  /** The text on them. */
+  tileText?: string;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Settings
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * A setting of the skin. `ui.settings` has its value under its `id`; a stored value that isn't allowed
+ * (any more) is the default, so a setting can go or change without breaking a dashboard.
+ * @open The card leaves out a type that it doesn't know, and you get the default.
+ */
+export type Setting = SelectSetting | SwitchSetting | NumberSetting | TextSetting | ColorSetting;
+
+interface SettingBase {
+  /** Lower-case letters, digits and `_`. It never changes. */
+  id: string;
+  label: LocalText;
+}
+export interface SelectSetting extends SettingBase {
+  type: "select";
+  values: { value: string; label: LocalText }[];
+  default: string;
+}
+export interface SwitchSetting extends SettingBase {
+  type: "switch";
+  default: boolean;
+}
+export interface NumberSetting extends SettingBase {
+  type: "number";
+  min: number;
+  max: number;
+  /** Default: 1. */
+  step?: number;
+  /** Shown behind the number, such as `s`. */
+  unit?: string;
+  default: number;
+}
+export interface TextSetting extends SettingBase {
+  type: "text";
+  default: string;
+}
+/** Any CSS color, or the name of one of the theme's, which you get as a CSS color. */
+export interface ColorSetting extends SettingBase {
+  type: "color";
+  default: string;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Scenes
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * A scene is a function of the state. It returns
+ *
+ * - HTML made with `ui.html`: the card brings what shows up to date with it. Elements that are the same
+ *   stay, so transitions run and running animations go on. `data-key` ties an element to a thing, such
+ *   as a player (`player.key`), wherever it moves.
+ * - `null`: this game looks standard.
+ * - a living scene: an object with `mount()`, for a canvas or animations of your own. Return the same
+ *   object as long as the scene goes on.
+ *
+ * A plain string is an error: `ui.html` is what makes the names of the players safe.
+ *
+ * A scene is sealed: it has the styles of the skin and none of the page. It fills a room that is
+ * a size container, so `cqw` and `cqh` measure it, and `@container` works.
+ *
+ * It is a picture: it takes no taps, and screen readers don't read it, because the card tells them the
+ * game in its own words beside it. If a scene throws, the standard look shows, and the game goes on.
+ */
+export type Scene<State> = (state: State, ui: Ui) => Html | LivingScene<State> | null;
+
+/** A scene that draws by itself. Keep nothing in this object: `mount` runs once for each card, and again whenever the scene comes back. */
+export interface LivingScene<State> {
+  /** The scene comes. `root` is its empty room: fill it as you like. */
+  mount(root: HTMLElement, state: State, ui: LivingUi): Living<State>;
+}
+
+export interface Living<State> {
+  /** Called right after `mount`, with the cause `first`, and after every change. */
+  update(state: State, change: Change, ui: LivingUi): void;
+  /** The scene goes: the game ended, the card left the page, another look. `ui.signal` and `ui.frame` have ended by themselves. */
+  destroy?(): void;
+}
+
+/** HTML made by `ui.html` or `ui.raw`. */
+export interface Html {
+  readonly html: string;
+}
+
+/** What led to the state that a living scene draws. */
+export interface Change {
+  /**
+   * - `first`: the scene has just come, another game began, or the card was away: draw everything as it is
+   * - `dart`: at least one dart landed
+   * - `visit`: the darts were pulled, or the turn was passed
+   * - `correction`: a dart was corrected
+   * - `undo`: a visit was taken back
+   * - `size`: the room has another size
+   * - `settings`: something that `ui` says, such as light or dark, or less motion. The settings of the skin begin a new scene
+   * - `other`: anything else, such as a player who left
+   * @open Treat a value that you don't know as `other`.
+   */
+  cause: "first" | "dart" | "visit" | "correction" | "undo" | "size" | "settings" | "other";
+  /** What happened since the last call, in its order. Empty for `first`, `undo`, `size` and `settings`. A correction brings only a won or drawn leg or match. */
+  events: GameEvent[];
+  /** The state of the last call; `null` for `first`. */
+  before: GameState | null;
+  /** Whether to move there. `false`: be there at once, for everything but a dart, a visit and `other`, and where the device asks for less motion or nobody sees the page. */
+  animate: boolean;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Helpers
+ * ------------------------------------------------------------------------------------------- */
+
+/** The helpers, always the last argument. */
+export interface Ui {
+  /**
+   * Makes HTML and escapes every value that you put in: ``ui.html`<b>${player.name}</b>` ``. HTML of
+   * `ui.html` and lists of it go in as they are; `null`, `undefined` and `false` are nothing.
+   */
+  html(parts: TemplateStringsArray, ...values: unknown[]): Html;
+  /** Takes text as HTML as it is. Escape the names of the players in it yourself: a name can be `<b>`. */
+  raw(html: string): Html;
+  /** Makes text safe inside HTML and inside an attribute in quotes. */
+  escape(text: unknown): string;
+  /** The address of a file beside the skin, such as a picture or a module, always that of this version. */
+  file(name: string): string;
+  /** A text of the card in its language. `values` fill the places in braces. */
+  t(key: TextKey, values?: Record<string, string | number>): string;
+  /** A bed as the card writes it: `T20`, `Bull`, and `Miss` in the language of the card. `null` is `–`. */
+  bed(bed: Bed | null): string;
+  /** A target as the card writes it: `20`, `Any double`, `Bull (25/50)`. `null` is `–`. */
+  target(target: Target | null): string;
+  /** A number in the format of the user, such as `57,3`. Without `digits`, a whole number. `null` is `–`. */
+  number(value: number | null, digits?: number): string;
+  /** `42.5` as `42,5 %`, in the format of the user. `null` is `–`. */
+  percent(value: number | null, digits?: number): string;
+  /** The language of the texts of the card, such as `en` or `de`. Translate your own with it. @open */
+  readonly language: string;
+  /** What lies around the scene: light or dark, by your `colors`, else by the dashboard. */
+  readonly scheme: "light" | "dark";
+  /** `reduced` where the device asks for less motion. The transitions and animations of CSS end at once there; what you move yourself is yours to still. */
+  readonly motion: "full" | "reduced";
+  /** The settings of the skin by their `id`, with the defaults filled in. */
+  readonly settings: { readonly [id: string]: string | number | boolean };
+}
+
+/** What a living scene has besides. */
+export interface LivingUi extends Ui {
+  /**
+   * Draws with every frame until `callback` returns `false`, only while the scene shows and somebody
+   * sees the page. `time` is in milliseconds, `delta` since the last frame, at most 100. The same
+   * function asked for twice is one loop, so `update` can start it anew.
+   */
+  frame(callback: (time: number, delta: number) => unknown): void;
+  /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
+  render(element: Element, html: Html): void;
+  /** Ends when the scene goes: `addEventListener(…, { signal: ui.signal })`, `fetch(…, { signal: ui.signal })`. */
+  readonly signal: AbortSignal;
+}
+
+/** The texts that stay. The card has more, but only these are promised. @open */
+export type TextKey =
+  | "bot"
+  | "score_player"
+  | "score_legs"
+  | "score_sets"
+  | "score_turn"
+  | "score_draw"
+  | "winner"
+  | "out"
+  | "bust"
+  | "bust_short"
+  | "game_shot"
+  | "no_checkout"
+  | "status_takeout"
+  | "leg_darts"
+  | "average"
+  | "playoff"
+  | "cricket_points"
+  | "cricket_mpr"
+  | "golf_hole"
+  | "baseball_inning"
+  | "drill_round"
+  | "drill_visit"
+  | "drill_points"
+  | "drill_hits"
+  | "drill_checked"
+  | "drill_best"
+  | "drill_part"
+  | "next_player";
+
+/* ------------------------------------------------------------------------------------------- *
+ * The state of the running game
+ * ------------------------------------------------------------------------------------------- */
+
+/** Everything that a scene of the running game can know. */
+export interface GameState {
+  /** Which scene the state is for. @open */
+  scene: "game";
+  game: Game;
+  /** Legs, sets and who won; `null` in a training game, which has neither. */
+  match: Match | null;
+  /** The darts in the board, 0 to 3, in the order in which they landed. They stay until they are pulled, also after a bust and after the winning dart. */
+  darts: Dart[];
+  visit: Visit;
+  board: Board;
+  room: Room;
+}
+
+/** A game that is being played, or that is over and still on the board: narrow it with `kind` or `mode`. */
+export type Game = X01Game | CricketGame | PartyGame | TrainingGame | BullOffGame;
+
+/** All games of this version. @open Return `null` for a kind that you don't know, or draw it with `sides`. */
+export type Kind = Game["kind"];
+
+interface GameBase {
+  /** Changes with every match and every training game, also with a rematch. The same on all screens of the board. */
+  id: string;
+  /** The name of the game in the language of the card: `501`, `Killer`, `Bob's 27`. */
+  name: string;
+  /** What a scoreboard has a column for, in the order of throwing: each player, or each of the two teams. At least one, and at most `maxPlayers`. */
+  sides: Side[];
+  /** Every player, in the order of the seats. */
+  players: Player[];
+  /** The most that this game takes: 4 in X01 and Cricket, 8 in the party games, 1 in training. A layout for that many always fits. */
+  maxPlayers: number;
+  /** Who throws; `null` once the game is over: `match.result.winners` says who won then. */
+  up: Player | null;
+  /**
+   * Who throws once the darts are pulled, as it stands: a dart that decides the leg changes it. In
+   * Killer, whoever is out is passed over. `null` where nobody does, alone and in training, and while it
+   * isn't decided: in the bull-off, and in the last visit of a leg with a limit of rounds.
+   */
+  next: Player | null;
+  /** The words that the card has for the moment, in its language: the way to finish, the target, `Bust`, `Game shot`. They belong to the side that is `up`, or once a training game is over, say how it went. `""` where there are none. */
+  note: string;
+  /**
+   * What the note is about; `null` where there is none.
+   *
+   * - `aim`: what to do now, such as `T20 T19 D12`, `Any double`, `Throw for your number`
+   * - `bust`, `won`: the visit went too far, or won the leg
+   * - `info`: anything else, such as `No checkout possible` or how a training game went
+   * @open Treat a value that you don't know as `info`.
+   */
+  noteKind: "aim" | "bust" | "won" | "info" | null;
+  /** The note in few letters, for little room: `Bust` for `Bust – the score stays`. The same as `note` where that is short already. A route stays whole. */
+  shortNote: string;
+  /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
+  aim: Bed[];
+  /** Nothing more is thrown: the match is over, or the training game is finished. The darts that decided it are pulled. */
+  over: boolean;
+}
+
+interface Standing {
+  /** The same from the start of a match to its end, also when seats move up or a player gets another name. Use it for `data-key`. */
+  key: string;
+  /** The name to show, never empty: `Alex`, `Player 2`, `Bot`, or `Alex & Kim` for a team. */
+  name: string;
+  /** At the board now. */
+  up: boolean;
+  /** Has won the leg with the darts in the board, or the match. */
+  won: boolean;
+  /** Out of the game (Killer), or not among the players of the extra rounds after a tie. */
+  out: boolean;
+  /**
+   * The one big number: what is left in X01 and the checkout trainings, the points in all other games
+   * that have them, the lives in Killer, the targets done in Around the Clock and the doubles training.
+   * `null` in the bull-off.
+   */
+  score: number | null;
+  /** Legs won in the current set, and once the match is over those of the set that decided it. Alone, they count up. */
+  legs: number;
+  sets: number;
+}
+
+/** A column of the scoreboard. It has the values of its player, or those that both partners share. */
+export interface Side extends Standing {
+  /** One player, or both partners of a team. */
+  players: Player[];
+}
+
+export interface Player extends Standing {
+  /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
+  seat: number;
+  /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
+  named: boolean;
+  /** The 3-dart average that the bot plays with; `null` for a person. */
+  bot: number | null;
+  /** The address of the picture of the person whom the player is linked to. */
+  avatar: string | null;
+  /** 1 or 2 in a team match. */
+  team: 1 | 2 | null;
+}
+
+export interface Match {
+  /** Legs that win a set, and sets that win the match. 1 and 1 is a single leg. */
+  legsToWin: number;
+  setsToWin: number;
+  /** The leg being played, counted through the whole match from 1. A leg that ended in a tie and is played again counts as a new one. */
+  leg: number;
+  /** Who threw first in this leg; `null` in the bull-off, which decides it. */
+  starter: Player | null;
+  /** No dart of the match has landed yet. */
+  fresh: boolean;
+  /** The most that the next dart can decide for the player at the board: hold your breath. `null` where it can't win the leg, and once the visit is done. */
+  stakes: "leg" | "set" | "match" | null;
+  /** Who won, from the dart that decides it; `null` while the leg goes on. */
+  result: Result | null;
+  /** The leg before this one in the same match, to show how it ended: the next one begins as soon as the darts are pulled. */
+  lastLeg: LastLeg | null;
+  /** The match of a tournament, with the words of the header: `Tournament · Semi-final · Match 2 of 3`. */
+  tournament: { name: string } | null;
+}
+
+/** Who won the leg, and what the leg decides. */
+export interface Result {
+  /** The most that the leg decides: a leg that decides the match says `match`. */
+  decides: "leg" | "set" | "match";
+  /** Both partners of a team, nobody in a draw. Not always who threw: in Killer and in Cut-Throat, a dart can make somebody else win. */
+  winners: Player[];
+  /** A match of a tournament that ended level. */
+  draw: boolean;
+  /** `false` from the deciding dart until the darts are pulled: until then, a correction can take the result back. */
+  final: boolean;
+}
+
+export interface LastLeg {
+  /** Its number, see `match.leg`. */
+  leg: number;
+  winners: Player[];
+  /** Nobody won, and the leg is played again. */
+  tied: boolean;
+  /** The darts of the winner, in a team those of both; `null` after a tie. */
+  darts: number | null;
+  /** The score checked out with the last visit; `null` in other games, and where the round limit decided. */
+  checkout: number | null;
+}
+
+/* --- The board --------------------------------------------------------------------------------- */
+
+/** A bed: S, D or T with the number, `25` for the outer bull, `BULL` for the bullseye, `MISS` for everything outside the double ring. */
+export type Bed = `${"S" | "D" | "T"}${BoardNumber}` | "25" | "BULL" | "MISS";
+
+export type BoardNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+
+/** What a game wants to be hit: any bed of a number (`"20"`), any of a kind, or one bed (`"D16"`, `"BULL"` for the bullseye alone). `ui.target` writes it, and `game.aim` has the beds. */
+export type Target = `${BoardNumber}` | "any_bull" | "any_double" | "any_treble" | "three_in_a_bed" | Bed;
+
+export interface Dart {
+  /** `null` for a dart of a visit that was entered as its score: only the points of the visit are known. */
+  bed: Bed | null;
+  /** 0 for a miss, 25 for both beds of the bull. */
+  number: number;
+  /** 0 for a miss. */
+  multiplier: 0 | 1 | 2 | 3;
+  /** What the bed is worth, whether or not the game counts it. 50 for the outer bull with the bull mode 50/50. */
+  points: number;
+  /**
+   * Where it landed, seen from the front: 0, 0 is the middle, `y` grows towards the 20 and `x` towards
+   * the 6. 1 is the outer edge of the double ring, so a miss lies beyond it. `null` where nobody
+   * measured it, such as on a dartboard without cameras.
+   */
+  x: number | null;
+  y: number | null;
+  /** It counts nothing: on a number that nobody needs any more, or thrown before the game began. */
+  dead: boolean;
+}
+
+/** The darts in the board as the game counts them so far. */
+export interface Visit {
+  /** Grows with every visit. The same again when a visit is taken back. */
+  id: number;
+  /** What the beds are worth together, whatever the game makes of them. */
+  points: number;
+  /**
+   * What the game counts of it: the points that come off in X01 (0 for a bust), or the points, runs or
+   * strokes that come on; below 0 for a visit that halves the score. `null` where a visit has no such
+   * number: in Cricket (see `marks`), Killer, the bull-off and the training games, and once the match is over.
+   */
+  scored: number | null;
+  /** The marks in Cricket; `null` elsewhere. */
+  marks: number | null;
+  /** It went too far and counts nothing: X01, Gotcha and the checkout trainings. */
+  bust: boolean;
+  /** Nothing more can be thrown in it; the darts wait to be pulled. */
+  done: boolean;
+  /** What it has done so far. An event goes again when a correction or an undo takes back what brought it. */
+  events: GameEvent[];
+}
+
+export interface Board {
+  /** As the header shows it between games. */
+  name: string;
+  /**
+   * - `ready`: throw
+   * - `takeout`: the darts have to be pulled
+   * - `calibrating`, `stopped`, `problem`, `offline`: the board counts no darts now
+   *
+   * The card says so itself beside the scene. @open Treat a value that you don't know as `unknown`.
+   */
+  status: "ready" | "takeout" | "calibrating" | "stopped" | "problem" | "offline" | "unknown";
+  /** A dartboard without Autodarts: the players enter their darts themselves. */
+  byHand: boolean;
+}
+
+/** The place that the scene has: from 1850 × 730 on a TV down to 360 × 110 on a phone with the board of the keypad open, and never less than 96 of height. */
+export interface Room {
+  /** In CSS pixels. A living scene hears of another size with the cause `size`. */
+  width: number;
+  height: number;
+  /** What stands beside or below the scene. @open Anything but `null` takes room. */
+  keypad: "keys" | "board" | null;
+  /** On a dashboard, alone on the screen, or on a TV by Cast. @open Treat a value that you don't know as `card`. */
+  screen: "card" | "full" | "cast";
+  /** In the card editor and the card picker. */
+  preview: boolean;
+}
+
+/* --- X01 --------------------------------------------------------------------------------------- */
+
+interface X01Values {
+  /** With the darts in the board. After a bust, what it was before. The same as `score`. */
+  remaining: number;
+  /** What the leg started from: `game.start`, or a score of their own. */
+  start: number;
+  /** Scoring has begun. Always `true` with `in: "straight"`. */
+  opened: boolean;
+}
+
+export interface X01Player extends Player, X01Values {
+  /** The 3-dart average of the match, with the darts in the board; `null` before the first dart. */
+  average: number | null;
+}
+
+export interface X01Side extends Side, X01Values {
+  players: X01Player[];
+}
+
+export interface X01Game extends GameBase {
+  mode: "x01";
+  kind: "x01";
+  /** 101 to 1001. */
+  start: number;
+  sides: X01Side[];
+  players: X01Player[];
+  up: X01Player | null;
+  next: X01Player | null;
+  /** What the player at the board had before this visit. */
+  from: number;
+  /**
+   * The beds for the darts left, which finish the leg, or prepare it where they can't. After a bust or the
+   * third dart, those of the next visit. Empty where there is no way, before the opening double, and
+   * once the leg is won.
+   */
+  route: Bed[];
+  /** What the route leaves: 0 when it finishes the leg. `null` without a route. */
+  leaves: number | null;
+  in: "straight" | "double" | "master";
+  out: "straight" | "double" | "master";
+  /** What the outer bull scores. */
+  outerBull: 25 | 50;
+  /** The round of the leg, from 1, and the last one, after which the lowest score wins; `null` without a limit. After a tie, `round` goes beyond `rounds`. */
+  round: number;
+  rounds: number | null;
+}
+
+/* --- Cricket ----------------------------------------------------------------------------------- */
+
+interface CricketValues {
+  /** One for each row, in the order of `rows`; 3 is closed. */
+  marks: (0 | 1 | 2 | 3)[];
+  /** The same as `score`. */
+  points: number;
+}
+
+export interface CricketPlayer extends Player, CricketValues {
+  /** Marks per round in the match; `null` before the first dart. */
+  mpr: number | null;
+}
+
+export interface CricketSide extends Side, CricketValues {
+  players: CricketPlayer[];
+}
+
+export interface CricketRow {
+  /** As the chalkboard of the card names it: `20`, `Bull`, `Doubles`, or `?` for a hidden number. */
+  name: string;
+  /** `null` for a number of Hidden Cricket that no dart has found yet. */
+  target: Target | null;
+  /** Closed by everybody: nobody scores on it any more. */
+  dead: boolean;
+}
+
+export interface CricketGame extends GameBase {
+  mode: "cricket";
+  /** @open */
+  kind: "cricket" | "cut_throat" | "tactics" | "wild_mouse" | "random_cricket" | "hidden_cricket";
+  sides: CricketSide[];
+  players: CricketPlayer[];
+  up: CricketPlayer | null;
+  next: CricketPlayer | null;
+  /** What the game closes, in the order of the chalkboard. */
+  rows: CricketRow[];
+  /** The row to aim at next, as its place in `rows`; `null` where there is none, and in Hidden Cricket while only hidden numbers are left. */
+  aimRow: number | null;
+  /** The fewest points win: Cut-Throat. */
+  lowestWins: boolean;
+}
+
+/* --- Party games ------------------------------------------------------------------------------- */
+
+export type PartyGame =
+  | ShanghaiGame
+  | HalveItGame
+  | KillerGame
+  | ScorecardGame
+  | CountUpGame
+  | RoundTheWorldGame
+  | GotchaGame;
+
+interface PartyValues {
+  /** With the darts in the board: points, runs in Baseball, strokes in Golf. The same as `score`, but always 0 in Killer. */
+  points: number;
+}
+
+export interface PartyPlayer extends Player, PartyValues {}
+
+export interface PartySide extends Side, PartyValues {
+  players: PartyPlayer[];
+}
+
+interface PartyBase extends GameBase {
+  mode: "party";
+  sides: PartySide[];
+  players: PartyPlayer[];
+  up: PartyPlayer | null;
+  next: PartyPlayer | null;
+  /** What the player at the board aims at; `null` where the game has no target, for a killer, who hunts all others (see `aim`), and once the leg is decided. */
+  target: Target | null;
+  /** The fewest points win: Golf. */
+  lowestWins: boolean;
+}
+
+/** A game with a fixed number of rounds. */
+interface RoundsBase extends PartyBase {
+  /** From 1. */
+  round: number;
+  rounds: number;
+}
+
+/** The numbers 1 to 7; a single, a double and a treble of the number in one visit win at once. */
+export interface ShanghaiGame extends RoundsBase {
+  kind: "shanghai";
+}
+
+/** A visit without a hit halves the score. */
+export interface HalveItGame extends RoundsBase {
+  kind: "halve_it" | "bermuda";
+  /** `false` in Bermuda played without halving. */
+  halves: boolean;
+}
+
+interface KillerValues {
+  /** The number whose double the others aim at; `null` until it is thrown for. */
+  number: BoardNumber | null;
+  /** 3 at the start. Without any, the player is `out`. The same as `score`. */
+  lives: number;
+  /** Has hit the double of the own number and may take lives. `false` for everybody who is `out`. */
+  killer: boolean;
+}
+
+export interface KillerPlayer extends PartyPlayer, KillerValues {}
+
+export interface KillerSide extends PartySide, KillerValues {
+  players: KillerPlayer[];
+}
+
+export interface KillerGame extends PartyBase {
+  kind: "killer";
+  sides: KillerSide[];
+  players: KillerPlayer[];
+  up: KillerPlayer | null;
+  next: KillerPlayer | null;
+  /** `choose` while every player throws for a number, then `play`. */
+  phase: "choose" | "play";
+  /** While the numbers are chosen: the number of the dart in the board, when somebody else has it and it picks nothing. */
+  taken: BoardNumber | null;
+}
+
+interface ScorecardValues {
+  /** Every finished round, without the visit in the board, which is `visit.scored`. */
+  scorecard: number[];
+}
+
+export interface ScorecardPlayer extends PartyPlayer, ScorecardValues {}
+
+export interface ScorecardSide extends PartySide, ScorecardValues {
+  players: ScorecardPlayer[];
+}
+
+/** Golf with 9 or 18 holes, and Baseball with 9 innings. In Golf, the last dart of the visit counts, so players stop by pulling their darts. */
+export interface ScorecardGame extends RoundsBase {
+  kind: "golf" | "baseball";
+  sides: ScorecardSide[];
+  players: ScorecardPlayer[];
+  up: ScorecardPlayer | null;
+  next: ScorecardPlayer | null;
+  /** Extra rounds after a tie: `round` goes beyond `rounds`, and those who don't play are `out`. */
+  playoff: boolean;
+}
+
+export interface CountUpGame extends RoundsBase {
+  kind: "count_up";
+  playoff: boolean;
+}
+
+interface RoundTheWorldValues {
+  /** Targets done. */
+  done: number;
+}
+
+export interface RoundTheWorldPlayer extends PartyPlayer, RoundTheWorldValues {}
+
+export interface RoundTheWorldSide extends PartySide, RoundTheWorldValues {
+  players: RoundTheWorldPlayer[];
+}
+
+/** The numbers 1 to 20 in an order that the game keeps to itself, then the bull. */
+export interface RoundTheWorldGame extends PartyBase {
+  kind: "round_the_world";
+  sides: RoundTheWorldSide[];
+  players: RoundTheWorldPlayer[];
+  up: RoundTheWorldPlayer | null;
+  next: RoundTheWorldPlayer | null;
+  /** How many targets there are: 21. */
+  targets: number;
+}
+
+interface GotchaValues {
+  /** Points to go. */
+  left: number;
+}
+
+export interface GotchaPlayer extends PartyPlayer, GotchaValues {}
+
+export interface GotchaSide extends PartySide, GotchaValues {
+  players: GotchaPlayer[];
+}
+
+/** Count up to exactly the goal. Who lands on the score of somebody else sends that player back to 0. */
+export interface GotchaGame extends PartyBase {
+  kind: "gotcha";
+  sides: GotchaSide[];
+  players: GotchaPlayer[];
+  up: GotchaPlayer | null;
+  next: GotchaPlayer | null;
+  /** 101 to 1001. */
+  goal: number;
+  out: "straight" | "double" | "master";
+}
+
+/* --- Training games ---------------------------------------------------------------------------- */
+
+/** One player trains alone, so `sides` and `players` have one entry. */
+export type TrainingGame =
+  | TargetTraining
+  | BobsGame
+  | CheckoutTraining
+  | CatchGame
+  | JdcGame
+  | SinglesTraining
+  | TrebleTraining;
+
+interface TrainingBase extends GameBase {
+  mode: "training";
+  /** The training plan that the game is a step of. */
+  plan: { name: string; step: number; steps: number } | null;
+}
+
+interface StepsBase extends TrainingBase {
+  /** What to hit now; `null` once the last one is done. */
+  target: Target | null;
+  /** Steps done, and all of them: `done + 1` is the step being played, until `done` is `steps`. */
+  done: number;
+  steps: number;
+  /** Darts thrown in this game. */
+  thrown: number;
+}
+
+/** Every number and the bull in turn; in `doubles` only their doubles. */
+export interface TargetTraining extends StepsBase {
+  kind: "around_the_clock" | "doubles";
+  /** Percent of the darts that hit; `null` before the first dart. */
+  hitRate: number | null;
+  /** The fewest darts ever, or in the last ten games. */
+  best: number | null;
+}
+
+/** One visit at every double. A visit without a hit costs what the double is worth, and at 0 the game is lost. */
+export interface BobsGame extends StepsBase {
+  kind: "bobs_27";
+  /** From 27; can end at 0 or below. */
+  points: number;
+  hits: number;
+  hitRate: number | null;
+  /** The game is over because the points ran out. */
+  lost: boolean;
+  /** The most points. */
+  best: number | null;
+}
+
+/** What the trainings of the finish have in common: a score to check out in a few visits. */
+interface AttemptBase extends TrainingBase {
+  /** The score to check out; `null` once the game is finished. */
+  goal: number | null;
+  /** What is left of it, with the darts in the board. */
+  remaining: number | null;
+  /** As in X01. */
+  route: Bed[];
+  leaves: number | null;
+  /** The visit of this attempt, from 1, and how many it has. */
+  attempt: { visit: number; visits: number };
+  /** Checked out: the next goal comes when the darts are pulled. */
+  success: boolean;
+}
+
+/**
+ * A finish in three visits, again and again: by chance in `checkout`; in `checkout_121` from 121 up
+ * with every finish, and one down without. It never ends by itself.
+ */
+export interface CheckoutTraining extends AttemptBase {
+  kind: "checkout" | "checkout_121";
+  attempts: number;
+  successes: number;
+  /** Percent; `null` before the first attempt. */
+  rate: number | null;
+  /** The highest finish. */
+  best: number | null;
+}
+
+/** 61 to 100 in turn, with two visits each, for points. */
+export interface CatchGame extends AttemptBase {
+  kind: "catch_40";
+  done: number;
+  steps: number;
+  thrown: number;
+  points: number;
+  checkouts: number;
+  /** The most points. */
+  best: number | null;
+}
+
+/** The JDC Challenge: 10 to 15, the doubles, 15 to 20. */
+export interface JdcGame extends StepsBase {
+  kind: "jdc_challenge";
+  part: 1 | 2 | 3;
+  /** The points of every part. */
+  parts: [number, number, number];
+  points: number;
+  best: number | null;
+}
+
+/** One visit at every number, for a point per mark. */
+export interface SinglesTraining extends StepsBase {
+  kind: "singles";
+  points: number;
+  hits: number;
+  hitRate: number | null;
+  best: number | null;
+}
+
+/** 99 darts at the treble 20, for points. */
+export interface TrebleTraining extends StepsBase {
+  kind: "treble_20";
+  points: number;
+  /** Trebles 20. */
+  hits: number;
+  hitRate: number | null;
+  /** Three darts of it; `null` before the first dart. */
+  average: number | null;
+  best: number | null;
+}
+
+/* --- The bull-off ------------------------------------------------------------------------------ */
+
+/** One dart each at the bull before a match: the closest throws first. */
+export interface BullOffGame extends GameBase {
+  mode: "bull_off";
+  kind: "bull_off";
+  /** Two darts were level, and those players throw again. */
+  again: boolean;
+  /** The darts in throwing order; after a tie only of those who throw again. */
+  throws: BullOffThrow[];
+}
+
+export interface BullOffThrow {
+  player: Player;
+  /** `null` until the player has thrown. */
+  bed: Bed | null;
+  /** Millimeters from the middle; `null` where the board didn't measure it. */
+  distance: number | null;
+  /** Nobody is closer so far. Two players lead while they are level. */
+  leads: boolean;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Events
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * What happened, told by the integration once, on every screen of the board alike, however the darts
+ * came: thrown, entered on the keypad or played by the bot.
+ *
+ * `visit.events` has those of the visit in the board: what is true of it now. `change.events` has what
+ * is new since the last call: nothing when the page loads, for what happened while the card was away,
+ * or for an undo. A correction brings only `leg_won`, `match_won` and `match_drawn`: a winning dart that
+ * the board misread still gets its moment.
+ *
+ * @open Ignore a type that you don't know.
+ */
+export type GameEvent =
+  | DartEvent
+  | VisitEvent
+  | BustEvent
+  | LegWonEvent
+  | MatchWonEvent
+  | MatchDrawnEvent
+  | LegTiedEvent
+  | BullOffWonEvent
+  | NumberClosedEvent
+  | NumberShownEvent
+  | NumberClaimedEvent
+  | NumberTakenEvent
+  | KillerMadeEvent
+  | LifeLostEvent
+  | PlayerOutEvent
+  | ScoreHalvedEvent
+  | SentBackEvent
+  | TargetDoneEvent
+  | CheckoutAttemptEvent
+  | DrillFinishedEvent
+  | PersonalBestEvent;
+
+interface EventBase {
+  /** Grows with every event of the board, so that two of them are never mistaken for one. */
+  id: number;
+  /** The visit that brought it, see `visit.id`. */
+  visit: number;
+  /** The dart of the visit that brought it, from 1; `null` where the whole visit or the takeout did. */
+  dart: number | null;
+  /** Whom it happened to: who threw, won, lost a life or was sent back. */
+  player: Player;
+}
+
+/** A dart landed. */
+export interface DartEvent extends EventBase {
+  type: "dart";
+  dart: number;
+  bed: Bed;
+  points: number;
+  /** What the player was to hit before it landed: the state already shows the next target. */
+  target: Target | null;
+}
+
+/** A visit is complete, once for each: with its third dart, a bust or the deciding dart, or when the darts are pulled before. */
+export interface VisitEvent extends EventBase {
+  type: "visit";
+  /** `null` for the beds of a visit that was entered as its score. */
+  beds: (Bed | null)[];
+  points: number;
+  scored: number | null;
+  marks: number | null;
+  bust: boolean;
+}
+
+export interface BustEvent extends EventBase {
+  type: "bust";
+}
+
+/** The dart that decides a leg, or the end of its last round. Playing alone, every leg brings one. */
+export interface LegWonEvent extends EventBase {
+  type: "leg_won";
+  winners: Player[];
+  decides: "leg" | "set" | "match";
+  /**
+   * `darts` where the game was played out, `rounds` where the round limit or the last round decided,
+   * `shanghai` for a Shanghai, `last_one` in Killer. @open
+   */
+  how: "darts" | "rounds" | "shanghai" | "last_one";
+  /** The score checked out, in X01. */
+  checkout: number | null;
+  /** The darts of the winner in the leg, in a team those of both. */
+  darts: number;
+}
+
+/** Follows `leg_won`. */
+export interface MatchWonEvent extends EventBase {
+  type: "match_won";
+  winners: Player[];
+}
+
+/** Follows `leg_won` in a match of a tournament that ends level. `player` won its last leg. */
+export interface MatchDrawnEvent extends EventBase {
+  type: "match_drawn";
+}
+
+/** Nobody won the leg, and it is played again: Shanghai, Halve-It and Bermuda. */
+export interface LegTiedEvent extends EventBase {
+  type: "leg_tied";
+}
+
+export interface BullOffWonEvent extends EventBase {
+  type: "bull_off_won";
+  bed: Bed;
+  distance: number | null;
+}
+
+/** Three marks on a row of Cricket. */
+export interface NumberClosedEvent extends EventBase {
+  type: "number_closed";
+  /** Its place in `game.rows`. */
+  row: number;
+  target: Target;
+  /** Everybody has closed it now. */
+  dead: boolean;
+}
+
+/** A dart found a number of Hidden Cricket. */
+export interface NumberShownEvent extends EventBase {
+  type: "number_shown";
+  row: number;
+  target: Target;
+}
+
+/** Killer: the player has a number now. */
+export interface NumberClaimedEvent extends EventBase {
+  type: "number_claimed";
+  number: BoardNumber;
+}
+
+/** Killer: the dart hit the number of somebody else and picks nothing. */
+export interface NumberTakenEvent extends EventBase {
+  type: "number_taken";
+  number: BoardNumber;
+  owner: Player;
+}
+
+export interface KillerMadeEvent extends EventBase {
+  type: "killer_made";
+}
+
+export interface LifeLostEvent extends EventBase {
+  type: "life_lost";
+  /** Who threw. A killer who hits the own double is both. */
+  by: Player;
+  /** Lives left. */
+  lives: number;
+}
+
+export interface PlayerOutEvent extends EventBase {
+  type: "player_out";
+  by: Player;
+}
+
+export interface ScoreHalvedEvent extends EventBase {
+  type: "score_halved";
+  from: number;
+  to: number;
+}
+
+/** Gotcha: somebody landed on the score of `player`, who starts from 0 again. */
+export interface SentBackEvent extends EventBase {
+  type: "sent_back";
+  by: Player;
+  from: number;
+}
+
+/** A target is done: in Round the World with the dart that hits it, in the training games also when its visit ends. */
+export interface TargetDoneEvent extends EventBase {
+  type: "target_done";
+  target: Target;
+  /** The darts that hit it; 0 where the game goes on without a hit. */
+  hits: number;
+}
+
+/** An attempt at a finish ended. */
+export interface CheckoutAttemptEvent extends EventBase {
+  type: "checkout_attempt";
+  goal: number;
+  success: boolean;
+  darts: number;
+}
+
+/** A training game ended. */
+export interface DrillFinishedEvent extends EventBase {
+  type: "drill_finished";
+  /** `false` when Bob's 27 is lost. */
+  completed: boolean;
+  score: number | null;
+  darts: number;
+}
+
+/**
+ * The player beat the best of this board so far. The board keeps one best for each record, whoever
+ * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
+ * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
+ * record `highest_visit` comes from 100 points on. @open
+ */
+export interface PersonalBestEvent extends EventBase {
+  type: "personal_best";
+  record: string;
+  value: number;
+  previous: number | null;
+  /** Who held it until now, where the board knows: for a leg, not for a visit or a training game. */
+  previousName: string | null;
+}
+
+
+# An example that draws every game: homedarts-chalk.js
+
+// A skin that draws every game, for you to copy and change. How skins work:
+// https://dennis-otto.github.io/homedarts-for-autodarts/skins.html
+// Licence of this file: MIT-0. Its handwriting is the font Kalam, with a licence of its own:
+// kalam-OFL.txt. Put kalam.woff2 beside this file; without it, the skin has a plain font.
+// @ts-check
+
+// `cqw` and `cqh` are a hundredth of the scene, whatever its size, and --size is the room that
+// each side has.
+const styles = `
+  .wall {
+    box-sizing: border-box; height: 100%; padding: 2cqmin; display: grid; gap: 2cqmin;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
+    --size: min(calc(95cqw / var(--columns)), calc(115cqh / var(--rows)));
+    font-family: Kalam, sans-serif; text-align: center;
+  }
+  .side {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; overflow: hidden;
+    border: .5cqmin solid #f4f1e633; border-radius: 3cqmin; transition: border-color .3s, opacity .3s;
+  }
+  .side.up { border-color: var(--chalk); }
+  .side.won { background: #f4f1e622; }
+  .side.out { opacity: .4; }
+  .name { font-size: calc(var(--size) * .1); line-height: 1.3; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score { font-size: calc(var(--size) * .34); line-height: 1; }
+  .cricket .score { font-size: calc(var(--size) * .14); }
+  .note { font-size: calc(var(--size) * .075); line-height: 1.2; min-height: 1.2em; color: var(--chalk); }
+  .more { font-size: calc(var(--size) * .055); line-height: 1.2; min-height: 1.2em; opacity: .8; }
+  .marks {
+    display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--lines), auto); column-gap: 1em;
+    font-size: min(calc(var(--size) * .3 / var(--lines)), calc(85cqw / var(--columns) / var(--letters))); line-height: 1.25;
+  }
+  .cricket.wide .side { display: grid; grid: "name marks" auto "score marks" 1fr "note marks" auto "more marks" auto / 2fr 3fr; align-items: center; }
+  .wide .marks {
+    grid-area: marks; justify-self: center; line-height: 1.5;
+    font-size: min(calc(var(--size) * .5 / var(--lines)), calc(52cqw / var(--columns) / var(--letters)));
+  }
+  .cricket.wide .score { font-size: calc(var(--size) * .24); }
+  .row { display: grid; grid-template-columns: calc(var(--word) * 1em) 1.6em; white-space: nowrap; }
+  .row.dead { opacity: .3; }
+`;
+
+/** @type {import("./homedarts-skin.js").Scene<import("./homedarts-skin.js").GameState>} */
+const game = ({ game, match, room }, ui) => {
+  // Three fields are enough for every game: its sides, the score of each, and the note that the
+  // card has for the moment.
+  const count = game.sides.length;
+  const columns = room.width < room.height ? (count < 4 ? 1 : 2) : count < 5 ? count : Math.ceil(count / 2);
+  const rows = Math.ceil(count / columns);
+  // Cricket has its rows beside the score, where a side is wide enough.
+  const shape = room.width / columns > room.height / rows ? "wide" : "";
+  const side = (one) => ui.html`
+    <section class="side ${one.up ? "up" : ""} ${one.won ? "won" : ""} ${one.out ? "out" : ""}" data-key=${one.key}>
+      <div class="name">${one.name}</div>
+      <div class="score">${one.score ?? "–"}</div>
+      ${game.mode === "cricket" && marks(game.rows, one.marks)}
+      <div class="note">${(one.up || game.over) && game.note}</div>
+      <div class="more">${more(one).filter(Boolean).join(" · ")}</div>
+    </section>`;
+
+  // What some games have besides. A game that comes next year simply shows less.
+  const marks = (rows, marks) => {
+    const parts = rows.length > 7 ? 2 : 1;
+    const word = Math.max(2.6, ...rows.map((row) => row.name.length / 2));
+    return ui.html`
+      <div class="marks" style="--lines: ${Math.ceil(rows.length / parts)}; --word: ${word}; --letters: ${parts * (word + 2.6)}">
+        ${rows.map((row, index) => ui.html`
+          <div class="row ${row.dead ? "dead" : ""}">
+            <span>${row.name}</span><b>${["", "/", "X", "Ⓧ"][marks[index]]}</b>
+          </div>`)}
+      </div>`;
+  };
+  const more = (one) => [
+    one.number && `D${one.number}`,
+    match && match.legsToWin > 1 && `${ui.t("score_legs")} ${one.legs}`,
+    match && match.setsToWin > 1 && `${ui.t("score_sets")} ${one.sets}`,
+    one.out && ui.t("out"),
+  ];
+
+  return ui.html`
+    <div class="wall ${game.mode} ${shape}" style="--columns: ${columns}; --rows: ${rows}; --chalk: ${ui.settings.chalk}">
+      ${game.sides.map(side)}
+    </div>`;
+};
+
+/** @type {import("./homedarts-skin.js").Skin} */
+const chalk = {
+  id: "chalk",
+  name: { en: "Chalk", de: "Kreide" },
+  version: "1.0.0",
+  api: 1,
+  issues: "https://github.com/Dennis-Otto/homedarts-for-autodarts/issues",
+  // The card loads the font from the place of this file, once a game is drawn.
+  from: import.meta.url,
+  fonts: [{ family: "Kalam", file: "kalam.woff2", weight: "100 900" }],
+  settings: [{ id: "chalk", type: "color", label: { en: "Colored chalk", de: "Bunte Kreide" }, default: "#ffd866" }],
+  colors: { background: "#22312b", text: "#f4f1e6", muted: "#c3cbc2", line: "#5b6d64", accent: "#ffd866", tile: "#2d3f37" },
+  styles,
+  scenes: { game },
+};
+(window.homedartsSkins ??= []).push(chalk);
+
+
+# The state of every game
+
+Each player stands once, in game.players. "= game.players[0]" means: the same object.
+
+### x01 (101): the leg won, the darts still in the board
+
+{
+  "scene": "game",
+  "match": {
+    "legsToWin": 2,
+    "setsToWin": 1,
+    "leg": 1,
+    "starter": "= game.players[0]",
+    "fresh": false,
+    "stakes": null,
+    "result": {"decides": "leg", "winners": ["= game.players[0]"], "draw": false, "final": false},
+    "lastLeg": null,
+    "tournament": null
+  },
+  "darts": [{"bed": "T17", "number": 17, "multiplier": 3, "points": 51, "x": 0, "y": 0.2, "dead": false}, {"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "x": 0.1, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 2,
+    "points": 101,
+    "scored": 101,
+    "marks": null,
+    "bust": false,
+    "done": true,
+    "events": [
+      {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "T17", "points": 51, "target": "T17", "player": "= game.players[0]"},
+      {"id": 1790884800001, "visit": 2, "type": "dart", "dart": 2, "bed": "BULL", "points": 50, "target": "BULL", "player": "= game.players[0]"},
+      {"id": 1790884800002, "visit": 2, "type": "visit", "dart": null, "beds": ["T17", "BULL"], "points": 101, "scored": 101, "marks": null, "bust": false, "player": "= game.players[0]"},
+      {"id": 1790884800003, "visit": 2, "type": "leg_won", "dart": 2, "winners": ["= game.players[0]"], "decides": "leg", "how": "darts", "checkout": 101, "darts": 2, "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "x01",
+    "kind": "x01",
+    "start": 101,
+    "from": 101,
+    "route": [],
+    "leaves": null,
+    "in": "straight",
+    "out": "double",
+    "outerBull": 25,
+    "round": 1,
+    "rounds": null,
+    "id": "1",
+    "name": "101",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "score": 0, "remaining": 0, "start": 101, "opened": true, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 101, "remaining": 101, "start": 101, "opened": true, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "score": 0, "remaining": 0, "start": 101, "opened": true, "average": 151.5},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 101, "remaining": 101, "start": 101, "opened": true, "average": null}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "Game shot!",
+    "noteKind": "won",
+    "shortNote": "Game shot!",
+    "aim": [],
+    "over": false
+  }
+}
+
+
+### bull_off (Bull-off): bull-off, the second dart measured
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": null, "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "25", "number": 25, "multiplier": 1, "points": 25, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 25,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": true,
+    "events": [
+      {"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "25", "points": 25, "target": "any_bull", "player": "= game.players[1]"},
+      {"id": 1790884800003, "visit": 3, "type": "visit", "dart": null, "beds": ["25"], "points": 25, "scored": null, "marks": null, "bust": false, "player": "= game.players[1]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "bull_off",
+    "kind": "bull_off",
+    "again": false,
+    "id": "1",
+    "name": "Bull-off",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": null, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": null, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": null},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": null}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[1]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["BULL", "25"],
+    "over": false,
+    "throws": [{"player": "= game.players[0]", "bed": "S20", "distance": null, "leads": false}, {"player": "= game.players[1]", "bed": "25", "distance": 7, "leads": true}]
+  }
+}
+
+
+### cricket (Cricket): the leg won, the darts still in the board
+
+{
+  "scene": "game",
+  "match": {
+    "legsToWin": 2,
+    "setsToWin": 1,
+    "leg": 1,
+    "starter": "= game.players[0]",
+    "fresh": false,
+    "stakes": null,
+    "result": {"decides": "leg", "winners": ["= game.players[0]"], "draw": false, "final": false},
+    "lastLeg": null,
+    "tournament": null
+  },
+  "darts": [{"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "x": 0, "y": 0.2, "dead": false}, {"bed": "25", "number": 25, "multiplier": 1, "points": 25, "x": 0.1, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 6,
+    "points": 75,
+    "scored": null,
+    "marks": 3,
+    "bust": false,
+    "done": true,
+    "events": [
+      {"id": 1790884800018, "visit": 6, "type": "dart", "dart": 1, "bed": "BULL", "points": 50, "target": "any_bull", "player": "= game.players[0]"},
+      {"id": 1790884800019, "visit": 6, "type": "dart", "dart": 2, "bed": "25", "points": 25, "target": "any_bull", "player": "= game.players[0]"},
+      {"id": 1790884800020, "visit": 6, "type": "number_closed", "dart": 2, "row": 6, "target": "any_bull", "dead": false, "player": "= game.players[0]"},
+      {"id": 1790884800021, "visit": 6, "type": "visit", "dart": null, "beds": ["BULL", "25"], "points": 75, "scored": null, "marks": 3, "bust": false, "player": "= game.players[0]"},
+      {"id": 1790884800022, "visit": 6, "type": "leg_won", "dart": 2, "winners": ["= game.players[0]"], "decides": "leg", "how": "darts", "checkout": null, "darts": 8, "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "cricket",
+    "kind": "cricket",
+    "rows": [
+      {"name": "20", "target": "20", "dead": false},
+      {"name": "19", "target": "19", "dead": false},
+      {"name": "18", "target": "18", "dead": false},
+      {"name": "17", "target": "17", "dead": false},
+      {"name": "16", "target": "16", "dead": false},
+      {"name": "15", "target": "15", "dead": false},
+      {"name": "Bull", "target": "any_bull", "dead": false}
+    ],
+    "aimRow": null,
+    "lowestWins": false,
+    "id": "1",
+    "name": "Cricket",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 3, 3, 3, 3, 3, 3], "points": 0, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 3, 3, 3, 3, 3, 3], "points": 0, "mpr": 7.88},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": 0}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "Game shot!",
+    "noteKind": "won",
+    "shortNote": "Game shot!",
+    "aim": [],
+    "over": false
+  }
+}
+
+
+### cut_throat (Cut-Throat Cricket): points for the others
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 4,
+    "points": 20,
+    "scored": null,
+    "marks": 1,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800010, "visit": 4, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "20", "player": "= game.players[2]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "cricket",
+    "kind": "cut_throat",
+    "rows": [
+      {"name": "20", "target": "20", "dead": false},
+      {"name": "19", "target": "19", "dead": false},
+      {"name": "18", "target": "18", "dead": false},
+      {"name": "17", "target": "17", "dead": false},
+      {"name": "16", "target": "16", "dead": false},
+      {"name": "15", "target": "15", "dead": false},
+      {"name": "Bull", "target": "any_bull", "dead": false}
+    ],
+    "aimRow": 0,
+    "lowestWins": true,
+    "id": "1",
+    "name": "Cut-Throat Cricket",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 19, "marks": [3, 1, 0, 0, 0, 0, 0], "points": 19, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "marks": [0, 3, 1, 0, 0, 0, 0], "points": 20, "players": ["= game.players[1]"]},
+      {"key": "1.3", "name": "Kim", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 39, "marks": [1, 0, 0, 0, 0, 0, 0], "points": 39, "players": ["= game.players[2]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 19, "marks": [3, 1, 0, 0, 0, 0, 0], "points": 19, "mpr": 5},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "marks": [0, 3, 1, 0, 0, 0, 0], "points": 20, "mpr": 5},
+      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 39, "marks": [1, 0, 0, 0, 0, 0, 0], "points": 39, "mpr": 3}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[2]",
+    "next": "= game.players[0]",
+    "note": "T20",
+    "noteKind": "aim",
+    "shortNote": "T20",
+    "aim": ["T20"],
+    "over": false
+  }
+}
+
+
+### tactics (Tactics): the bot in the match
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [],
+  "visit": {"id": 3, "points": 0, "scored": null, "marks": 0, "bust": false, "done": false, "events": []},
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "cricket",
+    "kind": "tactics",
+    "rows": [
+      {"name": "20", "target": "20", "dead": false},
+      {"name": "19", "target": "19", "dead": false},
+      {"name": "18", "target": "18", "dead": false},
+      {"name": "17", "target": "17", "dead": false},
+      {"name": "16", "target": "16", "dead": false},
+      {"name": "15", "target": "15", "dead": false},
+      {"name": "14", "target": "14", "dead": false},
+      {"name": "13", "target": "13", "dead": false},
+      {"name": "12", "target": "12", "dead": false},
+      {"name": "11", "target": "11", "dead": false},
+      {"name": "10", "target": "10", "dead": false},
+      {"name": "Bull", "target": "any_bull", "dead": false}
+    ],
+    "aimRow": 0,
+    "lowestWins": false,
+    "id": "1",
+    "name": "Tactics",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0], "points": 0, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Bot", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0], "points": 0, "mpr": 9},
+      {"key": "1.2", "name": "Bot", "seat": 2, "named": false, "bot": 80, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": null}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[1]",
+    "next": "= game.players[0]",
+    "note": "T20",
+    "noteKind": "aim",
+    "shortNote": "T20",
+    "aim": ["T20"],
+    "over": false
+  }
+}
+
+
+### wild_mouse (Wild Mouse): three in a bed
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "x": 0, "y": 0.2, "dead": false}, {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "x": 0.1, "y": 0.2, "dead": false}, {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "x": 0.2, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 2,
+    "points": 45,
+    "scored": null,
+    "marks": 4,
+    "bust": false,
+    "done": true,
+    "events": [
+      {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "S15", "points": 15, "target": "20", "player": "= game.players[0]"},
+      {"id": 1790884800001, "visit": 2, "type": "dart", "dart": 2, "bed": "S15", "points": 15, "target": "20", "player": "= game.players[0]"},
+      {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 3, "bed": "S15", "points": 15, "target": "20", "player": "= game.players[0]"},
+      {"id": 1790884800003, "visit": 2, "type": "number_closed", "dart": 3, "row": 5, "target": "15", "dead": false, "player": "= game.players[0]"},
+      {"id": 1790884800004, "visit": 2, "type": "number_closed", "dart": 3, "row": 9, "target": "three_in_a_bed", "dead": false, "player": "= game.players[0]"},
+      {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S15", "S15", "S15"], "points": 45, "scored": null, "marks": 4, "bust": false, "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "cricket",
+    "kind": "wild_mouse",
+    "rows": [
+      {"name": "20", "target": "20", "dead": false},
+      {"name": "19", "target": "19", "dead": false},
+      {"name": "18", "target": "18", "dead": false},
+      {"name": "17", "target": "17", "dead": false},
+      {"name": "16", "target": "16", "dead": false},
+      {"name": "15", "target": "15", "dead": false},
+      {"name": "Bull", "target": "any_bull", "dead": false},
+      {"name": "Doubles", "target": "any_double", "dead": false},
+      {"name": "Triples", "target": "any_treble", "dead": false},
+      {"name": "3 in a bed", "target": "three_in_a_bed", "dead": false}
+    ],
+    "aimRow": 0,
+    "lowestWins": false,
+    "id": "1",
+    "name": "Wild Mouse",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 3, 0, 0, 0, 3], "points": 0, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 3, 0, 0, 0, 3], "points": 0, "mpr": 4},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": null}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "T20",
+    "noteKind": "aim",
+    "shortNote": "T20",
+    "aim": ["T20"],
+    "over": false
+  }
+}
+
+
+### random_cricket (Random Cricket): the numbers that the leg drew
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "T9", "number": 9, "multiplier": 3, "points": 27, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 27,
+    "scored": null,
+    "marks": 3,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "T9", "points": 27, "target": "18", "player": "= game.players[1]"}, {"id": 1790884800006, "visit": 3, "type": "number_closed", "dart": 1, "row": 3, "target": "9", "dead": false, "player": "= game.players[1]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "cricket",
+    "kind": "random_cricket",
+    "rows": [
+      {"name": "18", "target": "18", "dead": false},
+      {"name": "14", "target": "14", "dead": false},
+      {"name": "12", "target": "12", "dead": false},
+      {"name": "9", "target": "9", "dead": false},
+      {"name": "7", "target": "7", "dead": false},
+      {"name": "3", "target": "3", "dead": false},
+      {"name": "Bull", "target": "any_bull", "dead": false}
+    ],
+    "aimRow": 0,
+    "lowestWins": false,
+    "id": "1",
+    "name": "Random Cricket",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 1, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 3, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 1, 0, 0, 0, 0, 0], "points": 0, "mpr": 4},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 0, 0, 3, 0, 0, 0], "points": 0, "mpr": 9}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[1]",
+    "next": "= game.players[0]",
+    "note": "T18",
+    "noteKind": "aim",
+    "shortNote": "T18",
+    "aim": ["T18"],
+    "over": false
+  }
+}
+
+
+### hidden_cricket (Hidden Cricket): two numbers found
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S14", "number": 14, "multiplier": 1, "points": 14, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 14,
+    "scored": null,
+    "marks": 1,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800006, "visit": 3, "type": "dart", "dart": 1, "bed": "S14", "points": 14, "target": "18", "player": "= game.players[1]"}, {"id": 1790884800007, "visit": 3, "type": "number_shown", "dart": 1, "row": 1, "target": "14", "player": "= game.players[1]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "cricket",
+    "kind": "hidden_cricket",
+    "rows": [
+      {"name": "18", "target": "18", "dead": false},
+      {"name": "14", "target": "14", "dead": false},
+      {"name": "?", "target": null, "dead": false},
+      {"name": "?", "target": null, "dead": false},
+      {"name": "?", "target": null, "dead": false},
+      {"name": "?", "target": null, "dead": false},
+      {"name": "Bull", "target": "any_bull", "dead": false}
+    ],
+    "aimRow": 0,
+    "lowestWins": false,
+    "id": "1",
+    "name": "Hidden Cricket",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 1, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": 3},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "marks": [0, 1, 0, 0, 0, 0, 0], "points": 0, "mpr": 3}
+    ],
+    "maxPlayers": 4,
+    "up": "= game.players[1]",
+    "next": "= game.players[0]",
+    "note": "T18",
+    "noteKind": "aim",
+    "shortNote": "T18",
+    "aim": ["T18"],
+    "over": false
+  }
+}
+
+
+### shanghai (Shanghai): won with a Shanghai
+
+{
+  "scene": "game",
+  "match": {
+    "legsToWin": 1,
+    "setsToWin": 1,
+    "leg": 1,
+    "starter": "= game.players[0]",
+    "fresh": false,
+    "stakes": null,
+    "result": {"decides": "match", "winners": ["= game.players[0]"], "draw": false, "final": false},
+    "lastLeg": null,
+    "tournament": null
+  },
+  "darts": [{"bed": "S1", "number": 1, "multiplier": 1, "points": 1, "x": 0, "y": 0.2, "dead": false}, {"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "x": 0.1, "y": 0.2, "dead": false}, {"bed": "T1", "number": 1, "multiplier": 3, "points": 3, "x": 0.2, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 2,
+    "points": 6,
+    "scored": 6,
+    "marks": null,
+    "bust": false,
+    "done": true,
+    "events": [
+      {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "S1", "points": 1, "target": "1", "player": "= game.players[0]"},
+      {"id": 1790884800001, "visit": 2, "type": "dart", "dart": 2, "bed": "D1", "points": 2, "target": "1", "player": "= game.players[0]"},
+      {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 3, "bed": "T1", "points": 3, "target": "1", "player": "= game.players[0]"},
+      {"id": 1790884800003, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "D1", "T1"], "points": 6, "scored": 6, "marks": null, "bust": false, "player": "= game.players[0]"},
+      {"id": 1790884800004, "visit": 2, "type": "leg_won", "dart": 3, "winners": ["= game.players[0]"], "decides": "match", "how": "shanghai", "checkout": null, "darts": 3, "player": "= game.players[0]"},
+      {"id": 1790884800005, "visit": 2, "type": "match_won", "dart": 3, "winners": ["= game.players[0]"], "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "shanghai",
+    "target": null,
+    "lowestWins": false,
+    "round": 1,
+    "rounds": 7,
+    "id": "1",
+    "name": "Shanghai",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "score": 6, "points": 6, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "points": 0, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "score": 6, "points": 6},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 0, "points": 0}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "Game shot!",
+    "noteKind": "won",
+    "shortNote": "Game shot!",
+    "aim": [],
+    "over": false
+  }
+}
+
+
+### halve_it (Halve-It): a visit without a hit
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S16", "number": 16, "multiplier": 1, "points": 16, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 4,
+    "points": 16,
+    "scored": 16,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800010, "visit": 4, "type": "dart", "dart": 1, "bed": "S16", "points": 16, "target": "16", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "halve_it",
+    "target": "16",
+    "lowestWins": false,
+    "round": 2,
+    "rounds": 9,
+    "halves": true,
+    "id": "1",
+    "name": "Halve-It",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 36, "points": 36, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "points": 20, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 36, "points": 36},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "points": 20}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "16",
+    "noteKind": "aim",
+    "shortNote": "16",
+    "aim": ["S16", "T16", "D16"],
+    "over": false
+  }
+}
+
+
+### killer (Killer): eight players, and one of them goes out
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "D9", "number": 9, "multiplier": 2, "points": 18, "x": 0, "y": 0.2, "dead": false}, {"bed": "D13", "number": 13, "multiplier": 2, "points": 26, "x": 0.1, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 18,
+    "points": 44,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [
+      {"id": 1790884800047, "visit": 18, "type": "dart", "dart": 1, "bed": "D9", "points": 18, "target": null, "player": "= game.players[0]"},
+      {"id": 1790884800048, "visit": 18, "type": "life_lost", "dart": 1, "by": "= game.players[0]", "lives": 0, "player": "= game.players[1]"},
+      {"id": 1790884800049, "visit": 18, "type": "player_out", "dart": 1, "by": "= game.players[0]", "player": "= game.players[1]"},
+      {"id": 1790884800050, "visit": 18, "type": "dart", "dart": 2, "bed": "D13", "points": 26, "target": null, "player": "= game.players[0]"},
+      {"id": 1790884800051, "visit": 18, "type": "life_lost", "dart": 2, "by": "= game.players[0]", "lives": 2, "player": "= game.players[3]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "killer",
+    "target": null,
+    "lowestWins": false,
+    "phase": "play",
+    "taken": null,
+    "id": "1",
+    "name": "Killer",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 7, "lives": 3, "killer": true, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "score": 0, "points": 0, "number": 9, "lives": 0, "killer": false, "players": ["= game.players[1]"]},
+      {"key": "1.3", "name": "Kim", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 11, "lives": 3, "killer": true, "players": ["= game.players[2]"]},
+      {"key": "1.4", "name": "Lea", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 2, "points": 0, "number": 13, "lives": 2, "killer": false, "players": ["= game.players[3]"]},
+      {"key": "1.5", "name": "Robin", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 15, "lives": 3, "killer": false, "players": ["= game.players[4]"]},
+      {"key": "1.6", "name": "Charlie", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 17, "lives": 3, "killer": true, "players": ["= game.players[5]"]},
+      {"key": "1.7", "name": "Noah", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 19, "lives": 3, "killer": false, "players": ["= game.players[6]"]},
+      {"key": "1.8", "name": "Mia", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 1, "lives": 3, "killer": false, "players": ["= game.players[7]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 7, "lives": 3, "killer": true},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "score": 0, "points": 0, "number": 9, "lives": 0, "killer": false},
+      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 11, "lives": 3, "killer": true},
+      {"key": "1.4", "name": "Lea", "seat": 4, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 2, "points": 0, "number": 13, "lives": 2, "killer": false},
+      {"key": "1.5", "name": "Robin", "seat": 5, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 15, "lives": 3, "killer": false},
+      {"key": "1.6", "name": "Charlie", "seat": 6, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 17, "lives": 3, "killer": true},
+      {"key": "1.7", "name": "Noah", "seat": 7, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 19, "lives": 3, "killer": false},
+      {"key": "1.8", "name": "Mia", "seat": 8, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 3, "points": 0, "number": 1, "lives": 3, "killer": false}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[2]",
+    "note": "Killer – hit the others' doubles",
+    "noteKind": "aim",
+    "shortNote": "Killer",
+    "aim": ["D11", "D13", "D15", "D17", "D19", "D1"],
+    "over": false
+  }
+}
+
+
+### golf (Golf): the last but one of 18 holes
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S17", "number": 17, "multiplier": 1, "points": 17, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 66,
+    "points": 17,
+    "scored": 4,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800144, "visit": 66, "type": "dart", "dart": 1, "bed": "S17", "points": 17, "target": "17", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "golf",
+    "target": "17",
+    "lowestWins": true,
+    "round": 17,
+    "rounds": 18,
+    "playoff": false,
+    "id": "1",
+    "name": "Golf",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "points": 20, "scorecard": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 64, "points": 64, "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], "players": ["= game.players[1]"]},
+      {"key": "1.3", "name": "Kim", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 64, "points": 64, "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], "players": ["= game.players[2]"]},
+      {"key": "1.4", "name": "Lea", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 32, "points": 32, "scorecard": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "players": ["= game.players[3]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "points": 20, "scorecard": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 64, "points": 64, "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
+      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 64, "points": 64, "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
+      {"key": "1.4", "name": "Lea", "seat": 4, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 32, "points": 32, "scorecard": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "17",
+    "noteKind": "aim",
+    "shortNote": "17",
+    "aim": ["S17", "T17", "D17"],
+    "over": false
+  }
+}
+
+
+### baseball (Baseball): the second inning
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 4,
+    "points": 4,
+    "scored": 2,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800008, "visit": 4, "type": "dart", "dart": 1, "bed": "D2", "points": 4, "target": "2", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "baseball",
+    "target": "2",
+    "lowestWins": false,
+    "round": 2,
+    "rounds": 9,
+    "playoff": false,
+    "id": "1",
+    "name": "Baseball",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 8, "points": 8, "scorecard": [6], "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 1, "points": 1, "scorecard": [1], "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 8, "points": 8, "scorecard": [6]},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 1, "points": 1, "scorecard": [1]}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "2",
+    "noteKind": "aim",
+    "shortNote": "2",
+    "aim": ["S2", "T2", "D2"],
+    "over": false
+  }
+}
+
+
+### count_up (Count-Up): an extra round after a tie
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 5,
+    "points": 5,
+    "scored": 5,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800006, "visit": 5, "type": "dart", "dart": 1, "bed": "S5", "points": 5, "target": null, "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "count_up",
+    "target": null,
+    "lowestWins": false,
+    "round": 2,
+    "rounds": 1,
+    "playoff": true,
+    "id": "1",
+    "name": "Count-Up",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 65, "points": 65, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 60, "points": 60, "players": ["= game.players[1]"]},
+      {"key": "1.3", "name": "Kim", "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "score": 1, "points": 1, "players": ["= game.players[2]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 65, "points": 65},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 60, "points": 60},
+      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "score": 1, "points": 1}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": [],
+    "over": false
+  }
+}
+
+
+### bermuda (Bermuda): a miss halves
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 4,
+    "points": 20,
+    "scored": 0,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800006, "visit": 4, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "13", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "bermuda",
+    "target": "13",
+    "lowestWins": false,
+    "round": 2,
+    "rounds": 13,
+    "halves": true,
+    "id": "1",
+    "name": "Bermuda",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 36, "points": 36, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 12, "points": 12, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 36, "points": 36},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 12, "points": 12}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "13",
+    "noteKind": "aim",
+    "shortNote": "13",
+    "aim": ["S13", "T13", "D13"],
+    "over": false
+  }
+}
+
+
+### round_the_world (Round the World): three targets done
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "S4", "number": 4, "multiplier": 1, "points": 4, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 4,
+    "points": 4,
+    "scored": 4,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800012, "visit": 4, "type": "dart", "dart": 1, "bed": "S4", "points": 4, "target": "4", "player": "= game.players[0]"}, {"id": 1790884800013, "visit": 4, "type": "target_done", "dart": 1, "target": "4", "hits": 1, "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "round_the_world",
+    "target": "5",
+    "lowestWins": false,
+    "targets": 21,
+    "id": "1",
+    "name": "Round the World",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 10, "points": 10, "done": 4, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 1, "points": 1, "done": 1, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 10, "points": 10, "done": 4},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 1, "points": 1, "done": 1}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "5",
+    "noteKind": "aim",
+    "shortNote": "5",
+    "aim": ["S5", "T5", "D5"],
+    "over": false
+  }
+}
+
+
+### gotcha (Gotcha): too far, with double out
+
+{
+  "scene": "game",
+  "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "result": null, "lastLeg": null, "tournament": null},
+  "darts": [{"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 4,
+    "points": 60,
+    "scored": 0,
+    "marks": null,
+    "bust": true,
+    "done": true,
+    "events": [
+      {"id": 1790884800006, "visit": 4, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": null, "player": "= game.players[0]"},
+      {"id": 1790884800007, "visit": 4, "type": "bust", "dart": 1, "player": "= game.players[0]"},
+      {"id": 1790884800008, "visit": 4, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": 0, "marks": null, "bust": true, "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "party",
+    "kind": "gotcha",
+    "target": null,
+    "lowestWins": false,
+    "goal": 101,
+    "out": "double",
+    "id": "1",
+    "name": "Gotcha",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 81, "points": 81, "left": 20, "players": ["= game.players[0]"]},
+      {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "points": 20, "left": 81, "players": ["= game.players[1]"]}
+    ],
+    "players": [
+      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 81, "points": 81, "left": 20},
+      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "points": 20, "left": 81}
+    ],
+    "maxPlayers": 8,
+    "up": "= game.players[0]",
+    "next": "= game.players[1]",
+    "note": "20 to go",
+    "noteKind": "aim",
+    "shortNote": "20 to go",
+    "aim": [],
+    "over": false
+  }
+}
+
+
+### around_the_clock (Around the Clock): two numbers hit
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "S1", "number": 1, "multiplier": 1, "points": 1, "x": 0, "y": 0.2, "dead": false}, {"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "x": 0.1, "y": 0.2, "dead": false}, {"bed": "T2", "number": 2, "multiplier": 3, "points": 6, "x": 0.2, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 2,
+    "points": 12,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": true,
+    "events": [
+      {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "S1", "points": 1, "target": "1", "player": "= game.players[0]"},
+      {"id": 1790884800001, "visit": 2, "type": "target_done", "dart": 1, "target": "1", "hits": 1, "player": "= game.players[0]"},
+      {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 2, "bed": "S5", "points": 5, "target": "2", "player": "= game.players[0]"},
+      {"id": 1790884800003, "visit": 2, "type": "dart", "dart": 3, "bed": "T2", "points": 6, "target": "2", "player": "= game.players[0]"},
+      {"id": 1790884800004, "visit": 2, "type": "target_done", "dart": 3, "target": "2", "hits": 1, "player": "= game.players[0]"},
+      {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "S5", "T2"], "points": 12, "scored": null, "marks": null, "bust": false, "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "around_the_clock",
+    "plan": null,
+    "target": "3",
+    "done": 2,
+    "steps": 21,
+    "thrown": 3,
+    "hitRate": 66.7,
+    "best": null,
+    "id": "1.1",
+    "name": "Around the Clock",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 2, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 2}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["S3", "T3", "D3"],
+    "over": false
+  }
+}
+
+
+### doubles (Doubles training): one double hit
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "x": 0, "y": 0.2, "dead": false}, {"bed": "S2", "number": 2, "multiplier": 1, "points": 2, "x": 0.1, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 2,
+    "points": 4,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [
+      {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "D1", "points": 2, "target": "D1", "player": "= game.players[0]"},
+      {"id": 1790884800001, "visit": 2, "type": "target_done", "dart": 1, "target": "D1", "hits": 1, "player": "= game.players[0]"},
+      {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 2, "bed": "S2", "points": 2, "target": "D2", "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "doubles",
+    "plan": null,
+    "target": "D2",
+    "done": 1,
+    "steps": 21,
+    "thrown": 2,
+    "hitRate": 50,
+    "best": null,
+    "id": "1.1",
+    "name": "Doubles training",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 1, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 1}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["D2"],
+    "over": false
+  }
+}
+
+
+### checkout (Checkout training): a bust
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 60,
+    "scored": null,
+    "marks": null,
+    "bust": true,
+    "done": true,
+    "events": [
+      {"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": "D10", "player": "= game.players[0]"},
+      {"id": 1790884800003, "visit": 3, "type": "bust", "dart": 1, "player": "= game.players[0]"},
+      {"id": 1790884800004, "visit": 3, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": null, "marks": null, "bust": true, "player": "= game.players[0]"}
+    ]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "checkout",
+    "plan": null,
+    "goal": 40,
+    "remaining": 20,
+    "route": ["D10"],
+    "leaves": 0,
+    "attempt": {"visit": 2, "visits": 3},
+    "success": false,
+    "attempts": 0,
+    "successes": 0,
+    "rate": null,
+    "best": null,
+    "id": "1.1",
+    "name": "Checkout training",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 20}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "Bust – the score stays",
+    "noteKind": "bust",
+    "shortNote": "Bust",
+    "aim": ["D10"],
+    "over": false
+  }
+}
+
+
+### checkout_121 (121 checkout): the second visit
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 20,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800004, "visit": 3, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "T20", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "checkout_121",
+    "plan": null,
+    "goal": 121,
+    "remaining": 98,
+    "route": ["T20", "D19"],
+    "leaves": 0,
+    "attempt": {"visit": 2, "visits": 3},
+    "success": false,
+    "attempts": 0,
+    "successes": 0,
+    "rate": null,
+    "best": null,
+    "id": "1.1",
+    "name": "121 checkout",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 98, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 98}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "T20 D19",
+    "noteKind": "aim",
+    "shortNote": "T20 D19",
+    "aim": ["T20"],
+    "over": false
+  }
+}
+
+
+### catch_40 (Catch 40): the second visit
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "S3", "number": 3, "multiplier": 1, "points": 3, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 3,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "S3", "points": 3, "target": "S1", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "catch_40",
+    "plan": null,
+    "goal": 61,
+    "remaining": 38,
+    "route": ["D19"],
+    "leaves": 0,
+    "attempt": {"visit": 2, "visits": 2},
+    "success": false,
+    "done": 0,
+    "steps": 40,
+    "thrown": 2,
+    "points": 0,
+    "checkouts": 0,
+    "best": null,
+    "id": "1.1",
+    "name": "Catch 40",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 38, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 38}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "D19",
+    "noteKind": "aim",
+    "shortNote": "D19",
+    "aim": ["D19"],
+    "over": false
+  }
+}
+
+
+### bobs_27 (Bob's 27): the second double
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 4,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "D2", "points": 4, "target": "D2", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "bobs_27",
+    "plan": null,
+    "target": "D2",
+    "done": 1,
+    "steps": 21,
+    "thrown": 4,
+    "points": 35,
+    "hits": 3,
+    "hitRate": 75,
+    "lost": false,
+    "best": null,
+    "id": "1.1",
+    "name": "Bob's 27",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 35, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 35}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["D2"],
+    "over": false
+  }
+}
+
+
+### jdc_challenge (JDC Challenge): the doubles
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 8,
+    "points": 2,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800018, "visit": 8, "type": "dart", "dart": 1, "bed": "D1", "points": 2, "target": "D1", "player": "= game.players[0]"}, {"id": 1790884800019, "visit": 8, "type": "target_done", "dart": 1, "target": "D1", "hits": 1, "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "jdc_challenge",
+    "plan": null,
+    "target": "D2",
+    "done": 7,
+    "steps": 33,
+    "thrown": 7,
+    "part": 2,
+    "parts": [0, 50, 0],
+    "points": 50,
+    "best": null,
+    "id": "1.1",
+    "name": "JDC Challenge",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 50, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 50}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["D2"],
+    "over": false
+  }
+}
+
+
+### singles (Singles training): the second number
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "T2", "number": 2, "multiplier": 3, "points": 6, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 6,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "T2", "points": 6, "target": "2", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "singles",
+    "plan": null,
+    "target": "2",
+    "done": 1,
+    "steps": 21,
+    "thrown": 4,
+    "points": 9,
+    "hits": 4,
+    "hitRate": 100,
+    "best": null,
+    "id": "1.1",
+    "name": "Singles training",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 9, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 9}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["S2", "T2", "D2"],
+    "over": false
+  }
+}
+
+
+### treble_20 (99 at treble 20): the second round
+
+{
+  "scene": "game",
+  "match": null,
+  "darts": [{"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "x": 0, "y": 0.2, "dead": false}],
+  "visit": {
+    "id": 3,
+    "points": 60,
+    "scored": null,
+    "marks": null,
+    "bust": false,
+    "done": false,
+    "events": [{"id": 1790884800004, "visit": 3, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": "T20", "player": "= game.players[0]"}]
+  },
+  "board": {"name": "Board", "status": "ready", "byHand": false},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
+  "game": {
+    "mode": "training",
+    "kind": "treble_20",
+    "plan": null,
+    "target": "T20",
+    "done": 1,
+    "steps": 33,
+    "thrown": 4,
+    "points": 141,
+    "hits": 2,
+    "hitRate": 50,
+    "average": 105.75,
+    "best": null,
+    "id": "1.1",
+    "name": "99 at treble 20",
+    "sides": [
+      {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 141, "players": ["= game.players[0]"]}
+    ],
+    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "score": 141}],
+    "maxPlayers": 1,
+    "up": "= game.players[0]",
+    "next": null,
+    "note": "",
+    "noteKind": null,
+    "shortNote": "",
+    "aim": ["T20"],
+    "over": false
+  }
+}
+
+
+# What a living scene hears of a change
+
+cause: "dart", animate: true, events:
+
+[
+  {"id": 1790884800009, "visit": 5, "type": "dart", "dart": 1, "bed": "D19", "points": 38, "target": null, "player": "the player Alex"},
+  {"id": 1790884800010, "visit": 5, "type": "life_lost", "dart": 1, "by": "the player Alex", "lives": 0, "player": "the player Sam"},
+  {"id": 1790884800011, "visit": 5, "type": "player_out", "dart": 1, "by": "the player Alex", "player": "the player Sam"}
+]
+

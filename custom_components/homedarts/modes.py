@@ -14,6 +14,7 @@ defaults are what a game does that leaves a part out.
 
 from __future__ import annotations
 
+import copy
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from datetime import datetime
@@ -232,6 +233,10 @@ class GameMode:
         """Who throws once somebody has left, where `seat` is next in the seats."""
         return seat
 
+    def following(self) -> int:
+        """Who throws once the darts on the board are pulled and the leg goes on."""
+        return (self.match.current + 1) % len(self.match.players)
+
     def turn_details(self) -> dict[str, Any]:
         """What callers need to announce the player at the board next."""
         return {"remaining": None, "checkout": None, "setup": None}
@@ -325,7 +330,9 @@ class DrillMode(GameMode):
         return training.finish_visit(now)
 
     def snapshot(self, common: dict[str, Any]) -> dict[str, Any]:
-        return {"game": None, **common, "drill": self.training.snapshot()}
+        """The training game with the name of player 1, who trains."""
+        drill = {**self.training.snapshot(), "name": self.match._name(0)}
+        return {"game": None, **common, "drill": drill}
 
     def booking(self, booking: Booking, thrown: list[dict[str, Any]]) -> None:
         """Training games are for player 1; most know the bed aimed at."""
@@ -863,10 +870,12 @@ class X01Mode(MatchMode):
         route = self._route(remaining, left) if left else ()
         scored = player.remaining - remaining
         leg_darts = match._sum(match.current, "darts") + darts
+        winner = match.current if outcome == "won" else None
         return {
             "game": self.game,
             **common,
-            "result": match.result(match.current if outcome == "won" else None),
+            "result": match.result(winner),
+            "next_player": match.following(winner),
             "player": match.current + 1,
             "name": match._name(match.current),
             "winner": None if match.winner is None else match.winner + 1,
@@ -1300,6 +1309,7 @@ class CricketMode(MatchMode):
             "game": self.cricket,
             **common,
             "result": match.result(winner),
+            "next_player": match.following(winner),
             "player": match.current + 1,
             "name": match._name(match.current),
             "winner": None if match.winner is None else match.winner + 1,
@@ -1578,6 +1588,13 @@ class PartyMode(MatchMode):
     def turn(self, seat: int) -> int:
         return self.party.turn(seat)
 
+    def following(self) -> int:
+        """The party games have an order of their own, which the darts can change, such
+        as a player of Killer who loses the last life with them."""
+        party = copy.deepcopy(self.party)
+        party.book(self.match.current, self._darts())
+        return party.next(self.match.current)
+
     def turn_details(self) -> dict[str, Any]:
         """The points, or Killer's lives, and what to aim at."""
         current = self.match.current
@@ -1614,6 +1631,7 @@ class PartyMode(MatchMode):
             "game": party.kind,
             **common,
             "result": match.result(result.won if result else None),
+            "next_player": match.following(result.won if result else None),
             "player": match.current + 1,
             "name": match._name(match.current),
             "winner": None if match.winner is None else match.winner + 1,

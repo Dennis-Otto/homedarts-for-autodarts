@@ -1,32 +1,41 @@
-"""The cards as the one file that a page loads, joined from the many of the repository."""
+"""The cards as the one file that a page loads, joined from the many of the repository, and
+the skins as another one."""
 
 import json
 import re
 import shutil
 import subprocess
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
-from custom_components.homedarts.card_bundle import ENTRY, bundle
+from custom_components.homedarts.card_bundle import ENTRY, SKINS, bundle
 
 FRONTEND = Path(__file__).parents[1] / "custom_components/homedarts/frontend"
-# The files that the card module is made of; the small module of every page is another.
+# Every file but the small module of every page, which is one alone.
 FILES = {
     path.relative_to(FRONTEND).as_posix(): path.read_bytes()
     for path in sorted(FRONTEND.rglob("*.js"))
     if path.name != "homedarts-strategy.js"
 }
 SOURCES = {name: content.decode() for name, content in FILES.items()}
-JOINED = bundle(FILES).decode()
-# The start of each file in the card module, in its order.
-ORDER = re.findall(r"^// ((?:text/)?[\w-]+\.js)$", JOINED, re.MULTILINE)
+# The files that each module is made of: those of skins/, and all others.
+MODULES = {
+    entry: {
+        name: source
+        for name, source in SOURCES.items()
+        if (name == SKINS or name.startswith("skins/")) is (entry == SKINS)
+    }
+    for entry in (ENTRY, SKINS)
+}
+JOINED = {entry: bundle(FILES, entry).decode() for entry in MODULES}
+each_module = pytest.mark.parametrize("entry", MODULES)
 # What a file may say of the others: nothing but this can be joined.
 STATEMENTS = re.compile(
     r"""^(?:
         import\ (?:(?P<texts>\w+)\ from\ )?"\./(?P<whole>[\w/-]+\.js)"
-      | import\ \{(?P<names>[\w\s,$]+)\}\ from\ "\./(?P<source>[\w-]+\.js)"
+      | import\ \{(?P<names>[\w\s,$]+)\}\ from\ "\./(?P<source>[\w/-]+\.js)"
       | export\ \*\ from\ "\./(?P<all>[\w-]+\.js)"
     );$""",
     re.MULTILINE | re.VERBOSE,
@@ -38,26 +47,35 @@ DECLARED = re.compile(
 NODE = shutil.which("node")
 
 
-def needed(source: str) -> list[str]:
+def beside(name: str, other: str) -> str:
+    """The path of a file that another one names from its own folder."""
+    return str(PurePosixPath(name).parent / other)
+
+
+def needed(name: str) -> list[str]:
     """The files that a file takes something from."""
     return [
-        match["whole"] or match["source"] or match["all"]
-        for match in STATEMENTS.finditer(source)
+        beside(name, match["whole"] or match["source"] or match["all"])
+        for match in STATEMENTS.finditer(SOURCES[name])
     ]
 
 
-def test_the_card_module_holds_every_file_once_after_those_it_needs():
-    assert sorted(ORDER) == sorted(FILES)
-    assert ORDER[-1] == ENTRY
-    for name, source in SOURCES.items():
-        for other in needed(source):
+@each_module
+def test_a_module_holds_each_of_its_files_once_after_those_it_needs(entry):
+    # The start of each file in the module, in its order.
+    order = re.findall(r"^// ((?:\w+/)?[\w-]+\.js)$", JOINED[entry], re.MULTILINE)
+    assert sorted(order) == sorted(MODULES[entry])
+    assert order[-1] == entry
+    for name in order:
+        for other in needed(name):
             # Also what no file may do: import each other in a circle.
-            assert ORDER.index(other) < ORDER.index(name), f"{name} needs {other}"
+            assert order.index(other) < order.index(name), f"{name} needs {other}"
 
 
-def test_the_card_module_names_every_file():
+@each_module
+def test_a_module_names_each_of_its_files(entry):
     """The live demo gets the files one by one, all of them at once from this list."""
-    assert set(needed(SOURCES[ENTRY])) == set(FILES) - {ENTRY}
+    assert set(needed(entry)) == set(MODULES[entry]) - {entry}
 
 
 @pytest.mark.parametrize("name", sorted(FILES))
@@ -77,30 +95,34 @@ def test_a_file_of_the_cards_takes_and_hands_on_names_in_a_way_that_can_be_joine
         wanted = set(re.findall(r"[\w$]+", match["names"] or ""))
         given = {
             item["name"]
-            for item in DECLARED.finditer(SOURCES.get(match["source"] or "", ""))
+            for item in DECLARED.finditer(
+                SOURCES.get(beside(name, match["source"] or ""), "")
+            )
             if item["export"]
         }
         assert wanted <= given, f"{match['source']} doesn't export {wanted - given}"
 
 
-def test_no_name_stands_for_two_things_in_the_card_module():
+@each_module
+def test_no_name_stands_for_two_things_in_a_module(entry):
     names = Counter(
         match["name"]
-        for source in SOURCES.values()
+        for source in MODULES[entry].values()
         for match in DECLARED.finditer(source)
     )
     names.update(
-        name[5:-3] for name in SOURCES if name.startswith("text/")
+        name[5:-3] for name in MODULES[entry] if name.startswith("text/")
     )  # each language's texts
     assert [name for name, count in names.items() if count > 1] == []
 
 
-def test_only_what_the_small_module_uses_leaves_the_card_module():
-    lines = re.findall(r"^(?:import|export)\b.*$", JOINED, re.MULTILINE)
-    assert lines == re.findall(r"^export (?!\*).*$", SOURCES[ENTRY], re.MULTILINE)
-    assert {"createElements", "register"} <= {
-        match["name"] for match in DECLARED.finditer("\n".join(lines))
-    }
+@pytest.mark.parametrize(
+    ("entry", "used"), [(ENTRY, {"createElements", "register"}), (SKINS, {"looks"})]
+)
+def test_only_what_another_module_uses_leaves_a_module(entry, used):
+    lines = re.findall(r"^(?:import|export)\b.*$", JOINED[entry], re.MULTILINE)
+    assert lines == re.findall(r"^export (?!\*).*$", SOURCES[entry], re.MULTILINE)
+    assert used <= {match["name"] for match in DECLARED.finditer("\n".join(lines))}
 
 
 @pytest.mark.skipif(NODE is None, reason="the cards run in Node")
@@ -127,14 +149,41 @@ def test_the_card_module_makes_the_elements_of_its_files(tmp_path):
     assert len(joined) == 9
 
 
-def test_the_comments_are_no_part_of_what_a_browser_loads():
-    """A fifth of the card module was comments, which only somebody who changes it reads."""
-    lines = [line.strip() for line in JOINED.splitlines()]
-    assert [line for line in lines if line.startswith("//")] == [
-        f"// {name}" for name in ORDER
-    ]
+@each_module
+def test_the_comments_are_no_part_of_what_a_browser_loads(entry):
+    """A fifth of the cards was comments, which only somebody who changes them reads."""
+    lines = [line.strip() for line in JOINED[entry].splitlines()]
+    comments = [line for line in lines if line.startswith("//")]
+    assert sorted(comments) == sorted(f"// {name}" for name in MODULES[entry])
     assert not [line for line in lines if line.startswith("/*")]
-    assert len(JOINED) < 0.9 * sum(map(len, SOURCES.values()))
+    assert len(JOINED[entry]) < 0.9 * sum(map(len, MODULES[entry].values()))
+
+
+@pytest.mark.skipif(NODE is None, reason="the cards run in Node")
+def test_the_skins_run_as_one_module(tmp_path):
+    """The page of a look that somebody chose would stay empty for a slip in it."""
+    (tmp_path / "skins.mjs").write_text(JOINED[SKINS], "utf-8")
+    script = (
+        "globalThis.window = { location: { search: '' }, addEventListener() {},\n"
+        "  matchMedia: () => ({}), homedartsSkins: [] };\n"
+        "const { looks } = await import(process.argv[1]);\n"
+        "const { registry } = looks({});\n"
+        "window.homedartsSkins.push({ id: 'chalk', name: 'Chalk', version: '1', api: 1,\n"
+        "  issues: 'https://example.com' });\n"
+        "process.stdout.write([...registry.known.keys()].join());"
+    )
+    result = subprocess.run(
+        [
+            NODE or "node",
+            "--input-type=module",
+            "-e",
+            script,
+            (tmp_path / "skins.mjs").as_uri(),
+        ],
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert (result.stdout, result.stderr, result.returncode) == ("chalk", "", 0)
 
 
 def test_the_files_are_joined_without_their_comments():
@@ -177,4 +226,25 @@ def test_the_files_are_joined_without_their_comments():
         "async function later() {\n  return quarter;\n}\nconst TEXT = { de };\n"
         "\n"
         "// homedarts-card.js\n\nexport const made = () => one;\n"
+    )
+
+
+def test_the_files_of_another_module_name_each_other_from_their_folder():
+    files = {
+        "homedarts-skins.js": (
+            'import { two } from "./skins/two.js";\n\nexport const all = two;\n'
+        ),
+        "skins/two.js": (
+            'import { one } from "./one.js";\n\nexport const two = 2 * one;\n'
+        ),
+        "skins/one.js": "export const one = 1;\n",
+        "one.js": "export const other = 1;\n",
+    }
+    joined = bundle({name: text.encode() for name, text in files.items()}, SKINS)
+    assert joined.decode() == (
+        "// skins/one.js\nconst one = 1;\n"
+        "\n"
+        "// skins/two.js\n\nconst two = 2 * one;\n"
+        "\n"
+        "// homedarts-skins.js\n\nexport const all = two;\n"
     )

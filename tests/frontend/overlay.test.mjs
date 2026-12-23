@@ -264,7 +264,7 @@ test("the overlay lies on a key colour or on nothing, sized by the picture, its 
   const style = $(setup(game(), { overlay: "chroma" }).card, "style").textContent;
   const has = (pattern) => assert.match(style, pattern);
   has(/ha-card\.overlay-card \{ background: none; border: none; border-radius: 0; box-shadow: none; overflow: visible; \}/);
-  has(/position: relative; container-type: size; aspect-ratio: 16 \/ 9; overflow: hidden;\s*color: var\(--primary-text-color\); background: var\(--ad-key, transparent\);/);
+  has(/position: relative; container-type: size; aspect-ratio: 16 \/ 9; overflow: hidden;\s*color: var\(--ad-text\); background: var\(--ad-key, transparent\);/);
   has(/\.stage\[data-mode="transparent"\]:not\(\.taken\) \{\s*background: repeating-conic-gradient/);
   has(/\.stage\.taken \{\s*position: fixed; inset: 0; width: 100%; height: 100%;[^}]*visibility: visible;/);
   has(/\.stage \.overlay\.quiet \{ display: none; \}/);

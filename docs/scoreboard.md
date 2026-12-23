@@ -320,6 +320,7 @@ overlay_color: "#FF00FF"
 
 ## Tips
 
+- **Another look:** a [skin](skins.md) gives the scoreboard other colors or a picture of its own, such as a chalkboard, and you can make one yourself.
 - **The live card on a second screen:** a phone or a second tablet with the [live card](cards.md#live-card) shows the board with every dart where it landed, next to the scoreboard.
 - **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first.
 - **Light and sound:** the [light show](automations.md#light-show) and the [practice caller](automations.md#practice-caller) react to the same game, with the lights and speakers of your home.

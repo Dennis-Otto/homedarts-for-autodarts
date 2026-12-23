@@ -1453,6 +1453,20 @@ class PracticeGame:
             return None
         return self.decision(self.current)[0] if self.mode.decisive() else None
 
+    def following(self, winner: int | None) -> int | None:
+        """The seat, from 1, of who throws once the darts are pulled, where `winner` is
+        the seat that the darts on the board make win the leg. None alone, where no more
+        is thrown, and as long as it isn't decided: in the bull-off, and in the last
+        visit of a leg, which decides who begins the next one."""
+        players = len(self.players)
+        if not self.mode.playing or self.over or self.bulling or players < 2:
+            return None
+        if winner is not None:
+            decides, _ = self.decision(winner)
+            starter = self.set_starter if decides == "set" else self.starter
+            return None if decides == "match" else (starter + 1) % players + 1
+        return None if self.mode.last_visit() else self.mode.following() + 1
+
     @property
     def darts_left(self) -> int:
         """The darts that can still land in the visit, with those that were on the board
@@ -1944,6 +1958,7 @@ class PracticeGame:
             else None,
             "result": self.result(None),
             "stakes": self.stakes(),
+            "next_player": None,
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
             # Copies: Home Assistant keeps the attributes of every state it wrote.

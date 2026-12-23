@@ -1701,7 +1701,8 @@ class Scenario:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
-        language, and is compressed but on no page yet. The small module is a dashboard resource too, which Home
+        language, and is compressed but on no page yet, and a module beside it holds
+        what draws the skins. The small module is a dashboard resource too, which Home
         Assistant Cast loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
@@ -1712,8 +1713,9 @@ class Scenario:
         folder = f"/homedarts/{version}-{hashlib.sha256(content).hexdigest()[:8]}"
         url = f"{folder}/homedarts-card.js"
         strategy_url = f"{folder}/homedarts-strategy.js"
+        skins_url = f"{folder}/homedarts-skins.js"
         sources = {}
-        for address in (url, strategy_url):
+        for address in (url, strategy_url, skins_url):
             async with self.session.get(f"{HA}{address}") as response:
                 sources[address] = await response.text()
                 check(
@@ -1726,10 +1728,13 @@ class Scenario:
                 )
         source = sources[url]
         for name in files.keys() - {"homedarts-strategy.js"}:
-            check(
-                source.count(f"// {name}\n") == 1,
-                f"The card module does not hold {name} once",
-            )
+            skins = name == "homedarts-skins.js" or name.startswith("skins/")
+            for address in (url, skins_url):
+                held = sources[address].count(f"// {name}\n")
+                wanted = int((address == skins_url) == skins)
+                check(
+                    held == wanted, f"{address} holds {name} {held} times, not {wanted}"
+                )
         # Compressed, as for every browser: aiohttp accepts gzip too.
         async with self.session.get(f"{HA}{url}", auto_decompress=False) as response:
             sent = len(await response.read())
@@ -1759,6 +1764,7 @@ class Scenario:
         async with self.session.get(f"{HA}/") as response:
             page = await response.text()
         check(url not in page, "Every page loads the whole card module")
+        check(skins_url not in page, "Every page loads the module of the skins")
         check(strategy_url in page, "Dashboards do not load the small module")
         resources = [
             (item["type"], item["url"])
@@ -1770,7 +1776,7 @@ class Scenario:
             f"The dashboard resources for Cast are {resources}",
         )
         cast = "https://cast.home-assistant.io"
-        for address in (url, strategy_url):
+        for address in (url, strategy_url, skins_url):
             async with self.session.get(
                 f"{HA}{address}", headers={"Origin": cast}
             ) as response:

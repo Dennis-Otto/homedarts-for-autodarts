@@ -26,7 +26,7 @@ from custom_components.homedarts.card import (
     async_register_card,
     async_remove_card_resources,
 )
-from custom_components.homedarts.card_bundle import bundle
+from custom_components.homedarts.card_bundle import SKINS, bundle
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.sensor import AutodartsVisitSensor
 
@@ -209,9 +209,10 @@ FILES = {
     path.relative_to(FRONTEND).as_posix(): path.read_bytes()
     for path in sorted(FRONTEND.rglob("*.js"))
 }
-# What a browser gets of them: two files.
+# What a browser gets of them: three files, the last only with a look of somebody else.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
+    SKINS: bundle(FILES, SKINS),
     "homedarts-strategy.js": FILES["homedarts-strategy.js"],
 }
 # The texts of one language.
@@ -274,7 +275,7 @@ async def test_card_is_served_and_only_the_small_module_is_on_every_page(
     assert len(sent) < len(SERVED["homedarts-card.js"]) * 0.3
 
 
-async def test_only_the_two_modules_of_the_cards_are_served(hass, hass_client_no_auth):
+async def test_only_the_modules_of_the_cards_are_served(hass, hass_client_no_auth):
     """The files that the card module is made of are in it, so no page asks for one."""
     client, _ = await serve_card(hass, hass_client_no_auth)
     assert len(FILES) > 20
@@ -426,7 +427,7 @@ OTHER = ("module", "/hacsfiles/button-card/button-card.js")
 COPY = "/local/homedarts/homedarts-card.js"
 
 
-async def test_home_assistant_cast_may_load_both_modules(hass, hass_client_no_auth):
+async def test_home_assistant_cast_may_load_every_module(hass, hass_client_no_auth):
     """The Cast receiver runs on its own origin and loads the modules from there."""
     client, _ = await serve_card(hass, hass_client_no_auth)
     for name in SERVED:

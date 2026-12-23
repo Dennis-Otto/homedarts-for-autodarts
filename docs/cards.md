@@ -434,6 +434,8 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `overlay` | `off`, `transparent`, `chroma` | `off` | The [stream overlay](scoreboard.md#stream-overlay) for a browser source of OBS: the scoreboard alone over a stream's picture, see-through or on a key color; on a dashboard it takes the whole window |
 | `overlay_layout` | `lower_third`, `corner`, `full` | `lower_third` | Where the overlay lies in the picture: the players side by side along the bottom, a box in the top-left corner, or the whole picture |
 | `overlay_color` | color | `#00FF00` | The key colour under a `chroma` overlay, which the chroma key filter of OBS takes out |
+| `skin` | text | `standard` | The [look](skins.md) of the scoreboard: the name of a skin that you have installed, such as `chalk` |
+| `skin_…` | settings | the skin's | The settings of that skin, under its name, such as `skin_chalk` |
 | `accent_color` | [color](#colors) | theme primary color | The player at the board, routes and the visit score |
 
 In detail:
@@ -610,7 +612,7 @@ The **Board** view:
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
-In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button` and `keep_awake`, as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
+In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
 
 ```yaml
 strategy:
@@ -676,6 +678,7 @@ All options can be set in the visual editor. It is a form of Home Assistant, so 
 - The device picker offers only the boards of HomeDarts.
 - Switches show their default until you change them; lists name their default below the field.
 - The caller options, the new game screen and idle mode of the scoreboard wait in collapsed sections; the doubles card offers the named players.
+- *Look* of the scoreboard lists the [skins](skins.md) that you have installed, with the settings of the chosen one below.
 - An option the form cannot show, such as a mistyped `layout`, sends the editor to the code view with a message that names it.
 
 <img src="images/en/card-editor.png" alt="The visual editor of the live card" width="608">

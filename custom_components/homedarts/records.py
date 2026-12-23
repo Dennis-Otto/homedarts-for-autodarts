@@ -272,11 +272,12 @@ class PersonalRecords:
         ):
             return None
         self.bests[record] = {"value": value, "date": now.isoformat(), "name": name}
-        if previous is None:
+        if best is None:
             return None
         details = {"record": record, "value": value, "previous": previous, "name": name}
         self.latest = {**details, "date": now.isoformat()}
-        return "personal_best", details
+        # The records are those of the board: the best before may be somebody else's.
+        return "personal_best", {**details, "previous_name": best["name"]}
 
     # -- undo and deleted players ----------------------------------------------
 

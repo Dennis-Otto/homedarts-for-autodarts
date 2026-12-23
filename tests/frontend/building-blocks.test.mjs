@@ -349,6 +349,54 @@ test("a balanced grid keeps a tile from standing alone in the last row", () => {
   assert.match($(status, ".info").className, /^info balanced n\d$/);
 });
 
+test("the scoreboard can have seven colours of its own, and is that of the theme without them", (t) => {
+  const css = () => $(card("homedarts-scoreboard-card"), "style").textContent.replace(/\/\*[^]*?\*\//g, "");
+  const style = css();
+  const own = ["background", "text", "secondary", "line", "accent", "tile", "tile-text"].map((name) => `--ad-own-${name}`);
+  // Two more are made of them: what white text lies on, and the words on a tile.
+  const made = ["--ad-own-fill", "--ad-own-words"];
+  assert.deepEqual(new Set(style.match(/--ad-own-[a-z-]+/g)), new Set([...own, ...made]));
+  // The card gives none of the seven a value, and every rule says what it takes without one.
+  for (const name of own) {
+    assert.doesNotMatch(style, new RegExp(`${name}:`), name);
+    const alone = [...style.matchAll(new RegExp(`[^;{}]*var\\(${name}\\)[^;{}]*`, "g"))].map(([rule]) => rule.trim());
+    // Without the accent or the text, what is made of it alone is void, and the rules go on without it.
+    assert.deepEqual(alone.filter((rule) => !made.some((key) => rule.startsWith(`${key}:`))), [], name);
+  }
+  // What lies on a background that nobody knows has a tile there: the header's buttons, the
+  // status, the notices, the darts and the keypad.
+  const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]);
+  for (const part of [
+    ".caller-toggle, .keypad-toggle",
+    ".lobby-toggle",
+    ".fullscreen-toggle",
+    ".scoreboard :is(.pill > span, .waits)",
+    ".awake-hint",
+    ".banner.rethrow",
+    ".dart.bot",
+    ".pad button",
+    ".pad .secondary",
+    ".pad .zoom",
+    ".segmented",
+  ]) {
+    const found = rules.filter(([selector]) => selector.endsWith(part)).map(([, body]) => body).join(";");
+    assert.match(found, /background: [^;]*var\(--ad-own-tile, /, part);
+  }
+  // Every rule names the colours of the text and the lines by those of the card: only their
+  // definitions, the overlay's and the grey of a status that nobody knows name the theme's.
+  const theme = /--(?:primary-text|secondary-text|divider)-color/;
+  const left = rules.flatMap(([, body]) => body.split(";")).filter((rule) => theme.test(rule)).map((rule) => rule.trim());
+  assert.deepEqual(left.filter((rule) => !/^--(?:ad-(?:text|secondary|line)|primary-text-color|secondary-text-color|divider-color): /.test(rule)), []);
+  // An older browser keeps it so: a colour that isn't given stays void there, so that the
+  // accent of the theme still fills a pressed button.
+  const descriptor = Object.getOwnPropertyDescriptor(window, "CSS");
+  Object.defineProperty(window, "CSS", { configurable: true, value: { supports: () => false } });
+  t.after(() => Object.defineProperty(window, "CSS", descriptor));
+  const older = css();
+  assert.match(older, /--ad-own-fill: var\(--ad-own-accent\); --ad-accent-fill: var\(--ad-own-fill, var\(--ad-accent\)\)/);
+  assert.doesNotMatch(older, /--ad-own-fill: #000/);
+});
+
 test("what appears as a whole fades in, and parts drawn with every tap do not", () => {
   // The pad below the darts and a result's banner fade in when they appear.
   for (const type of ["homedarts-card", "homedarts-scoreboard-card"]) {
@@ -373,5 +421,5 @@ test("muted words on the tint of a badge take the muted text of the blocks, read
     $(card("homedarts-card"), "style").textContent,
     /\.player-score \.badge \{[^}]*color: var\(--ad-muted-text\)/
   );
-  assert.match(style, /--ad-muted-text: color-mix\(in srgb, var\(--secondary-text-color\) 80%, var\(--primary-text-color/);
+  assert.match(style, /--ad-muted-text: color-mix\(in srgb, var\(--ad-secondary\) 80%, var\(--ad-text/);
 });

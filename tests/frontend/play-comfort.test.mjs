@@ -80,13 +80,13 @@ test("a setup takes the place of the checkout where none exists", () => {
   assert.deepEqual(view.setup, { route: ["T20", "T20", "S17"], leave: 32 });
   assert.equal(view.botLevel, 60);
   assert.equal(view.scores[1].bot, true);
-  assert.equal("bot" in view.scores[0], false);
+  assert.equal(view.scores[0].bot, false);
   // The board outlines the setup's first dart.
   assert.deepEqual(aimBeds({ mode: "x01", practice: view }), hitBeds("T20"));
-  // Without a setup or a bot, the view has neither.
+  // Without a setup or a bot, the view says that there is none.
   const plain = practiceView(practice({ setup: null, bot: null })["sensor.practice_remaining"]);
-  assert.equal("setup" in plain, false);
-  assert.equal("botLevel" in plain, false);
+  assert.equal(plain.setup, null);
+  assert.equal(plain.botLevel, null);
   assert.deepEqual(aimBeds({ mode: "x01", practice: plain }), []);
 });
 
@@ -752,11 +752,11 @@ test("the pad speaks German", () => {
   assert.equal(text(card, ".player.active .route"), "T20T20S17Rest 32");
 });
 
-test("the editor has a section for correcting and entering darts", () => {
+test("the editor has a section for correcting and entering darts", async () => {
   // The form speaks the language of the page.
   mount("homedarts-scoreboard-card", makeHass({ states: READY })).remove();
   const Card = customElements.get("homedarts-scoreboard-card");
-  const form = Card.getConfigForm();
+  const form = await Card.getConfigForm();
   const section = form.schema.find((field) => field.name === "input_section");
   assert.deepEqual([section.type, section.flatten], ["expandable", true]);
   assert.equal(form.computeLabel(section), "Correcting and entering darts");

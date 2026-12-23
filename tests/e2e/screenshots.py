@@ -3178,6 +3178,54 @@ def scoreboard_portrait(page: Page) -> None:
     end_match(page)
 
 
+# The scoreboard as its editor would set it, with another look.
+WEAR = f"""
+(skin) => {{
+  const card = ({find("homedarts-scoreboard-card")})()[0];
+  card.setConfig({{ ...card._ownConfig, skin }});
+}}
+"""
+
+
+def skins_scoreboard(page: Page) -> None:
+    """The scoreboard with the skins of the documentation: Chalk and Midnight."""
+    board = match_of(page, ["Alex", "Sam"], "301")
+    throw_visits(
+        board,
+        [[at("T20"), at("T20"), at("S20")], [at("T19"), at("S7"), at("S19")]],
+    )
+    control({"event": "Throw detected", "throws": [at("T20")]})
+    wait_card(
+        board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 1", SCOREBOARD
+    )
+    folder = Path(__file__).resolve().parents[2] / "docs" / "skins"
+    # As the folder www serves them.
+    board.route(
+        "**/local/*",
+        lambda route: route.fulfill(
+            path=folder / route.request.url.partition("?")[0].rpartition("/")[2]
+        ),
+    )
+    for skin, shown in (
+        (
+            "chalk",
+            "r.querySelector('.main > .scene')?.shadowRoot.querySelector('.side')",
+        ),
+        ("midnight", "r.querySelector('.scoreboard.patterned .players')"),
+    ):
+        board.evaluate("(file) => import(file)", f"/local/homedarts-{skin}.js")
+        board.evaluate(WEAR, skin)
+        wait_card(board, f"!!{shown}", SCOREBOARD)
+        # The browser loads a font once a text needs it.
+        board.wait_for_function(
+            "() => [...document.fonts].every((font) =>"
+            " font.family !== 'Kalam' || font.status === 'loaded')"
+        )
+        card_shot(board, f"skin-{skin}", tag="homedarts-scoreboard-card")
+    board.close()
+    end_match(page)
+
+
 # The picture of a stream behind the overlay: a highlight photo of the demo, as the
 # camera of a stream shows the board. The page is see-through behind the overlay,
 # which leaves OBS the picture below it; here the page itself shows the photo.
@@ -4287,6 +4335,7 @@ def formats(browser: Browser) -> None:
     baseball_scoreboard(page)
     catch_40_scoreboard(page)
     scoreboard_portrait(page)
+    skins_scoreboard(page)
     bot_scoreboard(page)
     keypad_screen(page)
     context.close()
