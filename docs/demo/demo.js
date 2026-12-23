@@ -4,7 +4,7 @@
  *
  * timeline.json holds them, recorded by scripts/record_demo.py: after each move at
  * the board, the states of the entities that changed, and the answers to the
- * positions command of the training card. A stand-in for Home Assistant hands the
+ * commands of the training and the players card. A stand-in for Home Assistant hands the
  * cards these states as Home Assistant would, with every moment moved to the time
  * of the replay. Nothing is installed, and nothing leaves the page: a button of a
  * card only says that this is a recording.
@@ -182,6 +182,8 @@ export class Replay {
   seek(index) {
     this.states = {};
     this.positions = {};
+    this.forms = {};
+    this.summaries = [];
     for (let step = 0; step <= index; step++) this._apply(step);
     this._schedule();
     this._emit();
@@ -242,6 +244,8 @@ export class Replay {
     }
     this.states = states;
     if (step.positions) this.positions = { ...this.positions, ...step.positions };
+    if (step.forms) this.forms = { ...this.forms, ...step.forms };
+    if (step.summaries) this.summaries = step.summaries;
     this.index = index;
   }
 
@@ -270,6 +274,15 @@ export class Replay {
 // What the cards of a board without positions get.
 const NO_POSITIONS = { known: false, positions: [], spread: [] };
 
+// The summary of a match by its end, as the history lists it: the times of the history
+// move with the replay, its order stays.
+function summaryOf(replay, ended) {
+  const lists = Object.values(replay.states).map(({ attributes }) => attributes.matches);
+  const history = lists.find((matches) => Array.isArray(matches) && matches.some((match) => match.ended === ended));
+  const numbers = history && replay.summaries[history.findIndex((match) => match.ended === ended)];
+  return numbers ? { ended, ...numbers } : null;
+}
+
 // Home Assistant as the cards see it: the states of the replay, the registries of the
 // recording, the language and theme of the page, and actions that change nothing.
 export function hassOf(replay, { entities, devices, language, dark, timeZone, notice }) {
@@ -294,11 +307,16 @@ export function hassOf(replay, { entities, devices, language, dark, timeZone, no
       notice();
     },
     async callWS(message) {
-      if (message.type !== "homedarts/positions") {
-        throw Object.assign(new Error("Not in the demo"), { code: "not_supported" });
-      }
       const player = message.player ?? "";
-      return replay.positions[player] ?? { ...NO_POSITIONS, player: player || null };
+      if (message.type === "homedarts/positions") {
+        return replay.positions[player] ?? { ...NO_POSITIONS, player: player || null };
+      }
+      const answer =
+        message.type === "homedarts/form"
+          ? replay.forms[player]
+          : message.type === "homedarts/match_summary" && summaryOf(replay, message.ended);
+      if (!answer) throw Object.assign(new Error("Not in the demo"), { code: "not_supported" });
+      return answer;
     },
   };
 }

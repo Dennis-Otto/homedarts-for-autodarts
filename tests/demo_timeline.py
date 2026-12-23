@@ -7,8 +7,9 @@ tests, on a clock that moves only when the games do, so that every recording is
 the same until the integration or the games change.
 
 After each move at the board, the timeline keeps the states of the Autodarts
-entities that changed, with the moment of the move, and the answers of the
-homedarts/positions command that the training card asks for. `python
+entities that changed, with the moment of the move, and the answers of the commands
+that the cards ask for: homedarts/positions and homedarts/form of every player for the
+training card, and homedarts/match_summary of every match for the players card. `python
 scripts/record_demo.py` writes it to docs/demo/timeline.json; the screenshot bot
 does so with the images, so that the demo follows the integration.
 """
@@ -149,6 +150,8 @@ class Recorder:
         self.chapters: list[dict[str, Any]] = []
         self.shown: dict[str, list[Any]] = {}
         self.answers: dict[str, Any] = {}
+        self.forms: dict[str, Any] = {}
+        self.summaries: list[Any] = []
         self.players: set[str] = set()
         registry = er.async_get(hass)
         self.entities = {
@@ -208,11 +211,27 @@ class Recorder:
             )
             if self.answers.get(player) != answer:
                 positions[player] = self.answers[player] = answer
-        if not states and not positions:
+        forms = {}
+        for player in sorted(self.players):
+            name, form = progress.form(player)
+            answer = plain({"player": name, **form.snapshot()})
+            if self.forms.get(player) != answer:
+                forms[player] = self.forms[player] = answer
+        # In the order of the history, whose times the demo moves to the present.
+        profiles = self.coordinator.games.practice.profiles
+        summaries = [
+            plain(profiles.summary(match["ended"])) for match in profiles.matches
+        ]
+        answers = {
+            "positions": positions,
+            "forms": forms,
+            "summaries": summaries if summaries != self.summaries else None,
+        }
+        self.summaries = summaries
+        if not states and not any(answers.values()):
             return
         step: dict[str, Any] = {"at": self.moment(), "states": states}
-        if positions:
-            step["positions"] = positions
+        step |= {key: answer for key, answer in answers.items() if answer}
         self.steps.append(step)
 
     def chapter(self, key: str) -> None:
