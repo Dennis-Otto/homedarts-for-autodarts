@@ -3746,6 +3746,26 @@ def manual_board(browser: Browser) -> None:
             scores == [["Alex", "324", False], ["Sam", "501", True]],
             f"The scoreboard of a board without Autodarts: {scores}",
         )
+        # On a small phone both scores are in sight above the keypad, also with the longer
+        # words of German; there the header left them 27 of the 96 px that they need.
+        phone = browser.new_page(
+            locale="de-DE",
+            viewport={"width": 360, "height": 640},
+            has_touch=True,
+        )
+        phone.goto(f"{HA}/{MANUAL_DASHBOARD}/scoreboard")
+        phone.wait_for_function(f"() => {board}?.querySelector('.pad')", timeout=30000)
+        room = phone.evaluate(
+            f"""() => {{
+              const main = {board}.querySelector('.main');
+              return [main.scrollHeight - main.clientHeight, main.clientHeight];
+            }}"""
+        )
+        phone.close()
+        check(
+            room[0] <= 1 and room[1] >= 96,
+            f"The scores above the keypad of a small phone lack {room[0]} px, with {room[1]} px",
+        )
         # Sam's visit goes in as its score; one that no visit scores keeps OK off.
         page.evaluate(f"() => {board}.querySelector('[data-pad=\"score\"]').click()")
         line = f"() => {board}.querySelector('.score-line').textContent"
