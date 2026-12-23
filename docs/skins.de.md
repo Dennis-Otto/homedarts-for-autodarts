@@ -109,7 +109,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 
 - **`game.kind`** ist das Spiel, etwa `"x01"`, `"cricket"` oder `"killer"`, und jedes hat eigene Felder: `route` und `leaves` bei X01, `rows` und `marks` bei Cricket, `lives` und `number` bei Killer, `scorecard` bei Golf.
 - **`game.aim`** hat die Felder, auf die als Nächstes gezielt wird, für eine Scheibe, die du zeichnest. **`darts`** hat die Darts im Board mit der Stelle, an der sie stecken.
-- **`match`** hat das Format, das Leg, wer gewonnen hat, und was der nächste Dart mit welchen Feldern entscheiden kann (`stakes`). In einem Trainingsspiel ist es `null`.
+- **`match`** hat das Format, das Leg, wer gewonnen hat, was der nächste Dart entscheiden kann (`stakes`) und mit welchen Feldern (`stakesBeds`). In einem Trainingsspiel ist es `null`.
 - **`game.up`** ist, wer wirft, und `null`, sobald das Spiel vorbei ist. Eine Szene, die immer jemanden zeigt, nimmt dann `match?.result?.winners[0]`.
 - **`visit`** hat die Punkte der Aufnahme, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben.
 - **`room`** ist die Größe der Szene in Pixeln, und ob ein Tastenfeld neben ihr steht.

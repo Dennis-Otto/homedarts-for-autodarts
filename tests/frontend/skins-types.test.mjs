@@ -2,7 +2,8 @@
 // state of every game to be what it says, and nothing of it goes or changes while the interface
 // has the number 1 (tests/fixtures/skin_api_1.json).
 //
-// After an addition, write the file anew and look at its difference:
+// After an addition, write the file anew and look at its difference. What goes or changes stops
+// that; what no release has yet, take out of the file by hand:
 // SKIN_API=write node --test tests/frontend/skins-types.test.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -82,8 +83,7 @@ const parts = (type) => type.split(" | ");
 test("nothing that the interface promises goes or changes", () => {
   const now = promises();
   assert.ok(Object.keys(now).length > 250, `${Object.keys(now).length} promises`);
-  if (process.env.SKIN_API === "write") writeFileSync(PROMISED, `${JSON.stringify(now, null, 1)}\n`);
-  const then = JSON.parse(readFileSync(PROMISED, "utf8"));
+  let then = JSON.parse(readFileSync(PROMISED, "utf8"));
   // A list of values can get longer: a new game, a new event.
   const kept = ([name, type]) => name in now && parts(type).every((part) => parts(now[name]).includes(part));
   assert.deepEqual(
@@ -91,6 +91,11 @@ test("nothing that the interface promises goes or changes", () => {
     [],
     "What a skin reads may not go or change as long as the interface has the number 1: see docs/decisions/1014"
   );
+  // Written only after that: an addition is no way to take something back that is released.
+  if (process.env.SKIN_API === "write") {
+    writeFileSync(PROMISED, `${JSON.stringify(now, null, 1)}\n`);
+    then = now;
+  }
   const added = Object.keys(now).filter((name) => now[name] !== then[name]);
   assert.deepEqual(added, [], "New promises: write tests/fixtures/skin_api_1.json anew, see the first lines of this test");
 });

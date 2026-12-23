@@ -561,13 +561,6 @@ export interface Player extends Standing {
   team: 1 | 2 | null;
 }
 
-export interface Stakes {
-  /** The most that it decides. */
-  decides: "leg" | "set" | "match";
-  /** Every bed that does it: one double in most finishes, several in Cricket, with straight or master out, and with the last dart of the last round. There `MISS` is among them where any dart is enough. */
-  beds: Bed[];
-}
-
 export interface Match {
   /** Legs that win a set, and sets that win the match. 1 and 1 is a single leg. */
   legsToWin: number;
@@ -579,7 +572,13 @@ export interface Match {
   /** No dart of the match has landed yet. */
   fresh: boolean;
   /** The most that the next dart can decide for the player at the board: hold your breath. `null` where it can't win the leg, and once the visit is done. */
-  stakes: Stakes | null;
+  stakes: "leg" | "set" | "match" | null;
+  /**
+   * Every bed that decides what `stakes` says: one double in most finishes, several in Cricket, with straight or master
+   * out, and with the last dart of the last round. There `MISS` is among them where any dart is enough. Empty while
+   * `stakes` is `null`.
+   */
+  stakesBeds: Bed[];
   /** Who won, from the dart that decides it; `null` while the leg goes on. */
   result: Result | null;
   /** The leg before this one in the same match, to show how it ended: the next one begins as soon as the darts are pulled. */

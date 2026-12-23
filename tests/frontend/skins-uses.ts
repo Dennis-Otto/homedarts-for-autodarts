@@ -61,7 +61,7 @@ const rocket: LivingMoment = {
     ui.frame((time) => time < 4000);
     return {
       done: new Promise((resolve) => setTimeout(resolve, 4000)),
-      update: ({ darts, match }) => void (darts.length === 0 && !match?.stakes?.beds.includes("D20") && heart.stop()),
+      update: ({ darts, match }) => void (darts.length === 0 && !match?.stakesBeds.includes("D20") && heart.stop()),
       destroy: () => root.replaceChildren(String(state.game.sides.length)),
     };
   },

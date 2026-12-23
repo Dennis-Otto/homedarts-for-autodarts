@@ -109,7 +109,7 @@ Everything else is there when you want it. A few of the fields:
 
 - **`game.kind`** is the game, such as `"x01"`, `"cricket"` or `"killer"`, and each kind has fields of its own: `route` and `leaves` in X01, `rows` and `marks` in Cricket, `lives` and `number` in Killer, `scorecard` in Golf.
 - **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
-- **`match`** has the format, the leg, who won, and what the next dart can decide with which beds (`stakes`). It is `null` in a training game.
+- **`match`** has the format, the leg, who won, what the next dart can decide (`stakes`) and with which beds (`stakesBeds`). It is `null` in a training game.
 - **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.
 - **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
