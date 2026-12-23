@@ -4,6 +4,44 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.12.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.11.0...v2.12.0) (2026-12-23)
+
+### Features
+
+- **The scoreboard offers what you need most.** Once Home Assistant knows which skill holds you back, the idle scoreboard offers the training for it in place of the plan of the day: *Alex · Practise next: Doubles*, with the reason below. One tap starts it. Once it is done for today, the plan of the day is back, and a plan of your own keeps its weekday.
+- **Your reports say what gets better.** The training report and the weekly report end with *Alex gets better: doubles. Practise next: checkouts.*, in the language of Home Assistant. For your own automations, the new event `form_improved` comes at the end of a session in which a skill got better, at most once in four weeks for each skill.
+- **Ask Assist "Am I getting better?" and "What should I practise?",** for yourself or for another player, in English, German, Spanish, French and Dutch. If you changed the blueprint *Ask Assist about your darts*, import it again.
+- **A training game for your scoring: 99 at treble 20.** 33 visits, about a quarter of an hour, and the 3-dart average that you score with, as before the checkout of a leg. It has a personal best, and it is the training for the scoring in the plan *Weak spot*.
+- **Your lights flash at a 180 without an action of your own.** The blueprint *Light show* has a new setting *Lights*: choose them, save, and they flash three times at a 180, a high finish and a won leg, match or tournament, in the color of the moment, and return to how they were. [Your first automation](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html#your-first-automation) shows it in five steps.
+- **"Run actions" shows what a blueprint does.** The menu of an automation in Home Assistant offers it, and for twelve of the seventeen blueprints nothing happened but an error in the log. Now the light show plays a 180, the callers say a number on your speakers, the reports send what they would send now, and the ones for Assist tell you what to say.
+- **The training report asks for one entity instead of four,** *Training darts*, and the report, the reminder and the board alert arrive as a notification in Home Assistant unless you choose another way. Your automations keep their settings.
+- *Training darts* has the average, the highest visit and the 180s of the session as attributes, and *Weekly report* the week so far as a sentence.
+- **The scoreboard helps when the board stands still in the middle of a game.** When the detection is stopped, the scoreboard says so, and one tap on *Start detection* starts it. When the board waits for a takeout that doesn't end, or sees a hand that isn't there, for 15 seconds, it offers *Restart detection*. The game keeps its scores.
+- **A new button *Restart detection*** stops the detection, waits for the stop and starts it again, on dashboards and in automations.
+- **Are you getting better?** The training card says it after two weeks of practice: for your scoring, hitting a number, doubles and checkouts on their own, as the average of a whole evening mixes them all. The four stand on one scale, the 3-dart average of somebody who throws like that, so you see at a glance what holds you back.
+- **Practise next:** the card names your weakest skill, and *Start* begins about a quarter of an hour of training for it, at the finishes that you miss most where it is the checkouts. It works without a player name, too. The training is also the new plan *Weak spot*, `plan: weak_spot` of `homedarts.start_plan`, and the new sensor *Practise next* has it all for your automations.
+- The new section stands above the heatmap of the training card. If you want the card as before, turn off *Show whether you get better*.
+- **A player who comes late joins every tournament,** not only a round robin. In a knockout and in a double elimination, the newcomer takes a bye, or plays somebody who has not begun yet for the place in the bracket; in groups, the newcomer meets everybody of a group until the knockout begins. All results stay, and the match on the board goes on. Tap *New game*, then *A player comes late*.
+- **Undo a whole round:** undo the last visit, and then the one before it, up to the last ten. The visit that came back keeps the arrow on its tile, and *Undo last visit* on the keypad and the action `homedarts.undo_visit` go on in the same way. Until now, only one visit came back.
+- **From the end of the set-up to the dashboard:** the last dialog has a link to *Settings → Dashboards*, where *Add dashboard* waits.
+
+### Bug fixes
+
+- **The caller of the scoreboard speaks again after the tablet slept.** Where the screen went off, or a phone call came in between, the browser can leave the sound asleep: the recorded calls of a voice pack and the fanfare then stayed silent until you switched the caller off and on. The sound now wakes up with the page, or with the next tap.
+- **A restore no longer pushes out the backup that it brings back.** What the board holds is backed up first, which removed the oldest of the five backups, even when that was the one you were restoring.
+- Darts entered by hand that a new game sets aside can no longer be undone in that game, where *Undo* showed a visit of the game before.
+- A start score of 3 set for an empty seat no longer gives a player who takes it a leg that nobody can win with double in and double out: the seat then plays the score of the game.
+- When a board does not unload for a restore, the message says so in your language, and what helps.
+- The small badge beside a name on the live card, such as the start score of a handicap, is easier to read in the light theme.
+- The training card shows no empty space above *Completed visits appear here.* before the first visit.
+- German: the best result of a training game is called *Bestwert*, no longer *Bestes*.
+- **Darts count again a second or two after the Wi-Fi of the board is back.** Until now, it could take up to 15 seconds until the integration found the board again, and a visit thrown in that time was lost. A board that is away is asked every second for ten minutes, then every 15 seconds.
+- **A few darts in the pause of a tournament no longer get in the way of *Undo the result*.** They count for no match, and the undo now takes back the visit that decided the last one, also when the pause ended while they were still in the board.
+- **The points for a win, a draw and a loss survive a restart one by one.** While they made no sense together yet, such as 5 for a draw before you set 5 for a win, a restart put all three back to 2, 1 and 0.
+- **The scores are in sight above the keypad of a small phone.** In German, the buttons of the scoreboard took three rows on a phone of 360 pixels, and the scores of a dartboard without Autodarts kept less than one line. The buttons now show their icons there, and with a party the player at the board comes into sight with the turn.
+- **The keypad covers no button on a small tablet:** in a game with a long line of rules, such as Golf, *New game* and the full screen lay below the keys.
+- The headings of a tournament's table and the numbers of Killer are large enough to read on a phone.
+
 ## [2.11.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.10.0...v2.11.0) (2026-12-23)
 
 ### Features
