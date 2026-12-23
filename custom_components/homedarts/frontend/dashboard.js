@@ -31,33 +31,41 @@ const SETTING_KEYS = [
   "switch.free_stuck_takeout",
 ];
 
-const PRACTICE_KEYS = [
+// The settings of the next game, grouped as players look for them. The new game screen asks
+// for the usual ones, so the view keeps the rest in reach, and shows what fits the players.
+const GAME_KEYS = [
   "select.practice_game",
   "number.practice_players",
   "number.practice_legs",
   "number.practice_sets",
+  "switch.practice_bull_off",
+  "switch.practice_bull_off_distance",
+  "switch.practice_teams",
+  "button.practice_new_leg",
+  "button.practice_new_match",
+];
+
+const X01_KEYS = [
   "select.practice_in_mode",
   "select.practice_out_mode",
   "select.practice_bull_mode",
   "number.practice_max_rounds",
-  "switch.practice_bull_off",
-  "switch.practice_bull_off_distance",
-  "switch.practice_teams",
-  "switch.practice_three_in_a_bed",
   "switch.practice_personal_routes",
+];
+
+const SINGLE_GAME_KEYS = [
+  "switch.practice_three_in_a_bed",
   "select.practice_golf_holes",
   "number.practice_count_up_rounds",
   "switch.practice_bermuda_halve_on_miss",
   "select.practice_round_the_world_order",
   "number.practice_gotcha_target",
-  "number.practice_bot_level",
-  "number.practice_bot_delay",
-  "switch.practice_manual_entry",
-  "button.practice_new_leg",
-  "button.practice_new_match",
 ];
 
-// The settings of the next tournament and its buttons; the sensor gets a tile.
+const BOT_KEYS = ["number.practice_bot_level", "number.practice_bot_delay", "switch.practice_manual_entry"];
+
+// The settings of the next tournament and its buttons; the sensor gets a tile. A row that
+// only some formats have shows with those.
 const TOURNAMENT_KEYS = [
   "select.tournament_format",
   "select.tournament_game",
@@ -68,14 +76,23 @@ const TOURNAMENT_KEYS = [
   "number.tournament_win_points",
   "number.tournament_draw_points",
   "number.tournament_loss_points",
-  "number.tournament_pause",
-  "number.tournament_summary",
   "switch.tournament_third_place",
   "switch.tournament_random_draw",
+  "number.tournament_pause",
+  "number.tournament_summary",
   "button.tournament_start",
   "button.tournament_next_match",
   "button.tournament_stop",
 ];
+const TABLES = ["round_robin", "groups_knockout"];
+const FORMATS_OF = {
+  "number.tournament_groups": ["groups_knockout"],
+  "number.tournament_advance": ["groups_knockout"],
+  "number.tournament_win_points": TABLES,
+  "number.tournament_draw_points": TABLES,
+  "number.tournament_loss_points": TABLES,
+  "switch.tournament_third_place": ["knockout", "groups_knockout"],
+};
 
 // A name pattern such as "Practice {name}" or "{name} de la partie" that finds the {name}.
 function namePattern(text) {
@@ -156,29 +173,55 @@ function liveDashboardView(board) {
   };
 }
 
-// The rules, players and start scores of the practice game and the settings of a
-// tournament, in a view of their own beside the live view.
+// A row of an entities card that shows while the condition holds; without the entity that
+// the condition reads, always.
+const rowWhile = (row, entity, condition) =>
+  entity
+    ? { type: "conditional", conditions: [{ ...condition, entity }], row: typeof row === "string" ? { entity: row } : row }
+    : row;
+
+// The settings of the games in a view of their own beside the live view: first the way to a
+// new game, then what the next one starts with, and last what is rarely changed.
 function gamesDashboardView(board) {
-  const { t } = board;
-  const practice = board.rows(PRACTICE_KEYS, "practice");
-  const names = board.seats("text.practice_player").map((entity) => board.row(entity, "practice"));
-  const starts = board.seats("number.practice_start").map((entity) => board.row(entity, "practice"));
-  const controls = [
-    { type: "heading", heading: t("practice") },
-    { type: "entities", entities: practice },
-    ...(names.length ? [{ type: "entities", title: t("practice_names"), entities: names }] : []),
-    ...(starts.length ? [{ type: "entities", title: t("practice_starts"), entities: starts }] : []),
-  ];
-  const tournament = board.rows(TOURNAMENT_KEYS, "tournament");
-  const stage = board.id("sensor.tournament");
-  const tournamentCards = [
-    { type: "heading", heading: t("tournament") },
-    ...(stage ? [tile(stage)] : []),
-    { type: "entities", entities: tournament },
+  const { t, id, rows } = board;
+  // A row for every player of the next game: more seats only make the list long.
+  const seats = (key) =>
+    board
+      .seats(key)
+      .map((entity, seat) =>
+        rowWhile(board.row(entity, "practice"), id("number.practice_players"), { condition: "numeric_state", above: seat })
+      );
+  const block = (heading, icon, entities, before = []) =>
+    entities.length
+      ? [{ type: "grid", cards: [{ type: "heading", heading: t(heading), icon }, ...before, { type: "entities", entities }] }]
+      : [];
+  const game = rows(GAME_KEYS, "practice");
+  const tournament = TOURNAMENT_KEYS.filter(id).map((key) => {
+    const row = board.row(id(key), "tournament");
+    return FORMATS_OF[key]
+      ? rowWhile(row, id("select.tournament_format"), { condition: "state", state: FORMATS_OF[key] })
+      : row;
+  });
+  const stage = id("sensor.tournament");
+  const start = [
+    { type: "markdown", content: t("settings_intro"), text_only: true },
+    {
+      type: "button",
+      ...FULL,
+      name: t("lobby_open"),
+      icon: "mdi:play-circle-outline",
+      show_state: false,
+      icon_height: "32px",
+      tap_action: { action: "navigate", navigation_path: scoreboardPath(board) },
+    },
   ];
   const sections = [
-    ...(practice.length ? [{ type: "grid", column_span: 2, cards: controls }] : []),
-    ...(tournament.length ? [{ type: "grid", column_span: 2, cards: tournamentCards }] : []),
+    // The players' names stand right below their number.
+    ...block("settings_game", "mdi:account-group-outline", game.length ? [...game, ...seats("text.practice_player")] : [], start),
+    ...block("settings_x01", "mdi:numeric", [...rows(X01_KEYS, "practice"), ...seats("number.practice_start")]),
+    ...block("settings_tournament", "mdi:tournament", tournament, stage ? [tile(stage)] : []),
+    ...block("settings_single", "mdi:cards-outline", rows(SINGLE_GAME_KEYS, "practice")),
+    ...block("settings_bot", "mdi:robot-outline", rows(BOT_KEYS, "practice")),
   ];
   if (!sections.length) return null;
   return {
@@ -186,7 +229,9 @@ function gamesDashboardView(board) {
     path: `games${board.slug}`,
     icon: "mdi:tune-variant",
     type: "sections",
-    max_columns: 2,
+    max_columns: 3,
+    // The groups differ in height: the next one fills the room below a short one.
+    dense_section_placement: true,
     sections,
   };
 }
@@ -299,10 +344,10 @@ function trainingDashboardView(board) {
   };
 }
 
-// The players and their records, once a player has a profile.
+// The players and their records. The view is there before the first game, as the dashboard is
+// built once: a view that came with the first profile would show only after a reload.
 function playersDashboardView(board) {
-  const players = board.state("sensor.player_profiles")?.attributes?.players;
-  if (!Array.isArray(players) || !players.length) return null;
+  if (!board.id("sensor.player_profiles")) return null;
   return {
     title: `${board.t("view_players")}${board.suffix}`,
     path: `players${board.slug}`,

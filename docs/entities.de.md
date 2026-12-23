@@ -52,6 +52,7 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `visit_thrown` | Der dritte Dart einer Aufnahme landet, solange die Darts noch im Board stecken; einmal pro Aufnahme | `score`, `darts` (3), `segments`, `game`, `name`, `call`; in X01 auch `scored`, `bust` und `won`; `manual` und `bot`, wo sie zutreffen |
 | `visit_completed` | Eine Aufnahme endet: bei der Entnahme, wenn nach einer verpassten Entnahme neue Darts folgen, wenn die Erkennung stoppt oder mit [`homedarts.next_player`](#weitergeben-homedartsnext_player) | `score`, `darts`, `segments`, `game`, `name`, `thrown` (`true`, wenn `visit_thrown` die Aufnahme schon gemeldet hat); `scored`, `bust`, `won`, `manual` und `bot` wie bei `visit_thrown`; `call` |
 | `visit_undone` | [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) nimmt die letzte Aufnahme zurück | `score`, `darts`, `segments` (die Darts, die wieder die aktuelle Aufnahme sind), `game`, `name` |
+| `player_left` | Ein Spieler hat [das laufende Match verlassen](#spieler-herausnehmen-homedartswithdraw_player), und die anderen spielen weiter | `game`, `name`, `player`, `players` |
 | `player_renamed` | [`homedarts.rename_player`](#spieler-umbenennen-oder-zusammenführen-homedartsrename_player) benennt ein Spielerprofil um oder führt es mit einem anderen zusammen | `old` und `new`, die Namen davor und danach, und `merged`: `true`, wenn das Profil von `new` das von `old` übernommen hat |
 | `status_changed` | Der Erkennungsstatus ändert sich | `status` |
 | `session_started` | Eine Trainingssession beginnt: mit dem Schalter *Trainingssession*, der Taste *Neue Trainingssession* oder mit dem ersten Dart, wenn *Sessions automatisch starten* an ist | `started` und `reason` (`manual`, `new_session` oder `first_dart`) |
@@ -70,7 +71,8 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `bull_off_won` | Das [Ausbullen](#übungsspiel) entscheidet, wer das Match beginnt | `game`, `player`, `name`, `players`, `hit` (das Feld des Siegerdarts: `BULL`, `25` oder etwa `S20`), `distance` (Millimeter von der Mitte, oder keiner ohne Position vom Board); `call` |
 | `tournament_started` | Ein [Turnier](#turniere) beginnt | `format`, `game`, `matches`, `players`, `start_scores`, `legs_to_win`, `sets_to_win`, `best_of`, `seed`; mit Gruppen `groups` und `advance`; auf mehreren Boards `boards` |
 | `tournament_match_finished` | Ein Match des Turniers zählt: Die Darts der entscheidenden Aufnahme sind gezogen | `format`, `game`, `matches`, `match`, `round`, `stage`, `group`, `players`, `winner`, `loser`, `draw`, `legs`, `sets`, `next`; auf mehreren Boards `board` |
-| `tournament_player_withdrawn` | Ein Spieler hat [das Turnier verlassen](#spieler-aus-einem-turnier-nehmen-homedartswithdraw_player) | `format`, `game`, `matches`, `name`, `walkovers`, `withdrawn` |
+| `tournament_player_withdrawn` | Ein Spieler hat [das Turnier verlassen](#spieler-herausnehmen-homedartswithdraw_player) | `format`, `game`, `matches`, `name`, `walkovers`, `withdrawn` |
+| `tournament_player_joined` | Ein Spieler ist [ins Turnier zurückgekommen oder später eingestiegen](#einem-turnier-beitreten-homedartsjoin_tournament) | `format`, `game`, `matches`, `name`, `returned`, `players`, `withdrawn` |
 | `tournament_finished` | Das letzte Match des Turniers zählt | `format`, `game`, `matches`, `winner`, `runner_up`, `third` (keiner im K.-o.-System ohne Spiel um Platz 3; im Doppel-K.-o.-System der Verlierer des Finales der Verlierer), `players` |
 | `personal_best` | Ein Wert übertrifft deine [Bestleistung](#bestleistungen-serie-und-tagesziel) | `record`, `value`, `previous`, `name` (der Spieler, falls bekannt) |
 | `daily_goal_reached` | Die Darts von heute erreichen das [Tagesziel](#bestleistungen-serie-und-tagesziel), einmal pro Tag | `goal`, `darts`, `streak` |
@@ -102,6 +104,8 @@ Im Einzelnen:
 - **`tournament_started`:** `format` (`round_robin`, `knockout`, `double_knockout` oder `groups_knockout`), `game`, `matches` (die Zahl der Matches; ein Entscheidungsfinale kommt dazu), `players` (in der Reihenfolge der Auslosung), `start_scores` (in derselben Reihenfolge), `legs_to_win`, `sets_to_win`, `best_of` (die Legs jedes Matches, 0 für die Legs und Sätze), `seed` (einer zufälligen Auslosung, sonst keiner); mit Gruppen auch `groups` und `advance`; auf [mehreren Boards](games.de.md#ein-turnier-auf-mehreren-boards) auch `boards` (ihre Namen, das Board, das das Turnier führt, zuerst).
 - **`tournament_match_finished`:** `format`, `game`, `matches`, `match` (seine Nummer im Spielplan), `round`, `stage` (eine der Runden von *Turnier*), `group` (`A` bis `H`, nur in den Gruppen), `players`, `winner`, `loser` (beide keine bei einem Unentschieden), `draw` (`true` bei einem [unentschiedenen Match](games.de.md#best-of-und-unentschieden)), `legs` und `sets` beider Spieler, `next` (die Spieler des nächsten Matches des Boards, nach dem letzten keiner), auf mehreren Boards `board` (der Name des Boards, das es gespielt hat); das Board, das ein Turnier auf mehreren Boards führt, meldet die Matches aller seiner Boards.
 - **`tournament_player_withdrawn`:** `format`, `game`, `matches`, `name`, `walkovers` (die Matches, die damit an die Gegner gehen), `withdrawn` (alle Spieler, die gegangen sind, in dieser Reihenfolge).
+- **`tournament_player_joined`:** `format`, `game`, `matches`, `name`, `returned` (`true` für einen Spieler, der gegangen war, `false` für einen, der später kam), `players` (alle im Turnier), `withdrawn` (wer noch weg ist).
+- **`player_left`:** `game`, `name` (keiner bei einem Spieler ohne Namen), `player` (sein Platz bis dahin), `players` (wie viele weiterspielen).
 - **`achievement_unlocked`:** `player` (der Platz 1–8 des Spielers am Board oder keiner), `name`, `achievement` (etwa `maximum`), `tier` (1–4), `tiers` (wie viele Stufen der Erfolg hat) und `threshold` (der Wert der Stufe, etwa 10 für zehn 180er).
 
 `game` ist das [Übungsspiel](#übungsspiel), das beim Landen des Darts läuft, etwa `501`, `cricket` oder `shanghai`, und leer ohne Übungsspiel und bei [Trainingsspielen](#trainingsspiele). `name` ist der Name des Spielers am Board in diesem Spiel, auch beim Ausbullen; leer ohne Spiel oder Namen. Eine Aufnahme aus drei Darts wird zweimal gemeldet: mit `visit_thrown`, sobald ihr dritter Dart landet, für 180-Feiern und Caller, und mit `visit_completed`, wenn sie endet, mit den Punkten nach allen Korrekturen. Um auf jede Aufnahme genau einmal und so früh wie möglich zu reagieren, nutze `visit_thrown` und `visit_completed` mit `thrown` gleich `false`; die [Blueprints](automations.de.md#blueprints) machen es so.
@@ -317,6 +321,7 @@ Im Einzelnen:
 *Übungsspiel Restpunkte* trägt, was die Karten von einem Spiel in X01 zeigen. Die [Cricket-Spiele](#cricket) und die [Partyspiele](#partyspiele) haben daneben eigene Attribute.
 
 - **Das Spiel und seine Regeln:** `game`, `double_out` (die Regel des laufenden Legs), `double_in`, `in_mode`, `out_mode`, `bull_mode`, `max_rounds`, `players`, `legs_to_win` und `sets_to_win`.
+- **Das Match:** `match`, eine Nummer, die mit jedem neuen Match steigt, und `fresh`, das bis zu seinem ersten Dart `true` ist.
 - **Das Leg:** `round` (ab 1), `darts` und `average` sowie `start`, die Startpunkte des Spielers am Board.
 - **Der Spieler am Board:** `player`, `name` und `opened` (er hat mit Double-In geöffnet oder spielt ohne).
 - **Die Aufnahme:** `visit` (ihre Felder), `checkout`, `setup` (der [Stellwurf](#stellwürfe), wo kein Checkout möglich ist), `bust`, `won` und `undo`, das `true` ist, solange [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurücknehmen kann.
@@ -582,7 +587,7 @@ Ein Turnier für drei bis 32 Spieler mit Namen an einem Board oder [auf mehreren
 - **Matches:** Das Turnier richtet das Übungsspiel für jedes Match ein: das Spiel, die beiden Spieler mit ihren Startpunkten, Legs und Sätze, Double-Out, Double-In und das Ausbullen. Seine Matches spielen Straight oder Double In und Out, das Bull 25/50 und keine Rundengrenze. Der zuerst genannte Spieler hat den Anwurf, wenn kein Ausbullen entscheidet; der Spielplan verteilt den Anwurf möglichst gleichmäßig.
 - **Zwischen den Matches:** Das Ergebnis zählt, wenn die Darts der entscheidenden Aufnahme gezogen sind. Zuerst steht die [Zusammenfassung](cards.de.md#match-zusammenfassung) des Matches für die *Turnier Dauer der Zusammenfassung*, standardmäßig 8 Sekunden; dann beginnt die *Turnierpause*, standardmäßig 10 Sekunden, in der die Anzeigetafel Tabelle oder Turnierbaum mit dem nächsten Match zeigt. Das nächste Match beginnt also 18 Sekunden nach dem Ende des letzten, aber nie, solange Darts im Board stecken: Dann beginnt es, sobald sie gezogen sind. Mit einer Pause von 0 wartet es auf *Nächstes Turniermatch*. Darts, die in der Pause geworfen werden, zählen für kein Match; die Trainingssession zählt sie wie immer.
 - **Ein falsches Ergebnis:** Hat das Board den letzten Dart im falschen Feld gesehen, nimmt [Zurücknehmen](#aufnahme-zurücknehmen-homedartsundo_visit) die Aufnahme, die das Match entschieden hat, bis zum ersten Dart des nächsten Matches zurück: Das Ergebnis verlässt Tabelle oder Turnierbaum, und das Match geht weiter.
-- **Ein Spieler muss nach Hause:** [`homedarts.withdraw_player`](#spieler-aus-einem-turnier-nehmen-homedartswithdraw_player) nimmt ihn aus dem Turnier, und die anderen [spielen weiter](games.de.md#ein-spieler-geht).
+- **Ein Spieler muss nach Hause:** [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player) nimmt ihn aus dem Turnier, und die anderen [spielen weiter](games.de.md#ein-spieler-geht).
 - **Andere Spiele:** Ein Spiel, das während eines Turniers gewählt wird, läuft wie gewohnt und zählt nicht fürs Turnier. Nach der Pause wartet das nächste Match, bis dieses Spiel entschieden oder beendet ist; *Nächstes Turniermatch* startet es sofort und richtet während eines Turniermatches dieses Match wieder ein. *Turnier beenden* beendet das Turnier; das laufende Match geht als Übungsmatch weiter.
 - **Neustarts:** Turnier, Ergebnisse und Pause überstehen einen Neustart von Home Assistant. Ist die Pause inzwischen abgelaufen, beginnt das nächste Match sofort.
 
@@ -1271,13 +1276,13 @@ Startet in der Pause das nächste Match des Turniers oder richtet das Match des 
 action: homedarts.next_tournament_match
 ```
 
-### Spieler aus einem Turnier nehmen: `homedarts.withdraw_player`
+### Spieler herausnehmen: `homedarts.withdraw_player`
 
-Nimmt einen Spieler, der nach Hause muss, aus dem laufenden Turnier. Die Matches, die er noch vor sich hatte, gehen an die Gegner, ohne Legs und Darts, und keine Statistik zählt sie; siehe [die Regeln](games.de.md#ein-spieler-geht). Ein Match, das er gerade spielt, endet, und das nächste beginnt nach der Pause. Auf mehreren Boards nimmt jedes davon die Aktion an. Sie lässt sich nicht zurücknehmen.
+Nimmt einen Spieler, der nach Hause muss, aus dem laufenden Turnier oder Match; siehe [die Regeln](games.de.md#ein-spieler-geht). In einem Turnier gehen die Matches, die er noch vor sich hatte, an die Gegner, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet, und das nächste beginnt nach der Pause. Auf mehreren Boards nimmt jedes davon die Aktion an. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |
-| `player` | Text | Der Spielername, in beliebiger Groß- und Kleinschreibung; erforderlich |
+| `player` | Text | Der Spielername, in beliebiger Groß- und Kleinschreibung, oder für einen Spieler eines Matches ohne Namen die Nummer seines Platzes, etwa `3`; erforderlich |
 | `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |
 
 ```yaml
@@ -1286,7 +1291,29 @@ data:
   player: Sam
 ```
 
-Die Aktion bricht mit einer klaren Meldung ab, wenn kein Turnier läuft, wenn der Spieler nicht mitspielt und wenn er kein Match mehr vor sich hat.
+Die Aktion bricht mit einer klaren Meldung ab, wenn nichts gespielt wird, wenn der Spieler nicht mitspielt, wenn er im Turnier kein Match mehr vor sich hat, in einem Teammatch und wenn nur ein Spieler übrig bliebe. **Antwort:** mit `response_variable` `withdrawn` und eine `message`, etwa „Sam ist raus. Alex, du brauchst 341.“
+
+### Einem Turnier beitreten: `homedarts.join_tournament`
+
+Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt zurück, und jeder andere steigt später in ein Turnier jeder gegen jeden ein; siehe [die Regeln](games.de.md#ein-spieler-kommt-später-oder-zurück). Sie hat dieselben Felder wie [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player).
+
+```yaml
+action: homedarts.join_tournament
+data:
+  player: Kim
+```
+
+Die Aktion bricht mit einer klaren Meldung ab, wenn kein Turnier läuft, wenn der Spieler schon dabei ist, wenn der Turnierbaum ohne ihn weitergegangen ist, wenn jemand Neues in ein anderes Format als jeder gegen jeden käme und wenn dort schon acht Spieler sind. **Antwort:** mit `response_variable` `joined` und eine `message`, etwa „Kim ist im Turnier.“
+
+### Eine Revanche spielen: `homedarts.rematch`
+
+Spielt das gerade beendete Match noch einmal, mit denselben Spielern und Regeln, wie *Revanche* auf der Anzeigetafel: Der nächste Spieler in der Reihenfolge beginnt, und der [Bot](#bot) behält seinen Platz nach den Spielern. Sie bricht mit einer klaren Meldung ab, während ein Match läuft und wenn keins beendet ist; das letzte Match eines Turniers hat keine Revanche.
+
+```yaml
+action: homedarts.rematch
+```
+
+Nimmt `config_entry_id` bei mehreren Boards. **Antwort:** mit `response_variable` `started` und eine `message`, etwa „Game on: 501 mit Sam und Alex. Sam, du brauchst 501.“
 
 ### Turnier beenden: `homedarts.stop_tournament`
 

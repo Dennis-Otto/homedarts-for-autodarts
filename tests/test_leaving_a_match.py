@@ -1,0 +1,476 @@
+"""A player who has to go home in the middle of a match: the others play on from
+where they are, in every game, and the last one of Killer has won."""
+
+import pytest
+from homeassistant.exceptions import ServiceValidationError
+from hypothesis import given
+from hypothesis import strategies as st
+
+from custom_components.homedarts.errors import ActionRefused
+from custom_components.homedarts.games import BoardGames
+from custom_components.homedarts.practice import GAME_OPTIONS
+from custom_components.homedarts.scoring import seat_after, visits_after
+
+from .local_helpers import (
+    MISS,
+    S20,
+    T20,
+    board,
+    entity_id,
+    record,
+    setup_local,
+    state,
+    switch,
+)
+from .test_games import NOW, Reports, kinds, play, takeout, visit
+from .test_tournament_setup import action, throw
+
+D20 = ("D20", 20, 2)
+S5, D5, D1 = ("S5", 5, 1), ("D5", 5, 2), ("D1", 1, 2)
+FRIENDS = ["Alex", "Sam", "Kim", "Lea"]
+
+
+async def answer(hass, service: str, **data) -> dict:
+    """What an action answers a voice assistant."""
+    return await hass.services.async_call(
+        "homedarts", service, data, blocking=True, return_response=True
+    )
+
+
+def games_of(game, names=FRIENDS, **rules) -> BoardGames:
+    games = BoardGames(Reports(), NOW)
+    games.start_game(game, names=list(names), **rules)
+    games.changed([], NOW)
+    play(games, board())
+    return games
+
+
+def leave(games, name) -> list:
+    return games.leave_match(name, NOW)
+
+
+def names(games) -> list:
+    practice = games.practice
+    return [practice._name(seat) for seat in range(len(practice.players))]
+
+
+def scores(games, key=None) -> dict:
+    """What every player has left in X01, or their points."""
+    key = key or ("remaining" if games.practice.game else "points")
+    return {row["name"]: row[key] for row in games.practice_snapshot()["scores"]}
+
+
+def up(games) -> str | None:
+    return games.practice.thrower
+
+
+# -- the others play on --------------------------------------------------------------
+
+
+def test_the_others_play_on_from_their_scores():
+    games = games_of(501)
+    visit(games, T20, T20, T20)
+    visit(games, S20, S20, S20)
+    assert up(games) == "Kim"
+    announced = leave(games, "sam")
+    assert kinds(announced) == [("player_left", "training")]
+    assert announced[0][1] == {"game": 501, "name": "Sam", "player": 2, "players": 3}
+    assert names(games) == ["Alex", "Kim", "Lea"]
+    assert scores(games) == {"Alex": 321, "Kim": 501, "Lea": 501}
+    # The turn stays with the player at the board, and so does the round.
+    assert up(games) == "Kim"
+    assert games.practice.round == 1
+    visit(games, S20, S20, S20)
+    visit(games, S20, S20, S20)
+    assert (up(games), games.practice.round) == ("Alex", 2)
+    # The name waits in the first seat that nobody plays, for the next match.
+    assert games.practice.names[:4] == ["Alex", "Kim", "Lea", "Sam"]
+
+
+def test_the_player_at_the_board_hands_over_to_the_next():
+    games = games_of(501)
+    visit(games, S20, S20, S20)
+    # Two darts of the player who leaves are still in the board.
+    play(games, board(T20), board(T20, T20))
+    announced = leave(games, "Sam")
+    assert kinds(announced) == [
+        ("player_left", "training"),
+        ("turn_changed", "training"),
+    ]
+    assert announced[1][1]["name"] == "Kim"
+    assert scores(games) == {"Alex": 441, "Kim": 501, "Lea": 501}
+    # They count for no visit, and pulling them ends none.
+    play(games, takeout(), board())
+    assert (up(games), scores(games)["Kim"]) == ("Kim", 501)
+    visit(games, T20, T20, T20)
+    assert (up(games), scores(games)["Kim"]) == ("Lea", 321)
+
+
+def test_a_party_of_five_goes_on_with_four():
+    games = games_of("shanghai", [*FRIENDS, "Robin"])
+    visit(games, ("S1", 1, 1))
+    leave(games, "Robin")
+    assert names(games) == FRIENDS and games.practice.names[4] == "Robin"
+    assert scores(games) == {"Alex": 1, "Sam": 0, "Kim": 0, "Lea": 0}
+
+
+def test_the_last_seat_hands_over_to_the_first():
+    games = games_of(501, FRIENDS[:3])
+    for _ in range(2):
+        visit(games, S20, S20, S20)
+    leave(games, "Kim")
+    assert (up(games), games.practice.round) == ("Alex", 2)
+
+
+def test_what_the_match_has_so_far_stays_with_its_players():
+    games = games_of(101, FRIENDS[:3], legs=2, start_scores=[0, 60, 80])
+    visit(games, T20, ("S1", 1, 1), D20)
+    assert up(games) == "Sam"
+    visit(games, S20)
+    leave(games, "Alex")
+    practice = games.practice
+    assert practice.starts[:3] == [60, 80, 0]
+    assert scores(games) == {"Sam": 40, "Kim": 80}
+    # The starts of the next legs go on in turn among those who stay.
+    visit(games, S20)
+    visit(games, D20)
+    assert [leg["name"] for leg in practice.legs[:2]] == ["Sam", "Alex"]
+    assert up(games) == "Kim"
+    assert scores(games) == {"Sam": 60, "Kim": 80}
+
+
+def test_the_player_who_leaves_counts_no_match():
+    games = games_of(101, FRIENDS[:3])
+    visit(games, S20)
+    visit(games, S20)
+    leave(games, "Kim")
+    visit(games, ("T19", 19, 3), ("D12", 12, 2))
+    match = games.practice.profiles.matches[0]
+    assert [player["name"] for player in match["players"]] == ["Alex", "Sam"]
+
+
+def test_a_bull_off_begins_anew():
+    games = games_of(501, FRIENDS[:3], bull_off=True)
+    visit(games, ("BULL", 25, 2))
+    announced = leave(games, "Kim")
+    assert announced[1][1]["bull_off"] is True
+    assert names(games) == ["Alex", "Sam"]
+    visit(games, S20)
+    visit(games, ("BULL", 25, 2))
+    assert up(games) == "Sam"
+
+
+def test_the_bot_plays_on():
+    games = games_of(501, FRIENDS[:2], bot_level=60)
+    assert len(games.practice.players) == 3
+    leave(games, "Alex")
+    practice = games.practice
+    assert (names(games), practice.bot_seat) == (["Sam", None], 1)
+
+
+def test_a_guest_leaves_by_the_number_of_the_seat():
+    games = games_of(501, ["Alex", "", "Kim"])
+    (left, *_) = leave(games, "2")
+    assert left[1] == {"game": 501, "name": None, "player": 2, "players": 2}
+    assert names(games) == ["Alex", "Kim"]
+
+
+def test_the_game_ends_with_those_who_are_left():
+    """game_ended names the winner by the seat of the end, so its names fit."""
+    games = games_of(101, FRIENDS[:3])
+    leave(games, "Alex")
+    ended = visit(games, T20, ("S1", 1, 1), D20)
+    (event,) = [details for kind, details, _ in ended if kind == "game_ended"]
+    assert (event["names"], event["player"], event["winner"]) == (
+        ["Sam", "Kim"],
+        1,
+        "Sam",
+    )
+
+
+def test_an_undo_never_brings_the_player_back():
+    games = games_of(501)
+    visit(games, S20, S20, S20)
+    assert games.practice_snapshot()["undo"] is True
+    leave(games, "Kim")
+    assert games.practice_snapshot()["undo"] is False
+
+
+# -- the last round -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("game", "rules", "visits"),
+    [
+        (501, {"max_rounds": 1}, 2),
+        ("count_up", {"rounds": 1}, 2),
+        ("shanghai", {}, 3 * 7 - 1),
+    ],
+)
+def test_the_visit_that_decides_the_leg_ends_it(game, rules, visits):
+    games = games_of(game, FRIENDS[:3], **rules)
+    assert not games.leaves_last("Alex")
+    for number in range(visits):
+        visit(games, S20 if number % 3 else T20)
+    assert up(games) == "Kim"
+    assert games.leaves_last("Kim")
+    assert not games.leaves_last("Alex")
+
+
+def test_a_round_that_only_the_player_who_leaves_had_open_is_over():
+    games = games_of("count_up", FRIENDS[:3], rounds=2)
+    visit(games, S20)
+    visit(games, S20)
+    leave(games, "Kim")
+    assert (up(games), games.practice_snapshot()["round"]) == ("Alex", 2)
+    visit(games, S20)
+    visit(games, MISS)
+    assert games.practice.over
+
+
+# -- the party games --------------------------------------------------------------------
+
+
+def killer(*picked, names=FRIENDS[:3]) -> BoardGames:
+    games = games_of("killer", names)
+    for bed in picked:
+        visit(games, bed)
+    return games
+
+
+def test_killer_goes_on_until_one_is_left():
+    games = killer(S20, S5, ("S1", 1, 1))
+    visit(games, D20, D5)
+    assert scores(games, "lives") == {"Alex": 3, "Sam": 2, "Kim": 3}
+    # Sam is up, leaves, and stays on the scoreboard, out of the game.
+    announced = leave(games, "Sam")
+    assert [kind for kind, _ in kinds(announced)] == ["player_left", "turn_changed"]
+    assert scores(games, "lives") == {"Alex": 3, "Sam": 0, "Kim": 3}
+    assert up(games) == "Kim"
+    # Then the next one goes as well: Alex has won, without another dart.
+    announced = leave(games, "Kim")
+    seen = [kind for kind, _ in kinds(announced) if kind != "achievement_unlocked"]
+    assert seen == [
+        "player_left",
+        "leg_won",
+        "match_won",
+        "game_ended",
+    ]
+    assert games.practice.victor() == {"winner": "Alex", "player": 1}
+
+
+def test_killer_ends_once_the_darts_of_the_player_who_left_are_pulled():
+    games = killer(S20, S5, names=FRIENDS[:2])
+    play(games, board(D20))
+    assert kinds(leave(games, "Alex")) == [("player_left", "training")]
+    assert not games.practice.over
+    announced, _ = play(games, board(D20), takeout(), board())
+    assert "match_won" in [kind for kind, _ in kinds(announced)]
+    assert games.practice.victor()["winner"] == "Sam"
+
+
+def test_killer_still_choosing_goes_on_without_the_seat():
+    games = killer(S20, S5)
+    leave(games, "Kim")
+    assert scores(games, "number") == {"Alex": 20, "Sam": 5}
+    assert (up(games), games.practice_snapshot()["phase"]) == ("Alex", "play")
+
+
+@given(data=st.data())
+def test_every_game_goes_on_in_turn(data):
+    """Whoever leaves whenever: the others keep their scores and their order, and
+    the game can be stored, read back and played on."""
+    game = data.draw(
+        st.sampled_from(
+            [
+                option
+                for option in GAME_OPTIONS
+                if games_of(option).practice.kind and option != "killer"
+            ]
+        )
+    )
+    games = games_of(game)
+    for _ in range(data.draw(st.integers(0, 11))):
+        visit(games, data.draw(st.sampled_from([S20, T20, MISS, S5])))
+    if games.practice.over:
+        return
+    leaver = data.draw(st.sampled_from(FRIENDS))
+    if games.leaves_last(leaver):
+        return
+    before, turn = (
+        scores(games),
+        up(games),
+    )
+    order = names(games)
+    leave(games, leaver)
+    rest = [name for name in order if name != leaver]
+    assert names(games) == rest
+    after = scores(games)
+    assert after == {name: before[name] for name in rest}
+    following = [*order, *order][order.index(turn) :]
+    assert up(games) == next(name for name in following if name != leaver)
+    again = BoardGames(Reports(), NOW)
+    again.restore(games.stored(), NOW)
+    assert again.practice.snapshot() == games.practice.snapshot()
+    turns = []
+    for _ in rest:
+        turns.append(up(games))
+        visit(games, MISS)
+    if not games.practice.over:
+        assert sorted(turns) == sorted(rest)
+
+
+@given(
+    players=st.integers(2, 8),
+    visits=st.integers(0, 40),
+    data=st.data(),
+)
+def test_a_leg_stays_in_its_round(players, visits, data):
+    starter = data.draw(st.integers(0, players - 1))
+    gone = data.draw(st.integers(0, players - 1))
+    left = visits_after(visits, gone, starter, players)
+    thrown = [(starter + visit) % players for visit in range(visits)]
+    # The visits of everybody else, but for a round that only the one who left had open.
+    assert left == len([seat for seat in thrown if seat != gone])
+    assert seat_after(gone, gone, players) == (gone if gone < players - 1 else 0)
+
+
+# -- refusals and the action ---------------------------------------------------------
+
+
+def test_who_cannot_leave():
+    with pytest.raises(ActionRefused, match="not_in_match"):
+        leave(games_of(501), "Robin")
+    with pytest.raises(ActionRefused, match="last_two_players"):
+        leave(games_of(501, FRIENDS[:2]), "Sam")
+    with pytest.raises(ActionRefused, match="team_player_leaves"):
+        leave(games_of(501, teams=True), "Sam")
+    with pytest.raises(ActionRefused, match="not_in_match"):
+        # The bot has a seat, and no name to leave by.
+        leave(games_of(501, FRIENDS[:2], bot_level=60), "3")
+
+
+async def test_the_action_takes_a_player_out_of_the_match(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await action(hass, "start_game", game="501", players=FRIENDS[:3])
+    events = record(hass, coordinator)
+    await action(hass, "withdraw_player", player="ALEX")
+    assert [kind for kind, _ in events] == ["player_left", "turn_changed"]
+    assert state(hass, "number", "practice_players") == "2"
+    assert state(hass, "text", "practice_player_1") == "Sam"
+    event = hass.states.get(entity_id(hass, "event", "board_events"))
+    assert "player_left" in event.attributes["event_types"]
+    with pytest.raises(ServiceValidationError) as refused:
+        await action(hass, "withdraw_player", player="Sam")
+    assert refused.value.translation_key == "last_two_players"
+    # Asked for an answer, it says what was wrong, as to a voice assistant.
+    said = await answer(hass, "withdraw_player", player="Robin")
+    assert said == {"withdrawn": False, "message": "Robin does not play in this match."}
+
+
+async def test_the_answer_says_who_throws_or_who_has_won(hass, aioclient_mock):
+    await setup_local(hass, aioclient_mock, state=board())
+    await action(hass, "start_game", game="501", players=["Anna Lena", "Sam", "Kim"])
+    # A voice assistant writes the name of a player in its own way.
+    said = await answer(hass, "withdraw_player", player="annalena")
+    assert said["message"] == "Anna Lena has left. Sam, you require 501."
+    await action(hass, "start_game", game="count_up", players=["Alex", "", "Kim"])
+    said = await answer(hass, "withdraw_player", player="2")
+    assert said["message"] == "2 has left. Alex to throw."
+
+
+async def test_darts_by_hand_of_the_player_who_left_go_with_them(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    practice = entry.runtime_data.local.games.practice
+    await switch(hass, "practice_manual_entry", True)
+    await action(hass, "start_game", game="killer", players=FRIENDS[:3])
+    for bed in ("S20", "S5", "S1"):
+        await action(hass, "throw_dart", segment=bed)
+        await action(hass, "next_player")
+    # The last one of Killer has won, as Assist says, without another dart.
+    await action(hass, "withdraw_player", player="Sam")
+    said = await answer(hass, "withdraw_player", player="Kim")
+    assert said["message"] == "Kim has left. Game shot, and the match, Alex!"
+    assert practice.over
+    await action(hass, "start_game", game="501", players=FRIENDS[:3])
+    await action(hass, "throw_dart", segment="T20")
+    await action(hass, "withdraw_player", player="Alex")
+    assert practice.thrower == "Sam" and not practice.players[0].darts
+    await action(hass, "throw_dart", segment="S20")
+    await action(hass, "next_player")
+    assert [player.remaining for player in practice.players] == [481, 501]
+
+
+async def test_the_last_visit_of_the_last_round_decides_the_leg(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    practice = entry.runtime_data.local.games.practice
+    await switch(hass, "practice_manual_entry", True)
+
+    async def two_visits(legs: int) -> None:
+        await action(
+            hass,
+            "start_game",
+            game="count_up",
+            players=FRIENDS[:3],
+            rounds=1,
+            legs=legs,
+        )
+        for bed in ("S20", "S5"):
+            await action(hass, "throw_dart", segment=bed)
+            await action(hass, "next_player")
+
+    # Kim would throw last: Alex wins the leg, and the next one goes on without Kim.
+    await two_visits(legs=2)
+    await action(hass, "withdraw_player", player="Kim")
+    assert [leg["name"] for leg in practice.legs[:1]] == ["Alex"]
+    assert len(practice.players) == 2 and not practice.over
+    # Where the leg decides the match, nobody has to leave it any more.
+    await two_visits(legs=1)
+    await action(hass, "withdraw_player", player="Kim")
+    assert practice.victor()["winner"] == "Alex" and len(practice.players) == 3
+
+
+# -- a rematch ----------------------------------------------------------------------------
+
+
+def test_the_next_player_begins_a_rematch():
+    games = games_of(101, FRIENDS[:3], start_scores=[0, 60, 80])
+    with pytest.raises(ActionRefused, match="no_rematch"):
+        games.rematch()
+    visit(games, T20, ("S1", 1, 1), D20)
+    games.rematch()
+    assert names(games) == ["Sam", "Kim", "Alex"]
+    assert scores(games) == {"Sam": 60, "Kim": 80, "Alex": 101}
+
+
+def test_partners_stay_partners_in_a_rematch():
+    games = games_of(101, FRIENDS, teams=True, start_scores=[0, 60])
+    visit(games, T20, ("S1", 1, 1), D20)
+    games.rematch()
+    assert names(games) == ["Sam", "Kim", "Lea", "Alex"]
+    assert scores(games) == {"Sam": 60, "Kim": 101, "Lea": 60, "Alex": 101}
+
+
+def test_the_bot_keeps_its_seat_in_a_rematch():
+    games = games_of(101, FRIENDS[:2], bot_level=60)
+    visit(games, T20, ("S1", 1, 1), D20)
+    games.rematch()
+    assert (names(games), games.practice.bot_seat) == (["Sam", "Alex", None], 2)
+
+
+async def test_the_action_plays_a_rematch(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    await action(hass, "start_game", game="101", players=["Alex", "Sam"])
+    assert await answer(hass, "rematch") == {
+        "started": False,
+        "message": "There is no finished match to play again.",
+    }
+    await throw(hass, entry.runtime_data.local, T20, ("S1", 1, 1), D20)
+    assert await answer(hass, "rematch") == {
+        "started": True,
+        "message": "Game on: 101 with Sam and Alex. Sam, you require 101.",
+    }
+    await throw(hass, entry.runtime_data.local, T20, ("S1", 1, 1), D20)
+    await action(hass, "rematch")
+    assert state(hass, "text", "practice_player_1") == "Alex"

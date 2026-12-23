@@ -740,6 +740,7 @@
               "tournament_started": "Torneo iniciado",
               "tournament_match_finished": "Partido del torneo terminado",
               "tournament_player_withdrawn": "Un jugador ha dejado el torneo",
+              "tournament_player_joined": "Un jugador se ha unido al torneo",
               "tournament_finished": "Torneo terminado",
               "online_game_on": "En línea: game on",
               "online_visit": "En línea: tirada",
@@ -753,6 +754,7 @@
               "weekly_report": "Informe semanal",
               "achievement_unlocked": "Logro desbloqueado",
               "visit_undone": "Tirada deshecha",
+              "player_left": "Un jugador ha dejado el partido",
               "player_renamed": "Jugador renombrado"
             }
           },
@@ -1007,6 +1009,30 @@
     "tournament_player_out": {
       "message": "A {name} no le queda ningún partido en el torneo."
     },
+    "already_in_tournament": {
+      "message": "{name} ya está en el torneo."
+    },
+    "tournament_went_on": {
+      "message": "{name} no puede volver: el torneo ha seguido con sus rivales."
+    },
+    "late_round_robin": {
+      "message": "{name} no está en este torneo. Solo un torneo de todos contra todos admite jugadores que llegan tarde."
+    },
+    "tournament_full": {
+      "message": "Un torneo de todos contra todos admite hasta {max} jugadores."
+    },
+    "no_rematch": {
+      "message": "No hay ningún partido terminado que repetir."
+    },
+    "not_in_match": {
+      "message": "{name} no juega en este partido."
+    },
+    "team_player_leaves": {
+      "message": "Un partido por equipos necesita a los cuatro jugadores. Termina la partida."
+    },
+    "last_two_players": {
+      "message": "Sin {name} no queda ningún rival. Termina la partida."
+    },
     "board_in_tournament": {
       "message": "{board} ya juega un torneo. Termina antes ese torneo."
     },
@@ -1174,6 +1200,12 @@
     },
     "voice_undone": {
       "message": "Deshecho: {score} de {name}."
+    },
+    "voice_left": {
+      "message": "{name} se ha ido."
+    },
+    "voice_joined": {
+      "message": "{name} está en el torneo."
     },
     "voice_player": {
       "message": "Jugador {number}"
@@ -1954,8 +1986,22 @@
       }
     },
     "withdraw_player": {
-      "name": "Retirar a un jugador del torneo",
-      "description": "Saca del torneo a un jugador que tiene que irse a casa. Los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta. Un partido que esté jugando termina. No se puede deshacer.",
+      "name": "Retirar a un jugador",
+      "description": "Saca del juego a un jugador que tiene que irse a casa. En un torneo, los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta; un partido que esté jugando termina. En un partido de tres o más jugadores, los demás siguen jugando desde donde están.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "player": {
+          "name": "Jugador",
+          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas. Un jugador sin nombre se indica con el número de su puesto, por ejemplo 3."
+        }
+      }
+    },
+    "join_tournament": {
+      "name": "Unirse al torneo",
+      "description": "Mete a un jugador en el torneo en curso: quien lo había dejado vuelve, con los partidos que se habían dado a los rivales, siempre que ninguno de esos resultados haya llevado a un partido ya empezado; cualquier otro se une tarde a un torneo de todos contra todos y juega contra todos.",
       "fields": {
         "config_entry_id": {
           "name": "Diana",
@@ -1964,6 +2010,16 @@
         "player": {
           "name": "Jugador",
           "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas."
+        }
+      }
+    },
+    "rematch": {
+      "name": "Revancha",
+      "description": "Vuelve a jugar el partido que acaba de terminar, con los mismos jugadores y reglas. Empieza el siguiente jugador en el orden, y el bot conserva su puesto después de los jugadores.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
         }
       }
     },

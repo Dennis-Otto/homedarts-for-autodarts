@@ -177,10 +177,68 @@ function manageHtml(name, ui, others) {
   return `${button}<div class="manage-menu" role="menu" aria-label="${label}">${items}</div>`;
 }
 
+// Up to this many players stand side by side in one table, so that nobody scrolls from one
+// to the other to compare them; more, and one alone, have a tile each.
+export const COMPARED = 4;
+export const compared = (view) => view.players.length > 1 && view.players.length <= COMPARED;
+
+// The players side by side: a column for each, a row for each number, the best one marked
+// where the players differ.
+function compareHtml(view, ui) {
+  const { t, format, percent } = ui;
+  const { players } = view;
+  const shown = (digits) => (value) => (value === null ? "–" : format(value, digits));
+  const row = (label, values, show, lowest = false) => {
+    const known = values.filter((value) => value !== null);
+    if (!known.length) return "";
+    const best = lowest ? Math.min(...known) : Math.max(...known);
+    const differ = known.length > 1 && known.some((value) => value !== best);
+    const cells = values.map((value) => {
+      const top = differ && value === best;
+      return `<td${top ? ' class="best"' : ""}>${escapeHtml(show(value))}${top ? `<span class="visually-hidden"> ${escapeHtml(t("compare_best"))}</span>` : ""}</td>`;
+    });
+    return `<tr><th scope="row">${escapeHtml(label)}</th>${cells.join("")}</tr>`;
+  };
+  const of = (key) => players.map((player) => player[key]);
+  const share = (won, played) =>
+    `<tr><th scope="row">${escapeHtml(t(won === "legsWon" ? "profile_legs" : "profile_matches"))}</th>` +
+    `${players.map((player) => `<td>${player[won]}/${player[played]}</td>`).join("")}</tr>`;
+  const legs = [...new Set(players.flatMap((player) => player.fewestDarts.map((best) => best.game)))].sort((a, b) => a - b);
+  const heads = players.map(
+    (player) =>
+      `<th scope="col" class="profile"><div class="profile-name">${avatarHtml(ui.avatar?.(player.name))}` +
+      `<span>${escapeHtml(player.name)}</span>${ui.manage ? manageHtml(player.name, ui, true) : ""}</div></th>`
+  );
+  return (
+    `<table class="compare"><thead><tr><td></td>${heads.join("")}</tr></thead><tbody>` +
+    share("legsWon", "legsPlayed") +
+    share("matchesWon", "matchesPlayed") +
+    row(t("rating"), of("rating"), shown(0)) +
+    row(t("average"), of("average"), shown(1)) +
+    row(t("first_9"), of("first9"), shown(1)) +
+    row(t("checkout_short"), of("checkoutRate"), (value) => percent(value, 1)) +
+    row(t("cricket_mpr"), of("mpr"), shown(2)) +
+    row(t("best_mpr"), of("bestMpr"), shown(2)) +
+    row(t("highest"), of("highestVisit"), shown(0)) +
+    row(t("highest_checkout"), of("highestCheckout"), shown(0)) +
+    legs
+      .map((game) =>
+        row(
+          fill(t("best_leg"), { game }),
+          players.map((player) => player.fewestDarts.find((best) => best.game === game)?.darts ?? null),
+          (value) => (value === null ? "–" : fill(t("unit_darts"), { value })),
+          true
+        )
+      )
+      .join("") +
+    `</tbody></table>`
+  );
+}
+
 export function playersHtml(view, ui) {
   const { t, format, percent } = ui;
   const value = (number, digits = 0) => (number === null ? "–" : format(number, digits));
-  const players = view.players
+  const tiles = () => view.players
     .map((player) => {
       const rows = [
         ...(player.rating === null ? [] : [[t("rating"), value(player.rating)]]),
@@ -220,7 +278,7 @@ export function playersHtml(view, ui) {
       );
     })
     .join("");
-  return { players, headToHead, matches: matchesHtml(view, ui) };
+  return { players: compared(view) ? compareHtml(view, ui) : tiles(), headToHead, matches: matchesHtml(view, ui) };
 }
 
 // The recent matches, the latest first and the rest behind a link. A match whose
@@ -376,6 +434,8 @@ export function badgesHtml(player, ui, locked = true, open = true) {
       const tier = badge.tier && badge.tiers > 1 ? t(`tier_${Math.min(badge.tier, 4)}`) : "";
       const title = `${t(`achievement_${badge.id}`)}${tier ? ` · ${tier}` : ""}`;
       const goal = fill(t(`achievement_${badge.id}_goal`), { value: format(badge.goal) });
+      // An earned tier names the goal of the one after it.
+      const next = badge.tier && badge.tier < badge.tiers ? fill(t("badge_next"), { goal }) : goal;
       let status = t("badge_locked");
       if (badge.share !== null) status = fill(t("badge_progress"), { value: format(badge.value), goal: format(badge.goal) });
       else if (badge.lower && badge.value !== null && badge.tier < badge.tiers) status = fill(t("badge_best"), { value: format(badge.value) });
@@ -387,7 +447,7 @@ export function badgesHtml(player, ui, locked = true, open = true) {
         ` data-badge="${escapeHtml(badge.id)}"` +
         `${color ? ` style="--tier:${color}"` : ""}>` +
         `<span class="badge-icon"><ha-icon icon="${ACHIEVEMENT_ICONS[badge.id] ?? "mdi:medal-outline"}"></ha-icon></span>` +
-        `<span class="badge-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(goal)}</span>` +
+        `<span class="badge-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(next)}</span>` +
         `<span class="muted">${escapeHtml(status)}</span>${bar}</span></div>`
       );
     })
@@ -561,6 +621,7 @@ export function progressView(profiles, weeks = 12) {
       name: player.name,
       metrics: trendView(player.trend, weeks),
       groups: spreadView(player.spread),
-      active: trendWeeks(player.trend, weeks).some((week) => week.darts > 0 || week.x01_darts > 0),
+      // A trend takes two weeks with darts: one alone only repeats the statistics above.
+      active: trendWeeks(player.trend, weeks).filter((week) => week.darts > 0 || week.x01_darts > 0).length > 1,
     }));
 }

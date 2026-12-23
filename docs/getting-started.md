@@ -34,13 +34,13 @@ The Marketplace is the store for integrations and cards from the community, like
 
 1. Select the button above and confirm your Home Assistant address. The Marketplace opens this integration. Without the button: open **Settings → Marketplace**, search for **HomeDarts** and open it.
 2. Select **Install**, and **Install** again in the dialog.
-3. If Home Assistant asks for a restart, restart it: **Settings → System**, the power button at the top right, **Restart Home Assistant**.
+3. The setup of the next step may open by itself. If Home Assistant asks for a restart, restart it: **Settings → System**, the power button at the top right, **Restart Home Assistant**.
 
 ## 4. Add your board
 
 [![Open your Home Assistant instance and start setting up HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-With Board Manager 2, Home Assistant usually finds the board by itself: **Settings → Devices & services** shows **Autodarts board found** under *Discovered*. Select **Add** and confirm. The animation shows the way from here to the scoreboard, in under a minute.
+With Board Manager 2, Home Assistant usually finds the board by itself: **Settings → Devices & services** shows **Autodarts Board** with its address under *Discovered*. Select **Add** and confirm *Autodarts board found*. The animation shows the way from here to the scoreboard, in under a minute.
 
 <img src="images/en/setup.webp" alt="Animation: the setup in five steps with captions, at the screen of a phone. 1: Home Assistant shows the board that it found under Discovered in Devices & services. 2: Add, and Submit in the dialog Autodarts board found; the board is set up and its device page opens. 3: Settings, Dashboards, Add dashboard. 4: the search finds HomeDarts, the title HomeDarts, Create. 5: the new dashboard opens on its live view, then on its scoreboard, which counts three triple 20s up to 180" width="100%">
 

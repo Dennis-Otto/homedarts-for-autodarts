@@ -3301,8 +3301,8 @@ def strategy(browser: Browser) -> None:
         f"() => ({find('hui-heading-card')})().map((card) => card.shadowRoot?.textContent.trim())"
     )
     check(
-        any("Practice" in text for text in headings)
-        and any("Tournament" in text for text in headings),
+        any("Game and players" in text for text in headings)
+        and any("Next tournament" in text for text in headings),
         f"Game settings headings {headings}",
     )
     errors = page_errors(page, [])

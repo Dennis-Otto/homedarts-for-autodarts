@@ -90,12 +90,16 @@ const setup = (states, config = {}, options = {}) => {
 const rows = (profile) =>
   [...profile.querySelectorAll("dt")].map((term) => [term.textContent, term.nextElementSibling.textContent]);
 
-test("the players card shows every profile with its statistics and bests", () => {
-  const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) });
+// The rows of the table that has up to four players side by side: the label, then a cell for each.
+const compared = (card) =>
+  $$(card, ".compare tbody tr").map((row) => [...row.children].map((cell) => cell.textContent.replace(" (best)", "*")));
+
+test("a player alone has a tile with every statistic and best", () => {
+  const { card } = setup({ ...profiles(ALEX), ...lastMatch({}) });
   assert.equal(text(card, ".title"), "Players");
-  assert.equal(text(card, ".count"), "2");
+  assert.equal(text(card, ".count"), "1");
   assert.equal($(card, ".empty").hidden, true);
-  const [alex, lea] = $$(card, ".profile");
+  const [alex] = $$(card, ".profile");
   assert.equal(alex.querySelector(".profile-name").textContent, "Alex");
   assert.equal(alex.querySelector(".muted").textContent, "Legs 12/20 · Matches 3/5");
   assert.deepEqual(rows(alex), [
@@ -109,21 +113,47 @@ test("the players card shows every profile with its statistics and bests", () =>
     ["Best 301", "12 darts"],
     ["Best 501", "18 darts"],
   ]);
-  assert.deepEqual(rows(lea), [
-    ["3-dart avg.", "–"],
-    ["First 9", "–"],
-    ["Checkout", "–"],
-    ["Highest visit", "–"],
-    ["Highest checkout", "–"],
-  ]);
   assert.equal(card.getCardSize(), 6);
 });
 
+test("up to four players stand side by side, with the best of every row marked", () => {
+  const sam = { ...ALEX, name: "Sam", average: 48.2, highest_visit: 180, fewest_darts: { 501: 15 } };
+  const { card } = setup({ ...profiles(ALEX, sam, LEA), ...lastMatch({}) });
+  assert.deepEqual(
+    $$(card, ".compare thead th .profile-name").map((name) => name.textContent),
+    ["Alex", "Sam", "Lea"]
+  );
+  assert.deepEqual(compared(card), [
+    ["Legs", "12/20", "12/20", "3/8"],
+    ["Matches", "3/5", "3/5", "1/2"],
+    ["3-dart avg.", "61.3*", "48.2", "–"],
+    // Where nobody is ahead, nothing is marked.
+    ["First 9", "70.1", "70.1", "–"],
+    ["Checkout", "31.3%", "31.3%", "–"],
+    ["MPR", "2.40", "2.40", "–"],
+    ["Best MPR", "3.10", "3.10", "–"],
+    ["Highest visit", "140", "180*", "–"],
+    ["Highest checkout", "121", "121", "–"],
+    ["Best 301", "12 darts", "–", "–"],
+    // The fewest darts are the best leg.
+    ["Best 501", "18 darts", "15 darts*", "–"],
+  ]);
+  assert.equal($$(card, ".compare td.best").length, 3);
+  // Five players are too many columns for a phone.
+  const five = setup({ ...profiles(ALEX, sam, LEA, { name: "Kim" }, { name: "Robin" }), ...lastMatch({}) }).card;
+  assert.equal($(five, ".compare"), null);
+  assert.equal($$(five, ".profile").length, 5);
+});
+
 test("a player's rating shows first, whole, once a match has moved it", () => {
-  const { card } = setup({ ...profiles({ ...ALEX, rating: 1036.6, rated_matches: 5 }, LEA), ...lastMatch({}) });
-  const [alex, lea] = $$(card, ".profile");
-  assert.deepEqual(rows(alex)[0], ["Rating", "1,037"]);
-  assert.equal(rows(lea).some(([name]) => name === "Rating"), false);
+  const rated = { ...ALEX, rating: 1036.6, rated_matches: 5 };
+  const { card } = setup({ ...profiles(rated), ...lastMatch({}) });
+  assert.deepEqual(rows($(card, ".profile"))[0], ["Rating", "1,037"]);
+  const both = setup({ ...profiles(rated, LEA), ...lastMatch({}) }).card;
+  assert.deepEqual(compared(both)[2], ["Rating", "1,037", "–"]);
+  // A number that nobody has yet gets no row.
+  const none = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }).card;
+  assert.equal(compared(none).some(([name]) => name === "Rating"), false);
 });
 
 test("head-to-head records show the wins and the balance between two players", () => {
@@ -338,6 +368,24 @@ test("the export button writes every table and downloads the file with the user'
   }
 });
 
+test("the export fits the number format of the user, unless the options choose one", async () => {
+  const asked = async (language, config = {}) => {
+    const { requests, callWS } = connection({ download: DOWNLOAD });
+    const { restore } = downloads();
+    try {
+      const { card } = setup({ ...profiles(ALEX), ...lastMatch({}) }, { export: true, ...config }, { language, callWS, user: ADMIN });
+      $(card, ".export").click();
+      await settle();
+      return requests.find((request) => request.service_data).service_data.format;
+    } finally {
+      restore();
+    }
+  };
+  // Excel opens a CSV in columns by the decimal mark: with a comma, those have semicolons.
+  assert.deepEqual([await asked("de"), await asked("en")], ["csv_semicolon", "csv"]);
+  assert.equal(await asked("de", { export_format: "csv" }), "csv");
+});
+
 test("the export can be JSON and picks the board's entry", async () => {
   const { requests, callWS } = connection({ download: DOWNLOAD.replace(".zip", ".json") });
   const { clicked, restore } = downloads();
@@ -513,8 +561,8 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   press(menuButton(card, "Lea"), "ArrowDown");
   assert.equal(menuButton(card, "Lea").getAttribute("aria-expanded"), "true");
   // A key or a click elsewhere in the profiles is no action.
-  press($(card, ".profile dd"), "ArrowDown");
-  $(card, ".profile dd").click();
+  press($(card, ".compare tbody td"), "ArrowDown");
+  $(card, ".compare tbody td").click();
   assert.equal(items(card).length, 3);
   // Another profile's button opens its menu; the same button closes it.
   menuButton(card, "Alex").click();

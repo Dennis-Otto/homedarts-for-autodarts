@@ -305,7 +305,16 @@ export function partyView(state) {
     setsToWin: finite(attributes.sets_to_win) ?? 1,
     visit: gameVisit(attributes),
     scores,
+    // While Killer's numbers are chosen: the number of the dart on the board, when somebody
+    // else has it and it picks nothing.
+    taken: takenNumber(attributes, scores),
   };
+}
+
+function takenNumber({ phase, visit, player }, scores) {
+  if (phase !== "choose" || !Array.isArray(visit)) return null;
+  const number = Number(/\d+$/.exec(String(visit[0] ?? ""))?.[0]);
+  return scores.some((score) => score.player !== player && score.number === number) ? number : null;
 }
 
 // The bull-off before a match, while it runs: the bed and distance of every

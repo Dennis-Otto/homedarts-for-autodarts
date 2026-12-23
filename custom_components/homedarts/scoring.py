@@ -184,3 +184,17 @@ def visit_darts(
         if found := search([], points, ending):
             return found
     return None
+
+
+def seat_after(index: int, gone: int, players: int) -> int:
+    """The seat of an index once the seat `gone` of so many players has left: the
+    seats behind it move up, and its own place goes to the next player in turn."""
+    return (index - (index > gone)) % (players - 1)
+
+
+def visits_after(visits: int, gone: int, starter: int, players: int) -> int:
+    """The visits of a leg once the seat `gone` has left, as if it had never thrown:
+    the leg stays in its round, with those who have thrown in it already."""
+    rounds, thrown = divmod(visits, players)
+    place = (gone - starter) % players
+    return rounds * (players - 1) + thrown - (place < thrown)

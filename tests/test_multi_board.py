@@ -304,6 +304,14 @@ async def test_a_player_leaves_from_whichever_board_is_asked(
     assert not fired(events, "game_ended")
     assert state(hass, "select", "practice_game", DARTBOARD) == "off"
     assert tournament(hass, DARTBOARD)["status"] == "waiting"
+    # Kim left by mistake, and comes back from the same board.
+    await act(hass, "join_tournament", player="Kim", config_entry_id=dartboard.entry_id)
+    [joined] = fired(events, "tournament_player_joined")
+    assert (joined["name"], joined["returned"], joined["withdrawn"]) == (
+        "Kim",
+        True,
+        [],
+    )
     assert tournament(hass, DARTBOARD)["withdrawn"] == ["Kim"]
     assert players(hass) == ["Alex", "Lea"]
     # The next one leaves between two matches, asked for at the board of the tournament.

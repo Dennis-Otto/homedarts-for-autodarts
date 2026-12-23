@@ -390,6 +390,7 @@ CARD_TEXT_FAMILIES = (
     ("tier_", ""),
     ("tournament_", ""),
     ("tournament_mode_", ""),
+    ("tournament_about_", ""),
     ("tournament_stage_", ""),
     ("trend_", ""),
     ("wild_", ""),

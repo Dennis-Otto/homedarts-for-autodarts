@@ -60,6 +60,12 @@ def names(text: str, known: Iterable[str]) -> list[str]:
     return found
 
 
+def heard(said: str, known: Iterable[str]) -> str:
+    """The known player whose name a voice assistant may have written in another
+    way, such as "annalena" for Anna Lena; any other name as it was said."""
+    return next((name for name in known if plain(name) == plain(said) != ""), said)
+
+
 async def _message(hass: HomeAssistant, domain: str, key: str) -> str | None:
     """A message of an integration in the language of Home Assistant; English where
     the language lacks it."""
@@ -224,3 +230,18 @@ async def undone(hass: HomeAssistant, practice: PracticeGame, score: int) -> str
     """After a visit taken back: whose and how many points, to throw anew."""
     who = await name(hass, practice, practice.current)
     return _sentence(await spoken(hass, "voice_undone", score=str(score), name=who))
+
+
+async def gone(
+    hass: HomeAssistant, practice: PracticeGame, who: str, match: bool
+) -> str:
+    """After a player left: in a match, also who throws now, or who has won it, as the
+    last one of Killer."""
+    said = await spoken(hass, "voice_left", name=who)
+    if not match:
+        return said
+    if practice.over:
+        winner = practice.victor()["winner"]
+        won = await spoken(hass, "voice_match", name=winner or "") if winner else ""
+        return f"{said} {won}".strip()
+    return f"{said} {await up_next(hass, practice)}"

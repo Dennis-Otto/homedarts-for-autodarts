@@ -40,7 +40,7 @@ El Marketplace es la tienda de integraciones y tarjetas de la comunidad, como es
 
 [![Abre tu Home Assistant y empieza a configurar HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Con Board Manager 2, Home Assistant suele encontrar la diana por sí solo: **Configuración → Dispositivos y servicios** muestra **Diana Autodarts encontrada** en *Descubierto*. Selecciona **Añadir** y confirma. La animación muestra el camino desde aquí hasta el marcador, en menos de un minuto.
+Con Board Manager 2, Home Assistant suele encontrar la diana por sí solo: **Configuración → Dispositivos y servicios** muestra **Autodarts Board** con su dirección en *Descubierto*. Selecciona **Añadir** y confirma **Diana Autodarts encontrada**. La animación muestra el camino desde aquí hasta el marcador, en menos de un minuto.
 
 <img src="images/en/setup.webp" alt="Animación: la configuración en cinco pasos con leyendas, en inglés, en la pantalla de un teléfono. 1: Home Assistant muestra la diana encontrada en Descubierto. 2: añadir y confirmar en la ventana Diana Autodarts encontrada; la diana queda configurada y se abre su página de dispositivo. 3: configuración, paneles de control, añadir panel de control. 4: la búsqueda encuentra HomeDarts, el título HomeDarts, crear. 5: el panel nuevo se abre en la vista en directo y después en el marcador, que cuenta tres triples 20 hasta 180" width="100%">
 

@@ -60,7 +60,7 @@ There are four ways to start a game. All of them end in the same place: the *Pra
 
 4. **By voice** with Assist: "Start Cricket for Alex and Sam". The [automation guide](automations.md#start-a-game-by-voice) has the automation.
 
-To end a game, choose *Off* in *Practice game*, or tap **End game** on the new game screen. *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
+To end a game, choose *Off* in *Practice game*, or tap **End game** at the top of the new game screen. *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
 
 Player names cannot contain curly brackets, the percent sign, the number sign (#) or control characters, because Home Assistant would read them as a template where a name goes into a message or a file name. The name entities and the actions refuse such a name.
 
@@ -285,13 +285,24 @@ How a player goes through a double elimination:
 
 ### A player leaves
 
-Somebody has to go home before the tournament is over: the action [`homedarts.withdraw_player`](entities.md#take-a-player-out-of-a-tournament-homedartswithdraw_player) takes the player out, and the others play on.
+Somebody has to go home before the game is over: open **New game** on the scoreboard, tap **A player has to go home** and then the player, twice. The action [`homedarts.withdraw_player`](entities.md#take-a-player-out-homedartswithdraw_player) and a [sentence to Assist](automations.md#start-a-game-by-voice) do the same.
+
+**In a match** of three or more players, the others play on from where they are, in their order and in the same round. What the player threw in the leg being played counts for no statistic, and the legs before it stay as they were. If the player was up, the next one throws, and darts still in the board count for nobody. In Killer, once the numbers are chosen, the player is out of the game with all lives lost, and the last one with a life wins. A match of two and a team match need all their players: end the game instead. The last visit before the player left can't be undone any more.
+
+**In a tournament,** the others play on without the player:
 
 - **The matches still to come** go to the opponents as walkovers: a win and its points in the table, and a place in the next round of a bracket. They have no legs, no darts and no average, so they change no leg difference, and no profile, record or head-to-head counts them. The results played before stay.
 - **A match being played** stops without a winner in the profiles; the opponent gets it as a walkover too, and the next match starts after the pause.
 - **In the groups,** a player who leaves before the last match of the groups takes the last place of the group, so that somebody who is still there goes on into the knockout.
 - **Two players who left** meet nobody: the one who stayed longer goes on, to the next opponent who is still there.
 - **The end:** when no match is left to play, the tournament is over.
+
+### A player comes late or comes back
+
+Tap **New game** and then **A player comes late** or **A player comes back**, or use the action [`homedarts.join_tournament`](entities.md#join-a-tournament-homedartsjoin_tournament).
+
+- **Late into a round robin:** the player meets everybody, also in the matches that the others have behind them already. All results stay, the match on the board goes on, and the table counts the new matches from then on. A round robin takes up to eight players; whoever left before gives the newcomer a walkover. The other formats draw their brackets and groups at the start and take nobody later.
+- **Back after leaving by mistake:** in every format, the walkovers of the opponents are open again. In a bracket this works until a match begins that one of those walkovers led to: from then on, the tournament has gone on without the player.
 
 ### Best of and draws
 

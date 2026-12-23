@@ -285,13 +285,24 @@ So geht ein Spieler durch das Doppel-K.-o.-System:
 
 ### Ein Spieler geht
 
-Jemand muss nach Hause, bevor das Turnier vorbei ist: Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-aus-einem-turnier-nehmen-homedartswithdraw_player) nimmt den Spieler heraus, und die anderen spielen weiter.
+Jemand muss nach Hause, bevor das Spiel vorbei ist: Öffne auf der Anzeigetafel **Neues Spiel**, tippe auf **Ein Spieler muss nach Hause** und dann zweimal auf den Spieler. Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-herausnehmen-homedartswithdraw_player) und ein [Satz an Assist](automations.de.md#start-a-game-by-voice) tun dasselbe.
+
+**In einem Match** mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter, in ihrer Reihenfolge und in derselben Runde. Was der Spieler im laufenden Leg geworfen hat, zählt keine Statistik, und die Legs davor bleiben, wie sie waren. War er an der Reihe, wirft der nächste, und Darts, die noch im Board stecken, zählen für niemanden. In Killer ist er, sobald die Zahlen gewählt sind, ohne Leben aus dem Spiel, und der Letzte mit einem Leben gewinnt. Ein Match zu zweit und ein Teammatch brauchen alle ihre Spieler: Beende stattdessen das Spiel. Die letzte Aufnahme davor lässt sich nicht mehr zurücknehmen.
+
+**In einem Turnier** spielen die anderen ohne ihn weiter:
 
 - **Die Matches, die noch kommen,** gehen kampflos an die Gegner: ein Sieg mit seinen Punkten in der Tabelle und ein Platz in der nächsten Runde eines Turnierbaums. Sie haben keine Legs, keine Darts und keinen Average, ändern also keine Leg-Differenz, und kein Profil, keine Bestleistung und kein direkter Vergleich zählt sie. Die Ergebnisse davor bleiben.
 - **Ein laufendes Match** endet ohne Sieger in den Profilen; auch das bekommt der Gegner kampflos, und das nächste Match beginnt nach der Pause.
 - **In den Gruppen** kommt ein Spieler, der vor dem letzten Gruppenmatch geht, auf den letzten Platz seiner Gruppe, damit jemand ins K.-o.-System einzieht, der noch da ist.
 - **Zwei Spieler, die gegangen sind,** treffen auf niemanden: Weiter kommt, wer länger geblieben ist, bis zum nächsten Gegner, der noch da ist.
 - **Das Ende:** Ist kein Match mehr zu spielen, ist das Turnier vorbei.
+
+### Ein Spieler kommt später oder zurück
+
+Tippe auf **Neues Spiel** und dann auf **Ein Spieler kommt später** oder **Ein Spieler kommt zurück**, oder nutze die Aktion [`homedarts.join_tournament`](entities.de.md#einem-turnier-beitreten-homedartsjoin_tournament).
+
+- **Später in ein Turnier jeder gegen jeden:** Der Spieler trifft auf alle, auch in den Runden, die die anderen schon hinter sich haben. Alle Ergebnisse bleiben, das Match am Board geht weiter, und die Tabelle zählt die neuen Matches von da an mit. Ein solches Turnier hat höchstens acht Spieler; wer vorher gegangen ist, überlässt dem Neuen einen kampflosen Sieg. Die anderen Formate losen Turnierbaum und Gruppen am Anfang aus und nehmen später niemanden auf.
+- **Zurück nach einem Versehen:** In jedem Format sind die kampflosen Siege der Gegner wieder offen. In einem Turnierbaum geht das, bis ein Match beginnt, zu dem einer dieser Siege geführt hat: Ab dann ist das Turnier ohne den Spieler weitergegangen.
 
 ### Best of und Unentschieden
 

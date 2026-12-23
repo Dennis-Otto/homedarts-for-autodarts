@@ -451,6 +451,9 @@ Eine leere Meldung bleibt stumm. Der Punktestand kann `remaining`, `checkout` (d
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
 | Sentences | In fünf Sprachen | Was du zu Assist sagst. `{game}` ist das Spiel und `{players}` die Spieler; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
+| Rematch | In fünf Sprachen | Sätze, die das gerade beendete Match noch einmal spielen. |
+| A player leaves | In fünf Sprachen | Sätze, die einen Spieler, `{player}`, aus dem Match oder dem Turnier nehmen. |
+| A player joins the tournament | In fünf Sprachen | Sätze, die einen Spieler, `{player}`, ins laufende Turnier holen. |
 | Bot level | 60 | Der 3-Dart-Average, den der Bot spielt, wenn ein Satz auf „Bot“ endet. |
 | Board | | Das Board, auf dem gespielt wird. Nur bei mehr als einem Board nötig. |
 
@@ -459,16 +462,18 @@ Sag zum Beispiel:
 - „Starte 501 für Alex und Sam“, „Spiele 301 mit Alex, Sam und Kim“ oder „Starte fünfhunderteins“
 - „Starte das Spiel Cricket für Alex und Sam“, „Spiele das Spiel Around the Clock“
 - „Starte 501 für Alex gegen den Bot“, „Spiele 501 für Alex und den Bot“, „Spiele das Spiel Cricket gegen den Bot“
-- auf Englisch „Start 501 for Alex and Sam“, „Start the game Doubles training“ oder „Play 501 against the bot“
-- auf Spanisch „Juega 501 para Alex y Sam“, „Juega una partida de Around the Clock“ oder „Juega 501 contra el bot“
-- auf Französisch „Lance 501 pour Alex et Sam“, „Lance la partie Cricket pour Alex“ oder „Joue 501 contre le bot“
-- auf Niederländisch „Speel 501 voor Alex en Sam“, „Start het spel Dubbeltraining“ oder „Speel 501 tegen de bot“
+- „Revanche“, „Sam verlässt das Spiel“ oder „Kim kommt ins Turnier“
+- auf Englisch „Start 501 for Alex and Sam“, „Start the game Doubles training“, „Play 501 against the bot“, „Rematch“ oder „Sam leaves the match“
+- auf Spanisch „Juega 501 para Alex y Sam“, „Juega una partida de Around the Clock“, „Juega 501 contra el bot“, „Revancha“ oder „Sam deja la partida“
+- auf Französisch „Lance 501 pour Alex et Sam“, „Lance la partie Cricket pour Alex“, „Joue 501 contre le bot“, „Revanche“ oder „Sam quitte la partie“
+- auf Niederländisch „Speel 501 voor Alex en Sam“, „Start het spel Dubbeltraining“, „Speel 501 tegen de bot“, „Revanche“ oder „Sam verlaat het spel“
 
 Assist antwortet „Game on: 501 mit Alex und Sam.“ in der Sprache von Home Assistant oder sagt, was nicht gepasst hat, etwa ein Spiel, das es nicht kennt, Killer mit einem Spieler, mehr Spieler, als das Spiel nimmt, oder ein Name mit mehr als 20 Zeichen.
 
 - **Das Spiel:** X01 ist 101, 301, 501, 701, 901 oder 1001, als Ziffern oder als Wörter in der Sprache von Home Assistant (siehe [Zahlen](#zahlen-per-sprache)). Jedes andere Spiel folgt auf das Wort „Spiel“, „game“, „partida“, „partie“ oder „spel“ und heißt so, wie die Spielauswahl es zeigt, in jeder Sprache der Integration: „Around the Clock“, „Bob's 27“, „Doppeltraining“, „Doubles training“. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa „Cut Throat“.
 - **Die Spieler:** je ein Wort, verbunden mit „und“, „and“, „y“, „et“, „en“ oder einem Komma. Ein Spieler, der schon ein Profil hat, behält dessen Schreibweise, auch wenn der Sprachassistent den Namen kleinschreibt, und kann einen Namen aus mehreren Wörtern haben: Mit einem Profil *Anna Lena* ist „Starte 501 für Alex und Anna Lena“ ein Spiel zu zweit. Ein neuer Name aus mehreren Wörtern, einmal in der Spielauswahl oder in *Übungsspiel Spieler 1* eingegeben, geht ab dem ersten Spiel. Ohne Spieler bleiben die Spieler, wie sie sind.
 - **Der Bot:** Ein Satz, der auf „Bot“ endet, spielt gegen den Bot, der nach den Spielern einen Platz bekommt; jeder andere Satz startet das Spiel ohne Bot. Der Bot ist nie ein Spieler, auch nicht in „Spiele 501 für Alex und den Bot“, „Play 501 for Alex and the bot“, „Juega 501 para Alex y el bot“, „Joue 501 pour Alex et le bot“ oder „Speel 501 voor Alex en de bot“.
+- **Kommen und Gehen:** Den Spieler, der geht oder dazukommt, findet die Integration am Namen, auch an einem aus mehreren Wörtern und so, wie der Sprachassistent ihn schreibt. Assist sagt, wer als Nächstes wirft, oder warum es nicht ging. [Die Regeln](games.de.md#ein-spieler-geht).
 - **Warum eine Zahl oder das Wort „Spiel“:** Assist hört die Sätze einer Automation vor seinen eigenen Befehlen. Ein Satz wie „Starte {game} für {players}“ würde auch „Starte einen Timer für 5 Minuten“ abfangen, und der Timer liefe nie los. Mit einer Zahl oder dem Wort für ein Spiel bleiben deine anderen Befehle, wie sie sind, in jeder Sprache.
 - **Neue Sätze:** Eine Automation behält die Sätze, die du in ihr gespeichert hast. Nach dem Update der Integration und dem Neustart ist die neue Version des Blueprints da; für ihre Sätze lass *Sentences* beim Standard. Eigene Sätze bleiben, wie sie sind.
 
