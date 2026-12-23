@@ -903,6 +903,26 @@ test("the check goes through every game on every screen and says what it found",
   assert.equal($("verdict").textContent, "1 zu beheben, 1 anzusehen, 1 zu bedenken");
 });
 
+test("a check begins with what was typed a moment ago, and isn't ended by it", async () => {
+  const { stage } = await open();
+  const before = stage.asked.length;
+  $("code").value = `${FIRST}// wide`;
+  $("code").dispatchEvent(new window.Event("input"));
+  await press($("run"));
+  await pass(1000);
+  assert.deepEqual([$("verdict").textContent, page.checking], [TEXT.en.passed, false]);
+  const asked = stage.asked.slice(before).filter(([name]) => name === "run" || name === "check");
+  assert.equal(asked.filter(([name]) => name === "run").length, 1);
+  assert.equal(asked[0][0], "run");
+  assert.ok(asked[0][1].files["homedarts-first.js"].endsWith("// wide"));
+  // Two quick clicks make one check.
+  const checks = all(stage, "check").length;
+  $("code").dispatchEvent(new window.Event("input"));
+  for (const _ of [1, 2]) $("run").dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  await pass(1000);
+  assert.equal(all(stage, "check").length, 2 * checks);
+});
+
 test("a skin without a fault passes, and the check can be stopped", async () => {
   const { stage } = await open();
   await page.check();

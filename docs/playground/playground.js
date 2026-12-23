@@ -274,6 +274,8 @@ export class Playground {
   }
 
   async run() {
+    this.window.clearTimeout(this.due);
+    this.due = null;
     if (!this.stage?.wire || this.held) return;
     this.stopCheck?.();
     this.said = [];
@@ -658,6 +660,9 @@ export class Playground {
   // The check -------------------------------------------------------------------------------
 
   async check() {
+    // What somebody typed a moment ago runs first, or it would end the check.
+    if (this.due) await this.run();
+    if (this.checking) return;
     const { el, view, size } = this;
     this.pause();
     this.checking = true;

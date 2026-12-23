@@ -7,3 +7,5 @@
 ### Bug fixes
 
 - **The scoreboard fills its view to the bottom.** At full height, a strip of 16 pixels stayed below it, pale in a light theme.
+- **Leaving full screen no longer makes the scoreboard jump.** For a third of a second, a border that nobody asked for pushed it down.
+- ***Check my skin* runs to its end** when you select it right after typing.
