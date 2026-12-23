@@ -69,16 +69,19 @@ export class Panel {
     this.box.addEventListener("input", ({ target }) => {
       if (target.matches("[data-player]")) this.choice.player = target.value;
     });
-    // Escape closes the list and nothing else, such as a scoreboard that fills the page.
-    this.box.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      this.close();
-    });
+    document.addEventListener("keydown", this.key, true);
     this.show.board.append(this.box);
     this.draw();
     this.box.querySelector("[data-close]").focus();
   }
+
+  // Escape closes the list and nothing else, such as a scoreboard that fills the page, wherever the
+  // focus went. A film that somebody tries ends first.
+  key = (event) => {
+    if (event.key !== "Escape" || this.show.stage.playing) return;
+    event.stopPropagation();
+    this.close();
+  };
 
   close() {
     if (!this.box) return;
@@ -87,6 +90,7 @@ export class Panel {
   }
 
   gone() {
+    document.removeEventListener("keydown", this.key, true);
     this.box.remove();
     this.box = null;
     this.asked = null;

@@ -23,7 +23,7 @@ const SHOW_CSS = `
   .show-toggle[hidden] { display: none; }
   .scoreboard:not(.choosing) .show-toggle.first { display: none; }
   @media (any-pointer: coarse) { .show-toggle { min-width: 44px; height: 44px; } }
-  .show-hint { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; padding: 10%; color: #8b93a1; font-size: clamp(16px, 2.6cqi, 40px); }
+  .show-hint { position: absolute; inset: 0; margin: 0; pointer-events: none; display: grid; place-content: center; text-align: center; padding: 10%; color: #8b93a1; font-size: clamp(16px, 2.6cqi, 40px); }
 `;
 
 // What the page says about the network, where the browser knows it: a phone away from home

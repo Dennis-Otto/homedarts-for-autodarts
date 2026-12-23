@@ -755,7 +755,8 @@ test("Escape and the taps on a film or on the list stay with them, whatever the 
   click(card, '[data-play="0"]');
   escape($(card, ".films-panel"));
   assert.deepEqual([page.layer(), Boolean($(card, ".films-panel")), heard], [null, true, []]);
-  escape($(card, ".films-panel"));
+  // A tap beside the buttons takes the focus out of the list, and Escape is still for the list.
+  escape(document.body);
   assert.deepEqual([$(card, ".films-panel"), heard], [null, []]);
   page.next();
   const layer = page.layer();

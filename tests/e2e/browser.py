@@ -3537,6 +3537,18 @@ def caller(browser: Browser) -> None:
 
 
 # A film plays on the whole screen of a scoreboard, and its picture has begun to move.
+# Where films stay on the card: a tap in the list plays one over the list, not below it.
+TRIED_ON_CARD = f"""() => {{
+  const [card] = ({find("homedarts-scoreboard-card")})();
+  const root = card.shadowRoot;
+  const {{ x, y, width, height }} = root.querySelector('.films-panel').getBoundingClientRect();
+  const top = root.elementFromPoint(x + width / 2, y + height / 2);
+  return top?.closest('.show-layer.over-card') !== null && top !== null;
+}}"""
+FILMS_ON_CARD = f"""(on) => {{
+  const [card] = ({find("homedarts-scoreboard-card")})();
+  card.setConfig({{ ...card._ownConfig, moments_screen: !on }});
+}}"""
 PLAYING_FILM = f"""
 () => {{
   const layer = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.show-layer.over-screen');
@@ -3575,6 +3587,13 @@ def big_moments(browser: Browser) -> None:
         wait_for([page], PLAYING_FILM, what="the film that a tap tries")
         page.keyboard.press("Escape")
         layer.wait_for(state="detached", timeout=5000)
+        page.evaluate(FILMS_ON_CARD, True)
+        films.click(timeout=15000)
+        row.click()
+        wait_for([page], TRIED_ON_CARD, what="the film over the list")
+        page.keyboard.press("Escape")
+        page.evaluate(FILMS_ON_CARD, False)
+        films.click(timeout=15000)
         panel.locator("[data-close]").click()
         card.locator('[data-lobby="close"]').click()
 
@@ -3584,6 +3603,12 @@ def big_moments(browser: Browser) -> None:
         tv.goto(f"{HA}/homedarts-auto/show")
         hint = tv.locator("homedarts-scoreboard-card .show-hint")
         hint.wait_for(timeout=30000)
+        # Its buttons come with the pointer, and nothing lies over them.
+        tv.mouse.move(960, 540)
+        sound = tv.locator('homedarts-scoreboard-card .show-toggle[aria-label="Sound"]')
+        sound.click(timeout=5000)
+        pressed = sound.get_attribute("aria-pressed")
+        check(pressed == "true", f"The sound of the second screen: {pressed}")
         pages = [page, tv]
         page.evaluate(
             CALL_SERVICE,
