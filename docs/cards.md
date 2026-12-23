@@ -123,6 +123,7 @@ highlight_color: "#00e5ff"
 
 - **3-dart average**, the number of darts and visits, and when the session started.
 - **Streak and daily goal:** the [training streak](entities.md#personal-bests-streak-and-daily-goal) in days and today's darts, with a bar towards the daily goal that turns green when you reach it.
+- **Are you getting better?** Whether your scoring, hitting a number, your doubles and your checkouts get better, all four on the scale of the 3-dart average, and what to practise next: *Start* begins the [training](games.md#training-plans) for it, with a second tap while a game is on the board. [What counts](statistics.md#are-you-getting-better).
 - **Heatmap:**
     - Every bed is colored by how often you hit it, from a dark blue violet (rarely) through teal and green to a light yellow (most often). The colors get lighter with the hits, so they also read for color-blind players and in gray, and the legend below the board shows the counts at both ends. `heatmap_palette: thermal` brings back the former rainbow.
     - Hover or tap a bed for its count and share. Screen readers get the counts of all hit beds as a list, the most hit first.
@@ -155,6 +156,8 @@ highlight_color: "#00e5ff"
 | `board_style` | `muted`, `classic`, `flat` | `muted` | The muted board lets the heatmap stand out |
 | `heatmap_palette` | `accessible`, `thermal` | `accessible` | The colors of the heatmap and the most hit beds: `accessible`, lighter with the hits, or `thermal`, the former rainbow |
 | `history_size` | 5–60 | `20` | Visits in the chart; labels are shown up to 30 |
+| `show_form` | boolean | `true` | Show whether you get better and what to practise next |
+| `scoreboard_path` | path | none | The view with your [scoreboard](#scoreboard-card), which *Start* opens with the training; the automatic dashboard names its own |
 | `show_heatmap` | boolean | `true` | Show the heatmap |
 | `show_heatmap_controls` | boolean | `true` | Show the switches of the mode and of whose darts the heatmap shows |
 | `show_stats` | boolean | `true` | Show the statistics tiles |

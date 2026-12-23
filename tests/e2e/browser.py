@@ -3999,7 +3999,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "training card editor",
             1,
-            lambda: editor(browser, "training", TRAINING_CARDS, ".heat-layer", 7),
+            lambda: editor(browser, "training", TRAINING_CARDS, ".heat-layer", 8),
         ),
         Step(
             "status card editor",

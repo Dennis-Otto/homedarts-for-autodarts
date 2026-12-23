@@ -50,6 +50,7 @@ export * from "./entities.js";
 export * from "./page.js";
 export * from "./styles.js";
 export * from "./training.js";
+export * from "./form.js";
 export * from "./games.js";
 export * from "./plans.js";
 export * from "./game-panels.js";

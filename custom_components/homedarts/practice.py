@@ -1841,8 +1841,9 @@ class Booking:
     player: int | None = None
     name: str | None = None
     game: int | str | None = None
-    # X01 points the visit scores, nothing for a bust.
+    # X01 points the visit scores, nothing for a bust, and what was left before it.
     scored: int | None = None
+    remaining: int | None = None
     # The numbers of the Cricket game being played.
     cricket: tuple[int, ...] = ()
     # A Shanghai: a single, double and treble of the round's number.

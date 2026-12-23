@@ -17,6 +17,7 @@ start_plan:
             - doubles_day
             - checkout_day
             - jdc_week
+            - weak_spot
     name:
       required: false
       example: Tuesday doubles

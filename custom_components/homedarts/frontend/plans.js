@@ -15,6 +15,7 @@ const PLAN_PRESETS = {
   doubles_day: "plan_doubles_day",
   checkout_day: "plan_checkout_day",
   jdc_week: "plan_jdc_week",
+  weak_spot: "plan_weak_spot",
 };
 
 // The offer starts a game, so it follows the options of the new game screen:

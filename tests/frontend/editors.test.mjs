@@ -112,6 +112,7 @@ test("every card has the form of its own options", () => {
     "player",
     "history_size",
     [
+      "show_form",
       "show_heatmap",
       "show_heatmap_controls",
       "show_stats",
@@ -121,8 +122,10 @@ test("every card has the form of its own options", () => {
       "show_sessions",
       "show_reset",
     ],
+    "scoreboard_path",
     "accent_color",
   ]);
+  assert.match(training.computeHelper(training.schema[6]), /^The view with your scoreboard, .*: Start opens it/);
   const [mode, style, palette] = training.schema[2].schema;
   assert.deepEqual(labels(mode), ["Beds", "Numbers", "Positions", "Aim"]);
   assert.deepEqual(labels(style), ["Muted", "Classic", "Flat"]);

@@ -83,6 +83,7 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/achievements.py
           - custom_components/homedarts/aim.py
+          - custom_components/homedarts/coach.py
           - custom_components/homedarts/export.py
           - custom_components/homedarts/highlights.py
           - custom_components/homedarts/journal.py

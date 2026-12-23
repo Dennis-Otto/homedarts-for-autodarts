@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from .bot import BOT_DARTS, Bot, aim_dart
+from .coach import WEAK_SPOT
 from .errors import ActionRefused
 from .lifecycle import GameLifecycle
 from .local_api import number
@@ -557,11 +558,21 @@ class BoardGames:
         player: str | None = None,
     ) -> list[Event]:
         """Start a training plan: given by its steps, by its key or name, or
-        else the plan of the day. It takes the place of the game on the board,
-        but no match of a tournament gives way to it."""
+        else the plan of the day. weak_spot is the plan for what the player should
+        practise next, unless an own plan has that name. It takes the place of the
+        game on the board, but no match of a tournament gives way to it."""
         if self.host is not None or self.tournament.running:
             raise ActionRefused("plan_in_tournament")
-        chosen = self.plans.choose(plan, name, steps)
+        if (
+            steps is None
+            and (plan or name) == WEAK_SPOT
+            and not self.plans.own(WEAK_SPOT)
+        ):
+            # Training games are for player 1, unless a player is named.
+            who = self.practice.names[0] if player is None else player
+            chosen = self.progress.form(who or None)[1].plan()
+        else:
+            chosen = self.plans.choose(plan, name, steps)
         if player is not None and not valid_name(player):
             raise ActionRefused("invalid_player_name")
         events = self.plans.start(chosen, self.practice, now)

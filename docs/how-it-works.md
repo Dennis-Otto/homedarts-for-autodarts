@@ -287,6 +287,16 @@ The aim map shows where a player scores the most points per dart with their own 
 
 The player profile names the bed of the best aim as `best_aim`, such as `T19` or `S16`, and its points per dart, to a tenth, as `expected_ppd`; both are empty without a model. The WebSocket command `homedarts/positions` adds the model as `aim` when asked with `aim: true`: `darts` at a treble, the `needed` 30, `offset_x`, `offset_y`, `sd_x`, `sd_y` and `correlation`, and the `best` aim with its `bed`, `x` and `y` in millimeters, `expected` points per dart and the points per dart of the treble 20, the treble 19 and the bull as `compared`.
 
+### The form of a player
+
+Whether a player [gets better](statistics.md#are-you-getting-better) comes from what each visit tried and hit, summed per day for the last 60 days with practice: darts and points of X01 visits that start above 170, darts at a number and at a double with their hits, and the finishes tried and made, from 2 to 40, 41 to 60, 61 to 100 and 101 to 170.
+
+- **The scale.** Doubles, finishes and points have nothing in common but the scatter of the darts. The [bot](#bot) has a scatter for every 3-dart average from 20 to 120, so a table says what a player with it scores and hits. An average of 40 scores 49.6 points in a visit at the treble 20, hits 59 % of the numbers and 12.8 % of the doubles, and makes 45 % of the finishes from 61 to 100 within three visits. The level of a skill is the average that does what the player did; finishes count by how hard they were.
+- **How sure.** Every value has a standard error. A change counts as better or worse from one and a half standard errors of the difference on, which chance alone brings about one time in eight. The overall level weights each skill by how sure it is.
+- **Enough darts.** A skill has a level from 45 darts or 10 finishes on, and is compared once both halves have as many.
+- **Who.** A named player from every game, and whoever plays alone without a name. An update from version 2.11 begins with the weeks it kept: the first nine darts of every leg and the darts at a double.
+- **Undo, rename, merge and backup** treat the days like the rest of the progress. The training card reads the form of another player with the WebSocket command `homedarts/form` (`device_id`, `player`).
+
 ## Camera health
 
 A camera counts as failed when it delivers no frames for **15 seconds** while the detection runs. Stopped detection, calibration and camera standby are not failures. The combined *Camera problem* sensor is on when any camera has failed. With realtime events, the alarm appears as soon as the frame rates show it.
