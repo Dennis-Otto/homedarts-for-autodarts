@@ -28,6 +28,7 @@ from .local_helpers import NOW, dart, throw
 STATES = Path(__file__).parent / "fixtures" / "game_states.json"
 TWO = ("Alex", "Sam")
 FOUR = ("Alex", "Sam", "Kim", "Lea")
+EIGHT = (*FOUR, "Robin", "Charlie", "Noah", "Mia")
 # What the views of the cards read elsewhere: the history of the legs, which is long, only
 # for a leg that the round limit decided.
 LEFT_OUT = ("legs", "summary")
@@ -303,10 +304,32 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "a killer who took a life",
         at("killer", "S7", "S9", "S11", "D7", "S1", "S1", on="D9", names=FOUR[:3]),
     )
+    # As many as can play, with one who is out: the hardest picture of all.
+    numbers = [f"S{number}" for number in (7, 9, 11, 13, 15, 17, 19, 1)]
+    yield one(
+        "killer",
+        "eight players, and one of them goes out",
+        at(
+            "killer",
+            *[*numbers, "D7 D9 D9", "S2", "D11", "S2", "S2", "D17", "S2", "S2"],
+            on="D9 D13",
+            names=EIGHT,
+        ),
+    )
     yield one(
         "golf",
         "the second hole",
         at("golf", "D1", "S1 S1", on="T2", before=rules(golf_holes=9)),
+    )
+    holes = [
+        visit
+        for hole in range(1, 17)
+        for visit in (f"D{hole}", f"S{hole}", f"MISS S{hole}", f"T{hole}")
+    ]
+    yield one(
+        "golf",
+        "the last but one of 18 holes",
+        at("golf", *holes, on="S17", names=FOUR, before=rules(golf_holes=18)),
     )
     yield one(
         "baseball",

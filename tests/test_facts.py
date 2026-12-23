@@ -524,6 +524,34 @@ def test_the_stakes_are_what_a_dart_in_any_bed_could_decide(game):
     assert found >= {None, "leg", "match"}
 
 
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("game", [game for game in GAME_OPTIONS if game not in DRILLS])
+def test_who_throws_next_is_who_throws_once_the_darts_are_pulled(game):
+    """Played by chance: whom a state names next is at the board after the takeout, and
+    it names nobody only alone, in a bull-off, in the last visit of a leg and at the end
+    of the match."""
+    named = 0
+    for seed, (rules, players) in enumerate(RULES):
+        rng = random.Random(f"next {game}{seed}")
+        practice = (player := Player(rng, game, players, **rules)).practice
+        for _ in range(400):
+            before = practice.snapshot()
+            last = practice.mode.last_visit() and before["result"] is None
+            result = before["result"] or {}
+            player.step()
+            after = practice.snapshot()
+            if before["next_player"] is None:
+                alone = len(practice.players) == 1 or before.get("needs_players")
+                ends = last or result.get("decides") == "match"
+                assert alone or before["bull_off"] or ends
+            elif after["visit_id"] != before["visit_id"]:
+                assert after["player"] == before["next_player"]
+                named += 1
+            if practice.over and not player.beds:
+                break
+    assert named > 10
+
+
 def finish(legs=0, sets=0, *hits) -> str | None:
     """What is at stake for Alex on 40 in the best of three sets of three legs, with the
     legs and sets won so far and these darts on the board."""
@@ -1229,29 +1257,28 @@ def test_a_training_game_tells_its_targets_and_its_end():
 
 
 def test_personal_bests_come_with_the_visit_that_set_them():
-    games = new("101", legs=3)
-    visit(games, S20, S20, S1)
-    visit(games, T20, MISS, MISS)
+    games = new("501", legs=3)
+    # The highest visit of the board so far: below 100, nobody hears of it.
+    visit(games, T20)
+    visit(games, T20, S20)
+    assert of(moments(games), "personal_best") == []
+    visit(games, T20, T20)
+    told = {"seat": 1, "dart": None, "record": "highest_visit"}
     assert of(moments(games), "personal_best") == [
-        {
-            "seat": 2,
-            "dart": None,
-            "record": "highest_visit",
-            "value": 60,
-            "previous": 41,
-        }
+        {**told, "value": 120, "previous": 80, "previous_name": None}
     ]
-    # The first leg sets the records of a leg quietly, a better one says so.
+    # The first leg sets the records of a leg quietly, a better one says so, and whose
+    # they were.
     games.practice.players[1].remaining = 2
-    visit(games, MISS)
     visit(games, D1)
-    games.practice.players[1].remaining = 40
+    visit(games, MISS)
+    games.practice.players[0].remaining = 40
     visit(games, D20)
     best = of(moments(games), "personal_best")[-2:]
-    assert [(item["record"], item["seat"]) for item in best] == [
-        ("highest_checkout", 2),
-        ("fewest_darts_101", 2),
-    ]
+    assert [
+        (item["record"], item["seat"], item["previous"], item["previous_name"])
+        for item in best
+    ] == [("highest_checkout", 1, 2, "Sam"), ("fewest_darts_501", 1, 3, "Sam")]
     # An undone visit takes its bests along.
     games.undo_visit(NOW)
     play(games, board())
@@ -1274,8 +1301,7 @@ def test_the_best_of_a_training_game():
         visit(games, hit)
     best = {"seat": 1, "dart": None, "value": 40, "previous": 2}
     assert of(moments(games), "personal_best") == [
-        {**best, "record": "checkout"},
-        {**best, "record": "highest_visit"},
+        {**best, "record": "checkout", "previous_name": None}
     ]
 
 

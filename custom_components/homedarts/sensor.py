@@ -780,6 +780,7 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "visit_id",
             "result",
             "stakes",
+            "next_player",
             "last_leg",
             "plan",
             "plan_of_the_day",

@@ -75,7 +75,7 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `tournament_player_withdrawn` | A player [left the tournament](#take-a-player-out-homedartswithdraw_player) | `format`, `game`, `matches`, `name`, `walkovers`, `withdrawn` |
 | `tournament_player_joined` | A player [came back into the tournament or joined it late](#join-a-tournament-homedartsjoin_tournament) | `format`, `game`, `matches`, `name`, `returned`, `players`, `withdrawn` |
 | `tournament_finished` | The last match of the tournament counts | `format`, `game`, `matches`, `winner`, `runner_up`, `third` (none in a knockout without the match for third place; in a double elimination the loser of the losers' final), `players` |
-| `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known) |
+| `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known), `previous_name` (who held the record until then, if known) |
 | `daily_goal_reached` | Today's darts reach the [daily goal](#personal-bests-streak-and-daily-goal), once per day | `goal`, `darts`, `streak` |
 | `weekly_report` | The [report week](#weekly-report) ends, by default on Monday at midnight | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` and `summary` |
 | `achievement_unlocked` | A named player reaches a new tier of an [achievement](#achievements) | `player`, `name`, `achievement`, `tier`, `tiers`, `threshold` |
@@ -179,7 +179,7 @@ Totals use the state class *total*, with the start of the session as `last_reset
 
 ## Personal bests, streak and daily goal
 
-Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts still count for the day, the streak and the daily goal.
+Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts still count for the day, the streak and the daily goal.
 
 | Record | Best value | From |
 | --- | --- | --- |
@@ -331,6 +331,7 @@ In detail:
 - **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
 - **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart). `result` says who won the leg from the dart that decides it, and none while the leg goes on: `decides` (`leg`, `set` or `match`, the most that the leg decides), `winners` (the players who won, both partners of a team, nobody in a draw), `draw`, and `final`, which is `false` until the darts are pulled, as a correction can still take it back. The winner isn't always the player at the board: in Killer and in Cut-Throat, a dart can make somebody else win.
 - **What is at stake,** in `stakes`: the most that the next dart can decide for the player at the board or their team, `leg`, `set` or `match`, and none while no single dart can. It counts a dart that wins the leg, such as the double that is left in X01, the last life in Killer or the last number in Cricket for whoever isn't behind on points, and the last dart of a leg's last round. A dart that makes somebody else win is none, and `match` can also be the end of a [match that is drawn](games.md#best-of-and-draws). There is none in a bull-off, once the visit is complete, and in the training games, also for the last dart of a checkout there.
+- **Who throws next,** in `next_player`: the player whose turn it is once the darts are pulled, as it stands; in Killer, whoever is out is passed over. There is none alone and in training games, once the match is won, and while it isn't decided: in a bull-off, and in the last visit of a leg with a limit of rounds.
 - **The leg before,** in `last_leg` until the match ends: `leg` (its number), `winners`, `tied` (nobody won it, and it is played again), `darts` of the winner or their team, and `checkout` in X01.
 - **What the last visits did,** in `moments`: [every dart, visit and leg as a fact](#what-the-last-visits-did).
 - **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average`, in a team match the `team`, and `key`, which stays the same for a player to the end of the match, also when the players behind somebody who left move up or a player gets another name.
@@ -341,7 +342,7 @@ In detail:
 - **The last finished match of several players,** in `summary`: `game`, `ended`, `winner` (none for a draw), `draw`, `legs_to_win`, `sets_to_win`, `double_out` and `players` with `player`, `name`, `legs` (won in the whole match), `sets` and `darts` of everybody. X01 adds `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` and `best_leg` (fewest darts of a won leg), Cricket `mpr`, `marks` and `best_leg`.
 - **A [training plan](games.md#training-plans):** `plan`, the plan being played, `plan_of_the_day`, and `weak_spot`, the training that the idle scoreboard offers before it: `player`, `skill`, `level`, `best` (the level of the best skill) and `drills`, or none while no skill is behind the others.
 
-The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `legs`, `last_leg`, `moments` nor `summary`.
+The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `next_player`, `legs`, `last_leg`, `moments` nor `summary`.
 
 ### What the last visits did
 
@@ -376,7 +377,7 @@ moments:
 | `target_done` | Round the World or a training game goes on to its next target | `target`, `hits` |
 | `checkout_attempt` | An attempt at a finish ended in the checkout training, the 121 checkout or Catch 40 | `goal`, `success`, `darts` |
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
-| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous` |
+| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on | `record`, `value`, `previous`, `previous_name` |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
 - **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.
