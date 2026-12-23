@@ -598,7 +598,7 @@ The **Players** view:
 
 The **Game settings** view:
 
-<img src="images/en/dashboard-games.png" alt="The Game settings view: the controls of the practice game, from the game and the players to the bull-off, beside the player names" width="760">
+<img src="images/en/dashboard-games.png" alt="The Game settings view: the way to a new game, the game with its players and their names, and beside them the rules of X01" width="760">
 
 The **Board** view:
 

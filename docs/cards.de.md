@@ -598,7 +598,7 @@ Die Ansicht **Spieler**:
 
 Die Ansicht **Spieleinstellungen**:
 
-<img src="images/de/dashboard-games.png" alt="Die Ansicht Spieleinstellungen: die Steuerung des Übungsspiels vom Spiel und den Spielern bis zum Ausbullen, neben den Spielernamen" width="760">
+<img src="images/de/dashboard-games.png" alt="Die Ansicht Spieleinstellungen: der Weg zu einem neuen Spiel, das Spiel mit seinen Spielern und ihren Namen und daneben die Regeln für X01" width="760">
 
 Die Ansicht **Board**:
 
