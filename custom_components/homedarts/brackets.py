@@ -58,6 +58,9 @@ class Match:
     # The result of a match of the round robin or of a group that ended level:
     # a draw, without a winner.
     draw: bool = False
+    # A walkover: a player left the tournament, so the other one goes on without
+    # a leg, a dart or a number in any statistic.
+    walkover: bool = False
     # Per player: the legs of the whole match and the sets, and the points of
     # X01 or the marks of Cricket with the darts they took, for the averages.
     legs: list[int] = field(default_factory=_pair)
@@ -92,6 +95,12 @@ class Match:
     @property
     def played(self) -> bool:
         return not self.bye and self.decided
+
+    @property
+    def on_board(self) -> bool:
+        """The match ended at a board: played, or given up by a player who left
+        during it. Nobody threw for the other walkovers."""
+        return self.played and not (self.walkover and self.started is None)
 
     @property
     def loser(self) -> int | None:

@@ -98,6 +98,7 @@ SERVICE_RESTORE = "restore"
 SERVICE_START_TOURNAMENT = "start_tournament"
 SERVICE_STOP_TOURNAMENT = "stop_tournament"
 SERVICE_NEXT_TOURNAMENT_MATCH = "next_tournament_match"
+SERVICE_WITHDRAW_PLAYER = "withdraw_player"
 SERVICE_CORRECT_DART = "correct_dart"
 SERVICE_THROW_DART = "throw_dart"
 SERVICE_ENTER_VISIT = "enter_visit"
@@ -293,6 +294,7 @@ UNLINK_PLAYER_SCHEMA = vol.Schema(
         vol.Required("player"): PLAYER_NAME,
     }
 )
+WITHDRAW_PLAYER_SCHEMA = UNLINK_PLAYER_SCHEMA
 # The new name is checked in the handler, which says why a name cannot be one.
 RENAME_PLAYER_SCHEMA = vol.Schema(
     {
@@ -958,6 +960,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
         await coordinator.async_next_tournament_match()
 
+    async def withdraw_player(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        await coordinator.async_withdraw_player(call.data["player"])
+
     hass.services.async_register(
         DOMAIN,
         SERVICE_START_TOURNAMENT,
@@ -972,6 +978,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_NEXT_TOURNAMENT_MATCH,
         next_tournament_match,
         schema=BOARD_SCHEMA,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_WITHDRAW_PLAYER,
+        withdraw_player,
+        schema=WITHDRAW_PLAYER_SCHEMA,
     )
 
     async def correct_dart(call: ServiceCall) -> None:

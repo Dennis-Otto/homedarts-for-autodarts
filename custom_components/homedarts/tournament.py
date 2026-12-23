@@ -21,10 +21,14 @@ is over takes the next match whose players are known and play at no other
 board, so the matches of a round run side by side. The players of a match get
 the pause after their last match too, wherever they played it. The tournament
 forecasts its end from the players' averages and the pace of its matches.
+
+A player who has to go home leaves the tournament: the matches still to come are
+walkovers for the opponents, which no statistic counts.
 """
 
 from __future__ import annotations
 
+import copy
 import random
 import re
 from dataclasses import asdict, dataclass, field
@@ -141,6 +145,7 @@ CRICKET_MARKS = 21
 TOURNAMENT_EVENTS = (
     "tournament_started",
     "tournament_match_finished",
+    "tournament_player_withdrawn",
     "tournament_finished",
 )
 PLAYING = "playing"
@@ -264,6 +269,18 @@ class Seat:
     name: str = ""
     match: int | None = None
     saved: dict[str, Any] | None = None
+    # The board left the tournament for good, see TournamentDirector.vacate.
+    gone: bool = False
+
+
+@dataclass
+class Withdrawal:
+    """A player who left the tournament, by the place in the draw, and whether
+    the matches of the groups were still being played then: such a player takes no
+    place of the knockout after them."""
+
+    player: int
+    groups: bool = False
 
 
 @dataclass
@@ -405,6 +422,8 @@ class Tournament:
         # and the averages or marks per round of the players' profiles at the
         # start, for the forecast.
         self.seats = [Seat(key, name) for key, name in boards or [("", "")]]
+        # The players who left, in that order.
+        self.withdrawals: list[Withdrawal] = []
         given = list(rates or [])
         self.rates = [_rate(rate) for rate in [*given, *[None] * count][:count]]
         if format == ROUND_ROBIN:
@@ -460,12 +479,12 @@ class Tournament:
         )
 
     def last_played(self, board: int | None = None) -> int | None:
-        """The match that ended last, of all or at a board; of two that ended
-        at the same time, the later one in the order of play."""
+        """The match that ended last at a board, of all or at one; of two that
+        ended at the same time, the later one in the order of play."""
         played = [
             index
             for index, match in enumerate(self.matches)
-            if match.played and (board is None or match.board == board)
+            if match.on_board and (board is None or match.board == board)
         ]
         return max(
             played,
@@ -520,7 +539,7 @@ class Tournament:
         ends = [
             moment
             for match in self.matches
-            if match.played
+            if match.on_board
             and (
                 not self.several
                 or match.board == board
@@ -538,14 +557,27 @@ class Tournament:
     def _stage(self, stage: str) -> Match:
         return next(match for match in self.matches if match.stage == stage)
 
-    def _settle(self, index: int) -> None:
-        """A bye goes on as soon as its player is known."""
+    def _settle(self, index: int, at: str | None = None) -> None:
+        """A bye goes on as soon as its player is known, and so does the opponent
+        of a player who left the tournament once both are known."""
         match = self.matches[index]
-        if match.bye and match.winner is None and match.players[0] is not None:
-            match.winner = match.players[0]
-            self._advance(index)
+        if match.bye:
+            if match.winner is None and match.players[0] is not None:
+                match.winner = match.players[0]
+                self._advance(index, at)
+        elif match.ready and (order := self._leaving(match)):
+            # Of two players who left, the one who stayed longer goes on.
+            match.winner = _opponent(match, order[0])
+            match.walkover, match.ended = True, at
+            self._advance(index, at)
 
-    def _advance(self, index: int) -> None:
+    def _leaving(self, match: Match) -> list[int]:
+        """The players of a match who left the tournament, in that order."""
+        return [
+            item.player for item in self.withdrawals if item.player in match.players
+        ]
+
+    def _advance(self, index: int, at: str | None = None) -> None:
         """The winner of a match goes on, and so does the loser where losers
         play on: in the match for third place and the losers' bracket. The
         last match of the groups draws the knockout after them."""
@@ -553,6 +585,7 @@ class Tournament:
         if match.stage == GRAND_FINAL:
             assert match.winner_to is not None
             self._decide(match, self.matches[match.winner_to[0]])
+            self._settle(match.winner_to[0], at)
             return
         for target, player in (
             (match.winner_to, match.winner),
@@ -560,14 +593,14 @@ class Tournament:
         ):
             if target is not None and player is not None:
                 self.matches[target[0]].players[target[1]] = player
-                self._settle(target[0])
+                self._settle(target[0], at)
         if match.group is not None and all(
             other.played for other in self.matches if other.group is not None
         ):
             tables = [self._ranked(group) for group in range(len(self.groups))]
             qualifiers = [tables[group][place] for group, place in self.seeding]
             for entered in enter(self.matches, qualifiers):
-                self._settle(entered)
+                self._settle(entered, at)
 
     @staticmethod
     def _decide(final: Match, reset: Match) -> None:
@@ -594,7 +627,56 @@ class Tournament:
         match.marks = [player.match_marks for player in players]
         match.darts = [player.match_darts for player in players]
         match.ended = ended
-        self._advance(index)
+        self._advance(index, ended)
+
+    # -- players who leave -------------------------------------------------------
+
+    @property
+    def _in_groups(self) -> bool:
+        """The matches of the groups are still being played."""
+        return any(
+            match.group is not None and not match.decided for match in self.matches
+        )
+
+    def entrant(self, name: str) -> int | None:
+        """The place in the draw of the player with this name, in any upper and
+        lower case."""
+        key = name.strip().casefold()
+        return next(
+            (
+                player
+                for player, other in enumerate(self.players)
+                if other.casefold() == key
+            ),
+            None,
+        )
+
+    def remaining(self, player: int) -> bool:
+        """Whether a player may still have a match to play: in the round robin or
+        the bracket, or in the knockout after groups that are still played."""
+        return player not in [item.player for item in self.withdrawals] and (
+            any(
+                player in match.players and not match.bye and not match.decided
+                for match in self.matches
+            )
+            or (self._in_groups and self.status != FINISHED)
+        )
+
+    def withdraw(self, player: int, at: str) -> list[int]:
+        """A player leaves the tournament. The open matches of the player go to the
+        opponents, and so does every later one, once its players are known. Returns
+        the boards whose match ended with it."""
+        self.withdrawals.append(Withdrawal(player, groups=self._in_groups))
+        freed = []
+        for number, seat in enumerate(self.seats):
+            if seat.match is not None and player in self.matches[seat.match].players:
+                seat.match = None
+                freed.append(number)
+        playing = {seat.match for seat in self.seats}
+        for index, match in enumerate(self.matches):
+            if not match.decided and index not in playing:
+                self._settle(index, at)
+        return freed
 
     # -- results ---------------------------------------------------------------
 
@@ -659,9 +741,13 @@ class Tournament:
                 if player in match.players and _opponent(match, player) in level
             )
 
-        def rank(player: int) -> tuple[int, int, int, float, int]:
+        # Who left before the groups were decided takes no place of the knockout.
+        left = [item.player for item in self.withdrawals if item.groups]
+
+        def rank(player: int) -> tuple[bool, int, int, int, float, int]:
             value = averages[player]
             return (
+                player in left,
                 -points[player],
                 -among(player),
                 legs_against[player] - legs_for[player],
@@ -746,6 +832,8 @@ class Tournament:
             "winner": None if match.winner is None else self.players[match.winner],
             "draw": match.draw,
             "bye": match.bye,
+            # Only on the few it is about, as every match is in the attributes.
+            **({"walkover": True} if match.walkover else {}),
             "legs": list(match.legs),
             "sets": list(match.sets),
             "ended": match.ended,
@@ -843,6 +931,8 @@ class Tournament:
         ends: list[datetime] = []
         free: list[datetime] = []
         for number, seat in enumerate(self.seats):
+            if seat.gone:
+                continue
             if seat.match is not None:
                 begun = _moment(self.matches[seat.match].started) or start
                 ends.append(begun + self._length(seat.match, rates, visit))
@@ -927,6 +1017,7 @@ class Tournament:
             "ended": self.ended,
             "status": self.status,
             "rates": list(self.rates),
+            "withdrawals": [asdict(item) for item in self.withdrawals],
             "matches": [
                 {
                     key: value
@@ -1015,6 +1106,7 @@ class Tournament:
         for index, stored in enumerate(matches if isinstance(matches, list) else []):
             if not tournament._replay(index, stored):
                 break
+        tournament._restore_withdrawals(saved.get("withdrawals"))
         for seat in tournament.seats:
             seat.match = None
         if tournament.upcoming() is None:
@@ -1035,6 +1127,20 @@ class Tournament:
                 match.board = playing.get(index) if tournament.several else None
         return tournament
 
+    def _restore_withdrawals(self, saved: object) -> None:
+        """The players who left; the replayed matches have their walkovers."""
+        for item in saved if isinstance(saved, list) else []:
+            if not isinstance(item, dict):
+                continue
+            player = item.get("player")
+            if (
+                type(player) is int
+                and 0 <= player < len(self.players)
+                and player not in [other.player for other in self.withdrawals]
+            ):
+                left = Withdrawal(player, groups=item.get("groups") is True)
+                self.withdrawals.append(left)
+
     def _reseat(self, saved: list[dict[str, Any]]) -> None:
         """The stored matches of the boards, where they fit, and the practice
         settings of the boards to go back to."""
@@ -1048,6 +1154,7 @@ class Tournament:
                 seat.match = index
             if number:
                 seat.saved = valid_settings(stored.get("saved"))
+                seat.gone = stored.get("gone") is True
         self.refresh()
 
     def _replay(self, index: int, saved: object) -> bool:
@@ -1081,6 +1188,8 @@ class Tournament:
             ):
                 setattr(match, key, list(values))
         match.winner, match.draw, match.ended = winner, draw, ended
+        # Up to version 2.8, every match was played.
+        match.walkover = saved.get("walkover") is True and not draw
         self._timed(match, saved)
         self._advance(index)
         return True
@@ -1092,6 +1201,15 @@ class Tournament:
         board = saved.get("board")
         if self.several and type(board) is int and 0 <= board < len(self.seats):
             match.board = board
+
+
+@dataclass
+class TournamentCheckpoint:
+    """A tournament and the practice settings from before it, see
+    TournamentDirector.checkpoint."""
+
+    tournament: Tournament | None
+    saved: dict[str, Any] | None
 
 
 def points_of(
@@ -1354,9 +1472,26 @@ class TournamentDirector:
         tournament = self.tournament
         assert tournament is not None
         number = self._seat(board)
-        practice.hold = (
-            tournament.seats[number].match is None
-            and tournament.last_played(number) is not None
+        tournament.seats[number].gone = False
+        last = tournament.last_played(number)
+        if tournament.seats[number].match is not None or last is None:
+            practice.hold = False
+            return
+        match = tournament.matches[last]
+        if match.walkover and not practice.over and self._plays_match(practice, match):
+            # A player of its match left the tournament meanwhile.
+            practice.play(0)
+        practice.hold = True
+
+    def _plays_match(self, practice: PracticeGame, match: Match) -> bool:
+        """Whether the practice game plays the game and the players of a match."""
+        tournament = self.tournament
+        assert tournament is not None
+        names = [str(name) for name in tournament.names(match)]
+        return (
+            practice.kind == tournament.kind
+            and len(practice.players) == len(names)
+            and practice.names[: len(names)] == names
         )
 
     def vacate(self, board: str) -> None:
@@ -1366,6 +1501,7 @@ class TournamentDirector:
         if board not in self.guests() or tournament is None:
             return
         seat = tournament.seats[self._seat(board)]
+        seat.gone = True
         if seat.match is not None:
             match = tournament.matches[seat.match]
             match.started = match.board = None
@@ -1593,22 +1729,81 @@ class TournamentDirector:
             tournament.refresh()
             practice.hold = True
             return events
-        tournament.status, tournament.ended = FINISHED, now.isoformat()
         self.release(practice, board)
+        return [*events, self._finished(tournament, now)]
+
+    def _finished(
+        self, tournament: Tournament, now: datetime
+    ) -> tuple[str, dict[str, Any]]:
+        """The last match is decided: the end of the tournament, as announced."""
+        tournament.status, tournament.ended = FINISHED, now.isoformat()
         champion, runner_up, third = tournament.podium()
-        events.append(
+        return (
+            "tournament_finished",
+            {
+                **self._about(tournament),
+                "winner": champion,
+                "runner_up": runner_up,
+                "third": third,
+                "players": list(tournament.players),
+            },
+        )
+
+    def withdraw(
+        self, name: str, now: datetime
+    ) -> tuple[list[tuple[str, dict[str, Any]]], list[str | None]]:
+        """A player leaves the tournament being played, see Tournament.withdraw:
+        the events it brings, and the boards whose match ended with it, for clear
+        to end it there: None for the board of the director, else its key."""
+        tournament = self.tournament
+        if tournament is None:
+            raise ActionRefused("no_tournament")
+        if tournament.status == FINISHED:
+            raise ActionRefused("tournament_finished")
+        player = tournament.entrant(name)
+        if player is None:
+            raise ActionRefused("not_in_tournament", name=name.strip())
+        name = tournament.players[player]
+        if not tournament.remaining(player):
+            raise ActionRefused("tournament_player_out", name=name)
+        before = sum(match.walkover for match in tournament.matches)
+        freed = tournament.withdraw(player, now.isoformat())
+        events: list[tuple[str, dict[str, Any]]] = [
             (
-                "tournament_finished",
+                "tournament_player_withdrawn",
                 {
                     **self._about(tournament),
-                    "winner": champion,
-                    "runner_up": runner_up,
-                    "third": third,
-                    "players": list(tournament.players),
+                    "name": name,
+                    "walkovers": sum(match.walkover for match in tournament.matches)
+                    - before,
+                    "withdrawn": self._withdrawn(tournament),
                 },
             )
-        )
-        return events
+        ]
+        if tournament.upcoming() is None:
+            events.append(self._finished(tournament, now))
+        else:
+            tournament.refresh()
+        return events, [
+            tournament.seats[number].key if number else None for number in freed
+        ]
+
+    def clear(self, practice: PracticeGame, board: str | None = None) -> None:
+        """The match of a board ended with a player who left: its practice game
+        stops, without a result, and waits for the next match, or gets back its
+        settings from before the tournament when that was the last one."""
+        tournament = self.tournament
+        assert tournament is not None
+        practice.play(0)
+        if tournament.status == FINISHED:
+            self.release(practice, board)
+        else:
+            practice.hold = True
+
+    @staticmethod
+    def _withdrawn(tournament: Tournament) -> list[str]:
+        """The names of the players who left, in that order."""
+        return [tournament.players[item.player] for item in tournament.withdrawals]
 
     @staticmethod
     def _about(tournament: Tournament) -> dict[str, Any]:
@@ -1676,13 +1871,21 @@ class TournamentDirector:
         last = tournament.last_played(number if tournament.several else None)
         if last is None:
             return False
-        names = [str(name) for name in tournament.names(tournament.matches[last])]
-        return (
-            practice.fresh
-            and practice.kind == tournament.kind
-            and len(practice.players) == len(names)
-            and practice.names[: len(names)] == names
-        )
+        return practice.fresh and self._plays_match(practice, tournament.matches[last])
+
+    # -- undo --------------------------------------------------------------------
+
+    def checkpoint(self) -> TournamentCheckpoint:
+        """The tournament before it takes a result, to take the result back."""
+        return TournamentCheckpoint(copy.deepcopy(self.tournament), self.saved)
+
+    def standing(self) -> dict[str, Any] | None:
+        """The tournament as it stands, which tells whether anything changed since."""
+        return self.tournament.stored() if self.tournament else None
+
+    def rewind(self, checkpoint: TournamentCheckpoint) -> None:
+        """Back to a checkpoint, as when the match was never decided."""
+        self.tournament, self.saved = checkpoint.tournament, checkpoint.saved
 
     # -- storage and state ---------------------------------------------------------
 
@@ -1775,6 +1978,7 @@ class TournamentDirector:
             "third_place": tournament.third_place,
             "seed": tournament.seed,
             "players": list(tournament.players),
+            "withdrawn": self._withdrawn(tournament),
             "start_scores": list(tournament.starts),
             "round": None if upcoming is None else tournament.matches[upcoming].round,
             "rounds": tournament.rounds,
@@ -1811,6 +2015,8 @@ class TournamentDirector:
             return {}
         boards = []
         for place, seat in enumerate(tournament.seats):
+            if seat.gone:
+                continue
             due = self._due_at(place)
             match = None if seat.match is None else tournament.matches[seat.match]
             boards.append(

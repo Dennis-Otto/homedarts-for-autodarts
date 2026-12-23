@@ -739,6 +739,7 @@
               "bull_off_won": "Bullen gewonnen",
               "tournament_started": "Toernooi gestart",
               "tournament_match_finished": "Toernooiwedstrijd afgerond",
+              "tournament_player_withdrawn": "Speler heeft het toernooi verlaten",
               "tournament_finished": "Toernooi afgerond",
               "online_game_on": "Online: game on",
               "online_visit": "Online: beurt",
@@ -999,6 +1000,12 @@
     },
     "tournament_no_match": {
       "message": "Er is nog geen toernooiwedstrijd klaar voor dit bord. Die begint zodra een ander bord een uitslag heeft."
+    },
+    "not_in_tournament": {
+      "message": "{name} speelt niet mee in dit toernooi."
+    },
+    "tournament_player_out": {
+      "message": "{name} heeft geen wedstrijd meer in het toernooi."
     },
     "board_in_tournament": {
       "message": "{board} speelt al in een toernooi. Stop dat toernooi eerst."
@@ -1939,6 +1946,20 @@
         "config_entry_id": {
           "name": "Bord",
           "description": "Het bord. Alleen nodig bij meer dan één bord."
+        }
+      }
+    },
+    "withdraw_player": {
+      "name": "Speler uit het toernooi halen",
+      "description": "Haalt een speler die naar huis moet uit het toernooi. De wedstrijden die de speler nog had, tellen als gewonnen voor de tegenstanders, zonder legs of darts, en geen statistiek telt ze mee. Een wedstrijd die de speler speelt, stopt. Dit kan niet ongedaan worden gemaakt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "player": {
+          "name": "Speler",
+          "description": "De spelersnaam; hoofdletters en kleine letters maken niet uit."
         }
       }
     },

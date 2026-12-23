@@ -739,6 +739,7 @@
               "bull_off_won": "Bull-off gagné",
               "tournament_started": "Tournoi démarré",
               "tournament_match_finished": "Match du tournoi terminé",
+              "tournament_player_withdrawn": "Un joueur a quitté le tournoi",
               "tournament_finished": "Tournoi terminé",
               "online_game_on": "En ligne\u00a0: game on",
               "online_visit": "En ligne\u00a0: volée",
@@ -999,6 +1000,12 @@
     },
     "tournament_no_match": {
       "message": "Aucun match du tournoi n'est encore prêt pour cette cible. Il commence dès qu'une autre cible a un résultat."
+    },
+    "not_in_tournament": {
+      "message": "{name} ne participe pas à ce tournoi."
+    },
+    "tournament_player_out": {
+      "message": "{name} n'a plus de match à jouer dans le tournoi."
     },
     "board_in_tournament": {
       "message": "{board} joue déjà un tournoi. Terminez d'abord ce tournoi."
@@ -1939,6 +1946,20 @@
         "config_entry_id": {
           "name": "Cible",
           "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        }
+      }
+    },
+    "withdraw_player": {
+      "name": "Retirer un joueur du tournoi",
+      "description": "Retire du tournoi un joueur qui doit rentrer chez lui. Les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte. Un match qu'il est en train de jouer s'arrête. Cela ne peut pas être annulé.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "player": {
+          "name": "Joueur",
+          "description": "Le nom du joueur, sans distinction entre majuscules et minuscules."
         }
       }
     },

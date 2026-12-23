@@ -375,11 +375,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._refresh("manual")
 
     async def _async_changed(
-        self, events: list[Event] | None = None, *, ends_visit: bool = False
+        self,
+        events: list[Event] | None = None,
+        *,
+        ends_visit: bool = False,
+        next_match: bool = False,
     ) -> None:
         """Save a change of the session, the game or a setting at once, then
-        announce it; ends_visit ends a visit as described at _after_change."""
-        announced = self.games.changed(events or [], dt_util.now())
+        announce it; ends_visit ends a visit as described at _after_change, and
+        next_match is that of a tournament, see BoardGames.changed."""
+        announced = self.games.changed(
+            events or [], dt_util.now(), next_match=next_match
+        )
         await self.store.async_save()
         for kind, attributes in announced:
             self._emit(kind, attributes, "training")
@@ -753,11 +760,24 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             board._moved()
         await self._async_tournament()
 
+    async def async_withdraw_player(self, name: str) -> None:
+        """A player leaves the tournament, on whichever of its boards it is asked
+        for, see BoardGames.withdraw_player."""
+        if (host := self._tournament_host()) is not None:
+            await host.async_withdraw_player(name)
+            return
+        with refusals():
+            events, freed = self.games.withdraw_player(name, dt_util.utcnow())
+        for board in _coordinators(self.hass, [games.key for games in freed]):
+            board._moved()
+        await self._async_tournament(events)
+
     async def async_next_tournament_match(self) -> None:
         """Start the next match without waiting for the pause to end."""
         with refusals():
             self.games.next_tournament_match(dt_util.utcnow())
-        await self._async_tournament()
+        await self._async_changed(next_match=True)
+        self._schedule_fixture()
 
     async def async_set_tournament(self, **setup: Any) -> None:
         """A setting of the next tournament; a new pause applies at once."""

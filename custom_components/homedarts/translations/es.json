@@ -739,6 +739,7 @@
               "bull_off_won": "Bull-off ganado",
               "tournament_started": "Torneo iniciado",
               "tournament_match_finished": "Partido del torneo terminado",
+              "tournament_player_withdrawn": "Un jugador ha dejado el torneo",
               "tournament_finished": "Torneo terminado",
               "online_game_on": "En línea: game on",
               "online_visit": "En línea: tirada",
@@ -999,6 +1000,12 @@
     },
     "tournament_no_match": {
       "message": "Todavía no hay ningún partido del torneo listo para esta diana. Empieza en cuanto otra diana tenga un resultado."
+    },
+    "not_in_tournament": {
+      "message": "{name} no juega en este torneo."
+    },
+    "tournament_player_out": {
+      "message": "A {name} no le queda ningún partido en el torneo."
     },
     "board_in_tournament": {
       "message": "{board} ya juega un torneo. Termina antes ese torneo."
@@ -1939,6 +1946,20 @@
         "config_entry_id": {
           "name": "Diana",
           "description": "La diana. Solo es necesaria si tienes más de una diana."
+        }
+      }
+    },
+    "withdraw_player": {
+      "name": "Retirar a un jugador del torneo",
+      "description": "Saca del torneo a un jugador que tiene que irse a casa. Los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta. Un partido que esté jugando termina. No se puede deshacer.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "player": {
+          "name": "Jugador",
+          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas."
         }
       }
     },

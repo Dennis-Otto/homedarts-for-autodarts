@@ -739,6 +739,7 @@
               "bull_off_won": "Ausbullen gewonnen",
               "tournament_started": "Turnier gestartet",
               "tournament_match_finished": "Turniermatch beendet",
+              "tournament_player_withdrawn": "Spieler hat das Turnier verlassen",
               "tournament_finished": "Turnier beendet",
               "online_game_on": "Online: Game on",
               "online_visit": "Online: Aufnahme",
@@ -999,6 +1000,12 @@
     },
     "tournament_no_match": {
       "message": "Für dieses Board ist noch kein Match des Turniers bereit. Es beginnt, sobald ein anderes Board ein Ergebnis hat."
+    },
+    "not_in_tournament": {
+      "message": "{name} spielt in diesem Turnier nicht mit."
+    },
+    "tournament_player_out": {
+      "message": "{name} hat im Turnier kein Match mehr vor sich."
     },
     "board_in_tournament": {
       "message": "{board} spielt schon in einem Turnier. Beende zuerst dieses Turnier."
@@ -1939,6 +1946,20 @@
         "config_entry_id": {
           "name": "Board",
           "description": "Das Board. Nur bei mehreren Boards nötig."
+        }
+      }
+    },
+    "withdraw_player": {
+      "name": "Turnierspieler abmelden",
+      "description": "Nimmt einen Spieler, der nach Hause muss, aus dem Turnier. Die Matches, die er noch vor sich hatte, zählen für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie. Ein Match, das er gerade spielt, endet. Das lässt sich nicht zurücknehmen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "player": {
+          "name": "Spieler",
+          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung."
         }
       }
     },
