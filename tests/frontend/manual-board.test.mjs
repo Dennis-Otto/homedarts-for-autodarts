@@ -332,3 +332,57 @@ test("the keypad switch has a name in every language of the cards", () => {
     ["Teclado", true],
   ]);
 });
+
+test("the player at the board comes into sight with the turn where the scores scroll above the keypad", (t) => {
+  // A party of four above the keypad of a phone: 100 px of room, a tile of 60 px for each,
+  // which move up by what the scores are scrolled.
+  const names = ["Alex", "Sam", "Kim", "Lea"];
+  const turn = (player) => ({
+    "sensor.practice_remaining": {
+      state: "501",
+      attributes: {
+        game: 501,
+        player,
+        name: names[player - 1],
+        scores: names.map((name, index) => ({ player: index + 1, name, remaining: 501, legs: 0, sets: 0, average: null })),
+      },
+    },
+  });
+  const original = window.HTMLElement.prototype.getBoundingClientRect;
+  t.after(() => (window.HTMLElement.prototype.getBoundingClientRect = original));
+  window.HTMLElement.prototype.getBoundingClientRect = function () {
+    if (!this.classList.contains("player")) return { top: 0, bottom: 100 };
+    const top = [...this.parentElement.children].indexOf(this) * 60 - this.closest(".main").scrollTop;
+    return { top, bottom: top + 60 };
+  };
+  const hass = board(turn(1));
+  const card = mount("homedarts-scoreboard-card", hass, { full_height: true });
+  const main = $(card, ".main");
+  assert.equal(main.scrollTop, 0);
+  // Only as far as the tile needs, down and up again.
+  card.hass = update(hass, turn(3));
+  assert.equal(main.scrollTop, 80);
+  // Where somebody looks for another score, nothing scrolls back with the next dart.
+  main.scrollTop = 0;
+  card.hass = update(hass, { ...turn(3), ...visit(dart(20, 3, { dart: 1 })) });
+  assert.equal(main.scrollTop, 0);
+  card.hass = update(hass, turn(4));
+  assert.equal(main.scrollTop, 140);
+  card.hass = update(hass, turn(1));
+  assert.equal(main.scrollTop, 0);
+});
+
+test("on a small phone, the header of the scoreboard gives its words up for the scores", () => {
+  const card = mount("homedarts-scoreboard-card", board(), { full_height: true });
+  // Its status only asks for the darts there; with an Autodarts board, it stays.
+  assert.equal($(card, ".scoreboard").classList.contains("manual"), true);
+  const detected = mount("homedarts-scoreboard-card", makeHass({ states: READY }), { full_height: true });
+  assert.equal($(detected, ".scoreboard").classList.contains("manual"), false);
+  // The words stay for screen readers: they are clipped, never without a name.
+  const compact = $(card, "style").textContent.split("(max-height: 720px), (orientation: landscape) and (max-height: 440px) {")[1].split("\n  }")[0];
+  for (const words of [".keypad-toggle > span", ".lobby-toggle > span:last-child", ".pad-head > .section-label", ".pill"]) {
+    assert.ok(compact.includes(words), words);
+  }
+  assert.doesNotMatch(compact, /display: none|visibility: hidden/);
+  assert.equal(text(card, ".keypad-toggle > span"), "Keypad");
+});

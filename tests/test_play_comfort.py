@@ -384,6 +384,72 @@ async def test_the_undo_of_a_visit_a_tournament_took_reopens_its_match(
         await act(hass, "undo_visit")
 
 
+async def test_darts_thrown_in_the_pause_leave_the_result_to_undo(hass, aioclient_mock):
+    """Somebody throws a few darts while the tournament waits for its next match: they
+    count for no match, and the undo takes the wrong result before them back."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await act(
+        hass, "start_tournament", players=["Alex", "Sam", "Kim"], game="101", legs=1
+    )
+    first = coordinator.games.practice.thrower
+    checkout = (T20, ("S1", 1, 1), ("D20", 20, 2))
+    receive(coordinator, *(board(*checkout[:count]) for count in (1, 2, 3)), board())
+    # Two of them make a visit, and so does one more.
+    receive(coordinator, board(T20), board(T20, T20), board(), board(S20), board())
+    await hass.async_block_till_done()
+    director = coordinator.games.tournament
+    assert any(match.played for match in director.tournament.matches)
+    assert coordinator.games.training.snapshot()["darts"] == 6
+    assert undoable(hass) is True
+    await act(hass, "undo_visit")
+    assert not any(match.played for match in director.tournament.matches)
+    assert coordinator.games.practice.thrower == first
+    assert coordinator.games.practice.snapshot()["visit"] == ["T20", "S1", "D20"]
+    # Only the visit that came back counts.
+    snapshot = coordinator.games.training.snapshot()
+    assert snapshot["darts"] == 3 and snapshot["highest_visit"] == 101
+    assert undoable(hass) is False
+    await act(hass, "correct_dart", dart=3, segment="S20")
+    await act(hass, "next_player")
+    assert not any(match.played for match in director.tournament.matches)
+    assert coordinator.games.practice.snapshot()["scores"][0]["remaining"] == 20
+    assert [visit["darts"] for visit in coordinator.games.training.recent_visits] == [3]
+
+
+async def test_the_result_can_go_until_the_first_dart_of_the_next_match(
+    hass, aioclient_mock, freezer
+):
+    """Also when the pause ended while darts of nobody's visit were on the board."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await act(
+        hass, "start_tournament", players=["Alex", "Sam", "Kim"], game="101", legs=1
+    )
+    checkout = (T20, ("S1", 1, 1), ("D20", 20, 2))
+    receive(coordinator, *(board(*checkout[:count]) for count in (1, 2, 3)), board())
+    receive(coordinator, board(S20))
+    freezer.tick(60)
+    receive(coordinator, board())
+    await hass.async_block_till_done()
+    games = coordinator.games
+    assert games.practice.fresh and games.practice.kind == 101
+    assert undoable(hass) is True
+    await act(hass, "undo_visit")
+    assert not any(match.played for match in games.tournament.tournament.matches)
+    await act(hass, "next_player")
+    freezer.tick(60)
+    receive(coordinator, board(S20), board())
+    await hass.async_block_till_done()
+    assert games.practice.fresh and undoable(hass) is True
+    # The next match has begun.
+    receive(coordinator, board(S20), board())
+    await hass.async_block_till_done()
+    await act(hass, "undo_visit")
+    assert undoable(hass) is False
+    assert any(match.played for match in games.tournament.tournament.matches)
+
+
 async def test_darts_entered_by_hand_count_while_the_board_never_answered(
     hass, aioclient_mock
 ):

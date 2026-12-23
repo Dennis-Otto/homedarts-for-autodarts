@@ -248,11 +248,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .big.lives { color: var(--ad-error-text); letter-spacing: 0; }
   .badge {
     display: inline-block; margin-left: .3em; padding: 0 .4em; border-radius: 8px; vertical-align: middle;
-    font-size: .55em; font-weight: 700; color: var(--ad-muted-text);
+    font-size: max(.55em, 11px); font-weight: 700; color: var(--ad-muted-text);
     border: 1px solid var(--divider-color, rgba(127,127,127,.4));
   }
   /* The number of a player in Killer, whose double the others aim at. */
-  .badge.number { font-size: .75em; line-height: 1.15; color: var(--primary-text-color); }
+  .badge.number { font-size: max(.75em, 11px); line-height: 1.15; color: var(--primary-text-color); }
   .members { font-size: clamp(13px, 2.1cqi, 28px); color: var(--ad-muted-text); text-align: center; }
   .members b { color: var(--ad-accent-text); }
   .cricket.many tbody th, .cricket.many tbody td { padding-top: .05em; padding-bottom: .05em; line-height: 1.05; }
@@ -632,7 +632,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35em;
     font-size: clamp(20px, 3.6cqi, 48px); font-weight: 800; color: var(--primary-text-color);
   }
-  .pairing .vs { font-size: .5em; font-weight: 600; color: var(--ad-muted-text); }
+  .pairing .vs { font-size: max(.5em, 11px); font-weight: 600; color: var(--ad-muted-text); }
   .countdown { font-size: clamp(13px, 1.8cqi, 22px); font-weight: 600; color: var(--ad-muted-text); }
   .start-next, .undo-result {
     min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
@@ -670,7 +670,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   }
   .standings th, .standings td { padding: .3em .45em; text-align: center; }
   .standings thead th {
-    font-size: .55em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ad-muted-text);
+    font-size: max(.55em, 11px); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ad-muted-text);
+    white-space: nowrap;
   }
   .standings abbr { text-decoration: none; }
   /* The name takes the room the numbers leave, and a long one ends in an ellipsis. */
@@ -873,6 +874,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     .scoreboard.full.with-pad .pad-score { --digit-span: 4; --answer-rows: 3; }
     /* Bulls, miss and the next player share a row, so that the keys end below the header. */
     @media (max-height: 640px) {
+      /* A long line of rules breaks beside the buttons instead of moving them down to the keys. */
+      .scoreboard.full.with-pad > header > .heading { flex: 1 1 0; min-width: 12em; }
       .scoreboard.full.with-pad .pad-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr)); }
       .scoreboard.full.with-pad .pad-extra button { padding: 0 4px; line-height: 1.1; }
       .scoreboard.full.with-pad .pad button { min-height: 40px; }
@@ -936,13 +939,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
       grid-template-areas: "header pad" "banner pad" "main pad" "visit pad";
     }
     .scoreboard.full.with-pad > .pad-area { align-self: stretch; overflow-y: auto; container-type: inline-size; }
-    /* The new game keeps its plus and gives its words up, which screen readers still say: the
-       buttons and the status then share one row, and the scores get the other. */
-    .scoreboard.full.with-pad .lobby-toggle { justify-content: center; min-width: 40px; padding: 0; }
-    .scoreboard.full.with-pad .lobby-toggle > span:last-child {
-      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-    }
-    .scoreboard.full.with-pad .pad-head .section-label { flex-basis: 100%; }
     .scoreboard.full.with-pad .pad-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     @container (min-width: 298px) {
       .scoreboard.full.with-pad .pad-numbers { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -962,6 +958,22 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
       grid-template-rows: auto minmax(120px, 1fr) auto; grid-template-areas: "label view" "board board" "extra extra";
     }
     .scoreboard.full.with-pad .pad.on-board > .pad-hint { display: none; }
+  }
+  /* A small phone held upright, a phone whose browser keeps its bars, or one on its side:
+     the keypad and the new game keep their icons and give their words up, which screen
+     readers still say, as does the label of the keys. The header is two rows then, or one
+     on a dartboard without Autodarts, whose status only asks for the darts, and the scores
+     get the rest. */
+  @media (orientation: portrait) and (max-width: 480px) and (max-height: 720px), (orientation: landscape) and (max-height: 440px) {
+    .scoreboard.full.with-pad > header.keypad-switch > .heading { flex: 1 1 calc(100% - 60px); max-width: calc(100% - 52px); }
+    .scoreboard.full.with-pad :is(.keypad-toggle, .lobby-toggle) { justify-content: center; min-width: 40px; padding: 0; }
+    .scoreboard.full.with-pad :is(.keypad-toggle > span, .lobby-toggle > span:last-child, .pad-head > .section-label) {
+      position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .scoreboard.full.with-pad.manual > header.keypad-switch > .heading { flex-basis: calc(100% - 160px); }
+    .scoreboard.full.with-pad.manual .pill {
+      position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
   }
   /* Little room above the visit, as on a phone on its side: the visit without its
      label, the facts smaller, and a smaller start of the next game; with even less
@@ -1853,6 +1865,19 @@ export function scoreboardCard(PadCard) {
       return status !== "offline" && !detectionRunning((name) => this._state(name), status);
     }
 
+    // Where the scores scroll, as those of a party above the keypad of a phone, the player
+    // at the board comes into sight with the turn, and stays where somebody scrolls then.
+    _showTurn(pad) {
+      const { main } = this._el;
+      const current = main.querySelector('.player[aria-current="true"]');
+      const turn = current && `${[...current.parentElement.children].indexOf(current)} ${pad}`;
+      if (turn && turn !== this._turn) {
+        const [tile, room] = [current, main].map((element) => element.getBoundingClientRect());
+        main.scrollTop += Math.min(tile.top - room.top, 0) || Math.max(tile.bottom - room.bottom, 0);
+      }
+      this._turn = turn;
+    }
+
     // The pad while a dart is corrected, or the keypad while darts are entered by hand.
     // The undo of the last visit is the tile beside the darts, so the keypad keeps its keys.
     _pad(view, darts) {
@@ -2326,15 +2351,25 @@ export function scoreboardCard(PadCard) {
       // visit; an overlay between games shows none.
       const away = Boolean(this._lobby || panel || summary || between || quiet);
       const darts = visitThrows(visit).slice(-3);
-      // Darts of the current visit correct with a tap; the bot's darts do not.
-      const tappable = c.corrections && !this.preview && !away;
       const pad = this.preview || away ? null : this._pad(view, darts);
       const waits = this._waitsHtml(!pad && !away && !this.preview && !onCast() && gameState(view) === "running");
       el.pad.hidden = !pad && !waits;
       el.board.classList.toggle("with-pad", Boolean(pad));
+      el.board.classList.toggle("manual", this._manualBoard());
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
-      if (!el.visit) return;
+      if (el.visit) this._showVisit(view, visit, darts, away);
+      this._showTurn(Boolean(pad));
+    }
+
+    // The darts of the visit and the tile beside them, which make room for what is away
+    // from the game.
+    _showVisit(view, visit, darts, away) {
+      const el = this._el;
+      const c = this._config;
+      const t = (key) => this._t(key);
+      // Darts of the current visit correct with a tap; the bot's darts do not.
+      const tappable = c.corrections && !this.preview && !away;
       el.visit.hidden = away;
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
       // A dart that counted nothing in a Cricket game is struck through.
