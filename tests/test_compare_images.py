@@ -1,8 +1,9 @@
-"""The comparison of the documentation images, for the visual check and the bot.
+"""The comparison of the documentation images, for the visual check.
 
-tests/e2e/compare.py compares the images committed before a run of the screenshots
-with those rendered: pixel by pixel, frame by frame, with the share of the pixels
-that changed, and a picture of each difference that still shows on a phone.
+tests/e2e/compare.py compares the images before a run of the screenshots with those
+rendered, frame by frame: it lists those whose change one sees, with the share of the
+pixels that changed and a picture of each difference that still shows on a phone, and
+names those apart that differ only in the shades at the edges of letters.
 """
 
 import importlib.util
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parents[1]
 SPEC = importlib.util.spec_from_file_location("compare", ROOT / "tests/e2e/compare.py")
@@ -123,6 +124,7 @@ def test_the_report_names_every_image_that_looks_different(folders):
         "path": "de/grown.png",
         "status": "changed",
         "share": 1.0,
+        "visible": True,
         "before": "",
         "after": "",
     }
@@ -132,10 +134,13 @@ def test_the_report_names_every_image_that_looks_different(folders):
         "path": "de/gone.png",
         "status": "removed",
         "share": 1.0,
+        "visible": True,
     }
+    # The pager shows only pictures whose change one sees, as the report says it.
+    assert all(entry["visible"] is True for entry in report["images"])
     assert json.loads((output / "report.json").read_text()) == report
     summary = (output / "summary.md").read_text()
-    assert "4 of 7 images look different" in summary
+    assert "4 of 7 images look different from the committed ones:" in summary
     assert "| `en/card.png` | changed | 5.00 % |" in summary
     assert "| `de/gone.png` | removed | 100 % |" in summary
     # Without --restore, the rendered file stays as it is.
@@ -151,9 +156,138 @@ def test_restore_keeps_the_committed_file_of_an_image_that_did_not_change(folder
 
     report = compare.run(before, after, output, ["en"], restore=True)
 
-    assert report == {"languages": ["en"], "images": [], "unchanged": 1}
+    assert report == {
+        "languages": ["en"],
+        "reference": "committed",
+        "images": [],
+        "unseen": [],
+        "unchanged": 1,
+    }
     assert (after / "en/card.png").read_bytes() == (before / "en/card.png").read_bytes()
     assert "All 1 images look as committed." in (output / "summary.md").read_text()
+
+
+def drawn_text(path: Path, shift: float = 0, text: str = "Score 180") -> Path:
+    """A card with a text, moved to the right by a part of a pixel, which draws the
+    edges of the same letters in other shades, as another Chromium does."""
+    fine = Image.new("RGB", (800, 240), (28, 28, 28))
+    ImageDraw.Draw(fine).text(
+        (80 + shift * 4, 60), text, (225, 225, 225), ImageFont.load_default(size=96)
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fine.resize((200, 60), Image.Resampling.BOX).save(path)
+    return path
+
+
+def button(path: Path, top: int = 100) -> Path:
+    """A card with a button at a height."""
+    card = Image.new("RGB", (400, 300), (28, 28, 28))
+    ImageDraw.Draw(card).rounded_rectangle((120, top, 280, top + 40), 8, (3, 169, 244))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    card.save(path)
+    return path
+
+
+def test_the_edges_of_the_same_letters_in_other_shades_are_no_change(folders):
+    # The screenshot bot keeps the committed file of such an image, by the threshold of
+    # sight of the blueprint, so without the same threshold it counted as changed in
+    # every pull request: 39 of the 52 images that the visual check listed in #977,
+    # which changed no card.
+    before, after, output = folders
+    drawn_text(before / "en" / "card.png")
+    drawn_text(after / "en" / "card.png", shift=0.25)
+    picture(before / "en" / "same.png")
+    picture(after / "en" / "same.png")
+
+    report = compare.run(before, after, output, ["en"])
+
+    assert report["images"] == []
+    (entry,) = report["unseen"]
+    assert 0 < entry.pop("share") < 1
+    assert entry == {"path": "en/card.png", "status": "changed", "visible": False}
+    assert report["unchanged"] == 1
+    # Neither the images nor a drawing of them: nobody looks for what nobody sees.
+    assert sorted(path.name for path in output.iterdir()) == [
+        "report.json",
+        "summary.md",
+    ]
+    assert (output / "summary.md").read_text() == (
+        "### Visual check (en)\n\n"
+        "All 2 images look as committed.\n"
+        "\n1 more differ only in what nobody sees, such as the shades at the edges of"
+        " letters: `en/card.png`.\n"
+    )
+
+
+def test_restore_puts_back_an_image_that_differs_only_in_what_nobody_sees(folders):
+    before, after, output = folders
+    drawn_text(before / "en" / "card.png")
+    drawn_text(after / "en" / "card.png", shift=0.25)
+
+    compare.run(before, after, output, ["en"], restore=True)
+
+    assert (after / "en/card.png").read_bytes() == (before / "en/card.png").read_bytes()
+
+
+def test_a_button_that_moves_by_four_pixels_is_a_change(folders):
+    # Beside an image whose letters came out in other shades: only the one that
+    # really changed is listed, with the place of the change and nothing else.
+    before, after, output = folders
+    button(before / "en" / "button.png")
+    button(after / "en" / "button.png", top=104)
+    drawn_text(before / "en" / "card.png")
+    drawn_text(after / "en" / "card.png", shift=0.25)
+
+    report = compare.run(before, after, output, ["en"])
+
+    (entry,) = report["images"]
+    assert (entry["path"], entry["visible"]) == ("en/button.png", True)
+    assert (output / entry["comparison"]).is_file()
+    assert [unseen["path"] for unseen in report["unseen"]] == ["en/card.png"]
+    summary = (output / "summary.md").read_text()
+    assert "1 of 2 images look different from the committed ones:" in summary
+    assert "1 more differ only in what nobody sees" in summary
+
+
+def test_another_word_is_a_change(folders):
+    before, after, output = folders
+    drawn_text(before / "en" / "card.png")
+    drawn_text(after / "en" / "card.png", text="Score 160")
+
+    (entry,) = compare.run(before, after, output, ["en"])["images"]
+
+    assert entry["visible"] is True
+
+
+def test_the_report_says_that_it_compared_with_what_main_renders(folders, capsys):
+    before, after, output = folders
+    picture(before / "en" / "card.png")
+    picture(after / "en" / "card.png", dots=[(5, 5)])
+
+    arguments = [str(before), str(after), str(output), "--languages", "en"]
+    assert compare.main([*arguments, "--reference", "main"]) == 0
+
+    assert "1 of 1 images look different from those of main:" in capsys.readouterr().out
+    assert json.loads((output / "report.json").read_text())["reference"] == "main"
+    picture(after / "en" / "card.png")
+    assert compare.main([*arguments, "--reference", "main"]) == 0
+    assert "All 1 images look as on main." in capsys.readouterr().out
+
+
+def test_the_summary_names_the_first_ten_images_that_differ_unseen():
+    report = {
+        "languages": ["en"],
+        "reference": "main",
+        "images": [],
+        "unseen": [{"path": f"en/{number:02}.png"} for number in range(12)],
+        "unchanged": 1,
+    }
+
+    text = compare.summary(report)
+
+    assert "All 13 images look as on main." in text
+    assert "12 more differ only in what nobody sees" in text
+    assert "`en/09.png` and 2 more." in text
 
 
 def test_animations_compare_frame_by_frame_with_their_times(folders):
@@ -166,16 +300,25 @@ def test_animations_compare_frame_by_frame_with_their_times(folders):
     animation(after / "en" / "dot.webp", dots=[(0, 0), (1, 0)])
     animation(before / "en" / "longer.webp")
     animation(after / "en" / "longer.webp", durations=(100, 200, 300))
+    # Another number of frames, one of which looks different too.
+    animation(before / "en" / "other.webp", dots=[(0, 0)])
+    animation(after / "en" / "other.webp", durations=(100, 200, 300))
 
     report = compare.run(before, after, output, ["en"])
 
     shares = {entry["path"]: entry["share"] for entry in report["images"]}
-    assert set(shares) == {"en/slower.webp", "en/dot.webp", "en/longer.webp"}
+    assert set(shares) == {
+        "en/slower.webp",
+        "en/dot.webp",
+        "en/longer.webp",
+        "en/other.webp",
+    }
     # A frame shown for another time counts as one pixel of two frames of 64.
     assert shares["en/slower.webp"] == pytest.approx(1 / 128)
     assert shares["en/dot.webp"] == pytest.approx(2 / 128)
     # The frame the image gained changed as a whole.
     assert shares["en/longer.webp"] == pytest.approx(1 / 3)
+    assert shares["en/other.webp"] == pytest.approx((1 + 64) / 192)
     entries = {entry["path"]: entry for entry in report["images"]}
     # Only the time of a frame changed, or the number of frames: no pair of frames
     # tells what changed.
@@ -393,6 +536,34 @@ def test_two_renders_may_not_differ_by_a_single_pixel(folders):
 
     arguments = [str(first), str(second), str(output), "--languages", "en", "--twice"]
     assert compare.main(arguments) == 1
+
+
+def test_two_renders_may_not_differ_in_what_nobody_sees_either(folders, capsys):
+    # The same code draws the same pixels: a shade that differs is a race as well.
+    first, second, output = folders
+    drawn_text(first / "en" / "card.png")
+    drawn_text(second / "en" / "card.png", shift=0.25)
+
+    arguments = [str(first), str(second), str(output), "--languages", "en", "--twice"]
+    assert compare.main(arguments) == 1
+
+    assert "1 of 1 images came out differently" in capsys.readouterr().out
+    (entry,) = json.loads((output / "report.json").read_text())["images"]
+    assert entry["visible"] is False
+    assert (output / entry["before"]).is_file()
+
+
+def test_a_frame_that_repeats_the_one_before_it_adds_to_its_time(tmp_path):
+    # As the blueprint counts the frames of an animation, whose times these are: two
+    # frames that are clear all over look the same, whatever colour lies below.
+    colours = [(255, 0, 0, 0), (0, 0, 255, 0), (0, 0, 255, 255)]
+    frames = [Image.new("RGBA", (8, 8), colour) for colour in colours]
+    path = tmp_path / "clip.png"
+    frames[0].save(
+        path, save_all=True, append_images=frames[1:], duration=[100, 150, 200]
+    )
+
+    assert compare.times(path.read_bytes()) == [250, 200]
 
 
 def test_an_image_that_one_render_lacks_counts_as_a_difference(folders):

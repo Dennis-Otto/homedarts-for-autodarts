@@ -219,6 +219,26 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 """
 
+# Home Assistant asks for its themes and for its configuration at once, and notes
+# whether its colours are dark only when a theme comes after the configuration. When
+# the themes come first, it never does: the page is dark, but every picture that it
+# has in a dark and a light version, such as those of the dashboards to choose from
+# in setup.webp, shows the light one, for as long as the page lives. So once both are
+# there, the page has Home Assistant apply its theme once more.
+KNOWN_COLOURS = """
+(() => {
+  const look = () => {
+    const app = document.querySelector('home-assistant');
+    if (!app?.hass?.config || !app.hass.themes) {
+      setTimeout(look, 20);
+    } else if (app.hass.themes.darkMode === undefined) {
+      app._applyTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+  };
+  document.addEventListener('DOMContentLoaded', look);
+})();
+"""
+
 
 def new_context(
     browser: Browser, flowing: bool = False, **options: object
@@ -232,6 +252,7 @@ def new_context(
     """
     context = browser.new_context(**options)
     context.add_init_script(QUIET_TOOLBAR)
+    context.add_init_script(KNOWN_COLOURS)
     # ready() follows the requests of the frontend on its websocket.
     probe(context)
     if (now := demo_now()) is not None:
@@ -243,7 +264,7 @@ def new_context(
 
 
 # Holds what still moves, so that every image comes out the same in every run:
-# pictures still loading are awaited, running transitions and fade-ins jump to
+# pictures and icons still loading are awaited, running transitions and fade-ins jump to
 # their end, and endless animations, such as blinking beds, stop at a fixed time.
 # Animations a step paused itself, at the moment it wants, stay as they are. While
 # Home Assistant still changes the page, it goes on until two looks a tenth of a
@@ -262,6 +283,18 @@ async ([time, wait]) => {
     .filter((img) => !img.complete)
     .map((img) => Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 3000))]));
   await Promise.all(loading);
+  // An icon of Home Assistant keeps its place empty until its file has come. One that
+  // never comes holds up only the first picture.
+  const empty = () => roots()
+    .flatMap((root) => [...root.querySelectorAll('ha-icon')])
+    .filter((icon) => {
+      const drawn = icon.shadowRoot?.querySelector('ha-svg-icon');
+      return drawn && !drawn.path && !icon.__awaited;
+    });
+  for (let round = 0; round < 60 && empty().length; round++) {
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  for (const icon of empty()) icon.__awaited = true;
   let changed = 0;
   const observer = new MutationObserver((records) => { changed += records.length; });
   for (const root of roots()) {
@@ -3971,9 +4004,12 @@ def tap_to(
     arrives,
     hold: int,
     step: int | None = None,
+    field: bool = False,
 ) -> None:
     """Show the finger on the target, tap it, and show what it opens once it has, under
-    the caption of the next step if it begins there."""
+    the caption of the next step if it begins there. A dialog that opens gives its
+    field the focus, before or after the pointer rests: with field, what arrives is
+    that field, and the picture shows it with the focus in every run."""
     box = target.bounding_box()
     page.evaluate(TAP, [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2])
     recorder.shot(600)
@@ -3982,6 +4018,8 @@ def tap_to(
     arrives.wait_for(timeout=30000)
     rest_pointer(page)
     quiet(page)
+    if field:
+        give_focus(page, arrives)
     recorder.step = step or recorder.step
     recorder.shot(hold)
 
@@ -4030,7 +4068,7 @@ def setup_animation(page: Page) -> None:
 
     # HomeDarts, with a title.
     search = page.locator("ha-dialog-new-dashboard input").first
-    tap_to(page, recorder, add_dashboard, search, 1000, step=4)
+    tap_to(page, recorder, add_dashboard, search, 1000, step=4, field=True)
     search.fill("HomeDarts")
     choice = page.locator("ha-dialog-new-dashboard").get_by_text(
         "HomeDarts", exact=True
@@ -4426,8 +4464,8 @@ BUDGETS = {
 def flapped(browser: Browser) -> None:
     """The pictures that have come out differently from the same code, from a demo
     that played no match before them, as none of them needs one. twice.yml renders
-    this section and that of the dartboard without Autodarts twice, and compares both
-    renders. In the order of their group: a board that starts anew in the options takes
+    this section, that of the dartboard without Autodarts and that of the quick start
+    twice, and compares both renders. In the order of their group: a board that starts anew in the options takes
     its darts from the heatmap."""
     context = new_context(
         browser,

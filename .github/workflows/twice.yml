@@ -3,8 +3,8 @@ name: Same images
 # The same code renders the same images, or the screenshot bot opens pull requests for
 # images that nothing changed, and each of them restarts the checks of the others. This
 # holds the screenshot tool to that: it renders the images that have come out differently
-# before (flapped and manual in tests/e2e/screenshots.py) twice, each time from a
-# fresh demo, and compares both renders pixel by pixel, with no threshold
+# before (flapped, manual and setup in tests/e2e/screenshots.py) twice, each time from
+# a fresh demo, and compares both renders pixel by pixel, with no threshold
 # (docs/development.md#the-same-images-in-every-run). A second render is what shows a
 # race: the comparison with the committed images can't tell it from a change of the
 # code. Every week, so that a race that a new card or a new text brings comes up as an
@@ -184,7 +184,7 @@ jobs:
         env:
           LANGUAGES: ${{ matrix.language }}
           SCREENSHOT_GROUP: 1/4
-          SCREENSHOT_SECTIONS: flapped,manual
+          SCREENSHOT_SECTIONS: flapped,manual,setup
           IMAGES: tests/e2e/artifacts/twice/first
         run: exec bash tests/e2e/screenshots.sh
       - name: Render the images a second time, from a fresh demo
@@ -192,7 +192,7 @@ jobs:
         env:
           LANGUAGES: ${{ matrix.language }}
           SCREENSHOT_GROUP: 1/4
-          SCREENSHOT_SECTIONS: flapped,manual
+          SCREENSHOT_SECTIONS: flapped,manual,setup
           IMAGES: tests/e2e/artifacts/twice/second
         run: exec bash tests/e2e/screenshots.sh
       # In the folder of the job: the one of the images belongs to the container that

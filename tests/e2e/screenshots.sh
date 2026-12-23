@@ -10,7 +10,7 @@
 # (scripts/screenshots.sh) do; without it, every group renders in turn. LANGUAGES
 # chooses the languages (en de), and IMAGES the folder below the repository root
 # that the images go to (docs/images).
-# SCREENSHOT_SECTIONS=flapped,manual renders these sections instead of those of the
+# SCREENSHOT_SECTIONS=flapped,setup renders these sections instead of those of the
 # group, as twice.yml does.
 
 set -euo pipefail
