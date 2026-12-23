@@ -740,6 +740,7 @@
               "leg_won": "Leg ganado",
               "match_won": "Partido ganado",
               "match_drawn": "Partido empatado",
+              "leg_tied": "Leg empatado",
               "turn_changed": "Cambio de turno",
               "game_started": "Partida iniciada",
               "game_ended": "Partida terminada",
@@ -1268,6 +1269,9 @@
     },
     "caller_bull_off_turn": {
       "message": "{name}, lanza al bull"
+    },
+    "caller_leg_tied": {
+      "message": "El leg termina en empate. Se juega otra vez."
     },
     "caller_bull_off": {
       "message": "Empieza {name}. ¡Game on!"

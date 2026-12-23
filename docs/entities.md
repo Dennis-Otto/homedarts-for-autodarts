@@ -61,6 +61,7 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `leg_won` | A dart finishes the practice leg | `game`, `player`, `name`, `players`, `darts`, `average`, `checkout`, `start`, `legs`, `sets`, `match`, `call` and the rules of the leg; others in Cricket, party games and teams, see below |
 | `match_won` | A dart decides a practice match of several players | `game`, `player`, `name`, `players`, `legs`, `sets`, `scores`, `average`, `summary`, `rating_changes`, `call`; in Cricket `mpr`; in a team match also `team` and `team_name` |
 | `match_drawn` | A dart ends a [tournament match](games.md#best-of-and-draws) level, in the round robin or the groups | `game`, `player`, `name`, `players`, `legs`, `sets`, `scores`, `rating_changes`, `call` |
+| `leg_tied` | A leg of [Shanghai](games.md#shanghai), [Halve-It](games.md#halve-it) or [Bermuda](games.md#bermuda) ends with several players level at the top, so that it is played again | `game`, `players`, `points`, `scores`, `call` |
 | `turn_changed` | In a practice game, the darts were pulled and the next visit is up: the next player in a match, the same player when playing alone | `game`, `player`, `name`, `players`, `remaining`, `checkout`, `setup`, `call`; in other games `points`, `target` and `bull_off`; in a team match `team` and `team_name` |
 | `game_started` | A [game starts](#games-that-start-and-end): it is set up on the board, however that happened, once per game | `game`, `mode`, `players`, `names`, `start_scores`, `legs`, `sets`, `bot_player`, `bot_level`, `resumed`, `underway` |
 | `game_ended` | The game ends: won, stopped, replaced or after the idle time, once per game | `game`, `mode`, `players`, `names`, `bot_player`, `reason`, `winner`, `player`, `started` |
@@ -96,6 +97,7 @@ In detail:
 - **`leg_won`:** `game`, `player`, `name`, `players`, `darts` and `average` of the leg, `checkout` (the score checked out), `start` (the score the leg started from), `double_out` and `double_in` (the rules of the leg, true for the out or in mode double), `out_mode`, `in_mode` and `bull_mode`, `legs` of the winner in the set including this leg and `sets` afterwards, `match` (`true` when the leg decides the match); when the [round limit](games.md#x01) decides the leg, it comes as the visit of the last round is booked, with `rounds`, the `remaining` score of the winner and no `checkout`, and so does its `match_won`; in the [Cricket games](#cricket) `points` and `mpr` instead of `average`, `checkout`, `start` and the rules, in [party games](#party-games) `points`; in a [team match](#teams-and-start-scores) also `team` and `team_name`, and `darts`, `average` and `mpr` of the team; `call`.
 - **`match_won`:** `game`, `player`, `name`, `players`, `legs` (of the winner in the deciding set) and `sets`, `scores` with `player`, `name`, `legs` and `sets` of everybody, for example 3 : 2, and the `average` of the match; `mpr` in Cricket; in a team match also `team` and `team_name`, a `team` for everybody in `scores`, and the team's average; `summary` with every player's numbers of the [match summary](#practice-game), as they are once the deciding visit is booked; `rating_changes` with the `name`, new `rating` and `change` of every player, empty for a match that moves [no rating](statistics.md#rating); `call`.
 - **`match_drawn`:** `game`, `player` and `name` of the player who won its last leg, `players`, `legs` and `sets` of that player, `scores` with `player`, `name`, `legs` and `sets` of both players, for example 2 : 2, and `rating_changes` as with `match_won`; `call`.
+- **`leg_tied`:** `game`, `players`, `points` (those of the players at the top) and `scores` with `player`, `name` and `points` of everybody; `call`. Nobody wins the leg, so no `leg_won` comes; `turn_changed` follows with the player who starts it again.
 - **`turn_changed`:** `game`, `player`, `name`, `players`, `remaining`, `checkout` (the route for three darts, or none), `setup` (in X01 without a checkout, the [setup](#setup-hints) with `route` and `leave`, or none); in Cricket `points`, in [party games](#party-games) `points` and `target` of the next player; during a bull-off `bull_off`; in a team match `team` and `team_name`; `call`.
 - **`game_started`:** `game` (such as `501`, `cricket`, `shanghai` or `around_the_clock`), `mode` (`practice` alone, `match`, `party`, `training` or `tournament`), `players`, `names` (by seat, none for the bot and a seat without a name), `start_scores` (by seat in X01, otherwise none), `legs` and `sets` to win (none in a training game), `bot_player` and `bot_level` (the seat and the 3-dart average of the [bot](#bot), or none), `resumed` (`true` when the game goes on after it ended), `underway` (`true` when the game started with its first dart, after a finished match).
 - **`game_ended`:** `game`, `mode`, `players`, `names` and `bot_player` as with `game_started`, `reason` (`won`, `drawn` for a [drawn match](games.md#best-of-and-draws), `stopped`, `replaced` or `idle`), `winner` (the name of the winner or their team, none for the bot or a seat without a name) and `player` (the seat of the winner), both none without a winner, `started` (when the game started).
@@ -324,11 +326,14 @@ In detail:
 
 - **The game and its rules:** `game`, `double_out` (the rule of the leg in progress), `double_in`, `in_mode`, `out_mode`, `bull_mode`, `max_rounds`, `players`, `legs_to_win` and `sets_to_win`.
 - **The match:** `match`, a number that goes up with every new match, and `fresh`, which is `true` until its first dart.
-- **The leg:** `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
+- **The leg:** `leg`, its number in the match, from 1, which also counts a leg that ended in a tie (in a training game, how often it was started), `starter`, the player who threw first in it, `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
 - **The player at the board:** `player`, `name` and `opened` (has opened with double in, or plays without it).
-- **The visit:** `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
-- **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart).
-- **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average` and in a team match the `team`.
+- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
+- **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart). `result` says who won the leg from the dart that decides it, and none while the leg goes on: `decides` (`leg`, `set` or `match`, the most that the leg decides), `winners` (the players who won, both partners of a team, nobody in a draw), `draw`, and `final`, which is `false` until the darts are pulled, as a correction can still take it back. The winner isn't always the player at the board: in Killer and in Cut-Throat, a dart can make somebody else win.
+- **What is at stake,** in `stakes`: the most that the next dart can decide for the player at the board or their team, `leg`, `set` or `match`, and none while no single dart can. It counts a dart that wins the leg, such as the double that is left in X01, the last life in Killer or the last number in Cricket for whoever isn't behind on points, and the last dart of a leg's last round. A dart that makes somebody else win is none, and `match` can also be the end of a [match that is drawn](games.md#best-of-and-draws). There is none in a bull-off, once the visit is complete, and in the training games, also for the last dart of a checkout there.
+- **The leg before,** in `last_leg` until the match ends: `leg` (its number), `winners`, `tied` (nobody won it, and it is played again), `darts` of the winner or their team, and `checkout` in X01.
+- **What the last visits did,** in `moments`: [every dart, visit and leg as a fact](#what-the-last-visits-did).
+- **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average`, in a team match the `team`, and `key`, which stays the same for a player to the end of the match, also when the players behind somebody who left move up or a player gets another name.
 - **Teams,** in `teams` in a [team match](#teams-and-start-scores), otherwise none: `team`, `name` and `players` of both.
 - **The [bot](#bot),** in `bot`: its `player` and `level`, otherwise none. Its entries in `scores`, in the `throws` of the bull-off and in the `players` of the summary carry `bot: true`.
 - **A bull-off,** in `bull_off`: the `player` at the board, `rethrow`, `by_distance` and `throws` with `player`, `name`, `hit` and `distance`.
@@ -336,7 +341,48 @@ In detail:
 - **The last finished match of several players,** in `summary`: `game`, `ended`, `winner` (none for a draw), `draw`, `legs_to_win`, `sets_to_win`, `double_out` and `players` with `player`, `name`, `legs` (won in the whole match), `sets` and `darts` of everybody. X01 adds `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` and `best_leg` (fewest darts of a won leg), Cricket `mpr`, `marks` and `best_leg`.
 - **A [training plan](games.md#training-plans):** `plan`, the plan being played, `plan_of_the_day`, and `weak_spot`, the training that the idle scoreboard offers before it: `player`, `skill`, `level`, `best` (the level of the best skill) and `drills`, or none while no skill is behind the others.
 
-The recorder stores neither `visit`, `scores`, `legs` nor `summary`.
+The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `legs`, `last_leg`, `moments` nor `summary`.
+
+### What the last visits did
+
+Two states of a sensor can't tell what happened between them: a visit entered as its score begins and ends in one step, and a new leg looks like scores that fell. `moments` of *Practice remaining score* says it. It holds the last 20 facts of the games on the board, and always all of the current visit, in the order in which they happened:
+
+```yaml
+moments:
+  - {id: 1766523600120, visit: 57, seat: 1, type: dart, dart: 1, bed: D20, points: 40, target: D20}
+  - {id: 1766523600121, visit: 57, seat: 1, type: killer_made, dart: 1}
+  - {id: 1766523604310, visit: 57, seat: 1, type: dart, dart: 2, bed: D19, points: 38, target: null}
+  - {id: 1766523604311, visit: 57, seat: 2, type: life_lost, dart: 2, by: 1, lives: 2}
+```
+
+- **`id`** grows with every fact of the board, over restarts as well. Whoever keeps the highest one knows what is new: every fact above it.
+- **`visit`** is the `visit_id` of its visit, **`seat`** the player it happened to, and **`dart`** the dart that brought it, as the cards count the darts in the board, or none for the whole visit and for what the takeout decides.
+- **A fact never changes.** One that a correction made untrue goes, and what is true instead comes as a new one with `corrected: true`. An undone visit brings its facts back as they were, with their old numbers.
+
+| `type` | What happened | Besides |
+| --- | --- | --- |
+| `dart` | A dart landed | `bed` (such as `T20`, `25`, `BULL` or `MISS`), `points` of the bed, `target` (what it was to hit) |
+| `visit` | The visit is complete: with its third dart, a bust or the dart that decides the leg, or when the darts are pulled before | `beds`, `points` of the beds, `scored`, `marks` in Cricket, `bust` |
+| `bust` | The visit went too far, also in the checkout trainings | |
+| `leg_won` | A leg is won; `seat` is the winner | `winners`, `decides` (`leg`, `set` or `match`), `how` (`darts`, `rounds` after the last round, `shanghai`, or `last_one` in Killer), `checkout`, `darts` |
+| `match_won`, `match_drawn` | The match ends with it | `winners` for a won one |
+| `leg_tied` | Nobody won the leg, and it is played again; `seat` threw last | |
+| `bull_off_won` | The bull-off decided who starts | `bed`, `distance` |
+| `number_closed`, `number_shown` | Three marks on a row of Cricket, or a dart found a number of Hidden Cricket | `row` (its place in the marks, from 0), `target`, and `dead` for a row that everybody has closed |
+| `number_claimed`, `number_taken` | A dart chose a number of Killer, or hit one that somebody else has | `number`, and `owner` for a taken one |
+| `killer_made`, `life_lost`, `player_out` | Killer: a new killer, a life less, a player who has none left | `by` (who threw) for the last two, `lives` left for `life_lost` |
+| `score_halved` | A visit without a hit halved the score in Halve-It or Bermuda | `from`, `to` |
+| `sent_back` | Gotcha: somebody landed on the score of `seat`, who starts from 0 again | `by`, `from` |
+| `target_done` | Round the World or a training game goes on to its next target | `target`, `hits` |
+| `checkout_attempt` | An attempt at a finish ended in the checkout training, the 121 checkout or Catch 40 | `goal`, `success`, `darts` |
+| `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
+| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous` |
+
+- **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
+- **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.
+- **`target`** is a number for any of its beds, `any_double`, `any_treble`, `any_bull`, one bed such as `D16`, or in the row of Wild Mouse for it `three_in_a_bed`. `BULL` is always the bullseye. There is none where the game wants nothing in particular, as for a killer who hunts the others.
+
+The facts are for cards and templates. An automation starts from a [board event](#board-events), which comes once: a state with the same facts is written with every change of the sensor.
 
 ## Teams and start scores
 
@@ -408,7 +454,7 @@ In detail:
 
 <img src="images/en/scoreboard-wild-mouse.png" alt="Scoreboard in Wild Mouse between Alex and Sam: the chalkboard with 20 to 15, the bull, Doubles, Triples and 3 in a bed; Alex at the board, with green frames on 18 and 3 in a bed, where a dart scores while Sam still needs them, and T17 as the next target" width="760">
 
-The card shows a chalkboard with the marks of every player (`/`, `X`, `Ⓧ`), the points and the MPR, and the numbers of the game. *Practice remaining score* stays *unknown* in the Cricket games; its attributes carry the game: `game` is `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket` or `hidden_cricket`, plus `points`, `mpr`, `target`, `numbers` (20 to 15 and 25, in Tactics 20 to 10 and 25, in Random and Hidden Cricket the six numbers the leg drew and 25, with `null` for a number of Hidden Cricket that does not show yet) and `scores` with `marks`, `points`, `legs`, `sets` and `mpr` of every player; `counted` says what every dart of the visit counted for, its number or `null` for nothing. Wild Mouse adds `targets`, the targets after the numbers (`doubles`, `triples` and, with three in a bed, `bed`), whose marks follow those of the numbers in `marks`; `target_row`, the row of the target; `doubles` and `triples` in `counted`; and `bed`, whether the visit was a bed that counted. Cricket legs do not count for the X01 statistics; the MPR of the [player profiles](#player-profiles) and `best_cricket_mpr` come from Cricket only.
+The card shows a chalkboard with the marks of every player (`/`, `X`, `Ⓧ`), the points and the MPR, and the numbers of the game. *Practice remaining score* stays *unknown* in the Cricket games; its attributes carry the game: `game` is `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket` or `hidden_cricket`, plus `points`, `mpr`, `target`, `numbers` (20 to 15 and 25, in Tactics 20 to 10 and 25, in Random and Hidden Cricket the six numbers the leg drew and 25, with `null` for a number of Hidden Cricket that does not show yet) and `scores` with `marks`, `points`, `legs`, `sets` and `mpr` of every player; `counted` says what every dart of the visit counted for, its number or `null` for nothing, and `visit_marks` how many marks of the visit closed a number or scored. Wild Mouse adds `targets`, the targets after the numbers (`doubles`, `triples` and, with three in a bed, `bed`), whose marks follow those of the numbers in `marks`; `target_row`, the row of the target; `doubles` and `triples` in `counted`; and `bed`, whether the visit was a bed that counted. Cricket legs do not count for the X01 statistics; the MPR of the [player profiles](#player-profiles) and `best_cricket_mpr` come from Cricket only.
 
 ## Player profiles
 
@@ -547,7 +593,7 @@ In detail:
 
 <img src="images/en/golf.webp" alt="Animation: Golf for Alex and Sam on the scoreboard. After every visit the scorecard fills: Alex plays 2, 3 and 1, Sam 4, 5 and 5, and the fourth hole is under way" width="760">
 
-In Shanghai and Halve-It, a tie in points goes to the player with more hits; if that is equal too, the leg is played again. In Golf, Baseball and Count-Up, a tie at the top plays extra rounds among the tied players until one of them leads after a round. Shanghai and Killer are won by a single dart; later darts of the visit do not count. [All rules](games.md#party-games). *Practice remaining score* stays *unknown*; its attributes carry `game`, `round`, `rounds`, `target` (`D` and `T` mean any double and any triple), `phase` (`choose` or `play` in Killer), `playoff` (the players of the extra rounds after a tie, otherwise none), `points` and `scores` with `points`, `legs`, `sets` and, in Killer, `number`, `lives` and `killer`, in Golf and Baseball the `scorecard` with the score of every round, in Round the World the `progress` of targets done and in Gotcha the points `left`, of every player. While darts are on the board, `scored` is what the visit has scored so far and `bust` whether a Gotcha visit went too far. *Practice target* shows the target, in Killer the own double until you are a killer. Party games do not count for the X01 statistics.
+In Shanghai and Halve-It, a tie in points goes to the player with more hits; if that is equal too, the leg is played again, which `leg_tied` announces. In Golf, Baseball and Count-Up, a tie at the top plays extra rounds among the tied players until one of them leads after a round. Shanghai and Killer are won by a single dart; later darts of the visit do not count. [All rules](games.md#party-games). *Practice remaining score* stays *unknown*; its attributes carry `game`, `round`, `rounds`, `target` (`D` and `T` mean any double and any triple), `phase` (`choose` or `play` in Killer), `playoff` (the players of the extra rounds after a tie, otherwise none), `halve_on_miss` (whether a visit without a hit halves the points, as in Halve-It and in Bermuda unless you switched it off), `goal` (the target score of Gotcha, otherwise none), `points` and `scores` with `points`, `legs`, `sets` and, in Killer, `number`, `lives` and `killer`, in Golf and Baseball the `scorecard` with the score of every round, in Round the World the `progress` of targets done and in Gotcha the points `left`, of every player. While darts are on the board, `scored` is what the visit has scored so far and `bust` whether a Gotcha visit went too far. *Practice target* shows the target, in Killer the own double until you are a killer. Party games do not count for the X01 statistics.
 
 ## Training games
 

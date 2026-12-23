@@ -124,6 +124,7 @@ EVENT_TYPES = [
     "leg_won",
     "match_won",
     "match_drawn",
+    "leg_tied",
     "turn_changed",
     "game_started",
     "game_ended",

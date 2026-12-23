@@ -661,6 +661,15 @@ async def test_blueprints_follow_the_real_board_events(
         await visit(hass, coordinator, T20, S1, S1)
     assert spoken(speak)[heard:][-1] == "Round limit, and the match, Lea!"
 
+    # A leg of Shanghai that everybody passes ends in a tie, and is played again.
+    heard = len(speak)
+    with patch.object(coordinator.client, "get_state", side_effect=unchanged_board):
+        await coordinator.async_start_game("shanghai", names=["Dennis", "Lea"])
+        for _ in range(14):
+            await coordinator.async_next_player()
+        await hass.async_block_till_done()
+    assert spoken(speak)[heard:] == ["The leg is a tie. It is played again."]
+
     # A visit entered as its score, instead of dart by dart.
     with patch.object(coordinator.client, "get_state", side_effect=unchanged_board):
         await coordinator.async_start_game(301, names=["Dennis", "Lea"], max_rounds=0)
@@ -1382,6 +1391,30 @@ async def test_practice_caller_says_a_draw_in_its_own_words(hass):
         hass, [("match_drawn", {"game": 501, "players": 2, "player": 1, "name": "Lea"})]
     )
     assert spoken(calls) == ["Lea levels it!"]
+
+
+async def test_practice_caller_calls_a_tied_leg_before_the_next_player(hass):
+    calls = async_mock_service(hass, "tts", "speak")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass, "practice_caller", {**VOICE, "turn_message": "{{ who }} to throw"}
+    )
+    match = {"game": "shanghai", "players": 2}
+    await fire_all(
+        hass,
+        [
+            (
+                "leg_tied",
+                {
+                    **match,
+                    "points": 28,
+                    "call": "The leg is a tie. It is played again.",
+                },
+            ),
+            ("turn_changed", {**match, "player": 2, "name": "Sam", "target": "1"}),
+        ],
+    )
+    assert spoken(calls) == ["The leg is a tie. It is played again.", "Sam to throw"]
 
 
 async def test_practice_caller_names_unnamed_players_in_its_language(hass):

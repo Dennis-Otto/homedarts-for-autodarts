@@ -22,6 +22,32 @@ const teamOf = (score) => (Number.isInteger(score.team) ? score.team : null);
 // The bot's seat among the scores: marked, the others as they were.
 export const botOf = (score) => (score.bot === true ? { bot: true } : {});
 
+// Who wins the leg with the darts on the board, and what the leg decides: not always the player
+// at the board, as in Killer and in Cut-Throat a dart can make somebody else win. Null while the
+// leg goes on.
+function resultView(result) {
+  if (!Array.isArray(result?.winners)) return null;
+  return {
+    decides: named(result.decides),
+    winners: result.winners.filter(Number.isInteger),
+    draw: result.draw === true,
+    final: result.final === true,
+  };
+}
+
+// The seats that the darts on the board made win the leg, until they are pulled. An integration
+// that doesn't say who only knows that the player at the board has won.
+export const legWinners = (game) => {
+  if (over(game)) return [];
+  return game.result?.winners ?? (game.won ? [game.player] : []);
+};
+
+// Whether the leg before ended in a tie and nothing has happened since: it is played again.
+function tiedView(moments) {
+  const last = Array.isArray(moments) ? moments[moments.length - 1] : null;
+  return Boolean(last) && moments.some((fact) => fact.type === "leg_tied" && fact.visit === last.visit);
+}
+
 // Where to aim when no checkout exists: the setup darts and the score they leave.
 export function setupView(setup) {
   if (!setup || typeof setup.route !== "string" || !Number.isInteger(setup.leave)) return null;
@@ -217,6 +243,7 @@ export function cricketView(state) {
     teams: teamsView(attributes.teams),
     target: typeof attributes.target === "string" && aim(attributes.target) ? attributes.target : null,
     won: attributes.won === true,
+    result: resultView(attributes.result),
     darts: finite(attributes.darts) ?? 0,
     points: finite(attributes.points) ?? 0,
     mpr: finite(attributes.mpr),
@@ -301,6 +328,9 @@ export function partyView(state) {
     scored: finite(attributes.scored),
     bust: attributes.bust === true,
     won: attributes.won === true,
+    result: resultView(attributes.result),
+    // The leg before ended in a tie.
+    tied: tiedView(attributes.moments),
     darts: finite(attributes.darts) ?? 0,
     player: finite(attributes.player) ?? 1,
     name: named(attributes.name),

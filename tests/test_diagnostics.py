@@ -22,8 +22,11 @@ from .local_helpers import (
     setup_v2,
 )
 
-# Durations and times of the connection history differ from run to run.
-VOLATILE = props("last_success", "last_poll_seconds", "offline_seconds", "started")
+# Durations and times of the connection history differ from run to run, and so do the
+# numbers of the facts of a game, which come from the clock.
+VOLATILE = props(
+    "last_success", "last_poll_seconds", "offline_seconds", "started", "id"
+)
 PLAYERS = ("Alexandra", "Samuel")
 S1 = ("S1", 1, 1)
 D20 = ("D20", 20, 2)

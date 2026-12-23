@@ -292,6 +292,7 @@ Leave the calibration button empty when the board's *Calibrate on start* setting
 | Leg won | `{{ call }}` | Said when a dart wins a leg that does not decide the match: "Game shot, and the leg, Sam!", in a team match with the team's name. |
 | Match won | `{{ call }}` | Said when a dart decides the match: "Game shot, and the match, Sam!", in a team match with the team's name. |
 | Match drawn | `{{ call }}` | Said when the last leg of a [tournament match](games.md#best-of-and-draws) of the best of an even number of legs leaves it level. |
+| Leg tied | `{{ call }}` | Said when a leg of [Shanghai](games.md#shanghai), [Halve-It](games.md#halve-it) or [Bermuda](games.md#bermuda) ends with several players level at the top, so that it is played again. |
 | Leg won on the round limit | `{{ call }}` | Said when the lowest score wins an X01 leg at its [round limit](games.md#x01), unless the leg decides the match: "Round limit, and the leg, Sam!". |
 | Match won on the round limit | `{{ call }}` | Said when the round limit decides the match: "Round limit, and the match, Sam!". |
 | Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called. |
@@ -638,6 +639,7 @@ For example, in words of your own:
 | Leg won | `Game shot, and the leg{{ ', ' ~ (team or who) if team or who }}! {{ checkout }} checkout in {{ darts }} darts.` |
 | Match won | `Game shot, and the match, {{ team or who }}!` |
 | Match drawn | `Game shot, and the leg, {{ who }}! The match is a draw.` |
+| Leg tied | `A tie! Once more from the start.` |
 | Leg won on the round limit | `After {{ rounds }} rounds, the leg goes to {{ team or who }} on {{ remaining }}!` |
 | Bull-off throw | `{{ who }}, throw for the bull` |
 | Bull-off won | `{{ who }} to throw first. Game on!`, or `{{ who }} wins the bull{{ ' by ' ~ distance ~ ' millimeters' if distance is number }}` |
@@ -653,6 +655,7 @@ Home Assistant translates no blueprint, so the integration gives each event that
 | `bust` | "No score" | "Überworfen" |
 | `leg_won`, `match_won` | "Game shot, and the leg, Sam!", "Round limit, and the match, Sam!" | "Game shot, und das Leg, Sam!", "Rundenlimit, und das Match, Sam!" |
 | `match_drawn` | "Game shot, and the leg, Sam! The match is a draw." | "Game shot, und das Leg, Sam! Das Match endet unentschieden." |
+| `leg_tied` | "The leg is a tie. It is played again." | "Das Leg endet unentschieden. Es wird noch einmal gespielt." |
 | `bull_off_won` | "Sam to throw first. Game on!" | "Sam beginnt. Game on!" |
 | `visit_thrown`, `visit_completed` | "One hundred and eighty!", "No score" for 0, otherwise the score | "Einhundertachtzig!", "Keine Punkte" |
 | `dart_detected` | "Treble 20", "Double 16", "5", "25", "Bull", "Miss" | "Triple 20", "Doppel 16", "5", "25", "Bull", "Fehlwurf" |
