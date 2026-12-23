@@ -1143,6 +1143,7 @@ Beide Aktionen nehmen `config_entry_id`, wenn es mehr als ein Board gibt.
 
 - Lokale Entitäten werden *nicht verfügbar*, wenn der Board Manager nicht antwortet, und erholen sich selbst.
 - Trainingsentitäten bleiben verfügbar, weil die Session in Home Assistant gespeichert ist.
+- *Erkannte Aufnahmepunkte* bleibt verfügbar, solange *Übungsspiel manuelle Eingabe* an ist; so zeigen die Karten die Darts, die du bei ausgeschaltetem Board von Hand eingibst.
 - Antwortet unter der eingerichteten Adresse ein **anderes Board**, bleiben die Entitäten nicht verfügbar, und Home Assistant zeigt einen Reparaturhinweis.
 - Beim Umstieg von Board Manager 1 auf 2 lädt sich die Integration selbst neu und ergänzt oder entfernt die generationsspezifischen Entitäten.
 - Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat die Entitäten der Spiele, des Trainings und der Statistiken, *Erkennungsstatus* mit dem Zustand *Eingabe von Hand* (`manual`), *Letzter Dart*, *Punkte letzter Dart* und *Erkannte Aufnahmepunkte*. Alles, was einen Board Manager braucht, fällt weg: Erkennung, Verbindung, Bewegung, Kameras, die Board-Einstellungen, der Board-PC, *Übungsspiel manuelle Eingabe* und der Anteil korrigierter Darts. Die Entitäten einer solchen Dartscheibe sind immer verfügbar.

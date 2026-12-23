@@ -1143,6 +1143,7 @@ Both actions take `config_entry_id` when there is more than one board.
 
 - Local entities become *unavailable* when the Board Manager does not answer and recover on their own.
 - Training entities stay available, because the session is stored in Home Assistant.
+- *Detected visit score* stays available while *Practice manual entry* is on, so the cards show the darts that you enter by hand while the board is switched off.
 - If the configured address answers as a **different board**, the entities stay unavailable and Home Assistant shows a repair notice.
 - When the board is updated from Board Manager 1 to 2, the integration reloads by itself and adds or removes the generation-specific entities.
 - A [dartboard without Autodarts](without-autodarts.md) has the entities of the games, the training and the statistics, *Detection status* with the state *Entered by hand* (`manual`), *Last dart*, *Last dart score* and *Detected visit score*. Everything that needs a Board Manager is left out: detection, connection, motion, cameras, the board settings, the board PC, *Practice manual entry* and the share of corrected darts. Its entities are always available.

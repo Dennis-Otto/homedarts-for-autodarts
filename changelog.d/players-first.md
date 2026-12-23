@@ -14,5 +14,6 @@
 
 - **After a training plan, the match has as many players as before.** A plan left the board at one player, and a player named for it pushed another one off the seats.
 
+- **The cards show the darts that you enter by hand while the board is off.** They counted, but the darts of the visit stayed empty.
 - **A session that ended while Home Assistant was off is announced to your automations.** Its end, and that of its game, came before the automations listened.
 - **The expected end of a tournament on several boards** no longer counts on a board that was deleted from Home Assistant.
