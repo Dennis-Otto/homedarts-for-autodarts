@@ -2998,6 +2998,23 @@ def scoreboard_in_game(pages: list[Page]) -> None:
     )
 
 
+# The head of the scoreboard on a phone, with the button for the sound that there is without the
+# caller: the full-screen button stays in the title's row, and the others have one row below it.
+SOUND_BUTTON = f"""() => {{
+  const [card] = ({SCOREBOARD_CARDS})();
+  card.setConfig({{ ...card._ownConfig, caller: false, tension: true }});
+}}"""
+PHONE_HEAD = f"""() => {{
+  const head = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.scoreboard > header');
+  const [full, ...others] = ['.fullscreen-toggle', '.lobby-toggle', '.pill', '.show-toggle:not([hidden])']
+    .map((name) => head.querySelector(name)?.getBoundingClientRect());
+  return {{
+    below: others.every((box) => box && box.top >= full.bottom - 1),
+    row: Math.max(...others.map((box) => box.top)) < Math.min(...others.map((box) => box.bottom)),
+  }};
+}}"""
+
+
 def phone_languages(phones: list[Screen]) -> None:
     """The scoreboard during a game on the phones in the other languages: its buttons
     and status take a width of their own in each."""
@@ -3006,6 +3023,15 @@ def phone_languages(phones: list[Screen]) -> None:
     settle(*pages)
     for phone in phones:
         phone.look(f"scoreboard-during-a-game-{phone.locale}")
+        phone.page.evaluate(SOUND_BUTTON)
+        phone.page.locator("homedarts-scoreboard-card .show-toggle >> nth=0").wait_for(
+            timeout=15000
+        )
+        head = phone.page.evaluate(PHONE_HEAD)
+        check(
+            head == {"below": True, "row": True},
+            f"The head of the scoreboard on a phone in {phone.locale}: {head}",
+        )
     # The next step finds the board between games, as it was.
     pages[0].evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]

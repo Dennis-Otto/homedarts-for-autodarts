@@ -271,6 +271,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
   .scoreboard > header.keypad-switch > .heading { margin-inline-end: auto; }
   .scoreboard > header.keypad-switch > .keypad-toggle { margin-inline-start: auto; }
   .scoreboard > header.keypad-switch > .header-actions { flex-grow: 0; }
+  /* On a phone, the button for full screen stays in the title's row as well, at the height of its
+     first line: so the game, the sound and the status have the row below for themselves. */
+  @container (max-width: 430px) {
+    .scoreboard:not(.only) > header:not(.keypad-switch) { position: relative; }
+    .scoreboard:not(.only) > header:not(.keypad-switch) > .heading { flex: 1 0 100%; box-sizing: border-box; padding-inline-end: 52px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch) .fullscreen-toggle {
+      position: absolute; inset-block-start: 9px; inset-inline-end: 0; transform: translateY(-50%);
+    }
+  }
   .scoreboard .meta { font-size: clamp(12px, 1.7cqi, 28px); }
   .scoreboard .pill { font-size: clamp(12px, 1.5cqi, 24px); }
   /* How the game ended, and beside it, or below it on a phone, the same game once more. */

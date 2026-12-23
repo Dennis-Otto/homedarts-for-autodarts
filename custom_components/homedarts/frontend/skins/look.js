@@ -311,7 +311,8 @@ export class Look {
     const { skin, showtime } = this;
     const { source, show } = showtime;
     if (show) for (const begin of this.early.splice(0)) begin(show);
-    const drawn = this.middle && (this.shown || !skin?.parts?.scenes?.game);
+    // A second screen shows no scene to wait for.
+    const drawn = this.middle && (this.shown || showtime.only || !skin?.parts?.scenes?.game);
     if (source !== this || !drawn || !show || show.light || show.slow || this.host.preview || !this.registry.graphics) return;
     this.registry.prepare(skin, this.helpers(skin), (sound) => show.sounds.ahead(sound));
   }
@@ -352,11 +353,13 @@ export class Look {
     }
   };
 
-  // The sounds of a scene: each of them once at a time, and all of them end with it. So a scene can
-  // ask for one with every update.
+  // The sounds of a scene: each of them once at a time, and all of them end with it. What goes round
+  // and round goes on, so a scene can ask for it with every update. Any other one begins anew, as
+  // with a dart that lands right behind the last one.
   play(skin, sounds, name, options) {
     const before = sounds.get(name);
-    if (before && !before.ended) return before;
+    if (before?.loop && !before.ended) return before;
+    before?.stop();
     const data = this.registry.sound(skin, name);
     const { show } = this.showtime;
     const begin = (one) => one.play(data, { ...options, key: `scene ${skin.id} ${name}` });
@@ -370,6 +373,7 @@ export class Look {
     let real = null;
     let loud = null;
     const late = {
+      loop: true,
       get ended() {
         return real ? real.ended : late.over === true;
       },
