@@ -20,8 +20,8 @@ export function repoIn(search) {
 // An error whose words the page has.
 const fault = (code) => Object.assign(new Error(code), { code });
 
-// The files of the skin as they are in the repository now: those directly in dist/, or else in
-// the repository itself, as the Marketplace takes them.
+// The files of the skin as they are in the repository now, and where they lie: directly in
+// dist/, or else in the repository itself, as the Marketplace takes them.
 export async function filesOf({ owner, name, ref }, fetch) {
   const ask = async (address, accept) => {
     const answer = await fetch(address, { cache: "no-store", credentials: "omit", ...(accept && { headers: { accept } }) }).catch(() => {
@@ -46,7 +46,7 @@ export async function filesOf({ owner, name, ref }, fetch) {
       if (!file.ok) throw fault("repo_away");
       return [one.name, await file.blob()];
     });
-    return Object.fromEntries(await Promise.all(read));
+    return { folder, files: Object.fromEntries(await Promise.all(read)) };
   }
   throw fault("repo_none");
 }

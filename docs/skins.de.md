@@ -272,7 +272,7 @@ Der Stand aller Spiele, auch mit acht Spielern, steht in [homedarts-skins.txt](s
 4. Wähle eine Lizenz, mit der andere ihn benutzen dürfen, etwa MIT, Apache-2.0, GPL-3.0 oder AGPL-3.0. Die Beispiele hier sind MIT-0: Nimm, was du magst, ohne ein Wort darüber. Nur die Schrift von *Kreide*, Kalam von der Indian Type Foundry, hat eine eigene Lizenz, die [SIL Open Font License](skins/kalam-OFL.txt): Gib sie mit der Schrift weiter.
 5. Erstelle ein Release. Danach installieren andere den Skin [über seine Adresse](#skin-installieren).
 
-**Lass andere ihn ausprobieren, bevor sie ihn installieren,** mit einem Link zur Spielwiese und dem Namen deines Repositorys, etwa `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=dein-name/homedarts-arcade`. Es ist der Code von jemand anderem, darum fragt die Seite, bevor er läuft, hält ihn von allem anderen und vom Internet fern und vergisst ihn danach. Für dich ist es auch der kürzeste Weg: auf GitHub speichern, dann *Neu laden*.
+**Lass andere ihn ausprobieren, bevor sie ihn installieren,** mit einem Link zur Spielwiese und dem Namen deines Repositorys, etwa `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=dein-name/homedarts-arcade`. Es ist der Code von jemand anderem, darum fragt die Seite, bevor er läuft, und hält ihn von allem anderen und vom Internet fern. Für dich ist es auch der kürzeste Weg: Was du dort änderst, bleibt in deinem Browser, *Code kopieren* und *Diese Datei auf GitHub öffnen* bringen es in dein Repository, und *Neu laden* zeigt, was dort jetzt steht.
 
 Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 

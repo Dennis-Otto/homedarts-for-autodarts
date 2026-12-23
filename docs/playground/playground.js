@@ -8,6 +8,7 @@
  */
 
 import { planOf, SIZES, summed } from "./check.js";
+import { Draft } from "./draft.js";
 import { colorsOf, Editor } from "./editor.js";
 import { mainOf, textOf } from "./files.js";
 import { Games } from "./games.js";
@@ -66,8 +67,10 @@ const storeOf = (window) => ({
     try {
       if (value === null) window.localStorage.removeItem(key);
       else window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch {
       // Full, or forbidden.
+      return false;
     }
   },
 });
@@ -89,6 +92,11 @@ export class Playground {
     // is open.
     this.repo = repoIn(window.location.search);
     this.guest = false;
+    // The texts of that repository, and what somebody has changed in them.
+    this.given = null;
+    this.draft = this.repo && new Draft(this.kept, this.repo);
+    // Whether somebody has changed the code that is open.
+    this.changed = false;
     this.skins = [];
     this.said = [];
     this.playing = this.checking = false;
@@ -233,6 +241,7 @@ export class Playground {
   // Whoever writes sees it at once, and the browser keeps it.
   typed() {
     this.files = { ...this.files, [this.file]: this.editor.text };
+    this.changed = true;
     this.held = null;
     this.keep();
     this.window.clearTimeout(this.due);
@@ -245,11 +254,14 @@ export class Playground {
     return Object.fromEntries(Object.entries(this.files).filter(([, content]) => typeof content === "string"));
   }
 
-  // Pictures and fonts are too large for what a browser keeps of a page. The code of somebody
-  // else would run by itself with the next visit, so nothing of it is kept.
+  // Pictures and fonts are too large for what a browser keeps of a page. The code of a
+  // repository would run by itself with the next visit: of it, only what somebody changed is
+  // kept, in a place of its own.
   keep() {
-    if (this.guest) return;
-    this.kept.set(KEPT, { files: this.texts, main: this.main, file: this.file });
+    if (this.guest) {
+      this.draft.keep(this.texts, this.given);
+      this.showRepo();
+    } else this.kept.set(KEPT, { files: this.texts, main: this.main, file: this.file });
   }
 
   async run() {
@@ -273,51 +285,69 @@ export class Playground {
 
   // Files in place of those that are open; what was there can come back. A folder that somebody
   // follows brings its files again and again.
-  async take(files, { again = false, guest = false } = {}) {
+  async take(files, { again = false, guest = false, mine = false } = {}) {
     const main = await mainOf(files);
     if (!main) return;
-    if (!again && this.main) this.before = { files: this.files, main: this.main, file: this.file, guest: this.guest };
+    if ((!again || this.changed) && this.main) this.before = this.now;
     // A text is there to be changed, everything else stays a file.
     const read = Object.entries(files).map(async ([name, content]) => [name, isText(name) ? await textOf(content) : content]);
     this.files = Object.fromEntries(await Promise.all(read));
+    this.given = guest ? this.texts : null;
+    const changes = guest ? this.draft.begin(this.given, mine) : null;
+    Object.assign(this.files, changes);
     this.main = main;
     if (!again || !(this.file in this.files)) this.file = main;
     this.findings = null;
     this.showFindings();
-    await this.change(guest);
+    await this.change(guest, Boolean(changes));
+  }
+
+  // What is open now, for whoever wants it back.
+  get now() {
+    const { files, main, file, guest, given } = this;
+    return { files, main, file, guest, given };
   }
 
   // The files are other ones now, and `guest` whether they are the code of somebody else.
-  async change(guest) {
+  async change(guest, changed = false) {
     const other = guest !== this.guest;
-    this.guest = guest;
-    this.held = null;
-    this.keep();
+    Object.assign(this, { guest, changed, held: null });
+    if (!guest) this.keep();
     this.showCode();
     this.showRepo();
     await (other && this.screens.length ? this.restart() : this.run());
   }
 
-  // The skin of the repository in the address, which waits for the click of whoever opened it.
+  // The skin of the repository in the address, which waits for the click of whoever opened it,
+  // and what they changed in it before.
   showRepo() {
-    const { el, repo } = this;
+    const { el, repo, draft } = this;
     el.repo.hidden = !repo;
     if (!repo) return;
     el.whose.textContent = this.text(this.guest ? "repo_shows" : "repo_asks", { name: repo.title });
-    el.visit.textContent = this.text(this.guest ? "repo_again" : "repo_run");
-    el.visit.disabled = this.visiting || !this.apart;
+    el.visit.textContent = this.text(this.guest ? "repo_again" : "repo_run", { name: repo.title });
+    el.goon.textContent = this.text("draft_go", { name: repo.title });
+    el.visit.disabled = el.goon.disabled = this.visiting || !this.apart;
+    el.goon.hidden = !draft.kept || (this.guest && draft.open);
+    el.forget.hidden = !draft.kept;
+    const when = draft.kept && new Date(draft.kept.at).toLocaleString(this.language, { dateStyle: "medium", timeStyle: "short" });
+    el.since.textContent = when ? this.text(this.guest && draft.open ? "draft_kept" : "draft_from", { when }) : "";
+    if (this.guest && draft.moved.length) el.since.append(" ", this.text("draft_moved", { files: draft.moved.join(", ") }));
     el.source.href = repo.page;
-    el.trouble.textContent = this.apart === false ? this.text("repo_here") : this.trouble ? this.text(this.trouble) : "";
+    const trouble = this.apart === false ? "repo_here" : (this.trouble ?? (this.guest ? draft.fault : null));
+    el.trouble.textContent = trouble ? this.text(trouble) : "";
   }
 
-  async visit() {
+  // Shows the skin as it is on GitHub now, or with what somebody changed in it before.
+  async visit(mine = false) {
     this.visiting = true;
     this.trouble = null;
     this.showRepo();
     try {
-      const files = await filesOf(this.repo, (...asked) => this.window.fetch(...asked));
+      const { files, folder } = await filesOf(this.repo, (...asked) => this.window.fetch(...asked));
+      this.repo.folder = folder;
       this.unfollow();
-      await this.take(files, { again: this.guest, guest: true });
+      await this.take(files, { again: this.guest, guest: true, mine });
     } catch (error) {
       if (!Object.hasOwn(TEXT.en, error.code)) throw error;
       this.trouble = error.code;
@@ -325,6 +355,20 @@ export class Playground {
       this.visiting = false;
       this.showRepo();
     }
+  }
+
+  // Without the changes, the skin is the one of GitHub again; those of an earlier visit make
+  // way for the ones that are in the editor.
+  async forget() {
+    const { draft } = this;
+    const open = this.guest && draft.open;
+    draft.forget();
+    if (open) {
+      this.before = this.now;
+      this.files = { ...this.files, ...this.given };
+      await this.change(true);
+    } else if (this.guest) this.keep();
+    this.showRepo();
   }
 
   // A skin of the documentation, with the files that belong to it.
@@ -342,7 +386,8 @@ export class Playground {
     this.unfollow();
     const { guest, ...before } = this.before;
     Object.assign(this, before, { before: null });
-    return this.change(guest);
+    if (guest) this.draft.keep(this.texts, this.given);
+    return this.change(guest, guest && this.draft.open);
   }
 
   // Files from the disk, side by side as in the folder dist/ of a skin.
@@ -403,6 +448,8 @@ export class Playground {
     el.followed.hidden = el.unfollow.hidden = !this.followed;
     el.followed.textContent = this.text("following", { name: this.followed?.name });
     el.undo.hidden = !this.before;
+    el.there.hidden = !this.guest;
+    if (this.guest) el.there.href = `${this.repo.page}/blob/${[this.repo.ref, this.repo.folder, this.file].filter(Boolean).map((part) => encodeURI(part)).join("/")}`;
     el.follow.hidden = !this.window.showDirectoryPicker || Boolean(this.followed);
     this.showColors();
     this.showIdeas();
@@ -745,6 +792,8 @@ export class Playground {
     on("open", "click", () => el.pick.click());
     on("pick", "change", () => this.read(el.pick.files).then(() => (el.pick.value = "")));
     on("visit", "click", () => this.visit());
+    on("goon", "click", () => this.visit(true));
+    on("forget", "click", () => this.forget());
     on("follow", "click", () => this.follow());
     on("unfollow", "click", () => this.unfollow());
     on("undo", "click", () => this.undo());
@@ -754,6 +803,7 @@ export class Playground {
       this.showStatus();
     });
     on("download", "click", () => this.download());
+    on("copycode", "click", () => this.copy(this.files[this.file], "copied_text"));
     on("copyai", "click", () => this.copy(this.forAi(), "copied"));
     on("copytext", "click", () => this.copy(this.findingsText(), "copied_text"));
     on("run", "click", () => this.check());
@@ -769,6 +819,10 @@ export class Playground {
     this.fill(el.language, Object.entries(CARD_LANGUAGES), this.view.language);
     this.fill(el.pagelanguage, Object.keys(TEXT).map((code) => [code, TEXT[code].name]), this.language);
     window.addEventListener("resize", () => this.resize());
+    // Whoever changed something that isn't kept is asked before it is gone.
+    window.addEventListener("beforeunload", (event) => {
+      if (this.guest && this.changed && this.draft.fault) event.preventDefault();
+    });
     const drop = (state) => document.body.classList.toggle("dropping", state);
     document.addEventListener("dragover", (event) => {
       event.preventDefault();

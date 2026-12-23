@@ -37,7 +37,8 @@ const REPO = repoIn("?repo=a/b");
 
 test("the files are those of dist/ in the newest commit", async () => {
   const { asked, fetch } = github([file("homedarts-b.js"), file("wood #1.webp"), file(".hidden"), { name: "art", type: "dir", size: 0 }]);
-  const files = await filesOf(REPO, fetch);
+  const { files, folder } = await filesOf(REPO, fetch);
+  assert.equal(folder, "dist");
   assert.deepEqual(Object.keys(files), ["homedarts-b.js", "wood #1.webp"]);
   assert.ok(files["wood #1.webp"] instanceof Blob);
   assert.deepEqual(asked, [
@@ -54,7 +55,8 @@ test("the files are those of dist/ in the newest commit", async () => {
 test("without dist/, the files are those of the repository itself", async () => {
   for (const nothing of [404, { message: "a file" }, [file("readme.md")]]) {
     const { asked, fetch } = github([file("a.js")], { "contents/dist": nothing });
-    assert.deepEqual(Object.keys(await filesOf(REPO, fetch)), ["a.js"]);
+    const { files, folder } = await filesOf(REPO, fetch);
+    assert.deepEqual([folder, Object.keys(files)], ["", ["a.js"]]);
     assert.equal(asked.at(-1)[0], `raw.githubusercontent.com/a/b/${SHA}/a.js`);
   }
 });

@@ -86,8 +86,8 @@ MessagePort.prototype.postMessage = function (data, ...more) {
   return postMessage.call(this, data, ...more);
 };
 for (let times = 0; times < 20; times += 1) parent.postMessage("ready", "*");
-window.addEventListener("message", ({ ports }) => {
-  if (ports.length) got["a second line"] = "taken";
+window.addEventListener("message", ({ origin, ports }) => {
+  if (origin !== "null" && ports.length) got["a second line"] = "taken";
 });
 // What would hear of the next skin in this frame.
 window.stayed = true;

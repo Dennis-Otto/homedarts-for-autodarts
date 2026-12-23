@@ -238,9 +238,11 @@ def attacked(page: Page, address: str) -> None:
             body = code
         route.fulfill(body=body, headers={"Access-Control-Allow-Origin": "*"})
 
-    page.route(re.compile("https://(api.github|raw.githubusercontent).com/"), github)
+    page.route(
+        re.compile(r"^https://(api\.github|raw\.githubusercontent)\.com/"), github
+    )
     dialogs: list[str] = []
-    page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+    page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
     downloads: list[object] = []
     page.on("download", downloads.append)
 
@@ -299,10 +301,20 @@ def attacked(page: Page, address: str) -> None:
     expect(status).to_contain_text("My secret skin 0.1.0 runs", timeout=20_000)
     assert not Trap.heard, f"The attacker's server heard {Trap.heard}"
     assert not dialogs and not downloads, (dialogs, downloads)
-    # The next visit asks again.
+    # What somebody changes in it stays, but the next visit runs nothing of it by itself.
+    page.locator("#visit").click()
+    expect(stage.locator(".got")).to_be_visible(timeout=20_000)
+    page.evaluate(TYPE, ["tries everything", "tries it all"])
+    expect(page.locator("#since")).to_contain_text("are kept in this browser")
     page.goto(link)
-    expect(page.locator("#visit")).to_have_text("Show this skin")
+    expect(page.locator("#visit")).to_have_text("Show someone/homedarts-hostile")
     expect(status).to_contain_text("My secret skin 0.1.0 runs", timeout=20_000)
+    assert "hostile" not in page.locator(".screen iframe").get_attribute("src")
+    expect(stage.locator(".got")).to_have_count(0)
+    page.locator("#goon").click()
+    expect(page.locator("#code")).to_have_value(re.compile("tries it all"))
+    expect(stage.locator(".got")).to_be_visible(timeout=20_000)
+    assert not Trap.heard, f"The attacker's server heard {Trap.heard}"
     trap.shutdown()
 
 

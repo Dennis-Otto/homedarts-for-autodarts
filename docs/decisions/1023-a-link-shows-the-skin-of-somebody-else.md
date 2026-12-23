@@ -26,7 +26,7 @@ Option 3, with `?repo=owner/name`, and what a stranger's code gets is nothing.
 - **It has no internet.** A policy of the stage lets it load only what the website itself has. So it can't tell anybody who looks at it, and the page can't lead its frame anywhere else.
 - **The page reads what comes from the stage by its shape** and shows it as text. The skin runs where the stage runs and can say anything in its name.
 - **The stage begins anew** between the code of a stranger and that of the reader. What the one leaves behind would hear of the other.
-- **Nothing of it is kept.** The next visit asks again, and the own code is there as it was.
+- **Nothing of it runs by itself later.** The next visit asks again, and the own code is there as it was. What somebody types into the code of such a skin stays in the browser, as they are mostly its author: only the changed texts, with a mark of the ones that they were made in, and nothing that comes out of the stage. The next visit offers them beside the skin as it is on GitHub, until they are there or their author forgets them.
 
 ## Consequences
 

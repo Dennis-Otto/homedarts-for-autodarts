@@ -29,7 +29,10 @@
         <section id="repo" aria-labelledby="whose" hidden>
           <p id="whose"></p>
           <button id="visit" class="main" type="button"></button>
+          <button id="goon" class="main" type="button" hidden></button>
+          <button id="forget" type="button" data-text="draft_forget" hidden>Forget my changes</button>
           <a id="source" href="https://github.com" data-text="repo_source">Its repository on GitHub</a>
+          <p id="since"></p>
           <p id="trouble" role="alert"></p>
         </section>
         <div class="bench">
@@ -89,6 +92,8 @@
               <div id="idealist" class="chips"></div>
             </div>
             <div class="bar">
+              <button id="copycode" type="button" data-text="copy_code">Copy the code</button>
+              <a id="there" href="https://github.com" data-text="there" hidden>Open this file on GitHub</a>
               <button id="download" type="button" data-text="download">Download</button>
               <button id="copyai" type="button" data-text="copy_ai">Copy for an AI</button>
               <button id="undo" type="button" data-text="undo" hidden>Undo my last start</button>

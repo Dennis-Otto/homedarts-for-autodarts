@@ -272,7 +272,7 @@ The states of all games, also with eight players, are in [homedarts-skins.txt](s
 4. Choose a licence that lets others use it, such as MIT, Apache-2.0, GPL-3.0 or AGPL-3.0. The examples here are MIT-0: take what you like, without a word about it. Only the font of *Chalk*, Kalam by the Indian Type Foundry, has a licence of its own, the [SIL Open Font License](skins/kalam-OFL.txt): pass it on with the font.
 5. Create a release. People then install the skin [with its address](#install-a-skin).
 
-**Let people try it before they install it,** with a link to the playground and the name of your repository, such as `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=your-name/homedarts-arcade`. It is the code of somebody else, so the page asks before it runs, keeps it away from everything else and from the internet, and forgets it afterwards. For you, it is the shortest way as well: save on GitHub, then *Load it again*.
+**Let people try it before they install it,** with a link to the playground and the name of your repository, such as `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=your-name/homedarts-arcade`. It is the code of somebody else, so the page asks before it runs, and keeps it away from everything else and from the internet. For you, it is the shortest way as well: what you change there stays in your browser, *Copy the code* and *Open this file on GitHub* bring it into your repository, and *Load it again* shows what is there now.
 
 Only take pictures, fonts and logos that you may pass on.
 
