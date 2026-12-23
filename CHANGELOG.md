@@ -4,6 +4,52 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.9.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.3...v2.9.0) (2026-12-23)
+
+### Features
+
+- **Online matches say who it was:** the ready-made lines for Tools for Autodarts now carry the name of the player who is up, so every online event has a `name`, for a caller or a notification such as *Lea busts*. It needs version 3.4 of the extension or later. Lines you imported before keep working without names: delete them in the extension and import the new ones from the options of your board to get them.
+- **The triggers of Tools for Autodarts 3.6 arrive:** the extension now joins a trigger with a player, a seat, a game or the winning darts, such as `gameshot+lea`, `180+player2` or `gameshot+t20_t15_d20`. HomeDarts refused all of these but a single winning dart; it now takes them, names the player and the darts, and also knows `next_player`, the start of a turn.
+- **The practice caller calls the score of every visit, if you like.** While a game of X01 was played, the dart caller left the floor to the practice caller, which never said what a visit scored. Its new setting *Score of a visit* does, with the number, in your own words or, with `{{ visit_call }}`, as "No score" and "One hundred and eighty!" in the language of Home Assistant, also with the sounds of a voice pack. A short visit and the next player come in one call, so that neither cuts off the other.
+- **The events of a visit say what it counts in the game.** In X01, `scored` is what comes off the score, `bust` marks a visit that busts and `won` one that wins the leg, for automations of your own.
+- **The scoreboard shows when a tournament at one board will end.** The expected end stands between the next match and the table or the bracket, and in idle mode. So far only a tournament on several boards showed it.
+
+### Bug fixes
+
+- **A card that did not load says so:** when the browser could not load the cards, such as over Wi-Fi that dropped out for a moment, the dashboard showed a blank space, on an iPhone until the page was loaded again. A message is there now, and a tap on it loads the page again.
+- **Old dates have their year:** a match, a badge or a training session of more than half a year ago shows its day with the year, such as *09/26/2025*, instead of a day and a time that read like this year's.
+- **An answer reaches the dialog that asked for it:** renaming, merging or deleting a profile on the players card, a dialog closed before Home Assistant had answered closed the next one with its late answer, or showed its reason there.
+- **A very long time before idle mode is a long time:** with `idle_after` set to 25 days or more, idle mode came at once after every tap instead of staying away.
+- **No moment lost to a name:** an online event with a player's name of more than 50 characters or with an invisible character in it, as some emoji have, was refused. The event now comes with the name as the games would keep it.
+- **A visit that busts is no high score for the blueprints.** 140 points that bust brought a highlight photo, your celebration or a flash of the pixel display when they reached the score you had set, and the dart caller called them. A visit of X01 now counts what comes off the score, so a bust counts nothing, and neither do darts before the opening double.
+- **The score display stays dark after a restart at night.** Every restart of Home Assistant showed the score of the game that was still set for five minutes, even hours after the last dart. After the idle time, a restart now only brings back the clock.
+- The heatmap of the training card says "1 hit" for a bed hit once, not "1 hits", in every language, also in the list that a screen reader reads.
+- **The cards come back whole after you edit the dashboard:** when you left the edit mode, the darts on the scoreboard and the live card could not be corrected, the keypad stayed away and idle mode never started, until the next dart. All of it is back at once now.
+- **A score half typed stays with its player:** a digit typed on the score view of the keypad stayed there when the darts went in on the keys instead, and stood in front of the next player's score. It now goes with the turn, and so does a question about the darts of a checkout.
+- **The keypad asks for the darts at a double only where they can differ:** a checkout of 170 has exactly one, and 140 from 180 has none, so the keypad no longer asks there. Elsewhere it offers no more of them than the visit can have.
+- **A game that starts elsewhere shows on the scoreboard:** when somebody opened the new game screen on the tablet and the game then started by voice, by an automation or on another screen, the choice stayed in front of the scores. It now makes room for the game.
+- **The keyboard keeps its place in the new game screen:** after a name was added, a number reached its limit or the screen opened or closed, a keyboard or a screen reader started again at the top of the page. It now goes on beside the control it used.
+- **The editor of the training plans shows the right numbers:** on an iPhone, the number typed in one plan could show in the field of another one after a plan above was removed, although the right one was saved. An answer that comes late no longer replaces what you typed meanwhile, either.
+- **Names count alike on every card:** *Weiß* and *WEISS* are one player on the doubles card, the heatmap and the leaderboard too, as everywhere else.
+- **New number and time formats show at once:** a change of the formats in your user profile reached the cards only with the next dart.
+- **The best of a training game no longer disappears.** The live card and the scoreboard showed the best of the last ten results, so your highest finish of the 121 checkout was gone after ten more attempts, often within half an hour. They now show your personal best, as does the attribute `best` of *Practice target*. The checkout training, which never had one, no longer shows an empty *Best*.
+- **Catch 40 gives one point for every finish in the second visit.** When the board missed a dart that bounced out, or you entered fewer than three darts for the first visit, the finish could score two or even three points.
+- **The address form keeps what you typed.** While the board was off, or with a typo, the form came back empty and you had to enter the address again. It also takes the address from your browser now, such as `http://192.0.2.10:3180`.
+- A new secret address for the online matches, asked for together with a mistake in your training plans, is no longer forgotten without a word when you correct the plans.
+- An export that a full disk cuts off no longer leaves half a file behind, and exports started at the same moment keep the limit of 20 per hour together.
+- An announcement or a board list with a broken port no longer ends the setup with *Unknown error*.
+- The diagnostics tell the number beside the button of a dartboard with Bluetooth, which makes every bed count wrong when it doesn't match the ring, and whether a power, a light or training plans of your own are set, without their names.
+- **A tournament goes on by itself after a draw.** With the best of an even number of legs, a match can end level in a round robin and in the groups. The next match then never started when the pause was over, and darts didn't count until somebody pressed *Next tournament match* or *Start now*.
+- **A night in the middle of a tournament no longer spoils its expected end.** A match that was interrupted for hours counted as a very slow one, so that the forecast lay days ahead.
+- **A voice assistant names the player who really won.** When the round limit of X01 decided a leg for the other player, the answer called the last visit a bust, or congratulated the player who threw it. Cut-Throat and the party games could name the wrong winner too.
+- **The recorded calls of a voice pack start faster.** The callers of the blueprints read the folder of the pack with every call; with a few thousand player names in it, that takes about a fifth of the time now, which you notice most on a Raspberry Pi.
+- **A new recording of a voice pack that can't take its place leaves the one before,** as it already did when the recording itself failed.
+- **The grouping and the aim map know where you aimed:** where the darts in hand can't finish, the cards show a setup, such as T16 for 80 with one dart. Home Assistant still took such a dart for one at the treble 20, so your grouping there looked wider than it is. It now logs the bed that the cards show; darts from before the update stay as they are.
+- **A setting no longer throws a game away for nothing:** a start score set during Cricket, a party game or a training game started that game anew, though only X01 has start scores, and so did the legs and sets during a training game. The number of players, the legs, the sets or a start score set to what it already is, such as by a scene or an automation, started a new match, too. All of these now leave the game alone.
+- **A renamed player has the new name everywhere at once:** the summary of the last match and the list of the last legs kept the old one until the next match.
+- **Names cut at 20 characters** no longer keep a space at their end, by which a player could not be found again.
+- **Less work at each takeout:** the copy that *Undo* keeps no longer copies the whole match history, which was most of its work.
+
 ## [2.8.3](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.2...v2.8.3) (2026-12-22)
 
 ### Bug fixes
