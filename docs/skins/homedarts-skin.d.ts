@@ -1125,11 +1125,16 @@ export type GameEvent =
  */
 export interface HighlightEvent {
   type: "highlight";
-  id: string;
+  /** Grows with every event, as that of the others. */
+  id: number;
   /** Whom it shows. */
   player: Player;
-  /** What it shows: the points of the visit, or the finish as `checkout-121`. */
-  label: string;
+  /** The points of the visit that it shows; `null` for a finish. */
+  points: number | null;
+  /** The finish that it shows, such as 121; `null` for a visit. */
+  checkout: number | null;
+  /** Another word for it, where an automation of the user says one in place of both. */
+  label: string | null;
   /** The address of the clip, for `ui.film`. */
   film: string;
 }

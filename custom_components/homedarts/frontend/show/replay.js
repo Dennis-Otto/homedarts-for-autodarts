@@ -20,10 +20,9 @@ const REPLAY_CSS = `
   @media (prefers-reduced-motion: reduce) { .replay::before { animation: none; } }
 `;
 
-// What the clip shows: the player, and the points or the finish that its label says.
-function shownIn({ player, label }, { t, fill }) {
-  const [, points] = /^checkout-(\d+)$/.exec(label) ?? [];
-  return [player, points ? fill(t("film_checkout"), { points }) : label].filter(Boolean).join(" · ");
+// What the clip shows: the player, and the points of the visit, the finish or another word for it.
+function shownIn({ player, points, checkout, label }, { t, fill }) {
+  return [player, checkout ? fill(t("film_checkout"), { points: checkout }) : (points ?? label)].filter((part) => part !== null && part !== "").join(" · ");
 }
 
 // `read(address)` brings the data of a file, for the sound of the clip.

@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
+from unicodedata import normalize
 from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant
@@ -35,6 +36,24 @@ FILMS = Path("homedarts", "films")
 # film depends on the browser, which the card finds out.
 FILM_TYPES = (".mp4", ".m4v", ".mov", ".webm")
 PICTURE_TYPES = (".gif", ".webp", ".avif", ".png", ".jpg", ".jpeg")
+# Films and pictures that somebody means to be seen, and that no browser shows.
+OTHER_TYPES = (
+    ".3gp",
+    ".avi",
+    ".bmp",
+    ".flv",
+    ".heic",
+    ".heif",
+    ".mkv",
+    ".mpeg",
+    ".mpg",
+    ".mts",
+    ".ogv",
+    ".svg",
+    ".tif",
+    ".tiff",
+    ".wmv",
+)
 # The files that are looked at, so a wrong folder cannot keep Home Assistant busy.
 MAX_FILMS = 200
 # A film of a few seconds has a few megabytes; more than this is a whole movie.
@@ -68,6 +87,8 @@ _BETWEEN = re.compile(r"[\s_-]+")
 # a number behind it counts the films of a moment instead.
 _POINTS = re.compile(r"(checkout_)?(\d{1,3})(\+?)")
 _ONE_MORE = re.compile(r"\+\d+$")
+# What a computer puts behind the name of a file that it has already, as in 180 (1).mp4.
+_AGAIN = re.compile(r"\s*\(\d+\)$")
 
 
 def film_moment(name: str) -> tuple[str, str | None] | None:
@@ -76,7 +97,7 @@ def film_moment(name: str) -> tuple[str, str | None] | None:
     The words may stand apart by an underscore, a dash or a space. The longest name of a
     moment counts, and what stands behind it is the player.
     """
-    stem = _ONE_MORE.sub("", Path(name).stem.strip())
+    stem = _ONE_MORE.sub("", _AGAIN.sub("", Path(name).stem.strip()))
     ends = [match.span() for match in _BETWEEN.finditer(stem)]
     for start, end in [(len(stem), len(stem)), *reversed(ends)]:
         words = _BETWEEN.sub("_", stem[:start].casefold())
@@ -91,8 +112,9 @@ def film_moment(name: str) -> tuple[str, str | None] | None:
 
 
 def player_key(name: str) -> str:
-    """A player as the name of a file can say it: Anna-Lena is also anna lena."""
-    return _BETWEEN.sub(" ", clean_name(name).casefold()).strip()
+    """A player as the name of a file can say it: Anna-Lena is also anna lena. A Mac
+    writes the two dots of an o as a character of their own, and it is the same player."""
+    return _BETWEEN.sub(" ", clean_name(normalize("NFC", name)).casefold()).strip()
 
 
 def _films(folder: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -110,12 +132,20 @@ def _films(folder: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         # Home Assistant serves no file whose path has ~ or .. in it; a link out of the
         # folder doesn't count, as with the voice packs.
         if (
-            kind not in (*FILM_TYPES, *PICTURE_TYPES)
+            kind not in (*FILM_TYPES, *PICTURE_TYPES, *OTHER_TYPES)
             or path.name.startswith(".")
             or "~" in path.name
             or ".." in path.name
             or (path.is_symlink() and not path.resolve().is_relative_to(root))
         ):
+            continue
+        # A name in another encoding, as from an old USB stick, has no address.
+        readable = path.name.encode("utf-8", "replace").decode()
+        if readable != path.name:
+            problems.append({"file": readable, "problem": "name"})
+            continue
+        if kind in OTHER_TYPES:
+            problems.append({"file": path.name, "problem": "type"})
             continue
         try:
             stat = path.stat()

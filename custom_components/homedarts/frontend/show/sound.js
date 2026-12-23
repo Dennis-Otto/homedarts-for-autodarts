@@ -43,8 +43,10 @@ export class Sounds {
   // sound of a film keeps up with its picture. `heard` tells whether it plays: false where the
   // browser can't read it, null where nobody wants it now. One with `loop` goes on until stop(): it
   // begins once something can sound, and again after somebody switched the sound off and on.
-  play(sound, { board, key, owner, loop = false, volume = 1, from = () => 0 }) {
-    const played = { ended: false, source: null, gain: null, loop, loud: volume };
+  // Where nobody sees the page, or `lost()` says that Home Assistant is out of reach, it rests too.
+  play(sound, { board, key, owner, loop = false, volume = 1, from = () => 0, lost = () => false }) {
+    const rests = () => loop && (document.visibilityState === "hidden" || lost());
+    const played = { ended: false, source: null, gain: null, loop, loud: volume, rests };
     played.begin = async () => {
       const heard = await this.begin(sound, played, { once: `${board} ${key}`, owner, from }).catch(() => false);
       if (!heard && !this.held.has(played)) played.ended = true;
@@ -57,7 +59,7 @@ export class Sounds {
   }
 
   async begin(sound, played, { once, owner, from }) {
-    if (!this.ready) return this.hold(played);
+    if (!this.ready || played.rests()) return this.hold(played);
     if ((this.played.get(once) ?? owner) !== owner) return null;
     this.played.set(once, owner);
     if (this.played.size > KEPT_PLAYED) this.played.delete([...this.played.keys()][0]);
@@ -121,11 +123,12 @@ export class Sounds {
     if (!played.loop) return null;
     this.held.add(played);
     this.holding ??= setInterval(() => {
-      if (this.held.size && !this.ready) return;
-      clearInterval(this.holding);
-      this.holding = null;
-      const held = [...this.held];
-      this.held.clear();
+      const held = this.ready ? [...this.held].filter((one) => !one.rests()) : [];
+      for (const one of held) this.held.delete(one);
+      if (!this.held.size) {
+        clearInterval(this.holding);
+        this.holding = null;
+      }
       for (const one of held) one.begin();
     }, HOLD);
     return null;
@@ -170,16 +173,16 @@ export class Sounds {
     let speaks = null;
     const look = () => {
       const { callerAudio, callerVoice } = this.card;
-      if (!callerAudio.unlocked) {
-        for (const played of [...this.playing]) {
-          if (!played.loop) this.stop(played);
-          else {
-            this.silence(played);
-            this.hold(played);
-          }
+      const { unlocked } = callerAudio;
+      for (const played of [...this.playing]) {
+        if (unlocked && !played.rests()) continue;
+        if (!played.loop) this.stop(played);
+        else {
+          this.silence(played);
+          this.hold(played);
         }
-        return;
       }
+      if (!unlocked) return;
       const now = Boolean(callerVoice.playing) || window.speechSynthesis?.speaking === true;
       if (now === speaks) return;
       speaks = now;

@@ -70,6 +70,9 @@ export function helpersWith(ui, words) {
   return Object.freeze(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(ui), ...own }));
 }
 
+// What stands for a sound that there is not, or that comes after its scene or its moment.
+export const SILENT = Object.freeze({ ended: true, stop() {}, volume() {} });
+
 // The clocks of a scene or a moment: they end with it, and stand still while nobody sees the page.
 function clocksOf(signal, run) {
   const clocks = new Set();
@@ -148,7 +151,7 @@ export function livingHelpers(ui, root, signal, run, { play, pace = () => {} }) 
   return helpersWith(ui, {
     after: clocksOf(signal, run),
     frame,
-    play,
+    play: (name, options) => (signal.aborted ? SILENT : play(name, options)),
     render,
     get room() {
       return { width: root.clientWidth, height: root.clientHeight };

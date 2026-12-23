@@ -16,10 +16,15 @@ const MOST_KEPT = 64_000_000;
 const MOST_READ = 24_000_000;
 // How long a browser may think about whether it can play a film.
 const ANSWER = 8000;
+// The addresses of a home network. A browser that doesn't say whether it is on mobile data, as on an
+// iPhone, says at least by which address it came.
+const HOME =
+  /^(?:[^.:]+|.+\.(?:local|localdomain|lan|home|internal|home\.arpa|fritz\.box)|(?:(?:10|127)\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+|\[(?:::1|f[cd]|fe80).*\])$/i;
+export const atHome = (address) => HOME.test(new URL(address, window.location.href).hostname);
 
 // A player as the name of a file can say it, as player_key of films.py: Anna-Lena is also
 // anna lena. tests/fixtures/film_names.json has the cases of both.
-export const playerKey = (name, nameKey) => nameKey(name).replace(/[\s_-]+/g, " ").trim();
+export const playerKey = (name, nameKey) => nameKey(name.normalize("NFC")).replace(/[\s_-]+/g, " ").trim();
 
 // The points of "180" and "100+", also behind checkout_, or null for another moment.
 export function pointsOf(moment) {
@@ -59,7 +64,9 @@ export class Films {
     const before = this.all;
     this.all = films.map((film) => {
       const known = before.find((other) => same(film, other));
-      return known ? Object.assign(known, { url: film.url }) : { ...film, kept: null, checked: false, plays: true };
+      // What didn't play before gets another chance: the network may have been away.
+      const again = known && !known.plays ? { checked: false, plays: true } : {};
+      return known ? Object.assign(known, { url: film.url, ...again }) : { ...film, kept: null, checked: false, plays: true };
     });
     for (const gone of before) if (!this.all.includes(gone) && gone.kept) URL.revokeObjectURL(gone.kept.address);
     this.unnamed = problems;
@@ -87,10 +94,16 @@ export class Films {
     return equal.length ? equal[Math.floor(Math.random() * equal.length)].film : null;
   }
 
-  // Where to play it from, the best first, and where its sound comes from.
-  source(film) {
+  // Where to play it from, the best first, and where its sound comes from. `once` says that the
+  // network costs money: the film comes with its own sound then, as far as the browser lets it, and
+  // isn't read a second time for it.
+  source(film, once = false) {
     const { kept, picture, url } = film;
-    const data = async () => (kept ? kept.blob.arrayBuffer() : (await this.read(url)).arrayBuffer());
+    const data = async () => {
+      if (kept) return kept.blob.arrayBuffer();
+      if (once) throw new Error("the film brings its own sound");
+      return (await this.read(url)).arrayBuffer();
+    };
     return {
       addresses: [...(kept ? [kept.address] : []), url],
       picture,
@@ -130,12 +143,31 @@ export class Films {
     }
   }
 
-  // Whether the browser can play a film: it says so once it has read its beginning.
+  // Whether the browser can play a film: it says so once it has read its beginning. One that it
+  // couldn't get says nothing about the film.
   async check(film) {
     for (const address of this.source(film).addresses) {
       if (await answers(address, film.picture)) return true;
     }
-    return false;
+    return !(await this.there(film));
+  }
+
+  async there({ kept, url }) {
+    if (kept) return true;
+    try {
+      const answer = await this.fetch(url, { headers: { Range: "bytes=0-0" } });
+      answer.body?.cancel?.().catch(() => {});
+      return answer.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // A film that somebody tried didn't play: returns whether that is the film's own fault.
+  async failed(film, error) {
+    if (error.unreadable && (await this.there(film))) film.plays = false;
+    this.tell();
+    return !film.plays;
   }
 }
 

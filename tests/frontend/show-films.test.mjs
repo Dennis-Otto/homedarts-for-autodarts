@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
 import { asked, browser, say, settled } from "./show.mjs";
-import { Films, playerKey, pointsOf } from "../../custom_components/homedarts/frontend/show/films.js";
+import { atHome, Films, playerKey, pointsOf } from "../../custom_components/homedarts/frontend/show/films.js";
 
 const { nameKey } = await loadCards();
 const FOLDER = "media-source://media_source/local/homedarts/films";
@@ -25,9 +25,12 @@ function store(answers = {}) {
   const fetched = [];
   const made = new Films({
     nameKey,
-    fetch: async (url) => {
-      fetched.push(fileOf(url));
-      return answers[fileOf(url)] ?? { ok: true, blob: async () => new Blob([fileOf(url)]) };
+    // One byte of a film only says whether it is there.
+    fetch: async (url, { headers } = {}) => {
+      fetched.push(`${headers ? "is there: " : ""}${fileOf(url)}`);
+      const said = answers[fileOf(url)];
+      if (said instanceof Error) throw said;
+      return said ?? { ok: true, blob: async () => new Blob([fileOf(url)]) };
     },
   });
   return { made, fetched };
@@ -118,7 +121,7 @@ test("the page gets the films ahead of time, the greatest moments first, as many
   );
   // The browser can't play the large one, which is too large to keep.
   await Promise.all([made.keep(), made.keep(), answer(5, (src) => !/huge/.test(src))]);
-  assert.deepEqual(fetched, ["won.mp4", "170.mp4", "gone.mp4", "0.gif", "180.mp4"]);
+  assert.deepEqual(fetched, ["won.mp4", "170.mp4", "is there: huge.mp4", "gone.mp4", "0.gif", "180.mp4"]);
   assert.deepEqual(
     made.all.filter((one) => one.kept).map((one) => one.file),
     ["0.gif", "180.mp4", "170.mp4", "won.mp4"]
@@ -128,7 +131,34 @@ test("the page gets the films ahead of time, the greatest moments first, as many
   // The next time only what is missing: nothing is fetched twice, and nothing asked twice.
   const before = asked.length;
   await made.keep();
-  assert.deepEqual([fetched.length, asked.length], [6, before]);
+  assert.deepEqual([fetched.length, asked.length], [7, before]);
+});
+
+test("a film that didn't come is no film that doesn't play, and each new list gives it another chance", async (t) => {
+  browser(t);
+  const answers = { "180.mp4": new Error("offline"), "0.gif": { ok: false, status: 503 } };
+  const { made } = store(answers);
+  const films = [film("180.mp4", "180", { size: 90_000_000 }), film("0.gif", "0", { picture: true, size: 90_000_000 })];
+  made.take(list(films));
+  await Promise.all([made.keep(), answer(2, () => false)]);
+  assert.deepEqual([made.all.map(({ plays }) => plays), made.problems], [[true, true], []]);
+  // Somebody tries it: only what the browser can't read is the film's own fault.
+  const [first, second] = made.all;
+  assert.deepEqual([await made.failed(first, { unreadable: true }), await made.failed(first, {})], [false, false]);
+  delete answers["180.mp4"];
+  answers["0.gif"] = { ok: true, body: { cancel: async () => Promise.reject(new Error("over already")) } };
+  assert.deepEqual([await made.failed(first, { unreadable: false }), first.plays], [false, true]);
+  assert.deepEqual([await made.failed(first, { unreadable: true }), await made.failed(second, { unreadable: true })], [true, true]);
+  assert.equal(made.problems.length, 2);
+  made.take(list(films));
+  assert.deepEqual([made.all[0] === first, first.plays, first.checked, made.problems], [true, true, false, []]);
+});
+
+test("a page knows by its address whether it is at home", () => {
+  const home = ["/media/x.mp4", "http://homeassistant:8123/", "http://homeassistant.local:8123/", "http://10.0.0.5/", "http://192.168.178.20:8123/", "http://172.20.1.2/", "http://ha.fritz.box/", "http://[fd00::1]:8123/", "http://127.0.0.1/"];
+  assert.deepEqual(home.filter((address) => !atHome(address)), []);
+  const away = ["https://abc.ui.nabu.casa/", "https://home.example.com/", "http://172.40.1.2/", "http://1.2.3.4/", "https://10.example.com/"];
+  assert.deepEqual(away.filter(atHome), []);
 });
 
 test("a film stays in memory while its file is the same, and leaves it with the file", async (t) => {
@@ -167,6 +197,9 @@ test("the sound of a film comes from memory, or over the network where it is sma
   assert.deepEqual(fetched, ["180.mp4"]);
   assert.deepEqual([made.source(long).sound, made.source(picture).sound], [null, null]);
   await assert.rejects(read(lost), /404/);
+  // Where the network costs money, a film is read once: it brings its own sound.
+  await assert.rejects(made.source(lost, true).sound(), /its own sound/);
+  assert.equal(new TextDecoder().decode(await made.source(short, true).sound()), "from memory");
 });
 
 test("a browser that says nothing about a film may play it all the same", async (t) => {

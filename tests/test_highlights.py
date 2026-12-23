@@ -17,10 +17,19 @@ from homeassistant.exceptions import (
     ServiceValidationError,
     Unauthorized,
 )
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts.const import DOMAIN
-from custom_components.homedarts.highlights import name_part, photo_stem
+from custom_components.homedarts.highlights import (
+    board_of,
+    clip_about,
+    name_part,
+    photo_stem,
+)
 from custom_components.homedarts.media_source import highlight
 from custom_components.homedarts.services import SAVE_HIGHLIGHT_SCHEMA
 
@@ -348,6 +357,7 @@ async def test_a_scoreboard_hears_of_a_clip_once_it_is_recorded(
     hass.services.async_register("camera", "record", record)
     about = {"camera": camera, "player": "Alex & Sam", "clip_camera": "camera.room"}
     await save(hass, **about, label="140", clip_duration=1)
+    before = dt_util.utcnow().timestamp() * 1000
     await save(hass, **about, label="180")
     await hass.async_block_till_done()
     told = await client.receive_json()
@@ -355,7 +365,16 @@ async def test_a_scoreboard_hears_of_a_clip_once_it_is_recorded(
     address, _, query = clip.pop("url").partition("?")
     [file] = gallery.glob("*.mp4")
     assert (told["id"], told["type"]) == (answer["id"], "event")
-    assert clip == {"id": file.stem, "player": "Alex & Sam", "label": "180"}
+    # A number that grows, as those of the events of a game.
+    assert int(before) <= clip.pop("id")
+    board = er.async_get(hass).async_get(camera).device_id
+    assert clip == {
+        "device_id": board,
+        "player": "Alex & Sam",
+        "points": 180,
+        "checkout": None,
+        "label": None,
+    }
     assert address == quote(f"/media/local/homedarts/highlights/{file.name}")
     assert query.startswith("authSig=")
     # Without a login, as an element of a page asks for it.
@@ -383,6 +402,35 @@ async def test_a_scoreboard_hears_of_a_clip_once_it_is_recorded(
     await hass.async_block_till_done()
     await client.send_json_auto_id({"type": "ping"})
     assert (await client.receive_json())["type"] == "pong"
+
+
+def test_a_clip_says_what_it_shows_in_fields_and_not_in_a_text():
+    shown = {
+        "140": (140, None, None),
+        "checkout-121": (None, 121, None),
+        "": (None, None, None),
+        # What an automation of the user says stays as it is.
+        "Rematch": (None, None, "Rematch"),
+    }
+    for label, said in shown.items():
+        clip = clip_about(None, "Alex", label, "/local/x.mp4", dt_util.utcnow())
+        assert (clip["points"], clip["checkout"], clip["label"]) == said, label
+
+
+async def test_the_board_of_a_clip_is_that_of_its_camera_or_the_only_one(
+    hass, aioclient_mock
+):
+    camera, *_ = await setup_cameras(hass, aioclient_mock, 0)
+    board = er.async_get(hass).async_get(camera).device_id
+    # A camera of the room belongs to no board, and there is only this one.
+    assert board_of(hass, "camera.room") == board
+    entry = MockConfigEntry(domain=DOMAIN, title="Another board")
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "another")}
+    )
+    assert board_of(hass, "camera.room") is None
+    assert board_of(hass, "camera.room", camera) == board
 
 
 async def test_a_clip_records_beside_the_photo_without_holding_up_the_answer(

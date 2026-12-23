@@ -81,7 +81,7 @@ When two moments come at once, the greater one plays: the match before the leg, 
 - **See-through films:** a `.webm` with VP9 and a transparent background shows the scoreboard behind it, in Chrome, Edge, Firefox and on Android.
 - **Small is better:** the screen loads up to 64 MB of films ahead of time, the greatest moments first, so they start at once. A larger film starts as well, but from the network. In 1080p, ten seconds are 5 to 10 MB.
 
-On a phone away from home, on mobile data or with the data saver on, no films load, and the scoreboard celebrates with glow and confetti. The same holds for a device that asks for less motion.
+**On mobile data:** Android tells the page about it, and about the data saver. Then no film loads, and the scoreboard celebrates with glow and confetti. An iPhone tells nothing, and neither does Firefox. So on these, a page that you open from outside, such as over Home Assistant Cloud, loads no film ahead of time: each one comes with its moment, 5 to 10 MB. Choose *Celebrate with: Glow and confetti* in the [settings](#settings) of a card for the phone, and none loads at all. A device that asks for less motion gets no films either.
 
 ## Sound
 
@@ -177,6 +177,8 @@ Tap the film strip on the scoreboard: a film that can't play says so in the list
 | --- | --- |
 | *No moment has this name.* | The name of the file is none of the [moments](#which-moments-there-are). Rename it, such as to `180.mp4` |
 | *This screen can't play it.* | The film is in a format that this browser doesn't know, often HEVC from an iPhone. Export it as MP4 with H.264 |
+| *This kind of file doesn't play.* | No browser shows it, such as a photo as HEIC or a film as MKV. Export it as JPG or MP4 |
+| *It didn't start in time.* | The film waits 2.5 seconds for the network, then its moment is over. Tap it again. A smaller film, in 720p, starts sooner |
 | *Too large for a film* | It is larger than 200 MB. Shorten it |
 | *The film is too large to send from here* | Home Assistant takes files of up to 20 MB there. Shorten it, or copy it into [the folder](#the-folder) |
 

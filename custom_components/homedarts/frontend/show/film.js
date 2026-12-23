@@ -38,7 +38,9 @@ export function film({ addresses, picture = false, sound = null, over = "screen"
       const done = new Promise((ended, failed) => {
         const next = () => {
           if (!left.length) {
-            failed(new Error(picture ? "the picture doesn't show" : "the film doesn't play"));
+            const error = new Error(picture ? "the picture doesn't show" : "the film doesn't play");
+            // The browser knows neither its format nor what is in it, or it didn't get it.
+            failed(Object.assign(error, { unreadable: picture || shown.error?.code >= 3 }));
             return;
           }
           shown.src = left.shift();

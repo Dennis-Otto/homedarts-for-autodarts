@@ -569,14 +569,15 @@ test("a skin may frame the clip of a highlight, which its address reaches as it 
   const seen = [];
   const moment = (event, state, ui) => {
     if (event.type !== "highlight") return undefined;
-    seen.push([event.player.name, event.label, Object.isFrozen(event), state.game.kind]);
-    return event.label === "180" ? ui.film(event.film) : undefined;
+    seen.push([event.player.name, event.id, event.points, event.checkout, event.label, Object.isFrozen(event), state.game.kind]);
+    return event.points === 180 ? ui.film(event.film) : undefined;
   };
   const clip = "/media/local/clip.mp4?authSig=x";
   files.set("clip.mp4", "a clip");
   const page = await play(register({ from: "http://ha/test.js", version: "2", moment }), { config: { replay: true } });
-  const tell = (more) => page.card._showtime.show.replay({ id: more.label, player: "Alex", url: clip, ...more });
-  tell({ label: "180" });
+  const tell = (more) =>
+    page.card._showtime.show.replay({ device_id: null, player: "Alex", points: null, checkout: null, label: null, url: clip, ...more });
+  tell({ id: 1, points: 180 });
   const video = page.layer().shadowRoot.querySelector("video");
   assert.equal(video.getAttribute("src"), clip);
   assert.equal(page.layer().shadowRoot.querySelector(".replay"), null);
@@ -587,14 +588,14 @@ test("a skin may frame the clip of a highlight, which its address reaches as it 
   assert.equal(look.registry.known.get(page.card._config.skin).kept.size, 0);
   page.stage().clear("tap");
   // What the skin doesn't want has the word of the card in its corner, and so has a clip of nobody here.
-  tell({ label: "140" });
+  tell({ id: 2, checkout: 121 });
   assert.ok(page.layer().shadowRoot.querySelector(".replay"));
   page.stage().clear("tap");
-  tell({ label: "nobody", player: "" });
+  tell({ id: 3, label: "nobody", player: "" });
   assert.ok(page.layer().shadowRoot.querySelector(".replay"));
   assert.deepEqual(seen, [
-    ["Alex", "180", true, "x01"],
-    ["Alex", "140", true, "x01"],
+    ["Alex", 1, 180, null, null, true, "x01"],
+    ["Alex", 2, null, 121, null, true, "x01"],
   ]);
 });
 
@@ -666,6 +667,56 @@ test("a scene whose WebGL context the browser took away begins anew", async () =
   frame();
   assert.equal(mounts, 2);
   assert.equal($(page.card, ".main > .scene").shadowRoot.querySelectorAll("canvas").length, 1);
+});
+
+test("a scene that gives its WebGL context back again and again doesn't begin anew for ever", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 23) });
+  let mounts = 0;
+  const night = {
+    mount(root) {
+      mounts += 1;
+      root.append(document.createElement("canvas"));
+      return { update() {} };
+    },
+  };
+  const page = await play(register({ scenes: { game: () => night } }));
+  // Loses the context of a canvas of this size, and says whether the scene still shows.
+  const lose = (width, height) => {
+    const canvas = $(page.card, ".main > .scene").shadowRoot.querySelector("canvas");
+    canvas.getBoundingClientRect = () => ({ width, height });
+    canvas.dispatchEvent(new window.Event("webglcontextlost"));
+    frame();
+    return Boolean($(page.card, ".main > .scene"));
+  };
+  // Only a helper of it: it goes on as it is, as before.
+  for (let count = 0; count < 10; count += 1) assert.equal(lose(64, 64), true);
+  assert.equal(mounts, 4);
+  assert.match(said.join(), /lost its WebGL context again and again/);
+  // The picture itself: the standard look takes its place.
+  assert.equal(lose(800, 450), false);
+  t.mock.timers.tick(61000);
+  page.next();
+  assert.equal(lose(800, 450), true);
+  assert.equal(mounts, 6);
+});
+
+test("a sound of a scene that is gone doesn't begin any more", async () => {
+  files.set("crowd.wav", "a crowd");
+  let late;
+  const night = {
+    mount(_, __, ui) {
+      late = () => ui.play("crowd", { loop: true });
+      return { update() {} };
+    },
+  };
+  const page = await play(register({ from: "http://ha/test.js", sounds: { crowd: "crowd.wav" }, scenes: { game: () => night } }));
+  await settled();
+  page.card.remove();
+  const played = late();
+  played.volume(1);
+  played.stop();
+  await settled();
+  assert.deepEqual([played.ended, context.played], [true, []]);
 });
 
 test("a moment comes with the summary of a match, below the new game screen, and not between games", async () => {

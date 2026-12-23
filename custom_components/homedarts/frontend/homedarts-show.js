@@ -18,7 +18,7 @@ import "./show/words.js";
 // `card` is what the show takes from the cards. All scoreboards of a page have the same films
 // and one way for their sounds.
 export function shows(card) {
-  const films = new Films({ fetch: (address) => window.fetch(address), nameKey: card.nameKey });
+  const films = new Films({ fetch: (address, options) => window.fetch(address, options), nameKey: card.nameKey });
   const sounds = new Sounds(card);
   return { film, films, sounds, join: (time) => new Show(time, { card, film, films, sounds }) };
 }

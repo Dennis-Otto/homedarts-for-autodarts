@@ -6,7 +6,11 @@ const { HTMLElement, HTMLImageElement, HTMLVideoElement } = window;
 
 // Every film and picture that was asked for, the last one last.
 export const asked = [];
-export const say = (element, event) => element.dispatchEvent(new window.Event(event));
+// An error is what the browser can't read, unless its `code` says that it didn't get it.
+export function say(element, event, code = 4) {
+  if (event === "error") Object.defineProperty(element, "error", { configurable: true, value: { code } });
+  element.dispatchEvent(new window.Event(event));
+}
 
 // `plays(video)` is what play() of a film says: nothing for a film that plays, or its fault.
 export function browser(t, { plays = () => {}, popover = true } = {}) {

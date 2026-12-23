@@ -651,6 +651,8 @@ export default {
   "film_name": "Ningún momento se llama así.",
   "film_size": "Demasiado grande para un vídeo: 200 MB como máximo.",
   "film_play": "Esta pantalla no puede reproducirlo. Un archivo MP4 con H.264 funciona en todas.",
+  "film_type": "Este tipo de archivo no se reproduce. Usa MP4, MOV, WebM, GIF, WebP, AVIF, PNG o JPG.",
+  "film_late": "No empezó a tiempo. Tócalo otra vez; si sigue igual, el archivo es demasiado grande para la red.",
   "film_remove": "Eliminar {name}",
   "film_points": "{points} puntos",
   "film_points_more": "{points} puntos o más",

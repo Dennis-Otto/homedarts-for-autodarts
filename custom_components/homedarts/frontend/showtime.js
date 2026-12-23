@@ -99,6 +99,9 @@ export const loadShow = showLoader(import.meta.url);
 // The films as the integration lists them, once for all scoreboards of the page, and anew after a
 // minute: a film that somebody copied is there with the next match.
 const LISTED = 60000;
+// After six hours they are asked for again, also where no match begins: their addresses hold for a
+// day, and somebody may have put a new one there.
+const STALE = 6 * 3600000;
 let listed = { by: null, at: 0, films: null };
 function listFilms(hass, anew) {
   if (anew || listed.by !== hass.callWS || Date.now() - listed.at > LISTED) {
@@ -112,6 +115,9 @@ function listFilms(hass, anew) {
   return listed.films;
 }
 
+// The scoreboards that are on the page.
+const onPage = new Set();
+
 // The show of one card.
 export class Showtime {
   constructor(card) {
@@ -119,6 +125,7 @@ export class Showtime {
     this.show = null;
     // The match for which the films were asked last.
     this.match = undefined;
+    this.asked = 0;
     this.asking = false;
     // The look whose skin has moments of its own, see skins/look.js; null without one.
     this.source = null;
@@ -163,8 +170,15 @@ export class Showtime {
     return this.card._config.show_only === true;
   }
 
+  // A moment of one board covers no other board on the page, where somebody else is playing.
   get fills() {
-    return this.card._config.moments_screen !== false && !this.preview && !this.card._overlay;
+    const alone = [...onPage].every(({ board }) => board === this.board);
+    return this.card._config.moments_screen !== false && !this.preview && !this.card._overlay && alone;
+  }
+
+  // Whether Home Assistant is out of reach: what the scoreboard shows may be long over.
+  get lost() {
+    return this.hass.connected === false;
   }
 
   get sounds() {
@@ -242,8 +256,11 @@ export class Showtime {
   // Whether there is something to show: asked for with the first update and with every new match,
   // for the way to the first film, and for a skin with moments of its own.
   look(match) {
+    if (!this.card.isConnected) return;
+    onPage.add(this);
     const more = !this.show && (this.adds || (this.source && this.level !== "off" && !this.preview));
-    if (this.asking || (match === this.match && !more) || !this.card.isConnected) return;
+    const stale = Date.now() - this.asked > STALE;
+    if (this.asking || (match === this.match && !more && !stale)) return;
     this.match = match;
     this.ask();
   }
@@ -251,6 +268,7 @@ export class Showtime {
   async ask(anew = false) {
     const { hass } = this;
     this.asking = true;
+    this.asked = Date.now();
     const list = this.level === "full" && typeof hass.callWS === "function" ? await listFilms(hass, anew) : null;
     const some = list && list.films.length + list.problems.length > 0;
     // A show that is there also hears that the last film is gone.
@@ -260,6 +278,7 @@ export class Showtime {
     if (!shows || !this.card.isConnected) return;
     if (list) shows.films.take(list);
     this.show ??= shows.join(this);
+    this.show.here();
     this.show.keep();
     this.source?.prepare();
     if (this.replays) this.hear();
@@ -281,6 +300,7 @@ export class Showtime {
 
   // The card left the page: it asks again when it is back.
   leave() {
+    onPage.delete(this);
     this.unhear();
     this.show?.leave();
     this.match = undefined;

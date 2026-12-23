@@ -23,6 +23,9 @@ function heartbeat(context) {
   return buffer;
 }
 
+// So long a heart beats without a dart: whoever leaves a match there has left the room.
+const RESTS = 180000;
+
 export class Tension {
   // `play` plays a sound through the page's audio, `context()` is that audio.
   constructor(board, { play, context }) {
@@ -30,12 +33,23 @@ export class Tension {
     this.play = play;
     this.context = context;
     this.stakes = null;
+    this.wanted = null;
+    this.clock = null;
     this.glow = null;
     this.sound = null;
   }
 
-  // What the next dart can win: "leg", "set", "match", or null.
-  set(stakes) {
+  // What the next dart can win: "leg", "set", "match", or null. `moved` says that something happened
+  // in the game: where nobody throws for minutes, the heart rests until then.
+  set(stakes, moved = true) {
+    if (stakes === this.wanted && !moved) return;
+    this.wanted = stakes;
+    clearTimeout(this.clock);
+    this.clock = stakes ? setTimeout(() => this.beat(null), RESTS) : null;
+    this.beat(stakes);
+  }
+
+  beat(stakes) {
     if (stakes === this.stakes) return;
     this.stakes = stakes;
     this.sound?.stop();

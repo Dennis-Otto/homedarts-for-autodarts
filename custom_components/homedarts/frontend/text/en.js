@@ -662,6 +662,8 @@ export default {
   "film_name": "No moment has this name.",
   "film_size": "Too large for a film: 200 MB at most.",
   "film_play": "This screen can't play it. An MP4 file with H.264 plays everywhere.",
+  "film_type": "This kind of file doesn't play. Use MP4, MOV, WebM, GIF, WebP, AVIF, PNG or JPG.",
+  "film_late": "It didn't start in time. Tap it again; if that stays so, the file is too large for the network.",
   "film_remove": "Delete {name}",
   "film_points": "{points} points",
   "film_points_more": "{points} points or more",

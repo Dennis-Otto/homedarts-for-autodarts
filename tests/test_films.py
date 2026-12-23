@@ -1,6 +1,7 @@
 """Films for the big moments: the user's own files of the media folder, by their names."""
 
 import json
+import os
 import re
 from pathlib import Path
 from unittest.mock import patch
@@ -125,6 +126,26 @@ async def test_a_file_that_cannot_be_a_film_says_why(tmp_path, place, client):
         assert [film["file"] for film in (await films_of(client))["films"]] == [
             "121.mp4"
         ]
+
+
+async def test_a_file_that_no_browser_shows_is_named_and_one_without_a_name_too(
+    place, client
+):
+    """What somebody put there for a moment never vanishes without a word."""
+    for name in ("180.mp4", "leg_won.heic", "140.MKV", "notes.txt", "180 (1).mp4"):
+        (place / name).write_bytes(FILM)
+    # From a USB stick of an old computer, whose names have another encoding.
+    (place / os.fsdecode(b"match_won-J\xf6rg.mp4")).write_bytes(FILM)
+    result = await films_of(client)
+    assert [(film["file"], film["player"]) for film in result["films"]] == [
+        ("180.mp4", None),
+        ("180 (1).mp4", None),
+    ]
+    assert sorted((one["file"], one["problem"]) for one in result["problems"]) == [
+        ("140.MKV", "type"),
+        ("leg_won.heic", "type"),
+        ("match_won-J?rg.mp4", "name"),
+    ]
 
 
 async def test_without_a_folder_there_are_no_films(hass, client):

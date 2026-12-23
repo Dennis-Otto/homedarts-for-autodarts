@@ -57,7 +57,7 @@ export const FADE = 240;
 // What fails so early may be asked for once more, in its light form.
 const EARLY = 3000;
 // Below twelve pictures a second it is no show: the first pictures don't count, as a graphics
-// card gets ready with them.
+// card gets ready with them, and neither does a single long one, as when another program starts.
 const SLOW = { after: 700, pictures: 14, milliseconds: 85 };
 
 // The whole screen belongs to one moment, however many scoreboards a page has, and each
@@ -65,13 +65,20 @@ const SLOW = { after: 700, pictures: 14, milliseconds: 85 };
 export const wholeScreen = { stage: null, shown: new Set() };
 const KEPT_SHOWN = 50;
 
+// What stands for a sound that comes too late: its moment is over.
+const SILENCE = Object.freeze({ ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) });
+
 // A browser has sixteen WebGL contexts, on Android eight, and takes the oldest one away for
 // one more: that of the scoreboard. So those of a moment go back with it, but for a canvas that
 // says `data-keep`, which its maker uses again.
 function releaseContexts(root) {
   for (const canvas of root.querySelectorAll("canvas:not([data-keep])")) {
-    const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    try {
+      const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      // It belongs to a worker, which ends with its maker.
+    }
   }
 }
 
@@ -135,11 +142,12 @@ export class Stage {
     return this.host.fills() && typeof this.host.board.showPopover === "function" ? "screen" : "card";
   }
 
-  start({ fact, answer, otherwise, again = false }) {
+  // `above` puts it over the list of films, where somebody tries one.
+  start({ fact, answer, otherwise, again = false, above = false }) {
     const { host } = this;
     const over = this.place(answer.over);
     if (over === "screen") {
-      const key = `${host.id} ${fact.id}`;
+      const key = `${host.id} ${fact.type} ${fact.id}`;
       // Another scoreboard of the board shows it, over this one as well.
       if (wholeScreen.shown.has(key) && !again) return;
       wholeScreen.stage?.end("greater", { next: false });
@@ -148,7 +156,7 @@ export class Stage {
       wholeScreen.stage = this;
     }
     const layer = document.createElement("div");
-    layer.className = `show-layer over-${over}`;
+    layer.className = `show-layer over-${over}${above ? " above" : ""}`;
     layer.setAttribute("aria-hidden", "true");
     if (over === "scene") {
       const { offsetTop: top, offsetLeft: left, offsetWidth: width, offsetHeight: height } = host.main;
@@ -166,7 +174,7 @@ export class Stage {
     const ended = new AbortController();
     const sounds = new Set();
     const complain = answer.complain ?? host.complain;
-    const playing = { fact, otherwise, again, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [] };
+    const playing = { fact, otherwise, again, above, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [] };
     this.playing = playing;
     // A tap on a moment ends it, and presses nothing below it: the whole tap is its own.
     layer.addEventListener("click", (event) => {
@@ -185,6 +193,8 @@ export class Stage {
       // Two scoreboards of a board play the same sounds in the same order, so the place in it
       // tells which one the other has played already.
       play: (sound, options) => {
+        // As after a wait for a file, while a dart landed.
+        if (playing.why) return SILENCE;
         count += 1;
         const played = host.play(sound, { ...options, key: `${fact.id}.${count}` });
         sounds.add(played);
@@ -228,9 +238,9 @@ export class Stage {
     if (Date.now() - playing.began < SLOW.after) return;
     playing.pictures.push(milliseconds);
     if (playing.pictures.length < SLOW.pictures) return;
-    const mean = playing.pictures.reduce((sum, one) => sum + one, 0) / playing.pictures.length;
+    const usual = playing.pictures.sort((one, other) => one - other)[playing.pictures.length >> 1];
     playing.pictures = [];
-    if (mean <= SLOW.milliseconds) return;
+    if (usual <= SLOW.milliseconds) return;
     this.slow = true;
     this.end("slow", { playing });
   }
@@ -240,13 +250,14 @@ export class Stage {
     if (playing.why) return;
     playing.complain(error);
     this.end("error", { playing, next: false });
-    if (Date.now() - playing.began > EARLY || this.playing) {
+    // Whoever tries a film hears why, however late it is.
+    if (!playing.above && (Date.now() - playing.began > EARLY || this.playing)) {
       this.next();
       return;
     }
     const lighter = playing.again ? undefined : this.choose([playing.fact], true);
     if (lighter) this.start({ ...lighter, otherwise: playing.otherwise, again: true });
-    else if (lighter === undefined) playing.otherwise();
+    else if (lighter === undefined) playing.otherwise(error);
   }
 
   // Nothing of what plays or waits is wanted any more.
@@ -301,6 +312,7 @@ export class Stage {
 export const STAGE_CSS = `
   .show-layer { position: absolute; z-index: 5; overflow: hidden; border-radius: inherit; transition: opacity ${FADE}ms ease-out; }
   .show-layer.over-card { inset: 0; }
+  .show-layer.above { z-index: 7; }
   .show-layer.over-screen {
     position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
     margin: 0; padding: 0; border: none; border-radius: 0; background: none;

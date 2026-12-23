@@ -14,7 +14,11 @@ const OFFERED = ["180", "140+", "100+", "leg_won", "checkout_100+", "match_won",
 const NAMED = { leg_won: "film_leg_won", match_won: "film_match_won", player_out: "film_player_out", bust: "film_bust", 0: "say_no_score" };
 
 // What is wrong with a file, as the integration says it (films.py).
-const PROBLEMS = { name: "film_name", size: "film_size" };
+const PROBLEMS = { name: "film_name", size: "film_size", type: "film_type" };
+// What plays or shows in a browser, as films.py has it. An iPhone turns a photo into one of the
+// types that a page asks for, and leaves it as it is where the page takes any.
+const PLAYS = /\.(?:mp4|m4v|mov|webm|gif|webp|avif|png|jpe?g)$/i;
+const ACCEPT = "video/mp4,video/quicktime,video/webm,image/gif,image/webp,image/avif,image/png,image/jpeg";
 
 // A moment in words; one that is not offered keeps the name that its file has.
 function momentWords(moment, { t, fill }) {
@@ -47,6 +51,9 @@ export class Panel {
     this.sending = false;
     this.asked = null;
     this.choice = { moment: OFFERED[0], player: "" };
+    // The field for a file, one for all drawings, and whether somebody chooses one right now.
+    this.input = null;
+    this.choosing = false;
   }
 
   open() {
@@ -62,7 +69,12 @@ export class Panel {
     this.box.addEventListener("input", ({ target }) => {
       if (target.matches("[data-player]")) this.choice.player = target.value;
     });
-    this.box.addEventListener("keydown", (event) => event.key === "Escape" && this.close());
+    // Escape closes the list and nothing else, such as a scoreboard that fills the page.
+    this.box.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      this.close();
+    });
     this.show.board.append(this.box);
     this.draw();
     this.box.querySelector("[data-close]").focus();
@@ -70,10 +82,44 @@ export class Panel {
 
   close() {
     if (!this.box) return;
+    this.gone();
+    this.show.button?.focus();
+  }
+
+  gone() {
     this.box.remove();
     this.box = null;
     this.asked = null;
-    this.show.button?.focus();
+  }
+
+  // A dart landed: the list makes room for the game, unless a film is on its way.
+  yield() {
+    if (this.box && !this.sending && !this.choosing) this.gone();
+  }
+
+  // What the last try or the last upload came to.
+  say(words) {
+    this.said = words;
+    this.draw();
+  }
+
+  // The field stays the same while the list is drawn anew: the window in which somebody looks for a
+  // film knows only the one that opened it.
+  file() {
+    if (this.input) return this.input;
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: ACCEPT });
+    input.dataset.file = "";
+    input.addEventListener("click", () => (this.choosing = true));
+    input.addEventListener("cancel", () => (this.choosing = false));
+    input.addEventListener("change", () => {
+      this.choosing = false;
+      if (!input.files.length) return;
+      // The same file may be chosen once more, which only a new field tells.
+      this.input = null;
+      this.send(input.files[0]);
+    });
+    this.input = input;
+    return input;
   }
 
   draw() {
@@ -102,6 +148,7 @@ export class Panel {
       ${admin && films.folder ? this.form(t) : ""}
       <p role="status">${escapeHtml(this.said)}</p>
       <a href="${help}" target="_blank" rel="noreferrer">${t("films_help")}</a>`;
+    this.box.querySelector(".films-file")?.append(this.file());
     if (typing) this.box.querySelector("[data-player]")?.focus();
   }
 
@@ -129,7 +176,7 @@ export class Panel {
     return `<fieldset${this.sending ? " disabled" : ""}><legend>${t("films_add")}</legend>
       <label>${t("films_when")} <select data-moment>${options}</select></label>
       <label>${t("films_who")} <input data-player type="text" maxlength="20" placeholder="${t("films_everybody")}" value="${escapeHtml(this.choice.player)}"></label>
-      <label class="films-file">${t(this.sending ? "films_sending" : "films_file")}<input data-file type="file" accept="video/*,image/*"></label>
+      <label class="films-file">${t(this.sending ? "films_sending" : "films_file")}</label>
     </fieldset>`;
   }
 
@@ -149,7 +196,6 @@ export class Panel {
 
   change({ target }) {
     if (target.matches("[data-moment]")) this.choice.moment = target.value;
-    else if (target.files?.length) this.send(target.files[0]);
   }
 
   async delete(file) {
@@ -161,9 +207,12 @@ export class Panel {
 
   async send(file) {
     const { fill } = this.tools;
+    if (!PLAYS.test(file.name)) {
+      this.say(this.show.t("film_type"));
+      return;
+    }
     if (file.size > MOST_SENT) {
-      this.said = fill(this.show.t("films_most"), { size: Math.floor(MOST_SENT / MEGABYTE) });
-      this.draw();
+      this.say(fill(this.show.t("films_most"), { size: Math.floor(MOST_SENT / MEGABYTE) }));
       return;
     }
     const { films } = this.show;

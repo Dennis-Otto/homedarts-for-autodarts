@@ -5,6 +5,7 @@
  */
 
 import { film } from "./film.js";
+import { atHome } from "./films.js";
 import { Panel, PANEL_CSS } from "./panel.js";
 import { replay, WAITS } from "./replay.js";
 import { Stage, STAGE_CSS } from "./stage.js";
@@ -31,6 +32,9 @@ const sparing = () => {
   const { connection } = window.navigator;
   return connection?.saveData === true || connection?.type === "cellular";
 };
+// An iPhone and Firefox don't say it. Where the page came by another address than one of the home
+// network, they get a film with its moment, and none ahead of time.
+const unknown = ({ url }) => window.navigator.connection === undefined && !atHome(url);
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 const iconButton = (icon, label) => {
@@ -43,6 +47,9 @@ const iconButton = (icon, label) => {
   button.append(shown);
   return button;
 };
+
+// The films that somebody tried on this page: each of them is a moment of its own.
+let tries = 0;
 
 export class Show {
   // `time` is the showtime of the card, with what the card says of itself; `card` what the show
@@ -82,8 +89,13 @@ export class Show {
     this.panel = new Panel(this, card);
     this.buttons();
     this.changed = () => this.shown();
-    films.watchers.add(this.changed);
+    this.here();
     this.shown();
+  }
+
+  // The card is on the page, and hears what is known of the films.
+  here() {
+    this.films.watchers.add(this.changed);
   }
 
   t = (key) => this.time.t(key);
@@ -98,32 +110,37 @@ export class Show {
 
   // Whether only the light form will do: without films, whatever the reason.
   get light() {
-    return this.time.level !== "full" || this.stage.slow || calm() || sparing();
+    return this.time.level !== "full" || calm() || sparing();
+  }
+
+  // Whether this device is too slow for what draws by itself. A film costs it much less.
+  get slow() {
+    return this.stage.slow;
   }
 
   filmFor(fact, light) {
     if (light || this.light) return undefined;
     const found = this.films.find(fact, this.names);
-    return found ? film(this.films.source(found)) : undefined;
+    return found ? film(this.films.source(found, unknown(found))) : undefined;
   }
 
   play(sound, options) {
     if (!this.time.sounds) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
-    return this.sounds.play(sound, { ...options, board: this.time.board, owner: this });
+    return this.sounds.play(sound, { ...options, board: this.time.board, owner: this, lost: () => this.time.lost });
   }
 
   replayOf(fact) {
     return replay(fact, { t: this.t, fill: this.card.fill, read: async (address) => (await this.films.read(address)).arrayBuffer() });
   }
 
-  // A clip of a highlight is recorded: it waits until nobody aims. Where a game with other players
-  // goes on here, it is one of another board.
-  replay({ id, player, label, url }) {
+  // A clip of a highlight is recorded: it waits until nobody aims. Where nobody knows its board, as
+  // with a camera of the room and several of them, the players tell.
+  replay({ id, device_id: board, player, points, checkout, label, url }) {
     const { names } = this.time;
     const seats = Object.keys(names);
     const seat = seats.find((one) => this.card.nameKey(names[one]) === this.card.nameKey(player));
-    if (player && seats.length && !seat) return;
-    const fact = { id: `highlight ${id}`, type: "highlight", seat: seat ? Number(seat) : null, player, label, film: url };
+    if (board ? board !== this.time.board : player && seats.length && !seat) return;
+    const fact = { id, type: "highlight", seat: seat ? Number(seat) : null, player, points, checkout, label, film: url };
     this.clip = { fact, until: Date.now() + WAITS };
     this.again();
   }
@@ -140,7 +157,9 @@ export class Show {
   // What happened: see Stage.follow. `stakes` is what the next dart can win.
   follow({ facts, clear, names, stakes, otherwise }) {
     this.names = names;
-    this.tension.set(this.time.tense ? stakes : null);
+    this.tension.set(this.time.tense ? stakes : null, clear || facts.length > 0);
+    // Nobody looks for a film while darts fly.
+    if (clear) this.panel.yield();
     const { playing } = this.stage;
     const wanted = facts.filter((fact) => this.time.rule(fact) !== "off");
     const plays = this.stage.follow({ facts: wanted, clear, otherwise });
@@ -154,7 +173,7 @@ export class Show {
 
   // The films of the page, once the integration has listed them.
   keep() {
-    if (!this.light) this.films.keep();
+    if (!this.light && !this.films.all.some(unknown)) this.films.keep();
   }
 
   refresh() {
@@ -196,17 +215,16 @@ export class Show {
     this.panel.draw();
   }
 
-  // A tap in the panel plays a film as its moment would.
+  // A tap in the panel plays a film as its moment would, over the list.
   try(one) {
     this.stage.clear("tap");
-    this.tries = (this.tries ?? 0) + 1;
+    tries += 1;
+    this.panel.say("");
     this.stage.start({
-      fact: { id: `try ${this.tries}`, type: "dart" },
-      answer: film(this.films.source(one)),
-      otherwise: () => {
-        one.plays = false;
-        this.films.tell();
-      },
+      fact: { id: tries, type: "try" },
+      answer: film(this.films.source(one, unknown(one))),
+      above: true,
+      otherwise: async (error) => this.panel.say((await this.films.failed(one, error)) ? "" : this.t("film_late")),
     });
   }
 
@@ -215,11 +233,12 @@ export class Show {
     this.tension.set(null);
     this.stage.leave();
     this.panel.close();
+    // The films stay for the whole page, and would hold every card that ever was on it.
+    this.films.watchers.delete(this.changed);
   }
 
   off() {
     this.leave();
-    this.films.watchers.delete(this.changed);
     for (const part of [this.sheet, this.button, this.sound, this.hint]) part?.remove();
   }
 }

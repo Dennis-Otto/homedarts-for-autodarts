@@ -326,6 +326,9 @@ test("a device that can't keep up ends the moment and stays with the light ones"
   for (let count = 0; count < 40; count += 1) pace(300);
   t.mock.timers.tick(700);
   for (let count = 0; count < 28; count += 1) pace(20);
+  // Nor does one long picture, as when another program starts.
+  pace(4000);
+  for (let count = 0; count < 13; count += 1) pace(17);
   assert.deepEqual([stage.slow, stage.playing === null], [false, false]);
   for (let count = 0; count < 14; count += 1) pace(130);
   assert.deepEqual([stage.slow, stage.playing], [true, null]);
@@ -341,13 +344,34 @@ test("a moment gives its WebGL contexts back, but for a canvas that is used agai
     return one;
   };
   const mount = ({ room }) => {
-    room.append(canvas("new", ["webgl2"]), canvas("old", ["webgl"]), canvas("flat", []), canvas("kept", ["webgl2"], true));
+    // One that was handed to a worker has none here, and says so with an error.
+    const handed = document.createElement("canvas");
+    handed.getContext = () => {
+      throw new Error("InvalidStateError");
+    };
+    room.append(handed, canvas("new", ["webgl2"]), canvas("old", ["webgl"]), canvas("flat", []), canvas("kept", ["webgl2"], true));
   };
-  const { stage } = stageOf(t, { bust: () => ({ mount }) });
+  const { stage, layers } = stageOf(t, { bust: () => ({ mount }) });
   stage.follow({ facts: [fact("bust")], clear: true });
   t.mock.timers.tick(2500);
   t.mock.timers.tick(FADE);
-  assert.deepEqual(lost, ["new", "old"]);
+  assert.deepEqual([lost, layers()], [["new", "old"], []]);
+});
+
+test("a sound that is asked for once the moment is over doesn't begin any more", async (t) => {
+  let play;
+  const mount = (place) => {
+    ({ play } = place);
+  };
+  const { stage, sounds } = stageOf(t, { leg_won: () => ({ mount }) });
+  stage.follow({ facts: [fact("leg_won")], clear: true });
+  play("cheer");
+  stage.clear("dart");
+  // As after a wait for a file, while the moment fades.
+  const late = play("murmur", { loop: true });
+  late.volume(1);
+  late.stop();
+  assert.deepEqual([sounds.length, late.ended, await late.heard], [1, true, null]);
 });
 
 test("a card that leaves the page takes a fading moment with it", (t) => {
@@ -549,6 +573,34 @@ test("nothing sounds before the tap that browsers want, and what can't be read s
   assert.deepEqual(context.played, []);
 });
 
+test("what goes round and round rests while nobody sees the page, or Home Assistant is out of reach", async (t) => {
+  const { made, context } = soundsOf(t);
+  let lost = false;
+  const crowd = made.play(cheer, { board: "b", key: "crowd", owner: made, loop: true, lost: () => lost });
+  await crowd.heard;
+  const tick = async (time) => {
+    t.mock.timers.tick(time);
+    await settled();
+    return crowd.source !== null;
+  };
+  visible(t, "hidden");
+  assert.deepEqual([await tick(120), crowd.ended, await tick(800)], [false, false, false]);
+  visible(t, "visible");
+  assert.equal(await tick(400), true);
+  lost = true;
+  assert.equal(await tick(120), false);
+  // Another sound that can play again doesn't have to wait for this one.
+  lost = false;
+  const other = made.play(cheer, { board: "b", key: "other", owner: made, loop: true, lost: () => true });
+  await other.heard;
+  assert.deepEqual([await tick(400), other.source, made.holding !== null], [true, null, true]);
+  assert.equal(context.played.length, 3);
+  other.stop();
+  crowd.stop();
+  t.mock.timers.tick(400);
+  assert.equal(made.holding, null);
+});
+
 test("what goes round and round begins with the tap, and comes back after the sound was off", async (t) => {
   const { made, voice, context } = soundsOf(t);
   voice.callerAudio.unlocked = false;
@@ -665,7 +717,8 @@ test("while the caller speaks, the show gets quiet, and the caller's button ends
 
 // Tension and words ----------------------------------------------------------------------------------
 
-test("the edge of the scoreboard beats while a dart can win, and one hears it with the sound on", () => {
+test("the edge of the scoreboard beats while a dart can win, and one hears it with the sound on", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const board = element("scoreboard");
   const context = new Audio();
   const played = [];
@@ -694,6 +747,16 @@ test("the edge of the scoreboard beats while a dart can win, and one hears it wi
   on = false;
   tension.set("something new");
   assert.deepEqual([glow(), played.length], [["tension something new"], 2]);
+  // Whoever leaves a match there has left the room: the heart rests until something happens.
+  t.mock.timers.tick(179999);
+  assert.deepEqual(glow(), ["tension something new"]);
+  tension.set("something new", false);
+  t.mock.timers.tick(1);
+  assert.deepEqual(glow(), []);
+  tension.set("something new", false);
+  assert.deepEqual(glow(), []);
+  tension.set("something new");
+  assert.deepEqual(glow(), ["tension something new"]);
   on = true;
   tension.set(null);
   tension.set("something new");

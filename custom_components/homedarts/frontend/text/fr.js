@@ -651,6 +651,8 @@ export default {
   "film_name": "Aucun moment ne porte ce nom.",
   "film_size": "Trop gros pour un film\u00a0: 200\u00a0Mo au plus.",
   "film_play": "Cet écran ne peut pas le lire. Un fichier MP4 en H.264 passe partout.",
+  "film_type": "Ce type de fichier ne passe pas. Prenez du MP4, MOV, WebM, GIF, WebP, AVIF, PNG ou JPG.",
+  "film_late": "Il n'a pas démarré à temps. Touchez-le encore\u00a0; si rien ne change, le fichier est trop gros pour le réseau.",
   "film_remove": "Supprimer {name}",
   "film_points": "{points} points",
   "film_points_more": "{points} points ou plus",

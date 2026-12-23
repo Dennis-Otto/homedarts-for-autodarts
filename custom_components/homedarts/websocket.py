@@ -185,7 +185,7 @@ def ws_clips(
     scoreboard, with an address that needs no login."""
 
     @callback
-    def recorded(clip: dict[str, str]) -> None:
+    def recorded(clip: dict[str, Any]) -> None:
         url = signed(hass, clip["url"], connection.refresh_token_id)
         connection.send_event(msg["id"], {**clip, "url": url})
 

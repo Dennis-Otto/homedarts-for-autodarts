@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, $$, loadCards, makeHass, mount, READY, text, update, window } from "./dom.mjs";
+import { $, $$, DEVICE, loadCards, makeHass, mount, READY, text, update, window } from "./dom.mjs";
 import { asked, Audio, browser, say, settled } from "./show.mjs";
 import { wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
 import { filmName } from "../../custom_components/homedarts/frontend/show/panel.js";
@@ -227,6 +227,8 @@ test("what happened and what clears the stage come from the integration, or from
   const clears = (facts, visit = 2) => clearsMoments({ ...before, told: { ...before.told, last: 4 } }, told(visit, facts));
   assert.deepEqual([clears([dart]), clears([]), clears([], 1), clears([], 3)], [true, false, true, false]);
   assert.equal(clears([{ id: 5, type: "leg_won", corrected: true }]), true);
+  // The first facts of a game, after a state that had none.
+  assert.equal(clearsMoments({ mode: "x01" }, told(2, [])), false);
   // The takeout completes a visit of two darts; one entered as its score comes from new darts.
   assert.equal(clears([{ id: 5, type: "visit", beds: ["T20", "T20"] }]), false);
   assert.equal(clears([{ id: 5, type: "visit", beds: [null, null, null] }]), true);
@@ -365,7 +367,10 @@ const clips = () => {
   const heard = [];
   return {
     heard,
-    tell: (clip = {}) => heard.forEach(({ told }) => told({ id: "2026-12-23_21-05-33_Alex_180", player: "Alex", label: "180", url: "/media/clip.mp4?authSig=x", ...clip })),
+    tell: (clip = {}) =>
+      heard.forEach(({ told }) =>
+        told({ id: 1, device_id: null, player: "Alex", points: 180, checkout: null, label: null, url: "/media/clip.mp4?authSig=x", ...clip })
+      ),
     connection: {
       subscribeMessage: async (told, message) => {
         const one = { told, message };
@@ -386,14 +391,19 @@ test("the clip of a highlight plays once more as soon as it is recorded, and the
   page.next();
   assert.equal(badge(page), null);
   // The leg is won: nobody aims, and another clip plays at once, with the finish in its corner.
-  home.tell({ id: "2", player: "ALEX", label: "checkout-121" });
+  home.tell({ id: 2, player: "ALEX", points: null, checkout: 121 });
   assert.equal(badge(page), "ReplayALEX · Checkout 121");
   page.card._showtime.show.stage.clear("tap");
   // A clip of somebody who doesn't play here is one of another board.
-  home.tell({ id: "3", player: "Kim" });
+  home.tell({ id: 3, player: "Kim" });
+  // So is one of an Alex who plays there, where the integration knows its board.
+  home.tell({ id: 4, device_id: "another" });
   assert.equal(page.layer(), null);
-  home.tell({ id: "4", player: "", label: "" });
+  home.tell({ id: 5, player: "", points: null });
   assert.equal(badge(page), "Replay");
+  page.card._showtime.show.stage.clear("tap");
+  home.tell({ id: 6, device_id: DEVICE, player: "Kim", points: null, label: "Rematch" });
+  assert.equal(badge(page), "ReplayKim · Rematch");
   // Who leaves the page hears nothing more, and hears again once back.
   page.card.remove();
   await settled();
@@ -419,13 +429,13 @@ test("a clip waits while somebody aims, but not for ever, and comes after everyt
   assert.equal(badge(page), "ReplayAlex · 180");
   page.card._showtime.show.stage.clear("tap");
   page.give(board(aims));
-  home.tell({ id: "2" });
+  home.tell({ id: 2 });
   t.mock.timers.tick(60001);
   page.give(board(rests));
   assert.equal(page.layer(), null);
   // What just happened comes first: here the glow of a 180, which a film of the clip would cover.
   const high = await scoreboard(t, { config: { replay: true }, connection: home.connection });
-  high.card._showtime.show.clip = { fact: { id: "highlight 9", type: "highlight", player: "", label: "", film: "/clip.mp4" }, until: Infinity };
+  high.card._showtime.show.clip = { fact: { id: 9, type: "highlight", player: "", points: null, checkout: null, label: null, film: "/clip.mp4" }, until: Infinity };
   high.next();
   assert.deepEqual([high.glow(), high.layer()], ["moment max", null]);
   high.give({ "binary_sensor.hand_detected": "on" });
@@ -554,10 +564,13 @@ test("the panel lists the films with their moments, tries one, and says what is 
   // A tap plays it as its moment would; one that doesn't play says so.
   click(card, '[data-play="0"]');
   const shown = page.layer().shadowRoot.querySelector("video");
+  // The list lies over every other moment, and what somebody tries lies over the list.
+  assert.ok(page.layer().classList.contains("above"));
   say(shown, "error");
   say(shown, "error");
   await settled();
   assert.match($$(card, ".films-panel li")[0].textContent, /This screen can't play it\. An MP4 file with H\.264 plays everywhere\./);
+  assert.equal(text(card, ".films-panel [role=status]"), "");
   // Tapped again, it is tried again.
   click(card, '[data-play="0"]');
   assert.notEqual(page.layer(), null);
@@ -573,6 +586,184 @@ test("the panel lists the films with their moments, tries one, and says what is 
   button.click();
   click(card, "[data-close]");
   assert.equal($(card, ".films-panel"), null);
+});
+
+test("a film that starts too late says so, and stays a film", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(console, "warn", () => {});
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")], config: { moments_screen: false } });
+  const { card } = page;
+  click(card, '.show-toggle[aria-label="Films"]');
+  const said = () => text(card, ".films-panel [role=status]");
+  click(card, '[data-play="0"]');
+  assert.deepEqual([page.layer().className, said()], ["show-layer over-card above", ""]);
+  t.mock.timers.tick(2500);
+  await settled();
+  assert.match(said(), /^It didn't start in time\./);
+  assert.doesNotMatch(text(card, ".films-panel ul"), /can't play/);
+  // Also where the network breaks off in the middle of it.
+  click(card, '[data-play="0"]');
+  const video = page.layer().shadowRoot.querySelector("video");
+  say(video, "playing");
+  assert.equal(said(), "");
+  t.mock.method(Date, "now", () => Date.UTC(2026, 11, 15, 12, 1));
+  say(video, "error", 2);
+  say(video, "error", 2);
+  await settled();
+  assert.match(said(), /^It didn't start in time\./);
+  assert.equal(card._showtime.show.films.all[0].plays, true);
+});
+
+test("the list makes room for a dart, but not while somebody looks for a film or sends one", async (t) => {
+  let sent;
+  const send = () => new Promise((done) => (sent = done));
+  const page = await scoreboard(t, { admin: true, films: [film("180.mp4", "180")], send, game: "a dart decides the match" });
+  const { card } = page;
+  const { panel, films } = card._showtime.show;
+  const [ready, won] = STATES["a dart decides the match"];
+  const list = () => $(card, ".films-panel");
+  click(card, '.show-toggle[aria-label="Films"]');
+  page.give({ "binary_sensor.hand_detected": "on" });
+  assert.ok(list());
+  page.next();
+  assert.equal(list(), null);
+  // The window of the browser is open, the next match begins, and the list is drawn anew: the file
+  // that somebody chooses then still arrives.
+  page.give(board(ready));
+  panel.open();
+  const input = $(card, "[data-file]");
+  input.dispatchEvent(new window.Event("click"));
+  films.tell();
+  assert.equal($(card, "[data-file]"), input);
+  page.give(board(won));
+  assert.ok(list());
+  Object.defineProperty(input, "files", { configurable: true, value: [new File(["x"], "a.mp4")] });
+  input.dispatchEvent(new window.Event("change"));
+  await settled();
+  page.give(board(ready));
+  page.give(board(won));
+  assert.match(text(card, ".films-file"), /Sending the film/);
+  sent({ ok: true });
+  await known(card);
+  assert.notEqual($(card, "[data-file]"), input);
+  // Whoever closes that window without a file has no list in the way either.
+  $(card, "[data-file]").dispatchEvent(new window.Event("click"));
+  $(card, "[data-file]").dispatchEvent(new window.Event("cancel"));
+  page.give(board(ready));
+  assert.equal(list(), null);
+});
+
+test("each try is one of its own, also after the dashboard was built anew, and no card stays behind", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  const { films } = page.card._showtime.show;
+  const tries = (card) => {
+    if (!$(card, ".films-panel")) click(card, '.show-toggle[aria-label="Films"]');
+    click(card, '[data-play="0"]');
+    return Boolean(page.layer(card));
+  };
+  assert.equal(tries(page.card), true);
+  page.card.remove();
+  assert.equal(films.watchers.size, 0);
+  const other = mount("homedarts-scoreboard-card", page.card._hass, {});
+  await known(other);
+  assert.deepEqual([films.watchers.size, tries(other)], [1, true]);
+  // Back on the page, the first one hears again what is known of the films.
+  document.body.append(page.card);
+  page.next();
+  page.give({ "switch.detection": "off" });
+  await known(page.card);
+  assert.equal(films.watchers.size, 2);
+  other.remove();
+});
+
+test("a film of one board covers no other board on the page", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  const { _hass: hass } = page.card;
+  const id = "another board";
+  const second = mount("homedarts-scoreboard-card", { ...hass, devices: { ...hass.devices, [id]: { id, name: "Second" } } }, { device_id: id });
+  await known(second);
+  page.next();
+  assert.equal(page.layer().className, "show-layer over-card");
+  page.card._showtime.show.stage.clear("tap");
+  second.remove();
+  assert.equal(page.card._showtime.fills, true);
+});
+
+test("the films are asked for again after some hours, also where nobody plays a game", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")], game: "none" });
+  const start = Date.now();
+  const at = async (hours) => {
+    t.mock.method(Date, "now", () => start + hours * 3600000);
+    page.give(board(undefined, hours % 2 ? [T20] : []));
+    await settled();
+    return page.messages.length;
+  };
+  assert.deepEqual([await at(1), await at(5), await at(7), await at(8), await at(14)], [1, 1, 2, 2, 3]);
+});
+
+test("away from home, a browser that doesn't know its network gets a film with its moment", async (t) => {
+  const far = film("180.mp4", "180", { size: 1234, url: "https://abc.ui.nabu.casa/media/180.mp4?authSig=x" });
+  const network = (value) => Object.defineProperty(window.navigator, "connection", { configurable: true, value });
+  network(undefined);
+  t.after(() => delete window.navigator.connection);
+  const page = await scoreboard(t, { films: [far] });
+  const load = globalThis.window.fetch;
+  assert.deepEqual([load.mock.callCount(), page.card._showtime.show.films.all[0].kept], [0, null]);
+  page.next();
+  assert.equal(page.playing(), far.url);
+  page.card.remove();
+  // One that says it is on Wi-Fi gets it ahead of time from anywhere.
+  network({ type: "wifi" });
+  const known = await scoreboard(t, { films: [film("26.mp4", "26", { url: "https://abc.ui.nabu.casa/media/26.mp4?authSig=x" })] });
+  assert.match(known.card._showtime.show.films.all[0].kept.address, /^blob:/);
+});
+
+test("a third dart that is taken back ends the film of the 180, and leaves the two before", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  const [{ state, attributes }] = STATES["a 180 entered as its score"];
+  const at = { visit: 9, seat: 1 };
+  const dart = (n) => ({ ...at, id: 100 + n, type: "dart", dart: n, bed: "T20", points: 60 });
+  const visit = { ...at, id: 104, type: "visit", dart: 3, beds: ["T20", "T20", "T20"], points: 180, scored: 180, marks: null, bust: false };
+  const give = (...moments) => page.give(board({ state, attributes: { ...attributes, visit_id: 9, moments } }));
+  give(dart(1), dart(2));
+  give(dart(1), dart(2), dart(3), visit);
+  assert.ok(page.layer());
+  give(dart(1), dart(2));
+  assert.equal(page.layer(), null);
+});
+
+test("a device that is too slow for a skin still plays the films of the user", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  page.card._showtime.show.stage.slow = true;
+  page.next();
+  assert.ok(page.playing());
+});
+
+test("Escape and the taps on a film or on the list stay with them, whatever the scoreboard fills", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  const { card } = page;
+  // A card that fills the page listens there for Escape, and to two quick taps on the scoreboard.
+  const heard = [];
+  const key = ({ key: name }) => heard.push(name);
+  const tap = () => heard.push("tap");
+  window.addEventListener("keydown", key);
+  $(card, ".scoreboard").addEventListener("click", tap);
+  t.after(() => window.removeEventListener("keydown", key));
+  const escape = (from) => from.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+  click(card, '.show-toggle[aria-label="Films"]');
+  heard.length = 0;
+  click(card, '[data-play="0"]');
+  escape($(card, ".films-panel"));
+  assert.deepEqual([page.layer(), Boolean($(card, ".films-panel")), heard], [null, true, []]);
+  escape($(card, ".films-panel"));
+  assert.deepEqual([$(card, ".films-panel"), heard], [null, []]);
+  page.next();
+  const layer = page.layer();
+  for (let taps = 0; taps < 2; taps += 1) layer.dispatchEvent(new window.Event("click", { bubbles: true, composed: true }));
+  assert.deepEqual([page.layer(), heard], [null, []]);
+  // Then nothing is in the way: the next one is for the page.
+  escape(card);
+  assert.deepEqual(heard, ["Escape"]);
 });
 
 test("an administrator adds a film from the scoreboard, named after its moment", async (t) => {
@@ -615,6 +806,7 @@ test("an administrator adds a film from the scoreboard, named after its moment",
   );
   const change = (selector, values, event = "change") => {
     const field = $(card, selector);
+    if (selector === "[data-file]") field.dispatchEvent(new window.Event("click"));
     for (const [name, value] of Object.entries(values)) Object.defineProperty(field, name, { configurable: true, writable: true, value });
     field.dispatchEvent(new window.Event(event, { bubbles: true }));
   };
@@ -631,6 +823,10 @@ test("an administrator adds a film from the scoreboard, named after its moment",
   const large = { name: "holiday.mp4", size: 25 * 1024 * 1024 };
   change("[data-file]", { files: [large] });
   assert.match(text(card, ".films-panel [role=status]"), /too large to send from here: 20 MB at most/);
+  // What no browser shows stays here, too. An iPhone sends a photo as a JPG where nobody asks for any kind.
+  change("[data-file]", { files: [{ name: "IMG_1.HEIC", size: 1000 }] });
+  assert.match(text(card, ".films-panel [role=status]"), /^This kind of file doesn't play\. Use MP4/);
+  assert.doesNotMatch($(card, "[data-file]").accept, /\*|heic/);
   const clip = new File(["a film"], "IMG 1.MP4", { type: "video/mp4" });
   change("[data-file]", { files: [clip] });
   assert.match(text(card, ".films-file"), /Sending the film/);

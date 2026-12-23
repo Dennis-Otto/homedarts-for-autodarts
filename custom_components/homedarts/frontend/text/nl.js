@@ -651,6 +651,8 @@ export default {
   "film_name": "Geen moment heet zo.",
   "film_size": "Te groot voor een filmpje: hoogstens 200 MB.",
   "film_play": "Dit scherm kan het niet afspelen. Een MP4-bestand met H.264 speelt overal.",
+  "film_type": "Dit soort bestand speelt niet. Gebruik MP4, MOV, WebM, GIF, WebP, AVIF, PNG of JPG.",
+  "film_late": "Het filmpje startte niet op tijd. Tik er nog eens op; blijft het zo, dan is het bestand te groot voor het netwerk.",
   "film_remove": "{name} verwijderen",
   "film_points": "{points} punten",
   "film_points_more": "{points} punten of meer",

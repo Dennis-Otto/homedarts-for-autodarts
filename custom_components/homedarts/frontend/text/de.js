@@ -652,6 +652,8 @@ export default {
   "film_name": "Kein Moment heißt so.",
   "film_size": "Zu groß für einen Film: höchstens 200 MB.",
   "film_play": "Dieser Bildschirm kann ihn nicht abspielen. Eine MP4-Datei mit H.264 läuft überall.",
+  "film_type": "Diese Art von Datei läuft nicht. Nimm MP4, MOV, WebM, GIF, WebP, AVIF, PNG oder JPG.",
+  "film_late": "Er ist nicht rechtzeitig gestartet. Tippe ihn noch einmal an; bleibt es dabei, ist die Datei zu groß für das Netzwerk.",
   "film_remove": "{name} löschen",
   "film_points": "{points} Punkte",
   "film_points_more": "Ab {points} Punkten",

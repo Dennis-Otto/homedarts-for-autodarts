@@ -104,7 +104,10 @@ export function clearsMoments(previous, current) {
   const news = newsOf(previous, current);
   if (!news) return current.visit !== previous.visit && current.darts > 0;
   const thrown = (fact) => fact.corrected === true || fact.type === "dart" || (fact.type === "visit" && fact.beds.includes(null));
-  return current.told.visit < previous.told?.visit || news.some(thrown);
+  // The third dart of a visit that is taken back leaves the first two where they are.
+  const { visit, facts } = previous.told ?? { facts: [] };
+  const gone = facts.some((fact) => fact.visit === current.told.visit && !current.told.facts.some(({ id }) => id === fact.id));
+  return current.told.visit < visit || gone || news.some(thrown);
 }
 
 // What a visit counted that is not on the board any more: as visitCount, from its fact.

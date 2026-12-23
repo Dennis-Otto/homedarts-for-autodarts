@@ -9,15 +9,17 @@
 
 import { changeOf, changesTo, lastTold } from "./change.js";
 import { paint, readColors, schemeOf } from "./colors.js";
-import { helpers, helpersWith, livingHelpers } from "./helpers.js";
+import { helpers, helpersWith, livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
-import { CALM_CSS, filmOf, momentOf, SILENT } from "./moment.js";
+import { CALM_CSS, filmOf, momentOf } from "./moment.js";
 import { settingsOf } from "./settings.js";
 import { skinState } from "./state.js";
 
 // The entities of the board come one by one: after this many milliseconds, one of the two
 // that tell a dart comes alone.
 const APART = 60;
+// So often in a minute a scene begins anew that lost its WebGL context.
+const MOST_RENEWED = 3;
 // A drawing that takes longer is worth a word to the author.
 const SLOW = 100;
 
@@ -66,6 +68,8 @@ export class Look {
     this.plain = null;
     // The sounds that a scene asked for before the show was there.
     this.early = [];
+    // When the scene began anew, as it had lost its WebGL context.
+    this.renewed = [];
     // The state for which the scene had nothing, or failed.
     this.refused = null;
     // The drawing that is due, with the next frame or after a while.
@@ -291,7 +295,7 @@ export class Look {
   // device wants it light, and not before the skin has what it needs.
   get effects() {
     const { show } = this.showtime;
-    return this.skin?.ready && show && !show.light ? "full" : "light";
+    return this.skin?.ready && show && !show.light && !show.slow ? "full" : "light";
   }
 
   // Tells the card whether the skin has moments of its own.
@@ -308,7 +312,7 @@ export class Look {
     const { source, show } = showtime;
     if (show) for (const begin of this.early.splice(0)) begin(show);
     const drawn = this.middle && (this.shown || !skin?.parts?.scenes?.game);
-    if (source !== this || !drawn || !show || show.light || this.host.preview) return;
+    if (source !== this || !drawn || !show || show.light || show.slow || this.host.preview) return;
     this.registry.prepare(skin, this.helpers(skin), (sound) => show.sounds.ahead(sound));
   }
 
@@ -538,8 +542,20 @@ export class Look {
     const play = (name, options) => this.play(skin, sounds, name, options);
     living.ui = livingHelpers(ui, this.room, ended.signal, run, { play });
     // A browser has few WebGL contexts and takes the oldest one away for a new one: a scene that
-    // lost its own begins anew.
-    const lost = () => {
+    // lost its own begins anew. One that loses it again and again gives it back itself, or sits on
+    // a graphics card that can't: without its picture it makes room for the standard look then, and
+    // where only a helper of it is gone, it goes on as it is.
+    const lost = ({ target }) => {
+      this.renewed = this.renewed.filter((time) => Date.now() - time < 60000);
+      if (this.renewed.length >= MOST_RENEWED) {
+        this.registry.hint(skin, "a scene lost its WebGL context again and again: give none back while it shows");
+        const { width, height } = target.getBoundingClientRect();
+        if (width * height * 2 < this.size.width * this.size.height) return;
+        this.refused = this.shown.text;
+        this.standard();
+        return;
+      }
+      this.renewed.push(Date.now());
       this.leave();
       this.shown = null;
       this.later();
@@ -593,9 +609,9 @@ export class Look {
 }
 
 // The clip of a highlight as an event for a skin, where its player is one of this game.
-function highlightOf({ id, seat, label, film }, made) {
+function highlightOf({ id, seat, points, checkout, label, film }, made) {
   const player = made?.state.game.players.find((one) => one.seat === seat);
-  return player && Object.freeze({ id, type: "highlight", player, label, film });
+  return player && Object.freeze({ id, type: "highlight", player, points, checkout, label, film });
 }
 
 const kindOf = ({ drill, bullOff, cricket, party }) => (bullOff ? "bull_off" : ((drill ?? cricket ?? party)?.kind ?? "x01"));

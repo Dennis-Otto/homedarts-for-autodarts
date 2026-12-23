@@ -81,7 +81,7 @@ Kommen zwei Momente zugleich, läuft der größere: das Match vor dem Leg, das L
 - **Durchsichtige Filme:** Hinter einem `.webm` mit VP9 und durchsichtigem Hintergrund ist die Anzeigetafel zu sehen, in Chrome, Edge, Firefox und auf Android.
 - **Klein ist besser:** Der Bildschirm lädt bis zu 64 MB an Filmen im Voraus, die größten Momente zuerst, damit sie sofort starten. Ein größerer Film startet auch, aber aus dem Netzwerk. In 1080p haben zehn Sekunden 5 bis 10 MB.
 
-Auf einem Handy unterwegs, mit mobilen Daten oder mit eingeschaltetem Datensparen, lädt kein Film, und die Anzeigetafel feiert mit Leuchten und Konfetti. Ebenso auf einem Gerät, auf dem reduzierte Bewegung eingestellt ist.
+**Mit mobilen Daten:** Android sagt der Seite, dass sie über mobile Daten kommt oder Daten sparen soll. Dann lädt kein Film, und die Anzeigetafel feiert mit Leuchten und Konfetti. Ein iPhone sagt davon nichts, Firefox auch nicht. Dort lädt eine Seite, die du von unterwegs öffnest, etwa über Home Assistant Cloud, deshalb keinen Film im Voraus: Jeder kommt erst mit seinem Moment, 5 bis 10 MB. Wähle in den [Einstellungen](#einstellungen) einer Karte für das Handy *Feiern mit: Leuchten und Konfetti*, dann lädt gar keiner. Auch ein Gerät, auf dem reduzierte Bewegung eingestellt ist, bekommt keine Filme.
 
 ## Ton
 
@@ -177,6 +177,8 @@ Tippe auf den Filmstreifen der Anzeigetafel: Ein Film, der nicht laufen kann, sa
 | --- | --- |
 | *Kein Moment heißt so.* | Der Name der Datei ist keiner der [Momente](#welche-momente-es-gibt). Benenne sie um, etwa in `180.mp4` |
 | *Dieser Bildschirm kann ihn nicht abspielen.* | Der Film hat ein Format, das dieser Browser nicht kennt, oft HEVC vom iPhone. Exportiere ihn als MP4 mit H.264 |
+| *Diese Art von Datei läuft nicht.* | Kein Browser zeigt sie, etwa ein Foto als HEIC oder einen Film als MKV. Exportiere sie als JPG oder MP4 |
+| *Er ist nicht rechtzeitig gestartet.* | Der Film wartet 2,5 Sekunden auf das Netzwerk, dann ist sein Moment vorbei. Tippe ihn noch einmal an. Ein kleinerer Film, in 720p, startet früher |
 | *Zu groß für einen Film* | Er ist größer als 200 MB. Kürze ihn |
 | *Der Film ist zu groß, um ihn von hier zu senden* | Home Assistant nimmt dort Dateien bis 20 MB an. Kürze ihn, oder kopiere ihn in [den Ordner](#der-ordner) |
 

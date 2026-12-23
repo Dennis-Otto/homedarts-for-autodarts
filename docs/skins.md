@@ -236,7 +236,7 @@ const moment = (event, state, ui) => {
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.
 - **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
-- **`highlight`** is an event of its own, for whoever wants a [replay](films.md#a-replay-from-a-camera): the clip of a camera is recorded, some seconds after the 180. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
+- **`highlight`** is an event of its own, for whoever wants a [replay](films.md#a-replay-from-a-camera): the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a [second screen](films.md#a-second-screen), where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
 

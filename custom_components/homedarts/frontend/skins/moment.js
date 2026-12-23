@@ -3,7 +3,7 @@
  * the card plays (show/stage.js), which ends it and takes away everything that it brought.
  */
 
-import { livingHelpers } from "./helpers.js";
+import { livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
 
 // How long a moment that lives may take where it doesn't say it, in milliseconds.
@@ -26,9 +26,6 @@ const MOMENT_CSS = `
   }
   ${CALM_CSS}
 `;
-
-// What stands for a sound that there is not.
-export const SILENT = Object.freeze({ ended: true, stop() {}, volume() {} });
 
 // The place of each moment that lives, which a film of ui.film() needs whole.
 const places = new WeakMap();
