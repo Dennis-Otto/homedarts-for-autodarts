@@ -14,18 +14,18 @@ social: { cards_layout_options: { title: "Your Autodarts board, live in Home Ass
 
 **Your Autodarts board, live in Home Assistant: local, realtime and ready for automations.**
 
-HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts appear a fraction of a second after they land, straight from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth. Play and train with them, put a scoreboard next to the board, follow your statistics and let your home join in. HomeDarts itself needs no account, no cloud and no client ID.
-
-**Does it fit your board?** An Autodarts board with a Board Manager in your network, a dartboard with Bluetooth such as a Unicorn Smartboard or a Granboard, or any other dartboard, whose darts you enter on a keypad: see the [supported devices](README.md#supported-devices).
-
-HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts: [From Autodarts to HomeDarts](new-name.md) explains the new name and how HomeDarts takes over your boards.
-
 [:material-download: Install from the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Get started](getting-started.md){ .md-button } [:material-play-circle: Try it live](demo/index.html){ .md-button }
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
   <img class="off-glb" src="images/en/hero.webp" alt="Animation: a 301 match on the live card and the scoreboard. Alex throws three triple 20s, the beds light up and the scoreboard counts down to 121; Sam scores 85; Alex checks out 121 with T20, outer bull and D18 for the game shot">
 </picture>
+
+HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts appear a fraction of a second after they land, straight from the Board Manager in your network. Any other dartboard plays along too, with its darts entered by hand or sent over Bluetooth. Play and train with them, put a scoreboard next to the board, follow your statistics and let your home join in. HomeDarts itself needs no account, no cloud and no client ID.
+
+**Does it fit your board?** An Autodarts board with a Board Manager in your network, a dartboard with Bluetooth such as a Unicorn Smartboard or a Granboard, or any other dartboard, whose darts you enter on a keypad: see the [supported devices](README.md#supported-devices).
+
+HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts: [From Autodarts to HomeDarts](new-name.md) explains the new name and how HomeDarts takes over your boards.
 
 ## What it does
 
