@@ -345,7 +345,9 @@ async def test_the_words_of_the_events_stay_small_in_a_busy_home(hass, aioclient
     @callback
     def keep(event) -> None:
         state = event.data["new_state"]
-        announced[state.attributes["event_type"]] = dict(state.attributes)
+        # The entity tells of no event as the board unloads.
+        if (kind := state.attributes.get("event_type")) is not None:
+            announced[kind] = dict(state.attributes)
 
     async_track_state_change_event(hass, entity_id(hass, "event", "board_events"), keep)
     report = coordinator.reports.report

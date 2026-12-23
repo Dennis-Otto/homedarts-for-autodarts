@@ -1,14 +1,19 @@
 """Local onboarding and reconfiguring the address of a board."""
 
 from copy import deepcopy
-from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
-from .local_helpers import BASE, CONFIG, local_entry_data, mock_board
+from .local_helpers import (
+    BASE,
+    CONFIG,
+    local_entry_data,
+    mock_board,
+    without_setup,
+)
 
 
 async def open_local(hass, entry=None):
@@ -26,7 +31,7 @@ async def test_create_local_entry_without_credentials(hass, aioclient_mock):
     mock_board(aioclient_mock)
     result = await open_local(hass)
     assert set(result["data_schema"].schema) == {"host", "port"}
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": "192.0.2.10", "port": 3180}
         )
@@ -52,7 +57,7 @@ async def test_an_address_from_the_browser_is_accepted(
 ):
     mock_board(aioclient_mock, base=f"http://192.0.2.10:{port}")
     result = await open_local(hass)
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": entered, "port": 3180}
         )
@@ -65,7 +70,7 @@ async def test_an_address_from_the_browser_is_accepted(
 async def test_an_ipv6_address_from_the_browser_is_accepted(hass, aioclient_mock):
     mock_board(aioclient_mock, base="http://[2001:db8::10]:3180")
     result = await open_local(hass)
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": "[2001:db8::10]:3180", "port": 3180}
         )
@@ -114,7 +119,7 @@ async def create_after_error(hass, aioclient_mock, result):
     """The form keeps its flow: the correct address sets the board up."""
     aioclient_mock.clear_requests()
     mock_board(aioclient_mock)
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": "192.0.2.10", "port": 3180}
         )
@@ -176,7 +181,7 @@ async def test_reconfigure_gives_an_entry_without_address_its_board(
     config["auth"]["board_id"] = board_id
     mock_board(aioclient_mock, config=config)
     result = await open_local(hass, entry)
-    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+    with without_setup(hass):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": "192.0.2.10", "port": 3180}
         )

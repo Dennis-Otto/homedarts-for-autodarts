@@ -12,6 +12,7 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_STATE_CHANGED, EVENT_STATE_REPORTED
@@ -33,6 +34,17 @@ NOW = datetime(2026, 10, 1, 20, 0, tzinfo=UTC)
 # scripts/capture_board.py; the double of the Docker end-to-end test answers like
 # them too, and tests/test_board_contract.py holds both doubles to them.
 RECORDINGS = Path(__file__).parent / "fixtures" / "board_manager"
+
+
+@contextmanager
+def without_setup(hass) -> Iterator[None]:
+    """Entries load without the integration, for the tests of the config flow. They
+    count as not loaded afterwards, as nothing of theirs is there to unload."""
+    with patch("custom_components.homedarts.async_setup_entry", return_value=True):
+        yield
+    for entry in hass.config_entries.async_entries("homedarts"):
+        if entry.state is ConfigEntryState.LOADED:
+            entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
 
 
 def hand_recording(name: str) -> list[dict[str, Any]]:
