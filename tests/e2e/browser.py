@@ -2162,7 +2162,7 @@ def touch_screen(
     page.locator(f"{card} .lobby").wait_for(timeout=15000)
     page.locator(f"{card} .lobby-hint").first.wait_for(timeout=15000)
     fits("the new game screen", high=False)
-    start_bar("the new game screen", ["close", "start"])
+    start_bar("the new game screen", ["who", "close", "start"])
     steady_games(page, device, card)
     players = page.locator(f"{card} .lobby-player [data-lobby='remove']")
     while players.count():
@@ -2175,10 +2175,10 @@ def touch_screen(
     control({"event": "Throw detected", "throws": [T20]})
     fits("a match of two", targets=False)
 
-    # A running game adds its end to the bar; two taps end it.
+    # A running game has its end above the choice of the next one; two taps end it.
     page.locator(f"{card} .lobby-toggle").tap()
     page.locator(f"{card} .lobby").wait_for(timeout=15000)
-    start_bar("the new game screen during a game", ["end", "close", "start"])
+    start_bar("the new game screen during a game", ["who", "close", "start"])
     end = page.locator(f"{card} [data-lobby='end']")
     end.tap()
     end.tap()
@@ -2201,6 +2201,15 @@ def touch_screen(
         control({"event": "Throw detected", "throws": [T20, SINGLE_20]})
         fits(f"four players with long names in {game}", targets=False)
         control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        if game == "501":
+            # One of them has to go home: two taps, and the others play on.
+            page.locator(f"{card} .lobby-toggle").tap()
+            page.locator(f"{card} [data-lobby='now'][data-value='leave']").tap()
+            fits("the question who goes home", high=False)
+            leaver = page.locator(f"{card} [data-lobby='leave']").last
+            leaver.tap()
+            leaver.tap()
+            wait_players(3)
     game_off()
 
     # The keypad and its board, which opens whole for darts entered by hand: two
