@@ -376,6 +376,30 @@ def test_the_start_page_of_a_further_language_is_titled_with_the_name(language):
     assert shared("HomeDarts for Autodarts") in output
 
 
+def test_a_start_page_says_what_people_search_for_before_the_name():
+    config = SimpleNamespace(site_name="HomeDarts for Autodarts")
+    output = hooks.on_post_page(
+        head("HomeDarts for Autodarts", SITE, shared("HomeDarts for Autodarts")),
+        page("index.md", "index.html", title="Autodarts & Home Assistant"),
+        config,
+    )
+    shown = "Autodarts &amp; Home Assistant - HomeDarts for Autodarts"
+    assert f"<title>{shown}</title>" in output
+    assert shared(shown) in output
+
+
+def test_the_start_page_of_each_language_has_a_title_for_search_engines():
+    """Search engines show about 60 characters of a title."""
+    pages = sorted((ROOT / "docs").glob("index*.md"))
+    assert len(pages) == 5
+    for path in pages:
+        title = re.search(r"^title: (.+)$", path.read_text("utf-8"), re.M)
+        assert title, path.name
+        assert "Autodarts" in title[1], path.name
+        assert "Home Assistant" in title[1], path.name
+        assert len(f"{title[1]} - HomeDarts for Autodarts") <= 60, path.name
+
+
 def test_the_name_of_the_website_is_written_as_html():
     output = hooks.on_post_page(
         head("Home", SITE, shared("Home")),
