@@ -28,7 +28,7 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0016](0016-a-game-engine-without-home-assistant.md) | Run the games in an engine without Home Assistant, apart from the connection to the board | accepted |
 | [0017](0017-modules-in-the-dashboard-resources-for-cast.md) | Keep the modules of the cards in the dashboard resources, for Home Assistant Cast | accepted; since [0028](0028-the-cards-load-on-first-use.md), only the small module is a resource |
 | [0018](0018-a-dartboard-without-autodarts-beside-the-board.md) | Play a dartboard without Autodarts beside the board, without a transport | accepted |
-| [0019](0019-card-texts-per-language.md) | Give each language of the cards a module of its own, in a folder of the version | accepted |
+| [0019](0019-card-texts-per-language.md) | Give each language of the cards a module of its own, in a folder of the version | accepted; since [0977](0977-the-cards-are-many-files-and-one-download.md), a browser gets the texts in the card module |
 | [0020](0020-a-public-client-for-the-cloud-link.md) | Prepare the cloud link for a public client with the device grant | replaced by [0025](0025-no-cloud-link.md) |
 | [0021](0021-games-as-modes-of-the-practice-game.md) | Play every game of the practice game as a mode of the match frame | accepted |
 | [0022](0022-home-assistant-2026-8-as-the-oldest-release.md) | Keep Home Assistant 2026.8 as the oldest supported release | accepted |

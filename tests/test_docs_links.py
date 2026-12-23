@@ -530,7 +530,11 @@ def test_an_item_that_leaves_its_list_is_found(text, lines):
 
 def test_the_card_picker_links_to_the_card_guide():
     """Each card in the card picker opens its section of the card guide on the website."""
-    text = CARD.read_text(encoding="utf-8")
+    text = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted(CARD.parent.glob("*.js"))
+        if path.name != "homedarts-strategy.js"
+    )
     assert f'const DOCUMENTATION = "{WEBSITE.rstrip("/")}";' in text
     pages = re.findall(r'"((?:de/)?[a-z-]+\.html#[^"]+)"', text)
     assert len(pages) >= 16
