@@ -55,8 +55,23 @@ The full-screen button at the top right of the scoreboard puts the scoreboard al
 
 - **The screen stays on** while the scoreboard fills it: the card asks the browser for a screen wake lock and asks again when the tablet shows the page after another app. Browsers give it to a page only at an address that starts with `https://`, such as the one of Home Assistant Cloud; that holds for the Home Assistant Companion app too, which shows Home Assistant in a browser of its own.
 - **Where the browser can't,** for example at an address that starts with `http://`, the scoreboard says so once, with a link to this section. Switch off the screen timeout in the settings of the tablet, at least while it is on the charger, or open the view in a kiosk browser that keeps the screen on. The Android Companion app can also keep the screen on by itself, with a setting under *Companion app* in its settings.
-- **Where the button shows:** in every browser that lets a page go full screen, such as Chrome, Edge, Firefox and Samsung Internet on a tablet, a computer or a phone, and Safari on an iPad. Safari on an iPhone shows only videos on the whole screen, so the button stays away there: add the view to the home screen instead, which opens it without the bars of Safari. The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) and the [stream overlay](#stream-overlay) have no button either, as they fill their screen anyway.
+- **Where the button shows:** in every browser that lets a page go full screen, such as Chrome, Edge, Firefox and Samsung Internet on a tablet, a computer or a phone, and Safari on an iPad. Where the browser gives a page no full screen, as on an iPhone and in a page that an iPad opens from its home screen, the same button fills the page instead: Home Assistant's header and sidebar disappear, and the bars of the browser stay where it has any. That takes Safari 17 or newer. The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) and the [stream overlay](#stream-overlay) have no button either, as they fill their screen anyway.
+- **On an iPad,** the home screen or the Companion app suits a game best, see [the ways to play on an iPad](#the-ways-to-play-on-an-ipad).
 - **Your choice:** `fullscreen_button: false` hides the button, and `keep_awake: false` leaves the screen to the settings of the tablet. Both are in the card editor and in the section *Scoreboard view* of the [automatic dashboard](cards.md#automatic-dashboard).
+
+### The ways to play on an iPad
+
+What you want at the board is the scoreboard alone on the screen, which stays there while you tap and scroll through a whole evening. The iPad has several ways to open Home Assistant, and they differ in that:
+
+| Way | What you get |
+| --- | --- |
+| **The Companion app, or an icon on the home screen, with the full-screen button** | The scoreboard alone on the screen. Scrolling, quick taps on the keypad and turning the iPad leave it there. The best way to play. |
+| **The same without the button** | No bars of a browser, but Home Assistant's header and sidebar take their room. |
+| **Safari with the full-screen button** | The scoreboard alone on the screen, with Safari's ✕ in its top left corner. A quick swipe down ends full screen, which happens easily on the long new game screen, and quick taps on the keypad can bring up Safari's warning about typing in full screen. A page can prevent neither. |
+| **Chrome with the full-screen button** | The same ✕ and the same warning, as Chrome on an iPad runs on the engine of Safari. |
+| **Safari or Chrome in a tab** | The bars of the browser, and Home Assistant's header and sidebar, take their room. |
+
+For an icon on the home screen, open Home Assistant in Safari, tap **Share** and then **Add to Home Screen**. The screen stays on by itself only at an address that starts with `https://`; otherwise set **Auto-Lock** in the settings of the iPad to **Never** while you play.
 
 ## On a TV with Home Assistant Cast
 
@@ -124,7 +139,7 @@ The scoreboard always shows what is being played, and the player at the board is
 - **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
 - **Training games:** The target in large type with the round, the points or the hit rate
 
-Along the bottom it shows the three darts of the current visit and their score, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more and for nine marks in Cricket; `celebrations: false` switches them off, and with reduced motion in the system they stay away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
+Along the bottom it shows the three darts of the current visit and their score, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more and for nine marks in Cricket. In place of them, the scoreboard plays [films of your own](films.md), such as a clip of a few seconds for the 180. *Celebrate with: Nothing* in the card's settings switches all of it off, and with reduced motion in the system it stays away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
 
 <img src="images/en/celebration.webp" alt="Animation: a 180 on the scoreboard. Alex throws three triple 20s, a golden glow lights up the scoreboard and confetti flies from its middle, then the scoreboard shows 321 as before" width="760">
 
@@ -320,6 +335,7 @@ overlay_color: "#FF00FF"
 
 ## Tips
 
+- **Films at the big moments:** put a clip for the 180, the game shot or the match [onto the scoreboard](films.md), as at a bowling alley, and a TV beside the tablet can be [the stage](films.md#a-second-screen) for them.
 - **Another look:** a [skin](skins.md) gives the scoreboard other colors or a picture of its own, such as a chalkboard, and you can make one yourself.
 - **The live card on a second screen:** a phone or a second tablet with the [live card](cards.md#live-card) shows the board with every dart where it landed, next to the scoreboard.
 - **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first.

@@ -262,12 +262,13 @@ const stuck = ({ name, part }, seconds) => ({
 });
 
 // Checks a skin, and takes its pictures where somebody wants them.
-export async function check({ place, site = SITE, pictures = null, program = browserAt(), longest = LONGEST, progress = () => {} }) {
+export async function check({ place, site = SITE, pictures = null, program = null, longest = LONGEST, progress = () => {} }) {
   const skin = await skinAt(place);
   const server = await serve(site, skin);
   let browser = null;
   try {
-    browser = await openBrowser(program);
+    // A folder that isn't there is said before a browser that isn't.
+    browser = await openBrowser(program ?? browserAt());
     await browser.send("Page.navigate", { url: `${server.address}playground/stage.html` });
     await pause(200);
     const { sizes, plan } = await browser.run(inPage.ready);

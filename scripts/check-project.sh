@@ -54,7 +54,7 @@ if ! command -v node >/dev/null 2>&1 || [[ ! -d node_modules ]]; then
 	echo "Node.js or its packages (npm ci) are missing here; the CI tests the cards."
 	exit 0
 fi
-for module in custom_components/homedarts/frontend/*.js custom_components/homedarts/frontend/{skins,text}/*.js docs/demo/*.js docs/{playground,skins}/*.{js,mjs}; do
+for module in custom_components/homedarts/frontend/*.js custom_components/homedarts/frontend/{show,skins,text}/*.js docs/demo/*.js docs/{playground,skins}/*.{js,mjs}; do
 	node --check "$module"
 done
 npx --no-install eslint .

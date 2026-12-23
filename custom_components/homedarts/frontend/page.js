@@ -122,10 +122,14 @@ export function newGameAsked() {
 // The TV of Home Assistant Cast, whose receiver defines hc-main: nobody taps there.
 export const onCast = () => Boolean(window.customElements.get("hc-main"));
 
-// Full screen where the browser offers it to the page: not on an iPhone, which shows only
-// videos on the whole screen, and not on the TV of Home Assistant Cast, which shows the
-// dashboard on the whole screen anyway, and where nobody taps.
-export const fullscreenOffered = () => document.fullscreenEnabled === true && !onCast();
+// Whether the browser itself offers full screen to the page: not on an iPhone, which shows
+// only videos on the whole screen, nor on an iPad in a page opened from the home screen.
+export const fullscreenOfBrowser = () => document.fullscreenEnabled === true;
+
+// Full screen of the browser, or else a popover that fills the page. Not on the TV of Home
+// Assistant Cast, which shows the dashboard on the whole screen anyway, and where nobody taps.
+export const fullscreenOffered = () =>
+  (fullscreenOfBrowser() || typeof HTMLElement.prototype.showPopover === "function") && !onCast();
 
 // The keypad that a screen shows or hides with its button, by board, kept in the browser:
 // the tablet at the board and a phone each keep their own. Where the browser keeps nothing,

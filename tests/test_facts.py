@@ -26,6 +26,7 @@ from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.practice import GAME_OPTIONS, PracticeGame
 from custom_components.homedarts.profiles import Profiles
 from custom_components.homedarts.scoring import SCORE_BEDS, score
+from custom_components.homedarts.training import hit_key
 
 from .local_helpers import (
     BULL,
@@ -470,13 +471,14 @@ def test_every_game_tells_what_two_states_with_a_dart_between_them_show(game):
 # -- what the next dart can decide ---------------------------------------------------
 
 
-def tried(practice) -> str | None:
-    """What the next dart can decide for the player at the board, by throwing it into
-    every bed of the board in a copy of the game."""
+def tried(practice) -> tuple[str | None, list[str]]:
+    """What the next dart can decide for the player at the board, and with which beds,
+    by throwing it into every bed of the board in a copy of the game."""
     visit_, state = practice._visit, practice.snapshot()
     if len(visit_) == 3 or state.get("bust"):
         # The visit is complete: the takeout decides what is left to decide.
-        return None
+        return None, []
+    decides, beds = None, []
     up = (state["bull_off"] or state)["player"]
     for bed in SCORE_BEDS:
         copied = copy.deepcopy(
@@ -498,8 +500,15 @@ def tried(practice) -> str | None:
             if fact["visit"] == state["visit_id"] and fact["type"] == "leg_won":
                 decided = {item["id"] for item in state["moments"]}
                 if fact["id"] not in decided and up in fact["winners"]:
-                    return fact["decides"]
-    return None
+                    decides = fact["decides"]
+                    beds.append(hit_key(bed))
+    return decides, beds
+
+
+def at_stake(practice) -> tuple[str | None, list[str]]:
+    """The same as the state names it."""
+    snapshot = practice.snapshot()
+    return snapshot["stakes"], snapshot["stakes_beds"]
 
 
 @pytest.mark.timeout(120)
@@ -515,7 +524,7 @@ def test_the_stakes_are_what_a_dart_in_any_bed_could_decide(game):
         for _ in range(400):
             stakes = player.practice.snapshot()["stakes"]
             if (stakes and checked < 6) or rng.random() < 0.01:
-                assert tried(player.practice) == stakes
+                assert tried(player.practice) == at_stake(player.practice)
                 checked += bool(stakes)
                 found.add(stakes)
             player.step()
@@ -571,6 +580,20 @@ def test_a_dart_at_stake_decides_the_leg_the_set_or_the_match():
     assert finish(1, 1, S1, S19) == "match"
 
 
+def test_every_bed_that_wins_is_named():
+    games = new("101", legs=2)
+    player = games.practice.players[0]
+    player.remaining = 40
+    assert at_stake(games.practice) == ("leg", ["D20"])
+    # Straight out, 20 also goes with the double 10, and master out takes the treble 2.
+    games.practice.out_mode, player.remaining = "straight", 20
+    assert at_stake(games.practice)[1] == ["S20", "D10"]
+    games.practice.out_mode, player.remaining = "master", 6
+    assert at_stake(games.practice)[1] == ["T2", "D3"]
+    player.remaining = 41
+    assert at_stake(games.practice) == (None, [])
+
+
 @pytest.mark.parametrize("hits", [(T20,), (D20,), (MISS, MISS, MISS)])
 def test_nothing_is_at_stake_once_the_visit_is_complete(hits):
     assert finish(1, 1, *hits) is None
@@ -585,13 +608,15 @@ def test_three_in_any_bed_can_win_a_leg_of_wild_mouse():
     practice.track([dart("S13")], now=NOW)
     assert practice.snapshot()["stakes"] is None
     practice.track([dart("S13"), dart("S13")], now=NOW)
-    assert practice.snapshot()["stakes"] == tried(practice) == "match"
+    assert at_stake(practice) == tried(practice) == ("match", ["S13"])
 
 
 def test_nothing_is_at_stake_in_a_training_a_bull_off_or_for_the_last_life_of_ones_own():
     checkout = new("checkout", ["Alex"])
     checkout.practice.drills["checkout"].start = 40
-    assert checkout.practice_snapshot()["stakes"] is None
+    assert at_stake(checkout.practice) == (None, [])
+    # No bed of it wins a leg, whoever asks.
+    assert not any(checkout.practice.mode.wins(bed) for bed in SCORE_BEDS)
     bulls = new("101", bull_off=True, start_scores=[40, 40])
     assert bulls.practice_snapshot()["stakes"] is None
     games = new("killer")

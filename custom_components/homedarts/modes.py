@@ -208,6 +208,10 @@ class GameMode:
         where the leg is that far."""
         return False
 
+    def wins(self, dart: dict[str, Any]) -> bool:
+        """Whether this dart would do it, where decisive() says that one can."""
+        return False
+
     def passes(self) -> bool:
         """Whether a visit without darts can end, so the next player throws."""
         return False
@@ -573,24 +577,50 @@ class X01Mode(MatchMode):
         remaining, outcome, _ = self._evaluate()
         if outcome:
             return False
-        opened = (
-            match.in_mode == STRAIGHT
-            or match.players[match.current].opened
-            or self._opening() < len(match._scoring())
-        )
-        opening = STRAIGHT if opened else match.in_mode
+        opening = self._waits_for()
         if finishing(remaining, match.out_mode, match.bull_mode, opening):
             return True
         if match.darts_left > 1 or not self.last_visit():
             return False
         # The last dart before the round limit: the lowest score wins.
+        return self._lowest(remaining, opening) < self._to_beat()
+
+    def wins(self, dart: dict[str, Any]) -> bool:
+        match = self.match
+        remaining, _, _ = self._evaluate()
+        thrown = [dart] if fits(dart, self._waits_for()) else []
+        left, outcome, _ = evaluate_visit(
+            remaining, thrown, match.out_mode, match.bull_mode
+        )
+        if outcome == "won":
+            return True
+        if outcome == "bust":
+            # The score from before the visit can be the lowest one as well.
+            left = match.players[match.current].remaining
+        last = match.darts_left == 1 and self.last_visit()
+        return last and left < self._to_beat()
+
+    def _waits_for(self) -> str:
+        """The In mode that the next dart has to fit; straight once the leg is open."""
+        match = self.match
+        opened = (
+            match.in_mode == STRAIGHT
+            or match.players[match.current].opened
+            or self._opening() < len(match._scoring())
+        )
+        return STRAIGHT if opened else match.in_mode
+
+    def _to_beat(self) -> int:
+        """The lowest score of the others, which wins once the rounds are over; alone,
+        every score does."""
+        match = self.match
         side = match._side(match.current)
         others = [
             player.remaining
             for index, player in enumerate(match.players)
             if index not in side
         ]
-        return self._lowest(remaining, opening) < min(others, default=remaining + 1)
+        return min(others, default=match.players[match.current].remaining + 1)
 
     def _lowest(self, remaining: int, opening: str) -> int:
         """The least that one dart can leave of `remaining` without a bust."""
@@ -1158,7 +1188,10 @@ class CricketMode(MatchMode):
             # Every other double and every other treble marks the same row, so the
             # highest ones are enough. And a third dart in any bed can score all three.
             beds += [*OTHER_RINGS, *self.match._scoring()[-1:]]
-        return any(self._play(following=dart).won for dart in beds)
+        return any(self.wins(dart) for dart in beds)
+
+    def wins(self, dart: dict[str, Any]) -> bool:
+        return self._play(following=dart).won
 
     def _row_target(self, row: int) -> str:
         """A row of the chalkboard as a target: any bed of its number, any_bull,
@@ -1514,6 +1547,15 @@ class PartyMode(MatchMode):
             return False
         # The last dart of the last round: what its best bed makes of the leg.
         return party.leads(current, [*darts, party.best()])
+
+    def wins(self, dart: dict[str, Any]) -> bool:
+        party, current = self.party, self.match.current
+        darts = [*self._darts(), dart]
+        result = party.visit(current, darts)
+        if result.won is not None or result.bust:
+            return result.won == current
+        last = self.match.darts_left == 1 and party.last_visit(current)
+        return last and party.leads(current, darts)
 
     def _won(self, winner: int, darts: int, result: Visit) -> Events:
         match = self.match

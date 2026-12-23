@@ -409,7 +409,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `full_height` | Wahrheitswert | `false` | Die Höhe des Bildschirms füllen, für eine Ansicht im Panel-Modus |
 | `show_visit` | Wahrheitswert | `true` | Die Darts der aktuellen Aufnahme anzeigen |
 | `show_status` | Wahrheitswert | `true` | Den Board-Status anzeigen |
-| `fullscreen_button` | Wahrheitswert | `true` | Die [Vollbild-Taste](scoreboard.de.md#vollbild) oben rechts zeigen, wo der Browser Vollbild anbietet: die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant |
+| `fullscreen_button` | Wahrheitswert | `true` | Die [Vollbild-Taste](scoreboard.de.md#vollbild) oben rechts zeigen, wo der Browser Vollbild anbietet oder die Seite füllen kann: die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant |
 | `keep_awake` | Wahrheitswert | `true` | Den Bildschirm anlassen, solange die Anzeigetafel im Vollbild ist, wo der Browser es erlaubt: unter einer `https://`-Adresse, im Browser wie in der Companion-App |
 | `caller` | Wahrheitswert | `false` | Den Caller einschalten: Der Bildschirm sagt Aufnahmen, den Rest eines Spielers, Überwerfen und Game shot an |
 | `call_scores` | Wahrheitswert | `true` | Die Punkte jeder Aufnahme ansagen (Cricket: ihre Marks) |
@@ -428,7 +428,13 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `idle_panels` | Liste von Seiten | jede Seite | Die Seiten des Ruhemodus in dieser Reihenfolge: `tournament`, `leaderboard`, `records`, `today`, `last_match`, `clock` |
 | `show_summary` | Wahrheitswert | `true` | Die [Match-Zusammenfassung](#match-zusammenfassung) anzeigen, wenn ein X01- oder Cricket-Match endet |
 | `summary_seconds` | 0–600 | `0` | Wie lange die Zusammenfassung bleibt, in Sekunden; `0` zeigt sie bis zum nächsten Spiel |
-| `celebrations` | Wahrheitswert | `true` | Eine 180, eine Aufnahme ab 100, neun Marks, ein Game Shot und das Match mit Konfetti und einem Leuchten feiern ([Anzeigetafel](scoreboard.de.md#während-des-spiels)) |
+| `moments` | `full`, `light`, `off` | `full` | Was eine 180, eine Aufnahme ab 100, neun Marks, ein Game Shot und das Match zeigen: deine eigenen [Filme](films.de.md), wo es welche gibt, sonst Leuchten und Konfetti; `light` lässt die Filme weg, `off` alles |
+| `moment_rules` | Objekt | keine | Wie viel jede [Art von Moment](films.de.md#einstellungen) höchstens zeigt: `big`, `small` und `fails`, jeweils `full`, `light` oder `off` |
+| `moments_screen` | Wahrheitswert | `true` | Die Filme auf dem ganzen Bildschirm abspielen, mit `false` nur über der Karte |
+| `moments_sound` | Wahrheitswert | `true` | Die Filme mit ihrem Ton abspielen, nach dem Tipp, den Browser verlangen |
+| `tension` | Wahrheitswert | `false` | Der Rand der Anzeigetafel schlägt wie ein Herz [vor einem Dart, der gewinnen kann](films.de.md#herzschlag-vor-dem-letzten-dart), das Leg, den Satz oder das Match |
+| `replay` | Wahrheitswert | `false` | Den Clip, den eine Kamera von einem Highlight macht, [in der nächsten Pause noch einmal](films.de.md#eine-wiederholung-von-der-kamera) abspielen |
+| `show_only` | Wahrheitswert | `false` | Nichts als die großen Momente, für einen [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm) |
 | `corrections` | Wahrheitswert | `true` | Ein Tipp auf einen Dart der Aufnahme [korrigiert ihn](#darts-korrigieren-und-eingeben); zwei Tipps auf die letzte Aufnahme neben den Darts nehmen sie zurück, solange es geht |
 | `keypad` | Wahrheitswert | `false` | Das [Tastenfeld](#darts-korrigieren-und-eingeben) für von Hand eingegebene Darts zeigen, solange *Übungsspiel manuelle Eingabe* an ist |
 | `overlay` | `off`, `transparent`, `chroma` | `off` | Das [Stream-Overlay](scoreboard.de.md#stream-overlay) für eine Browserquelle von OBS: die Anzeigetafel allein über dem Bild eines Streams, durchsichtig oder auf einer Keyfarbe; auf einem Dashboard nimmt es das ganze Fenster ein |
@@ -442,7 +448,7 @@ Im Einzelnen:
 
 - **`keypad`:** An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer `false` ist gesetzt, und an einer [über Bluetooth](bluetooth.de.md) ist es zuerst ausgeblendet, außer `true` ist gesetzt.
 
-Im Editor stehen die Optionen des Callers, `call_…` und `caller_voice`, im eingeklappten Abschnitt *Caller-Optionen*; Spielauswahl, Ruhemodus, Darts korrigieren und eingeben sowie das Stream-Overlay haben eigene eingeklappte Abschnitte. Ein Overlay lässt Status, Caller, Spielauswahl, Ruhemodus, Tastenfeld und Korrekturen weg, die auf einem Stream niemand antippt, und die Match-Zusammenfassung, solange es nicht das ganze Bild einnimmt.
+Im Editor stehen die Optionen des Callers, `call_…` und `caller_voice`, im eingeklappten Abschnitt *Caller-Optionen*; Spielauswahl, Ruhemodus, Darts korrigieren und eingeben, die großen Momente sowie das Stream-Overlay haben eigene eingeklappte Abschnitte. Die Option `celebrations: false` früherer Versionen bedeutet weiterhin `moments: off`. Ein Overlay lässt Status, Caller, Spielauswahl, Ruhemodus, Tastenfeld und Korrekturen weg, die auf einem Stream niemand antippt, und die Match-Zusammenfassung, solange es nicht das ganze Bild einnimmt.
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -567,7 +573,7 @@ Statt die Karten selbst anzuordnen, kann die Integration ein komplettes Dashboar
 1. Öffne **Einstellungen → Dashboards → Dashboard hinzufügen**.
 2. Wähle **HomeDarts**.
 
-Pro Board entstehen bis zu sechs Ansichten in den Tabs und das Stream-Overlay. Sie aktualisieren sich selbst, wenn du ein Board hinzufügst oder Entitäten aktivierst. Home Assistant zeigt jeden Tab nur mit seinem Symbol, ohne den Namen seiner Ansicht, wie auf den Bildern unten. Der Tab mit dem Herz und seiner Pulslinie ist darum die Ansicht **Board**, der Zustand des Boards, mit dem Board-Status und, unter der Überschrift *Board-Einstellungen*, den Einstellungen des Boards.
+Pro Board entstehen bis zu sechs Ansichten in den Tabs, das Stream-Overlay und die Ansicht der großen Momente. Sie aktualisieren sich selbst, wenn du ein Board hinzufügst oder Entitäten aktivierst. Home Assistant zeigt jeden Tab nur mit seinem Symbol, ohne den Namen seiner Ansicht, wie auf den Bildern unten. Der Tab mit dem Herz und seiner Pulslinie ist darum die Ansicht **Board**, der Zustand des Boards, mit dem Board-Status und, unter der Überschrift *Board-Einstellungen*, den Einstellungen des Boards.
 
 | Ansicht | Tab | Inhalt |
 | --- | --- | --- |
@@ -578,13 +584,14 @@ Pro Board entstehen bis zu sechs Ansichten in den Tabs und das Stream-Overlay. S
 | **Spieleinstellungen** | Schieberegler, `mdi:tune-variant` | Der Weg zu einem neuen Spiel und was für das nächste gilt: das Spiel und seine Spieler, die Regeln für X01, das nächste [Turnier](entities.de.md#turniere), die Regeln einzelner Spiele, der Bot und das Tastenfeld |
 | **Board** | Herz mit Pulslinie, `mdi:heart-pulse` | [Strom und Licht](#strom-und-licht) des Boards, der Board-Status, die Board-Einstellungen, das Board-Manager-Update und wie gut das Board erkennt |
 | **Stream-Overlay** | Keiner | Die Anzeigetafel als [Stream-Overlay](scoreboard.de.md#stream-overlay) einer Browserquelle in OBS, durchsichtig am unteren Rand des Bildes |
+| **Große Momente** | Keiner | Ein [zweiter Bildschirm](films.de.md#ein-zweiter-bildschirm), etwa ein Fernseher neben dem Tablet: nichts als die großen Momente, mit deinen Filmen |
 
 Im Einzelnen:
 
 - **Training:** Die Diagramme zeigen die Darts pro Tag der letzten 30 Tage (aus den Langzeitstatistiken, die Home Assistant stündlich berechnet), den 3-Dart-Average der letzten 7 Tage, die Übungslegs pro Tag sowie First-9-Average, Checkout- und Doppelquote des Übungsspiels. Die Einstellungen starten Sessions automatisch und beenden sie nach einer Pause.
 - **Spieleinstellungen:** Hier steht jede Einstellung der Spiele, auch was die Spielauswahl weglässt, etwa die Optionen für Golf, Count-Up, Bermuda, Round the World und Gotcha. Namen und Startpunkte zeigen sich für so viele Spieler, wie das nächste Spiel hat, und vom Turnier die Einstellungen, die sein Format nutzt.
 - **Board:** Strom und Licht erscheinen, sobald die Optionen des Boards sie nennen. Wie gut das Board erkennt, sagen der Anteil der Darts, die es korrigiert hat, und auf Board Manager 2 sein *Kalibrierungsproblem* und seine *Kalibrierungsabweichung*. Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat hier nur Strom und Licht und ohne sie diese Ansicht nicht.
-- **Stream-Overlay:** Bei den Tabs steht sie nicht; ihre Adresse ist die des Dashboards mit `/overlay` am Ende.
+- **Stream-Overlay und Große Momente:** Bei den Tabs stehen sie nicht; ihre Adressen sind die des Dashboards mit `/overlay` und `/show` am Ende.
 
 Die Ansicht **Live**:
 
@@ -612,7 +619,7 @@ Die Ansicht **Board**:
 
 Die Spieleinstellungen haben außerdem *Ausbullen nach Abstand* bei den Regeln des Übungsspiels und *Turnier Dauer der Zusammenfassung* bei den Turniereinstellungen. Die meisten Spiele brauchen nichts davon: Die [Spielauswahl](#spielauswahl) der Anzeigetafel stellt Spiel, Spieler und Regeln ein.
 
-In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
+In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `moments_screen`, `moments_sound`, `tension`, `replay` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
 
 ```yaml
 strategy:

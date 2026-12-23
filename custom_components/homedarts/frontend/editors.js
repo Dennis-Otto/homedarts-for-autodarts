@@ -20,6 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
+import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf } from "./showtime.js";
 
 const deviceField = { name: "device_id", selector: { device: { filter: { integration: "homedarts" } } } };
 const titleField = { name: "title", selector: { text: {} } };
@@ -33,6 +34,15 @@ const dropdown = (name, prefix, values) => ({
   selector: {
     select: { mode: "dropdown", options: values.map((value) => ({ value, label: pageText(`${prefix}_${value}`) })) },
   },
+});
+// How much each kind of moment may show, as an object of its own in the options.
+const momentRules = (t) => ({
+  type: "expandable",
+  name: "moment_rules",
+  schema: MOMENT_KINDS.map((name) => ({
+    name,
+    selector: { select: { mode: "dropdown", options: MOMENT_LEVELS.map((value) => ({ value, label: t(`moments_${value}`) })) } },
+  })),
 });
 // The colour picker of Home Assistant: theme colours, or any colour typed in.
 const colorField = (name, defaultColor) => ({
@@ -60,6 +70,8 @@ const playerField = (helper) => ({
   },
 });
 
+// The names of settings that have another key in the texts than in the options of a card.
+const FORM_LABELS = Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}`]));
 const FORM_HELPERS = {
   device_id: "device_helper",
   player: "player_helper",
@@ -70,6 +82,11 @@ const FORM_HELPERS = {
   call_darts: "call_darts_helper",
   lobby_section: "lobby_section_helper",
   lobby_games: "lobby_games_helper",
+  moments_section: "moments_section_helper",
+  moments: "moments_helper",
+  moment_rules: "moment_rules_helper",
+  replay: "replay_helper",
+  ...Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}_helper`])),
   idle_section: "idle_section_helper",
   idle_panels: "idle_panels_helper",
   keypad: "keypad_helper",
@@ -111,16 +128,22 @@ export function cardForm(schema, defaults) {
       .filter((field) => field.selector.select && !field.selector.select.custom_value)
       .map((field) => [field.name, field.selector.select.options])
   );
+  // What holds without a choice: for the big moments, settings of an earlier release say it.
+  const standing = { ...defaults };
+  const standardHint = (name) => {
+    const standard = options.get(name)?.find((option) => option.value === standing[name]);
+    return standard ? fill(pageText("default_hint"), { value: standard.label }) : undefined;
+  };
   return {
     schema,
-    computeLabel: (field) => (field.name ? pageText(field.name) : undefined),
+    computeLabel: (field) => (field.name ? pageText(FORM_LABELS[field.name] ?? field.name) : undefined),
     computeHelper: (field) => {
       if (field.helper) return pageText(field.helper);
-      if (FORM_HELPERS[field.name]) return pageText(FORM_HELPERS[field.name]);
-      const standard = options.get(field.name)?.find((option) => option.value === defaults[field.name]);
-      return standard ? fill(pageText("default_hint"), { value: standard.label }) : undefined;
+      const helper = FORM_HELPERS[field.name] && pageText(FORM_HELPERS[field.name]);
+      return field.name === "moments" ? `${standardHint("moments")}. ${helper}` : (helper ?? standardHint(field.name));
     },
     assertConfig: (config) => {
+      if (standing.moments) standing.moments = momentsOf({ ...config, moments: undefined });
       for (const field of fields) {
         const value = config?.[field.name];
         if (value === undefined || value === null || value === "") continue;
@@ -228,7 +251,6 @@ export const FORMS = {
         "show_status",
         "caller",
         "show_summary",
-        "celebrations",
         "fullscreen_button",
         "keep_awake",
       ],
@@ -283,6 +305,16 @@ export const FORMS = {
       name: "input_section",
       flatten: true,
       schema: [toggles(["corrections", "keypad"], SCOREBOARD_DEFAULTS)],
+    },
+    {
+      type: "expandable",
+      name: "moments_section",
+      flatten: true,
+      schema: [
+        dropdown("moments", "moments", MOMENT_LEVELS),
+        momentRules(pageText),
+        toggles(["moments_screen", "moments_sound", "tension", "replay", "show_only"], SCOREBOARD_DEFAULTS),
+      ],
     },
     // The overlay of a stream is for a browser source of OBS, not for the screen at the board.
     {
@@ -356,6 +388,17 @@ export const strategyForm = (hass) => [
           },
         },
       },
+      {
+        name: "moments",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: MOMENT_LEVELS.map((value) => ({ value, label: translate(hass, `moments_${value}`) })),
+          },
+        },
+      },
+      momentRules((key) => translate(hass, key)),
+      toggles(["moments_screen", "moments_sound", "tension", "replay"], SCOREBOARD_DEFAULTS),
     ],
   },
   {
@@ -392,7 +435,7 @@ export const strategyForm = (hass) => [
 ];
 
 // Labels and help of the dashboard's settings that differ from those of the cards.
-export const STRATEGY_LABELS = { scoreboard: "strategy_scoreboard", overlay_view: "strategy_overlay" };
+export const STRATEGY_LABELS = { ...FORM_LABELS, scoreboard: "strategy_scoreboard", overlay_view: "strategy_overlay" };
 export const STRATEGY_HELPERS = {
   ...FORM_HELPERS,
   device_id: "strategy_device_helper",

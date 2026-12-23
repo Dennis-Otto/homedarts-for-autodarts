@@ -1,5 +1,5 @@
 """The cards as the one file that a page loads, joined from the many of the repository, and
-the skins as another one."""
+the skins and the show of the scoreboard as others."""
 
 import json
 import re
@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from custom_components.homedarts.card_bundle import ENTRY, SKINS, bundle
+from custom_components.homedarts.card_bundle import ENTRY, SHOW, SKINS, bundle
 
 FRONTEND = Path(__file__).parents[1] / "custom_components/homedarts/frontend"
 # Every file but the small module of every page, which is one alone.
@@ -20,14 +20,27 @@ FILES = {
     if path.name != "homedarts-strategy.js"
 }
 SOURCES = {name: content.decode() for name, content in FILES.items()}
-# The files that each module is made of: those of skins/, and all others.
+# The folder of each module that a page loads besides the cards; all other files are theirs.
+FOLDERS = {SHOW: "show/", SKINS: "skins/"}
+
+
+def module_of(name: str) -> str:
+    """The module that a file is part of."""
+    return next(
+        (
+            entry
+            for entry, folder in FOLDERS.items()
+            if name == entry or name.startswith(folder)
+        ),
+        ENTRY,
+    )
+
+
 MODULES = {
     entry: {
-        name: source
-        for name, source in SOURCES.items()
-        if (name == SKINS or name.startswith("skins/")) is (entry == SKINS)
+        name: source for name, source in SOURCES.items() if module_of(name) == entry
     }
-    for entry in (ENTRY, SKINS)
+    for entry in (ENTRY, *FOLDERS)
 }
 JOINED = {entry: bundle(FILES, entry).decode() for entry in MODULES}
 each_module = pytest.mark.parametrize("entry", MODULES)
@@ -117,7 +130,12 @@ def test_no_name_stands_for_two_things_in_a_module(entry):
 
 
 @pytest.mark.parametrize(
-    ("entry", "used"), [(ENTRY, {"createElements", "register"}), (SKINS, {"looks"})]
+    ("entry", "used"),
+    [
+        (ENTRY, {"createElements", "register"}),
+        (SHOW, {"shows"}),
+        (SKINS, {"looks"}),
+    ],
 )
 def test_only_what_another_module_uses_leaves_a_module(entry, used):
     lines = re.findall(r"^(?:import|export)\b.*$", JOINED[entry], re.MULTILINE)
@@ -184,6 +202,37 @@ def test_the_skins_run_as_one_module(tmp_path):
         encoding="utf-8",
     )
     assert (result.stdout, result.stderr, result.returncode) == ("chalk", "", 0)
+
+
+@pytest.mark.skipif(NODE is None, reason="the cards run in Node")
+def test_the_show_runs_as_one_module(tmp_path):
+    """No film would play for a slip in it, and nobody would know why."""
+    (tmp_path / "show.mjs").write_text(JOINED[SHOW], "utf-8")
+    script = (
+        "const { shows } = await import(process.argv[1]);\n"
+        "const { films, ...made } = shows({ nameKey: (name) => name.toLowerCase() });\n"
+        "films.take({ films: [{ file: '180.mp4', moment: '180', player: null }],\n"
+        "  problems: [], folder: null });\n"
+        "const beds = ['T20', 'T20', 'T20'];\n"
+        "const found = films.find({ type: 'visit', beds, points: 180 }, {});\n"
+        "process.stdout.write([found.file, ...Object.keys(made)].join());"
+    )
+    result = subprocess.run(
+        [
+            NODE or "node",
+            "--input-type=module",
+            "-e",
+            script,
+            (tmp_path / "show.mjs").as_uri(),
+        ],
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert (result.stdout, result.stderr, result.returncode) == (
+        "180.mp4,film,sounds,join",
+        "",
+        0,
+    )
 
 
 def test_the_files_are_joined_without_their_comments():

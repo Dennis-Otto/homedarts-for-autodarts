@@ -239,6 +239,8 @@
         'sets_to_win': 1,
         'setup': None,
         'stakes': None,
+        'stakes_beds': list([
+        ]),
         'start': 501,
         'starter': 2,
         'summary': None,
@@ -500,6 +502,8 @@
         'result': None,
         'sets_to_win': 1,
         'stakes': None,
+        'stakes_beds': list([
+        ]),
         'starter': None,
         'summary': None,
         'teams': None,

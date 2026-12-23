@@ -55,8 +55,23 @@ Die Vollbild-Taste oben rechts auf der Anzeigetafel zeigt die Anzeigetafel allei
 
 - **Der Bildschirm bleibt an,** solange die Anzeigetafel ihn füllt: Die Karte bittet den Browser, den Bildschirm anzulassen (Screen Wake Lock), und bittet erneut, wenn das Tablet die Seite nach einer anderen App wieder zeigt. Browser erlauben das einer Seite nur unter einer Adresse, die mit `https://` beginnt, etwa der von Home Assistant Cloud; das gilt auch für die Companion-App von Home Assistant, die Home Assistant in einem eigenen Browser zeigt.
 - **Wo der Browser es nicht kann,** etwa unter einer Adresse, die mit `http://` beginnt, sagt die Anzeigetafel das einmal, mit einem Link auf diesen Abschnitt. Schalte die automatische Bildschirmabschaltung in den Einstellungen des Tablets aus, zumindest am Ladegerät, oder öffne die Ansicht in einem Kiosk-Browser, der den Bildschirm anlässt. Die Android-Companion-App kann den Bildschirm auch selbst anlassen, mit einer Einstellung unter *Companion-App* in ihren Einstellungen.
-- **Wo die Taste erscheint:** in jedem Browser, der eine Seite ins Vollbild lässt, etwa Chrome, Edge, Firefox und Samsung Internet auf einem Tablet, einem Computer oder einem Handy, und Safari auf einem iPad. Safari auf dem iPhone zeigt nur Videos auf dem ganzen Bildschirm, dort bleibt die Taste weg: Lege die Ansicht stattdessen auf den Home-Bildschirm, der sie ohne die Leisten von Safari öffnet. Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) und das [Stream-Overlay](#stream-overlay) haben auch keine, sie füllen ihren Bildschirm ohnehin.
+- **Wo die Taste erscheint:** in jedem Browser, der eine Seite ins Vollbild lässt, etwa Chrome, Edge, Firefox und Samsung Internet auf einem Tablet, einem Computer oder einem Handy, und Safari auf einem iPad. Wo der Browser einer Seite kein Vollbild gibt, wie auf dem iPhone und in einer Seite, die ein iPad vom Home-Bildschirm öffnet, füllt dieselbe Taste stattdessen die Seite: Kopfzeile und Seitenleiste von Home Assistant verschwinden, und die Leisten des Browsers bleiben, wo er welche hat. Das geht ab Safari 17. Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) und das [Stream-Overlay](#stream-overlay) haben auch keine, sie füllen ihren Bildschirm ohnehin.
+- **Auf einem iPad** eignet sich für ein Spiel der Home-Bildschirm oder die Companion-App am besten, siehe [die Wege, auf einem iPad zu spielen](#die-wege-auf-einem-ipad-zu-spielen).
 - **Deine Wahl:** `fullscreen_button: false` blendet die Taste aus, und `keep_awake: false` überlässt den Bildschirm den Einstellungen des Tablets. Beides steht im Karteneditor und im Abschnitt *Ansicht Anzeigetafel* des [automatischen Dashboards](cards.de.md#automatisches-dashboard).
+
+### Die Wege, auf einem iPad zu spielen
+
+Am Board willst du die Anzeigetafel allein auf dem Bildschirm, und dort soll sie einen ganzen Abend lang bleiben, während du tippst und scrollst. Das iPad kann Home Assistant auf mehrere Arten öffnen, und darin unterscheiden sie sich:
+
+| Weg | Was du bekommst |
+| --- | --- |
+| **Die Companion-App oder ein Symbol auf dem Home-Bildschirm, mit der Vollbild-Taste** | Die Anzeigetafel allein auf dem Bildschirm. Scrollen, schnelles Tippen auf das Tastenfeld und Drehen des iPads lassen sie dort. Der beste Weg zu spielen. |
+| **Dasselbe ohne die Taste** | Keine Leisten eines Browsers, aber Kopfzeile und Seitenleiste von Home Assistant nehmen Platz weg. |
+| **Safari mit der Vollbild-Taste** | Die Anzeigetafel allein auf dem Bildschirm, mit dem ✕ von Safari in der Ecke oben links. Schnelles Wischen nach unten beendet das Vollbild, was auf der langen Seite für ein neues Spiel leicht passiert, und schnelles Tippen auf das Tastenfeld kann Safaris Warnung vor dem Tippen im Vollbild auslösen. Beides kann eine Seite nicht verhindern. |
+| **Chrome mit der Vollbild-Taste** | Dasselbe ✕ und dieselbe Warnung, denn Chrome läuft auf einem iPad mit der Technik von Safari. |
+| **Safari oder Chrome in einem Tab** | Die Leisten des Browsers sowie Kopfzeile und Seitenleiste von Home Assistant nehmen Platz weg. |
+
+Für ein Symbol auf dem Home-Bildschirm öffnest du Home Assistant in Safari und tippst auf **Teilen** und dann auf **Zum Home-Bildschirm**. Von selbst bleibt der Bildschirm nur unter einer Adresse an, die mit `https://` beginnt; stelle sonst in den Einstellungen des iPads die **Automatische Sperre** auf **Nie**, solange du spielst.
 
 ## Auf dem Fernseher mit Home Assistant Cast
 
@@ -124,7 +139,7 @@ Die Anzeigetafel zeigt immer, was gespielt wird, und der Spieler am Board ist he
 - **Ausbullen:** Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft
 - **Trainingsspiele:** Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote
 
-Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und ihre Punkte, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100 und bei neun Marks in Cricket; `celebrations: false` schaltet sie ab, und mit reduzierter Bewegung im System bleiben sie aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
+Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und ihre Punkte, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100 und bei neun Marks in Cricket. An ihrer Stelle spielt die Anzeigetafel [eigene Filme](films.de.md), etwa einen Clip von ein paar Sekunden für die 180. *Feiern mit: Nichts* in den Einstellungen der Karte schaltet alles davon ab, und mit reduzierter Bewegung im System bleibt es aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
 
 <img src="images/de/celebration.webp" alt="Animation: eine 180 auf der Anzeigetafel. Alex wirft drei Triple 20, ein goldenes Leuchten erhellt die Anzeigetafel und Konfetti fliegt aus ihrer Mitte, dann zeigt die Anzeigetafel 321 wie zuvor" width="760">
 
@@ -320,6 +335,7 @@ overlay_color: "#FF00FF"
 
 ## Tipps
 
+- **Filme bei den großen Momenten:** Hol einen Clip für die 180, den Game Shot oder das Match [auf die Anzeigetafel](films.de.md), wie im Bowlingcenter, und ein Fernseher neben dem Tablet kann dafür [die Bühne](films.de.md#ein-zweiter-bildschirm) sein.
 - **Ein anderes Aussehen:** Ein [Skin](skins.de.md) gibt der Anzeigetafel andere Farben oder ein eigenes Bild, etwa eine Kreidetafel, und du kannst selbst einen machen.
 - **Die Live-Karte auf einem zweiten Bildschirm:** Ein Handy oder zweites Tablet mit der [Live-Karte](cards.de.md#live-karte) zeigt die Scheibe mit jedem Dart dort, wo er gelandet ist, neben der Anzeigetafel.
 - **Bilder der Spieler:** [Verknüpfe die Spieler mit Personen](statistics.de.md#spieler-und-personen) von Home Assistant; Anzeigetafel, Spielauswahl und Ruhemodus zeigen ihre Bilder, und Spieler, die zu Hause sind, stehen vorn.

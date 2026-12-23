@@ -40,5 +40,5 @@ Option 3. A skin is a function of a state that is made for it, and the card does
 - A change of the cards or of the attributes that a skin would notice is made up for in `skins/state.js`.
 - A new game needs its values and its type there. Until then, a skin gets no state for it, and the card draws it.
 - A skin is a program with the rights of the user, like every card from the Marketplace. HomeDarts can't check it, and says so where people choose one.
-- The big moments, such as a 180 or a won match, get their own part once it is settled how they live. Until then, the celebration of the card lies over a scene.
+- The big moments, such as a 180 or a won match, are a part of their own, `moment`. What a skin returns there plays on the stage of the card, as the films of a user do, and the card ends it.
 - The new game screen, the summary, the tournament, the idle screen and the overlay of a stream can become scenes later, each with a state of its own.

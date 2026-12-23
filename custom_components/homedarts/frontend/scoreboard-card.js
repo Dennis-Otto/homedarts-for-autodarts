@@ -34,6 +34,7 @@ import {
   focusable,
   FULLSCREEN_CONTROLS,
   fullscreenOffered,
+  fullscreenOfBrowser,
   holdPage,
   leaveOverlay,
   newGameAsked,
@@ -84,7 +85,6 @@ import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import {
   callerAudio,
-  resumeCaller,
   wakeCaller,
   callerCalls,
   callerSounds,
@@ -95,13 +95,14 @@ import {
   celebrationOf,
   playCall,
   playFanfare,
-  silenceCaller,
   soundUrl,
+  switchSound,
   unsaid,
   utter,
   voicePack,
   voicePackName,
 } from "./caller.js";
+import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
 
 // What a running game waits for: the milliseconds until the scoreboard says so, and the texts
 // of the notice and of its button. A detection that restarts stands still for a moment, and a
@@ -188,6 +189,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
     }
   }
   @media (prefers-reduced-motion: reduce) { .moment { display: none; } }
+  /* The second screen: dark and empty but for the big moments. Its buttons, as for the sound,
+     show while somebody points at it, taps it or comes by keyboard. */
+  .scoreboard.only { min-height: 56.25cqi; background: #000; color: #fff; border-radius: inherit; }
+  .scoreboard.only > :not(header, .celebrate, .tension, .show-layer, .show-hint, .films-panel), .scoreboard.only .heading { display: none; }
+  .scoreboard.only > header { justify-content: flex-end; opacity: 0; transition: opacity .3s; }
+  .scoreboard.only:is(:hover, :active) > header, .scoreboard.only > header:focus-within { opacity: 1; }
   /* Secondary text sits on tinted tiles here: its darker mix stays readable on them. */
   .scoreboard {
     --ad-pad: clamp(14px, 2.4cqi, 32px);
@@ -218,6 +225,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
      it. Two quick taps leave full screen instead of zooming. */
   :host(:fullscreen) { overflow-y: auto; background: var(--primary-background-color, #111); }
   :host(:fullscreen) ha-card { height: auto; min-height: 100%; border: none; border-radius: 0; }
+  /* The same where the browser offers no full screen: a popover above everything else on the
+     page, whose own colors, border and size go. */
+  :host([data-filled]) {
+    position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; color: inherit;
+    background: var(--primary-background-color, #111);
+    padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+      var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  }
+  :host([data-filled]) ha-card { height: auto; min-height: 100%; border: none; border-radius: 0; }
   .scoreboard.fullscreen {
     --ad-taken: calc(
       var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
@@ -1244,8 +1261,11 @@ export function scoreboardCard(PadCard) {
       return SCOREBOARD_CSS;
     }
 
+    // What plays at the big moments besides the glow and the confetti, see showtime.js.
+    _showtime = new Showtime(this);
+
     setConfig(config) {
-      super.setConfig(overlayConfig(config));
+      super.setConfig(showConfig(overlayConfig(config)));
     }
 
     // Whoever starts or ends the edit mode of the dashboard is at the screen: the idle time
@@ -1282,6 +1302,7 @@ export function scoreboardCard(PadCard) {
       // What it celebrated is over. Home Assistant attaches the card anew when a tablet is
       // turned, and the confetti would fall again.
       if (this._el) this._setHtml(this._el.celebrate, "");
+      this._showtime.leave();
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
       clearTimeout(this._tournamentTimer);
@@ -1291,7 +1312,8 @@ export function scoreboardCard(PadCard) {
       this._idleOff();
       this._stage();
       // The browser leaves full screen with a card that leaves the page, and tells the page.
-      if (this._fullscreen) this._fullscreenChanged();
+      if (this._filled) this._fill(false);
+      else if (this._fullscreen) this._fullscreenChanged();
     }
 
     // Full screen shows the scoreboard alone on the screen, without the bars of the
@@ -1299,15 +1321,41 @@ export function scoreboardCard(PadCard) {
     // browser handles, or a double tap on the scoreboard leaves it.
     _toggleFullscreen() {
       if (this.preview) return;
+      if (this._filled || !fullscreenOfBrowser()) {
+        this._fill(!this._filled);
+        return;
+      }
       // The browser may say no, for example to a page in a frame: the card stays as it is.
       const asked = this._fullscreen ? document.exitFullscreen() : this.requestFullscreen();
       asked.catch(() => {});
     }
 
+    // Where the browser offers no full screen, the card lies above everything else on the page.
+    _fill(on) {
+      this._filled = on;
+      if (on) {
+        this.popover = "manual";
+        this.showPopover();
+        window.addEventListener("keydown", this._fillKey);
+      } else {
+        window.removeEventListener("keydown", this._fillKey);
+        // A card that left the page has its popover closed already.
+        if (this.isConnected) this.hidePopover();
+        this.removeAttribute("popover");
+      }
+      this.toggleAttribute("data-filled", on);
+      this._fullscreenChanged();
+    }
+
+    // Escape leaves it, as it leaves the full screen of a browser.
+    _fillKey = (event) => {
+      if (event.key === "Escape") this._fill(false);
+    };
+
     // The browser tells the card when it enters and leaves full screen, also when Escape or
     // a gesture of the system left it.
     _fullscreenChanged = () => {
-      this._fullscreen = this.isConnected && this.getRootNode().fullscreenElement === this;
+      this._fullscreen = this._filled === true || (this.isConnected && this.getRootNode().fullscreenElement === this);
       this._showFullscreen();
       this._keepAwake();
     };
@@ -1494,7 +1542,7 @@ export function scoreboardCard(PadCard) {
         <style>${styles(SCOREBOARD_CSS)}</style>
         <ha-card${overlay ? ` class="overlay-card"` : ""}>
           <div class="root">
-            ${stage}<div class="scoreboard${overlay ? " overlay" : ""}">
+            ${stage}<div class="scoreboard${overlay ? " overlay" : ""}${c.show_only ? " only" : ""}">
               <header>
                 <div class="heading">
                   <div class="title"></div>
@@ -1550,6 +1598,7 @@ export function scoreboardCard(PadCard) {
         // A live region outside the markup that is replaced, so what it says is heard.
         said: root.querySelector(".said"),
       };
+      this._showtime.built();
       this._hints = "";
       this._taken = false;
       this._el.stage?.addEventListener("dblclick", () => this._taken && leaveOverlay());
@@ -1594,19 +1643,14 @@ export function scoreboardCard(PadCard) {
     // The tap that unlocks the sound; a second tap mutes the caller again.
     _toggleCaller() {
       if (this.preview) return;
-      callerAudio.unlocked = !callerAudio.unlocked;
+      switchSound(!callerAudio.unlocked);
       if (callerAudio.unlocked) {
-        const Context = window.AudioContext || window.webkitAudioContext;
-        if (!callerAudio.context && Context) callerAudio.context = new Context();
-        resumeCaller();
         // Speaking inside the tap keeps browsers from blocking later calls.
         this._speak(this._t("caller_on"));
         // Each time the caller is switched on, the pack is asked for anew, with the files
         // copied there since.
         this._voiceFor = undefined;
         this._followVoice();
-      } else {
-        silenceCaller();
       }
       this._showCaller();
     }
@@ -1659,12 +1703,17 @@ export function scoreboardCard(PadCard) {
       this._el.callerIcon.textContent = callerAudio.unlocked ? "🔊" : "🔇";
     }
 
-    // A big moment shows at once, with or without the caller; a new one starts afresh.
+    // A big moment shows at once, with or without the caller; a new one starts afresh. A film
+    // of the user comes in its place.
     _celebrate(previous, current) {
-      const kind = celebrationOf(previous, current);
-      if (!kind || this._config.celebrations === false || this.preview) return;
-      this._moments = (this._moments ?? 0) + 1;
-      this._setHtml(this._el.celebrate, celebrationHtml(kind, this._moments));
+      if (momentsOf(this._config) === "off") return;
+      const kind = ruleOf(this._config, "big") === "off" ? null : celebrationOf(previous, current);
+      const glow = () => {
+        if (!kind || this.preview) return;
+        this._moments = (this._moments ?? 0) + 1;
+        this._setHtml(this._el.celebrate, celebrationHtml(kind, this._moments));
+      };
+      if (!this._showtime.follow(previous, current, glow)) glow();
     }
 
     _speak(text) {
@@ -1676,7 +1725,7 @@ export function scoreboardCard(PadCard) {
       const current = callerState(visit, view, this._callerState, this._state("practice"));
       const previous = this._callerState;
       this._callerState = current;
-      this._celebrate(previous, current);
+      this._news = [previous, current];
       const followed = tournamentCallState(tournament);
       const before = this._tournamentCall;
       this._tournamentCall = followed;
@@ -2478,8 +2527,11 @@ export function scoreboardCard(PadCard) {
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
       if (el.visit) this._showVisit(view, visit, darts, away);
-      if (this._look) this._look.draw(middle && { ...middle, pad });
+      if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
       else this._showTurn(Boolean(pad));
+      // The game shows before anything lies over it.
+      if (this._news) this._celebrate(...this._news);
+      this._news = null;
     }
 
     // The darts of the visit and the tile beside them, which make room for what is away

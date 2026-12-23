@@ -10,7 +10,7 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 <img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in weißer Handschrift auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
 
-**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Aussehen wählen
 
@@ -120,7 +120,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 
 - **`game.kind`** ist das Spiel, etwa `"x01"`, `"cricket"` oder `"killer"`, und jedes hat eigene Felder: `route` und `leaves` bei X01, `rows` und `marks` bei Cricket, `lives` und `number` bei Killer, `scorecard` bei Golf.
 - **`game.aim`** hat die Felder, auf die als Nächstes gezielt wird, für eine Scheibe, die du zeichnest. **`darts`** hat die Darts im Board mit der Stelle, an der sie stecken.
-- **`match`** hat das Format, das Leg, wer gewonnen hat und was der nächste Dart entscheiden kann (`stakes`). In einem Trainingsspiel ist es `null`.
+- **`match`** hat das Format, das Leg, wer gewonnen hat, was der nächste Dart entscheiden kann (`stakes`) und mit welchen Feldern (`stakesBeds`). In einem Trainingsspiel ist es `null`.
 - **`game.up`** ist, wer wirft, und `null`, sobald das Spiel vorbei ist. Eine Szene, die immer jemanden zeigt, nimmt dann `match?.result?.winners[0]`.
 - **`visit`** hat die Punkte der Aufnahme, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben.
 - **`room`** ist die Größe der Szene in Pixeln, und ob ein Tastenfeld neben ihr steht.
@@ -194,6 +194,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **Gib dasselbe Objekt zurück,** solange die Szene weitergeht. Behalte nichts darin: `mount` läuft einmal für jede Karte und wieder, sobald die Karte auf die Seite zurückkommt.
 - **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort. Eine andere Größe (`size`) kommt immer für sich, vor allem anderen, was mit ihr neu ist: Pass dein Canvas dort an.
 - **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
+- **`ui.after(700, blinken)`** ruft dich einmal nach so vielen Millisekunden. Diese Uhr steht auf einer Seite, die niemand sieht, und endet mit der Szene, eine ruhende Szene kostet also nichts. **`ui.room`** ist die Größe des Platzes.
 
 **Auch HTML kann sich bewegen.** Ein gleiches Element bleibt, seine CSS-Animation läuft also einmal. Gib ihm einen `data-key`, der sich mit dem Dart ändert: Dann bringt jeder Dart ein neues, das sie wieder abspielt:
 
@@ -211,6 +212,35 @@ const styles = `
   @keyframes hit { from { transform: scale(3); opacity: 0; } }
 `;
 ```
+
+## Große Momente
+
+Auch `moment` ist eine Funktion. Die Karte fragt sie bei jedem großen Moment, etwa einer 180, einem Bust, einem Leg oder dem Match, und was sie zurückgibt, liegt über der Anzeigetafel, die darunter weiterläuft:
+
+```js
+const moment = (event, state, ui) => {
+  if (event.type === "visit" && event.points === 180) return ui.html`<div class="big">180!<small>${event.player.name}</small></div>`;
+  if (event.type === "match_won") return ui.film("champion.mp4");
+};
+```
+
+| Du gibst zurück | Was zu sehen ist |
+| --- | --- |
+| `` ui.html`…` `` | Dein HTML über der Karte, zweieinhalb Sekunden lang. Bewege es mit CSS |
+| `{ html, over, ms, sound }` | Dasselbe über der `"scene"`, der `"card"` oder dem ganzen `"screen"`, länger oder mit einem deiner `sounds` |
+| `ui.film("180.mp4")` | Einen Film oder ein Bild neben dem Skin, über dem ganzen Bildschirm, mit seinem Ton |
+| `{ mount(root, state, ui) { … } }` | Einen Moment, der selbst zeichnet, wie eine [Szene, die lebt](#szenen-die-leben), für ein Canvas oder eine 3D-Welt |
+| `null` | Gar nichts |
+| `undefined`, oder kein `return` | Das normale Leuchten und Konfetti |
+
+- **Du musst ihn nie beenden.** Das macht der nächste Dart, ein Tipp, eine zurückgenommene Aufnahme oder die Uhr, und Bild und Ton blenden aus. Alles, was du mit `ui.frame`, `ui.play` und `ui.signal` begonnen hast, endet mit ihm.
+- **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam, oder die großen Dateien sind noch nicht da.
+- **`prepare(ui)`** holt die großen Dateien einmal pro Seite, hinter dem ersten Bild des Spiels: `prepare: (ui) => ui.load("champion.mp4")`. Bis es fertig ist, ist `ui.effects` `light`.
+- **`sounds`** hat deine Töne unter ihren Namen, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` spielt einen mit einem Moment ab, `ui.play("cheer")` in dem, was lebt. Vor dem ersten Tipp auf der Anzeigetafel hört ihn niemand, und er wird leiser, während der Caller spricht. Eine Halle, die den ganzen Abend murmelt, ist `ui.play("crowd", { loop: true })` in einer Szene, die lebt: Sie beginnt, sobald der Ton an ist, und mit `volume(0.1, 2)` hält sie den Atem an. Eine Funktion statt der Datei macht den Ton mit Code: Sie gibt die Bytes einer WAV-Datei zurück.
+- **`ui.room`** ist die Größe dessen, was dort lebt, denn ein Moment über dem ganzen Bildschirm ist größer als die Szene.
+- **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. Es hat den `player` und die `points` oder den `checkout`. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
+- **`ui.alone`** ist `true` auf einem [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm), wo keine Szene zu sehen ist. Was deine Szene von selbst zeigt, braucht dort einen Moment.
+- **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
 
 ## Einstellungen, Schriften und Dateien
 
@@ -281,5 +311,5 @@ Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 - **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
 - **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
 - **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
-- `scenes.game` und `colors` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- `scenes.game`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
 - **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

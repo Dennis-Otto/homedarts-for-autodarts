@@ -1,0 +1,22 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
+flowchart TB
+  accTitle: What a big moment shows
+  accDescr: A dart brings a big moment, such as a 180, a game shot or the match. When your folder has a film for it that plays, it plays over the whole screen. When it has none, the scoreboard glows and confetti flies, as ever. Either way the scoreboard counts on below. The next dart, a tap, the Escape key, an undo, or the end of the film ends the moment, after twenty seconds at the latest, and the scoreboard is free for the game.
+
+  DART["A dart brings a big moment:<br/>a 180, a game shot, the match"] --> FILM{{"Is there a film for it that plays?<br/>180.mp4, leg_won.mp4,<br/>match_won-alex.mp4"}}
+  FILM -- "yes" --> PLAYS["The film plays<br/>over the whole screen"]
+  FILM -- "no" --> GLOW["Glow and confetti,<br/>as ever"]
+  PLAYS --> OVER["The next dart, a tap, an undo or its end<br/>ends it, after 20 seconds at the latest"]
+  GLOW --> OVER
+  OVER --> FREE["The scoreboard, which counted on below"]
+
+  classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px
+  classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+  classDef warn fill:#f59e0b2e,stroke:#f59e0b,stroke-width:2px
+  class FILM,OVER bot
+  class FREE done
+  class PLAYS warn

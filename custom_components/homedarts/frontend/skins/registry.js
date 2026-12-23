@@ -6,13 +6,20 @@
 import { Live } from "./live.js";
 import { settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds"];
 const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
 const SCENES = ["game"];
 const API = 1;
 // A file that doesn't come is asked for again after these milliseconds: a tablet wakes up
 // before its Wi-Fi does.
 const TRIES = [1000, 3000, 10000, 30000];
+// An address to leave as it is: what a program made is there already, and what Home Assistant has
+// signed for this page is valid only without a word more.
+const complete = (address) => /^(?:blob|data):/.test(address) || /[?&]authSig=/.test(address);
+// A sound of so many bytes is a hit, which is decoded ahead of time. A long one would fill the memory.
+const HIT = 64000;
+// What the full show needs is asked for again after so long, once it didn't come.
+const PREPARE_AGAIN = 60000;
 // A scene that failed so often stays off until the page loads again.
 const MOST_FAILURES = 3;
 // Where a page keeps what it draws, and which skins ended a page while it drew them.
@@ -73,6 +80,13 @@ class Skin {
     this.tries = 0;
     this.failures = new Map();
     this.fonts = [];
+    // The functions that bring the data of its sounds, by their names.
+    this.heard = new Map();
+    // Its files in memory, by their names, and whether the full show has all that it needs:
+    // null before somebody asked, false on the way. After a fault, not before `again`.
+    this.kept = new Map();
+    this.ready = null;
+    this.again = 0;
     this.hinted = new Set();
   }
 
@@ -181,6 +195,10 @@ export class Registry {
     for (const scene of Object.keys(parts.scenes ?? {})) {
       if (!SCENES.includes(scene)) this.hint(skin, `scenes.${scene} is no scene of this HomeDarts${meant(scene, SCENES)}`);
     }
+    if (parts.moment !== undefined && typeof parts.moment !== "function") {
+      this.hint(skin, "moment has to be a function: moment(event, state, ui)");
+      skin.parts = { ...parts, moment: undefined };
+    }
     if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");
     this.addFonts(skin);
   }
@@ -191,6 +209,7 @@ export class Registry {
   // that one, such as the tag of the Marketplace, and with the version of the skin, as browsers
   // keep a file for a month. A file that failed once needs another address to be asked for again.
   address(skin, name) {
+    if (complete(name)) return name;
     if (!skin.from) throw new Error("a file of a skin needs from: import.meta.url beside id");
     const url = new URL(name, skin.from);
     for (const [key, value] of new URL(skin.from).searchParams) url.searchParams.set(key, value);
@@ -198,6 +217,82 @@ export class Registry {
     if (skin.tries) url.searchParams.set("try", skin.tries);
     this.live?.asked(url.href);
     return url.href;
+  }
+
+  // A file of a skin in memory, once for the page: { blob, address }.
+  keep(skin, name) {
+    if (!skin.kept.has(name)) {
+      const coming = this.get(this.address(skin, name)).then((blob) => {
+        const kept = { blob, address: URL.createObjectURL(blob) };
+        skin.kept.set(name, kept);
+        return kept;
+      });
+      skin.kept.set(name, coming);
+      // The next one who asks for it tries anew.
+      coming.catch(() => skin.kept.delete(name));
+    }
+    return Promise.resolve(skin.kept.get(name));
+  }
+
+  // The data of a film, for its sound. A clip of the board plays once, so it doesn't stay in memory.
+  async read(skin, name) {
+    const blob = complete(name) ? await this.get(name) : (await this.keep(skin, name)).blob;
+    return blob.arrayBuffer();
+  }
+
+  async get(address) {
+    const answer = await window.fetch(address);
+    if (!answer.ok) throw new Error(`${answer.status} ${address}`);
+    return answer.blob();
+  }
+
+  // Where a file plays from at once, once it is in memory.
+  keptAt(skin, name) {
+    return skin.kept.get(name)?.address;
+  }
+
+  // What brings the data of one of the sounds of a skin, or null for a name that is none. A file is
+  // the same each time, and what a program makes can be another sound each time.
+  sound(skin, name) {
+    const file = Object.entries(skin.parts.sounds ?? {}).find(([own]) => own === name)?.[1];
+    // Decoding takes the bytes away, so each time gets its own copy of them.
+    if (typeof file === "function") return async () => new window.Response(await file()).arrayBuffer();
+    if (file) {
+      if (!skin.heard.has(name)) skin.heard.set(name, async () => (await this.keep(skin, file)).blob.arrayBuffer());
+      return skin.heard.get(name);
+    }
+    this.hint(skin, `${name} is none of its sounds`);
+    return null;
+  }
+
+  // Gets what the full show of a skin needs, once for the page, when the browser has nothing
+  // else to do. A sound that doesn't come leaves the show silent there; `ahead` decodes one.
+  prepare(skin, ui, ahead) {
+    if (skin.ready !== null || Date.now() < skin.again) return;
+    const { prepare, sounds } = skin.parts;
+    if (typeof prepare !== "function" && !sounds) {
+      skin.ready = true;
+      return;
+    }
+    skin.ready = false;
+    const get = async () => {
+      const heard = Object.entries(sounds ?? {}).map(([name, file]) =>
+        typeof file === "function"
+          ? null
+          : this.keep(skin, file).then(({ blob }) => blob.size <= HIT && ahead(this.sound(skin, name))).catch(({ message }) => this.hint(skin, `the sound ${name} didn't load: ${message}`))
+      );
+      try {
+        await Promise.all([typeof prepare === "function" ? prepare(ui) : null, ...heard]);
+        skin.ready = true;
+      } catch (error) {
+        skin.ready = null;
+        skin.again = Date.now() + PREPARE_AGAIN;
+        this.complain(skin, `failed in prepare() (${error?.message ?? error})`, error);
+      }
+      for (const look of this.looks) look.later();
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(get, { timeout: 5000 });
+    else setTimeout(get, 300);
   }
 
   // Loads the parts of a skin, once somebody has chosen it.

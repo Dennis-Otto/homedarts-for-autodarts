@@ -75,7 +75,7 @@ export interface SkinParts {
    * @preview
    */
   colors: Colors | ((state: GameState | null, ui: Ui) => Colors | null);
-  /** CSS for the scenes of the skin, and for nothing else on the page. No `@font-face`: see `fonts`. */
+  /** CSS for the scenes and the moments of the skin, and for nothing else on the page. No `@font-face`: see `fonts`. */
   styles: string;
   /** Fonts that lie beside the skin. The card loads them; use them by their `family`. */
   fonts: Font[];
@@ -86,11 +86,28 @@ export interface SkinParts {
    * height and not in full screen. As a function, it follows the game, such as the number of its sides.
    */
   shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
+  /**
+   * What the skin shows for a big moment, such as a 180 or a won match: see {@link Moment}.
+   * @preview
+   */
+  moment: Moment;
+  /**
+   * Gets what the full show needs, such as a library, a film or a shader. The card calls it once for each
+   * page, after the first drawing of a game, when the browser has nothing else to do. Until its promise is
+   * kept, `ui.effects` is `light`; then everything is drawn anew. It isn't called where the show stays
+   * light, and is called again after a minute if it failed. Take breaks: a dart that lands meanwhile waits.
+   * @preview
+   */
+  prepare(ui: Ui): unknown;
+  /**
+   * The sounds by their names, as files beside the skin: `{ cheer: "cheer.mp3" }`. A film as a sound gives
+   * its sound track. A function makes one: it gives the bytes of a file that browsers can play, such as a WAV,
+   * each time that it sounds. The card gets the files together with `prepare`. Play them with `sound` or `ui.play`.
+   * A file of up to 64 KB is decoded then as well, so that a hit comes with its picture also on a slow tablet.
+   * @preview
+   */
+  sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
 }
-
-/* The big moments, such as a 180 or a won match, come as a part of their own, `moment(event, state, ui)`.
- * How they live (films, sound, a queue) is still being tried, so they aren't here yet. The events that
- * they get are: see GameEvent. Until then, the standard celebration shows over a skin. */
 
 export interface Scenes {
   /**
@@ -225,6 +242,75 @@ export interface Living<State> {
   destroy?(): void;
 }
 
+/* ------------------------------------------------------------------------------------------- *
+ * Big moments
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * The card asks this function for each event of a change, the greatest first: the match, a leg, then what a
+ * dart did, a bust and a visit. `state` is the game with the event in it. The answer lies over the scoreboard, which
+ * goes on below it. It is
+ *
+ * - `ui.html`: shows over the card for two and a half seconds
+ * - a {@link Show}: the same with more to say, or a moment that draws by itself
+ * - `null`: nothing at all, also not the standard celebration
+ * - `undefined`: not mine. The card asks for the next event, and at last celebrates by itself
+ *
+ * What the card keeps, whatever a skin does
+ * - Nothing waits for a moment. The next dart ends it, and so do a tap, Escape, a correction, an undo, a page
+ *   that nobody sees, and the clock. Picture and sound fade out, and everything that the moment brought goes with it:
+ *   frames, sounds, listeners and WebGL contexts. `data-keep` at a canvas keeps its context, if you use it again.
+ * - One moment at a time. Without a dart, a greater one takes the place of a smaller one, and a smaller one waits.
+ * - The films that a user has put there come first.
+ * - What fails within three seconds is asked for once more, with `ui.effects` as `light`. So this function only
+ *   answers: it can be called twice for one event. Start films and sounds in `mount` or with `sound`.
+ * - Below twelve pictures a second (`ui.frame`), a moment ends, and all others stay light until the page loads again.
+ */
+export type Moment = (event: GameEvent | HighlightEvent, state: GameState, ui: Ui) => Html | Show | null | undefined;
+
+export type Show = ShowOptions & ({ html: Html } | LivingMoment);
+
+export interface ShowOptions {
+  /**
+   * What it covers: the picture of the game, the whole card, or the whole screen; `card` where it isn't given.
+   * It is a wish: the card takes less where the user or the browser doesn't give the whole screen, and
+   * leaves the keypad free for somebody who enters darts by hand.
+   * @open
+   */
+  over?: "scene" | "card" | "screen";
+  /** The longest that it may take, in milliseconds: 2500 for HTML, 8000 for a living one, 20 000 at most. */
+  ms?: number;
+  /** One of `sounds`, which plays from its start. */
+  sound?: string;
+}
+
+/** A moment that draws by itself. Keep nothing in this object: two scoreboards of a page can show it at once. */
+export interface LivingMoment {
+  /** The moment begins. `root` is its empty room, a size container. */
+  mount(root: HTMLElement, state: GameState, ui: LivingUi): LiveMoment | void;
+}
+
+export interface LiveMoment {
+  /** The moment is over once this promise is kept. If it is broken, the console names the skin. */
+  done?: Promise<unknown>;
+  /** The game went on without ending it, such as with the takeout, or its room has another size (`ui.room`). */
+  update?(state: GameState, change: Change, ui: LivingUi): void;
+  /** The moment is over. `ui.signal`, `ui.frame` and its sounds have ended by themselves. */
+  destroy?(): void;
+}
+
+export interface FilmOptions extends Omit<ShowOptions, "sound"> {
+  /** Another one of `sounds` in place of the film's own, or `false` for none. */
+  sound?: string | false;
+  /** How it fills a screen of another shape: `contain` with an edge, which is the standard, or `cover`. */
+  fit?: "contain" | "cover";
+  /**
+   * `clear` lets the scoreboard shine through what is black in the film, on a dark ground. With `keep`, the standard,
+   * only a WebM with an alpha channel is see-through, which Safari can't show.
+   */
+  black?: "keep" | "clear";
+}
+
 /** HTML made by `ui.html` or `ui.raw`. */
 export interface Html {
   readonly html: string;
@@ -285,11 +371,30 @@ export interface Ui {
   readonly scheme: "light" | "dark";
   /** `reduced` where the device asks for less motion. The transitions and animations of CSS end at once there; what you move yourself is yours to still. */
   readonly motion: "full" | "reduced";
+  /**
+   * How much show there shall be. `full`: films, 3D, large files. `light`: HTML, CSS and SVG, and nothing to
+   * load. One word for many reasons: the user wants it light, less motion, a slow device, mobile data, or `prepare`
+   * isn't done yet.
+   */
+  readonly effects: "full" | "light";
+  /**
+   * `true` on a second screen that shows nothing but the big moments: no scene of yours is to be seen there. So what
+   * a scene shows by itself, such as a number that is closed, needs an answer of `moment` on this one.
+   */
+  readonly alone: boolean;
+  /** Gets a file beside the skin into memory, once for each page, and gives an address that plays at once. For `prepare`. */
+  load(name: string): Promise<string>;
+  /**
+   * A film or a picture beside the skin as the answer of `moment`: `ui.film("180.mp4")`. It starts without a tap, with its
+   * sound where one may be heard, covers the whole screen and ends with its last picture; a picture stays for four seconds.
+   * MP4 with H.264 plays everywhere. Load it in `prepare` with `ui.load("180.mp4")`, and it starts at once.
+   */
+  film(name: string, options?: FilmOptions): ShowOptions & LivingMoment;
   /** The settings of the skin by their `id`, with the defaults filled in. */
   readonly settings: { readonly [id: string]: string | number | boolean };
 }
 
-/** What a living scene has besides. */
+/** What a living scene and a living moment have besides. */
 export interface LivingUi extends Ui {
   /**
    * Draws with every frame until `callback` returns `false`, only while the scene shows and somebody
@@ -299,6 +404,27 @@ export interface LivingUi extends Ui {
   frame(callback: (time: number, delta: number) => unknown): void;
   /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
   render(element: Element, html: Html): void;
+  /**
+   * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only
+   * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it: a sound that
+   * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
+   * sound that still plays doesn't start again, so `update` can ask for it each time. It ends with the scene or the
+   * moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
+   * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
+   * drums and the melody of one piece of music.
+   */
+  play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
+  /**
+   * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
+   * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with
+   * `stop()`. An error in it is reported as one of `frame` is.
+   */
+  after(milliseconds: number, callback: () => unknown): { stop(): void };
+  /**
+   * The size of the place in CSS pixels, now: of the scene, or of the moment, which can be larger or smaller than
+   * the scene (`state.room`), such as over the whole screen. `update` tells of another one with the cause `size`.
+   */
+  readonly room: { readonly width: number; readonly height: number };
   /** Ends when the scene goes: `addEventListener(…, { signal: ui.signal })`, `fetch(…, { signal: ui.signal })`. */
   readonly signal: AbortSignal;
 }
@@ -449,6 +575,12 @@ export interface Match {
   fresh: boolean;
   /** The most that the next dart can decide for the player at the board: hold your breath. `null` where it can't win the leg, and once the visit is done. */
   stakes: "leg" | "set" | "match" | null;
+  /**
+   * Every bed that decides what `stakes` says: one double in most finishes, several in Cricket, with straight or master
+   * out, and with the last dart of the last round. There `MISS` is among them where any dart is enough. Empty while
+   * `stakes` is `null`.
+   */
+  stakesBeds: Bed[];
   /** Who won, from the dart that decides it; `null` while the leg goes on. */
   result: Result | null;
   /** The leg before this one in the same match, to show how it ended: the next one begins as soon as the darts are pulled. */
@@ -985,6 +1117,27 @@ export type GameEvent =
   | CheckoutAttemptEvent
   | DrillFinishedEvent
   | PersonalBestEvent;
+
+/**
+ * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
+ * seconds later and between two visits, and only where the user wants a replay. `ui.film(event.film)` plays it, also in
+ * a frame of your own; with `undefined`, the card plays it with the word *Replay* in its corner.
+ */
+export interface HighlightEvent {
+  type: "highlight";
+  /** Grows with every event, as that of the others. */
+  id: number;
+  /** Whom it shows. */
+  player: Player;
+  /** The points of the visit that it shows; `null` for a finish. */
+  points: number | null;
+  /** The finish that it shows, such as 121; `null` for a visit. */
+  checkout: number | null;
+  /** Another word for it, where an automation of the user says one in place of both. */
+  label: string | null;
+  /** The address of the clip, for `ui.film`. */
+  film: string;
+}
 
 interface EventBase {
   /** Grows with every event of the board, so that two of them are never mistaken for one. */

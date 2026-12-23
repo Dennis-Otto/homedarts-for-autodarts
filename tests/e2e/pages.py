@@ -281,6 +281,29 @@ def where(page: Page) -> str:
     return f"{page.url}{screen}{language}"
 
 
+# A film of two seconds, made by the browser itself: the color of its pictures changes.
+MAKE_FILM = """
+async () => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });
+  const pen = canvas.getContext('2d');
+  const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: 'video/webm' });
+  const parts = [];
+  recorder.ondataavailable = ({ data }) => parts.push(data);
+  const ended = new Promise((resolve) => (recorder.onstop = resolve));
+  recorder.start();
+  for (let picture = 0; picture < 120; picture += 1) {
+    pen.fillStyle = `hsl(${6 * picture}, 90%, 50%)`;
+    pen.fillRect(0, 0, 320, 180);
+    await new Promise(requestAnimationFrame);
+  }
+  recorder.stop();
+  await ended;
+  const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+  return btoa(String.fromCharCode(...bytes));
+}
+"""
+
+
 def wait_for(
     pages: Iterable[Page],
     expression: str,
