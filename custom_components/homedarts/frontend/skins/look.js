@@ -132,6 +132,8 @@ export class Look {
   // The skin, or its parts, came, or came anew.
   changed(id) {
     if (id !== this.id) return;
+    // What the one before couldn't draw, this one may.
+    this.refused = null;
     this.end();
     this.host._update();
   }
@@ -307,7 +309,7 @@ export class Look {
       return this.standard();
     }
     const text = JSON.stringify([made.state, ui.language, ui.motion, this.scheme, this.host._hass.locale]);
-    if (text === this.refused) return middle.standard();
+    if (text === this.refused) return this.standard();
     if (text === this.shown?.text) return;
     const began = performance.now();
     try {

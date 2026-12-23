@@ -617,6 +617,40 @@ test("colors as a function follow the game, and one that needs it leaves the res
 
 // Faults -----------------------------------------------------------------------------------
 
+test("a state that failed fails again when it comes back, and the next one draws as ever", async () => {
+  const skin = {
+    scenes: {
+      game({ visit }, ui) {
+        if (visit.bust) throw new Error("no such chalk");
+        return ui.html`<i>drawn</i>`;
+      },
+    },
+  };
+  const id = register(skin);
+  const card = play(id);
+  await settle();
+  // The place of the scene goes with it: a browser says so with a size of nothing.
+  const vanish = () => {
+    resize(0, 0);
+    resize(800, 450);
+  };
+  for (const round of [1, 2]) {
+    next(card, X01);
+    assert.equal(inScene(card), "<i>drawn</i>", `round ${round}`);
+    next(card, BUST);
+    assert.equal(standard(card), true);
+    next(card, X01);
+    next(card, BUST);
+    vanish();
+    assert.equal(standard(card), true);
+  }
+  assert.equal(observers.size, 0);
+  // The author mends it: what failed before draws at once, without another dart.
+  register({ scenes: { game: (_, ui) => ui.html`<i>mended</i>` } }, id);
+  await settle();
+  assert.equal(inScene(card), "<i>mended</i>");
+});
+
 test("a scene that fails leaves the standard look, and after three times for good", async () => {
   let asked = 0;
   const game = (state, ui) => {
