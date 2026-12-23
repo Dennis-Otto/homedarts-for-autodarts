@@ -149,7 +149,7 @@ input[type="color"]::-moz-color-swatch { border: 1px solid var(--line); border-r
 #status .warning { color: var(--look); }
 #status .hint { color: var(--muted); }
 
-#repo { margin: 18px 0; padding: 16px 20px; border: 2px solid var(--accent); border-radius: 14px; background: var(--control); }
+#repo { margin: 18px 0; padding: 16px 20px; border: 2px solid var(--brand); border-radius: 14px; background: var(--control); }
 #repo p { max-width: 80ch; margin: 0 0 12px; }
 #repo a { margin-left: 14px; }
 #repo #trouble { margin: 12px 0 0; color: var(--bad); }

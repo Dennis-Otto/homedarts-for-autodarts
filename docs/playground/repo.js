@@ -7,8 +7,8 @@
 const API = "https://api.github.com/repos/";
 const RAW = "https://raw.githubusercontent.com/";
 const ASKED = /^([a-z\d][a-z\d-]{0,38})\/([\w.-]{1,100})(?:@([\w./-]{1,200}))?$/i;
-// More than this is no skin for a tablet.
-const [MOST_FILES, MOST_BYTES] = [100, 20_000_000];
+// A skin with a film and a hundred sounds has room here; more is none for a tablet.
+const [MOST_FILES, MOST_BYTES] = [500, 50_000_000];
 
 // The repository that an address asks for; nothing where it is no name of one.
 export function repoIn(search) {

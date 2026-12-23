@@ -114,7 +114,7 @@ export const TEXT = {
     following: "Folgt dem Ordner {name}: Ändere die Dateien in deinem eigenen Editor und speichere.",
     unfollow: "Nicht mehr folgen",
     drop: "Leg die Dateien deines Skins hier ab",
-    repo_asks: "Dieser Link zeigt {name}, einen Skin von jemand anderem. Es ist deren Code, nicht der von HomeDarts. Er läuft in einem Rahmen, der weder diese Seite noch das Internet erreicht, und nur, wenn du es willst.",
+    repo_asks: "Dieser Link zeigt {name}, einen Skin von jemand anderem. Es ist fremder Code, nicht der von HomeDarts. Er läuft nur, wenn du es willst, und in einem Rahmen, aus dem er weder diese Seite noch das Internet erreicht.",
     repo_shows: "Das ist {name}, ein Skin von jemand anderem. Beim nächsten Besuch fragt die Seite wieder.",
     repo_run: "Diesen Skin zeigen",
     repo_again: "Neu laden",

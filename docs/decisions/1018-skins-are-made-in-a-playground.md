@@ -28,7 +28,7 @@ Option 3, and the same check as a command for a terminal.
 - **The skin runs in a frame of its own** that shares nothing with the page, also as somebody may open the file of somebody else. Page and frame only send each other messages.
 - **A loop without an end is stopped.** Half a loop is often one, and code runs with every key here. Each loop asks a brake that ends it after a second and a half and names the line. What it can't reach ends with the frame, where the browser gives it a process of its own.
 - **The check looks at the real drawing:** at each text and what hides it, at the colors behind it, at what goes on when the scoreboard is gone. It is made for the mistakes that nobody sees at the own board: eight players, a long name, another language, a game of next year.
-- **No code comes from an address.** A link that opens somebody's code would run a program of a stranger on our page. Files come from the disk, or by hand. [Decision 1020](1020-a-link-shows-the-skin-of-somebody-else.md) allows it after a click, on a stage without the internet.
+- **No code comes from an address.** A link that opens somebody's code would run a program of a stranger on our page. Files come from the disk, or by hand. [Decision 1023](1023-a-link-shows-the-skin-of-somebody-else.md) allows it after a click, on a stage without the internet.
 - **No package comes with it.** The editor is a text field with colors behind it, which every phone, keyboard and screen reader knows. The command needs Node.js and an installed browser.
 
 ## Consequences

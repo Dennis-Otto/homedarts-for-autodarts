@@ -67,8 +67,8 @@ test("what goes wrong with GitHub has words of the page", async () => {
   assert.equal(await fails([file("a.js")], { raw: 429 }), "repo_busy");
   assert.equal(await fails([file("a.js")], { raw: 500 }), "repo_away");
   assert.equal(await fails([], { commits: new TypeError("no network") }), "repo_away");
-  assert.equal(await fails([file("a.js", { size: 3e7 })]), "repo_large");
-  assert.equal(await fails(Array.from({ length: 101 }, (_, index) => file(`${index}.js`))), "repo_large");
+  assert.equal(await fails([file("a.js", { size: 6e7 })]), "repo_large");
+  assert.equal(await fails(Array.from({ length: 501 }, (_, index) => file(`${index}.js`))), "repo_large");
 });
 
 test("a skin is what a skin can be, whatever the stage says", () => {
