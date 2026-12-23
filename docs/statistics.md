@@ -51,7 +51,7 @@ The 3-dart average of an evening can't tell: a hundred darts at doubles pull it 
 
 | Skill | What counts |
 | --- | --- |
-| **Scoring** | The points of an X01 visit that starts above 170, where every dart goes for points |
+| **Scoring** | The points of an X01 visit that starts above 170, where every dart goes for points, and of [99 at treble 20](games.md#99-at-treble-20) |
 | **Hitting a number** | The darts that hit their number, in Around the Clock and the singles training |
 | **Doubles** | The darts that hit the double they were thrown at, in every game |
 | **Checkouts** | The finishes of the checkout training and the 121 checkout |
@@ -59,8 +59,10 @@ The 3-dart average of an evening can't tell: a hundred darts at doubles pull it 
 - **Better, worse or the same:** the newer half of your training days is compared with the older half, of the last 16 days with that skill. Four evenings a week give an answer after two weeks. Few darts say little, so a change that can be chance counts as *about the same*; all four skills together show one sooner.
 - **One scale:** the bars show the 3-dart average of somebody who throws like that. Somebody who averages 50 hits 18 % of the darts at a double and makes 63 % of the finishes from 61 to 100 within three visits. The shortest bar holds you back most. [Where the scale comes from](how-it-works.md#the-form-of-a-player).
 - **Practise next** names the weakest skill, or one that nothing is known about yet, and **Start** begins about a quarter of an hour of training for it: the plan [*Weak spot*](games.md#training-plans). The checkout training then takes the finishes that you miss most. In the automatic dashboard, the scoreboard opens with it.
+- **Without looking for it:** the idle scoreboard offers the same training in place of the [plan of the day](games.md#training-plans). The training report and the weekly report end with what got better and what comes next, such as *Alex gets better: doubles. Practise next: checkouts.*
+- **Ask Assist:** "Am I getting better?" and "What should I practise?", with the blueprint [Ask Assist about your darts](automations.md#ask-assist-about-your-darts).
 - **Without a name, too:** whoever plays alone needs no player name. The card shows who practised alone last, or the player chosen with the switch above the heatmap.
-- **In automations:** the sensor [*Practise next*](entities.md#practise-next) has all of it, for example for the [training reminder](automations.md#training-reminder).
+- **In automations:** the sensor [*Practise next*](entities.md#practise-next) has all of it, for example for the [training reminder](automations.md#training-reminder). The event [`form_improved`](entities.md#board-events) comes at the end of a training session in which a skill got better, for each skill at most once in four weeks.
 
 ## Personal bests, streak and daily goal
 
@@ -74,7 +76,7 @@ Home Assistant keeps the best value of every record and fires `personal_best` wh
 | Best Cricket marks per round | Won Cricket legs, not in a team match |
 | Best session average | Finished sessions of at least 30 darts |
 | Around the Clock, doubles training | The fewest darts of a finished game |
-| Bob's 27, Catch 40, JDC Challenge, singles training | The highest score |
+| Bob's 27, Catch 40, JDC Challenge, singles training, 99 at treble 20 | The highest score |
 | Checkout training, 121 checkout | The highest score checked out |
 | Longest streak | Days in a row with at least one dart |
 
@@ -247,7 +249,7 @@ A person is one player: linking the person to another player moves the link. [`h
 
 <img src="images/en/weekly-report-notification.png" alt="The notification Your darts week in Home Assistant with the darts, sessions, 3-dart average, best visit and streak of the week" width="468">
 
-When the week ends, by default on Monday at midnight, `weekly_report` sums it up: darts, training time, sessions, the 3-dart average and its change since the week before, the best visit, 180s, the checkout rate, the streak, the days that reached the daily goal and the new personal bests. The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone. *Weekly report day* and *Weekly report time* move the end of the week; the *Weekly report* sensor shows the running week.
+When the week ends, by default on Monday at midnight, `weekly_report` sums it up: darts, training time, sessions, the 3-dart average and its change since the week before, the best visit, 180s, the checkout rate, the streak, the days that reached the daily goal, the new personal bests, and [what got better](#are-you-getting-better). The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone. *Weekly report day* and *Weekly report time* move the end of the week; the *Weekly report* sensor shows the running week.
 
 [All values of the report](entities.md#weekly-report) · [How the week is counted](how-it-works.md#weekly-report)
 

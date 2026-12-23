@@ -534,7 +534,8 @@
           "checkout_121": "121 checkout",
           "catch_40": "Catch 40",
           "jdc_challenge": "JDC Challenge",
-          "singles": "Singles training"
+          "singles": "Singles training",
+          "treble_20": "99 at treble 20"
         }
       },
       "practice_in_mode": {
@@ -765,6 +766,7 @@
               "online_match_left": "Online: match left",
               "weekly_report": "Weekly report",
               "achievement_unlocked": "Achievement unlocked",
+              "form_improved": "Form improved",
               "visit_undone": "Visit undone",
               "player_left": "Player left the match",
               "player_renamed": "Player renamed"
@@ -1150,11 +1152,11 @@
     "backup_merged_board": {
       "message": "The backup {file} holds darts this board has already: it is a backup of this board, a second backup of a board merged into it before, or one that brings along a board or a backup merged into it. Merging it would count them twice. Merge each other board once, or restore with replace."
     },
-    "restore_failed": {
-      "message": "The backup could not be restored: {error}"
     "restore_unload": {
       "message": "The backup could not be restored, as the board did not unload. Restart Home Assistant, then restore the backup again."
     },
+    "restore_failed": {
+      "message": "The backup could not be restored: {error}"
     },
     "unknown_game": {
       "message": "No game is called \"{game}\". Name one of the practice games, such as 501, Cricket or Around the Clock."
@@ -1338,6 +1340,27 @@
     },
     "report_plans": {
       "message": "{count} training plans finished."
+    },
+    "form_better": {
+      "message": "{name} gets better: {skills}."
+    },
+    "form_better_alone": {
+      "message": "Getting better: {skills}."
+    },
+    "form_next": {
+      "message": "Practise next: {skill}."
+    },
+    "skill_scoring": {
+      "message": "scoring"
+    },
+    "skill_numbers": {
+      "message": "hitting a number"
+    },
+    "skill_doubles": {
+      "message": "doubles"
+    },
+    "skill_checkouts": {
+      "message": "checkouts"
     },
     "training_summary": {
       "message": "{darts} darts, 3-dart average {average}, highest visit {highest}."
@@ -2172,7 +2195,8 @@
         "checkout_121": "121 checkout",
         "catch_40": "Catch 40",
         "jdc_challenge": "JDC Challenge",
-        "singles": "Singles training"
+        "singles": "Singles training",
+        "treble_20": "99 at treble 20"
       }
     },
     "world_order": {

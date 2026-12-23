@@ -51,7 +51,7 @@ Der 3-Dart-Average eines Abends kann das nicht sagen: Hundert Darts auf Doubles 
 
 | Fähigkeit | Was zählt |
 | --- | --- |
-| **Punkten** | Die Punkte einer X01-Aufnahme, die über 170 beginnt, wo jeder Dart auf Punkte geht |
+| **Punkten** | Die Punkte einer X01-Aufnahme, die über 170 beginnt, wo jeder Dart auf Punkte geht, und von [99 auf Triple 20](games.de.md#99-auf-triple-20) |
 | **Zahlen treffen** | Die Darts, die ihre Zahl treffen, bei Around the Clock und im Singles-Training |
 | **Doubles** | Die Darts, die das Double treffen, auf das sie geworfen wurden, in jedem Spiel |
 | **Checkouts** | Die Finishes des Checkout-Trainings und des 121-Checkouts |
@@ -59,8 +59,10 @@ Der 3-Dart-Average eines Abends kann das nicht sagen: Hundert Darts auf Doubles 
 - **Besser, schlechter oder gleich:** Die neuere Hälfte deiner Trainingstage wird mit der älteren verglichen, von den letzten 16 Tagen mit dieser Fähigkeit. Bei vier Abenden in der Woche gibt es nach zwei Wochen eine Antwort. Wenige Darts sagen wenig, deshalb gilt als *etwa gleich*, was Zufall sein kann; alle vier zusammen zeigen eine Änderung früher.
 - **Eine Skala:** Die Balken zeigen den 3-Dart-Average von jemandem, der so wirft. Wer 50 im Average spielt, trifft 18 % der Darts auf ein Double und schafft 63 % der Finishes von 61 bis 100 in drei Aufnahmen. Der kürzeste Balken bremst dich am meisten. [Woher die Skala kommt](how-it-works.de.md#die-form-eines-spielers).
 - **Als Nächstes üben** nennt die schwächste Fähigkeit oder eine, über die noch nichts bekannt ist, und **Starten** beginnt etwa eine Viertelstunde Training dafür: den Plan [*Schwachstelle*](games.de.md#trainingspläne). Das Checkout-Training nimmt dann die Finishes, die dir am meisten fehlen. Im automatischen Dashboard öffnet sich damit die Anzeigetafel.
+- **Ohne danach zu suchen:** Die Anzeigetafel bietet ohne Spiel dasselbe Training statt des [Plans des Tages](games.de.md#trainingspläne) an. Der Trainingsbericht und der Wochenbericht enden mit dem, was besser wurde und was als Nächstes kommt, etwa *Alex wird besser: Doubles. Als Nächstes üben: Checkouts.*
+- **Frag Assist:** „Werde ich besser?“ und „Was soll ich üben?“, mit dem Blueprint [Ask Assist about your darts](automations.de.md#ask-assist-about-your-darts).
 - **Auch ohne Namen:** Wer allein spielt, braucht keinen Spielernamen. Die Karte zeigt, wer zuletzt allein geübt hat, oder den Spieler, den der Schalter über dem Trefferbild wählt.
-- **In Automationen:** Der Sensor [*Als Nächstes üben*](entities.de.md#als-nächstes-üben) hat alles davon, zum Beispiel für die [Trainings-Erinnerung](automations.de.md#training-reminder).
+- **In Automationen:** Der Sensor [*Als Nächstes üben*](entities.de.md#als-nächstes-üben) hat alles davon, zum Beispiel für die [Trainings-Erinnerung](automations.de.md#training-reminder). Das Ereignis [`form_improved`](entities.de.md#board-ereignisse) kommt am Ende einer Trainingssession, mit der eine Fähigkeit besser wurde, für jede Fähigkeit höchstens einmal in vier Wochen.
 
 ## Bestleistungen, Serie und Tagesziel
 
@@ -74,7 +76,7 @@ Home Assistant behält den besten Wert jeder Bestleistung und meldet `personal_b
 | Beste Marks pro Runde im Cricket | Gewonnenen Cricket-Legs, nicht im Team-Match |
 | Bester Session-Average | Beendeten Sessions mit mindestens 30 Darts |
 | Around the Clock, Doppeltraining | Den wenigsten Darts eines beendeten Spiels |
-| Bob's 27, Catch 40, JDC Challenge, Singles-Training | Der höchsten Punktzahl |
+| Bob's 27, Catch 40, JDC Challenge, Singles-Training, 99 auf Triple 20 | Der höchsten Punktzahl |
 | Checkout-Training, 121-Checkout | Dem höchsten gecheckten Rest |
 | Längste Serie | Tagen in Folge mit mindestens einem Dart |
 
@@ -247,7 +249,7 @@ Eine Person ist ein Spieler: Verknüpfst du die Person mit einem anderen Spieler
 
 <img src="images/de/weekly-report-notification.png" alt="Benachrichtigung „Deine Dartwoche“ in Home Assistant mit Darts, 3-Dart-Average und Trainingsserie der Woche" width="468">
 
-Endet die Woche, standardmäßig montags um Mitternacht, fasst `weekly_report` sie zusammen: Darts, Trainingszeit, Sessions, der 3-Dart-Average und seine Änderung zur Vorwoche, die beste Aufnahme, 180er, die Checkout-Quote, die Serie, die Tage mit erreichtem Tagesziel und die neuen Bestleistungen. Der [Blueprint Weekly report](automations.de.md#deutscher-wochenbericht) schickt ihn auf dein Handy. *Tag des Wochenberichts* und *Uhrzeit des Wochenberichts* verschieben das Ende der Woche; der Sensor *Wochenbericht* zeigt die laufende Woche.
+Endet die Woche, standardmäßig montags um Mitternacht, fasst `weekly_report` sie zusammen: Darts, Trainingszeit, Sessions, der 3-Dart-Average und seine Änderung zur Vorwoche, die beste Aufnahme, 180er, die Checkout-Quote, die Serie, die Tage mit erreichtem Tagesziel, die neuen Bestleistungen und [was besser wurde](#wirst-du-besser). Der [Blueprint Weekly report](automations.de.md#deutscher-wochenbericht) schickt ihn auf dein Handy. *Tag des Wochenberichts* und *Uhrzeit des Wochenberichts* verschieben das Ende der Woche; der Sensor *Wochenbericht* zeigt die laufende Woche.
 
 [Alle Werte des Berichts](entities.de.md#wochenbericht) · [So wird die Woche gezählt](how-it-works.de.md#wochenbericht)
 

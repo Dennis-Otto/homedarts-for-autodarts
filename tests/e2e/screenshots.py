@@ -785,9 +785,10 @@ def training_game_animation(page: Page) -> None:
 
 
 def training_plan_animation(page: Page) -> None:
-    """A training plan on the scoreboard: the idle screen offers the plan of the
-    day, one tap starts it, and two taps on Skip move on to its next step. Not a
-    dart lands, so the pictures after it show the same darts of the day."""
+    """A training plan on the scoreboard: the idle screen offers the training for the
+    weakest skill of whoever practises alone, one tap starts it, and two taps on Skip
+    move on to its next step. Not a dart lands, so the pictures after it show the same
+    darts of the day."""
     pull_darts()
     game(page, "off")
     board = tablet(page)

@@ -65,7 +65,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 ## Why
 
 - **Instant and local.** Darts appear in Home Assistant a fraction of a second after they land, straight from the Board Manager in your network. HomeDarts itself needs no account, no cloud and no client ID.
-- **A whole darts evening.** X01 from 101 to 1001, six Cricket games, nine party games and eight training games, alone, as a match of up to four, a party game of up to eight or a tournament of up to 32, with a scoreboard for the tablet at the board.
+- **A whole darts evening.** X01 from 101 to 1001, six Cricket games, nine party games and nine training games, alone, as a match of up to four, a party game of up to eight or a tournament of up to 32, with a scoreboard for the tablet at the board.
 - **Your progress in numbers.** Averages, heatmaps of the real dart positions, where to aim with your own spread, personal bests, badges, weekly trends, player profiles, a weekly report and a year of history, all kept in your home.
 - **Your home plays along.** Lights for a 180, a caller on your speakers, the board light for the takeout, a photo of your best checkout.
 
@@ -118,7 +118,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 ### Train
 
 - Training sessions that start with the first dart and keep your last 20 sessions
-- Eight training games: Around the Clock, doubles training, checkout training, Bob's 27, the 121 checkout, Catch 40, the JDC Challenge and the singles training
+- Nine training games: Around the Clock, doubles training, checkout training, Bob's 27, the 121 checkout, Catch 40, the JDC Challenge, the singles training and 99 darts at the treble 20
 - [Training plans](https://dennis-otto.github.io/homedarts-for-autodarts/games.html#training-plans) that play several training games in a row, with a plan of the day one tap away and plans of your own made in the training card
 - An answer to *Are you getting better?* after two weeks, on one scale for scoring, numbers, doubles and checkouts, and one tap for [what to practise next](https://dennis-otto.github.io/homedarts-for-autodarts/statistics.html#are-you-getting-better)
 - A daily goal, a training streak and personal bests with an event when you beat one

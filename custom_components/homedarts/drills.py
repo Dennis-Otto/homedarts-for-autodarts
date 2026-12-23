@@ -1,7 +1,7 @@
 """Training games on the local board.
 
 Around the Clock, doubles, checkouts, Bob's 27, the 121 checkout ladder,
-Catch 40, the JDC Challenge and the singles training.
+Catch 40, the JDC Challenge, the singles training and 99 darts at the treble 20.
 
 Every game follows the darts of the current visit like the X01 game does, and
 books a visit when the darts are pulled. A finished game stays on the card
@@ -31,6 +31,7 @@ DRILLS = (
     "catch_40",
     "jdc_challenge",
     "singles",
+    "treble_20",
 )
 RESULTS = 10
 # The targets in order: 1 to 20, then the bull.
@@ -59,6 +60,8 @@ JDC_PARTS = (6, 27)
 JDC_SHANGHAI = 100
 JDC_DOUBLE = 50
 JDC_BULL = 100
+# 99 darts at the treble 20, in visits of three.
+TREBLE_VISITS = 33
 
 
 def _count(value: object, default: int = 0) -> int:
@@ -143,6 +146,11 @@ class Drill(ABC):
     def number_attempts(self) -> tuple[int, int]:
         """The darts of the visit thrown at any bed of a number, and those that hit
         it, for the form of the player, see coach."""
+        return 0, 0
+
+    def scoring_attempts(self) -> tuple[int, int]:
+        """The darts of the visit thrown for points alone, as those of an X01 leg
+        above the highest finish, and what they scored, for the form of the player."""
         return 0, 0
 
     def finish_visit(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
@@ -880,6 +888,91 @@ class SinglesDrill(Drill):
         }
 
 
+class TrebleDrill(Drill):
+    """99 at treble 20: 33 visits at the treble 20, for points.
+
+    Every dart counts what its bed is worth, as in the scoring of a leg, so the
+    points per dart times three are the 3-dart average of somebody's scoring. A
+    visit counts as one of the 33 also where the board missed a dart of it.
+    """
+
+    kind = "treble_20"
+
+    def __init__(self) -> None:
+        self.index = 0
+        self.score = 0
+        self.darts = 0
+        self.hits = 0
+        super().__init__()
+
+    def reset(self, on_board: int = 0) -> None:
+        super().reset(on_board)
+        self.index, self.score, self.darts, self.hits = 0, 0, 0, 0
+
+    def _scored(self) -> tuple[int, int]:
+        """The points of the visit and its trebles 20."""
+        thrown = self._thrown()
+        trebles = sum(hit_key(dart) == "T20" for dart in thrown)
+        return sum(score(dart) for dart in thrown), trebles
+
+    def scoring_attempts(self) -> tuple[int, int]:
+        return (0, 0) if self.finished else (len(self._thrown()), self._scored()[0])
+
+    def _totals(self, points: int, darts: int, hits: int) -> dict[str, Any]:
+        return {
+            "score": points,
+            "darts": darts,
+            "hits": hits,
+            "hit_rate": rate(hits, darts),
+            "average": round(3 * points / darts, 2) if darts else None,
+        }
+
+    def _book(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
+        points, hits = self._scored()
+        self.score += points
+        self.hits += hits
+        self.darts += len(self._thrown())
+        self.index += 1
+        if self.index < TREBLE_VISITS:
+            return []
+        self.finished = True
+        result = {
+            "drill": self.kind,
+            **self._totals(self.score, self.darts, self.hits),
+        }
+        self._record(result, now)
+        return [("drill_finished", result)]
+
+    def restore(self, saved: dict[str, Any]) -> None:
+        super().restore(saved)
+        last = TREBLE_VISITS if self.finished else TREBLE_VISITS - 1
+        self.index = min(_count(saved.get("index")), last)
+        self.darts = min(_count(saved.get("darts")), VISIT_DARTS * self.index)
+        self.hits = min(_count(saved.get("hits")), self.darts)
+        self.score = min(_count(saved.get("score")), 60 * self.darts)
+
+    def stored(self) -> dict[str, Any]:
+        return {
+            **super().stored(),
+            "index": self.index,
+            "score": self.score,
+            "darts": self.darts,
+            "hits": self.hits,
+        }
+
+    def snapshot(self) -> dict[str, Any]:
+        points, hits = (0, 0) if self.finished else self._scored()
+        darts = self.darts + (0 if self.finished else len(self._thrown()))
+        return {
+            **super().snapshot(),
+            "target": None if self.finished else "T20",
+            "progress": self.index,
+            "targets": TREBLE_VISITS,
+            **self._totals(self.score + points, darts, self.hits + hits),
+            "best": max(self._values("score"), default=None),
+        }
+
+
 # The training games that need nothing to start with.
 DRILL_RULES: dict[str, type[Drill]] = {
     "bobs_27": BobsDrill,
@@ -887,6 +980,7 @@ DRILL_RULES: dict[str, type[Drill]] = {
     "catch_40": CatchDrill,
     "jdc_challenge": JdcDrill,
     "singles": SinglesDrill,
+    "treble_20": TrebleDrill,
 }
 
 

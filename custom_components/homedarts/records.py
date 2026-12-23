@@ -22,10 +22,11 @@ RECORDS: dict[str, bool] = {
     "catch_40": True,
     "jdc_challenge": True,
     "singles": True,
+    "treble_20": True,
     "best_session_average": True,
 }
 # Training games whose score is the record.
-SCORED_DRILLS = ("catch_40", "jdc_challenge", "singles")
+SCORED_DRILLS = ("catch_40", "jdc_challenge", "singles", "treble_20")
 # Training games whose highest finish checked out is the record.
 FINISHED_DRILLS = ("checkout", "checkout_121")
 # A session average needs this many darts to count as a record.

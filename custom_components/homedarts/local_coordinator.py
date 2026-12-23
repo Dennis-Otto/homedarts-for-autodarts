@@ -136,6 +136,7 @@ EVENT_TYPES = [
     "bull_off_won",
     "weekly_report",
     "achievement_unlocked",
+    "form_improved",
     *TOURNAMENT_EVENTS,
     "visit_undone",
     "player_left",

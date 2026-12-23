@@ -101,7 +101,7 @@ After a match, **Rematch** beside the result plays it once more with one tap: th
 
 For another game, tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a training game or a party game ends, with the last choice ready; a dart thrown instead closes it again. On the *Live* view of the [automatic dashboard](cards.md#automatic-dashboard), **New game** below the visit opens it too, from a phone in the hand for example. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
 
-Beside **New game**, one tap starts the [plan of the day](games.md#training-plans). While a plan runs, the header says which step you are on, and **Skip** and **Stop** below the score leave the step or end the plan, each after a second tap.
+Beside **New game**, one tap starts the training for [your weakest skill](statistics.md#are-you-getting-better), once it is known, or the [plan of the day](games.md#training-plans). While a plan runs, the header says which step you are on, and **Skip** and **Stop** below the score leave the step or end the plan, each after a second tap.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 

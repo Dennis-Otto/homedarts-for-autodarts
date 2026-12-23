@@ -411,6 +411,14 @@ test("the new training games show their target, points and beds", () => {
   assert.deepEqual(drillBeds(drillView(singles.drill)), ["Bull", "25"]);
   const finished = drill("unknown", { drill: "singles", finished: true, progress: 21, targets: 21, score: 63 });
   assert.match(board(finished).main, /drill_round <b>21 \/ 21<\/b>/);
+  // 99 at treble 20 says what the points are worth in a leg.
+  const treble = drill("T20", { drill: "treble_20", progress: 11, targets: 33, score: 540, average: 49.09, best: 1710 });
+  assert.match(
+    board(treble).main,
+    /<div class="big">T20<\/div>.*drill_round <b>12 \/ 33<\/b>.*<b>540<\/b> drill_points.*<b>Ø 49\.1<\/b>.*drill_best <b>1710<\/b>/
+  );
+  assert.deepEqual(drillBeds(drillView(treble.drill)), ["T20"]);
+  assert.match(board(drill("T20", { drill: "treble_20", targets: 33 })).main, /<b>Ø –<\/b>/);
   // The live card shows the facts in a line.
   const panel = livePanel(gameView((name) => jdc[name]), ui);
   assert.equal(panel.meta, "drill_part 2 / 3 · 455 drill_points · drill_best 980");

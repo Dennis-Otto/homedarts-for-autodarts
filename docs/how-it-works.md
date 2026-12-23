@@ -197,7 +197,7 @@ When a match of several players ends, the practice game sums it up for every pla
 - **Start scores and teams:** the fewest darts count for the score a leg really started from: a leg from a start score of 301 counts for `fewest_darts_301`, a leg from 401 for no record, because 401 is no X01 game. A team leg sets no fewest darts and no best marks per round; its checkout and highest checkout count for the partner who threw it.
 - **Booked legs:** the records of a leg and the legs and matches of the weekly report count when the practice game books the leg, as the darts are pulled. `leg_won` and `match_won` are announced with the winning dart already; a correction that takes the win back before the darts are pulled leaves no record behind.
 - **Cricket games:** the marks per round of the profiles and `best_cricket_mpr` come from Cricket; Cut-Throat, Tactics, Wild Mouse, Random and Hidden Cricket count their legs and matches.
-- **Training games:** `checkout` and `checkout_121` keep the highest score checked out in the checkout training and the 121 checkout; `catch_40`, `jdc_challenge` and `singles` keep the highest score of a finished game.
+- **Training games:** `checkout` and `checkout_121` keep the highest score checked out in the checkout training and the 121 checkout; `catch_40`, `jdc_challenge`, `singles` and `treble_20` keep the highest score of a finished game.
 - **Darts at a double:** with double out, a dart counts as thrown at a double when one double could finish the score: 2 to 40 when even, or 50. So every dart at 50 counts as an attempt at the bullseye, also when a player sets up with a single 10 instead.
 
 ## Weekly report
@@ -289,11 +289,12 @@ The player profile names the bed of the best aim as `best_aim`, such as `T19` or
 
 ### The form of a player
 
-Whether a player [gets better](statistics.md#are-you-getting-better) comes from what each visit tried and hit, summed per day for the last 60 days with practice: darts and points of X01 visits that start above 170, darts at a number and at a double with their hits, and the finishes tried and made, from 2 to 40, 41 to 60, 61 to 100 and 101 to 170.
+Whether a player [gets better](statistics.md#are-you-getting-better) comes from what each visit tried and hit, summed per day for the last 60 days with practice: darts and points of X01 visits that start above 170 and of 99 at treble 20, darts at a number and at a double with their hits, and the finishes tried and made, from 2 to 40, 41 to 60, 61 to 100 and 101 to 170.
 
 - **The scale.** Doubles, finishes and points have nothing in common but the scatter of the darts. The [bot](#bot) has a scatter for every 3-dart average from 20 to 120, so a table says what a player with it scores and hits. An average of 40 scores 49.6 points in a visit at the treble 20, hits 59 % of the numbers and 12.8 % of the doubles, and makes 45 % of the finishes from 61 to 100 within three visits. The level of a skill is the average that does what the player did; finishes count by how hard they were.
 - **How sure.** Every value has a standard error. A change counts as better or worse from one and a half standard errors of the difference on, which chance alone brings about one time in eight. The overall level weights each skill by how sure it is.
 - **Enough darts.** A skill has a level from 45 darts or 10 finishes on, and is compared once both halves have as many.
+- **News.** At the end of a session, `form_improved` names the skills of each player who practised in it that are better by now. A skill stays better for weeks, as the halves move on, so it is news again only after 28 days.
 - **Who.** A named player from every game, and whoever plays alone without a name. An update from version 2.11 begins with the weeks it kept: the first nine darts of every leg and the darts at a double.
 - **Undo, rename, merge and backup** treat the days like the rest of the progress. The training card reads the form of another player with the WebSocket command `homedarts/form` (`device_id`, `player`).
 

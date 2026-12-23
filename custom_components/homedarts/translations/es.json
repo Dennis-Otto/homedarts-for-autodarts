@@ -534,7 +534,8 @@
           "checkout_121": "121 checkout",
           "catch_40": "Catch 40",
           "jdc_challenge": "JDC Challenge",
-          "singles": "Entrenamiento de simples"
+          "singles": "Entrenamiento de simples",
+          "treble_20": "99 al triple 20"
         }
       },
       "practice_in_mode": {
@@ -765,6 +766,7 @@
               "online_match_left": "En línea: partido abandonado",
               "weekly_report": "Informe semanal",
               "achievement_unlocked": "Logro desbloqueado",
+              "form_improved": "Ha mejorado",
               "visit_undone": "Tirada deshecha",
               "player_left": "Un jugador ha dejado el partido",
               "player_renamed": "Jugador renombrado"
@@ -1150,11 +1152,11 @@
     "backup_merged_board": {
       "message": "La copia de seguridad {file} contiene dardos que esta diana ya tiene: es una copia de esta diana, una segunda copia de una diana ya combinada o una que trae una diana o una copia ya combinada en esta. Al combinarla contarían dos veces. Combina cada otra diana una sola vez, o restaura con reemplazar."
     },
-    "restore_failed": {
-      "message": "No se ha podido restaurar la copia de seguridad: {error}"
     "restore_unload": {
       "message": "No se pudo restaurar la copia de seguridad porque la diana no se descargó. Reinicia Home Assistant y vuelve a restaurar la copia."
     },
+    "restore_failed": {
+      "message": "No se ha podido restaurar la copia de seguridad: {error}"
     },
     "unknown_game": {
       "message": "Ningún juego se llama «{game}». Nombra uno de los juegos de práctica, como 501, Cricket o Around the Clock."
@@ -1338,6 +1340,27 @@
     },
     "report_plans": {
       "message": "{count} planes de entrenamiento terminados."
+    },
+    "form_better": {
+      "message": "{name} mejora: {skills}."
+    },
+    "form_better_alone": {
+      "message": "Mejora: {skills}."
+    },
+    "form_next": {
+      "message": "Practica ahora: {skill}."
+    },
+    "skill_scoring": {
+      "message": "puntuar"
+    },
+    "skill_numbers": {
+      "message": "acertar un número"
+    },
+    "skill_doubles": {
+      "message": "dobles"
+    },
+    "skill_checkouts": {
+      "message": "checkouts"
     },
     "training_summary": {
       "message": "{darts} dardos, media de 3 dardos {average}, tirada más alta {highest}."
@@ -2172,7 +2195,8 @@
         "checkout_121": "121 checkout",
         "catch_40": "Catch 40",
         "jdc_challenge": "JDC Challenge",
-        "singles": "Entrenamiento de simples"
+        "singles": "Entrenamiento de simples",
+        "treble_20": "99 al triple 20"
       }
     },
     "world_order": {

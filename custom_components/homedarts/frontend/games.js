@@ -115,7 +115,10 @@ export const DRILLS = [
   "catch_40",
   "jdc_challenge",
   "singles",
+  "treble_20",
 ];
+// The skills that the coach of the integration looks at, in the order of its card.
+export const SKILLS = ["scoring", "numbers", "doubles", "checkouts"];
 // Training games that check out a score, with a route to show.
 export const CHECKOUT_DRILLS = ["checkout", "checkout_121", "catch_40"];
 
@@ -133,6 +136,7 @@ export function drillView(state) {
     darts: finite(attributes.darts) ?? 0,
     hitRate: finite(attributes.hit_rate),
     score: finite(attributes.score),
+    average: finite(attributes.average),
     remaining: finite(attributes.remaining),
     route: route.filter((bed) => hitBeds(bed).length),
     bust: attributes.bust === true,
@@ -413,16 +417,31 @@ export function planView(state) {
   };
 }
 
-// The plan of the day the idle screen offers.
-export function planOffer(state) {
-  const offer = state?.attributes?.plan_of_the_day;
-  if (!offer || !named(offer.plan)) return null;
-  return {
-    key: offer.plan,
-    name: String(offer.name),
-    drills: (Array.isArray(offer.drills) ? offer.drills : []).filter((drill) => DRILLS.includes(drill)),
-    done: offer.done === true,
-  };
+// The plans that the idle screen can offer, the first choice first: the training for the
+// weakest skill of whoever practised alone last, where one is behind the others, and the
+// plan of the day.
+export function planOffers(state) {
+  const { weak_spot: weak, plan_of_the_day: day } = state?.attributes ?? {};
+  const offer = ({ plan, name, drills, done }) => ({
+    key: plan,
+    name: String(name),
+    drills: (Array.isArray(drills) ? drills : []).filter((drill) => DRILLS.includes(drill)),
+    done: done === true,
+  });
+  return [
+    ...(named(weak?.plan) && SKILLS.includes(weak.skill)
+      ? [
+          {
+            ...offer(weak),
+            player: named(weak.player) ? weak.player : "",
+            skill: weak.skill,
+            level: finite(weak.level),
+            best: finite(weak.best),
+          },
+        ]
+      : []),
+    ...(named(day?.plan) ? [offer(day)] : []),
+  ];
 }
 
 // The game being played -------------------------------------------------------

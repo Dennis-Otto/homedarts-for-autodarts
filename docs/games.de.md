@@ -6,7 +6,7 @@ description: "X01, Cricket, Party- und Trainingsspiele in Home Assistant: Matche
 
 [← Dokumentation](README.de.md) · [English](games.md)
 
-Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32. Home Assistant zählt jeden Dart, den das Board erkennt, erkennt Überwerfen, zeigt den Checkout-Weg und behält das Spiel über Neustarts hinweg. Die Spiele selbst brauchen kein Autodarts-Konto, keine Cloud und keinen Browser-Tab.
+Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und neun Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32. Home Assistant zählt jeden Dart, den das Board erkennt, erkennt Überwerfen, zeigt den Checkout-Weg und behält das Spiel über Neustarts hinweg. Die Spiele selbst brauchen kein Autodarts-Konto, keine Cloud und keinen Browser-Tab.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet am Board öffnet Neues Spiel die Spielauswahl, Cricket wird gewählt, Sam kommt zu Alex dazu, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -40,6 +40,7 @@ Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 100
 | [**Catch 40**](#catch-40) | 1 | 61 bis 100 checken, je schneller, desto mehr Punkte |
 | [**JDC Challenge**](#jdc-challenge) | 1 | Die 57-Dart-Routine der Junior Darts Corporation |
 | [**Singles-Training**](#singles-training) | 1 | Eine Aufnahme auf jede Zahl, Punkte pro Treffer |
+| [**99 auf Triple 20**](#99-auf-triple-20) | 1 | 33 Aufnahmen auf Punkte: so gut punktest du |
 | [**Turnier**](#turniere) | 3–32 | Jeder gegen jeden, K.-o.-System, Doppel-K.-o.-System oder Gruppen mit K.-o.-System, aus X01- oder Cricket-Matches, an einem Board oder auf mehreren zugleich |
 
 ## Ein Spiel starten
@@ -529,7 +530,7 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 
 ## Trainingsspiele
 
-Acht klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen Aufnahme, verbucht die Aufnahme, wenn du die Darts ziehst, und umrandet ihr Ziel auf der Scheibe. Ein beendetes Spiel bleibt auf den Karten, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse, und sein bestes Ergebnis ist eine [Bestleistung](statistics.de.md#bestleistungen-serie-und-tagesziel). `drill_finished` und `checkout_attempt` melden die Ergebnisse. Im Checkout-Training, bei 121 und Catch 40 zählt wie bei X01 jeder Dart auf einen Rest, den ein Double checkt, für deine [Doppelanalyse](statistics.de.md#doppelanalyse).
+Neun klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen Aufnahme, verbucht die Aufnahme, wenn du die Darts ziehst, und umrandet ihr Ziel auf der Scheibe. Ein beendetes Spiel bleibt auf den Karten, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse, und sein bestes Ergebnis ist eine [Bestleistung](statistics.de.md#bestleistungen-serie-und-tagesziel). `drill_finished` und `checkout_attempt` melden die Ergebnisse. Im Checkout-Training, bei 121 und Catch 40 zählt wie bei X01 jeder Dart auf einen Rest, den ein Double checkt, für deine [Doppelanalyse](statistics.de.md#doppelanalyse).
 
 ### Around the Clock
 
@@ -579,11 +580,17 @@ Acht klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen 
 - Eine Aufnahme auf jede Zahl von 1 bis 20 und dann aufs Bull (`25`).
 - Jeder Dart in einem Feld der Zahl bringt einen Punkt pro Treffer: ein Single 1, ein Double 2, ein Triple 3; das Single-Bull 1 und das Bullseye 2. Höchstens 186 Punkte.
 
+### 99 auf Triple 20
+
+- 33 Aufnahmen auf die Triple 20, etwa eine Viertelstunde. Jeder Dart zählt, was sein Feld wert ist, also 60 für die Triple, 20 für die Single und 5 für einen Dart in der 5 daneben.
+- Die Anzeigetafel zeigt die Punkte und den 3-Dart-Average: Was du hier punktest, punktest du auch in einem Leg vor dem Checkout.
+- Die Punkte der 33 Aufnahmen sind die Bestleistung. Die Darts zählen für [dein Punkten](statistics.de.md#wirst-du-besser), deine Gruppierung und die [Zielkarte](statistics.de.md#wohin-zielen), die zeigt, ob dir die Triple 19 oder ein anderes Feld mehr bringt.
+
 ## Trainingspläne
 
 Ein Trainingsplan spielt mehrere [Trainingsspiele](#trainingsspiele) nacheinander. Auf der [Anzeigetafel](cards.de.md#anzeigetafel) und der [Live-Karte](cards.de.md#live-karte) sagt die Kopfzeile, wo du stehst, etwa *Schritt 2 von 4: Bob's 27*, und das nächste Spiel startet, sobald eines endet. *Überspringen* geht zum nächsten Schritt und *Stoppen* beendet den Plan und sein Spiel, beides mit einem zweiten Tipp.
 
-<img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel den Plan des Tages an, den Doppel-Tag. Ein Tipp startet ihn, und die Kopfzeile zeigt Schritt 1 von 3: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 3: Bob's 27" width="760">
+<img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel das Training für die schwächste Fähigkeit von Alex an, die Doubles, mit dem Grund. Ein Tipp startet es, und die Kopfzeile zeigt Schritt 1 von 2: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 2: Bob's 27" width="760">
 
 Fünf Pläne gehören zur Integration:
 
@@ -593,9 +600,19 @@ Fünf Pläne gehören zur Integration:
 | Doppel-Tag | `doubles_day` | Das Doppeltraining für 60 Darts, Bob's 27, das Checkout-Training für 10 Aufnahmen auf die Finishes bis 40 |
 | Checkout-Tag | `checkout_day` | Das Checkout-Training für 12 Aufnahmen auf die Finishes von 41 bis 100, Catch 40 für 20 Aufnahmen, das 121-Checkout für 12 Aufnahmen |
 | JDC-Woche | `jdc_week` | Around the Clock für 30 Darts, die JDC Challenge, Catch 40 für 10 Aufnahmen |
-| Schwachstelle | `weak_spot` | Was dich am meisten bremst, nach [deiner Form](statistics.de.md#wirst-du-besser): das Doppeltraining für 60 Darts und Bob's 27; das Checkout-Training für 18 Aufnahmen auf die Finishes, die dir am meisten fehlen, und 12 auf alle; Around the Clock für 45 Darts und das Singles-Training; oder die JDC Challenge fürs Punkten. Solange nichts bekannt ist, von allem etwas |
+| Schwachstelle | `weak_spot` | Was dich am meisten bremst, nach [deiner Form](statistics.de.md#wirst-du-besser) (siehe unten) |
+
+*Schwachstelle* spielt die Spiele für die Fähigkeit, die als Nächstes dran ist:
+
+- **Doubles:** das Doppeltraining für 60 Darts und Bob's 27.
+- **Checkouts:** das Checkout-Training für 18 Aufnahmen auf die Finishes, die dir am meisten fehlen, und für 12 auf alle.
+- **Zahlen treffen:** Around the Clock für 45 Darts und das Singles-Training.
+- **Punkten:** 99 auf Triple 20.
+- **Solange nichts bekannt ist:** von allem etwas, das zeigt, wo du stehst.
 
 **Der Plan des Tages:** Liegt kein Spiel auf dem Board, bietet die Anzeigetafel den heutigen Plan mit einem Tipp an: montags und donnerstags *Aufwärmen 15 Minuten*, dienstags und freitags den *Doppel-Tag*, mittwochs und sonntags den *Checkout-Tag* und samstags die *JDC-Woche*. Hast du ihn geschafft, sagt das Angebot das, und du kannst ihn noch einmal starten. Ein eigener Plan mit `weekdays` tritt an diesen Tagen an seine Stelle.
+
+**Deine Schwachstelle kommt zuerst.** Sobald Home Assistant weiß, [welche Fähigkeit dich bremst](statistics.de.md#wirst-du-besser), bietet die Anzeigetafel stattdessen das Training dafür an: *Alex · Als Nächstes üben: Doubles*, mit dem Grund in einer Zeile darunter. Ein Tipp startet den Plan *Schwachstelle* für den, der zuletzt allein geübt hat. Ist er für heute geschafft, ist der Plan des Tages wieder da, und am Wochentag eines eigenen Plans behält dieser seinen Platz.
 
 **Deine eigenen Pläne** entstehen im Editor der [Trainingskarte](cards.de.md#trainingskarte): Ein Administrator tippt in ihrem Kopf auf *Trainingspläne* und bekommt jeden eigenen Plan des Boards, jeden mit seinem Namen, den Wochentagen, an denen er der Plan des Tages ist, als Chips, und seinen Schritten als Zeilen aus einem Trainingsspiel, einer Anzahl und dem, was sie zählt (Darts, Aufnahmen oder das Ende seines Spiels). *Plan hinzufügen* und *Schritt hinzufügen* legen einen weiteren an, das × entfernt einen Schritt, und *Speichern* übernimmt die Pläne sofort für das Board, ohne es neu zu laden, sodass ein Spiel oder ein Plan auf dem Board weiterläuft. Der Editor nennt einen Plan ohne Namen, einen Namen, den es zweimal gibt, oder eine Anzahl außerhalb der Grenzen, bevor er speichert, und die Integration prüft den Rest und sagt in deiner Sprache, was falsch ist. Benutzer ohne Administratorrechte bekommen den Knopf nicht, denn die Pläne gehören zum Board.
 
@@ -615,7 +632,7 @@ Die Pläne sind dieselbe Liste in YAML, die die Optionen des Boards (*Einstellun
         high: 100
 ```
 
-Ein Plan hat einen Namen und bis zu 12 Schritte, ein Board bis zu 20 eigene Pläne. Ein Schritt nennt sein Spiel als `drill`: `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge` oder `singles`. Höchstens eines davon sagt, was den Schritt beendet, und er endet auch, sobald sein Spiel endet:
+Ein Plan hat einen Namen und bis zu 12 Schritte, ein Board bis zu 20 eigene Pläne. Ein Schritt nennt sein Spiel als `drill`: `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` oder `treble_20`. Höchstens eines davon sagt, was den Schritt beendet, und er endet auch, sobald sein Spiel endet:
 
 - `darts`: mit der Aufnahme, die so viele Darts erreicht;
 - `rounds`: nach so vielen Aufnahmen;

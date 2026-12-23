@@ -1,4 +1,5 @@
-"""Training games: the 121 ladder, Catch 40, the JDC Challenge and singles."""
+"""Training games: the 121 ladder, Catch 40, the JDC Challenge, singles and 99 darts
+at the treble 20."""
 
 import json
 
@@ -15,6 +16,7 @@ from custom_components.homedarts.drills import (
     JdcDrill,
     LadderDrill,
     SinglesDrill,
+    TrebleDrill,
     catch_points,
     make_drill,
 )
@@ -325,9 +327,53 @@ def test_singles_score_a_point_per_mark_on_the_number():
     assert (copy.index, copy.hits, copy.score) == (len(TARGETS) - 1, 3, 9)
 
 
+def test_99_at_treble_20_counts_the_points_of_33_visits():
+    drill = TrebleDrill()
+    snapshot = drill.snapshot()
+    assert (snapshot["target"], snapshot["targets"]) == ("T20", 33)
+    assert snapshot["average"] is None and snapshot["best"] is None
+    throw(drill, "T20", "S20", "S5")
+    # The darts on the board count at once, also those beside the 20.
+    drill.track([dart("T20"), dart("D19")])
+    assert drill.scoring_attempts() == (2, 98)
+    snapshot = drill.snapshot()
+    assert (snapshot["score"], snapshot["darts"], snapshot["hits"]) == (183, 5, 2)
+    assert (snapshot["hit_rate"], snapshot["average"]) == (40.0, 109.8)
+    drill.track([])
+    # One bounced out: the visit is one of the 33 all the same.
+    assert throw(drill, "T20", "T20") == []
+    assert drill.snapshot()["progress"] == 2
+    for _ in range(30):
+        assert throw(drill, "S20", "S20", "S20") == []
+    assert throw(drill, "S1", "MISS", "S20") == [
+        (
+            "drill_finished",
+            {
+                "drill": "treble_20",
+                "score": 85 + 120 + 30 * 60 + 21,
+                "darts": 98,
+                "hits": 3,
+                "hit_rate": 3.1,
+                "average": 62.02,
+            },
+        )
+    ]
+    snapshot = drill.snapshot()
+    assert snapshot["target"] is None and snapshot["progress"] == 33
+    assert snapshot["best"] == snapshot["score"] == 2026
+    assert drill.scoring_attempts() == (0, 0)
+    copy = restored(drill)
+    # The next dart starts it again.
+    copy.track([dart("T20")])
+    assert (copy.snapshot()["score"], copy.snapshot()["progress"]) == (60, 0)
+    # Numbers that no game can have come back as the most it can.
+    copy.restore({"index": 40, "darts": 200, "hits": 300, "score": 10**6})
+    assert (copy.index, copy.darts, copy.hits, copy.score) == (32, 96, 96, 5760)
+
+
 def test_the_new_training_games_run_in_the_practice_game():
     game = PracticeGame()
-    for kind in ("checkout_121", "catch_40", "jdc_challenge", "singles"):
+    for kind in ("checkout_121", "catch_40", "jdc_challenge", "singles", "treble_20"):
         game.play(kind)
         snapshot = game.snapshot()
         assert snapshot["drill"]["drill"] == kind and snapshot["game"] is None
@@ -341,7 +387,9 @@ def test_the_new_training_games_run_in_the_practice_game():
 
 @settings(max_examples=50, deadline=None)
 @given(
-    kind=st.sampled_from(["checkout_121", "catch_40", "jdc_challenge", "singles"]),
+    kind=st.sampled_from(
+        ["checkout_121", "catch_40", "jdc_challenge", "singles", "treble_20"]
+    ),
     visits=st.lists(
         st.lists(
             st.sampled_from(["T20", "T19", "D20", "D8", "S1", "BULL", "25", "MISS"]),

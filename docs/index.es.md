@@ -58,7 +58,7 @@ HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relación
 
     ---
 
-    Sesiones de entrenamiento que empiezan con el primer dardo, ocho juegos de entrenamiento desde Around the Clock hasta el JDC Challenge, un objetivo diario, una racha de entrenamiento y récords personales.
+    Sesiones de entrenamiento que empiezan con el primer dardo, nueve juegos de entrenamiento desde Around the Clock hasta el JDC Challenge, un objetivo diario, una racha de entrenamiento y récords personales.
 
     [:octicons-arrow-right-24: Training games](games.md#training-games)
 

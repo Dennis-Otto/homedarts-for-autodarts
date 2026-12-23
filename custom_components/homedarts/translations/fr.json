@@ -534,7 +534,8 @@
           "checkout_121": "121 checkout",
           "catch_40": "Catch 40",
           "jdc_challenge": "JDC Challenge",
-          "singles": "Entraînement aux simples"
+          "singles": "Entraînement aux simples",
+          "treble_20": "99 au triple 20"
         }
       },
       "practice_in_mode": {
@@ -765,6 +766,7 @@
               "online_match_left": "En ligne\u00a0: match quitté",
               "weekly_report": "Rapport hebdomadaire",
               "achievement_unlocked": "Succès débloqué",
+              "form_improved": "En progrès",
               "visit_undone": "Volée annulée",
               "player_left": "Un joueur a quitté le match",
               "player_renamed": "Joueur renommé"
@@ -1150,11 +1152,11 @@
     "backup_merged_board": {
       "message": "La sauvegarde {file} contient des fléchettes que cette cible a déjà\u00a0: c'est une sauvegarde de cette cible, une deuxième sauvegarde d'une cible déjà fusionnée, ou une sauvegarde qui apporte une cible ou une sauvegarde déjà fusionnée ici. Fusionnées, elles compteraient deux fois. Fusionnez chaque autre cible une seule fois, ou restaurez avec remplacer."
     },
-    "restore_failed": {
-      "message": "Impossible de restaurer la sauvegarde\u00a0: {error}"
     "restore_unload": {
       "message": "La sauvegarde n'a pas pu être restaurée, car la cible ne s'est pas déchargée. Redémarrez Home Assistant, puis restaurez à nouveau la sauvegarde."
     },
+    "restore_failed": {
+      "message": "Impossible de restaurer la sauvegarde\u00a0: {error}"
     },
     "unknown_game": {
       "message": "Aucun jeu ne s'appelle «\u00a0{game}\u00a0». Nommez un des jeux d'entraînement, par exemple 501, Cricket ou Around the Clock."
@@ -1338,6 +1340,27 @@
     },
     "report_plans": {
       "message": "{count} plans d'entraînement terminés."
+    },
+    "form_better": {
+      "message": "{name} progresse\u00a0: {skills}."
+    },
+    "form_better_alone": {
+      "message": "En progrès\u00a0: {skills}."
+    },
+    "form_next": {
+      "message": "À travailler\u00a0: {skill}."
+    },
+    "skill_scoring": {
+      "message": "marquer"
+    },
+    "skill_numbers": {
+      "message": "toucher un numéro"
+    },
+    "skill_doubles": {
+      "message": "doubles"
+    },
+    "skill_checkouts": {
+      "message": "checkouts"
     },
     "training_summary": {
       "message": "{darts} fléchettes, moyenne 3 fléchettes {average}, meilleure volée {highest}."
@@ -2172,7 +2195,8 @@
         "checkout_121": "121 checkout",
         "catch_40": "Catch 40",
         "jdc_challenge": "JDC Challenge",
-        "singles": "Entraînement aux simples"
+        "singles": "Entraînement aux simples",
+        "treble_20": "99 au triple 20"
       }
     },
     "world_order": {

@@ -6,7 +6,7 @@ description: "X01, Cricket, party and training games in Home Assistant: matches,
 
 [← Documentation](README.md) · [Deutsch](games.de.md)
 
-Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001, six Cricket games, nine party games and eight training games, alone, as a match of up to four players, a party game of up to eight or a tournament of up to 32. Home Assistant counts every dart the board detects, recognizes busts, shows the checkout route and keeps the game through restarts. The games themselves need no Autodarts account, no cloud and no browser tab.
+Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001, six Cricket games, nine party games and nine training games, alone, as a match of up to four players, a party game of up to eight or a tournament of up to 32. Home Assistant counts every dart the board detects, recognizes busts, shows the checkout route and keeps the game through restarts. The games themselves need no Autodarts account, no cloud and no browser tab.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet at the board, New game opens the game screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
@@ -40,6 +40,7 @@ Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001,
 | [**Catch 40**](#catch-40) | 1 | Check out 61 to 100, the faster the more points |
 | [**JDC Challenge**](#jdc-challenge) | 1 | The 57-dart routine of the Junior Darts Corporation |
 | [**Singles training**](#singles-training) | 1 | One visit at each number, points per mark |
+| [**99 at treble 20**](#99-at-treble-20) | 1 | 33 visits for points: how well you score |
 | [**Tournament**](#tournaments) | 3–32 | A round robin, a knockout, a double elimination or groups with a knockout, of X01 or Cricket matches, at one board or on several at once |
 
 ## Start a game
@@ -529,7 +530,7 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 
 ## Training games
 
-Eight classic drills for one player. Each follows the darts of the current visit, books the visit when you pull the darts and outlines its target on the board. A finished game stays on the cards until the next dart starts it again; *New practice leg* starts it again at once. Every game keeps its last 10 results, and its best result is a [personal best](statistics.md#personal-bests-streak-and-daily-goal). `drill_finished` and `checkout_attempt` announce the results. In the checkout training, 121 and Catch 40, as in X01, every dart at a score that one double finishes counts for your [doubles analysis](statistics.md#doubles-analysis).
+Nine classic drills for one player. Each follows the darts of the current visit, books the visit when you pull the darts and outlines its target on the board. A finished game stays on the cards until the next dart starts it again; *New practice leg* starts it again at once. Every game keeps its last 10 results, and its best result is a [personal best](statistics.md#personal-bests-streak-and-daily-goal). `drill_finished` and `checkout_attempt` announce the results. In the checkout training, 121 and Catch 40, as in X01, every dart at a score that one double finishes counts for your [doubles analysis](statistics.md#doubles-analysis).
 
 ### Around the Clock
 
@@ -579,11 +580,17 @@ Eight classic drills for one player. Each follows the darts of the current visit
 - One visit at each number from 1 to 20 and then at the bull (`25`).
 - Every dart in a bed of the number scores a point per mark: a single 1, a double 2, a triple 3; the outer bull 1 and the bullseye 2. At most 186 points.
 
+### 99 at treble 20
+
+- 33 visits at the treble 20, about a quarter of an hour. Every dart counts what its bed is worth, so 60 for the treble, 20 for the single and 5 for a dart in the 5 beside it.
+- The scoreboard shows the points and the 3-dart average: what you score here is what you score in a leg before the checkout.
+- The points of the 33 visits are the personal best. The darts count for [your scoring](statistics.md#are-you-getting-better), your grouping and the [aim map](statistics.md#where-to-aim), which shows whether the treble 19 or another bed would bring you more.
+
 ## Training plans
 
 A training plan plays several [training games](#training-games) in a row. On the [scoreboard](cards.md#scoreboard-card) and the [live card](cards.md#live-card), the header says where you are, such as *Step 2 of 4: Bob's 27*, and the next game starts when one ends. *Skip* goes to the next step and *Stop* ends the plan and its game, each with a second tap.
 
-<img src="images/en/training-plan.webp" alt="Animation: the idle scoreboard offers the plan of the day, Doubles day. One tap starts it, and the header reads Step 1 of 3: Doubles training. Skip, tapped twice, moves on to Step 2 of 3: Bob's 27" width="760">
+<img src="images/en/training-plan.webp" alt="Animation: the idle scoreboard offers the training for the weakest skill of Alex, the doubles, with the reason. One tap starts it, and the header reads Step 1 of 2: Doubles training. Skip, tapped twice, moves on to Step 2 of 2: Bob's 27" width="760">
 
 Five plans come with the integration:
 
@@ -593,9 +600,19 @@ Five plans come with the integration:
 | Doubles day | `doubles_day` | The doubles training for 60 darts, Bob's 27, the checkout training for 10 visits at the finishes up to 40 |
 | Checkout day | `checkout_day` | The checkout training for 12 visits at the finishes from 41 to 100, Catch 40 for 20 visits, the 121 checkout for 12 visits |
 | JDC week | `jdc_week` | Around the Clock for 30 darts, the JDC Challenge, Catch 40 for 10 visits |
-| Weak spot | `weak_spot` | What holds you back most, from [your form](statistics.md#are-you-getting-better): the doubles training for 60 darts and Bob's 27; the checkout training for 18 visits at the finishes that you miss most and 12 at all; Around the Clock for 45 darts and the singles training; or the JDC Challenge for the scoring. Before anything is known, a little of each |
+| Weak spot | `weak_spot` | What holds you back most, from [your form](statistics.md#are-you-getting-better) (see below) |
+
+*Weak spot* plays the games for the skill that comes next:
+
+- **Doubles:** the doubles training for 60 darts and Bob's 27.
+- **Checkouts:** the checkout training for 18 visits at the finishes that you miss most, and for 12 at all of them.
+- **Hitting a number:** Around the Clock for 45 darts and the singles training.
+- **Scoring:** 99 at treble 20.
+- **Before anything is known:** a little of each, which tells where you stand.
 
 **The plan of the day:** when no game is on the board, the scoreboard offers today's plan with one tap: on Monday and Thursday *Warm-up 15 minutes*, on Tuesday and Friday *Doubles day*, on Wednesday and Sunday *Checkout day* and on Saturday *JDC week*. Once you finished it, the offer says so, and you can start it again. An own plan with `weekdays` takes the place of the plan on these days.
+
+**Your weak spot comes first.** Once Home Assistant knows [which skill holds you back](statistics.md#are-you-getting-better), the scoreboard offers the training for it instead: *Alex · Practise next: Doubles*, with the reason in a line below. One tap starts the plan *Weak spot* for whoever practised alone last. Once it is done for today, the plan of the day is back, and on the weekday of an own plan, that plan keeps its place.
 
 **Your own plans** come from the editor of the [training card](cards.md#training-card): an administrator taps *Training plans* in its header and gets every own plan of the board, each with its name, the weekdays on which it is the plan of the day as chips, and its steps as rows of a training game, a number and what it counts (darts, visits, or the end of its game). *Add plan* and *Add step* make one more, the × removes a step, and *Save* keeps the plans for the board at once, without loading it again, so a game or a plan on the board goes on. The editor names a plan without a name, a name twice or a number out of range before it saves, and the integration checks the rest and says what is wrong in your language. Users without administrator rights don't get the button, as the plans belong to the board.
 
@@ -615,7 +632,7 @@ The plans are the same list in YAML that the options of the board (*Settings →
         high: 100
 ```
 
-A plan has a name and up to 12 steps, and a board up to 20 own plans. A step names its game as `drill`: `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge` or `singles`. At most one of these says what ends the step, and it also ends once its game does:
+A plan has a name and up to 12 steps, and a board up to 20 own plans. A step names its game as `drill`: `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` or `treble_20`. At most one of these says what ends the step, and it also ends once its game does:
 
 - `darts`: with the visit that reaches this many darts;
 - `rounds`: after this many visits;

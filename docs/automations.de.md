@@ -233,7 +233,7 @@ Was dieser Blueprint und die [automatische Erkennung](#start-and-stop-detection-
 | Minimum darts | 1 | Kein Bericht, wenn heute weniger Darts geworfen wurden. |
 | Training darts | | Der Sensor *Training Darts* deines Boards. Von ihm nimmt der Bericht auch den Rest. |
 | Training 3-dart average, Training highest visit, Training 180s | von *Training Darts* | Andere Sensoren für diese Zahlen, nach denen der Bericht vor Version 2.12 gefragt hat. |
-| Actions | eine Benachrichtigung in Home Assistant | Wie der Bericht kommt, etwa aufs Handy. Nutzbar ist `summary`, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“ in der Sprache von Home Assistant. |
+| Actions | eine Benachrichtigung in Home Assistant | Wie der Bericht kommt, etwa aufs Handy. Nutzbar ist `summary`, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“ in der Sprache von Home Assistant, und [was besser wurde](statistics.de.md#wirst-du-besser), wo das bekannt ist. |
 
 Im Einzelnen:
 
@@ -559,6 +559,8 @@ So antwortet Assist auf einen Satz der Sprach-Blueprints:
 | Training streak | In fünf Sprachen | Fragen nach den Tagen in Folge mit Darts und der längsten Serie. |
 | Leaderboard | In fünf Sprachen | Fragen nach dem Spieler an der Spitze der Bestenliste. |
 | Best aim | In fünf Sprachen | Fragen nach dem besten Zielpunkt eines Spielers, `{player}`: „I“, „ich“, „yo“, „je“ oder „ik“ bist du, ebenso in Sätzen ohne Spieler. |
+| What to practise | In fünf Sprachen | Fragen nach der Fähigkeit, die ein Spieler als Nächstes üben sollte, `{player}`, wie beim besten Zielpunkt. |
+| Getting better | In fünf Sprachen | Fragen, ob ein Spieler besser wird; nach jemand anderem mit einem Wort vom Dart, etwa „Wird Sam besser beim Darten?“. |
 | Board | | Das Board, dessen Statistiken antworten. Ohne Angabe antwortet das Board mit den meisten Darts dieser Woche. |
 
 Frag zum Beispiel:
@@ -566,12 +568,13 @@ Frag zum Beispiel:
 - „Wie ist mein Schnitt heute?“, „Was ist mein Average?“ oder „Wie ist mein Schnitt diese Woche?“
 - „Wie viele 180er habe ich diese Woche geworfen?“, „Wie viele Darts habe ich heute geworfen?“ oder „Was ist mein höchster Checkout?“
 - „Wie lang ist meine Serie?“, „Wer führt die Bestenliste an?“, „Wohin soll Sam zielen?“ oder „Wohin soll ich zielen?“
+- „Was soll ich als Nächstes üben?“ oder „Werde ich besser?“
 - auf Englisch „What is my average today?“, „How many 180s this week?“, „Who leads the leaderboard?“ oder „Where should I aim?“
 - auf Spanisch „¿Cuál es mi media de hoy?“, „¿Cuántos 180 llevo esta semana?“, „¿Quién lidera la clasificación?“ oder „¿Dónde debo apuntar?“
 - auf Französisch „Quelle est ma moyenne aujourd'hui ?“, „Combien de 180 ai-je faits cette semaine ?“, „Qui est en tête du classement ?“ oder „Où dois-je viser ?“
 - auf Niederländisch „Wat is mijn gemiddelde vandaag?“, „Hoeveel 180's heb ik deze week gegooid?“, „Wie staat bovenaan de ranglijst?“ oder „Waar moet ik op mikken?“
 
-Assist antwortet aus den Statistiken des Boards, in der Sprache deiner Frage: „Heute: 3-Dart-Average 120,2 aus 18 Darts.“, „180er diese Woche: 2.“, „Heute 18 Darts. Noch 2 bis zu deinem Tagesziel von 20.“, „Dein höchster Checkout ist 141.“, „Ein Tag in Folge. Dein Rekord: 1.“, „Alex führt die Bestenliste mit einem 3-Dart-Average von 167 an.“ oder „Sam, ziel auf Bull: 11,8 Punkte pro Dart.“. Vor dem ersten Dart sagt es, was fehlt, etwa „Heute noch keine Darts.“.
+Assist antwortet aus den Statistiken des Boards, in der Sprache deiner Frage: „Heute: 3-Dart-Average 120,2 aus 18 Darts.“, „180er diese Woche: 2.“, „Heute 18 Darts. Noch 2 bis zu deinem Tagesziel von 20.“, „Dein höchster Checkout ist 141.“, „Ein Tag in Folge. Dein Rekord: 1.“, „Alex führt die Bestenliste mit einem 3-Dart-Average von 167 an.“, „Sam, ziel auf Bull: 11,8 Punkte pro Dart.“ oder „Alex, als Nächstes üben: Doubles.“. Vor dem ersten Dart sagt es, was fehlt, etwa „Heute noch keine Darts.“.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/ask-assist-dark.png">

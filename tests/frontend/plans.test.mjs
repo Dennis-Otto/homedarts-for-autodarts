@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { $, $$, DEVICE, READY, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
 
-const { gameView, planButtons, planMeta, planOffer, planOfferHtml, planView, scoreboardHtml } = await loadCards();
+const { gameView, planButtons, planMeta, offeredPlan, planOffers, planOfferHtml, planView, scoreboardHtml } = await loadCards();
 
 const PLAN = {
   plan: "doubles_day",
@@ -74,20 +74,20 @@ test("the plan view reads the practice sensor", () => {
 });
 
 test("the offer reads the practice sensor", () => {
-  assert.equal(planOffer(undefined), null);
-  assert.equal(planOffer({ attributes: {} }), null);
-  assert.equal(planOffer({ attributes: { plan_of_the_day: { plan: "" } } }), null);
-  assert.deepEqual(planOffer({ attributes: { plan_of_the_day: OFFER } }), {
+  assert.deepEqual(planOffers(undefined), []);
+  assert.deepEqual(planOffers({ attributes: {} }), []);
+  assert.deepEqual(planOffers({ attributes: { plan_of_the_day: { plan: "" } } }), []);
+  assert.deepEqual(planOffers({ attributes: { plan_of_the_day: OFFER } })[0], {
     key: "checkout_day",
     name: "Checkout day",
     drills: ["checkout", "catch_40"],
     done: false,
   });
   assert.deepEqual(
-    planOffer({ attributes: { plan_of_the_day: { plan: "x", name: "y", drills: ["doubles", "501"], done: true } } }),
+    planOffers({ attributes: { plan_of_the_day: { plan: "x", name: "y", drills: ["doubles", "501"], done: true } } })[0],
     { key: "x", name: "y", drills: ["doubles"], done: true }
   );
-  assert.deepEqual(planOffer({ attributes: { plan_of_the_day: { plan: "x", name: "y", drills: "doubles" } } }).drills, []);
+  assert.deepEqual(planOffers({ attributes: { plan_of_the_day: { plan: "x", name: "y", drills: "doubles" } } })[0].drills, []);
 });
 
 test("the game view carries the plan of a training game, and only then", () => {
@@ -174,6 +174,36 @@ test("one tap on the idle screen starts the plan of the day", () => {
   assert.equal(text(card, ".plan-offer-games"), "Checkout training · Catch 40");
   offer.click();
   assert.deepEqual(hass.calls.at(-1), ["homedarts", "start_plan", { plan: "checkout_day" }]);
+});
+
+const WEAK = { plan: "weak_spot", player: "Alex", skill: "doubles", level: 34, best: 48, drills: ["doubles", "bobs_27"] };
+const COACHED = {
+  ...IDLE,
+  "sensor.practice_remaining": { state: "unknown", attributes: { plan_of_the_day: OFFER, weak_spot: WEAK } },
+};
+
+test("the idle screen offers the weakest skill first, says why, and starts it for its player", () => {
+  const { card, hass } = scoreboard(COACHED);
+  assert.equal(text(card, ".plan-offer-name"), "Alex · Practise next: Doubles");
+  assert.equal(text(card, ".plan-offer-games"), "You play this like an average of 34, and your best skill like 48.");
+  $(card, ".plan-offer").click();
+  assert.deepEqual(hass.calls.at(-1), ["homedarts", "start_plan", { plan: "weak_spot", player: "Alex" }]);
+});
+
+test("without a name, the weak spot is that of whoever plays, and an unknown skill is none", () => {
+  const offers = (weak) => planOffers({ attributes: { plan_of_the_day: OFFER, weak_spot: weak } });
+  const words = { t: (key) => key, format: String };
+  assert.match(planOfferHtml(offers({ ...WEAK, player: null })[0], words), /data-player="".*>form_next</);
+  assert.deepEqual(offers({ ...WEAK, skill: "luck" }).map(({ key }) => key), ["checkout_day"]);
+  assert.deepEqual(offers(null).map(({ key }) => key), ["checkout_day"]);
+});
+
+test("the plan of the day stands in where the screen lacks a game of the weak spot", () => {
+  const offers = planOffers({ attributes: { plan_of_the_day: OFFER, weak_spot: WEAK } });
+  assert.equal(offeredPlan(offers, {}).key, "weak_spot");
+  assert.equal(offeredPlan(offers, { lobby_games: ["checkout", "catch_40", "doubles"] }).key, "checkout_day");
+  assert.equal(offeredPlan(offers, { lobby_games: ["501"] }), null);
+  assert.equal(offeredPlan(offers, { lobby: false }), null);
 });
 
 test("the idle screen says when the plan of the day is done, and offers it again", () => {

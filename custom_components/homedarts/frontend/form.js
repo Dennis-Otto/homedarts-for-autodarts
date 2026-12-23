@@ -5,8 +5,8 @@
 
 import { escapeHtml, fill } from "./texts.js";
 import { finite, named } from "./entities.js";
+import { SKILLS } from "./games.js";
 
-const SKILLS = ["scoring", "numbers", "doubles", "checkouts"];
 // The plan of the integration for what the player should practise next.
 export const WEAK_SPOT = "weak_spot";
 // The bars reach up to this 3-dart average at least, so that a level of 30 looks like one.
@@ -42,6 +42,10 @@ export function formView(source) {
 }
 
 const skillName = (skill, ui) => ui.t(`skill_${skill.key}`);
+
+// Why a skill comes next: its level and that of the best skill.
+export const weakestText = (level, best, ui) =>
+  fill(ui.t("form_weakest"), { level: ui.format(level), best: ui.format(best) });
 
 // Points of a visit, or a rate.
 const skillValue = (skill, value, ui) => (skill.key === "scoring" ? ui.format(value, 1) : ui.percent(value, 1));
@@ -92,7 +96,7 @@ function nextHtml(view, ui, confirm) {
   const { focus, reason } = view;
   const best = Math.max(...view.skills.map((skill) => skill.level ?? 0));
   const title = focus ? fill(ui.t("form_next"), { skill: skillName(focus, ui) }) : ui.t("form_first");
-  const why = reason ? fill(ui.t(`form_${reason}`), { level: ui.format(focus?.level), best: ui.format(best) }) : "";
+  const why = reason === "weakest" ? weakestText(focus?.level, best, ui) : reason ? ui.t(`form_${reason}`) : "";
   const games = view.drills.map((drill) => ui.t(`drill_${drill}`)).join(" · ");
   return (
     `<div class="form-next"><div class="form-words"><b>${escapeHtml(title)}</b>` +

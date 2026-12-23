@@ -310,6 +310,13 @@ class PlayerProgress:
         return player
 
 
+def _shown_form(known: Form) -> dict[str, Any]:
+    """The form in the profile list, for Assist: what to practise next, and the
+    skills that are better, worse or about the same."""
+    trends = {name: skill.trend for name, skill in known.skills.items() if skill.trend}
+    return {"practise_next": known.focus, "skills": trends}
+
+
 def _earlier(weeks: dict[str, list[int]]) -> PracticeDays:
     """The practice from before version 2.12, which kept only weeks: each counts like
     a day, with its first nine darts of a leg for the scoring and its darts at a
@@ -337,9 +344,11 @@ class Pending:
     legs_total: int
     drill: str | None
     result: dict[str, Any] | None
-    # The darts at a double and at a number so far, and their hits, see _tries.
+    # The darts at a double and their hits so far, those of the visit at a number,
+    # and the darts of a training game for points with what they scored.
     doubles: tuple[int, int]
     numbers: tuple[int, int]
+    scoring: tuple[int, int]
 
 
 def _at_doubles(practice: PracticeGame) -> tuple[int, int]:
@@ -380,15 +389,16 @@ class Progress:
     def before(self, practice: PracticeGame) -> Pending:
         """What a visit changes shows against this moment, see after."""
         drill = practice.drill
-        results = practice.drills[drill].results if drill else []
+        training = practice.drills[drill] if drill else None
         return Pending(
             booking=practice.booking(),
             counts=_profile_counts(practice.profiles),
             legs_total=practice.legs_total,
             drill=drill,
-            result=results[0] if results else None,
+            result=training.results[0] if training and training.results else None,
             doubles=_at_doubles(practice),
-            numbers=practice.drills[drill].number_attempts() if drill else (0, 0),
+            numbers=training.number_attempts() if training else (0, 0),
+            scoring=training.scoring_attempts() if training else (0, 0),
         )
 
     def session_visit(self, booking: Booking) -> None:
@@ -452,6 +462,8 @@ class Progress:
             "double_hits": hit - pending.doubles[1],
             "number_darts": pending.numbers[0],
             "number_hits": pending.numbers[1],
+            "scoring_darts": pending.scoring[0],
+            "scoring_points": pending.scoring[1],
         }
         if booking.scored is not None and (booking.remaining or 0) > SCORING_ABOVE:
             tries["scoring_darts"] = len(booking.darts)
@@ -468,14 +480,41 @@ class Progress:
         if alone:
             self.alone = player.name if player else ""
 
-    def form(self, name: str | None = None) -> tuple[str, Form]:
-        """The form of a player, or of whoever practised alone last, with the name:
-        empty for whoever plays without one."""
+    def _days(self, name: str | None) -> tuple[str, PracticeDays]:
+        """The practice of a player, or of whoever practised alone last, with the
+        name: empty for whoever plays without one."""
         name = (self.alone or "") if name is None else name.strip()
         player = self.players.get(_key(name)) if name else None
         if player is not None:
-            return player.name, form(player.practised)
-        return name, form(PracticeDays() if name else self.unnamed)
+            return player.name, player.practised
+        return name, PracticeDays() if name else self.unnamed
+
+    def form(self, name: str | None = None) -> tuple[str, Form]:
+        """The form of a player, or of whoever practised alone last, with the name."""
+        name, days = self._days(name)
+        return name, form(days)
+
+    def form_since(self, day: date) -> tuple[str, Form] | None:
+        """The form of whoever practised alone last, for a report on the time from a
+        day on; None where that was before it."""
+        name, days = self._days(None)
+        return (name, form(days)) if days.last >= day.isoformat() else None
+
+    def improved(self, since: date, today: date) -> list[tuple[str, dict[str, Any]]]:
+        """Who got better at what with the practice since a day, once for each skill
+        in a while, see PracticeDays.news."""
+        events = []
+        for name, days in [
+            *((player.name, player.practised) for player in self.players.values()),
+            (None, self.unnamed),
+        ]:
+            if days.last < since.isoformat() or not (skills := days.news(today)):
+                continue
+            known = form(days).snapshot()
+            shown = {"skills": skills, "practise_next": known["focus"]}
+            told = {key: known[key] for key in ("level", "level_before", "level_now")}
+            events.append(("form_improved", {"name": name, **shown, **told}))
+        return events
 
     def plan_finished(
         self, name: str | None, practice: PracticeGame, now: datetime
@@ -782,6 +821,7 @@ class Progress:
             "best_aim": best["bed"] if best else None,
             "expected_ppd": round(best["expected"], 1) if best else None,
             "trend": player.trend(today),
+            **_shown_form(form(player.practised)),
         }
 
     def achievements(self, profiles: Profiles) -> dict[str, Any]:

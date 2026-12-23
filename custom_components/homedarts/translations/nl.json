@@ -534,7 +534,8 @@
           "checkout_121": "121 checkout",
           "catch_40": "Catch 40",
           "jdc_challenge": "JDC Challenge",
-          "singles": "Singletraining"
+          "singles": "Singletraining",
+          "treble_20": "99 op triple 20"
         }
       },
       "practice_in_mode": {
@@ -765,6 +766,7 @@
               "online_match_left": "Online: wedstrijd verlaten",
               "weekly_report": "Weekrapport",
               "achievement_unlocked": "Prestatie ontgrendeld",
+              "form_improved": "Beter geworden",
               "visit_undone": "Beurt ongedaan gemaakt",
               "player_left": "Speler heeft de wedstrijd verlaten",
               "player_renamed": "Speler hernoemd"
@@ -1150,11 +1152,11 @@
     "backup_merged_board": {
       "message": "De back-up {file} bevat darts die dit bord al heeft: het is een back-up van dit bord, een tweede back-up van een al samengevoegd bord, of een back-up die een hier samengevoegd bord of een hier samengevoegde back-up meebrengt. Samengevoegd zouden ze dubbel tellen. Voeg elk ander bord één keer samen, of zet terug met vervangen."
     },
-    "restore_failed": {
-      "message": "De back-up kon niet worden teruggezet: {error}"
     "restore_unload": {
       "message": "De back-up kon niet worden teruggezet, omdat het bord niet werd ontladen. Start Home Assistant opnieuw en zet de back-up daarna nog eens terug."
     },
+    "restore_failed": {
+      "message": "De back-up kon niet worden teruggezet: {error}"
     },
     "unknown_game": {
       "message": "Geen spel heet ‘{game}’. Noem een van de oefenspellen, zoals 501, Cricket of Around the Clock."
@@ -1338,6 +1340,27 @@
     },
     "report_plans": {
       "message": "{count} trainingsplannen afgerond."
+    },
+    "form_better": {
+      "message": "{name} wordt beter: {skills}."
+    },
+    "form_better_alone": {
+      "message": "Beter geworden: {skills}."
+    },
+    "form_next": {
+      "message": "Nu oefenen: {skill}."
+    },
+    "skill_scoring": {
+      "message": "scoren"
+    },
+    "skill_numbers": {
+      "message": "een nummer raken"
+    },
+    "skill_doubles": {
+      "message": "dubbels"
+    },
+    "skill_checkouts": {
+      "message": "checkouts"
     },
     "training_summary": {
       "message": "{darts} darts, 3-dart-gemiddelde {average}, hoogste beurt {highest}."
@@ -2172,7 +2195,8 @@
         "checkout_121": "121 checkout",
         "catch_40": "Catch 40",
         "jdc_challenge": "JDC Challenge",
-        "singles": "Singletraining"
+        "singles": "Singletraining",
+        "treble_20": "99 op triple 20"
       }
     },
     "world_order": {

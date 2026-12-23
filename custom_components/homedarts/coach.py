@@ -5,7 +5,7 @@ down, however well they land. So the coach looks at four skills on their own, ov
 the days on which a player practised them:
 
 - scoring: the points of an X01 visit that starts above 170, where every dart goes
-  for points;
+  for points, and those of 99 at treble 20;
 - numbers: the darts that hit their number, in Around the Clock and the singles
   training;
 - doubles: the darts that hit the double they were thrown at, in every game;
@@ -29,7 +29,7 @@ import math
 from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from .plans import Plan, Step
@@ -92,6 +92,11 @@ EVEN = 4
 # The skills that decide a leg: they come first while nothing is known about them.
 DECIDING = (DOUBLES, CHECKOUTS)
 WEAK_SPOT = "weak_spot"
+# Why a skill comes next: it is behind the others.
+WEAKEST = "weakest"
+# A skill that got better stays better for weeks, as the halves move on with every day
+# of practice: it is told again only after this time.
+TOLD_AGAIN = timedelta(days=28)
 
 
 def _day(value: object) -> bool:
@@ -108,6 +113,15 @@ class PracticeDays:
     undo is a copy of the table alone."""
 
     days: dict[str, tuple[int, ...]] = field(default_factory=dict)
+    # The day on which each skill was last told to be better, see news.
+    told: dict[str, str] = field(default_factory=dict)
+    # What the days say, worked out once until they change, see form.
+    known: Form | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def last(self) -> str:
+        """The last day with practice, empty before the first."""
+        return next(reversed(self.days), "")
 
     def add(self, day: date, tries: dict[str, int]) -> None:
         """Count the tries of a visit for its day."""
@@ -125,16 +139,34 @@ class PracticeDays:
         for key, sums in other.days.items():
             mine = self.days.get(key, (0,) * len(DAY_FIELDS))
             self.days[key] = tuple(a + b for a, b in zip(mine, sums, strict=True))
+        for skill, day in other.told.items():
+            self.told[skill] = max(day, self.told.get(skill, ""))
         self._trim()
 
     def _trim(self) -> None:
         self.days = dict(sorted(self.days.items())[-KEPT_DAYS:])
+        self.known = None
+
+    def news(self, today: date) -> list[str]:
+        """The skills that got better and were not told so lately. From now on, they
+        are told."""
+        quiet = (today - TOLD_AGAIN).isoformat()
+        better = [
+            name for name in form(self).better if self.told.get(name, "") <= quiet
+        ]
+        self.told.update(dict.fromkeys(better, today.isoformat()))
+        return better
 
     def __deepcopy__(self, memo: dict[int, Any]) -> PracticeDays:
-        return PracticeDays(dict(self.days))
+        return PracticeDays(dict(self.days), dict(self.told), self.known)
 
-    def stored(self) -> dict[str, list[int]]:
-        return {key: list(sums) for key, sums in self.days.items()}
+    def stored(self) -> dict[str, Any]:
+        """The days, and beside them what was told, which an earlier version takes
+        for no day and leaves out."""
+        return {
+            **{key: list(sums) for key, sums in self.days.items()},
+            **({"told": dict(self.told)} if self.told else {}),
+        }
 
     @classmethod
     def restored(cls, saved: object) -> PracticeDays:
@@ -149,6 +181,12 @@ class PracticeDays:
                 and all(type(value) is int and value >= 0 for value in sums)
             }
         )
+        told = saved.get("told") if isinstance(saved, dict) else None
+        days.told = {
+            skill: day
+            for skill, day in (told.items() if isinstance(told, dict) else ())
+            if skill in SKILLS and _day(day)
+        }
         days._trim()
         return days
 
@@ -271,6 +309,14 @@ class Skill:
     def known(self) -> bool:
         return self.now is not None and self.now.tries >= ENOUGH[self.name]
 
+    @property
+    def trend(self) -> str | None:
+        """Better or worse than before, or about the same; None while nobody knows."""
+        now, before = self.now, self.before
+        if now is None or before is None:
+            return None
+        return _changed(now.value - before.value, now.error, before.error)
+
 
 def _skill(name: str, days: PracticeDays) -> Skill:
     tried = [PLACE[key] for key in FIELDS[name][::2]]
@@ -314,6 +360,11 @@ class Form:
         ]
         return _overall(known)[0] if known else None
 
+    @property
+    def better(self) -> list[str]:
+        """The skills that got better by more than chance would do."""
+        return [name for name, skill in self.skills.items() if skill.trend == "up"]
+
     def change(self) -> tuple[float, float, str] | None:
         """The level of the older half and of the newer one, and what changed, over
         the skills that both halves know."""
@@ -347,7 +398,7 @@ class Form:
         one a little of everything, which tells where the player stands."""
         low, high = self.weakest_finishes()
         steps: dict[str | None, tuple[Step, ...]] = {
-            SCORING: (Step("jdc_challenge"),),
+            SCORING: (Step("treble_20"),),
             NUMBERS: (Step("around_the_clock", darts=45), Step("singles")),
             DOUBLES: (Step("doubles", darts=60), Step("bobs_27")),
             CHECKOUTS: (
@@ -387,14 +438,19 @@ def _shown(skill: Skill) -> dict[str, Any]:
         "value": round(now.value, 1) if now else None,
         "level": round(now.level) if now and skill.known else None,
         "before": round(before.value, 1) if before else None,
-        "trend": None
-        if now is None or before is None
-        else _changed(now.value - before.value, now.error, before.error),
+        "trend": skill.trend,
     }
 
 
 def form(days: PracticeDays) -> Form:
-    """The form of a player from the days of practice."""
+    """The form of a player from the days of practice: worked out once per change of
+    them, as every sensor and card asks for it."""
+    if days.known is None:
+        days.known = _form(days)
+    return days.known
+
+
+def _form(days: PracticeDays) -> Form:
     skills = {name: _skill(name, days) for name in SKILLS}
     levels = {
         name: skill.now.level
@@ -407,5 +463,5 @@ def form(days: PracticeDays) -> Form:
         return Form(skills, unknown[0], "unknown")
     weakest = min(levels, key=lambda name: levels[name])
     if max(levels.values()) - levels[weakest] >= EVEN:
-        return Form(skills, weakest, "weakest")
+        return Form(skills, weakest, WEAKEST)
     return Form(skills, min(levels, key=lambda name: skills[name].last), "even")

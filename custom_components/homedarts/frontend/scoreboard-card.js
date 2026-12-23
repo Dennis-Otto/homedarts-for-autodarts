@@ -34,7 +34,7 @@ import {
 } from "./page.js";
 import { BASE_CSS, EDIT_ICON, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
-import { deadDarts, gameName, gameState, gameView, planOffer } from "./games.js";
+import { deadDarts, gameName, gameState, gameView, planOffers } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, playersView } from "./players.js";
@@ -440,7 +440,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     gap: 8px clamp(8px, 2cqi, 24px);
   }
   .plan-offer {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     min-height: 56px; max-width: 100%; padding: 4px clamp(16px, 3cqi, 40px); border-radius: 28px;
     font: inherit; line-height: 1.15; cursor: pointer; touch-action: manipulation;
     color: var(--ad-accent-text); border: 1px solid var(--ad-accent); background: none;
@@ -1483,7 +1483,7 @@ export function scoreboardCard(PadCard) {
         const tournament = event.target.closest("[data-tournament]");
         if (tournament && !this.preview) this._tournamentAction(tournament.dataset.tournament);
         const plan = event.target.closest("[data-plan]");
-        if (plan) this._planAction(plan.dataset.plan, plan.dataset.value);
+        if (plan) this._planAction(plan.dataset.plan, plan.dataset.value, plan.dataset.player);
       });
       this._el.main.addEventListener("input", (event) => {
         if (this._lobby && event.target.classList.contains("lobby-name")) this._lobby.draft = event.target.value;
@@ -2273,7 +2273,7 @@ export function scoreboardCard(PadCard) {
         meta = [tournament.label, meta].filter(Boolean).join(" · ");
       } else if (view.mode === "idle") {
         // Side by side, the two take the room of one. A stream has lobby: false, as nobody taps it.
-        const offer = planOfferHtml(offeredPlan(planOffer(this._state("practice")), this._config), ui);
+        const offer = planOfferHtml(offeredPlan(planOffers(this._state("practice")), this._config), ui);
         const open = games.length
           ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(t("lobby_open"))}</button>`
           : "";

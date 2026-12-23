@@ -101,7 +101,7 @@ Nach einem Match spielt **Revanche** neben dem Ergebnis es mit einem Tippen noch
 
 Für ein anderes Spiel tippe zwischen den Spielen auf **Neues Spiel** unter dem Punktestand, während eines Spiels oben rechts. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; ein stattdessen geworfener Dart schließt sie wieder. In der Ansicht *Live* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) öffnet sie auch **Neues Spiel** unter der Aufnahme, etwa auf dem Handy in der Hand. Auch ein Spiel, das woanders startet, per Sprache, durch eine Automation oder auf einem anderen Bildschirm, schließt sie, selbst wenn du sie geöffnet hast.
 
-Neben **Neues Spiel** startet ein Tipp den [Plan des Tages](games.de.md#trainingspläne). Während ein Plan läuft, nennt die Kopfzeile den aktuellen Schritt, und **Überspringen** und **Stoppen** unter dem Punktestand verlassen den Schritt oder beenden den Plan, jeweils nach einem zweiten Tipp.
+Neben **Neues Spiel** startet ein Tipp das Training für [deine schwächste Fähigkeit](statistics.de.md#wirst-du-besser), sobald sie bekannt ist, oder den [Plan des Tages](games.de.md#trainingspläne). Während ein Plan läuft, nennt die Kopfzeile den aktuellen Schritt, und **Überspringen** und **Stoppen** unter dem Punktestand verlassen den Schritt oder beenden den Plan, jeweils nach einem zweiten Tipp.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Spielauswahl, Cricket wird gewählt, Sam kommt zu Alex dazu, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 

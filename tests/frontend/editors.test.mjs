@@ -258,7 +258,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     "Hidden Cricket",
     "Shanghai",
   ]);
-  assert.equal(labels(games).at(-1), "Singles training");
+  assert.equal(labels(games).at(-1), "99 at treble 20");
   assert.equal(form.computeLabel(games), "Games offered");
   assert.equal(form.computeHelper(games), "Empty offers every game of the board.");
 
@@ -327,7 +327,7 @@ test("the editor offers the games of the board on the page", () => {
   ]);
   // A board without the practice game leaves the list of every game the card knows.
   mount("homedarts-scoreboard-card", makeHass({ states: READY })).remove();
-  assert.equal(formOf("homedarts-scoreboard-card").schema[5].schema[1].selector.select.options.length, 29);
+  assert.equal(formOf("homedarts-scoreboard-card").schema[5].schema[1].selector.select.options.length, 30);
 });
 
 test("the doubles form offers the named players and takes any other name", () => {

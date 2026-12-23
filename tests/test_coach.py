@@ -1,12 +1,14 @@
 """The coach: the level of four skills on one scale, whether they get better, and what
 to practise next."""
 
+import copy
 import json
 import random
 from datetime import timedelta
 
 import pytest
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -30,9 +32,10 @@ from custom_components.homedarts.coach import (
     form,
     measure,
 )
+from custom_components.homedarts.diagnostics import TO_REDACT
 from custom_components.homedarts.drills import CHECKOUT_SCORES
 from custom_components.homedarts.games import BoardGames
-from custom_components.homedarts.plans import Step, read_plans
+from custom_components.homedarts.plans import WEEKDAYS, Plan, Step, read_plans
 from custom_components.homedarts.scoring import DOUBLE, evaluate_visit
 
 from .local_helpers import (
@@ -43,6 +46,7 @@ from .local_helpers import (
     entity_id,
     setup_local,
     state,
+    switch,
 )
 from .test_games import D20, NOW, Reports, play, visit
 from .test_progress_setup import device_id
@@ -243,7 +247,7 @@ def test_the_weakest_skill_comes_next():
     assert (found.plan().key, found.plan().name) == ("weak_spot", "Weak spot")
     weak = {**strong, **doubles(200, 40)}
     for skill, tries, steps in (
-        (SCORING, scoring(300, 3600), ("jdc_challenge",)),
+        (SCORING, scoring(300, 3600), ("treble_20",)),
         (NUMBERS, numbers(200, 50), ("around_the_clock", "singles")),
         (CHECKOUTS, finishes(40, 4), ("checkout", "checkout")),
     ):
@@ -315,6 +319,39 @@ def test_the_days_are_stored_and_joined():
     assert band_fields(170, True) == {"finishes_170": 1, "finished_170": 1}
 
 
+def test_a_skill_that_got_better_is_news_once_in_a_while():
+    practised = days_of(
+        *[{**doubles(60, 4), **scoring(90, 1500)}] * 5,
+        *[{**doubles(60, 16), **scoring(90, 1500)}] * 5,
+    )
+    assert form(practised).better == [DOUBLES]
+    assert practised.news(TODAY) == [DOUBLES]
+    # It stays better for weeks, which is no news every evening.
+    assert practised.news(TODAY + timedelta(days=27)) == []
+    # A restart and an undone visit know what was told, and so does a merged player.
+    stored = json.loads(json.dumps(practised.stored()))
+    assert stored["told"] == {DOUBLES: TODAY.isoformat()}
+    again = PracticeDays.restored(stored)
+    assert again == practised and copy.deepcopy(again) == practised
+    other = days_of(numbers(5, 3))
+    other.told = {DOUBLES: "2026-01-01", NUMBERS: "2026-01-02"}
+    other.join(again)
+    assert other.told == {DOUBLES: TODAY.isoformat(), NUMBERS: "2026-01-02"}
+    odd = {"told": {"doubles": "soon", "luck": TODAY.isoformat()}}
+    assert PracticeDays.restored(odd) == PracticeDays()
+    assert PracticeDays.restored({"told": 3}) == PracticeDays()
+    assert practised.news(TODAY + timedelta(days=28)) == [DOUBLES]
+
+
+def test_the_form_is_worked_out_once_until_a_dart_changes_it():
+    practised = days_of(doubles(60, 4))
+    known = form(practised)
+    assert form(practised) is known and form(copy.deepcopy(practised)) is known
+    practised.add(TODAY, doubles(3, 1))
+    assert form(practised) is not known
+    assert form(practised).skills[DOUBLES].now.tries == 63
+
+
 @given(st.lists(st.tuples(st.integers(0, 90), st.integers(0, 60)), max_size=20))
 def test_a_form_never_fails(days):
     practised = days_of(
@@ -352,6 +389,106 @@ def test_every_training_game_counts_for_its_skill():
         "double_hits": 3,
     }
     assert games.progress.alone == "Alex"
+
+
+def test_99_at_treble_20_counts_for_the_scoring():
+    games = games_for()
+    games.start_game("treble_20")
+    visit(games, T20, S20, S5)
+    assert sums(games, "alex") == {"scoring_darts": 3, "scoring_points": 85}
+    # All darts were aimed at the treble 20, for the aim map and the grouping.
+    games.follow_visit({}, board(T20, S5), "poll", NOW)
+    assert games.practice.booking().aims == ["T20", "T20"]
+
+
+def improving() -> PracticeDays:
+    """Ten days of somebody whose doubles got better, but hold the rest back."""
+    return days_of(
+        *[{**doubles(60, 4), **scoring(90, 2700), **finishes(20, 19)}] * 5,
+        *[{**doubles(60, 16), **scoring(90, 2700), **finishes(20, 19)}] * 5,
+    )
+
+
+def test_a_session_tells_who_got_better_with_it():
+    games = games_for()
+    games.start_game(501, ["Alex", "Kim"])
+    for name in ("Alex", "Kim"):
+        games.progress._player(name).practised = improving()
+    # Kim practised last week, Alex today.
+    kims = games.progress.players["kim"].practised
+    kims.days.pop(TODAY.isoformat())
+    kims.known = None
+    ended = ("session_ended", {"started": NOW.isoformat(), "darts": 30})
+    told = [item for item in games.changed([ended], NOW) if item[0] == "form_improved"]
+    assert told == [
+        (
+            "form_improved",
+            {
+                "name": "Alex",
+                "skills": [DOUBLES],
+                "practise_next": DOUBLES,
+                "level": 77,
+                "level_before": 65,
+                "level_now": 77,
+            },
+        )
+    ]
+    # The next session has no news of it.
+    again = games.changed([ended], NOW)
+    assert [kind for kind, _ in again if kind == "form_improved"] == []
+
+
+def test_who_got_better_without_a_name():
+    games = games_for(None)
+    games.progress.unnamed = improving()
+    events = games.progress.improved(TODAY, TODAY)
+    assert [(kind, told["name"]) for kind, told in events] == [("form_improved", None)]
+
+
+def test_the_idle_screen_offers_the_weak_spot_in_place_of_the_plan_of_the_day():
+    games = games_for()
+
+    def offered():
+        return games.practice_snapshot()["weak_spot"]
+
+    games.start_game(0)
+    assert offered() is None
+    games.progress._player("Alex").practised = improving()
+    games.progress.alone = "Alex"
+    assert offered() == {
+        "plan": "weak_spot",
+        "player": "Alex",
+        "skill": DOUBLES,
+        "level": 65,
+        "best": 86,
+        "drills": ["doubles", "bobs_27"],
+    }
+    # Not in the diagnostics, which people attach to a bug report.
+    assert "weak_spot" in TO_REDACT
+    # Not while a game is on the board.
+    games.start_game(501)
+    assert offered() is None
+    games.start_game("singles")
+    assert offered() is None
+    games.start_game(0)
+    # Who has no name is not the player whose name stands at the first seat.
+    games.progress.alone, games.progress.unnamed = "", improving()
+    assert offered() is None
+    games.practice.set_name(0, "")
+    assert offered()["player"] is None
+    # Done for today: the plan of the day is next.
+    games.plans._mark_done(Plan("weak_spot", "Weak spot", ()), TODAY)
+    assert offered() is None
+    games.plans.done = []
+    # A plan of one's own keeps its weekday, and one of that name its name.
+    weekday = WEEKDAYS[NOW.weekday()]
+    steps = [{"drill": "singles"}]
+    games.plans.custom = read_plans(
+        [{"name": "Mine", "steps": steps, "weekdays": [weekday]}]
+    )
+    assert offered() is None
+    games.plans.custom = read_plans([{"name": "Weak_Spot", "steps": steps}])
+    assert offered() is None
 
 
 def test_the_finishes_count_by_their_difficulty():
@@ -525,6 +662,55 @@ async def test_the_sensor_and_the_card_know_what_to_practise(
     assert answer["result"]["player"] == "Alex"
     assert (await asked(device_id=here, player="Kim"))["result"]["focus"] is None
     assert (await asked(device_id="none", player="Kim"))["error"]["code"] == "not_found"
+
+
+async def test_the_reports_and_an_event_say_what_got_better(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board(T20))
+    games = entry.runtime_data.local.games
+    today = dt_util.now().date()
+
+    def told(ago: int) -> PracticeDays:
+        practised = improving()
+        days = list(practised.days.values())
+        practised.days = {
+            (today - timedelta(days=ago + left)).isoformat(): sums
+            for left, sums in zip(reversed(range(len(days))), days, strict=True)
+        }
+        practised.known = None
+        return practised
+
+    def summaries() -> list[str]:
+        entry.runtime_data.local.async_update_listeners()
+        return [
+            hass.states.get(entity_id(hass, "sensor", key)).attributes["summary"]
+            for key in ("training_darts", "weekly_report")
+        ]
+
+    # Whoever practised last did so long before the session and the week.
+    games.progress._player("Alex").practised = told(ago=9)
+    games.progress.alone = "Alex"
+    assert not any("Practise" in summary for summary in summaries())
+    games.progress._player("Alex").practised = told(ago=0)
+    line = " Alex gets better: doubles. Practise next: doubles."
+    assert all(summary.endswith(line) for summary in summaries())
+    # Without a week, as before the first one was restored, there is no form either.
+    assert "summary" in entry.runtime_data.local.reports.words(
+        {**entry.runtime_data.local.reports.snapshot(), "week_start": None}
+    )
+    # The profile list has it for the player who asks Assist.
+    shown = games.progress.summary("Alex", today)
+    assert shown["practise_next"] == DOUBLES
+    assert shown["skills"] == {
+        "scoring": "steady",
+        "doubles": "up",
+        "checkouts": "steady",
+    }
+    await switch(hass, "training_session", False)
+    await hass.async_block_till_done()
+    event = hass.states.get(entity_id(hass, "event", "board_events")).attributes
+    assert event["event_type"] == "form_improved"
+    assert event["name"] == "Alex" and event["skills"] == ["doubles"]
+    assert event["call"] == "Alex gets better: doubles."
 
 
 async def test_an_own_plan_of_that_name_stays_ones_own(hass, aioclient_mock):

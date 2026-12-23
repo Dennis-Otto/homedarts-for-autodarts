@@ -725,7 +725,10 @@ class AutodartsTrainingDartsSensor(AutodartsTrainingSensor):
         }
         # Home Assistant translates no blueprint, and no board event starts the
         # report; without the words, the blueprint says its own.
-        if summary := self.coordinator.caller.training(session):
+        form = self.coordinator.games.progress.form_since(
+            dt_util.as_local(datetime.fromisoformat(session["started"])).date()
+        )
+        if summary := self.coordinator.caller.training(session, form):
             attributes["summary"] = summary
         return attributes
 
@@ -767,7 +770,16 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
     # Darts, scores, results and the match summary are for cards; the
     # recorder keeps the state.
     _unrecorded_attributes = frozenset(
-        {"visit", "legs", "scores", "results", "summary", "plan", "plan_of_the_day"}
+        {
+            "visit",
+            "legs",
+            "scores",
+            "results",
+            "summary",
+            "plan",
+            "plan_of_the_day",
+            "weak_spot",
+        }
     )
 
     def __init__(self, coordinator: AutodartsGamesCoordinator, key: str) -> None:
@@ -1197,7 +1209,7 @@ class AutodartsWeeklyReport(AutodartsStoredEntity, SensorEntity):
         return {
             **{key: value for key, value in snapshot.items() if key != "darts"},
             # The week so far in the words of the report, to try its automation.
-            **self.coordinator.caller.words("weekly_report", snapshot),
+            **self.coordinator.reports.words(snapshot),
         }
 
 

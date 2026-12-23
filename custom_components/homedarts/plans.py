@@ -404,11 +404,16 @@ class PlanRunner:
     def today(self) -> Plan:
         """The plan of the day: an own plan that names this weekday, or else the
         rotation of the plans that come with the integration."""
+        return self.own_day() or PRESETS[ROTATION[self.day.weekday()]]
+
+    def own_day(self) -> Plan | None:
+        """The own plan that names this weekday, if there is one."""
         weekday = self.day.weekday()
-        for plan in self.custom:
-            if weekday in plan.weekdays:
-                return plan
-        return PRESETS[ROTATION[weekday]]
+        return next((plan for plan in self.custom if weekday in plan.weekdays), None)
+
+    def is_done(self, key: str) -> bool:
+        """Whether a plan was played to its end today."""
+        return self.done_day == self.day.isoformat() and key in self.done
 
     def find(self, name: str) -> Plan | None:
         """A plan that comes with the integration by its key, or an own plan by
@@ -623,7 +628,7 @@ class PlanRunner:
             "plan": plan.key,
             "name": plan.name,
             "drills": [step.drill for step in plan.steps],
-            "done": self.done_day == self.day.isoformat() and plan.key in self.done,
+            "done": self.is_done(plan.key),
         }
 
     def stored(self) -> dict[str, Any]:

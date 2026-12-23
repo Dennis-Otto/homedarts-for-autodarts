@@ -40,9 +40,9 @@ from .cricket import (
     wild_mouse_target,
 )
 from .doubles import aimed_at, hits
-from .drills import CatchDrill, CheckoutDrill, Drill
+from .drills import CatchDrill, CheckoutDrill, Drill, TrebleDrill
 from .party import Gotcha, Killer, PartyGame, Shanghai, Visit, inner_single
-from .positions import cricket_aims, x01_aims
+from .positions import SCORING_AIM, cricket_aims, x01_aims
 from .scoring import (
     DOUBLE,
     STRAIGHT,
@@ -281,6 +281,8 @@ class DrillMode(GameMode):
             aims = x01_aims(training.start, thrown, DOUBLE, None, shown_way)
             if evaluate_visit(training.start, thrown, DOUBLE)[1] == "won":
                 booking.checkout = training.start
+        elif isinstance(training, TrebleDrill):
+            aims = [SCORING_AIM] * len(thrown)
         else:
             doubles = [double for double, _ in training.double_attempts()]
             aims = [*doubles, *[None] * len(thrown)][: len(thrown)]
@@ -351,11 +353,11 @@ class X01Mode(MatchMode):
         the start of the first player of their team."""
         match = self.match
         own = match.starts[index % 2 if match._teamed() else index]
-        return own or self.game
-
         if own == UNWINNABLE_START and unwinnable_rules(match.in_mode, match.out_mode):
             # Set while the seat was empty, or before these rules: nobody could win it.
             return self.game
+        return own or self.game
+
     def restore(self, saved: dict[str, Any]) -> None:
         """A score above the start, or nothing left without a won match,
         starts the leg anew."""

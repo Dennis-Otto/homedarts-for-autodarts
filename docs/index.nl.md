@@ -58,7 +58,7 @@ HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan 
 
     ---
 
-    Trainingssessies die met de eerste dart beginnen, acht trainingsspellen van Around the Clock tot de JDC Challenge, een dagdoel, een trainingsreeks en persoonlijke records.
+    Trainingssessies die met de eerste dart beginnen, negen trainingsspellen van Around the Clock tot de JDC Challenge, een dagdoel, een trainingsreeks en persoonlijke records.
 
     [:octicons-arrow-right-24: Training games](games.md#training-games)
 

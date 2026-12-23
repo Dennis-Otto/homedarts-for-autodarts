@@ -197,7 +197,7 @@ Endet ein Match mehrerer Spieler, fasst das Übungsspiel es für jeden Spieler z
 - **Startpunkte und Teams:** Die wenigsten Darts zählen für die Punkte, mit denen ein Leg wirklich begonnen hat: Ein Leg ab 301 Startpunkten zählt für `fewest_darts_301`, ein Leg ab 401 für keine Bestleistung, weil 401 kein X01-Spiel ist. Ein Team-Leg setzt keine Bestleistung für die wenigsten Darts und für Marks pro Runde; sein Checkout und höchster Checkout zählen für den Partner, der ihn geworfen hat.
 - **Verbuchte Legs:** Die Bestleistungen eines Legs sowie die Legs und Matches des Wochenberichts zählen, wenn das Übungsspiel das Leg verbucht, also wenn die Darts gezogen werden. `leg_won` und `match_won` werden schon mit dem Siegdart gemeldet; eine Korrektur, die den Sieg zurücknimmt, bevor die Darts gezogen werden, hinterlässt keine Bestleistung.
 - **Cricket-Spiele:** Die Marks pro Runde der Profile und `best_cricket_mpr` kommen aus Cricket; Cut-Throat, Tactics, Wild Mouse, Random und Hidden Cricket zählen ihre Legs und Matches.
-- **Trainingsspiele:** `checkout` und `checkout_121` halten den höchsten Rest, der im Checkout-Training und im 121-Checkout gecheckt wurde; `catch_40`, `jdc_challenge` und `singles` halten die höchste Punktzahl eines beendeten Spiels.
+- **Trainingsspiele:** `checkout` und `checkout_121` halten den höchsten Rest, der im Checkout-Training und im 121-Checkout gecheckt wurde; `catch_40`, `jdc_challenge`, `singles` und `treble_20` halten die höchste Punktzahl eines beendeten Spiels.
 - **Darts aufs Double:** Mit Double-Out zählt ein Dart als Wurf aufs Double, wenn ein Double den Rest checken könnte: 2 bis 40 bei geraden Zahlen oder 50. Bei 50 zählt also jeder Dart als Versuch aufs Bullseye, auch wenn ein Spieler stattdessen mit einer Single 10 stellt.
 
 ## Wochenbericht
@@ -289,11 +289,12 @@ Das Spielerprofil nennt das Feld des besten Zielpunkts als `best_aim`, etwa `T19
 
 ### Die Form eines Spielers
 
-Ob ein Spieler [besser wird](statistics.de.md#wirst-du-besser), kommt aus dem, was jede Aufnahme versucht und getroffen hat, pro Tag summiert für die letzten 60 Tage mit Training: Darts und Punkte der X01-Aufnahmen, die über 170 beginnen, Darts auf eine Zahl und auf ein Double mit ihren Treffern und die versuchten und geschafften Finishes, von 2 bis 40, 41 bis 60, 61 bis 100 und 101 bis 170.
+Ob ein Spieler [besser wird](statistics.de.md#wirst-du-besser), kommt aus dem, was jede Aufnahme versucht und getroffen hat, pro Tag summiert für die letzten 60 Tage mit Training: Darts und Punkte der X01-Aufnahmen, die über 170 beginnen, und von 99 auf Triple 20, Darts auf eine Zahl und auf ein Double mit ihren Treffern und die versuchten und geschafften Finishes, von 2 bis 40, 41 bis 60, 61 bis 100 und 101 bis 170.
 
 - **Die Skala.** Doubles, Finishes und Punkte haben nichts gemeinsam außer der Streuung der Darts. Der [Bot](#bot) hat für jeden 3-Dart-Average von 20 bis 120 eine Streuung, also sagt eine Tabelle, was ein Spieler damit punktet und trifft. Ein Average von 40 bringt 49,6 Punkte in einer Aufnahme auf die Triple 20, trifft 59 % der Zahlen und 12,8 % der Doubles und schafft 45 % der Finishes von 61 bis 100 in drei Aufnahmen. Das Level einer Fähigkeit ist der Average, der schafft, was der Spieler geschafft hat; Finishes zählen danach, wie schwer sie waren.
 - **Wie sicher.** Jeder Wert hat einen Standardfehler. Als besser oder schlechter gilt eine Änderung ab anderthalb Standardfehlern der Differenz, was der Zufall allein etwa in einem von acht Fällen bringt. Das Gesamtlevel gewichtet jede Fähigkeit danach, wie sicher sie ist.
 - **Genug Darts.** Eine Fähigkeit hat ab 45 Darts oder 10 Finishes ein Level und wird verglichen, sobald beide Hälften so viele haben.
+- **Neuigkeiten.** Am Ende einer Session nennt `form_improved` für jeden, der in ihr geübt hat, die Fähigkeiten, die inzwischen besser sind. Eine Fähigkeit bleibt wochenlang besser, weil die Hälften weiterrücken, deshalb ist sie erst nach 28 Tagen wieder eine Neuigkeit.
 - **Wer.** Ein Spieler mit Namen aus jedem Spiel, und wer allein ohne Namen spielt. Ein Update von Version 2.11 beginnt mit den Wochen, die sie behalten hat: den ersten neun Darts jedes Legs und den Darts auf ein Double.
 - **Zurücknehmen, Umbenennen, Zusammenführen und Backup** behandeln die Tage wie den übrigen Fortschritt. Die Trainingskarte liest die Form eines anderen Spielers mit dem WebSocket-Befehl `homedarts/form` (`device_id`, `player`).
 
