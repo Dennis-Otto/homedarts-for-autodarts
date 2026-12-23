@@ -23,6 +23,7 @@ const RECORD_ORDER = [
   ["around_the_clock", "drill_around_the_clock", "darts"],
   ["doubles", "drill_doubles", "darts"],
   ["bobs_27", "drill_bobs_27", "points"],
+  ["checkout", "drill_checkout", "count"],
   ["checkout_121", "drill_checkout_121", "count"],
   ["catch_40", "drill_catch_40", "points"],
   ["jdc_challenge", "drill_jdc_challenge", "points"],

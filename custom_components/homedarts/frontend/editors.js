@@ -5,6 +5,7 @@
 import { fill, pageHass, pageText, translate } from "./texts.js";
 import {
   DEFAULTS,
+  EXPORT_FORMATS,
   HEAT_MODES,
   HEAT_PALETTES,
   IDLE_PANELS,
@@ -306,7 +307,7 @@ export const FORMS = {
       selector: { number: { min: 4, max: 12, step: 1, mode: "slider" } },
       default: PLAYERS_DEFAULTS.trend_weeks,
     },
-    dropdown("export_format", "export_format", ["csv", "json"]),
+    dropdown("export_format", "export_format", EXPORT_FORMATS),
     accentField,
   ],
   leaderboard: () => [

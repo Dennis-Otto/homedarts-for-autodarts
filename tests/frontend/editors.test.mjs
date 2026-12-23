@@ -149,7 +149,11 @@ test("every card has the form of its own options", () => {
   // The export writes player names into a file: off unless asked for.
   assert.equal(players.schema[2].schema[6].default, false);
   assert.deepEqual(players.schema[3].selector, { number: { min: 4, max: 12, step: 1, mode: "slider" } });
-  assert.deepEqual(labels(players.schema[4]), ["CSV (a ZIP file with one table each)", "JSON"]);
+  assert.deepEqual(labels(players.schema[4]), [
+    "CSV (a ZIP file with one table each)",
+    "CSV for Excel with a decimal comma",
+    "JSON",
+  ]);
   assert.equal(players.computeHelper({ name: "export_format" }), "Default: CSV (a ZIP file with one table each)");
   const leaderboard = formOf("homedarts-leaderboard-card");
   assert.deepEqual(names(leaderboard.schema), [
