@@ -85,7 +85,11 @@ export async function skinAt(place) {
 // skin that is checked could ask for anything else here, such as an address of this network.
 export async function fromSite(site, name) {
   if (!/^(?:branding|demo|playground|skins)(?:\/[\w-][\w.-]*)+$/.test(name)) return null;
-  if (!/^https?:/.test(site)) return readFile(path.join(site, name)).catch(() => null);
+  if (!/^https?:/.test(site)) {
+    const root = path.resolve(site) + path.sep;
+    const file = path.resolve(root, name);
+    return file.startsWith(root) ? readFile(file).catch(() => null) : null;
+  }
   const answer = await fetch(`${site.replace(/\/$/, "")}/${name.split("/").map(encodeURIComponent).join("/")}`);
   return answer.ok ? Buffer.from(await answer.arrayBuffer()) : null;
 }
