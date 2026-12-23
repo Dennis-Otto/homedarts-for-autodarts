@@ -4,7 +4,7 @@
  * what to show, and hears what the skin did (wire.js); check-skin.mjs speaks to it directly.
  */
 
-import { CHECKS, emptyField } from "./check.js";
+import { CHECKS, emptyField, textsOf } from "./check.js";
 import { addressesOf, blobAddress, isModule } from "./files.js";
 import { Board, Games, hassOf, LONG_NAMES, NAMES } from "./games.js";
 import { Leaks } from "./leaks.js";
@@ -13,6 +13,8 @@ import { line } from "./wire.js";
 
 const TAG = "homedarts-scoreboard-card";
 // What the card does to a scene where the device asks for less motion.
+// Whoever types is done after this many milliseconds.
+const QUIET = 700;
 const STILL = "* { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }";
 
 // Where in a file an error happened: the first line of the stack that names one of them.
@@ -38,7 +40,7 @@ export class Stage {
     this.boards = [new Board("board", "Dartboard"), new Board("second", "Second board")];
     this.cards = [];
     this.view = null;
-    this.still = this.quiet = false;
+    this.still = this.quiet = this.checking = this.probing = false;
     this.addresses = new Map();
     // The skins that the file being run pushes, and what was said since it runs.
     this.pushed = [];
@@ -80,14 +82,17 @@ export class Stage {
     };
     const hint = registry.hint.bind(registry);
     registry.hint = (skin, text) => {
+      if (this.probing) return;
       if (!skin.hinted.has(text)) {
-        const { level = "hint", ...known } = emptyField(text) ?? { text };
-        this.say(level, known);
+        const { unsure, level = "hint", ...known } = emptyField(text) ?? { text };
+        if (unsure) this.wonder();
+        else this.say(level, known);
       }
       hint(skin, text);
     };
     const complain = registry.complain.bind(registry);
     registry.complain = (skin, text, error) => {
+      if (this.probing) return;
       if (!skin.hinted.has(text)) this.say("error", text, placeIn(error?.stack, this.addresses));
       complain(skin, text, error);
     };
@@ -108,6 +113,57 @@ export class Stage {
     window.addEventListener("unhandledrejection", ({ reason }) => {
       this.say("error", String(reason?.message ?? reason), placeIn(reason?.stack, this.addresses));
     });
+  }
+
+  // `undefined` in the HTML can be a field that only other games have, such as the lives in
+  // Killer, or one with a wrong name. A moment later, when nothing is typed, the stage finds out.
+  wonder() {
+    const { window } = this;
+    window.clearTimeout(this.wondering);
+    if (!this.checking) this.wondering = window.setTimeout(() => this.probe(), QUIET);
+  }
+
+  // Draws two moves of every game on a card that nobody sees, and says which places never had
+  // anything in them. What else goes wrong there is for the game in which it happens.
+  async probe() {
+    const { document } = this.window;
+    const { skin, settings } = this.view;
+    const away = document.createElement("div");
+    away.style.cssText = "position:fixed;left:-5000px;top:0;width:1280px;height:640px;visibility:hidden";
+    const card = document.createElement(TAG);
+    card.setConfig({ type: `custom:${TAG}`, device_id: this.boards[0].id, full_height: true, celebrations: false, skin, ...(settings && { [`skin_${skin}`]: settings }) });
+    this.probing = true;
+    try {
+      for (const name of this.games.names) {
+        const count = this.games.moves(name).length;
+        for (const move of [Math.floor(count / 2), count - 1]) {
+          card.hass = this.hass([{ name, move }], { ...this.view, names: null });
+          if (!card.isConnected) {
+            document.body.append(away);
+            away.append(card);
+          }
+          while (card._look && !card._look.settle) await null;
+          card._look?.settle();
+        }
+      }
+    } finally {
+      away.remove();
+      this.probing = false;
+      for (const known of this.registry.known.values()) known.failures.clear();
+    }
+    for (const tag of this.blanks.list()) this.say("warning", { code: "never_filled", value: "undefined", tag });
+  }
+
+  // Marks a text of the scene, for whoever wants to see what a finding is about.
+  point(value) {
+    const { document } = this.window;
+    const room = this.scene();
+    const found = room && [...textsOf(room, this.window)].find(({ text }) => text.startsWith(value));
+    if (!found) return;
+    const { left, top, width, height } = found.box;
+    this.pointer = document.createElement("div");
+    this.pointer.style.cssText = `position:fixed;left:${left - 8}px;top:${top - 8}px;width:${width + 16}px;height:${height + 16}px;border:4px solid #ff2d95;border-radius:10px;pointer-events:none;z-index:9999`;
+    document.body.append(this.pointer);
   }
 
   // `text` is a text of the cards, or a code with its values that the page has words for.
@@ -159,6 +215,9 @@ export class Stage {
   // Shows a move of a game; `view` has everything that the page can choose.
   show(view) {
     const { document } = this.window;
+    this.pointer?.remove();
+    // Two frames later, the scene is drawn.
+    if (view.mark) this.window.setTimeout(() => this.view === view && this.point(view.mark), 60);
     const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false } = view;
     this.view = view;
     if (still !== this.still || quiet !== this.quiet) for (const card of this.cards.splice(0)) card.remove();
@@ -179,6 +238,8 @@ export class Stage {
       if (card.said !== text) card.setConfig(config);
       card.said = text;
       card.hass = hass;
+      // As Home Assistant tells a card that is alone in its view.
+      card.layout = full && !second ? "panel" : "grid";
       if (this.cards[place]) return;
       this.cards.push(card);
       document.getElementById("cards").append(card);
@@ -203,13 +264,17 @@ export class Stage {
   // it said when its file ran.
   async check({ part, ...rest }) {
     const before = this.view;
+    this.checking = true;
+    // The check finds out by itself which fields never are there.
+    this.window.clearTimeout(this.wondering);
     if (part !== "files") this.heard = [];
     for (const skin of this.registry.known.values()) skin.failures.clear();
     const found = await CHECKS[part](this, rest);
     // The registry says of each slow drawing how long it took; the check says it once a game.
-    const heard = this.heard.filter(({ code, text }) => code !== "empty_field" && !/^a drawing of /.test(text));
+    const heard = this.heard.filter(({ text }) => !/^a drawing of /.test(text));
     this.heard = [];
     this.show(before);
+    this.checking = false;
     return [...heard.map((message) => ({ ...rest.name && { name: rest.name }, ...message })), ...found];
   }
 }

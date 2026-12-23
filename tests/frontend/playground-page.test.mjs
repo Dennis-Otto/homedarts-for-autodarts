@@ -267,7 +267,7 @@ test("what is wrong stands below the code, once, and leads to its line", async (
   assert.deepEqual([$("code").selectionStart, $("code").selectionEnd], [8, 13]);
   // The same field for two players is one line.
   stage.given.run = () => {
-    for (const value of [1, 2]) stage.says({ level: "warning", code: "empty_field", value: "undefined", tag: "<b>", at: value });
+    for (const value of [1, 2]) stage.says({ level: "warning", code: "never_filled", value: "undefined", tag: "<b>", at: value });
     return [skinOf()];
   };
   await type("two");
@@ -284,6 +284,58 @@ test("what is wrong stands below the code, once, and leads to its line", async (
   await type("two");
   assert.equal($("status").textContent, TEXT.en.empty);
   assert.equal($("shade").querySelector(".wrong"), null);
+});
+
+test("the answer of an AI can go in whole, and Ctrl+Z takes it back", async () => {
+  await open();
+  const { clipboard } = window.navigator;
+  const answer = `Here is your pinball machine!\n\n\`\`\`js\n${FIRST}\`\`\`\n\nHave fun.`;
+  clipboard.readText = async () => answer;
+  await type("mine");
+  await press($("pastecode"));
+  assert.deepEqual([$("code").value, $("notice").textContent], [FIRST, TEXT.en.only_code]);
+  $("code").dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true }));
+  assert.equal($("code").value, "mine");
+  // What is no whole skin takes the place of nothing.
+  for (const part of ["const a = 1;", "I can't open that address."]) {
+    clipboard.readText = async () => part;
+    await press($("pastecode"));
+    assert.deepEqual([$("code").value, $("notice").textContent], ["mine", TEXT.en.no_skin]);
+  }
+  clipboard.readText = async () => FIRST;
+  await press($("pastecode"));
+  assert.deepEqual([$("code").value, $("notice").textContent], [FIRST, TEXT.en.pasted]);
+  // The code before is there after a reload as well.
+  assert.equal($("undo").hidden, false);
+  const kept = JSON.parse(window.localStorage.getItem("homedarts-playground"));
+  await open({ kept });
+  assert.deepEqual([$("code").value, $("undo").hidden], [FIRST, false]);
+  await press($("undo"));
+  assert.deepEqual([$("code").value, $("undo").hidden], ["mine", true]);
+  await type("const a = 1;");
+  for (const nothing of [async () => " ", async () => assert.fail("NotAllowedError")]) {
+    clipboard.readText = nothing;
+    await press($("pastecode"));
+    assert.deepEqual([$("code").value, $("notice").textContent], ["const a = 1;", TEXT.en.no_paste]);
+  }
+  // Pasted by hand, it is the same.
+  const event = Object.assign(new window.Event("paste", { cancelable: true }), { clipboardData: { getData: () => answer } });
+  $("code").setSelectionRange(0, 12);
+  $("code").dispatchEvent(event);
+  assert.deepEqual([event.defaultPrevented, $("code").value, $("notice").textContent], [true, FIRST, TEXT.en.only_code]);
+});
+
+test("many colors are behind a button", async () => {
+  await open();
+  await type(Array.from({ length: 20 }, (_, index) => `--c${index}: #0000${10 + index};`).join("\n"));
+  assert.equal($("swatches").querySelectorAll("input").length, 10);
+  // The one that somebody has open stays.
+  const [field] = $("swatches").querySelectorAll("input");
+  field.focus();
+  await type($("code").value.replace("#000010", "#000099"));
+  assert.deepEqual([document.activeElement === field, field.value], [true, "#000099"]);
+  await press(named("All 20 colors"));
+  assert.deepEqual([$("swatches").querySelectorAll("input").length, $("swatches").querySelector("button")], [20, null]);
 });
 
 test("ideas change the code, one after the other, and one shows its event", async () => {
@@ -682,6 +734,9 @@ test("the file can be loaded down, and copied with the rules for an AI", async (
   page.findings = { list: [{ level: "hint", code: "slow", ms: 140, names: ["golf"], times: 1 }], stopped: false };
   await press($("copyai"));
   assert.match(copied.at(-1), /This is wrong with it:\n\n- odd\n- A drawing took 140 ms\. [^]*\(in Golf\)/);
+  page.files = { ...page.files, "parts.js": "export {};" };
+  await press($("copyai"));
+  assert.match(copied.at(-1), /This is homedarts-first\.js:[^]*This is parts\.js:/);
 });
 
 // The game --------------------------------------------------------------------------------------
@@ -736,10 +791,10 @@ test("the screen has the size of a real one, or all show at once", async () => {
   await press(named("Phone"));
   assert.deepEqual([box()[0][0], last(stage).full, named("Phone").getAttribute("aria-pressed")], ["phone", false, "true"]);
   await press(named("All"));
-  assert.deepEqual(box().map(([size]) => size), ["tv", "tablet", "phone"]);
+  assert.deepEqual(box().map(([size]) => size), ["tv", "tablet", "phone", "column"]);
   await ready();
-  assert.equal(stages.length, 3);
-  assert.deepEqual(stages.map((one) => [last(one, "run").main, last(one).full]), [["homedarts-first.js", true], ["homedarts-first.js", true], ["homedarts-first.js", false]]);
+  assert.equal(stages.length, 4);
+  assert.deepEqual(stages.map((one) => [last(one, "run").main, last(one).full]), [true, true, false, false].map((full) => ["homedarts-first.js", full]));
   // Only the first one has a word.
   stages[1].says({ level: "error", text: "odd" });
   await flush();
@@ -812,7 +867,7 @@ test("the check goes through every game on every screen and says what it found",
   await choose("move", "7", "input");
   const names = Object.keys(RECORDED);
   stage.given.check = ({ part, name, size }) => {
-    if (part === "size" && size === "phone") return [{ level: "warning", code: "small", value: "x", pixels: 6, name, move: 3, size, long: true }];
+    if (part === "size" && size === "phone") return [{ level: "warning", code: "small", value: "x", tag: "<b>", pixels: 6, least: 8, name, move: 3, size, long: true }];
     if (part === "settings") return [{ level: "error", code: "broken", value: "NaN", around: "NaN", name: "501", move: 4, size: "tv", setting: "led: 1", settings: { led: 1 } }];
     if (part === "leaving") return [{ level: "hint", code: "left", what: "setInterval" }];
     return [];
@@ -843,7 +898,7 @@ test("the check goes through every game on every screen and says what it found",
   assert.deepEqual([page.size, page.view.move], ["tv", 0]);
   assert.equal($("findings").children[2].querySelector("button"), null);
   await press($("copytext"));
-  assert.match(copied.at(-1), /^- The scene shows NaN[^\n]*\(in 501, first to 2 legs[^\n]*\n- “x” is only 6/);
+  assert.match(copied.at(-1), /^- The scene shows NaN[^\n]*\(in 501, first to 2 legs[^\n]*\n- “x” in <b> is only 6 pixels high\. On this screen, 8 are the least/);
   await choose("pagelanguage", "de");
   assert.equal($("verdict").textContent, "1 zu beheben, 1 anzusehen, 1 zu bedenken");
 });

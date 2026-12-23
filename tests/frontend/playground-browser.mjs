@@ -82,10 +82,13 @@ export function fresh() {
   look.registry.looks.clear();
 }
 
+let last = null;
 export function stage() {
   fresh();
   const told = [];
-  const made = new Stage(window, { cards: { register() {} }, looks: look, recorded: RECORDED, tell: (_, value) => told.push(value) });
+  // A stage of the test before looks at nothing any more.
+  clearTimeout(last?.wondering);
+  const made = (last = new Stage(window, { cards: { register() {} }, looks: look, recorded: RECORDED, tell: (_, value) => told.push(value) }));
   return { stage: made, told };
 }
 

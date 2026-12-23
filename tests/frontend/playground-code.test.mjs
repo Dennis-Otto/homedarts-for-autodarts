@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { colorsOf, Editor, tokensOf } from "../../docs/playground/editor.js";
+import { codeIn, colorsOf, Editor, tokensOf } from "../../docs/playground/editor.js";
 import { changesOf, fits, IDEAS } from "../../docs/playground/ideas.js";
 import { BRAKE, brake, braked } from "../../docs/playground/loops.js";
 import { window } from "./dom.mjs";
@@ -184,20 +184,102 @@ test("a new line begins where the last one did, and deeper behind a bracket", ()
   assert.equal(press("Enter"), false);
 });
 
-test("a change goes through the browser, so that Ctrl+Z takes it back", () => {
-  const { made, area, changes } = editor("one two");
-  const asked = [];
-  document.execCommand = (...said) => {
-    asked.push(said);
-    return true;
+test("Ctrl+Z takes every change back, also a color and an idea, and Ctrl+Y brings it again", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e6 });
+  const { made, area, changes, press } = editor("one two");
+  const typed = (value) => {
+    area.dispatchEvent(new window.InputEvent("beforeinput", { inputType: "insertText" }));
+    area.value = value;
+    area.dispatchEvent(new window.Event("input"));
   };
-  made.put(0, 3, "three");
-  made.put(0, 3, "");
-  delete document.execCommand;
-  assert.deepEqual(asked, [["insertText", false, "three"], ["delete"]]);
-  assert.deepEqual([area.value, changes], ["one two", []]);
-  made.change([0, 4], "six");
-  assert.deepEqual([area.value, changes], ["six six", ["six six"]]);
+  // A word is one step, and so is a color that somebody drags to.
+  for (const value of ["one two t", "one two th", "one two three"]) typed(value);
+  t.mock.timers.tick(5000);
+  typed("one two three four");
+  made.change([0], "ONE");
+  made.change([0], "One");
+  made.put(4, 7, "2");
+  assert.equal(area.value, "One 2 three four");
+  const back = [];
+  for (let times = 0; times < 6; times += 1) {
+    assert.equal(press("z", { ctrlKey: true }), true);
+    back.push(area.value);
+  }
+  assert.deepEqual(back, ["One two three four", "one two three four", "one two three", "one two", "one two", "one two"]);
+  assert.equal(changes.at(-1), "one two");
+  press("y", { ctrlKey: true });
+  press("Z", { metaKey: true, shiftKey: true });
+  assert.equal(area.value, "one two three four");
+  // The menu of a phone asks for the same.
+  for (const [inputType, value] of [["historyUndo", "one two three"], ["historyRedo", "one two three four"]]) {
+    const event = new window.InputEvent("beforeinput", { inputType, cancelable: true });
+    area.dispatchEvent(event);
+    assert.deepEqual([event.defaultPrevented, area.value], [true, value]);
+  }
+  // Whoever goes back and writes on has another way from there; another file has its own.
+  press("z", { ctrlKey: true });
+  typed("one two three!");
+  press("y", { ctrlKey: true });
+  assert.equal(area.value, "one two three!");
+  made.set("else");
+  press("z", { ctrlKey: true });
+  assert.equal(area.value, "else");
+  for (let step = 0; step < 400; step += 1) {
+    t.mock.timers.tick(2000);
+    typed(String(step));
+  }
+  for (let step = 0; step < 400; step += 1) press("z", { ctrlKey: true });
+  assert.equal(area.value, "99");
+});
+
+test("the code of an answer is what is in its block, or what reads as code", () => {
+  const plain = FIRST.replaceAll("\r\n", "\n");
+  const block = (code, words = "js") => `\`\`\`${words}\n${code}\`\`\``;
+  for (const [answer, code] of [
+    [plain, plain],
+    ["const a = 1;", "const a = 1;"],
+    ["No code here.", "No code here."],
+    [`Sure!\n\n${block("npm test\n", "sh")}\n${block(plain)}\nDone.`, plain],
+    [`${block("window.homedartsSkins // part\n")}\n${block(plain, "javascript homedarts-neon.js")}`, plain],
+    // As a chat shows it, without the marks of the block.
+    [`Hier ist dein Flipper:\n\n${plain}\nSo installierst du ihn (kurz):\n1. Speichern`, plain],
+    [`Ein Wort zu const: gut.\nconst A = 1;\n${plain}\nFertig.`, `const A = 1;\n${plain}`],
+    [`import x from "./x.js";\nexport const y = 1;\n${plain}`, `import x from "./x.js";\nexport const y = 1;\n${plain}`],
+    // A mistake in the code itself is for its author to see.
+    ["(window.homedartsSkins ??= []).push({ id: });", "(window.homedartsSkins ??= []).push({ id: });"],
+    ["Words.\n(window.homedartsSkins ??= []).push({\n  id: ,\n});", "Words.\n(window.homedartsSkins ??= []).push({\n  id: ,\n});"],
+  ]) assert.equal(codeIn(answer).trim(), code.trim(), answer.slice(0, 60));
+  const { made, area } = editor("x");
+  const event = Object.assign(new window.Event("paste", { cancelable: true }), { clipboardData: null });
+  area.dispatchEvent(event);
+  assert.deepEqual([event.defaultPrevented, made.text], [false, "x"]);
+  const answer = Object.assign(new window.Event("paste", { cancelable: true }), { clipboardData: { getData: () => `Hi\n${block(plain)}` } });
+  area.setSelectionRange(0, 1);
+  area.dispatchEvent(answer);
+  assert.equal(area.value, plain);
+});
+
+test("a glow has the accent color that the skin has by now", () => {
+  const glow = IDEAS.find(({ id }) => id === "glow");
+  const color = (code) => /text-shadow: 0 0 \.3em (#\w+)/.exec(changesOf(glow, code)[0].text)[1];
+  assert.equal(color(FIRST), "#ffcc00");
+  assert.equal(color(FIRST.replace("#ffcc00", "#ff4fa3")), "#ff4fa3");
+  assert.equal(color(FIRST.replace("accent:", "line:")), "#ffcc00");
+});
+
+test("the start of a line comes back from behind its number", () => {
+  const { area, at } = editor(`one\n${"x".repeat(80)}`);
+  const seen = [];
+  const sheet = area.closest(".editor");
+  sheet.scrollTo = (how) => seen.push(how);
+  const key = () => area.dispatchEvent(new window.Event("keyup"));
+  for (const place of [84, 40, 5, 0]) {
+    at(place);
+    key();
+  }
+  assert.deepEqual(seen, [{ left: 0 }, { left: 0 }]);
+  sheet.replaceWith(area);
+  key();
 });
 
 test("the editor goes to a line", () => {

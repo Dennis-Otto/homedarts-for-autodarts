@@ -200,6 +200,7 @@ export class Registry {
       skin.parts = { ...parts, moment: undefined };
     }
     if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");
+    if (/@property/.test(parts.styles ?? "")) this.hint(skin, "@property in styles does nothing: move something that every browser knows, such as stroke-dashoffset");
     this.addFonts(skin);
   }
 

@@ -20,6 +20,11 @@ export function repoIn(search) {
 // An error whose words the page has.
 const fault = (code) => Object.assign(new Error(code), { code });
 
+async function pushes(files) {
+  const modules = Object.entries(files).filter(([name]) => /\.m?js$/.test(name));
+  return (await Promise.all(modules.map(([, file]) => file.text()))).some((text) => text.includes("homedartsSkins"));
+}
+
 // The files of the skin as they are in the repository now, and where they lie: directly in
 // dist/, or else in the repository itself, as the Marketplace takes them.
 export async function filesOf({ owner, name, ref }, fetch) {
@@ -46,7 +51,9 @@ export async function filesOf({ owner, name, ref }, fetch) {
       if (!file.ok) throw fault("repo_away");
       return [one.name, await file.blob()];
     });
-    return { folder, files: Object.fromEntries(await Promise.all(read)) };
+    const made = Object.fromEntries(await Promise.all(read));
+    // Many a repository has some JavaScript at its top, and no skin.
+    if (await pushes(made)) return { folder, files: made };
   }
   throw fault("repo_none");
 }

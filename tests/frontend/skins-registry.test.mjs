@@ -39,6 +39,7 @@ test("what a skin says wrong is told to its author, with the word that was meant
     [{ file: "x.js" }, /file needs from: import\.meta\.url beside it/],
     [{ colors: () => null }, null],
     [{ styles: "@font-face {}" }, /@font-face in styles does nothing: use fonts/],
+    [{ styles: "@property --turn {}" }, /@property in styles does nothing: move something that every browser knows/],
     [{ fonts: [{ family: "Rye", file: "rye.woff2" }] }, /the font Rye can't be used: a file of a skin needs from/],
     [{ settings: [{ id: "Aim" }] }, /the setting Aim needs an id of lower-case letters/],
     [{ settings: [{ id: "aim", type: "date" }] }, /the setting aim has a type that this HomeDarts doesn't know: date/],

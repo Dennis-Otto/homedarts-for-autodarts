@@ -35,9 +35,17 @@ If you write a skin for somebody:
 - Take sizes from cqw and cqh, so that the scene fits a phone and a TV. Look at one side and at
   eight, at a long name, and at a game with sixty beds to aim at.
 - Load nothing from the internet. Leave out logos and fonts that nobody may pass on.
-- Keep text readable: a contrast of 4.5 to 1 at least.
-- Say how to install it: the file goes into the folder www of Home Assistant, and /local/<file> into
-  the resources of the dashboards as a JavaScript module. Then "Look" in the editor of the card.
+- Keep text readable: a contrast of 4.5 to 1 at least, and letters of at least 14 pixels in a scene
+  of a TV (1280 x 720), 10 on a tablet and 8 on a phone, also with eight players.
+- The words of the card come from ui.t, which knows English, German, Dutch, French and Spanish
+  (ui.language: en, de, nl, fr, es). Translate your own words into these five.
+- For a big moment, such as a 180, a bust or a won match, use moment(event, state, ui), see "Big
+  moments": it takes the place of the confetti and the glow of the card, which can't be changed
+  otherwise. A scene and a moment reach neither the title nor the tiles of the darts; only colors can.
+- Answer with the whole file in one block of code, in the language of whoever asks. They put it into
+  the playground, https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html, where it
+  runs at once, and send you back what "Check my skin" finds. If you can run commands yourself, do the
+  check yourself, see "Check it".
 `;
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
@@ -70,7 +78,12 @@ function laidOut(value, indent = "") {
 
 function text() {
   const page = read("skins.md");
-  const rules = page.slice(page.indexOf("## Make your own")).replace(/\]\((?!https)[^)]*\)/g, "]");
+  // What an AI has no use for stays out: how it is tested in Node and published, and the pictures.
+  const rules = page
+    .slice(page.indexOf("## Make your own"))
+    .replace(/## (?:Test|Publish) it\n[^]*?(?=\n## )/g, "")
+    .replace(/^<img [^\n]*\n\n/gm, "")
+    .replace(/\[([^\]]+)\]\((?!https)[^)]*\)/g, "$1");
   // The moment of each game that tells most: with the most players, then with the most events.
   const kinds = new Map();
   const weight = (state) => (state ? 100 * state.game.sides.length + state.visit.events.length : -1);
