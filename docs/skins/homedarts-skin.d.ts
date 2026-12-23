@@ -1,0 +1,1116 @@
+/**
+ * The interface for skins of the HomeDarts scoreboard, api 1.
+ *
+ * A skin gives the scoreboard card another look. It draws; the card keeps the game: the rules, the
+ * scores, the keypad, the corrections and the notices about the board.
+ *
+ * Start with three fields: `state.game.sides`, `side.score` and `state.game.note` are enough to draw
+ * every game, also one that HomeDarts gets next year. Everything else is there for looks that know a
+ * game well.
+ *
+ * What you can rely on
+ * - Everything in this file keeps its name, its type and its meaning as long as `api` stays the same.
+ * - What is not in this file is not promised, even if you find it: classes, elements, entities.
+ * - `null` means "there is none" or "not known". A field that is listed here is never missing and never
+ *   `undefined`.
+ * - New fields, events, texts and helpers can come at any time without a new `api`, and types marked
+ *   `@open` can get new values: a new game, a new status. Return `null` for a game that you don't
+ *   know, and treat any other value that you don't know as the comment at its type says.
+ * - Parts marked `@preview` can still change. The first ones stop being that once real skins have run
+ *   with them through one release.
+ * - The state is plain, frozen data, and you never get half of one.
+ *
+ * Words
+ * - **player, side**: a side is what a scoreboard has a column for: a player, or a team of two.
+ * - **visit**: up to three darts of one player, until they are pulled out of the board.
+ * - **leg, set, match**: legs make a set, sets make the match. Alone, legs simply count up.
+ *
+ * Licence of this file: MIT-0. Copy it into your repository.
+ */
+
+export as namespace HomeDartsSkins;
+
+/* ------------------------------------------------------------------------------------------- *
+ * A skin
+ * ------------------------------------------------------------------------------------------- */
+
+declare global {
+  interface Window {
+    /** Create it if it isn't there, and push: `(window.homedartsSkins ??= []).push({ … })`. It doesn't matter whether the skin or the card loads first. */
+    homedartsSkins?: { push(...skins: Skin[]): unknown };
+  }
+}
+
+/** What a skin pushes. A small skin has its parts right here; a large one names the file that has them. */
+export interface Skin extends Partial<SkinParts> {
+  /** Lower-case letters, digits and hyphens, 2 to 32 characters, beginning with a letter. Users have it in their dashboards, so it never changes. `standard` is taken. */
+  id: string;
+  /** The name in the card editor. */
+  name: LocalText;
+  /** The version of the skin. It stands in the console beside an error, and in the address of its files. */
+  version: string;
+  /** The interface that the skin is made for. */
+  api: 1;
+  /** Where people report what is wrong with the skin: a page with `https://`. The card names it beside an error, so that your bugs reach you. */
+  issues: string;
+  /** What users can set. The card editor shows it in this order below the look. */
+  settings?: Setting[];
+  /** `import.meta.url` of this file: the place of all other files of the skin. */
+  from?: string;
+  /**
+   * The module with the parts, beside this file: `"arcade-parts.js"`. The card loads it once somebody
+   * has chosen the skin, always the one of this version. It exports the parts by their names. Load
+   * further modules with `import(ui.file("killer.js"))`: a static `import` brings old files after an update.
+   */
+  file?: string;
+}
+
+/** What a skin draws. Every part is optional: without it, that part looks standard. */
+export interface SkinParts {
+  /**
+   * The colors of the card around the scene. As data, they hold for the whole card, whatever it shows:
+   * colors alone are a skin. As a function, they follow the game, and the card asks for them only where
+   * `scenes` has a scene.
+   * @preview
+   */
+  colors: Colors | ((state: GameState, ui: Ui) => Colors | null);
+  /** CSS for the scenes of the skin, and for nothing else on the page. No `@font-face`: see `fonts`. */
+  styles: string;
+  /** Fonts that lie beside the skin. The card loads them; use them by their `family`. */
+  fonts: Font[];
+  /** What the skin draws. A name that the card doesn't know yet is ignored. */
+  scenes: Scenes;
+  /**
+   * The width of a scene divided by its height, where the card doesn't give it a height: not at full
+   * height and not in full screen. `narrow` is for less than 500 pixels. Default: 16 / 9 and 4 / 5.
+   */
+  shape: { wide?: number; narrow?: number };
+}
+
+/* The big moments, such as a 180 or a won match, come as a part of their own, `moment(event, state, ui)`.
+ * How they live (films, sound, a queue) is still being tried, so they aren't here yet. The events that
+ * they get are: see GameEvent. Until then, the standard celebration shows over a skin. */
+
+export interface Scenes {
+  /**
+   * The running game: from its start, before the first dart, with the bull-off, until the next game or
+   * the summary of the match takes its place. The card doesn't ask for it between games, nor for a game
+   * that can't be played yet, such as Killer with one player.
+   * @preview
+   */
+  game?: Scene<GameState>;
+}
+
+/** One text for everybody, or one for each language, with `en` for all others. */
+export type LocalText = string | { en: string; [language: string]: string };
+
+export interface Font {
+  family: string;
+  /** `"fonts/rye.woff2"`, beside the skin. */
+  file: string;
+  /** As in CSS. Default: `normal`. */
+  weight?: string;
+  style?: string;
+}
+
+/**
+ * Colors as data. What you leave out stays that of the dashboard; `text` and `tileText` also serve where
+ * `muted` and the text on a tile are left out. The card derives all others. The colors of the board
+ * status stay those of the card.
+ */
+export interface Colors {
+  /** The ground of the whole card: any CSS background without an address on the internet, also a gradient or a pattern. */
+  background?: string;
+  /** Any CSS color, from here on. */
+  text?: string;
+  /** Secondary text. */
+  muted?: string;
+  /** Frames and dividers. */
+  line?: string;
+  /** Frames and buttons of what is chosen, the player at the board, the target. */
+  accent?: string;
+  /** The ground of the dart tiles, the keys, the buttons and the notices. */
+  tile?: string;
+  /** The text on them. */
+  tileText?: string;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Settings
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * A setting of the skin. `ui.settings` has its value under its `id`; a stored value that isn't allowed
+ * (any more) is the default, so a setting can go or change without breaking a dashboard.
+ * @open The card leaves out a type that it doesn't know, and you get the default.
+ */
+export type Setting = SelectSetting | SwitchSetting | NumberSetting | TextSetting | ColorSetting;
+
+interface SettingBase {
+  /** Lower-case letters, digits and `_`. It never changes. */
+  id: string;
+  label: LocalText;
+}
+export interface SelectSetting extends SettingBase {
+  type: "select";
+  values: { value: string; label: LocalText }[];
+  default: string;
+}
+export interface SwitchSetting extends SettingBase {
+  type: "switch";
+  default: boolean;
+}
+export interface NumberSetting extends SettingBase {
+  type: "number";
+  min: number;
+  max: number;
+  /** Default: 1. */
+  step?: number;
+  /** Shown behind the number, such as `s`. */
+  unit?: string;
+  default: number;
+}
+export interface TextSetting extends SettingBase {
+  type: "text";
+  default: string;
+}
+/** Any CSS color, or the name of one of the theme's, which you get as a CSS color. */
+export interface ColorSetting extends SettingBase {
+  type: "color";
+  default: string;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Scenes
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * A scene is a function of the state. It returns
+ *
+ * - HTML made with `ui.html`: the card brings what shows up to date with it. Elements that are the same
+ *   stay, so transitions run and running animations go on. `data-key` ties an element to a thing, such
+ *   as a player (`player.key`), wherever it moves.
+ * - `null`: this game looks standard.
+ * - a living scene: an object with `mount()`, for a canvas or animations of your own. Return the same
+ *   object as long as the scene goes on.
+ *
+ * A plain string is an error: `ui.html` is what makes the names of the players safe.
+ *
+ * A scene is sealed: it has the styles of the skin and none of the page. It fills a room that is
+ * a size container, so `cqw` and `cqh` measure it, and `@container` works.
+ *
+ * It is a picture: it takes no taps, and screen readers don't read it, because the card tells them the
+ * game in its own words beside it. If a scene throws, the standard look shows, and the game goes on.
+ */
+export type Scene<State> = (state: State, ui: Ui) => Html | LivingScene<State> | null;
+
+/** A scene that draws by itself. Keep nothing in this object: `mount` runs once for each card, and again whenever the scene comes back. */
+export interface LivingScene<State> {
+  /** The scene comes. `root` is its empty room: fill it as you like. */
+  mount(root: HTMLElement, state: State, ui: LivingUi): Living<State>;
+}
+
+export interface Living<State> {
+  /** Called right after `mount`, with the cause `first`, and after every change. */
+  update(state: State, change: Change, ui: LivingUi): void;
+  /** The scene goes: the game ended, the card left the page, another look. `ui.signal` and `ui.frame` have ended by themselves. */
+  destroy?(): void;
+}
+
+/** HTML made by `ui.html` or `ui.raw`. */
+export interface Html {
+  readonly html: string;
+}
+
+/** What led to the state that a living scene draws. */
+export interface Change {
+  /**
+   * - `first`: the scene has just come, or the card was away: draw everything as it is
+   * - `dart`: at least one dart landed
+   * - `visit`: the darts were pulled, or the turn was passed
+   * - `correction`: a dart was corrected
+   * - `undo`: a visit was taken back
+   * - `size`: the room has another size
+   * - `settings`: the settings of the skin, the language, light or dark
+   * - `other`: anything else, such as a player who left
+   * @open Treat a value that you don't know as `other`.
+   */
+  cause: "first" | "dart" | "visit" | "correction" | "undo" | "size" | "settings" | "other";
+  /** What happened since the last call, in its order. Empty for `first`, `undo`, `size` and `settings`. A correction brings only a won or drawn leg or match. */
+  events: GameEvent[];
+  /** The state of the last call; `null` for `first`. */
+  before: GameState | null;
+  /** Whether to move there. `false`: be there at once, for `first`, a correction and an undo, and where the device asks for less motion or nobody sees the page. */
+  animate: boolean;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Helpers
+ * ------------------------------------------------------------------------------------------- */
+
+/** The helpers, always the last argument. */
+export interface Ui {
+  /**
+   * Makes HTML and escapes every value that you put in: ``ui.html`<b>${player.name}</b>` ``. HTML of
+   * `ui.html` and lists of it go in as they are; `null`, `undefined` and `false` are nothing.
+   */
+  html(parts: TemplateStringsArray, ...values: unknown[]): Html;
+  /** Takes text as HTML as it is. Escape the names of the players in it yourself: a name can be `<b>`. */
+  raw(html: string): Html;
+  /** Makes text safe inside HTML and inside an attribute in quotes. */
+  escape(text: unknown): string;
+  /** The address of a file beside the skin, such as a picture or a module, always that of this version. */
+  file(name: string): string;
+  /** A text of the card in its language. `values` fill the places in braces. */
+  t(key: TextKey, values?: Record<string, string | number>): string;
+  /** A bed as the card writes it: `T20`, `Bull`, and `Miss` in the language of the card. `null` is `–`. */
+  bed(bed: Bed | null): string;
+  /** A target as the card writes it: `20`, `Any double`, `Bull (25/50)`. `null` is `–`. */
+  target(target: Target | null): string;
+  /** A number in the format of the user, such as `57,3`. Without `digits`, a whole number. `null` is `–`. */
+  number(value: number | null, digits?: number): string;
+  /** `42.5` as `42,5 %`, in the format of the user. `null` is `–`. */
+  percent(value: number | null, digits?: number): string;
+  /** The language of the texts of the card, such as `en` or `de`. Translate your own with it. @open */
+  readonly language: string;
+  /** What lies around the scene: light or dark, by your `colors`, else by the dashboard. */
+  readonly scheme: "light" | "dark";
+  /** `reduced` where the device asks for less motion. In CSS: `@media (prefers-reduced-motion: reduce)`. */
+  readonly motion: "full" | "reduced";
+  /** The settings of the skin by their `id`, with the defaults filled in. */
+  readonly settings: { readonly [id: string]: string | number | boolean };
+}
+
+/** What a living scene has besides. */
+export interface LivingUi extends Ui {
+  /**
+   * Draws with every frame until `callback` returns `false`, only while the scene shows and somebody
+   * sees the page. `time` is in milliseconds, `delta` since the last frame. The same function asked for
+   * twice is one loop, so `update` can start it anew.
+   */
+  frame(callback: (time: number, delta: number) => unknown): void;
+  /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
+  render(element: Element, html: Html): void;
+  /** Ends when the scene goes: `addEventListener(…, { signal: ui.signal })`, `fetch(…, { signal: ui.signal })`. */
+  readonly signal: AbortSignal;
+}
+
+/** The texts that stay. The card has more, but only these are promised. @open */
+export type TextKey =
+  | "bot"
+  | "score_player"
+  | "score_legs"
+  | "score_sets"
+  | "score_turn"
+  | "score_draw"
+  | "winner"
+  | "out"
+  | "bust"
+  | "game_shot"
+  | "no_checkout"
+  | "status_takeout"
+  | "leg_darts"
+  | "average"
+  | "playoff"
+  | "cricket_points"
+  | "cricket_mpr"
+  | "golf_hole"
+  | "baseball_inning"
+  | "drill_round"
+  | "drill_visit"
+  | "drill_points"
+  | "drill_hits"
+  | "drill_checked"
+  | "drill_best"
+  | "drill_part";
+
+/* ------------------------------------------------------------------------------------------- *
+ * The state of the running game
+ * ------------------------------------------------------------------------------------------- */
+
+/** Everything that a scene of the running game can know. */
+export interface GameState {
+  /** Which scene the state is for. @open */
+  scene: "game";
+  game: Game;
+  /** Legs, sets and who won; `null` in a training game, which has neither. */
+  match: Match | null;
+  /** The darts in the board, 0 to 3, in the order in which they landed. They stay until they are pulled, also after a bust and after the winning dart. */
+  darts: Dart[];
+  visit: Visit;
+  board: Board;
+  room: Room;
+}
+
+/** A game that is being played, or that is over and still on the board: narrow it with `kind` or `mode`. */
+export type Game = X01Game | CricketGame | PartyGame | TrainingGame | BullOffGame;
+
+/** All games of this version. @open Return `null` for a kind that you don't know, or draw it with `sides`. */
+export type Kind = Game["kind"];
+
+interface GameBase {
+  /** Changes with every match and every training game, also with a rematch. The same on all screens of the board. */
+  id: string;
+  /** The name of the game in the language of the card: `501`, `Killer`, `Bob's 27`. */
+  name: string;
+  /** What a scoreboard has a column for, in the order of throwing: each player, or each of the two teams. Always at least one. */
+  sides: Side[];
+  /** Every player, in the order of the seats. */
+  players: Player[];
+  /** Who throws; `null` once the game is over. */
+  up: Player | null;
+  /** The words that the card has for the moment, in its language: the way to finish, the target, `Bust`, `Game shot`. They belong to the side that is `up`. `""` where there are none. */
+  note: string;
+  /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
+  aim: Bed[];
+  /** Nothing more is thrown: the match is over, or the training game is finished. The darts that decided it are pulled. */
+  over: boolean;
+}
+
+interface Standing {
+  /** The same from the start of a match to its end, also when seats move up or a player gets another name. Use it for `data-key`. */
+  key: string;
+  /** The name to show, never empty: `Alex`, `Player 2`, `Bot`, or `Alex & Kim` for a team. */
+  name: string;
+  /** At the board now. */
+  up: boolean;
+  /** Has won the leg with the darts in the board, or the match. */
+  won: boolean;
+  /** Out of the game (Killer), or not among the players of the extra rounds after a tie. */
+  out: boolean;
+  /**
+   * The one big number: what is left in X01 and the checkout trainings, the points in all other games
+   * that have them, the lives in Killer, the targets done in Around the Clock and the doubles training.
+   * `null` in the bull-off.
+   */
+  score: number | null;
+  /** Legs won in the current set, and once the match is over those of the set that decided it. Alone, they count up. */
+  legs: number;
+  sets: number;
+}
+
+/** A column of the scoreboard. It has the values of its player, or those that both partners share. */
+export interface Side extends Standing {
+  /** One player, or both partners of a team. */
+  players: Player[];
+}
+
+export interface Player extends Standing {
+  /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
+  seat: number;
+  /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
+  named: boolean;
+  /** The 3-dart average that the bot plays with; `null` for a person. */
+  bot: number | null;
+  /** The address of the picture of the person whom the player is linked to. */
+  avatar: string | null;
+  /** 1 or 2 in a team match. */
+  team: 1 | 2 | null;
+}
+
+export interface Match {
+  /** Legs that win a set, and sets that win the match. 1 and 1 is a single leg. */
+  legsToWin: number;
+  setsToWin: number;
+  /** The leg being played, counted through the whole match from 1. A leg that ended in a tie and is played again counts as a new one. */
+  leg: number;
+  /** Who threw first in this leg; `null` in the bull-off, which decides it. */
+  starter: Player | null;
+  /** No dart of the match has landed yet. */
+  fresh: boolean;
+  /** The most that the next dart can decide for the player at the board: hold your breath. `null` where it can't win the leg. */
+  stakes: "leg" | "set" | "match" | null;
+  /** Who won, from the dart that decides it; `null` while the leg goes on. */
+  result: Result | null;
+  /** The leg before this one in the same match, to show how it ended: the next one begins as soon as the darts are pulled. */
+  lastLeg: LastLeg | null;
+  /** The match of a tournament, with the words of the header: `Tournament · Semi-final · Match 2 of 3`. */
+  tournament: { name: string } | null;
+}
+
+/** Who won the leg, and what the leg decides. */
+export interface Result {
+  /** The most that the leg decides: a leg that decides the match says `match`. */
+  decides: "leg" | "set" | "match";
+  /** Both partners of a team, nobody in a draw. Not always who threw: in Killer and in Cut-Throat, a dart can make somebody else win. */
+  winners: Player[];
+  /** A match of a tournament that ended level. */
+  draw: boolean;
+  /** `false` from the deciding dart until the darts are pulled: until then, a correction can take the result back. */
+  final: boolean;
+}
+
+export interface LastLeg {
+  /** Its number, see `match.leg`. */
+  leg: number;
+  winners: Player[];
+  /** Nobody won, and the leg is played again. */
+  tied: boolean;
+  /** The darts of the winner, in a team those of both; `null` after a tie. */
+  darts: number | null;
+  /** The score checked out with the last visit; `null` in other games, and where the round limit decided. */
+  checkout: number | null;
+}
+
+/* --- The board --------------------------------------------------------------------------------- */
+
+/** A bed: S, D or T with the number, `25` for the outer bull, `BULL` for the bullseye, `MISS` for everything outside the double ring. */
+export type Bed = `${"S" | "D" | "T"}${BoardNumber}` | "25" | "BULL" | "MISS";
+
+export type BoardNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+
+/** What a game wants to be hit: any bed of a number (`"20"`), any of a kind, or one bed (`"D16"`, `"BULL"` for the bullseye alone). `ui.target` writes it, and `game.aim` has the beds. */
+export type Target = `${BoardNumber}` | "any_bull" | "any_double" | "any_treble" | "three_in_a_bed" | Bed;
+
+export interface Dart {
+  /** `null` for a dart of a visit that was entered as its score: only the points of the visit are known. */
+  bed: Bed | null;
+  /** 0 for a miss, 25 for both beds of the bull. */
+  number: number;
+  /** 0 for a miss. */
+  multiplier: 0 | 1 | 2 | 3;
+  /** What the bed is worth, whether or not the game counts it. 50 for the outer bull with the bull mode 50/50. */
+  points: number;
+  /**
+   * Where it landed, seen from the front: 0, 0 is the middle, `y` grows towards the 20 and `x` towards
+   * the 6. 1 is the outer edge of the double ring, so a miss lies beyond it. `null` where nobody
+   * measured it, such as on a dartboard without cameras.
+   */
+  x: number | null;
+  y: number | null;
+  /** It counts nothing: on a number that nobody needs any more, or thrown before the game began. */
+  dead: boolean;
+}
+
+/** The darts in the board as the game counts them so far. */
+export interface Visit {
+  /** Grows with every visit. The same again when a visit is taken back. */
+  id: number;
+  /** What the beds are worth together, whatever the game makes of them. */
+  points: number;
+  /**
+   * What the game counts of it: the points that come off in X01 (0 for a bust), or the points, runs or
+   * strokes that come on; below 0 for a visit that halves the score. `null` where a visit has no such
+   * number: in Cricket (see `marks`), Killer, the bull-off and the training games, and once the match is over.
+   */
+  scored: number | null;
+  /** The marks in Cricket; `null` elsewhere. */
+  marks: number | null;
+  /** It went too far and counts nothing: X01, Gotcha and the checkout trainings. */
+  bust: boolean;
+  /** Nothing more can be thrown in it; the darts wait to be pulled. */
+  done: boolean;
+  /** What it has done so far. An event goes again when a correction or an undo takes back what brought it. */
+  events: GameEvent[];
+}
+
+export interface Board {
+  /** As the header shows it between games. */
+  name: string;
+  /**
+   * - `ready`: throw
+   * - `takeout`: the darts have to be pulled
+   * - `calibrating`, `stopped`, `problem`, `offline`: the board counts no darts now
+   *
+   * The card says so itself beside the scene. @open Treat a value that you don't know as `unknown`.
+   */
+  status: "ready" | "takeout" | "calibrating" | "stopped" | "problem" | "offline" | "unknown";
+  /** A dartboard without Autodarts: the players enter their darts themselves. */
+  byHand: boolean;
+}
+
+/** The place that the scene has. */
+export interface Room {
+  /** In CSS pixels. A living scene hears of another size with the cause `size`. */
+  width: number;
+  height: number;
+  /** What stands beside or below the scene. @open Anything but `null` takes room. */
+  keypad: "keys" | "board" | null;
+  /** On a dashboard, alone on the screen, or on a TV by Cast. @open Treat a value that you don't know as `card`. */
+  screen: "card" | "full" | "cast";
+  /** In the card editor and the card picker. */
+  preview: boolean;
+}
+
+/* --- X01 --------------------------------------------------------------------------------------- */
+
+interface X01Values {
+  /** With the darts in the board. After a bust, what it was before. The same as `score`. */
+  remaining: number;
+  /** What the leg started from: `game.start`, or a score of their own. */
+  start: number;
+  /** Scoring has begun. Always `true` with `in: "straight"`. */
+  opened: boolean;
+}
+
+export interface X01Player extends Player, X01Values {
+  /** The 3-dart average of the match, with the darts in the board; `null` before the first dart. */
+  average: number | null;
+}
+
+export interface X01Side extends Side, X01Values {
+  players: X01Player[];
+}
+
+export interface X01Game extends GameBase {
+  mode: "x01";
+  kind: "x01";
+  /** 101 to 1001. */
+  start: number;
+  sides: X01Side[];
+  players: X01Player[];
+  up: X01Player | null;
+  /** What the player at the board had before this visit. */
+  from: number;
+  /**
+   * The beds for the darts left, which finish the leg, or prepare it where they can't. After a bust or the
+   * third dart, those of the next visit. Empty where there is no way, before the opening double, and
+   * once the leg is won.
+   */
+  route: Bed[];
+  /** What the route leaves: 0 when it finishes the leg. `null` without a route. */
+  leaves: number | null;
+  in: "straight" | "double" | "master";
+  out: "straight" | "double" | "master";
+  /** What the outer bull scores. */
+  outerBull: 25 | 50;
+  /** The round of the leg, from 1, and the last one, after which the lowest score wins; `null` without a limit. After a tie, `round` goes beyond `rounds`. */
+  round: number;
+  rounds: number | null;
+}
+
+/* --- Cricket ----------------------------------------------------------------------------------- */
+
+interface CricketValues {
+  /** One for each row, in the order of `rows`; 3 is closed. */
+  marks: (0 | 1 | 2 | 3)[];
+  /** The same as `score`. */
+  points: number;
+}
+
+export interface CricketPlayer extends Player, CricketValues {
+  /** Marks per round in the match; `null` before the first dart. */
+  mpr: number | null;
+}
+
+export interface CricketSide extends Side, CricketValues {
+  players: CricketPlayer[];
+}
+
+export interface CricketRow {
+  /** `null` for a number of Hidden Cricket that no dart has found yet. */
+  target: Target | null;
+  /** Closed by everybody: nobody scores on it any more. */
+  dead: boolean;
+}
+
+export interface CricketGame extends GameBase {
+  mode: "cricket";
+  /** @open */
+  kind: "cricket" | "cut_throat" | "tactics" | "wild_mouse" | "random_cricket" | "hidden_cricket";
+  sides: CricketSide[];
+  players: CricketPlayer[];
+  up: CricketPlayer | null;
+  /** What the game closes, in the order of the chalkboard. */
+  rows: CricketRow[];
+  /** The row to aim at next, as its place in `rows`; `null` where there is none, and in Hidden Cricket while only hidden numbers are left. */
+  aimRow: number | null;
+  /** The fewest points win: Cut-Throat. */
+  lowestWins: boolean;
+}
+
+/* --- Party games ------------------------------------------------------------------------------- */
+
+export type PartyGame =
+  | ShanghaiGame
+  | HalveItGame
+  | KillerGame
+  | ScorecardGame
+  | CountUpGame
+  | RoundTheWorldGame
+  | GotchaGame;
+
+interface PartyValues {
+  /** With the darts in the board: points, runs in Baseball, strokes in Golf. The same as `score`, but always 0 in Killer. */
+  points: number;
+}
+
+export interface PartyPlayer extends Player, PartyValues {}
+
+export interface PartySide extends Side, PartyValues {
+  players: PartyPlayer[];
+}
+
+interface PartyBase extends GameBase {
+  mode: "party";
+  sides: PartySide[];
+  players: PartyPlayer[];
+  up: PartyPlayer | null;
+  /** What the player at the board aims at; `null` where the game has no target, for a killer, who hunts all others (see `aim`), and once the leg is decided. */
+  target: Target | null;
+  /** The fewest points win: Golf. */
+  lowestWins: boolean;
+}
+
+/** A game with a fixed number of rounds. */
+interface RoundsBase extends PartyBase {
+  /** From 1. */
+  round: number;
+  rounds: number;
+}
+
+/** The numbers 1 to 7; a single, a double and a treble of the number in one visit win at once. */
+export interface ShanghaiGame extends RoundsBase {
+  kind: "shanghai";
+}
+
+/** A visit without a hit halves the score. */
+export interface HalveItGame extends RoundsBase {
+  kind: "halve_it" | "bermuda";
+  /** `false` in Bermuda played without halving. */
+  halves: boolean;
+}
+
+interface KillerValues {
+  /** The number whose double the others aim at; `null` until it is thrown for. */
+  number: BoardNumber | null;
+  /** 3 at the start. Without any, the player is `out`. The same as `score`. */
+  lives: number;
+  /** Has hit the double of the own number and may take lives. `false` for everybody who is `out`. */
+  killer: boolean;
+}
+
+export interface KillerPlayer extends PartyPlayer, KillerValues {}
+
+export interface KillerSide extends PartySide, KillerValues {
+  players: KillerPlayer[];
+}
+
+export interface KillerGame extends PartyBase {
+  kind: "killer";
+  sides: KillerSide[];
+  players: KillerPlayer[];
+  up: KillerPlayer | null;
+  /** `choose` while every player throws for a number, then `play`. */
+  phase: "choose" | "play";
+  /** While the numbers are chosen: the number of the dart in the board, when somebody else has it and it picks nothing. */
+  taken: BoardNumber | null;
+}
+
+interface ScorecardValues {
+  /** Every finished round, without the visit in the board, which is `visit.scored`. */
+  scorecard: number[];
+}
+
+export interface ScorecardPlayer extends PartyPlayer, ScorecardValues {}
+
+export interface ScorecardSide extends PartySide, ScorecardValues {
+  players: ScorecardPlayer[];
+}
+
+/** Golf with 9 or 18 holes, and Baseball with 9 innings. In Golf, the last dart of the visit counts, so players stop by pulling their darts. */
+export interface ScorecardGame extends RoundsBase {
+  kind: "golf" | "baseball";
+  sides: ScorecardSide[];
+  players: ScorecardPlayer[];
+  up: ScorecardPlayer | null;
+  /** Extra rounds after a tie: `round` goes beyond `rounds`, and those who don't play are `out`. */
+  playoff: boolean;
+}
+
+export interface CountUpGame extends RoundsBase {
+  kind: "count_up";
+  playoff: boolean;
+}
+
+interface RoundTheWorldValues {
+  /** Targets done. */
+  done: number;
+}
+
+export interface RoundTheWorldPlayer extends PartyPlayer, RoundTheWorldValues {}
+
+export interface RoundTheWorldSide extends PartySide, RoundTheWorldValues {
+  players: RoundTheWorldPlayer[];
+}
+
+/** The numbers 1 to 20 in an order that the game keeps to itself, then the bull. */
+export interface RoundTheWorldGame extends PartyBase {
+  kind: "round_the_world";
+  sides: RoundTheWorldSide[];
+  players: RoundTheWorldPlayer[];
+  up: RoundTheWorldPlayer | null;
+  /** How many targets there are: 21. */
+  targets: number;
+}
+
+interface GotchaValues {
+  /** Points to go. */
+  left: number;
+}
+
+export interface GotchaPlayer extends PartyPlayer, GotchaValues {}
+
+export interface GotchaSide extends PartySide, GotchaValues {
+  players: GotchaPlayer[];
+}
+
+/** Count up to exactly the goal. Who lands on the score of somebody else sends that player back to 0. */
+export interface GotchaGame extends PartyBase {
+  kind: "gotcha";
+  sides: GotchaSide[];
+  players: GotchaPlayer[];
+  up: GotchaPlayer | null;
+  /** 101 to 1001. */
+  goal: number;
+  out: "straight" | "double" | "master";
+}
+
+/* --- Training games ---------------------------------------------------------------------------- */
+
+/** One player trains alone, so `sides` and `players` have one entry. */
+export type TrainingGame =
+  | TargetTraining
+  | BobsGame
+  | CheckoutTraining
+  | CatchGame
+  | JdcGame
+  | SinglesTraining
+  | TrebleTraining;
+
+interface TrainingBase extends GameBase {
+  mode: "training";
+  /** The training plan that the game is a step of. */
+  plan: { name: string; step: number; steps: number } | null;
+}
+
+interface StepsBase extends TrainingBase {
+  /** What to hit now; `null` once the last one is done. */
+  target: Target | null;
+  /** Steps done, and all of them: `done + 1` is the step being played, until `done` is `steps`. */
+  done: number;
+  steps: number;
+  /** Darts thrown in this game. */
+  thrown: number;
+}
+
+/** Every number and the bull in turn; in `doubles` only their doubles. */
+export interface TargetTraining extends StepsBase {
+  kind: "around_the_clock" | "doubles";
+  /** Percent of the darts that hit; `null` before the first dart. */
+  hitRate: number | null;
+  /** The fewest darts ever, or in the last ten games. */
+  best: number | null;
+}
+
+/** One visit at every double. A visit without a hit costs what the double is worth, and at 0 the game is lost. */
+export interface BobsGame extends StepsBase {
+  kind: "bobs_27";
+  /** From 27; can end at 0 or below. */
+  points: number;
+  hits: number;
+  hitRate: number | null;
+  /** The game is over because the points ran out. */
+  lost: boolean;
+  /** The most points. */
+  best: number | null;
+}
+
+/** What the trainings of the finish have in common: a score to check out in a few visits. */
+interface AttemptBase extends TrainingBase {
+  /** The score to check out; `null` once the game is finished. */
+  goal: number | null;
+  /** What is left of it, with the darts in the board. */
+  remaining: number | null;
+  /** As in X01. */
+  route: Bed[];
+  leaves: number | null;
+  /** The visit of this attempt, from 1, and how many it has. */
+  attempt: { visit: number; visits: number };
+  /** Checked out: the next goal comes when the darts are pulled. */
+  success: boolean;
+}
+
+/**
+ * A finish in three visits, again and again: by chance in `checkout`; in `checkout_121` from 121 up
+ * with every finish, and one down without. It never ends by itself.
+ */
+export interface CheckoutTraining extends AttemptBase {
+  kind: "checkout" | "checkout_121";
+  attempts: number;
+  successes: number;
+  /** Percent; `null` before the first attempt. */
+  rate: number | null;
+  /** The highest finish. */
+  best: number | null;
+}
+
+/** 61 to 100 in turn, with two visits each, for points. */
+export interface CatchGame extends AttemptBase {
+  kind: "catch_40";
+  done: number;
+  steps: number;
+  thrown: number;
+  points: number;
+  checkouts: number;
+  /** The most points. */
+  best: number | null;
+}
+
+/** The JDC Challenge: 10 to 15, the doubles, 15 to 20. */
+export interface JdcGame extends StepsBase {
+  kind: "jdc_challenge";
+  part: 1 | 2 | 3;
+  /** The points of every part. */
+  parts: [number, number, number];
+  points: number;
+  best: number | null;
+}
+
+/** One visit at every number, for a point per mark. */
+export interface SinglesTraining extends StepsBase {
+  kind: "singles";
+  points: number;
+  hits: number;
+  hitRate: number | null;
+  best: number | null;
+}
+
+/** 99 darts at the treble 20, for points. */
+export interface TrebleTraining extends StepsBase {
+  kind: "treble_20";
+  points: number;
+  /** Trebles 20. */
+  hits: number;
+  hitRate: number | null;
+  /** Three darts of it; `null` before the first dart. */
+  average: number | null;
+  best: number | null;
+}
+
+/* --- The bull-off ------------------------------------------------------------------------------ */
+
+/** One dart each at the bull before a match: the closest throws first. */
+export interface BullOffGame extends GameBase {
+  mode: "bull_off";
+  kind: "bull_off";
+  /** Two darts were level, and those players throw again. */
+  again: boolean;
+  /** The darts in throwing order; after a tie only of those who throw again. */
+  throws: BullOffThrow[];
+}
+
+export interface BullOffThrow {
+  player: Player;
+  /** `null` until the player has thrown. */
+  bed: Bed | null;
+  /** Millimeters from the middle; `null` where the board didn't measure it. */
+  distance: number | null;
+  /** Nobody is closer so far. Two players lead while they are level. */
+  leads: boolean;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Events
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * What happened, told by the integration once, on every screen of the board alike, however the darts
+ * came: thrown, entered on the keypad or played by the bot.
+ *
+ * `visit.events` has those of the visit in the board: what is true of it now. `change.events` has what
+ * is new since the last call: nothing when the page loads, for what happened while the card was away,
+ * or for an undo. A correction brings only `leg_won`, `match_won` and `match_drawn`: a winning dart that
+ * the board misread still gets its moment.
+ *
+ * @open Ignore a type that you don't know.
+ */
+export type GameEvent =
+  | DartEvent
+  | VisitEvent
+  | BustEvent
+  | LegWonEvent
+  | MatchWonEvent
+  | MatchDrawnEvent
+  | LegTiedEvent
+  | BullOffWonEvent
+  | NumberClosedEvent
+  | NumberShownEvent
+  | NumberClaimedEvent
+  | NumberTakenEvent
+  | KillerMadeEvent
+  | LifeLostEvent
+  | PlayerOutEvent
+  | ScoreHalvedEvent
+  | SentBackEvent
+  | TargetDoneEvent
+  | CheckoutAttemptEvent
+  | DrillFinishedEvent
+  | PersonalBestEvent;
+
+interface EventBase {
+  /** Grows with every event of the board, so that two of them are never mistaken for one. */
+  id: number;
+  /** The visit that brought it, see `visit.id`. */
+  visit: number;
+  /** The dart of the visit that brought it, from 1; `null` where the whole visit or the takeout did. */
+  dart: number | null;
+  /** Whom it happened to: who threw, won, lost a life or was sent back. */
+  player: Player;
+}
+
+/** A dart landed. */
+export interface DartEvent extends EventBase {
+  type: "dart";
+  dart: number;
+  bed: Bed;
+  points: number;
+  /** What the player was to hit before it landed: the state already shows the next target. */
+  target: Target | null;
+}
+
+/** A visit is complete, once for each: with its third dart, a bust or the deciding dart, or when the darts are pulled before. */
+export interface VisitEvent extends EventBase {
+  type: "visit";
+  /** `null` for the beds of a visit that was entered as its score. */
+  beds: (Bed | null)[];
+  points: number;
+  scored: number | null;
+  marks: number | null;
+  bust: boolean;
+}
+
+export interface BustEvent extends EventBase {
+  type: "bust";
+}
+
+/** The dart that decides a leg, or the end of its last round. Playing alone, every leg brings one. */
+export interface LegWonEvent extends EventBase {
+  type: "leg_won";
+  winners: Player[];
+  decides: "leg" | "set" | "match";
+  /**
+   * `darts` where the game was played out, `rounds` where the round limit or the last round decided,
+   * `shanghai` for a Shanghai, `last_one` in Killer. @open
+   */
+  how: "darts" | "rounds" | "shanghai" | "last_one";
+  /** The score checked out, in X01. */
+  checkout: number | null;
+  /** The darts of the winner in the leg, in a team those of both. */
+  darts: number;
+}
+
+/** Follows `leg_won`. */
+export interface MatchWonEvent extends EventBase {
+  type: "match_won";
+  winners: Player[];
+}
+
+/** Follows `leg_won` in a match of a tournament that ends level. `player` won its last leg. */
+export interface MatchDrawnEvent extends EventBase {
+  type: "match_drawn";
+}
+
+/** Nobody won the leg, and it is played again: Shanghai, Halve-It and Bermuda. */
+export interface LegTiedEvent extends EventBase {
+  type: "leg_tied";
+}
+
+export interface BullOffWonEvent extends EventBase {
+  type: "bull_off_won";
+  bed: Bed;
+  distance: number | null;
+}
+
+/** Three marks on a row of Cricket. */
+export interface NumberClosedEvent extends EventBase {
+  type: "number_closed";
+  /** Its place in `game.rows`. */
+  row: number;
+  target: Target;
+  /** Everybody has closed it now. */
+  dead: boolean;
+}
+
+/** A dart found a number of Hidden Cricket. */
+export interface NumberShownEvent extends EventBase {
+  type: "number_shown";
+  row: number;
+  target: Target;
+}
+
+/** Killer: the player has a number now. */
+export interface NumberClaimedEvent extends EventBase {
+  type: "number_claimed";
+  number: BoardNumber;
+}
+
+/** Killer: the dart hit the number of somebody else and picks nothing. */
+export interface NumberTakenEvent extends EventBase {
+  type: "number_taken";
+  number: BoardNumber;
+  owner: Player;
+}
+
+export interface KillerMadeEvent extends EventBase {
+  type: "killer_made";
+}
+
+export interface LifeLostEvent extends EventBase {
+  type: "life_lost";
+  /** Who threw. A killer who hits the own double is both. */
+  by: Player;
+  /** Lives left. */
+  lives: number;
+}
+
+export interface PlayerOutEvent extends EventBase {
+  type: "player_out";
+  by: Player;
+}
+
+export interface ScoreHalvedEvent extends EventBase {
+  type: "score_halved";
+  from: number;
+  to: number;
+}
+
+/** Gotcha: somebody landed on the score of `player`, who starts from 0 again. */
+export interface SentBackEvent extends EventBase {
+  type: "sent_back";
+  by: Player;
+  from: number;
+}
+
+/** A target is done: in Round the World with the dart that hits it, in the training games also when its visit ends. */
+export interface TargetDoneEvent extends EventBase {
+  type: "target_done";
+  target: Target;
+  /** The darts that hit it; 0 where the game goes on without a hit. */
+  hits: number;
+}
+
+/** An attempt at a finish ended. */
+export interface CheckoutAttemptEvent extends EventBase {
+  type: "checkout_attempt";
+  goal: number;
+  success: boolean;
+  darts: number;
+}
+
+/** A training game ended. */
+export interface DrillFinishedEvent extends EventBase {
+  type: "drill_finished";
+  /** `false` when Bob's 27 is lost. */
+  completed: boolean;
+  score: number | null;
+  darts: number;
+}
+
+/** The player beat the own best. `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. @open */
+export interface PersonalBestEvent extends EventBase {
+  type: "personal_best";
+  record: string;
+  value: number;
+  previous: number | null;
+}
