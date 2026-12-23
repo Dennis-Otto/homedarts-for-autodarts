@@ -10,13 +10,13 @@ Every dart the board detects becomes a number in Home Assistant: your 3-dart ave
 
 <img src="images/en/dashboard-strategy.png" alt="The training view of the automatic dashboard: the training card with 3-dart average, heatmap, statistics, personal bests and recent visits, the doubles card, and the graphs of darts per day and the 3-dart average" width="760">
 
-**On this page:** [Where to find what](#where-to-find-what) · [Training sessions](#training-sessions) · [Personal bests, streak and daily goal](#personal-bests-streak-and-daily-goal) · [Heatmap and dart positions](#heatmap-and-dart-positions) · [Where to aim](#where-to-aim) · [Progress over time](#progress-over-time) · [Doubles analysis](#doubles-analysis) · [Player profiles](#player-profiles) · [Rating](#rating) · [Achievements](#achievements) · [Trends and grouping](#trends-and-grouping) · [Leaderboard](#leaderboard) · [Players and persons](#players-and-persons) · [Weekly report](#weekly-report) · [Training calendar](#training-calendar) · [Export](#export) · [Backups](#backups) · [Your data](#your-data)
+**On this page:** [Where to find what](#where-to-find-what) · [Training sessions](#training-sessions) · [Are you getting better?](#are-you-getting-better) · [Personal bests, streak and daily goal](#personal-bests-streak-and-daily-goal) · [Heatmap and dart positions](#heatmap-and-dart-positions) · [Where to aim](#where-to-aim) · [Progress over time](#progress-over-time) · [Doubles analysis](#doubles-analysis) · [Player profiles](#player-profiles) · [Rating](#rating) · [Achievements](#achievements) · [Trends and grouping](#trends-and-grouping) · [Leaderboard](#leaderboard) · [Players and persons](#players-and-persons) · [Weekly report](#weekly-report) · [Training calendar](#training-calendar) · [Export](#export) · [Backups](#backups) · [Your data](#your-data)
 
 ## Where to find what
 
 | Where | What it shows |
 | --- | --- |
-| [Training card](cards.md#training-card) | The running session: 3-dart average, heatmap of beds, numbers or dart positions for the session or any player, the aim map, statistics, personal bests, recent visits and past sessions |
+| [Training card](cards.md#training-card) | Whether you [get better](#are-you-getting-better) and what to practise next; the running session: 3-dart average, heatmap of beds, numbers or dart positions for the session or any player, the aim map, statistics, personal bests, recent visits and past sessions |
 | [Players card](cards.md#players-card) | Every named player's statistics and personal bests, badges, weekly trends and grouping, head-to-head records, recent matches and the export |
 | [Leaderboard card](cards.md#leaderboard-card) | The records of all players, for all time, the last four weeks or this week |
 | [Doubles card](cards.md#doubles-card) | The hit rate of every double, for everybody or one player |
@@ -43,6 +43,27 @@ A training session counts the darts you throw, whatever you play: an online matc
 
 [All training entities](entities.md#training-session) · [How the counting works](how-it-works.md#training-session)
 
+## Are you getting better?
+
+The 3-dart average of an evening can't tell: a hundred darts at doubles pull it down, however well they land. So the training card looks at four skills on their own, over the days on which you practised them, and answers two questions: does it get better, and what should you practise next?
+
+<img src="images/en/training-form.png" alt="The section Are you getting better of the training card for Alex: hitting a number better; scoring, doubles and checkouts about the same. Below, a bar for each of the four skills on the scale of the 3-dart average, the doubles far behind the others, and Practise next: Doubles, with the doubles training and Bob's 27 behind the button Start" width="480">
+
+| Skill | What counts |
+| --- | --- |
+| **Scoring** | The points of an X01 visit that starts above 170, where every dart goes for points, and of [99 at treble 20](games.md#99-at-treble-20) |
+| **Hitting a number** | The darts that hit their number, in Around the Clock and the singles training |
+| **Doubles** | The darts that hit the double they were thrown at, in every game |
+| **Checkouts** | The finishes of the checkout training and the 121 checkout |
+
+- **Better, worse or the same:** the newer half of your training days is compared with the older half, of the last 16 days with that skill. Four evenings a week give an answer after two weeks. Few darts say little, so a change that can be chance counts as *about the same*; all four skills together show one sooner.
+- **One scale:** the bars show the 3-dart average of somebody who throws like that. Somebody who averages 50 hits 18 % of the darts at a double and makes 63 % of the finishes from 61 to 100 within three visits. The shortest bar holds you back most. [Where the scale comes from](how-it-works.md#the-form-of-a-player).
+- **Practise next** names the weakest skill, or one that nothing is known about yet, and **Start** begins about a quarter of an hour of training for it: the plan [*Weak spot*](games.md#training-plans). The checkout training then takes the finishes that you miss most. In the automatic dashboard, the scoreboard opens with it.
+- **Without looking for it:** the idle scoreboard offers the same training in place of the [plan of the day](games.md#training-plans). The training report and the weekly report end with what got better and what comes next, such as *Alex gets better: doubles. Practise next: checkouts.*
+- **Ask Assist:** "Am I getting better?" and "What should I practise?", with the blueprint [Ask Assist about your darts](automations.md#ask-assist-about-your-darts).
+- **Without a name, too:** whoever plays alone needs no player name. The card shows who practised alone last, or the player chosen with the switch above the heatmap.
+- **In automations:** the sensor [*Practise next*](entities.md#practise-next) has all of it, for example for the [training reminder](automations.md#training-reminder). The event [`form_improved`](entities.md#board-events) comes at the end of a training session in which a skill got better, for each skill at most once in four weeks.
+
 ## Personal bests, streak and daily goal
 
 Home Assistant keeps the best value of every record and fires `personal_best` when you beat one, for example for the [light show](automations.md#light-show):
@@ -55,7 +76,7 @@ Home Assistant keeps the best value of every record and fires `personal_best` wh
 | Best Cricket marks per round | Won Cricket legs, not in a team match |
 | Best session average | Finished sessions of at least 30 darts |
 | Around the Clock, doubles training | The fewest darts of a finished game |
-| Bob's 27, Catch 40, JDC Challenge, singles training | The highest score |
+| Bob's 27, Catch 40, JDC Challenge, singles training, 99 at treble 20 | The highest score |
 | Checkout training, 121 checkout | The highest score checked out |
 | Longest streak | Days in a row with at least one dart |
 
@@ -228,7 +249,7 @@ A person is one player: linking the person to another player moves the link. [`h
 
 <img src="images/en/weekly-report-notification.png" alt="The notification Your darts week in Home Assistant with the darts, sessions, 3-dart average, best visit and streak of the week" width="468">
 
-When the week ends, by default on Monday at midnight, `weekly_report` sums it up: darts, training time, sessions, the 3-dart average and its change since the week before, the best visit, 180s, the checkout rate, the streak, the days that reached the daily goal and the new personal bests. The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone. *Weekly report day* and *Weekly report time* move the end of the week; the *Weekly report* sensor shows the running week.
+When the week ends, by default on Monday at midnight, `weekly_report` sums it up: darts, training time, sessions, the 3-dart average and its change since the week before, the best visit, 180s, the checkout rate, the streak, the days that reached the daily goal, the new personal bests, and [what got better](#are-you-getting-better). The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone. *Weekly report day* and *Weekly report time* move the end of the week; the *Weekly report* sensor shows the running week.
 
 [All values of the report](entities.md#weekly-report) · [How the week is counted](how-it-works.md#weekly-report)
 
@@ -266,7 +287,7 @@ A board keeps its numbers when it is deleted: before Home Assistant deletes its 
   <img src="images/en/board-backup-light.png" alt="How a board keeps its data when it is deleted: Before a deleted board loses its stores, HomeDarts writes a backup to homedarts/backups in the media folder, the newest five per board; homedarts.backup writes one on request. A board added again with the same board ID offers the newest backup with a repair. homedarts.restore with replace brings the stores back as they were; with merge, the players of another board with their numbers, badges and calendar join this board, and the same backup merged twice changes nothing" width="620">
 </picture>
 
-- **Where:** in `homedarts/backups/<board ID>` of the media folder, `/media/homedarts/backups/…` on Home Assistant OS, which needs a login like the exports. The newest five backups of every board stay. Backups contain player names.
+- **Where:** in `homedarts/backups/<board ID>` of the media folder, `/media/homedarts/backups/…` on Home Assistant OS, which needs a login like the exports. The newest five backups of every board stay, and an older one that you restore is not pushed out by the backup written first. Backups contain player names.
 - **On request:** [`homedarts.backup`](entities.md#back-up-a-board-homedartsbackup) writes a backup, for example before you try something out, and returns its path and a download link.
 - **Back again:** a board added again with the same board ID and nothing stored yet shows the repair *A backup of … is available*, which asks first. Choose **Restore the backup** and confirm, and the board reloads with its newest backup that holds player data. Choose **Keep the new start** to start anew: the board keeps what it stored since, the backup stays in the media folder, and the notice moves to the ignored repairs, from which you can still restore it later. A [dartboard without Autodarts](installation.md#4-a-dartboard-without-autodarts) gets a new board ID with every setup, so one added again without a backup of its own shows *A backup of … is available for …* with the newest backup that holds player data of a deleted dartboard without Autodarts, named after that board; once it is restored, the backups of the deleted board become those of the new one. [`homedarts.restore`](entities.md#restore-a-backup-homedartsrestore) restores any backup, also in an automation or a script.
 - **Two boards, one player:** every board keeps statistics of its own. `homedarts.restore` with `mode: merge` adds the players of a backup of another board to this board. A name in any upper and lower case is the same player, whose darts, legs, matches, checkouts, doubles, weekly trends and badges add up, with the better personal bests of both. The sessions and matches of the other board's calendar join this board's. What belongs to this board alone stays, such as the game in progress and its settings, and a backup merged once changes nothing the second time. The players of a board merge once per source board, so no dart counts twice. Before a restore writes, the board backs up what it holds.

@@ -175,6 +175,40 @@ test("the cards get positions, states and actions that change nothing", async ()
   await assert.rejects(hass.callWS({ type: "auth/sign_path" }), { code: "not_supported" });
 });
 
+test("the cards get the form of a player and the summary of a match, whose times have moved", async () => {
+  const match = (at) => ({ ended: `2026-03-14T19:${at}:00+00:00` });
+  const state = (...matches) => ({ "sensor.last": ["x", { matches }], "sensor.odd": ["x", { matches: 2 }] });
+  const time = clock();
+  const replay = new Replay(
+    {
+      ...TIMELINE,
+      steps: [
+        { at: 0, states: state() },
+        { at: 1000, states: state(match(31)), forms: { Kim: { player: "Kim", skills: [] } }, summaries: [{ n: 1 }] },
+        // A match without numbers, and one more state of the board.
+        { at: 2000, states: state(match(32), match(31)), summaries: [null, { n: 1 }] },
+        { at: 3000, states: { "sensor.a": ["2", {}] } },
+      ],
+      chapters: [
+        { key: "start", step: 0 },
+        { key: "x01", step: 1 },
+      ],
+    },
+    time
+  );
+  const hass = () => hassOf(replay, { entities: {}, devices: {}, language: "en", dark: false, timeZone: "UTC", notice() {} });
+  const summary = (ended) => hass().callWS({ type: "homedarts/match_summary", device_id: "demo-board", ended });
+  const listed = () => replay.states["sensor.last"].attributes.matches.map(({ ended }) => ended);
+  await assert.rejects(hass().callWS({ type: "homedarts/form", player: "Kim" }), { code: "not_supported" });
+  replay.seek(3);
+  assert.deepEqual(await hass().callWS({ type: "homedarts/form", player: "Kim" }), { player: "Kim", skills: [] });
+  const [second, first] = listed();
+  assert.notEqual(first, match(31).ended);
+  assert.deepEqual(await summary(first), { ended: first, n: 1 });
+  await assert.rejects(summary(second), { code: "not_supported" });
+  await assert.rejects(summary(match(31).ended), { code: "not_supported" });
+});
+
 test("the demo draws the cards and icons of Home Assistant itself", () => {
   defineHomeElements(window);
   const card = window.customElements.get("ha-card");

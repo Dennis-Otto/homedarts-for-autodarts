@@ -291,7 +291,14 @@ def test_a_broken_correction_ends_the_visit_with_the_first_state(manual):
 
 BEDS = ["T20", "T19", "S20", "S5", "S1", "D20", "D16", "D1", "BULL", "25", "MISS"]
 KINDS = [101, 301, "cricket", "cut_throat", "shanghai", "killer", "gotcha", "golf"]
-DRILLS = ["around_the_clock", "bobs_27", "checkout", "catch_40", "jdc_challenge"]
+DRILLS = [
+    "around_the_clock",
+    "bobs_27",
+    "checkout",
+    "catch_40",
+    "jdc_challenge",
+    "treble_20",
+]
 STEPS = st.lists(
     st.one_of(
         st.tuples(st.just("dart"), st.sampled_from(BEDS)),

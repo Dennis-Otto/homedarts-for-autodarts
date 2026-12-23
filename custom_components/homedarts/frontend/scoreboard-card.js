@@ -34,7 +34,7 @@ import {
 } from "./page.js";
 import { BASE_CSS, EDIT_ICON, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
-import { deadDarts, gameName, gameState, gameView, planOffer } from "./games.js";
+import { deadDarts, gameName, gameState, gameView, planOffers } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, playersView } from "./players.js";
@@ -73,6 +73,8 @@ import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import {
   callerAudio,
+  resumeCaller,
+  wakeCaller,
   callerCalls,
   callerSounds,
   callerState,
@@ -438,7 +440,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     gap: 8px clamp(8px, 2cqi, 24px);
   }
   .plan-offer {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     min-height: 56px; max-width: 100%; padding: 4px clamp(16px, 3cqi, 40px); border-radius: 28px;
     font: inherit; line-height: 1.15; cursor: pointer; touch-action: manipulation;
     color: var(--ad-accent-text); border: 1px solid var(--ad-accent); background: none;
@@ -1183,6 +1185,7 @@ export function scoreboardCard(PadCard) {
     // Back on the screen counts as a look at it: the idle time starts again.
     connectedCallback() {
       if (!this._el) return;
+      document.addEventListener("visibilitychange", wakeCaller);
       this._activity = Date.now();
       this._rejoin();
       this._update();
@@ -1196,6 +1199,7 @@ export function scoreboardCard(PadCard) {
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      document.removeEventListener("visibilitychange", wakeCaller);
       this._leave();
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
@@ -1479,7 +1483,7 @@ export function scoreboardCard(PadCard) {
         const tournament = event.target.closest("[data-tournament]");
         if (tournament && !this.preview) this._tournamentAction(tournament.dataset.tournament);
         const plan = event.target.closest("[data-plan]");
-        if (plan) this._planAction(plan.dataset.plan, plan.dataset.value);
+        if (plan) this._planAction(plan.dataset.plan, plan.dataset.value, plan.dataset.player);
       });
       this._el.main.addEventListener("input", (event) => {
         if (this._lobby && event.target.classList.contains("lobby-name")) this._lobby.draft = event.target.value;
@@ -1505,7 +1509,7 @@ export function scoreboardCard(PadCard) {
       if (callerAudio.unlocked) {
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!callerAudio.context && Context) callerAudio.context = new Context();
-        callerAudio.context?.resume?.();
+        resumeCaller();
         // Speaking inside the tap keeps browsers from blocking later calls.
         this._speak(this._t("caller_on"));
         // Each time the caller is switched on, the pack is asked for anew, with the files
@@ -2149,6 +2153,7 @@ export function scoreboardCard(PadCard) {
     // A tap or a key at the screen.
     _touch() {
       this._activity = Date.now();
+      wakeCaller();
       if (this._idle) {
         this._idleOff();
         this._lobby = this._resting ?? null;
@@ -2268,7 +2273,7 @@ export function scoreboardCard(PadCard) {
         meta = [tournament.label, meta].filter(Boolean).join(" · ");
       } else if (view.mode === "idle") {
         // Side by side, the two take the room of one. A stream has lobby: false, as nobody taps it.
-        const offer = planOfferHtml(offeredPlan(planOffer(this._state("practice")), this._config), ui);
+        const offer = planOfferHtml(offeredPlan(planOffers(this._state("practice")), this._config), ui);
         const open = games.length
           ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(t("lobby_open"))}</button>`
           : "";

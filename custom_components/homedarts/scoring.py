@@ -17,6 +17,10 @@ MODES = (STRAIGHT, DOUBLE, MASTER)
 # What the bull scores: 25 for the outer bull and 50 for the bullseye, or 50 for both.
 BULL_25_50, BULL_50_50 = "25_50", "50_50"
 BULL_MODES = (BULL_25_50, BULL_50_50)
+# A start score that no dart can win with double or master in and out, but for
+# master in and master out: the only openers, D1 and T1, leave 1 or end the leg
+# on a treble.
+UNWINNABLE_START = 3
 
 
 def score(dart: dict[str, Any], bull_mode: str = BULL_25_50) -> int:
@@ -44,6 +48,14 @@ def fits(dart: dict[str, Any], mode: str) -> bool:
         return True
     return is_double(dart) or (
         mode == MASTER and dart["multiplier"] == 3 and dart["number"] != 0
+    )
+
+
+def unwinnable_rules(in_mode: str, out_mode: str) -> bool:
+    """Whether these In and Out modes cannot win a start score of 3."""
+    return STRAIGHT not in (in_mode, out_mode) and (in_mode, out_mode) != (
+        MASTER,
+        MASTER,
     )
 
 

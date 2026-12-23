@@ -368,5 +368,10 @@ test("muted words on the tint of a badge take the muted text of the blocks, read
   // gold tint in the dark theme; the muted text mixes in some of the primary text.
   const style = $(card("homedarts-players-card"), "style").textContent;
   assert.match(style, /\.badge-text > span \{ color: var\(--ad-muted-text\); \}/);
+  // And so on the tint of the player who is up on the live card, 4.44 : 1 in the light theme.
+  assert.match(
+    $(card("homedarts-card"), "style").textContent,
+    /\.player-score \.badge \{[^}]*color: var\(--ad-muted-text\)/
+  );
   assert.match(style, /--ad-muted-text: color-mix\(in srgb, var\(--secondary-text-color\) 80%, var\(--primary-text-color/);
 });

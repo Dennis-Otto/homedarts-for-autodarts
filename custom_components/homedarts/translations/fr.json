@@ -303,6 +303,15 @@
       "favourite_double": {
         "name": "Double préféré"
       },
+      "practise_next": {
+        "name": "À travailler",
+        "state": {
+          "scoring": "Marquer",
+          "numbers": "Numéros",
+          "doubles": "Doubles",
+          "checkouts": "Checkouts"
+        }
+      },
       "online_bridge_last_event": {
         "name": "Dernier événement de la passerelle en ligne"
       },
@@ -525,7 +534,8 @@
           "checkout_121": "121 checkout",
           "catch_40": "Catch 40",
           "jdc_challenge": "JDC Challenge",
-          "singles": "Entraînement aux simples"
+          "singles": "Entraînement aux simples",
+          "treble_20": "99 au triple 20"
         }
       },
       "practice_in_mode": {
@@ -756,6 +766,7 @@
               "online_match_left": "En ligne\u00a0: match quitté",
               "weekly_report": "Rapport hebdomadaire",
               "achievement_unlocked": "Succès débloqué",
+              "form_improved": "En progrès",
               "visit_undone": "Volée annulée",
               "player_left": "Un joueur a quitté le match",
               "player_renamed": "Joueur renommé"
@@ -1052,7 +1063,7 @@
       "message": "Aucun plan d'entraînement n'est en cours sur cette cible."
     },
     "unknown_plan": {
-      "message": "Il n'existe aucun plan d'entraînement nommé {plan}. Utilisez warm_up, doubles_day, checkout_day, jdc_week ou le nom d'un plan personnel."
+      "message": "Il n'existe aucun plan d'entraînement nommé {plan}. Utilisez warm_up, doubles_day, checkout_day, jdc_week, weak_spot ou le nom d'un plan personnel."
     },
     "invalid_plan": {
       "message": "Ces étapes ne forment pas un plan d'entraînement. Un plan a une à douze étapes. Chaque étape nomme un jeu d'entraînement avec drill et au plus un de darts, rounds et until. L'entraînement au checkout et l'échelle 121 ont besoin de darts ou rounds."
@@ -1140,6 +1151,9 @@
     },
     "backup_merged_board": {
       "message": "La sauvegarde {file} contient des fléchettes que cette cible a déjà\u00a0: c'est une sauvegarde de cette cible, une deuxième sauvegarde d'une cible déjà fusionnée, ou une sauvegarde qui apporte une cible ou une sauvegarde déjà fusionnée ici. Fusionnées, elles compteraient deux fois. Fusionnez chaque autre cible une seule fois, ou restaurez avec remplacer."
+    },
+    "restore_unload": {
+      "message": "La sauvegarde n'a pas pu être restaurée, car la cible ne s'est pas déchargée. Redémarrez Home Assistant, puis restaurez à nouveau la sauvegarde."
     },
     "restore_failed": {
       "message": "Impossible de restaurer la sauvegarde\u00a0: {error}"
@@ -1326,6 +1340,27 @@
     },
     "report_plans": {
       "message": "{count} plans d'entraînement terminés."
+    },
+    "form_better": {
+      "message": "{name} progresse\u00a0: {skills}."
+    },
+    "form_better_alone": {
+      "message": "En progrès\u00a0: {skills}."
+    },
+    "form_next": {
+      "message": "À travailler\u00a0: {skill}."
+    },
+    "skill_scoring": {
+      "message": "marquer"
+    },
+    "skill_numbers": {
+      "message": "toucher un numéro"
+    },
+    "skill_doubles": {
+      "message": "doubles"
+    },
+    "skill_checkouts": {
+      "message": "checkouts"
     },
     "training_summary": {
       "message": "{darts} fléchettes, moyenne 3 fléchettes {average}, meilleure volée {highest}."
@@ -2160,7 +2195,8 @@
         "checkout_121": "121 checkout",
         "catch_40": "Catch 40",
         "jdc_challenge": "JDC Challenge",
-        "singles": "Entraînement aux simples"
+        "singles": "Entraînement aux simples",
+        "treble_20": "99 au triple 20"
       }
     },
     "world_order": {
@@ -2217,7 +2253,8 @@
         "warm_up": "Échauffement 15 minutes",
         "doubles_day": "Journée des doubles",
         "checkout_day": "Journée des checkouts",
-        "jdc_week": "Semaine JDC"
+        "jdc_week": "Semaine JDC",
+        "weak_spot": "Point faible"
       }
     }
   }

@@ -101,7 +101,7 @@ Nach einem Match spielt **Revanche** neben dem Ergebnis es mit einem Tippen noch
 
 Für ein anderes Spiel tippe zwischen den Spielen auf **Neues Spiel** unter dem Punktestand, während eines Spiels oben rechts. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; ein stattdessen geworfener Dart schließt sie wieder. In der Ansicht *Live* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) öffnet sie auch **Neues Spiel** unter der Aufnahme, etwa auf dem Handy in der Hand. Auch ein Spiel, das woanders startet, per Sprache, durch eine Automation oder auf einem anderen Bildschirm, schließt sie, selbst wenn du sie geöffnet hast.
 
-Neben **Neues Spiel** startet ein Tipp den [Plan des Tages](games.de.md#trainingspläne). Während ein Plan läuft, nennt die Kopfzeile den aktuellen Schritt, und **Überspringen** und **Stoppen** unter dem Punktestand verlassen den Schritt oder beenden den Plan, jeweils nach einem zweiten Tipp.
+Neben **Neues Spiel** startet ein Tipp das Training für [deine schwächste Fähigkeit](statistics.de.md#wirst-du-besser), sobald sie bekannt ist, oder den [Plan des Tages](games.de.md#trainingspläne). Während ein Plan läuft, nennt die Kopfzeile den aktuellen Schritt, und **Überspringen** und **Stoppen** unter dem Punktestand verlassen den Schritt oder beenden den Plan, jeweils nach einem zweiten Tipp.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Spielauswahl, Cricket wird gewählt, Sam kommt zu Alex dazu, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -118,13 +118,11 @@ Die Auswahl startet das Spiel mit [`homedarts.start_game`](entities.de.md#übung
 
 Die Anzeigetafel zeigt immer, was gespielt wird, und der Spieler am Board ist hervorgehoben:
 
-| Spiel | Die Anzeigetafel zeigt |
-| --- | --- |
-| X01 | Rest, Legs, Sätze und Average jedes Spielers oder Teams; Checkout-Weg, Überwerfen oder Game shot des Spielers am Board und, wo kein Checkout möglich ist, der [Stellwurf](games.de.md#x01) mit dem Rest, den er stellt |
-| Cricket-Spiele | Eine große Kreidetafel mit den Marks jedes Spielers oder Teams, den Punkten und den Marks pro Runde; die nächste offene Zahl oben links und [Rahmen](games.de.md#cricket-spiele), wo der Spieler am Board punktet oder besser schließt |
-| Partyspiele | Runde und Ziel, die Punkte jedes Spielers, bei Killer die Zahl neben dem Namen und die Leben, bei Golf und Baseball eine Scorekarte jedes Lochs oder Innings |
-| Ausbullen | Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft |
-| Trainingsspiele | Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote |
+- **X01:** Rest, Legs, Sätze und Average jedes Spielers oder Teams; Checkout-Weg, Überwerfen oder Game shot des Spielers am Board und, wo kein Checkout möglich ist, der [Stellwurf](games.de.md#x01) mit dem Rest, den er stellt
+- **Cricket-Spiele:** Eine große Kreidetafel mit den Marks jedes Spielers oder Teams, den Punkten und den Marks pro Runde; die nächste offene Zahl oben links und [Rahmen](games.de.md#cricket-spiele), wo der Spieler am Board punktet oder besser schließt
+- **Partyspiele:** Runde und Ziel, die Punkte jedes Spielers, bei Killer die Zahl neben dem Namen und die Leben, bei Golf und Baseball eine Scorekarte jedes Lochs oder Innings
+- **Ausbullen:** Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft
+- **Trainingsspiele:** Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote
 
 Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und ihre Punkte, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100 und bei neun Marks in Cricket; `celebrations: false` schaltet sie ab, und mit reduzierter Bewegung im System bleiben sie aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
 
@@ -228,11 +226,9 @@ call_route: true
 call_target: true
 ```
 
-| Option | Was der Caller sagt |
-| --- | --- |
-| `call_darts: bed` | Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt. |
-| `call_route: true` | In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, mit dem Rest, den er checkt: „62: Triple 10, Doppel 16“. |
-| `call_target: true` | In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist. |
+- `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt.
+- `call_route: true`: In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, mit dem Rest, den er checkt: „62: Triple 10, Doppel 16“.
+- `call_target: true`: In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist.
 
 Eine Aufnahme von Sam bei 81 in einem Match, mit allen dreien:
 
@@ -298,11 +294,9 @@ Streame deine Spiele: Die Anzeigetafel allein, ohne ihre Karte, liegt über dem 
 
 In den Einstellungen des Dashboards wählt der Abschnitt *Ansicht Stream-Overlay* den Rest:
 
-| Einstellung | Auswahl |
-| --- | --- |
-| *Overlay* (`overlay`) | `transparent`, durchsichtig, für eine Browserquelle; oder `chroma`, auf einer Keyfarbe, für Software, die keine durchsichtigen Seiten zeigen kann, etwa die Aufnahme eines Fensters. Füge der Quelle in OBS den Filter **Chroma Key** hinzu, mit *Schlüsselfarbtyp* *Benutzerdefiniert* und der Keyfarbe. |
-| *Platz im Bild* (`overlay_layout`) | `lower_third`, die Spieler nebeneinander am unteren Rand mit der Aufnahme daneben; `corner`, ein Kasten in der Ecke oben links mit einer Zeile für jeden von bis zu vier Spielern; oder `full`, das ganze Bild, für eine eigene Szene, mit der [Match-Zusammenfassung](cards.de.md#match-zusammenfassung) und zwischen den Matches der Tabelle oder dem Turnierbaum eines [Turniers](#turniere). |
-| *Keyfarbe* (`overlay_color`) | Die Farbe unter einem `chroma`-Overlay, standardmäßig `#00FF00`. Nimm `#FF00FF`, wenn dein Raum grün ist. |
+- ***Overlay* (`overlay`):** `transparent`, durchsichtig, für eine Browserquelle; oder `chroma`, auf einer Keyfarbe, für Software, die keine durchsichtigen Seiten zeigen kann, etwa die Aufnahme eines Fensters. Füge der Quelle in OBS den Filter **Chroma Key** hinzu, mit *Schlüsselfarbtyp* *Benutzerdefiniert* und der Keyfarbe.
+- ***Platz im Bild* (`overlay_layout`):** `lower_third`, die Spieler nebeneinander am unteren Rand mit der Aufnahme daneben; `corner`, ein Kasten in der Ecke oben links mit einer Zeile für jeden von bis zu vier Spielern; oder `full`, das ganze Bild, für eine eigene Szene, mit der [Match-Zusammenfassung](cards.de.md#match-zusammenfassung) und zwischen den Matches der Tabelle oder dem Turnierbaum eines [Turniers](#turniere).
+- ***Keyfarbe* (`overlay_color`):** Die Farbe unter einem `chroma`-Overlay, standardmäßig `#00FF00`. Nimm `#FF00FF`, wenn dein Raum grün ist.
 
 <img src="images/de/scoreboard-overlay-corner.png" alt="Das Stream-Overlay in der Ecke oben links auf der Keyfarbe, bevor der Chroma-Key-Filter von OBS das Grün herausnimmt: Übungsspiel 501, Alex mit 84 Rest und dem Weg T20 D12, Sam mit 375, und darunter die Aufnahme mit T20" width="760">
 
@@ -332,24 +326,22 @@ overlay_color: "#FF00FF"
 
 ## Wenn etwas nicht passt
 
-| Was du siehst | Was hilft |
-| --- | --- |
-| Darts werden nicht gezählt | Die Erkennung ist gestoppt: Der Status oben rechts zeigt *Erkennung gestoppt*. In einem laufenden Spiel sagt das die Anzeigetafel und hat die Taste **Erkennung starten**; auch der Start in der Spielauswahl schaltet sie ein, ebenso der [Board-Status](cards.de.md#board-status) und die Live-Karte. Ist der Status rot, ist das Board nicht erreichbar oder [meldet einen Fehler](troubleshooting.de.md#das-board-meldet-einen-fehler), oder eine Kamera ist gestört. Prüfe außerdem, dass *Übungsspiel* nicht auf *Aus* steht und kein [Online-Match](online-matches.de.md) das Board belegt. |
-| *Das Board antwortet nicht* während eines Spiels | Der Board-PC oder sein Netzwerk ist weg. Das Spiel behält seine Punkte und wartet. Um inzwischen weiterzuspielen, tippe auf **Darts von Hand eintragen**: Das Tastenfeld erscheint auf diesem Bildschirm, und *Übungsspiel manuelle Eingabe* wird eingeschaltet. Ist das Board zurück, zählen seine Darts wieder; **Tastenfeld** oben räumt das Tastenfeld weg. |
-| *Das Board wartet noch auf die Entnahme* während eines Spiels | Das Board sieht seit 15 Sekunden eine Hand oder eine Entnahme, die nicht endet, und zählt keinen Dart. Zieht alle Darts und geht vom Board weg. Bleibt der Hinweis, tippe auf **Erkennung neu starten**: Das dauert ein paar Sekunden, und das Spiel behält seine Punkte. Eine Aufnahme, die noch am Board steht, endet damit. Mehr unter [Nach einer Entnahme zählen keine Darts](troubleshooting.de.md#nach-einer-entnahme-zählen-keine-darts). |
-| Der Bildschirm geht während eines Spiels aus | Im Vollbild lässt die Anzeigetafel den Bildschirm nur unter einer `https://`-Adresse an, im Browser wie in der Companion-App; sonst sagt sie das einmal. Schalte die automatische Bildschirmabschaltung des Tablets aus; siehe [Vollbild](#vollbild). |
-| Der Caller bleibt stumm | Tippe nach jedem Neuladen der Seite einmal auf **Caller**: Browser spielen Ton erst nach einem Tipp ab. Prüfe die Lautstärke des Geräts. |
-| Der Caller spricht trotz Voice-Pack mit der Stimme des Browsers | Der Name des Packs ist der Name seines Ordners in `homedarts/voices` des Medienordners, in derselben Groß- und Kleinschreibung. Ansagen, für die das Pack keine Datei hat, spricht immer der Browser; siehe die [Dateien eines Packs](#voice-packs). Dateien, die nach dem Einschalten des Callers kopiert wurden, zählen nach dem nächsten Tipp auf **Caller**. |
-| Die Spielauswahl öffnet sich nicht | Sie öffnet sich nie in der Vorschau des Karteneditors und nicht mit `lobby: false`. |
-| Nach einem Update zeigt der Bildschirm eine alte Version der Karte | Lade die Seite neu. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*. |
-| Der Ruhemodus beginnt während eines Spiels | Der Ruhemodus wartet `idle_after` Sekunden ohne Darts und Tippen, und nur, wenn kein Spiel läuft oder das Spiel entschieden ist. Erhöhe `idle_after` oder setze `idle: false`. |
-| Ein Tipp auf einen Dart bewirkt nichts | Der Dart gehört dem Bot, die Karte hat `corrections: false`, oder es ist die Vorschau des Karteneditors. |
-| Das Tastenfeld erscheint nicht | Auf dem Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast), wo niemand tippt, erscheint es nie. Sonst braucht es `keypad: true` in der Karte (im automatischen Dashboard: seine Einstellungen, *Ansicht Anzeigetafel*) und eingeschaltete *Übungsspiel manuelle Eingabe*, und es wartet, solange der Bot am Board ist. An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer die Karte setzt `keypad: false`, und an einer [über Bluetooth](bluetooth.de.md), sobald die Karte `keypad: true` setzt. Auf einem Bildschirm, auf dem **Tastenfeld** oben in der Karte es ausgeblendet hat, zeigt es ein Tipp darauf wieder. |
-| OBS zeigt die Anmeldeseite von Home Assistant | Klicke die Browserquelle mit der rechten Maustaste an, wähle **Interagieren** und melde dich als Benutzer für OBS an; lass *Quelle herunterfahren, wenn nicht sichtbar* aus, damit sie angemeldet bleibt. |
-| Das Overlay zeigt sich auf grünem Grund | Es steht auf `chroma`: Füge der Quelle in OBS den Filter **Chroma Key** mit der Keyfarbe hinzu, oder stelle es auf `transparent`. |
-| OBS zeigt Home Assistant rund um das Overlay | Die Browserquelle von OBS vor Version 31 ist zu alt, um das Overlay über die Seite zu legen, die es dann in der Karte zeigt: Aktualisiere OBS. |
-| Das Overlay verdeckt das Dashboard, und *Dashboard bearbeiten* ist nicht erreichbar | Öffne die Adresse der Ansicht mit `?edit=1` am Ende, etwa `http://homeassistant.local:8123/darts/overlay?edit=1`: Im Bearbeitungsmodus zeigt sich das Overlay in der Karte, die du dann bearbeiten oder löschen kannst. |
-| Das Overlay zeigt nichts | Es läuft kein Spiel: Zwischen den Spielen überlässt das Overlay das Bild dem Stream. Starte ein Spiel, und das Board erscheint. |
-| Kein Bild neben einem Namen | Der Spieler ist mit keiner Person verknüpft, oder die Person hat kein Bild. Siehe [Spieler und Personen](statistics.de.md#spieler-und-personen). |
+- **Darts werden nicht gezählt:** Die Erkennung ist gestoppt: Der Status oben rechts zeigt *Erkennung gestoppt*. In einem laufenden Spiel sagt das die Anzeigetafel und hat die Taste **Erkennung starten**; auch der Start in der Spielauswahl schaltet sie ein, ebenso der [Board-Status](cards.de.md#board-status) und die Live-Karte. Ist der Status rot, ist das Board nicht erreichbar oder [meldet einen Fehler](troubleshooting.de.md#das-board-meldet-einen-fehler), oder eine Kamera ist gestört. Prüfe außerdem, dass *Übungsspiel* nicht auf *Aus* steht und kein [Online-Match](online-matches.de.md) das Board belegt.
+- ***Das Board antwortet nicht* während eines Spiels:** Der Board-PC oder sein Netzwerk ist weg. Das Spiel behält seine Punkte und wartet. Um inzwischen weiterzuspielen, tippe auf **Darts von Hand eintragen**: Das Tastenfeld erscheint auf diesem Bildschirm, und *Übungsspiel manuelle Eingabe* wird eingeschaltet. Ist das Board zurück, zählen seine Darts wieder; **Tastenfeld** oben räumt das Tastenfeld weg.
+- ***Das Board wartet noch auf die Entnahme* während eines Spiels:** Das Board sieht seit 15 Sekunden eine Hand oder eine Entnahme, die nicht endet, und zählt keinen Dart. Zieht alle Darts und geht vom Board weg. Bleibt der Hinweis, tippe auf **Erkennung neu starten**: Das dauert ein paar Sekunden, und das Spiel behält seine Punkte. Eine Aufnahme, die noch am Board steht, endet damit. Mehr unter [Nach einer Entnahme zählen keine Darts](troubleshooting.de.md#nach-einer-entnahme-zählen-keine-darts).
+- **Der Bildschirm geht während eines Spiels aus:** Im Vollbild lässt die Anzeigetafel den Bildschirm nur unter einer `https://`-Adresse an, im Browser wie in der Companion-App; sonst sagt sie das einmal. Schalte die automatische Bildschirmabschaltung des Tablets aus; siehe [Vollbild](#vollbild).
+- **Der Caller bleibt stumm:** Tippe nach jedem Neuladen der Seite einmal auf **Caller**: Browser spielen Ton erst nach einem Tipp ab. Prüfe die Lautstärke des Geräts.
+- **Der Caller spricht trotz Voice-Pack mit der Stimme des Browsers:** Der Name des Packs ist der Name seines Ordners in `homedarts/voices` des Medienordners, in derselben Groß- und Kleinschreibung. Ansagen, für die das Pack keine Datei hat, spricht immer der Browser; siehe die [Dateien eines Packs](#voice-packs). Dateien, die nach dem Einschalten des Callers kopiert wurden, zählen nach dem nächsten Tipp auf **Caller**.
+- **Die Spielauswahl öffnet sich nicht:** Sie öffnet sich nie in der Vorschau des Karteneditors und nicht mit `lobby: false`.
+- **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Lade die Seite neu. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+- **Der Ruhemodus beginnt während eines Spiels:** Der Ruhemodus wartet `idle_after` Sekunden ohne Darts und Tippen, und nur, wenn kein Spiel läuft oder das Spiel entschieden ist. Erhöhe `idle_after` oder setze `idle: false`.
+- **Ein Tipp auf einen Dart bewirkt nichts:** Der Dart gehört dem Bot, die Karte hat `corrections: false`, oder es ist die Vorschau des Karteneditors.
+- **Das Tastenfeld erscheint nicht:** Auf dem Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast), wo niemand tippt, erscheint es nie. Sonst braucht es `keypad: true` in der Karte (im automatischen Dashboard: seine Einstellungen, *Ansicht Anzeigetafel*) und eingeschaltete *Übungsspiel manuelle Eingabe*, und es wartet, solange der Bot am Board ist. An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer die Karte setzt `keypad: false`, und an einer [über Bluetooth](bluetooth.de.md), sobald die Karte `keypad: true` setzt. Auf einem Bildschirm, auf dem **Tastenfeld** oben in der Karte es ausgeblendet hat, zeigt es ein Tipp darauf wieder.
+- **OBS zeigt die Anmeldeseite von Home Assistant:** Klicke die Browserquelle mit der rechten Maustaste an, wähle **Interagieren** und melde dich als Benutzer für OBS an; lass *Quelle herunterfahren, wenn nicht sichtbar* aus, damit sie angemeldet bleibt.
+- **Das Overlay zeigt sich auf grünem Grund:** Es steht auf `chroma`: Füge der Quelle in OBS den Filter **Chroma Key** mit der Keyfarbe hinzu, oder stelle es auf `transparent`.
+- **OBS zeigt Home Assistant rund um das Overlay:** Die Browserquelle von OBS vor Version 31 ist zu alt, um das Overlay über die Seite zu legen, die es dann in der Karte zeigt: Aktualisiere OBS.
+- **Das Overlay verdeckt das Dashboard, und *Dashboard bearbeiten* ist nicht erreichbar:** Öffne die Adresse der Ansicht mit `?edit=1` am Ende, etwa `http://homeassistant.local:8123/darts/overlay?edit=1`: Im Bearbeitungsmodus zeigt sich das Overlay in der Karte, die du dann bearbeiten oder löschen kannst.
+- **Das Overlay zeigt nichts:** Es läuft kein Spiel: Zwischen den Spielen überlässt das Overlay das Bild dem Stream. Starte ein Spiel, und das Board erscheint.
+- **Kein Bild neben einem Namen:** Der Spieler ist mit keiner Person verknüpft, oder die Person hat kein Bild. Siehe [Spieler und Personen](statistics.de.md#spieler-und-personen).
 
 Mehr Hilfe: [Fehlerbehebung](troubleshooting.de.md).

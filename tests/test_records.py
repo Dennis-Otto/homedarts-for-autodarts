@@ -97,7 +97,7 @@ def test_every_kind_of_record_has_its_source():
                 {"drill": drill, "score": 20},
                 {"drill": drill, "score": 40},
             )
-            for drill in ("catch_40", "jdc_challenge", "singles")
+            for drill in ("catch_40", "jdc_challenge", "singles", "treble_20")
         ),
         (
             "session_ended",
@@ -122,6 +122,7 @@ def test_every_kind_of_record_has_its_source():
         "catch_40",
         "jdc_challenge",
         "singles",
+        "treble_20",
         "best_session_average",
     ]
     bests = records.snapshot(MONDAY.date())["bests"]

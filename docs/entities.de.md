@@ -64,7 +64,7 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `turn_changed` | Im Übungsspiel wurden die Darts gezogen und die nächste Aufnahme ist dran: im Match der nächste Spieler, allein derselbe | `game`, `player`, `name`, `players`, `remaining`, `checkout`, `setup`, `call`; in anderen Spielen `points`, `target` und `bull_off`; im Team-Match `team` und `team_name` |
 | `game_started` | Ein [Spiel beginnt](#spiele-die-beginnen-und-enden): Es ist auf dem Board eingerichtet, wie auch immer, einmal pro Spiel | `game`, `mode`, `players`, `names`, `start_scores`, `legs`, `sets`, `bot_player`, `bot_level`, `resumed`, `underway` |
 | `game_ended` | Das Spiel endet: gewonnen, gestoppt, ersetzt oder nach der Leerlaufzeit, einmal pro Spiel | `game`, `mode`, `players`, `names`, `bot_player`, `reason`, `winner`, `player`, `started` |
-| `drill_finished` | Ein [Trainingsspiel](#trainingsspiele) endet: Around the Clock, Doppeltraining, Catch 40, JDC Challenge oder Singles-Training sind durch, oder Bob's 27 ist vorbei | `drill`, `darts`, `hits`, `hit_rate` (Prozent) und was das Spiel ergänzt, etwa `score`, `completed`, `checkouts` oder `parts` |
+| `drill_finished` | Ein [Trainingsspiel](#trainingsspiele) endet: Around the Clock, Doppeltraining, Catch 40, JDC Challenge, Singles-Training oder 99 auf Triple 20 sind durch, oder Bob's 27 ist vorbei | `drill`, `darts`, `hits`, `hit_rate` (Prozent) und was das Spiel ergänzt, etwa `score`, `completed`, `checkouts` oder `parts` |
 | `plan_step_finished` | Ein Schritt eines [Trainingsplans](games.de.md#trainingspläne) endet: sein Spiel ist zu Ende, er erreicht sein Limit oder er wird übersprungen | `plan`, `plan_name`, `name`, `player`, `step`, `steps`, `drill`, `darts`, `visits`, `finished`, `skipped` und das Ergebnis des Spiels, etwa `score` |
 | `plan_finished` | Ein Trainingsplan endet | `plan`, `plan_name`, `name`, `player`, `reason`, `completed`, `steps`, `played`, `darts`, `results`, `started`, `ended` |
 | `checkout_attempt` | Ein Versuch im Checkout-Training oder im 121-Checkout endet | `drill`, `target`, `success`, `darts`, `attempts`, `successes`, `rate` (Prozent); der 121-Checkout ergänzt `next`, das nächste Ziel |
@@ -78,6 +78,7 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `daily_goal_reached` | Die Darts von heute erreichen das [Tagesziel](#bestleistungen-serie-und-tagesziel), einmal pro Tag | `goal`, `darts`, `streak` |
 | `weekly_report` | Die [Berichtswoche](#wochenbericht) endet, standardmäßig montags um Mitternacht | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` und `summary` |
 | `achievement_unlocked` | Ein Spieler mit Namen erreicht eine neue Stufe eines [Erfolgs](#erfolge) | `player`, `name`, `achievement`, `tier`, `tiers`, `threshold` |
+| `form_improved` | Eine Trainingssession endet, und ein Spieler ist in einer Fähigkeit [besser geworden](statistics.de.md#wirst-du-besser) | `name`, `skills`, `practise_next`, `level`, `level_before`, `level_now`, `call` |
 | `online_game_on` | [Online-Match](online-matches.de.md): Eine Aufnahme beginnt, oder ein Moment ohne eigenen Effekt | `trigger`, `name` |
 | `online_visit` | Online-Match: eine Aufnahme | `trigger`, `score`; bei drei Darts auch `darts` und `segments`; bei einem Bereich `score_min` und `score_max` statt `score`; `name` |
 | `online_dart` | Online-Match: ein Dart | `trigger`, `segment` (`T20`, `D16`, `S5`, `25`, `BULL` oder `MISS`), `score`, `name` |
@@ -98,7 +99,7 @@ Im Einzelnen:
 - **`turn_changed`:** `game`, `player`, `name`, `players`, `remaining`, `checkout` (der Weg für drei Darts oder keiner), `setup` (bei X01 ohne Checkout der [Stellwurf](#stellwürfe) mit `route` und `leave`, sonst keiner); bei Cricket `points`, bei [Partyspielen](#partyspiele) `points` und `target` des nächsten Spielers; beim Ausbullen `bull_off`; im Team-Match `team` und `team_name`; `call`.
 - **`game_started`:** `game` (etwa `501`, `cricket`, `shanghai` oder `around_the_clock`), `mode` (`practice` allein, `match`, `party`, `training` oder `tournament`), `players`, `names` (nach Platz, keiner für den Bot und einen Platz ohne Namen), `start_scores` (nach Platz bei X01, sonst keine), `legs` und `sets` zum Sieg (keine bei einem Trainingsspiel), `bot_player` und `bot_level` (Platz und 3-Dart-Average des [Bots](#bot) oder keine), `resumed` (`true`, wenn das Spiel nach seinem Ende weitergeht), `underway` (`true`, wenn das Spiel mit seinem ersten Dart nach einem beendeten Match begann).
 - **`game_ended`:** `game`, `mode`, `players`, `names` und `bot_player` wie bei `game_started`, `reason` (`won`, `drawn` bei einem [unentschiedenen Match](games.de.md#best-of-und-unentschieden), `stopped`, `replaced` oder `idle`), `winner` (der Name des Siegers oder seines Teams, keiner für den Bot oder einen Platz ohne Namen) und `player` (der Platz des Siegers), beide keine ohne Sieger, `started` (wann das Spiel begann).
-- **`drill_finished`:** `drill`, `darts`, `hits`, `hit_rate` (Prozent); Bob's 27 ergänzt `score` und `completed`; Catch 40 hat `score`, `checkouts` und `darts`, die JDC Challenge `score`, `parts` (die Punkte ihrer drei Teile) und `darts`, das Singles-Training zusätzlich `score`.
+- **`drill_finished`:** `drill`, `darts`, `hits`, `hit_rate` (Prozent); Bob's 27 ergänzt `score` und `completed`; Catch 40 hat `score`, `checkouts` und `darts`, die JDC Challenge `score`, `parts` (die Punkte ihrer drei Teile) und `darts`, das Singles-Training zusätzlich `score` und 99 auf Triple 20 `score` und `average`; seine `hits` sind die Triple 20.
 - **`plan_step_finished`:** `plan` (sein Schlüssel, bei einem eigenen Plan sein Name), `plan_name`, `name` (der Spieler, falls benannt), `player` (der Platz, immer `1`), `step`, `steps`, `drill`, `darts`, `visits`, `finished` (das Spiel ist zu Ende), `skipped` und was das Spiel über sein Ergebnis sagt, etwa `hits`, `hit_rate` oder `score`.
 - **`plan_finished`:** `plan`, `plan_name`, `name`, `player`, `reason` (`finished`; `stopped`, auch wenn in keinem Schritt ein Dart landete; oder `replaced` durch ein anderes Spiel), `completed` (`true` bei `finished`), `steps`, `played` (die nicht übersprungenen Schritte), `darts`, `results` (das Ergebnis jedes Schritts wie in `plan_step_finished`), `started`, `ended`.
 - **`tournament_started`:** `format` (`round_robin`, `knockout`, `double_knockout` oder `groups_knockout`), `game`, `matches` (die Zahl der Matches; ein Entscheidungsfinale kommt dazu), `players` (in der Reihenfolge der Auslosung), `start_scores` (in derselben Reihenfolge), `legs_to_win`, `sets_to_win`, `best_of` (die Legs jedes Matches, 0 für die Legs und Sätze), `seed` (einer zufälligen Auslosung, sonst keiner); mit Gruppen auch `groups` und `advance`; auf [mehreren Boards](games.de.md#ein-turnier-auf-mehreren-boards) auch `boards` (ihre Namen, das Board, das das Turnier führt, zuerst).
@@ -107,6 +108,7 @@ Im Einzelnen:
 - **`tournament_player_joined`:** `format`, `game`, `matches`, `name`, `returned` (`true` für einen Spieler, der gegangen war, `false` für einen, der später kam), `players` (alle im Turnier), `withdrawn` (wer noch weg ist).
 - **`player_left`:** `game`, `name` (keiner bei einem Spieler ohne Namen), `player` (sein Platz bis dahin), `players` (wie viele weiterspielen).
 - **`achievement_unlocked`:** `player` (der Platz 1–8 des Spielers am Board oder keiner), `name`, `achievement` (etwa `maximum`), `tier` (1–4), `tiers` (wie viele Stufen der Erfolg hat) und `threshold` (der Wert der Stufe, etwa 10 für zehn 180er).
+- **`form_improved`:** `name` (keiner, wenn jemand ohne Namen spielt), `skills` (was besser wurde: `scoring`, `numbers`, `doubles` oder `checkouts`), `practise_next` (die Fähigkeit, die als Nächstes dran ist), `level`, `level_before` und `level_now` wie bei [*Als Nächstes üben*](#als-nächstes-üben) und `call`, etwa *Alex wird besser: Doubles.* Jede Fähigkeit kommt höchstens einmal in 28 Tagen.
 
 `game` ist das [Übungsspiel](#übungsspiel), das beim Landen des Darts läuft, etwa `501`, `cricket` oder `shanghai`, und leer ohne Übungsspiel und bei [Trainingsspielen](#trainingsspiele). `name` ist der Name des Spielers am Board in diesem Spiel, auch beim Ausbullen; leer ohne Spiel oder Namen. Eine Aufnahme aus drei Darts wird zweimal gemeldet: mit `visit_thrown`, sobald ihr dritter Dart landet, für 180-Feiern und Caller, und mit `visit_completed`, wenn sie endet, mit den Punkten nach allen Korrekturen. Um auf jede Aufnahme genau einmal und so früh wie möglich zu reagieren, nutze `visit_thrown` und `visit_completed` mit `thrown` gleich `false`; die [Blueprints](automations.de.md#blueprints) machen es so.
 
@@ -167,7 +169,7 @@ Mit den Standardwerten, automatischer Start an und keine Pausengrenze, zählt je
 
 Im Einzelnen:
 
-- **Training Darts:** Das Attribut `summary` ist die Session in einem Satz in der Sprache von Home Assistant, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“, für den [Trainingsbericht](automations.de.md#training-report). Der Recorder speichert weder `hits` noch `summary`.
+- **Training Darts:** Das Attribut `summary` ist die Session in einem Satz in der Sprache von Home Assistant, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“, für den [Trainingsbericht](automations.de.md#training-report), und `average`, `highest_visit` und `scores_180` sind der Rest davon. Der Recorder speichert nichts davon.
 - **Training höchste Aufnahme:** Darts, die eine verpasste Entnahme zu einer Aufnahme mit mehr als drei Darts zusammenfasst, setzen keine, wie bei den 100+, 140+ und 180er Aufnahmen, zählen aber für Darts, Punkte und Average.
 - **Average der letzten Session:** Attribute: `started`, `ended`, `duration_minutes`, die Summen, `manual_darts` (von Hand eingegebene Darts), `total_darts` (Darts von Aufnahmen, die mit ihren Punkten eingegeben wurden) und `sessions` mit den letzten 20 Sessions, die der Recorder nicht speichert.
 
@@ -186,7 +188,7 @@ Home Assistant merkt sich deine besten Werte, die Tage, an denen du trainiert ha
 | `around_the_clock`, `doubles` | wenigste | Darts eines beendeten Trainingsspiels |
 | `bobs_27` | höchster | den Punkten eines geschafften Bob's 27 |
 | `checkout`, `checkout_121` | höchster | dem höchsten Rest, der im Checkout-Training oder im 121-Checkout gecheckt wurde |
-| `catch_40`, `jdc_challenge`, `singles` | höchster | den Punkten eines beendeten Spiels Catch 40, JDC Challenge oder Singles-Training |
+| `catch_40`, `jdc_challenge`, `singles`, `treble_20` | höchster | den Punkten eines beendeten Spiels Catch 40, JDC Challenge, Singles-Training oder 99 auf Triple 20 |
 | `best_session_average` | höchster | einer beendeten Trainingssession mit mindestens 30 Darts |
 
 | Entität | Typ | Beschreibung |
@@ -229,7 +231,7 @@ Home Assistant fasst deine Trainingswoche zusammen. Jeder erkannte Dart zählt, 
 
 Im Einzelnen:
 
-- **Wochenbericht:** Attribute: die Werte oben für die bisherige Woche, `average_change` gegenüber dem letzten Bericht und `last_week` mit dem letzten Bericht. Der Recorder speichert weder `last_week` noch `personal_bests`.
+- **Wochenbericht:** Attribute: die Werte oben für die bisherige Woche, `average_change` gegenüber dem letzten Bericht `last_week` mit dem letzten Bericht und `title` und `summary`, die bisherige Woche in den Worten des [Berichts](automations.de.md#weekly-report). Der Recorder speichert diese drei nicht, ebenso wenig `personal_bests`.
 
 Ein neuer Tag oder eine neue Uhrzeit beendet die laufende Woche bei ihrem nächsten Eintreten. Ein Bericht, der fällig wurde, während Home Assistant aus war, folgt beim nächsten Start; die Wochen dazwischen hatten keine Darts und entfallen. [Wie die Woche gezählt wird](how-it-works.de.md#wochenbericht).
 
@@ -307,7 +309,7 @@ Spiele X01, [Cricket](#cricket) oder ein [Partyspiel](#partyspiele) am lokalen B
 Im Einzelnen:
 
 - **Übungsspiel:** `off` (*Aus*), `101`, `301`, `501`, `701`, `901`, `1001`, ein Cricket-Spiel (`cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`), ein Partyspiel (`shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`) oder ein Trainingsspiel: `around_the_clock`, `doubles` (*Doppeltraining*), `checkout` (*Checkout-Training*), `bobs_27`, `checkout_121` (*121-Checkout*), `catch_40`, `jdc_challenge`, `singles` (*Singles-Training*).
-- **Übungsspiel Ziel:** Im Checkout-Training ist das Ziel der Rest zum Auschecken; Wild Mouse zeigt auch `D` oder `T` für jedes Double oder Triple. Attribute: `drill`, `finished`, `visit`, `progress` und `targets`, `darts`, `hits`, `hit_rate`, die [Bestleistung](#bestleistungen-serie-und-tagesziel) des Spiels als `best`, und `results` mit den letzten 10 Ergebnissen, die der Recorder nicht speichert. Bob's 27 ergänzt `score`; Checkout-Training und 121-Checkout ergänzen `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` und `rate`; Catch 40 ergänzt `score`, `checkouts` und dieselben Werte des Rests, der gerade gecheckt wird; die JDC Challenge ergänzt `part`, `score` und `parts`, das Singles-Training `score`.
+- **Übungsspiel Ziel:** Im Checkout-Training ist das Ziel der Rest zum Auschecken; Wild Mouse zeigt auch `D` oder `T` für jedes Double oder Triple. Attribute: `drill`, `finished`, `visit`, `progress` und `targets`, `darts`, `hits`, `hit_rate`, die [Bestleistung](#bestleistungen-serie-und-tagesziel) des Spiels als `best`, und `results` mit den letzten 10 Ergebnissen, die der Recorder nicht speichert. Bob's 27 ergänzt `score`; Checkout-Training und 121-Checkout ergänzen `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` und `rate`; Catch 40 ergänzt `score`, `checkouts` und dieselben Werte des Rests, der gerade gecheckt wird; die JDC Challenge ergänzt `part`, `score` und `parts`, das Singles-Training `score` und 99 auf Triple 20 `score` und `average`.
 - **Übungsspiel Checkout-Quote:** Ein Dart zählt als Dart aufs Double, wenn ein Double den Rest checken könnte: 2 bis 40 bei geraden Zahlen oder 50. Nur mit Double-Out.
 - **Übungsspiel Spielerzahl:** Wer X01, ein Cricket- oder ein Trainingsspiel wählt, behält die ersten vier. Eine Änderung startet ein neues Match.
 - **Übungsspiel Spieler *N*:** Einen Namen, den ein anderer Spieler im Spiel schon hat, in welcher Schreibung auch immer, lehnt es ab; ein Spielerplatz außerhalb des Spiels, jenseits von *Übungsspiel Spielerzahl* oder auf dem Platz des Bots, gibt einen solchen Namen ab. Attribut `seat`: die Nummer des Spielers, nach der die Karten den Namen auch unter einer eigenen Entitäts-ID richtig zuordnen.
@@ -332,7 +334,7 @@ Im Einzelnen:
 - **Ein Ausbullen,** in `bull_off`: der `player` am Board, `rethrow`, `by_distance` und `throws` mit `player`, `name`, `hit` und `distance`.
 - **Die letzten 10 Legs,** in `legs`: `game`, `player`, `name`, `darts`, `average`, `checkout`, `ended` und `rounds` bei einem Leg, das die Rundengrenze entschieden hat.
 - **Das letzte beendete Match mehrerer Spieler,** in `summary`: `game`, `ended`, `winner` (keiner bei einem Unentschieden), `draw`, `legs_to_win`, `sets_to_win`, `double_out` und `players` mit `player`, `name`, `legs` (im ganzen Match gewonnen), `sets` und `darts` aller Spieler. X01 ergänzt `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` und `best_leg` (wenigste Darts eines gewonnenen Legs), Cricket `mpr`, `marks` und `best_leg`.
-- **Ein [Trainingsplan](games.de.md#trainingspläne):** `plan`, der laufende Plan, und `plan_of_the_day`.
+- **Ein [Trainingsplan](games.de.md#trainingspläne):** `plan`, der laufende Plan, `plan_of_the_day` und `weak_spot`, das Training, das die Anzeigetafel ohne Spiel vor ihm anbietet: `player`, `skill`, `level`, `best` (das Level der besten Fähigkeit) und `drills`, oder keines, solange keine Fähigkeit hinter den anderen liegt.
 
 Der Recorder speichert weder `visit`, `scores`, `legs` noch `summary`.
 
@@ -419,7 +421,7 @@ Jeder Spieler eines Übungsspiels mit Namen bekommt ein Profil mit Gesamtwerten.
 
 Im Einzelnen:
 
-- **Spielerprofile:** Attribut `players` mit, für jeden Spieler: `name`, `legs_played`, `legs_won`, `matches_played`, `matches_won`, `average`, `first_9_average`, `checkout_rate`, `mpr`, `highest_visit`, `highest_checkout`, `best_mpr`, `fewest_darts` (Startwert → wenigste Darts für ein gewonnenes Leg), `last_played`, `person` (die [verknüpfte Person](#spieler-mit-einer-person-verknüpfen-homedartslink_player) oder keine), `rating` (die [Wertung](statistics.de.md#wertung), keine vor dem ersten Match, das sie bewegt), `rated_matches` und `recent_average` (der 3-Dart-Average der letzten 30 X01-Legs, nach dem ein [fairer Start](games.de.md#fairer-start) geht), dazu der [Fortschritt](#fortschritt-der-spieler) des Spielers: `darts_thrown`, `maximums`, `streak`, `best_streak`, `hits`, `spread`, `best_aim`, `expected_ppd` und `trend`. `highest_visit` ist die höchste X01-Aufnahme des Spielers; `highest_checkout` und `fewest_darts` kommen nur aus Legs mit Double-Out. Der Recorder speichert die Liste nicht.
+- **Spielerprofile:** Attribut `players` mit, für jeden Spieler: `name`, `legs_played`, `legs_won`, `matches_played`, `matches_won`, `average`, `first_9_average`, `checkout_rate`, `mpr`, `highest_visit`, `highest_checkout`, `best_mpr`, `fewest_darts` (Startwert → wenigste Darts für ein gewonnenes Leg), `last_played`, `person` (die [verknüpfte Person](#spieler-mit-einer-person-verknüpfen-homedartslink_player) oder keine), `rating` (die [Wertung](statistics.de.md#wertung), keine vor dem ersten Match, das sie bewegt), `rated_matches` und `recent_average` (der 3-Dart-Average der letzten 30 X01-Legs, nach dem ein [fairer Start](games.de.md#fairer-start) geht), dazu der [Fortschritt](#fortschritt-der-spieler) des Spielers: `darts_thrown`, `maximums`, `streak`, `best_streak`, `hits`, `spread`, `best_aim`, `expected_ppd`, `trend`, `practise_next` und `skills` (die Fähigkeiten, die `up`, `down` oder `steady` sind, siehe [*Als Nächstes üben*](#als-nächstes-üben)). `highest_visit` ist die höchste X01-Aufnahme des Spielers; `highest_checkout` und `fewest_darts` kommen nur aus Legs mit Double-Out. Der Recorder speichert die Liste nicht.
 - **Letztes Match:** Attribute: `game` und `winner` dieses Matches, `matches` mit den letzten 50 Matches (`ended`, `game`, `legs_to_win`, `sets_to_win`, `winner`, `draw` bei einem unentschiedenen Turniermatch, im Team-Match `winners` mit beiden Gewinnern, `name`, `legs` und `sets` am Ende, `match_legs` sowie `average`, `mpr` oder `points` und im Team-Match `team` jedes Spielers, und `details`, wenn der Verlauf die Zahlen der Match-Zusammenfassung behält, die die Spielerkarte mit dem WebSocket-Befehl `homedarts/match_summary` liest) und `head_to_head` mit den Siegen jedes Paars benannter Gegner. Der Recorder speichert keine der Listen.
 
 Die [Spielerkarte](cards.de.md#spielerkarte) zeigt alles davon, und ihr Menü benennt Profile für Administratoren um, führt sie zusammen und löscht sie. Einen Tippfehler im Namen oder einen Spieler unter zwei Namen behebst du mit [`homedarts.rename_player`](#spieler-umbenennen-oder-zusammenführen-homedartsrename_player), das alles behält; [`homedarts.delete_player`](#spielerprofil-löschen-homedartsdelete_player) entfernt ein Profil.
@@ -488,6 +490,18 @@ Im Einzelnen:
 
 - **Erfolge:** Attribute: `latest` mit `name`, `achievement`, `tier` und `date` der letzten Freischaltung; `catalogue` mit `id`, `tiers` und `lower` (wahr, wenn weniger besser ist) jedes Erfolgs; `players` mit `name`, `unlocked` (Stufen), `badges` (Erfolg → `tier` und die `dates` seiner Stufen) und `progress` (Erfolg → der Wert, an dem er gemessen wird) jedes Spielers. Der Recorder speichert Katalog und Spieler nicht.
 
+## Als Nächstes üben
+
+Was als Nächstes üben sollte, wer zuletzt allein trainiert hat, und ob jede Fähigkeit besser wird, wie es die [Trainingskarte](statistics.de.md#wirst-du-besser) zeigt.
+
+| Entität | Typ | Beschreibung |
+| --- | --- | --- |
+| Als Nächstes üben | Sensor | `scoring`, `numbers`, `doubles` oder `checkouts`: die Fähigkeit, die den Spieler am meisten bremst; vor dem ersten Training *unbekannt*. |
+
+Im Einzelnen:
+
+- **Als Nächstes üben:** Attribute: `player` (leer ohne Namen), `level`, der 3-Dart-Average von jemandem, der wie der Spieler wirft, `level_before`, `level_now` und `trend` (`up`, `down` oder `steady`) der beiden Hälften der Trainingstage, `reason` (`weakest`, `unknown` für eine Fähigkeit ohne genug Darts oder `even`), `skills` mit `skill`, `tries`, `missing`, `value`, `level`, `before` und `trend` jeder Fähigkeit und `plan`, die Schritte, die [`homedarts.start_plan`](#trainingspläne-homedartsstart_plan) mit `plan: weak_spot` spielt. Der Recorder speichert `skills` und `plan` nicht.
+
 ## Doppelanalyse
 
 Home Assistant zählt jeden Dart, der auf ein Double geworfen wurde, und ob er traf: im X01, wenn ein Double den Rest checken könnte (2 bis 40 bei geraden Zahlen oder 50 fürs Bullseye), im Checkout-Training, beim 121-Checkout und bei Catch 40 genauso, im Doppeltraining auf das aktuelle Double, bei Bob's 27 auf das Double der Runde und im Double-Teil der JDC Challenge auf das Double jedes Darts. Die Zahlen gibt es für alle zusammen und in den [Spielerprofilen](#spielerprofile) für jeden benannten Spieler.
@@ -537,7 +551,7 @@ Bei Shanghai und Halve-It entscheidet bei Punktgleichheit die Zahl der Treffer; 
 
 ## Trainingsspiele
 
-Acht klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der aktuellen Aufnahme und verbucht die Aufnahme, wenn du die Darts ziehst. Darts, die beim Start schon im Board stecken, zählen nicht. Ein beendetes Spiel bleibt in der Karte stehen, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse.
+Neun klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der aktuellen Aufnahme und verbucht die Aufnahme, wenn du die Darts ziehst. Darts, die beim Start schon im Board stecken, zählen nicht. Ein beendetes Spiel bleibt in der Karte stehen, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse.
 
 <img src="images/de/training-game.webp" alt="Animation: Around the Clock. Jeder Treffer bringt das Ziel von 1 bis 6 weiter und umrandet alle Felder der nächsten Zahl" width="620">
 
@@ -551,6 +565,7 @@ Acht klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der a
 | **Catch 40** (`catch_40`) | Checke 61 bis 100 der Reihe nach, mit je zwei Aufnahmen; ein Checkout mit weniger Darts bringt mehr Punkte. Höchstens 120 Punkte. |
 | **JDC Challenge** (`jdc_challenge`) | Das 57-Dart-Programm der Junior Darts Corporation: Shanghai-Aufnahmen auf 10 bis 15, ein Dart auf jedes Double und das Bullseye, Shanghai-Aufnahmen auf 15 bis 20. |
 | **Singles-Training** (`singles`) | Eine Aufnahme auf jede Zahl von 1 bis 20 und das Bull; ein Single bringt 1 Punkt, ein Double 2, ein Triple 3. Höchstens 186 Punkte. |
+| **99 auf Triple 20** (`treble_20`) | 33 Aufnahmen auf die Triple 20; jeder Dart zählt, was sein Feld wert ist, wie in einem Leg. |
 
 Im Einzelnen:
 
@@ -780,7 +795,7 @@ Richtet ein Spiel mit einem Aufruf ein und startet es, für Automationen, Skript
 
 Im Einzelnen:
 
-- **`game`:** Die Schlüssel sind `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`. Auch ein Name, wie ihn die Spielauswahl zeigt, in jeder Sprache der Integration, unabhängig von Groß- und Kleinschreibung, Leer- und Satzzeichen: `Around the Clock`, `Bobs 27`, `Doppeltraining`. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa `Cut Throat`.
+- **`game`:** Die Schlüssel sind `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`, `treble_20`. Auch ein Name, wie ihn die Spielauswahl zeigt, in jeder Sprache der Integration, unabhängig von Groß- und Kleinschreibung, Leer- und Satzzeichen: `Around the Clock`, `Bobs 27`, `Doppeltraining`. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa `Cut Throat`.
 - **`players`:** Ein Name, den ein Spielerprofil schon hat, behält dessen Schreibweise, `alex` spielt also als Alex.
 - **`spoken_players`:** „und“, „and“, „y“, „et“, „en“ und Kommas verbinden die Namen nur. Ein Spieler mit Profil wird auch an einem Namen aus mehreren Wörtern erkannt, selbst wenn der Assistent ihn zusammenschreibt; jedes andere Wort ist ein eigener Name.
 - **`start_scores`:** Teams spielen von den Startpunkten der Spieler 1 und 2, gib also höchstens zwei an. `0` oder ein fehlender Wert spielt die Startpunkte des Spiels. Mit Double- oder Master-In und Double- oder Master-Out, außer beide sind Master, lassen sich Startpunkte von 3 nicht gewinnen und werden abgelehnt.

@@ -1,4 +1,5 @@
 ---
+title: Autodarts dans Home Assistant
 description: "HomeDarts for Autodarts amène chaque fléchette dans Home Assistant : parties, tableau des scores, statistiques et automatisations. Local et gratuit, sans cloud."
 hide:
   - navigation
@@ -57,7 +58,7 @@ HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec
 
     ---
 
-    Des sessions d'entraînement qui commencent avec la première fléchette, huit jeux d'entraînement d'Around the Clock au JDC Challenge, un objectif quotidien, une série d'entraînement et des records personnels.
+    Des sessions d'entraînement qui commencent avec la première fléchette, neuf jeux d'entraînement d'Around the Clock au JDC Challenge, un objectif quotidien, une série d'entraînement et des records personnels.
 
     [:octicons-arrow-right-24: Training games](games.md#training-games)
 

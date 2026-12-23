@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from .bot import BOT_DARTS, Bot, aim_dart
+from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .lifecycle import GameLifecycle
 from .local_api import number
@@ -326,7 +327,9 @@ class BoardGames:
                 thrown = attributes
             announced.append((kind, attributes, source))
             if kind == "visit_completed":
-                self._checkpoint(attributes, reports, records)
+                if not self.practice.set_aside:
+                    # Darts from before the game are no visit of it to take back.
+                    self._checkpoint(attributes, reports, records)
                 self._book_visit(source, now, bot=attributes.get("bot") is True)
         if (positions := _throw_positions(state)) is not None:
             self._positions = positions
@@ -393,6 +396,10 @@ class BoardGames:
                 # The positions of a session start over with it, like its hits.
                 self.progress.session_started()
             result.append((kind, attributes))
+            if kind == "session_ended":
+                started = datetime.fromisoformat(attributes["started"])
+                since = started.astimezone(now.tzinfo).date()
+                result.extend(self.progress.improved(since, now.date()))
             # The bot sets no personal bests and throws no darts of the day.
             if not attributes.get("bot") and kind not in RESULT_EVENTS:
                 result.extend(self.records.observe(kind, attributes, now))
@@ -473,6 +480,32 @@ class BoardGames:
             "undo": undo,
             "plan": self.plans.snapshot(),
             "plan_of_the_day": self.plans.offer(),
+            "weak_spot": self._weak_spot(),
+        }
+
+    def _weak_spot(self) -> dict[str, Any] | None:
+        """The training for the weakest skill of whoever practised alone last, which
+        the idle screen offers in place of the plan of the day; None while a game is on
+        the board, while no skill is behind the others, once it was done today, and on
+        the weekday of an own plan."""
+        practice, plans = self.practice, self.plans
+        if practice.kind is not None or practice.drill or plans.own_day():
+            return None
+        name, form = self.progress.form()
+        if form.reason != WEAKEST or plans.own(WEAK_SPOT) or plans.is_done(WEAK_SPOT):
+            return None
+        if not name and practice.names[0]:
+            # The training is for player 1, who is somebody else.
+            return None
+        shown = form.snapshot()
+        levels = {skill["skill"]: skill["level"] for skill in shown["skills"]}
+        return {
+            "plan": WEAK_SPOT,
+            "player": name or None,
+            "skill": form.focus,
+            "level": levels[form.focus],
+            "best": max(level for level in levels.values() if level is not None),
+            "drills": list(dict.fromkeys(step["drill"] for step in shown["plan"])),
         }
 
     def _undoable(self) -> Checkpoint | None:
@@ -557,11 +590,21 @@ class BoardGames:
         player: str | None = None,
     ) -> list[Event]:
         """Start a training plan: given by its steps, by its key or name, or
-        else the plan of the day. It takes the place of the game on the board,
-        but no match of a tournament gives way to it."""
+        else the plan of the day. weak_spot is the plan for what the player should
+        practise next, unless an own plan has that name. It takes the place of the
+        game on the board, but no match of a tournament gives way to it."""
         if self.host is not None or self.tournament.running:
             raise ActionRefused("plan_in_tournament")
-        chosen = self.plans.choose(plan, name, steps)
+        if (
+            steps is None
+            and (plan or name) == WEAK_SPOT
+            and not self.plans.own(WEAK_SPOT)
+        ):
+            # Training games are for player 1, unless a player is named.
+            who = self.practice.names[0] if player is None else player
+            chosen = self.progress.form(who or None)[1].plan()
+        else:
+            chosen = self.plans.choose(plan, name, steps)
         if player is not None and not valid_name(player):
             raise ActionRefused("invalid_player_name")
         events = self.plans.start(chosen, self.practice, now)

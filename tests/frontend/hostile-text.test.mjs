@@ -766,39 +766,43 @@ test("every card has its views from the recording, and the scoreboard one of eac
   }
 });
 
-test("every text of every card is hostile at once, in every view and behind every control", async () => {
-  const explored = new Set();
-  const named = new Set();
-  let rotation = 0;
-  for (const scenario of SCENARIOS) {
-    const positions = await textsOf(scenario);
-    // The payload for every place instead of the texts, and after them with every control:
-    // so the names of the players stay apart, and the menus of their profiles open.
-    for (const after of [false, true]) {
-      const world = hostile(scenario, positions, POLYGLOT, after);
-      const found = await shown({ ...scenario, ...world }, after ? { explored, payload: POLYGLOT } : {});
-      assert.deepEqual(found, [], `${label(scenario)}: ${after ? "after" : "instead of"} the texts`);
+// A test for each card, as all of them together take half a minute, and twice as long on a
+// busy machine, which is the limit of one test.
+for (const card of new Set(SCENARIOS.map(({ type }) => type))) {
+  test(`every text of the ${card} is hostile at once, in every view and behind every control`, async () => {
+    const explored = new Set();
+    const named = new Set();
+    let rotation = 0;
+    for (const scenario of SCENARIOS.filter(({ type }) => type === card)) {
+      const positions = await textsOf(scenario);
+      // The payload for every place instead of the texts, and after them with every control:
+      // so the names of the players stay apart, and the menus of their profiles open.
+      for (const after of [false, true]) {
+        const world = hostile(scenario, positions, POLYGLOT, after);
+        const found = await shown({ ...scenario, ...world }, after ? { explored, payload: POLYGLOT } : {});
+        assert.deepEqual(found, [], `${label(scenario)}: ${after ? "after" : "instead of"} the texts`);
+      }
+      // The payload instead of every text that names something, while the card shows the view
+      // that its ids, times and numbers choose, such as the groups of a tournament or idle mode.
+      const names = positions.filter(({ path, key }) => !key && !CHOICE.test(textAt(scenario, path)));
+      const world = hostile(scenario, names, POLYGLOT, false);
+      const found = await shown({ ...scenario, ...world }, { explored: named, payload: POLYGLOT });
+      assert.deepEqual(found, [], `${label(scenario)}: instead of the names`);
+      // Two of the payloads for one place each in turn.
+      const others = PAYLOADS.filter((payload) => payload !== POLYGLOT && payload !== LINK);
+      for (const after of [false, true]) {
+        const payload = others[rotation++ % others.length];
+        const world = hostile(scenario, positions, payload, after);
+        assert.deepEqual(await shown({ ...scenario, ...world }), [], `${label(scenario)}: ${payload}`);
+      }
+      // Every address, such as the picture of a person, a link to script, while the texts that
+      // lead to it, such as the link of a profile to its person, stay as they are.
+      const addresses = positions.filter(({ path, key }) => !key && /^(\/|https?:)/i.test(textAt(scenario, path)));
+      const linked = hostile(scenario, addresses, LINK, false);
+      assert.deepEqual(await shown({ ...scenario, ...linked }), [], `${label(scenario)}: ${LINK}`);
     }
-    // The payload instead of every text that names something, while the card shows the view
-    // that its ids, times and numbers choose, such as the groups of a tournament or idle mode.
-    const names = positions.filter(({ path, key }) => !key && !CHOICE.test(textAt(scenario, path)));
-    const world = hostile(scenario, names, POLYGLOT, false);
-    const found = await shown({ ...scenario, ...world }, { explored: named, payload: POLYGLOT });
-    assert.deepEqual(found, [], `${label(scenario)}: instead of the names`);
-    // Two of the payloads for one place each in turn.
-    const others = PAYLOADS.filter((payload) => payload !== POLYGLOT && payload !== LINK);
-    for (const after of [false, true]) {
-      const payload = others[rotation++ % others.length];
-      const world = hostile(scenario, positions, payload, after);
-      assert.deepEqual(await shown({ ...scenario, ...world }), [], `${label(scenario)}: ${payload}`);
-    }
-    // Every address, such as the picture of a person, a link to script, while the texts that
-    // lead to it, such as the link of a profile to its person, stay as they are.
-    const addresses = positions.filter(({ path, key }) => !key && /^(\/|https?:)/i.test(textAt(scenario, path)));
-    const linked = hostile(scenario, addresses, LINK, false);
-    assert.deepEqual(await shown({ ...scenario, ...linked }), [], `${label(scenario)}: ${LINK}`);
-  }
-});
+  });
+}
 
 test("a hostile player name shows as text wherever the player appears", async () => {
   // The controls with the payload for every place, which the first player of each view gets.

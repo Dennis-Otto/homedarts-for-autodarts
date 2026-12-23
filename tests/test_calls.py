@@ -1,9 +1,12 @@
 """The words of the callers and of the weekly report, in the language of Home
 Assistant: what the board events bring for the blueprints."""
 
+from datetime import date, timedelta
+
 import pytest
 
 from custom_components.homedarts.calls import Caller, speaks
+from custom_components.homedarts.coach import SKILLS, Form, PracticeDays, form
 from custom_components.homedarts.const import LANGUAGES
 
 # The defaults of the blueprints before the board events brought the words: the
@@ -257,6 +260,44 @@ async def test_the_english_summary_is_the_one_the_blueprint_wrote(hass):
     assert english.summary({"darts": 3, "sessions": 2, "average_change": 0}) == (
         "3 darts, 2 sessions."
     )
+
+
+def practice(*days: dict[str, int]) -> Form:
+    practised = PracticeDays()
+    for number, tries in enumerate(days):
+        practised.add(date(2026, 10, 1) + timedelta(days=number), tries)
+    return form(practised)
+
+
+async def test_the_reports_end_with_the_form_of_a_player(hass):
+    better = practice(
+        {"double_darts": 60, "double_hits": 4, "number_darts": 60, "number_hits": 9},
+        {"double_darts": 60, "double_hits": 20, "number_darts": 60, "number_hits": 40},
+    )
+    english = await caller(hass, "en")
+    # Nobody knows the checkouts yet.
+    line = "gets better: hitting a number, doubles. Practise next: checkouts."
+    assert english.training(SESSION, ("Alex", better)).endswith(f"1 × 180. Alex {line}")
+    words = english.words("weekly_report", WEEK, ("", better))
+    assert words["summary"].endswith(
+        "2 new personal bests. Getting better: hitting a number, doubles. "
+        "Practise next: checkouts."
+    )
+    # Before the first dart that counts, there is nothing to say.
+    assert english.training(SESSION, ("Alex", practice())) == english.training(SESSION)
+    french = await caller(hass, "fr")
+    assert french.training(SESSION, ("Alex", better)).endswith(
+        "Alex progresse\u00a0: toucher un numéro, doubles. À travailler\u00a0: checkouts."
+    )
+
+
+@pytest.mark.parametrize("language", ["en", "de", "es", "fr", "nl"])
+async def test_every_language_says_who_got_better_at_what(hass, language):
+    spoken = await caller(hass, language)
+    for name in ("Alex", None):
+        call = spoken.call("form_improved", {"name": name, "skills": list(SKILLS)})
+        assert "{" not in call and call.endswith(".")
+        assert ("Alex" in call) == bool(name)
 
 
 async def test_the_summary_writes_the_numbers_of_its_language(hass):

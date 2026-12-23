@@ -5,7 +5,8 @@ import { test } from "node:test";
 
 import { $, READY, loadCards, makeHass, mount, settle, update, window } from "./dom.mjs";
 
-const { callerSounds, loadSound, voicePack, voicePackName } = await loadCards();
+const { document } = window;
+const { callerAudio, callerSounds, loadSound, voicePack, voicePackName } = await loadCards();
 
 const BASE = "/media/local/homedarts/voices/russ-bray";
 const url = (file) => `${BASE}/${encodeURIComponent(file).replace(/%2F/g, "/")}`;
@@ -338,6 +339,55 @@ test("switching the caller off ends the call that plays and drops those that wai
   tap(card);
   assert.deepEqual(await played(), ["stop", "cancel"]);
   FakeAudioContext.hold = false;
+});
+
+test("the caller goes on after the tablet slept, as the page shows again or with the next tap", async (t) => {
+  const { card } = setup(homeAssistant());
+  let visible = "visible";
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visible });
+  const shown = (state) => {
+    visible = state;
+    document.dispatchEvent(new window.Event("visibilitychange"));
+  };
+  let resumed = 0;
+  const context = callerAudio.context;
+  context.resume = () => {
+    resumed += 1;
+    return Promise.reject(new Error("Only after a tap"));
+  };
+  t.after(() => {
+    delete document.visibilityState;
+    delete context.resume;
+    delete context.state;
+  });
+  // Switched off, it stays asleep.
+  context.state = "suspended";
+  assert.equal(callerAudio.unlocked, false);
+  shown("visible");
+  assert.equal(resumed, 0);
+  tap(card);
+  await played();
+  resumed = 0;
+  shown("hidden");
+  assert.equal(resumed, 0);
+  shown("visible");
+  assert.equal(resumed, 1);
+  $(card, ".main").click();
+  assert.equal(resumed, 2);
+  // A sound that plays needs no help, and a card that left the page gives none.
+  context.state = "running";
+  shown("visible");
+  assert.equal(resumed, 2);
+  context.state = "interrupted";
+  tap(card);
+  resumed = 0;
+  tap(card);
+  resumed = 0;
+  card.remove();
+  shown("visible");
+  assert.equal(resumed, 0);
+  tap(card);
+  await played();
 });
 
 test("a sound the browser cannot play ends its call, and the next one still comes", async () => {
