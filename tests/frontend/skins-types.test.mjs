@@ -89,7 +89,7 @@ test("nothing that the interface promises goes or changes", () => {
   assert.deepEqual(
     Object.entries(then).filter((entry) => !kept(entry)),
     [],
-    "What a skin reads may not go or change as long as the interface has the number 1: see docs/decisions/1007"
+    "What a skin reads may not go or change as long as the interface has the number 1: see docs/decisions/1014"
   );
   const added = Object.keys(now).filter((name) => now[name] !== then[name]);
   assert.deepEqual(added, [], "New promises: write tests/fixtures/skin_api_1.json anew, see the first lines of this test");
