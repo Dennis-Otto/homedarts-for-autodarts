@@ -945,3 +945,10 @@ test("the pad sits beside the scores and keeps the focus on the button that was 
   assert.equal(pressedFocus('.visit [data-pad="undo"]'), "undo:");
   assert.equal($(card, ".scoreboard").classList.contains("with-pad"), false);
 });
+
+test("at full height, the board of the keypad takes the height that its row has, in Safari too", () => {
+  const { card } = setup({ "switch.practice_manual_entry": "on" }, { keypad: true, full_height: true });
+  // A height of 100 % is that of the whole pad in Safari, and the board covered the keys below it.
+  const rule = /\.scoreboard\.full \.pad\.on-board > \.pad-board \{([^}]*)\}/.exec($(card, "style").textContent)[1];
+  assert.match(rule, /height: auto;.*align-self: stretch; contain: size;/);
+});
