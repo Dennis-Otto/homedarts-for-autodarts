@@ -64,6 +64,7 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `bull_off_won` | The [bull-off](#practice-game) decides who starts the match | `game`, `player`, `name`, `players`, `hit` (the bed of the winning dart: `BULL`, `25` or for example `S20`), `distance` (millimeters from the center, or none without a position from the board); `call` |
 | `tournament_started` | A [tournament](#tournaments) starts | `format` (`round_robin`, `knockout`, `double_knockout` or `groups_knockout`), `game`, `matches` (the number of matches to play; a deciding final adds one), `players` (in the order of the draw), `start_scores` (in the same order), `legs_to_win`, `sets_to_win`, `best_of` (the legs of every match, 0 for the legs and sets), `seed` (of a random draw, otherwise none); with groups also `groups` and `advance`; on [several boards](games.md#a-tournament-on-several-boards) also `boards` (their names, the board that holds the tournament first) |
 | `tournament_match_finished` | A match of the tournament counts: the darts of its winning visit are pulled | `format`, `game`, `matches`, `match` (its number in the order of play), `round`, `stage` (one of the stages of *Tournament*), `group` (`A` to `H`, only in the groups), `players`, `winner`, `loser` (both none for a draw), `draw` (`true` for a [drawn match](games.md#best-of-and-draws)), `legs` and `sets` of both players, `next` (the players of the next match of the board, none after the last one), on several boards `board` (the name of the board that played it); the board that holds a tournament on several boards announces the matches of all its boards |
+| `tournament_player_withdrawn` | A player [left the tournament](#take-a-player-out-of-a-tournament-homedartswithdraw_player) | `format`, `game`, `matches`, `name`, `walkovers` (the matches that go to the opponents with it), `withdrawn` (all players who left, in that order) |
 | `tournament_finished` | The last match of the tournament counts | `format`, `game`, `matches`, `winner`, `runner_up`, `third` (none in a knockout without the match for third place; in a double elimination the loser of the losers' final), `players` |
 | `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known) |
 | `daily_goal_reached` | Today's darts reach the [daily goal](#personal-bests-streak-and-daily-goal), once per day | `goal`, `darts`, `streak` |
@@ -150,7 +151,7 @@ Home Assistant keeps your best values, the days you trained and your darts per d
 | `best_cricket_mpr` | highest | the marks per round of a won Cricket leg, played alone |
 | `around_the_clock`, `doubles` | fewest | darts of a finished training game |
 | `bobs_27` | highest | the score of a completed Bob's 27 |
-| `checkout_121` | highest | the highest score checked out in the 121 checkout |
+| `checkout`, `checkout_121` | highest | the highest score checked out in the checkout training or the 121 checkout |
 | `catch_40`, `jdc_challenge`, `singles` | highest | the score of a finished game of Catch 40, the JDC Challenge or the singles training |
 | `best_session_average` | highest | a finished training session of at least 30 darts |
 
@@ -228,7 +229,7 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 | Practice game | Select | `off`, `101`, `301`, `501`, `701`, `901`, `1001`, a Cricket game (`cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`), a party game (`shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`) or a training game: `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`. Choosing starts a new match or game. |
 | Practice remaining score | Sensor | Remaining score of the player at the board; *unknown* without a game. Its attributes describe the whole game, see [below](#attributes-of-practice-remaining-score). |
 | Practice checkout | Sensor | The checkout route, for example `T20 25 D18`; *unknown* when no route exists. |
-| Practice target | Sensor | The target of the [training game](#training-games), for example `7`, `D16`, `BULL` or the checkout score `81`, or the next open number in [Cricket](#cricket), for example `T19`, in Wild Mouse also `D` or `T` for any double or triple; *unknown* without a target. Attributes: `drill`, `finished`, `visit`, `progress` and `targets`, `darts`, `hits`, `hit_rate`, the [personal best](#personal-bests-streak-and-daily-goal) of the game as `best`, but for the checkout training, and `results` with the last 10 results, which the recorder does not store. Bob's 27 adds `score`; the checkout training and the 121 checkout add `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` and `rate`; Catch 40 adds `score`, `checkouts` and the same values of the number being checked out; the JDC Challenge adds `part`, `score` and `parts`, the singles training `score`. |
+| Practice target | Sensor | The target of the [training game](#training-games), for example `7`, `D16`, `BULL` or the checkout score `81`, or the next open number in [Cricket](#cricket), for example `T19`, in Wild Mouse also `D` or `T` for any double or triple; *unknown* without a target. Attributes: `drill`, `finished`, `visit`, `progress` and `targets`, `darts`, `hits`, `hit_rate`, the [personal best](#personal-bests-streak-and-daily-goal) of the game as `best`, and `results` with the last 10 results, which the recorder does not store. Bob's 27 adds `score`; the checkout training and the 121 checkout add `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` and `rate`; Catch 40 adds `score`, `checkouts` and the same values of the number being checked out; the JDC Challenge adds `part`, `score` and `parts`, the singles training `score`. |
 | New practice leg | Button | Starts the leg again from the full score; legs and sets stay. After a finished match, it starts the next match. |
 | New practice match | Button | Starts the match again from zero legs and sets. |
 | Practice first 9 average | Sensor, points | 3-dart average of the first nine darts of each leg, over the last 10 legs of everybody at the board. |
@@ -454,7 +455,7 @@ Eight classic drills, chosen in *Practice game*. Each follows the darts of the c
 | --- | --- |
 | **Around the Clock** (`around_the_clock`) | Hit 1, 2, … 20 and then the bull, in order, with any bed of the number. The bull target is `25`: the outer bull and the bullseye both count. Fewer darts are better. |
 | **Doubles training** (`doubles`) | The same with the doubles only: D1 to D20, then the bullseye (`BULL`). |
-| **Checkout training** (`checkout`) | A random score from 2 to 170 that three darts can finish, checked out on a double within three visits. A bust voids only its visit, as in X01; the route shows only while the attempt goes on. The checkout rate counts successful attempts. |
+| **Checkout training** (`checkout`) | A random score from 2 to 170 that three darts can finish, checked out on a double within three visits. A bust voids only its visit, as in X01; the route shows only while the attempt goes on. The checkout rate counts successful attempts, and the highest score checked out is the personal best. |
 | **Bob's 27** (`bobs_27`) | Start with 27 points and throw one visit at each double from D1 to D20 and then at the bullseye. Every hit adds the value of the double; a visit without a hit subtracts it. The game is lost as soon as the score reaches zero or less, and completed after the bullseye. |
 | **121 checkout** (`checkout_121`) | Check out 121 within nine darts. A finish raises the target to the next score up to 170, a miss lowers it by one, never below 121; a bust voids only its visit. The highest score checked out is the personal best. |
 | **Catch 40** (`catch_40`) | Check out 61 to 100 in turn, with two visits each: 3 points for a checkout in two darts (at 99 in three), 2 in three darts, 1 in four to six darts; a bust voids only its visit. At most 120 points. |
@@ -465,7 +466,7 @@ Eight classic drills, chosen in *Practice game*. Each follows the darts of the c
 
 [All rules of the training games](games.md#training-games).
 
-Training games are for one player; *Practice players* applies to X01, the Cricket games and the party games.
+Training games are for one player; *Practice players* applies to X01, the Cricket games and the party games, and stays for the next match after a training game or a [training plan](games.md#training-plans).
 
 ## Tournaments
 
@@ -487,6 +488,8 @@ A tournament for three to 32 named players at one board or [on several boards at
 
 - **Matches:** the tournament sets the practice game up for every match: the game, the two players with their start scores, the legs and sets, double out, double in and the bull-off. Its matches play straight or double in and out, the bull 25/50 and no round limit. The first named player throws first, unless a bull-off decides; the schedule gives every player the first throw about equally often.
 - **Between matches:** the result counts when the darts of the winning visit are pulled. First the [summary](cards.md#match-summary) of the match shows for *Tournament summary duration*, 8 seconds by default; then *Tournament pause* begins, 10 seconds by default, in which the scoreboard shows the table or the bracket with the next match. So the next match starts 18 seconds after the end of the last one, but never while darts are on the board: then it starts as soon as they are pulled. With a pause of 0, it waits for *Next tournament match*. Darts thrown during the pause count for no match; the training session counts them as always.
+- **A wrong result:** when the board saw the last dart in the wrong bed, [Undo](#undo-a-visit-homedartsundo_visit) takes the visit that decided the match back until the first dart of the next match: the result leaves the table or the bracket, and the match goes on.
+- **A player has to go home:** [`homedarts.withdraw_player`](#take-a-player-out-of-a-tournament-homedartswithdraw_player) takes the player out, and the others [play on](games.md#a-player-leaves).
 - **Other games:** a game chosen during a tournament is played as usual and does not count for the tournament. After the pause, the next match waits until that game is decided or ended; *Next tournament match* starts it at once, and during a match of the tournament sets that match up again. *Stop tournament* ends the tournament; the match being played goes on as a practice match.
 - **Restarts:** the tournament, its results and its pause survive a restart of Home Assistant. When the pause ended meanwhile, the next match starts right away.
 
@@ -510,14 +513,14 @@ A tournament for three to 32 named players at one board or [on several boards at
 | Next tournament match | Button | Starts the next match without waiting for the pause to end. |
 | Stop tournament | Button | Ends the tournament. |
 
-*Tournament* has the attributes `status` (`playing`, `waiting` or `finished`), `format`, `game`, `legs_to_win`, `sets_to_win`, `best_of`, `draws` (whether a match of the round robin or the groups can end in a draw), `win_points`, `draw_points` and `loss_points`, `double_out`, `double_in`, `bull_off`, `bull_off_distance`, `third_place`, `seed`, `players` (in the order of the draw), `start_scores` (of the players in the same order; 0 plays the game's), `round` and `rounds`, `matches_played` and `matches_total`, `current` (the match at the board), `next` (the match after it), `next_ready` (whether the board can start its next match now; false while it waits for a match another board still plays, see [several boards](games.md#a-tournament-on-several-boards)), `last_result`, `pause`, `summary`, `next_at` (when the next match starts: the end of the last match, the summary and the pause), `ends_at` (when the tournament is expected to end, see [the forecast](games.md#a-tournament-on-several-boards)), `winner`, `started`, `ended` and `fixtures` (every match in the order of play). A tournament on several boards adds `board`, the number of the sensor's board from 1, and `boards`, every board with its `board` number, `name`, `match` (the number of its match, none between matches), `players` and `next_at`; `status`, `current`, `next`, `next_at` and `last_result` are those of the sensor's board. A round robin adds `standings`, the other formats `bracket`: its rounds with their matches, byes included, and the match for third place; a double elimination has the grand finals in it, the deciding final once it is played, and its losers' bracket in `losers_bracket`. Groups and knockout add `groups`, the table of every group as `group` (`A` to `H`) with its `standings`, and `advance`, how many of each go on; the matches of the groups have their `group`, and the places of the knockout stay empty until the groups are decided.
+*Tournament* has the attributes `status` (`playing`, `waiting` or `finished`), `format`, `game`, `legs_to_win`, `sets_to_win`, `best_of`, `draws` (whether a match of the round robin or the groups can end in a draw), `win_points`, `draw_points` and `loss_points`, `double_out`, `double_in`, `bull_off`, `bull_off_distance`, `third_place`, `seed`, `players` (in the order of the draw), `withdrawn` (the players who left), `active_players` (those who may still have a match to play), `start_scores` (of the players in the same order; 0 plays the game's), `round` and `rounds`, `matches_played` and `matches_total`, `current` (the match at the board), `next` (the match after it), `next_ready` (whether the board can start its next match now; false while it waits for a match another board still plays, see [several boards](games.md#a-tournament-on-several-boards)), `last_result`, `pause`, `summary`, `next_at` (when the next match starts: the end of the last match, the summary and the pause), `ends_at` (when the tournament is expected to end, see [the forecast](games.md#a-tournament-on-several-boards)), `winner`, `started`, `ended` and `fixtures` (every match in the order of play). A tournament on several boards adds `board`, the number of the sensor's board from 1, and `boards`, every board with its `board` number, `name`, `match` (the number of its match, none between matches), `players` and `next_at`; `status`, `current`, `next`, `next_at` and `last_result` are those of the sensor's board. A round robin adds `standings`, the other formats `bracket`: its rounds with their matches, byes included, and the match for third place; a double elimination has the grand finals in it, the deciding final once it is played, and its losers' bracket in `losers_bracket`. Groups and knockout add `groups`, the table of every group as `group` (`A` to `H`) with its `standings`, and `advance`, how many of each go on; the matches of the groups have their `group`, and the places of the knockout stay empty until the groups are decided.
 
 `round` is the round of the next match to play within its own part of the tournament: the round robin, the groups, the knockout, or the winners' or the losers' bracket of a double elimination, which the `stage` of the match names. The knockout after the groups counts its rounds from 1 again, and in a double elimination the grand finals are one round after the winners' final. `rounds` is the most rounds of one part: in a double elimination of 32 players the eight of the losers' bracket. For the progress of the whole tournament, take `matches_played` of `matches_total`.
 
-- A **match** has `match` (its number in the order of play; none for a bye), `round`, `stage`, `players`, `winner`, `draw` (`true` for a drawn match, which has no `winner`), `bye`, `legs` (of the whole match) and `sets` of both players, `ended`, on several boards the `board` that plays or played it (its number from 1), and, once played, the `average` (X01) or `mpr` (Cricket) of both players.
+- A **match** has `match` (its number in the order of play; none for a bye), `round`, `stage`, `players`, `winner`, `draw` (`true` for a drawn match, which has no `winner`), `bye`, `walkover` (`true`, only for a match that went to its winner because the other player left), `legs` (of the whole match) and `sets` of both players, `ended`, on several boards the `board` that plays or played it (its number from 1), and, once played, the `average` (X01) or `mpr` (Cricket) of both players.
 - A row of **standings** has `position`, `name`, `played`, `won`, `drawn`, `lost`, `legs_for`, `legs_against`, `leg_difference`, `points` and `average` or `mpr`.
 
-The recorder stores neither `fixtures`, `standings`, `bracket`, `current`, `next`, `next_ready`, `last_result`, `boards` nor `ends_at`. The [scoreboard](cards.md#tournaments) shows the round during a match and the table or the bracket between the matches.
+The recorder stores neither `fixtures`, `standings`, `bracket`, `active_players`, `current`, `next`, `next_ready`, `last_result`, `boards` nor `ends_at`. The [scoreboard](cards.md#tournaments) shows the round during a match and the table or the bracket between the matches.
 
 ## Controls
 
@@ -635,6 +638,7 @@ Sets up and starts a game in one call, for automations, scripts, dashboard butto
 | --- | --- | --- |
 | `game` | `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`, or a game's name | The game; required. A name as the game list shows it, in any language of the integration, works too, without regard to case, spaces and punctuation: `Around the Clock`, `Bobs 27`, `Doppeltraining`. The beginning of a name is enough where it fits one game alone, such as `Cut Throat` |
 | `players` | 1–4 names, 1–8 in a party game, each up to 20 characters | Players in throwing order; the number of names sets the number of players, and no names keep the players as they are. A name a player's profile already has keeps the profile's spelling, so `alex` plays as Alex |
+| `spoken_players` | text | In place of `players`: the players as a voice assistant hears them, such as `Alex and Anna Lena`. "and", "und", "y", "et", "en" and commas only join the names. A player who has a profile is found by a name of several words, also when the assistant writes it as one; every other word is a name of its own |
 | `legs` | 1–11 | Legs that win a set |
 | `sets` | 1–7 | Sets that win the match |
 | `in_mode` | `straight`, `double`, `master` | How X01 legs open: with any dart, a double or the bullseye, or also a triple |
@@ -838,7 +842,7 @@ Takes `config_entry_id` when there is more than one board. **Response:** with `r
 
 ### Undo a visit: `homedarts.undo_visit`
 
-Takes the last completed visit back: the game returns to where it was before it, and its darts become the current visit again, to correct them and end the visit with `homedarts.next_player`. Visits of the bot after it are taken back, too. One visit can be undone, while no dart is in the board and the game and the training session have not changed since; a restart forgets it. The action fails with a clear message otherwise; `undo` of *Practice remaining score* tells whether it can.
+Takes the last completed visit back: the game returns to where it was before it, and its darts become the current visit again, to correct them and end the visit with `homedarts.next_player`. Visits of the bot after it are taken back, too. One visit can be undone, while no dart is in the board and the game and the training session have not changed since; a restart forgets it. The visit that decided a match of a [tournament](#tournaments) can be undone until the first dart of the next match at the board, and its result with it. The action fails with a clear message otherwise; `undo` of *Practice remaining score* tells whether it can.
 
 ```yaml
 action: homedarts.undo_visit
@@ -863,7 +867,7 @@ Writes your training sessions, practice matches or player profiles to a file and
 
 | Field | Values | Description |
 | --- | --- | --- |
-| `format` | `csv` (default), `json` | CSV for spreadsheets, in UTF-8 with a byte order mark; with `what: all`, a ZIP file with `sessions.csv`, `matches.csv` and `profiles.csv`. JSON is one file with a list per table. |
+| `format` | `csv` (default), `csv_semicolon`, `json` | CSV for spreadsheets, in UTF-8 with a byte order mark. `csv_semicolon` has semicolons between the columns, decimal commas and local times without their zone, as Excel in German, French, Spanish and Dutch reads them into columns, numbers and dates; with `what: all`, a ZIP file with `sessions.csv`, `matches.csv` and `profiles.csv`. JSON is one file with a list per table. |
 | `what` | `sessions`, `matches`, `profiles`, `all` (default) | The sessions and matches of the last 365 days (those of the [training calendar](#training-calendar)), the [player profiles](#player-profiles), or everything |
 | `folder` | folder | A folder where Home Assistant allows writing: `www`, a media folder or a folder of [`allowlist_external_dirs`](https://www.home-assistant.io/integrations/homeassistant/#allowlist_external_dirs), relative to the configuration folder or as an absolute path. Without it, `homedarts/exports` in the media folder, `/media/homedarts/exports` on Home Assistant OS. Hidden folders such as `.storage`, control characters and folders that `..` or a symbolic link lead elsewhere are refused. |
 | `config_entry_id` | HomeDarts entry | Only needed with more than one board |
@@ -1112,6 +1116,23 @@ Starts the next match of the tournament during the pause, or sets the tournament
 action: homedarts.next_tournament_match
 ```
 
+### Take a player out of a tournament: `homedarts.withdraw_player`
+
+Takes a player who has to go home out of the tournament being played. The matches the player still had go to the opponents, without legs or darts, and no statistic counts them; see [the rules](games.md#a-player-leaves). A match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. It can't be undone.
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `player` | text | The player name, in any upper and lower case; required |
+| `config_entry_id` | HomeDarts entry | Only needed with more than one board |
+
+```yaml
+action: homedarts.withdraw_player
+data:
+  player: Sam
+```
+
+The action fails with a clear message when no tournament is being played, when the player doesn't play in it, and when the player has no match left in it.
+
 ### Stop a tournament: `homedarts.stop_tournament`
 
 Ends the tournament, on several boards on every board; the match being played goes on as a practice match. It fails with a clear message when there is no tournament.
@@ -1122,6 +1143,7 @@ Both actions take `config_entry_id` when there is more than one board.
 
 - Local entities become *unavailable* when the Board Manager does not answer and recover on their own.
 - Training entities stay available, because the session is stored in Home Assistant.
+- *Detected visit score* stays available while *Practice manual entry* is on, so the cards show the darts that you enter by hand while the board is switched off.
 - If the configured address answers as a **different board**, the entities stay unavailable and Home Assistant shows a repair notice.
 - When the board is updated from Board Manager 1 to 2, the integration reloads by itself and adds or removes the generation-specific entities.
 - A [dartboard without Autodarts](without-autodarts.md) has the entities of the games, the training and the statistics, *Detection status* with the state *Entered by hand* (`manual`), *Last dart*, *Last dart score* and *Detected visit score*. Everything that needs a Board Manager is left out: detection, connection, motion, cameras, the board settings, the board PC, *Practice manual entry* and the share of corrected darts. Its entities are always available.

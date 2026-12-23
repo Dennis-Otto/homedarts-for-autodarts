@@ -262,7 +262,7 @@ BOARD_MANAGER=2.1 bash tests/e2e/run.sh # the same, with the answers of Board Ma
 bash tests/e2e/scenarios.sh             # all three at once, as in CI
 ```
 
-In the middle of a leg, with a dart on the board, the scenario restarts Home Assistant: the leg, the training, the weekly report, the training calendar and every entity have to come back as they were, and the dart may not count twice.
+In the middle of a visit, with a dart on the board, the scenario restarts Home Assistant: the leg, the training, the weekly report, the training calendar and every entity have to come back as they were, the dart may not count twice, and the visit has to go on.
 
 The log shows the seconds of every phase, such as `Scenario phase: resilience (46.3 s)`. A phase that hangs fails after its budget of time with the line that it waits at, as a step of the browser test does (see [When a step hangs](#when-a-step-hangs)).
 

@@ -31,6 +31,7 @@ from pytest_homeassistant.common import (
 
 from custom_components.homedarts.const import LANGUAGES
 from custom_components.homedarts.positions import DartLog
+from custom_components.homedarts.voice import names
 
 from .local_helpers import BLUEPRINTS, automate_all
 from .test_consistency import TRANSLATIONS, card_texts
@@ -1033,12 +1034,18 @@ async def listen(hass, language: str):
 
 
 def actions(calls) -> list[tuple[str, dict]]:
-    """The actions of the integration among the calls, with their data."""
-    return [
-        (call.data["service"], call.data["service_data"])
-        for call in calls
-        if call.data["domain"] == "homedarts"
-    ]
+    """The actions of the integration among the calls, with their data; the players
+    as the integration reads them from the text of the blueprint."""
+    found = []
+    for call in calls:
+        if call.data["domain"] != "homedarts":
+            continue
+        data = dict(call.data["service_data"])
+        if spoken := data.pop("spoken_players", None):
+            assert "players" not in data
+            data["players"] = names(spoken, [])
+        found.append((call.data["service"], data))
+    return found
 
 
 def test_the_voice_blueprints_speak_every_language_of_the_integration():
@@ -1149,6 +1156,48 @@ async def test_the_bot_and_the_names_in_sentences_of_ones_own(hass):
             [("start_game", data)],
             f"Game on: 501 with {players[0]} and {others}.",
         ), text
+
+
+async def test_a_player_with_a_name_of_two_words_plays_by_voice(hass):
+    """Assist hears words, and nothing tells it which of them make one name: a
+    player who has a profile, or a seat, is found by all the words of the name."""
+    await listen(hass, "de")
+    said = await say(hass, "Starte 501 für Alex und Anna Lena")
+    assert said == "Game on: 501 mit Alex, Anna und Lena."
+    await hass.services.async_call(
+        "homedarts",
+        "start_game",
+        {"game": "501", "players": ["Alex", "Anna Lena"]},
+        blocking=True,
+    )
+    for text in (
+        "Starte 501 für Alex und anna lena",
+        "Starte 501 für Alex Anna Lena",
+        "Starte 501 für Alex und Annalena",
+    ):
+        assert await say(hass, text) == "Game on: 501 mit Alex und Anna Lena.", text
+    said = await say(hass, "Starte 501 für Anna Lena gegen den Bot")
+    assert said == "Game on: 501 mit Anna Lena und dem Bot."
+
+
+@pytest.mark.parametrize(
+    ("text", "heard"),
+    [
+        ("Alex and Sam", ["Alex", "Sam"]),
+        ("ana e inés", ["ana", "inés"]),
+        ("Alex, Sam; Kim", ["Alex", "Sam", "Kim"]),
+        ("Alex Mary Jane Sam", ["Alex", "Mary Jane", "Sam"]),
+        ("mary-jane", ["Mary Jane"]),
+        ("Mary and Jane", ["Mary", "Jane"]),
+        ("Mary Jane Watson", ["Mary Jane Watson"]),
+        ("Mary Jane Smith", ["Mary Jane", "Smith"]),
+        ("Andy & Etta", ["Andy", "Etta"]),
+        ("and", []),
+        (" , ", []),
+    ],
+)
+def test_the_players_a_voice_assistant_heard(text, heard):
+    assert names(text, ["Mary Jane", "Mary Jane Watson", "", "!"]) == heard
 
 
 # Where a guide gives sentences that need Home Assistant in another language.

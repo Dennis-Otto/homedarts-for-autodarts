@@ -53,10 +53,10 @@ apart from reading the icon list of its frontend, and verifies:
   of a visit, an outage while darts are pulled and thrown again, failing and slow
   reads, malformed frames and a restart; visits, practice scores and entities
   must come through them
-- a restart of Home Assistant in the middle of a leg, with a dart on the board: the
+- a restart of Home Assistant in the middle of a visit, with a dart on the board: the
   leg, the training, the weekly report, the training calendar and every entity come back
-  as they were, the dart counts once, no event of before is announced again, and the leg
-  goes on
+  as they were, the dart counts once, no event of before is announced again, and the
+  visit goes on
 - a takeout the board keeps on the empty board, as Board Manager 2.0.2 sometimes
   does, which the integration frees with one reset after ten seconds
 - on Board Manager 2.1, its second socket: a hand shows by a frame while the read

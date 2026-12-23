@@ -147,7 +147,7 @@ Every blueprint shows these settings when you create an automation from it: sele
 | Voice pack | empty | A [voice pack](#voice-packs-of-the-callers) in `homedarts/voices` of the media folder, such as a pack of darts-caller. Its sounds call the visits and the darts it has; the engine speaks the rest. |
 | Call every dart | off | Also calls each dart when it lands. The third dart is not called on its own, because the visit follows right away. |
 | Stay silent in practice games | on | Leaves the calls to the practice caller while an X01, Cricket or party game of the integration is played. |
-| Visit message | `{{ score }}` | Said after a visit. It can use `score` (in an X01 game what comes off the score, so `0` for a bust), `darts` and `segments`. |
+| Visit message | `{{ call }}` | Said after a visit: its score, or "No score" for a visit without one, in the language of Home Assistant. It can also use `score` (in an X01 game what comes off the score, so `0` for a bust), `darts` and `segments`. |
 | Message for 180 | `{{ call }}` | Said instead of the visit message after a 180: "One hundred and eighty!" in the language of Home Assistant. |
 | Dart message | `{{ dart_name }}` | Said for each dart. It can use `dart_name` (such as `Treble 20`, `5`, `Bull` or `Miss`, in the language of Home Assistant), `segment` (such as `T20`), `dart_score` and `dart_index`. |
 
@@ -421,7 +421,7 @@ Say for example:
 Assist answers "Game on: 501 with Alex and Sam." in the language of Home Assistant, or says what was wrong, such as a game it does not know, Killer with one player, more players than the game takes or a name longer than 20 characters.
 
 - **The game:** X01 is 101, 301, 501, 701, 901 or 1001, as digits or as words in the language of Home Assistant (see [numbers](#numbers-by-voice)). Every other game follows the word "game", "Spiel", "partida", "partie" or "spel" and is named as the game list shows it, in any language of the integration: "Around the Clock", "Bob's 27", "Doubles training", "Doppeltraining". The beginning of a name is enough where it fits one game alone, such as "Cut Throat".
-- **The players:** one word each, joined by "and", "und", "y", "et", "en" or a comma. A player who already has a profile keeps its spelling, even when the voice assistant writes the name in lower case. Without players, the players stay as they are.
+- **The players:** one word each, joined by "and", "und", "y", "et", "en" or a comma. A player who already has a profile keeps its spelling, even when the voice assistant writes the name in lower case, and can have a name of several words: with a profile *Anna Lena*, "Start 501 for Alex and Anna Lena" is a game of two. A new name of several words, typed once in the lobby or in *Practice player 1*, works from the first game on. Without players, the players stay as they are.
 - **The bot:** a sentence that ends in "bot" plays against the bot, which takes a seat after the players; any other sentence starts the game without the bot. The bot is never a player, also not in "Play 501 for Alex and the bot", "Spiele 501 für Alex und den Bot", "Juega 501 para Alex y el bot", "Joue 501 pour Alex et le bot" or "Speel 501 voor Alex en de bot".
 - **Why a number or the word "game":** Assist hears the sentences of an automation before its own commands. A sentence such as "Start {game} for {players}" would also catch "Start a timer for 5 minutes", and the timer would never run. With a number or the word for a game, your other commands stay as they are, in every language.
 - **New sentences:** an automation keeps the sentences you saved in it. After the update of the integration and the restart, the new version of the blueprint is there; for its sentences, leave *Sentences* at its default. Sentences of your own stay as they are.
@@ -1154,7 +1154,7 @@ actions:
   - action: homedarts.start_game
     data:
       game: "{{ trigger.slots.game }}"
-      players: "{{ trigger.slots.names | regex_replace(' and ', ' ') | regex_findall('[^ ]+') }}"
+      spoken_players: "{{ trigger.slots.names }}"
     response_variable: result
   - set_conversation_response: "{{ result.message }}"
 mode: single

@@ -272,6 +272,7 @@ data:
 - **Order of play:** one match at a time, round by round. A knockout plays the matches of a round from the top of the bracket down, and the match for third place before the final. A double elimination plays a round of the winners' bracket, then the rounds of the losers' bracket it fills: in a crossed round, who dropped first plays first. The grand finals come last.
 - **Matches:** every match is a [match](#matches-legs-and-sets) of two players, with the legs to win a set and sets to win or the [best of a number of legs](#best-of-and-draws), double out, double in and bull-off of the tournament. Rules the tournament does not set come from the practice game as you set them, also an out mode that waits for the next leg. A tournament plays straight or double in and out, with master coming as double, the bull 25/50 and no round limit; after it, the practice game has its own rules again. In X01, a player with a start score of their own starts every leg of the tournament from it, a handicap; the other one from the game's. The first named player throws first, unless the bull-off decides.
 - **Changed matches:** a match whose legs, sets, start scores or rules are changed while it is played is no tournament match any more, and its result does not count; *Next tournament match* sets the tournament match up again. A setting changed during the pause starts the match of the last two players anew: until its first dart, it makes way for the next match when the pause is over.
+- **A wrong result:** a match is decided once the darts of its last visit are pulled. If the board saw one of them in the wrong bed, **Undo** takes that visit back, with the result, until the first dart of the next match at the board. Correct the dart and end the visit with **Next player**. On several boards, the result stays once another board has finished or started a match.
 - **Averages:** a player's average counts the points and darts of all their tournament matches; the darts of a bust visit count, its points do not.
 - **Winner:** the winner of the final or of the last grand final, or the player at the top of the table after the last match. After it, *Next tournament match* says that the tournament is over: stop it, or start a new one.
 
@@ -281,6 +282,16 @@ How a player goes through a double elimination:
   <source media="(prefers-color-scheme: dark)" srcset="images/en/double-elimination-dark.png">
   <img src="images/en/double-elimination-light.png" alt="How a double elimination runs: every player starts in the winners' bracket. A player who wins there goes on to the next round, up to the winners' final, whose winner plays the grand final. A player who loses a match of the winners' bracket drops into the losers' bracket, and one who loses there is out after the second defeat. The winner of the losers' final plays the grand final. If the winner of the winners' bracket wins it, they are the champion; if the winner of the losers' bracket wins it, both have lost once, and the deciding final makes the champion." width="560">
 </picture>
+
+### A player leaves
+
+Somebody has to go home before the tournament is over: the action [`homedarts.withdraw_player`](entities.md#take-a-player-out-of-a-tournament-homedartswithdraw_player) takes the player out, and the others play on.
+
+- **The matches still to come** go to the opponents as walkovers: a win and its points in the table, and a place in the next round of a bracket. They have no legs, no darts and no average, so they change no leg difference, and no profile, record or head-to-head counts them. The results played before stay.
+- **A match being played** stops without a winner in the profiles; the opponent gets it as a walkover too, and the next match starts after the pause.
+- **In the groups,** a player who leaves before the last match of the groups takes the last place of the group, so that somebody who is still there goes on into the knockout.
+- **Two players who left** meet nobody: the one who stayed longer goes on, to the next opponent who is still there.
+- **The end:** when no match is left to play, the tournament is over.
 
 ### Best of and draws
 

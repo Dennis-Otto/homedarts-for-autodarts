@@ -272,6 +272,7 @@ data:
 - **Spielplan:** ein Match nach dem anderen, Runde für Runde. Im K.-o.-System spielen die Matches einer Runde von oben nach unten im Turnierbaum, das Spiel um Platz 3 vor dem Finale. Das Doppel-K.-o.-System spielt eine Runde der Gewinnerrunde, dann die Runden der Verliererrunde, die sie füllt: In einer Runde über Kreuz spielt zuerst, wer zuerst gewechselt ist. Die großen Finals kommen zuletzt.
 - **Matches:** Jedes Match ist ein [Match](#matches-legs-und-sätze) zweier Spieler mit den Legs zum Satzgewinn und Sätzen zum Sieg oder dem [Best of einer Zahl von Legs](#best-of-und-unentschieden), Double-Out, Double-In und dem Ausbullen des Turniers. Regeln, die das Turnier nicht festlegt, übernimmt es aus dem Übungsspiel, so wie du sie eingestellt hast, auch einen Out-Modus, der aufs nächste Leg wartet. Ein Turnier spielt Straight oder Double In und Out, Master als Double, das Bull 25/50 und keine Rundengrenze; danach hat das Übungsspiel wieder seine eigenen Regeln. Bei X01 beginnt ein Spieler mit eigenen Startpunkten jedes Leg des Turniers von diesen, als Handicap; der andere von denen des Spiels. Der zuerst genannte Spieler hat den Anwurf, wenn kein Ausbullen entscheidet.
 - **Geänderte Matches:** Ein Match, dessen Legs, Sätze, Startpunkte oder Regeln sich während des Spiels ändern, ist kein Turniermatch mehr, und sein Ergebnis zählt nicht; *Nächstes Turniermatch* stellt das Turniermatch wieder her. Eine in der Pause geänderte Einstellung beginnt das Match der letzten beiden Spieler neu: Bis zu seinem ersten Dart macht es nach der Pause dem nächsten Match Platz.
+- **Ein falsches Ergebnis:** Ein Match ist entschieden, sobald die Darts seiner letzten Aufnahme gezogen sind. Hat das Board einen davon im falschen Feld gesehen, nimmt **Zurücknehmen** diese Aufnahme samt dem Ergebnis zurück, bis zum ersten Dart des nächsten Matches am Board. Korrigiere den Dart und beende die Aufnahme mit **Nächster Spieler**. Auf mehreren Boards bleibt das Ergebnis, sobald ein anderes Board ein Match beendet oder begonnen hat.
 - **Averages:** Der Average eines Spielers zählt Punkte und Darts aller seiner Turniermatches; die Darts einer überworfenen Aufnahme zählen, ihre Punkte nicht.
 - **Sieger:** der Sieger des Finales oder des letzten großen Finales oder der Erste der Tabelle nach dem letzten Match. Danach meldet *Nächstes Turniermatch*, dass das Turnier vorbei ist: Beende es oder starte ein neues.
 
@@ -281,6 +282,16 @@ So geht ein Spieler durch das Doppel-K.-o.-System:
   <source media="(prefers-color-scheme: dark)" srcset="images/de/double-elimination-dark.png">
   <img src="images/de/double-elimination-light.png" alt="So läuft das Doppel-K.-o.-System: Jeder Spieler beginnt in der Gewinnerrunde. Wer dort gewinnt, kommt in die nächste Runde, bis ins Finale der Gewinner, dessen Sieger das große Finale spielt. Wer ein Match der Gewinnerrunde verliert, wechselt in die Verliererrunde, und wer dort verliert, scheidet nach der zweiten Niederlage aus. Der Sieger des Finales der Verlierer spielt das große Finale. Gewinnt es der Sieger der Gewinnerrunde, ist er Turniersieger; gewinnt es der Sieger der Verliererrunde, haben beide einmal verloren, und das Entscheidungsfinale macht den Turniersieger." width="560">
 </picture>
+
+### Ein Spieler geht
+
+Jemand muss nach Hause, bevor das Turnier vorbei ist: Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-aus-einem-turnier-nehmen-homedartswithdraw_player) nimmt den Spieler heraus, und die anderen spielen weiter.
+
+- **Die Matches, die noch kommen,** gehen kampflos an die Gegner: ein Sieg mit seinen Punkten in der Tabelle und ein Platz in der nächsten Runde eines Turnierbaums. Sie haben keine Legs, keine Darts und keinen Average, ändern also keine Leg-Differenz, und kein Profil, keine Bestleistung und kein direkter Vergleich zählt sie. Die Ergebnisse davor bleiben.
+- **Ein laufendes Match** endet ohne Sieger in den Profilen; auch das bekommt der Gegner kampflos, und das nächste Match beginnt nach der Pause.
+- **In den Gruppen** kommt ein Spieler, der vor dem letzten Gruppenmatch geht, auf den letzten Platz seiner Gruppe, damit jemand ins K.-o.-System einzieht, der noch da ist.
+- **Zwei Spieler, die gegangen sind,** treffen auf niemanden: Weiter kommt, wer länger geblieben ist, bis zum nächsten Gegner, der noch da ist.
+- **Das Ende:** Ist kein Match mehr zu spielen, ist das Turnier vorbei.
 
 ### Best of und Unentschieden
 

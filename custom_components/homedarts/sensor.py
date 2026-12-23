@@ -620,6 +620,12 @@ class AutodartsVisitSensor(AutodartsLocalSensor):
         self._throws: list[dict[str, Any]] = []
         self._update_throws()
 
+    @property
+    def available(self) -> bool:
+        """Also without the board while its players enter their darts by hand,
+        for the cards to show the darts of the visit."""
+        return super().available or self.coordinator.games.practice.manual_entry
+
     def _update_throws(self) -> None:
         throws: list[dict[str, Any]] = []
         for dart in _darts(self.coordinator.data or {}):
@@ -1044,6 +1050,7 @@ class AutodartsTournament(AutodartsStoredEntity, SensorEntity):
             "groups",
             "bracket",
             "losers_bracket",
+            "active_players",
             "current",
             "next",
             "next_ready",

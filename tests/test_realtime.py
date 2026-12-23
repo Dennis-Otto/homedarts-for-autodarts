@@ -399,8 +399,9 @@ async def test_training_survives_reload_and_reset_does_not_touch_board(
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
     assert task.done()
+    # The visit goes on as before: its 180 counts once the darts are pulled.
     assert state(hass, "sensor", "training_darts") == "3"
-    assert state(hass, "sensor", "training_scores_180") == "1"
+    assert state(hass, "sensor", "training_scores_180") == "0"
     await hass.services.async_call(
         "button",
         "press",

@@ -114,8 +114,11 @@ blueprint:
       input:
         visit_message:
           name: Visit message
-          description: Said after a visit, for example `{{ score }}` or `{{ score }} points`.
-          default: "{{ score }}"
+          description: >-
+            Said after a visit. `{{ call }}` says the score, or "No score" for a
+            visit without one, in the language of Home Assistant. Write for
+            example `{{ score }} points` for words of your own.
+          default: "{{ call }}"
           selector:
             text: {}
         maximum_message:

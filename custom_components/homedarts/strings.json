@@ -739,6 +739,7 @@
               "bull_off_won": "Bull-off won",
               "tournament_started": "Tournament started",
               "tournament_match_finished": "Tournament match finished",
+              "tournament_player_withdrawn": "Player left the tournament",
               "tournament_finished": "Tournament finished",
               "online_game_on": "Online: game on",
               "online_visit": "Online: visit",
@@ -999,6 +1000,12 @@
     },
     "tournament_no_match": {
       "message": "No match of the tournament is ready for this board yet. It starts once another board has a result."
+    },
+    "not_in_tournament": {
+      "message": "{name} does not play in this tournament."
+    },
+    "tournament_player_out": {
+      "message": "{name} has no match left in the tournament."
     },
     "board_in_tournament": {
       "message": "{board} plays in a tournament already. Stop that tournament first."
@@ -1508,6 +1515,10 @@
           "name": "Players",
           "description": "Names of one to four players, in throwing order. Without names, the number of players stays as it is."
         },
+        "spoken_players": {
+          "name": "Spoken players",
+          "description": "The players in one text, as a voice assistant hears them, such as \"Alex and Anna Lena\", in place of the list. Words such as \"and\" and commas only join the names. A player with a profile is found by a name of several words, too; every other word is a name of its own."
+        },
         "legs": {
           "name": "Legs to win a set",
           "description": "Legs that win a set in a match."
@@ -1942,6 +1953,20 @@
         }
       }
     },
+    "withdraw_player": {
+      "name": "Withdraw tournament player",
+      "description": "Takes a player who has to go home out of the tournament. The matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them. A match the player is playing stops. This cannot be undone.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "player": {
+          "name": "Player",
+          "description": "The player name, in any upper and lower case."
+        }
+      }
+    },
     "correct_dart": {
       "name": "Correct dart",
       "description": "Puts a dart of the current visit into another bed for the practice game and the training session, as if the board had detected it there. The board keeps its own reading. The board's position of the dart is left behind: with x and y, the dart is where they say, otherwise it has no position and stays out of the dart positions.",
@@ -2102,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV with semicolons and decimal commas, for Excel in many languages",
         "json": "JSON"
       }
     },
