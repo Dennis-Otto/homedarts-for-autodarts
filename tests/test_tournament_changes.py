@@ -145,6 +145,24 @@ def test_the_other_match_at_the_board_goes_on():
     assert host.practice.players[0].remaining == 41
 
 
+def test_another_game_on_the_board_is_played_to_its_end():
+    """Alex and Lea play Cricket for a change while their match waits."""
+    host = alone()
+    host.start_game("cricket", names=["Alex", "Lea"])
+    host.changed([], NOW)
+    play(host, board(T20))
+    assert [kind for kind, _ in leave(host, "Lea")] == ["tournament_player_withdrawn"]
+    assert host.practice.kind == "cricket" and host.practice.players[0].darts == 0
+    assert not host.board_free()
+    play(host, takeout())
+    assert host.practice.players[0].marks[0] == 3 and not host.board_free()
+    # A match without the time it began, as an older store has it, ended at the board.
+    host = alone()
+    host.tournament.tournament.matches[0].started = None
+    leave(host, "Lea")
+    assert host.tournament_snapshot()["last_result"]["match"] == 1
+
+
 def test_the_last_opponent_wins_a_tournament_everybody_left():
     host = alone(players=["Alex", "Sam", "Kim"], format=KNOCKOUT)
     assert names(host) == ["Sam", "Kim"]

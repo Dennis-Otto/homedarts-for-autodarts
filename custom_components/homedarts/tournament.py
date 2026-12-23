@@ -670,6 +670,8 @@ class Tournament:
         freed = []
         for number, seat in enumerate(self.seats):
             if seat.match is not None and player in self.matches[seat.match].players:
+                match = self.matches[seat.match]
+                match.started = match.started or at
                 seat.match = None
                 freed.append(number)
         playing = {seat.match for seat in self.seats}
@@ -1473,15 +1475,24 @@ class TournamentDirector:
         assert tournament is not None
         number = self._seat(board)
         tournament.seats[number].gone = False
-        last = tournament.last_played(number)
-        if tournament.seats[number].match is not None or last is None:
-            practice.hold = False
-            return
+        practice.hold = (
+            tournament.seats[number].match is None
+            and tournament.last_played(number) is not None
+        )
+        if practice.hold:
+            # A player of its match may have left the tournament meanwhile.
+            self._stop_given_up(practice, number)
+
+    def _stop_given_up(self, practice: PracticeGame, number: int) -> None:
+        """Stop the practice game of a board while it still plays the match that a
+        player gave up by leaving the tournament."""
+        tournament = self.tournament
+        assert tournament is not None
+        last = tournament.last_played(number if tournament.several else None)
+        assert last is not None
         match = tournament.matches[last]
         if match.walkover and not practice.over and self._plays_match(practice, match):
-            # A player of its match left the tournament meanwhile.
             practice.play(0)
-        practice.hold = True
 
     def _plays_match(self, practice: PracticeGame, match: Match) -> bool:
         """Whether the practice game plays the game and the players of a match."""
@@ -1791,10 +1802,11 @@ class TournamentDirector:
     def clear(self, practice: PracticeGame, board: str | None = None) -> None:
         """The match of a board ended with a player who left: its practice game
         stops, without a result, and waits for the next match, or gets back its
-        settings from before the tournament when that was the last one."""
+        settings from before the tournament when that was the last one. Another
+        game chosen meanwhile is played to its end."""
         tournament = self.tournament
         assert tournament is not None
-        practice.play(0)
+        self._stop_given_up(practice, self._seat(board))
         if tournament.status == FINISHED:
             self.release(practice, board)
         else:
