@@ -1979,6 +1979,12 @@ class TournamentDirector:
             "seed": tournament.seed,
             "players": list(tournament.players),
             "withdrawn": self._withdrawn(tournament),
+            # Who may still have a match to play, and so can leave.
+            "active_players": [
+                name
+                for player, name in enumerate(tournament.players)
+                if tournament.remaining(player)
+            ],
             "start_scores": list(tournament.starts),
             "round": None if upcoming is None else tournament.matches[upcoming].round,
             "rounds": tournament.rounds,

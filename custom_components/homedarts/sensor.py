@@ -1044,6 +1044,7 @@ class AutodartsTournament(AutodartsStoredEntity, SensorEntity):
             "groups",
             "bracket",
             "losers_bracket",
+            "active_players",
             "current",
             "next",
             "next_ready",

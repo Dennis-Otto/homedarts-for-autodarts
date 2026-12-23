@@ -91,6 +91,7 @@ def test_the_matches_of_a_player_who_leaves_go_to_the_opponents():
     ]
     snapshot = host.tournament_snapshot()
     assert snapshot["withdrawn"] == ["Sam"]
+    assert snapshot["active_players"] == ["Alex", "Kim", "Lea"]
     assert (snapshot["matches_played"], snapshot["matches_total"]) == (4, 6)
     # The board shows the result it played, not a walkover.
     assert snapshot["last_result"]["players"] == ["Alex", "Lea"]
@@ -175,8 +176,12 @@ def test_the_tournament_ends_while_the_board_shows_a_result():
     next_match(host)
     checkout(host)
     last = host.tournament_snapshot()["next"]["players"]
+    assert host.tournament_snapshot()["active_players"] == [
+        name for name in ("Alex", "Sam", "Kim") if name in last
+    ]
     leave(host, last[1])
     assert host.tournament.tournament.status == FINISHED
+    assert host.tournament_snapshot()["active_players"] == []
     assert host.practice.over and not host.practice.hold
     assert host.practice.resume is not None and host.tournament.saved is None
 
