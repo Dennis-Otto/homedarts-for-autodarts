@@ -998,7 +998,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
     grid-area: board; justify-self: end; align-self: start; z-index: 1; margin: 6px; min-height: 0;
     box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
   }
-  .scoreboard.full .pad.on-board > .pad-board { grid-area: board; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; }
+  /* Safari takes no height of 100 % from a flexible row: without a size of its own, the board fills the row. */
+  .scoreboard.full .pad.on-board > .pad-board {
+    grid-area: board; width: 100%; height: auto; min-height: 0; aspect-ratio: auto; align-self: stretch; contain: size;
+  }
   .scoreboard.full .pad.on-board > .pad-hint { grid-area: hint; }
   .scoreboard.full .pad.on-board > .pad-extra { grid-area: extra; }
   .scoreboard.full .section-label { font-size: clamp(11px, 1cqi, 15px); }

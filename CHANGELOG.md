@@ -4,6 +4,30 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.14.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.13.0...v2.14.0) (2026-12-23)
+
+### Features
+
+- **See every change of your own look on your own board.** Open the dashboard with `?homedarts_skin=live` at the end of its address: this page shows a file of a look in the folder `www` as soon as you save it, and says in a corner what is wrong with it.
+- **Try a look before you install it.** A link to the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) with the name of a repository on GitHub, `?repo=owner/name`, shows it in every game. The page asks first, and keeps the code of somebody else away from everything else and from the internet.
+- ***Check my skin* finds more:** a game that never says what to throw at, letters that nobody can read from three metres, and a field with a wrong name, once and with its place. On GitHub, `check-skin.mjs` writes a summary and marks the lines.
+- **The full-screen button fills the page where the browser has no full screen for it,** as in the Companion app on an iPad, in a page opened from the home screen of an iPad and on an iPhone: the scoreboard then lies above Home Assistant's header and sidebar. On an iPad, that is the best way to play, as no swipe ends it and quick taps bring up no warning. The [guide](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#the-ways-to-play-on-an-ipad) compares the ways.
+- **Make your own look for the scoreboard, right in your browser.** In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), a skin runs in a game beside its code: change a color or a line, and you see it at once, on a TV, a tablet and a phone, in 33 recorded games. *Check my skin* draws every move of all of them and says what is wrong, also in a terminal for you and your AI. Nothing to install, and nothing leaves the page.
+- **Your own films at the big moments, as at a bowling alley.** A clip for the 180, the game shot or the match plays over the whole screen, and the next dart ends it. Add one on the scoreboard with *New game* and the film strip, no code and no folder to look for; a name such as `180.mp4` says its moment, `180+2.mp4` is one more for chance to choose, and `match_won-alex.mp4` is for Alex alone. [Films for the big moments](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) explains every step and where to get films. Without films, the scoreboard celebrates as before.
+- **A second screen for the big moments.** The automatic dashboard has a view for a TV beside the tablet, at its address with `/show` at the end: nothing but the films, and glow, confetti and large words where there is none.
+- **A heartbeat before the last dart,** if you switch it on: the edge of the scoreboard beats while the next dart can win the leg, the set or the match.
+- **A replay of the 180,** if you switch it on: the clip that a camera makes with the blueprint *Highlight photo* plays on the scoreboard in the next break, as soon as it is recorded.
+- **[Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) celebrate as well:** at a 180, a leg or the match, a skin can bring films, sounds and pictures of its own.
+- **For cards and templates:** beside `stakes`, *Practice remaining score* names in `stakes_beds` every bed with which the next dart wins the leg, the set or the match.
+- **Which moments** in the settings says how much big moments, small surprises and what goes wrong may show, each for itself: no film for a bust, for example.
+- **Celebrate with** in the settings of the scoreboard and of the automatic dashboard chooses films, only glow and confetti, or nothing. `celebrations: false` of your card still switches everything off.
+
+### Bug fixes
+
+- **Looks know what to throw at in every training game,** such as Bob's 27 and Around the Clock, and in the bull-off. The look showed the points there, and no target.
+- **The playground shows the game that you choose.** The list jumped back to the one before.
+- **A look that draws by itself fits its place again,** also when a tablet is turned in the middle of a visit, or another game begins. Its picture was cut off or too small until the next change of the size.
+
 ## [2.13.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.12.0...v2.13.0) (2026-12-23)
 
 ### Features
