@@ -2762,6 +2762,43 @@ def phone_languages(phones: list[Screen]) -> None:
         phone.close()
 
 
+def waits_for_the_takeout(screens: list[Screen]) -> None:
+    """A takeout that doesn't end in the middle of a game: every screen offers a restart
+    of the detection, and one tap brings the board back, with the game as it was."""
+    pages = [screen.page for screen in screens]
+    card = f"({SCOREBOARD_CARDS})()[0]"
+    # With a dart on the board, the integration doesn't reset it by itself.
+    control(
+        {
+            "status": "Takeout in progress",
+            "event": "Takeout started",
+            "throws": [T20],
+        }
+    )
+    wait_for(pages, f"() => {card}._waits?.cause === 'takeout'")
+    # The notice comes after 15 seconds, which have passed here at once.
+    for page in pages:
+        page.evaluate(
+            f"() => {{ const card = {card}; card._waits.since = 0; card._update(); }}"
+        )
+    wait_for(pages, f"() => {card}.shadowRoot.querySelector('.waits')")
+    look(screens, "scoreboard-waits-for-the-takeout")
+    scores = pages[0].evaluate(SCOREBOARD_STATE)["players"]
+    sent = len(board_requests()["commands"])
+    pages[0].evaluate(
+        f"() => {card}.shadowRoot.querySelector('[data-waits=\"takeout\"]').click()"
+    )
+    wait_for(pages, f"() => !{card}.shadowRoot.querySelector('.waits')")
+    settle(*pages)
+    commands = [item["path"] for item in board_requests()["commands"][sent:]]
+    check(
+        commands == ["/api/stop", "/api/start"],
+        f"A restart of the detection sends {commands}",
+    )
+    after = pages[0].evaluate(SCOREBOARD_STATE)["players"]
+    check(after == scores, f"The restart changed the scores {scores} to {after}")
+
+
 def screen_views(screens: list[Screen]) -> None:
     """Every view and the scoreboard's own screens on every screen at once: the board
     plays each game once, and every screen shows it."""
@@ -2834,6 +2871,7 @@ def screen_views(screens: list[Screen]) -> None:
     wait_for(pages, f"() => {root}.querySelector('.cricket')")
     thrown(pages, [T20, SINGLE_20])
     look(screens, "scoreboard-cricket-four-players")
+    waits_for_the_takeout(screens)
     first.evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
     )

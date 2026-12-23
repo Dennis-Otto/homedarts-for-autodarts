@@ -111,7 +111,7 @@ def losses(tournament: Tournament) -> Counter:
     ],
 )
 def test_a_knockout_of_up_to_32_players(count, stages, byes):
-    matches = knockout(count, third_place=False)
+    matches = knockout(range(count), third_place=False)
     assert [match.stage for match in matches][: len(stages)] == stages
     assert sum(match.bye for match in matches) == byes
     # Seed 1 meets the last seed, and the byes go to the top seeds.
@@ -140,7 +140,7 @@ def test_the_places_of_a_bracket_keep_the_top_seeds_apart():
 
 
 def test_the_double_elimination_of_three():
-    matches = double_knockout(3)
+    matches = double_knockout(range(3))
     assert [(match.stage, match.players, match.bye) for match in matches] == [
         ("winners_round_1", [0, None], True),
         ("winners_round_1", [1, 2], False),
@@ -156,7 +156,7 @@ def test_the_double_elimination_of_three():
 
 
 def test_the_losers_bracket_takes_turns_and_crosses_the_players_who_drop():
-    stages = [match.stage for match in double_knockout(8)]
+    stages = [match.stage for match in double_knockout(range(8))]
     assert stages == [
         *["winners_round_1"] * 4,
         *["losers_round_1"] * 2,

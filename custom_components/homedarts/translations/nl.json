@@ -115,7 +115,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Het bord is ingesteld. Voor een kant-en-klaar dashboard met scorebord, training en statistieken open je **Instellingen → Dashboards → Voeg dashboard toe** en kies je **HomeDarts**."
+      "default": "Het bord is ingesteld. Voor een kant-en-klaar dashboard met scorebord, training en statistieken open je [Instellingen → Dashboards](/config/lovelace/dashboards), selecteer je **Voeg dashboard toe** en kies je **HomeDarts**."
     }
   },
   "options": {
@@ -376,6 +376,9 @@
       },
       "reset": {
         "name": "Detectie resetten"
+      },
+      "restart_detection": {
+        "name": "Detectie herstarten"
       },
       "restart": {
         "name": "Board Manager herstarten"
@@ -1015,11 +1018,11 @@
     "tournament_went_on": {
       "message": "{name} kan niet terugkomen: het toernooi is met de tegenstanders verdergegaan."
     },
-    "late_round_robin": {
-      "message": "{name} doet niet mee aan dit toernooi. Alleen in een toernooi ieder tegen ieder kunnen spelers later instappen."
+    "too_late_for_tournament": {
+      "message": "{name} komt te laat: in het schema is geen plaats meer vrij."
     },
     "tournament_full": {
-      "message": "Een toernooi ieder tegen ieder heeft hoogstens {max} spelers."
+      "message": "Dit toernooi heeft hoogstens {max} spelers."
     },
     "no_rematch": {
       "message": "Er is geen afgelopen wedstrijd om opnieuw te spelen."
@@ -2001,7 +2004,7 @@
     },
     "join_tournament": {
       "name": "Aan toernooi meedoen",
-      "description": "Haalt een speler in het lopende toernooi: wie het had verlaten, komt terug met de wedstrijden die naar de tegenstanders waren gegaan, zolang geen van die uitslagen tot een begonnen wedstrijd heeft geleid; ieder ander stapt later in een toernooi ieder tegen ieder in en speelt tegen alle spelers.",
+      "description": "Haalt een speler in het lopende toernooi: wie het had verlaten, komt terug met de wedstrijden die naar de tegenstanders waren gegaan, zolang geen van die uitslagen tot een begonnen wedstrijd heeft geleid; ieder ander stapt later in en speelt tegen iedereen, of tegen iedereen in zijn groep; in een schema neemt hij een vrijloting over of treft hij iemand die nog niet is begonnen.",
       "fields": {
         "config_entry_id": {
           "name": "Bord",

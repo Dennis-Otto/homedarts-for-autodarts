@@ -175,13 +175,13 @@ To start over, press **New training session** or *New session* on the training c
 The status stays *Takeout in progress* although the board is empty, and new darts are not counted. Board Manager 2.0.2 sometimes starts a takeout again right after one and keeps it, as a player reported. While *Free a stuck takeout* is on, the integration [resets the board](entities.md#a-takeout-the-board-never-finishes) after ten seconds and play goes on; the log names every reset at info level.
 
 - To free the board at once, press **Reset detection**.
-- If the board is still stuck after three resets, stop and start the detection, or restart the Board Manager.
+- If the board is still stuck, or still shows a dart or a hand that isn't there, press **Restart detection**; in a running game, the scoreboard offers it after 15 seconds. If that doesn't help either, restart the Board Manager.
 
 ### Darts are not counted while the board sees a hand
 
 *Hand detected* stays on, on Board Manager 2.1, although nobody is at the board, and no dart counts, also after a calibration. On a real board this began when its light ring was switched on with the detection running; the light is the likely cause, not a proven one. See [A hand the board sees all the time](entities.md#a-hand-the-board-sees-all-the-time).
 
-- Stop and start the detection, with the *Detection* switch or by confirming the notice *Autodarts board sees a hand all the time*. While *Free a stuck takeout* is on, the integration does this itself after a minute, if no game it runs itself is running and no dart is on the board. A match on play.autodarts.io doesn't hold it back.
+- Restart the detection, with the button *Restart detection*, on the scoreboard in a running game, or by confirming the notice *Autodarts board sees a hand all the time*. While *Free a stuck takeout* is on, the integration does this itself after a minute, if no game it runs itself is running and no dart is on the board. A match on play.autodarts.io doesn't hold it back.
 - If a routine switches the board's light, switch it before the detection starts, or [restart the detection after it](automations.md#restart-the-detection-after-the-light).
 
 ### The board reports an error

@@ -106,6 +106,17 @@ def test_the_player_at_the_board_hands_over_to_the_next():
     assert (up(games), scores(games)["Kim"]) == ("Lea", 321)
 
 
+def test_everybody_keeps_the_own_number_round_the_world():
+    games = games_of("round_the_world", FRIENDS[:3])
+    one = ("S1", 1, 1)
+    two = ("S2", 2, 1)
+    visit(games, one, two)
+    visit(games, one)
+    visit(games, MISS)
+    leave(games, "Alex")
+    assert scores(games, "progress") == {"Sam": 1, "Kim": 0}
+
+
 def test_a_party_of_five_goes_on_with_four():
     games = games_of("shanghai", [*FRIENDS, "Robin"])
     visit(games, ("S1", 1, 1))

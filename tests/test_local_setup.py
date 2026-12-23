@@ -5,6 +5,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -83,6 +84,21 @@ async def test_button_services_send_commands(hass, aioclient_mock, key, method, 
     assert [(call[0], str(call[1])) for call in calls] == [
         (method.upper(), BASE + path)
     ]
+
+
+async def test_one_button_stops_the_detection_and_starts_it_again(hass, aioclient_mock):
+    await setup_local(hass, aioclient_mock)
+    button = entity_id(hass, "button", "restart_detection")
+    assert er.async_get(hass).async_get(button).entity_category == EntityCategory.CONFIG
+    for command in ("stop", "start"):
+        aioclient_mock.put(f"{BASE}/api/{command}", status=204)
+    await hass.services.async_call(
+        "button", "press", {"entity_id": button}, blocking=True
+    )
+    sent = [
+        str(url) for method, url, *_ in aioclient_mock.mock_calls if method != "GET"
+    ]
+    assert sent == [f"{BASE}/api/stop", f"{BASE}/api/start"]
 
 
 async def test_switch_and_select_refresh_actual_board_state(hass, aioclient_mock):

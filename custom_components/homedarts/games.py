@@ -14,6 +14,7 @@ in Home Assistant, with the timers, the store and the events of a board.
 from __future__ import annotations
 
 import random
+from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -40,7 +41,7 @@ from .tournament import (
     TournamentDirector,
     points_of,
 )
-from .training import TrainingSession, hit_key, segments
+from .training import UNDO_VISITS, TrainingSession, hit_key, segments
 
 # What a part of the games reports: the type of a board event and its attributes.
 Event = tuple[str, dict[str, Any]]
@@ -171,9 +172,9 @@ class BoardGames:
         self.fixtures = 0
         # Board positions of the darts in the last state the training took.
         self._positions: list[tuple[float, float] | None] = []
-        # The game and the statistics before the last visit of a player was
-        # booked, to undo the visit.
-        self._undo: Checkpoint | None = None
+        # The game and the statistics before each of the last visits of the players
+        # was booked, the newest last, to undo them one after the other.
+        self._undo: deque[Checkpoint] = deque(maxlen=UNDO_VISITS)
         # The events of the step being taken, in order; a step returns them,
         # and they stay here for drain should the step fail halfway.
         self._announced: list[Announcement] = []
@@ -419,7 +420,7 @@ class BoardGames:
         bot's visits are undone together with the visit before them."""
         if visit.get("bot"):
             return
-        self._undo = Checkpoint(
+        checkpoint = Checkpoint(
             practice=self.practice.checkpoint(),
             positions=_aligned(self._positions, visit["darts"]),
             # The visit, a leg it ends and training games book for these players.
@@ -428,6 +429,7 @@ class BoardGames:
             records=records,
             plan=self.plans.checkpoint(),
         )
+        self._undo.append(checkpoint)
 
     def _publish(self, data: dict[str, Any], announced: bool) -> None:
         """Snapshots for the entities; a change raises the revision."""
@@ -477,9 +479,9 @@ class BoardGames:
         """The visit that undo_visit can take back now. The visit that decided a
         match of a tournament can go until the first dart of the next match at the
         board, while no other board and no player who left changed the tournament."""
-        undo = self._undo
-        if undo is None or not self.training.can_undo():
+        if not self._undo or not self.training.can_undo():
             return None
+        undo = self._undo[-1]
         if undo.tournament is not None:
             director, _ = self._seat()
             if director.standing() != undo.standing or not (
@@ -511,7 +513,7 @@ class BoardGames:
         )
         self.plans.day = now.date()
         if not next_match:
-            self._undo = None
+            self._undo.clear()
         self.revision += 1
         return recorded + self._game_events(now, idle=idle)
 
@@ -524,7 +526,7 @@ class BoardGames:
         director, board = self._seat()
         replaced = self.plans.follow(self.practice, now)
         if replaced:
-            self._undo = None
+            self._undo.clear()
         return [
             *(self._recorded(replaced, now) if replaced else []),
             *self.life.follow(
@@ -584,7 +586,7 @@ class BoardGames:
         plan that this finished. The game of the next step is on the board, so
         the last visit cannot be undone."""
         if events:
-            self._undo = None
+            self._undo.clear()
         moved = list(events)
         for kind, attributes in events:
             if kind == "plan_finished" and attributes["completed"]:
@@ -634,13 +636,12 @@ class BoardGames:
         events = director.booked(self.practice, utc, board)
         if events:
             # A player's visit decided the match, never the bot's or a pass.
-            assert self._undo is not None
-            self._undo.tournament = before
-            self._undo.standing = director.standing()
+            self._undo[-1].tournament = before
+            self._undo[-1].standing = director.standing()
             self.fixtures += 1
         elif director.due(utc, board) and self.board_free():
             # The last visit was thrown in the pause and belongs to no match.
-            self._undo = None
+            self._undo.clear()
             director.next_match(self.practice, utc, board)
             self.fixtures += 1
         return events
@@ -654,7 +655,7 @@ class BoardGames:
         if undo is not None and undo.tournament is not None:
             undo.standing = director.standing()
         else:
-            self._undo = None
+            self._undo.clear()
 
     # -- tournaments on several boards -------------------------------------------
 
@@ -718,7 +719,7 @@ class BoardGames:
     def moved(self) -> None:
         """A change of the games made on another board of a tournament on several
         boards, which cannot be undone visit by visit."""
-        self._undo = None
+        self._undo.clear()
         self.revision += 1
 
     def stop_tournament(self) -> list[BoardGames]:
@@ -1022,7 +1023,7 @@ class BoardGames:
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
         events = practice.leave(seat)
-        self._undo = None
+        self._undo.clear()
         self.revision += 1
         self.life.lineup_changed(practice)
         self._announced += [
@@ -1139,12 +1140,13 @@ class BoardGames:
 
     def undo_visit(self, now: datetime) -> list[Announcement]:
         """Take the last visit of a player back as the current visit, with the
-        game as it was before; the bot's visits after it are undone, too."""
+        game as it was before; the bot's visits after it are undone, too. While that
+        visit is on the board, the next undo takes the one before it back instead."""
         checkpoint = self._undoable()
         darts = self.training.undo_visit() if checkpoint else None
         if checkpoint is None or darts is None:
             raise ActionRefused("undo_unavailable")
-        self._undo = None
+        self._undo.pop()
         if checkpoint.tournament is not None:
             # The match is played on, and its result leaves the table or the bracket.
             director, _ = self._seat()

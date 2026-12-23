@@ -356,7 +356,7 @@ Der Recorder speichert weder `visit`, `scores`, `legs` noch `summary`.
 - **Dart korrigieren:** Erkennt das Board einen Dart falsch, legt [`homedarts.correct_dart`](#dart-korrigieren-homedartscorrect_dart) oder ein Tipp auf den Dart auf der [Anzeigetafel](cards.de.md#darts-korrigieren-und-eingeben) ihn ins richtige Feld. Übungsspiel und Trainingssession zählen den korrigierten Dart sofort: Restpunkte, Überwerfen oder Sieg, die Marks und die Statistik folgen. Das Board behält seine eigene Erkennung; die Korrektur gilt, bis die Darts gezogen sind oder das Board den Dart selbst korrigiert. `dart_corrected` meldet sie mit `previous` und `manual`. Ein Dart, der in ein anderes Feld korrigiert wird, hat keine Position, weil das Board auch die Stelle falsch gesehen hat, außer die Korrektur sagt, wo er steckt: die Ansicht *Scheibe* im Tastenfeld der Anzeigetafel oder `x` und `y` der Aktion.
 - **Dart eingeben:** Ist *Übungsspiel manuelle Eingabe* an, fügen [`homedarts.throw_dart`](#dart-eingeben-homedartsthrow_dart) oder das Tastenfeld der Anzeigetafel einen Dart hinzu, den das Board übersehen hat, oder die Darts eines Spielers ohne Kameras, als hätte das Board ihn erkannt, markiert mit `manual`. Die Erkennung muss nicht laufen: Ist sie gestoppt, bilden die eingegebenen Darts die Aufnahme allein. Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat keinen Schalter dafür, weil alle ihre Darts eingegeben werden.
 - **Weitergeben:** [`homedarts.next_player`](#weitergeben-homedartsnext_player) beendet die Aufnahme, ohne die Darts zu ziehen. Die Darts im Board gehören zu keiner Aufnahme, bis sie gezogen sind, und neue Darts zählen für den nächsten Spieler. Ohne Darts setzt der Spieler am Board in X01, den Cricket- und den Partyspielen aus; ein Aussetzen, das die letzte Runde eines Partyspiels beendet, verbucht Leg und Match wie eine Aufnahme mit Darts.
-- **Aufnahme zurücknehmen:** Wurden die Darts gezogen, bevor jemand die falsche Erkennung bemerkt hat, nimmt [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, auch nach einem gewonnenen Leg, und die Darts der Aufnahme verlassen die Trainingssummen und werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit *Nächster Spieler* zu beenden. Die Bestleistungen, der Fortschritt der Spieler, der Wochenbericht und der Trainingskalender kehren mit zurück, damit die Aufnahme einmal zählt, wenn sie erneut endet. Aufnahmen des [Bots](#bot) danach werden mit zurückgenommen. `visit_undone` meldet es.
+- **Aufnahme zurücknehmen:** Wurden die Darts gezogen, bevor jemand die falsche Erkennung bemerkt hat, nimmt [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, auch nach einem gewonnenen Leg, und die Darts der Aufnahme verlassen die Trainingssummen und werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit *Nächster Spieler* zu beenden. Die Bestleistungen, der Fortschritt der Spieler, der Wochenbericht und der Trainingskalender kehren mit zurück, damit die Aufnahme einmal zählt, wenn sie erneut endet. Aufnahmen des [Bots](#bot) danach werden mit zurückgenommen. Das nächste Zurücknehmen holt die Aufnahme davor, bis zu den letzten zehn. `visit_undone` meldet jede.
 
 [Die Regeln für Korrekturen und von Hand eingegebene Darts](how-it-works.de.md#korrekturen-und-von-hand-eingegebene-darts).
 
@@ -634,6 +634,7 @@ Der Recorder speichert weder `fixtures`, `standings`, `bracket`, `active_players
 | Erkennung | Schalter | Startet oder stoppt die Dart-Erkennung. |
 | Erkennung starten, Erkennung stoppen | Tasten | Dieselben Aktionen als Tasten, für Skripte und Dashboards. |
 | Erkennung zurücksetzen | Taste | Verwirft die im Board erkannten Darts. |
+| Erkennung neu starten | Taste, *Konfiguration* | Stoppt die Erkennung, wartet den Stopp ab und startet sie wieder, für ein Board, das hängen bleibt. Der Board Manager läuft dabei weiter. |
 | Hängende Entnahme lösen | Schalter, *Konfiguration* | Setzt das Board zurück, wenn es eine Entnahme bei leerem Board nicht beendet, siehe [unten](#eine-entnahme-die-das-board-nie-beendet), und startet die Erkennung eines Boards neu, das [ständig eine Hand sieht](#eine-hand-die-das-board-ständig-sieht). Standardmäßig an. |
 | Automatische Kalibrierung starten | Taste, *Konfiguration* | Kalibriert alle Kameras. |
 | Kamera *N* kalibrieren | Taste, *Konfiguration* | Kalibriert eine Kamera. |
@@ -666,7 +667,7 @@ Auf Board Manager 2.1 kann ein Board ständig eine Hand sehen, die gar nicht da 
 - **Wann:** Die Erkennung läuft, und das Board meldet eine Minute lang eine Hand, während sein Bild stillsteht. Eine echte Entnahme dauert 1 bis 3 Sekunden. Eine Hand, die sich bewegt, hält das Bild jedes Mal über eine Sekunde unruhig, und das lässt die Minute neu beginnen; ein landender Dart tut das nicht. Mehr geben die Daten des Boards nicht her: Wer eine Hand eine Minute lang völlig still vor das Board hält, zählt ebenfalls.
 - **Dann:** der Reparaturhinweis *Autodarts-Board sieht ständig eine Hand* und das Ereignis `stuck_hand`, das eine Automation nutzen kann.
 - **Von selbst:** Solange *Hängende Entnahme lösen* an ist, kein Spiel läuft und kein Dart im Board steckt, stoppt und startet die Integration die Erkennung, einmal, und eine Entnahme, in der das Board hing, endet mit `takeout_finished`. Eine Hand, die innerhalb einer Minute wiederkommt, gehört dazu; eine, die länger weg war, kann einen eigenen Neustart bekommen. Ein Zurücksetzen kommt nicht zum Einsatz: Die Hand hält es zurück, und niemand hat gesehen, dass es hier hilft. Die Integration kennt nur die Spiele, die sie selbst führt, darum hält ein Match auf play.autodarts.io den Neustart nicht auf; auf einem hängenden Board zählt dieses Match ohnehin keine Darts. Schalte den Schalter aus, wenn das Board in Ruhe bleiben soll.
-- **Von dir:** Bestätige den Hinweis, um die Erkennung neu zu starten, oder nutze den Schalter *Erkennung*.
+- **Von dir:** Bestätige den Hinweis, um die Erkennung neu zu starten, oder drücke *Erkennung neu starten*. In einem laufenden Spiel [bietet die Anzeigetafel das an](scoreboard.de.md#wenn-etwas-nicht-passt), nach 15 Sekunden.
 - **Danach:** Sobald die laufende Erkennung keine Hand mehr zeigt, verschwindet der Hinweis, und `stuck_hand_cleared` folgt. Eine gestoppte Erkennung sagt nichts über die Hand, darum bleibt der Hinweis, bis sie wieder läuft.
 
 <picture>
@@ -973,7 +974,7 @@ Nimmt `config_entry_id`, wenn es mehr als ein Board gibt. **Antwort:** Mit `resp
 
 ### Aufnahme zurücknehmen: `homedarts.undo_visit`
 
-Nimmt die letzte abgeschlossene Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, und ihre Darts werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit `homedarts.next_player` zu beenden. Aufnahmen des Bots danach werden mit zurückgenommen. Eine Aufnahme lässt sich zurücknehmen, solange kein Dart im Board steckt und sich Spiel und Trainingssession seitdem nicht geändert haben; ein Neustart vergisst sie. Die Aufnahme, die ein Match eines [Turniers](#turniere) entschieden hat, lässt sich bis zum ersten Dart des nächsten Matches am Board zurücknehmen, und ihr Ergebnis mit ihr. Sonst bricht die Aktion mit einer klaren Meldung ab; `undo` von *Übungsspiel Restpunkte* sagt, ob es geht.
+Nimmt die letzte abgeschlossene Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, und ihre Darts werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit `homedarts.next_player` zu beenden. Aufnahmen des Bots danach werden mit zurückgenommen. Noch einmal aufgerufen, solange diese Darts die aktuelle Aufnahme sind, nimmt sie stattdessen die Aufnahme davor zurück, bis zu den letzten zehn. Das geht, solange kein anderer Dart im Board steckt und sich Spiel und Trainingssession seitdem nicht geändert haben; ein Neustart vergisst sie. Die Aufnahme, die ein Match eines [Turniers](#turniere) entschieden hat, lässt sich bis zum ersten Dart des nächsten Matches am Board zurücknehmen, und ihr Ergebnis mit ihr. Sonst bricht die Aktion mit einer klaren Meldung ab; `undo` von *Übungsspiel Restpunkte* sagt, ob es geht.
 
 ```yaml
 action: homedarts.undo_visit
@@ -1295,7 +1296,7 @@ Die Aktion bricht mit einer klaren Meldung ab, wenn nichts gespielt wird, wenn d
 
 ### Einem Turnier beitreten: `homedarts.join_tournament`
 
-Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt zurück, und jeder andere steigt später in ein Turnier jeder gegen jeden ein; siehe [die Regeln](games.de.md#ein-spieler-kommt-später-oder-zurück). Sie hat dieselben Felder wie [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player).
+Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt zurück, und jeder andere steigt später ein, in jedem Format; siehe [die Regeln](games.de.md#ein-spieler-kommt-später-oder-zurück). Sie hat dieselben Felder wie [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player).
 
 ```yaml
 action: homedarts.join_tournament
@@ -1303,7 +1304,7 @@ data:
   player: Kim
 ```
 
-Die Aktion bricht mit einer klaren Meldung ab, wenn kein Turnier läuft, wenn der Spieler schon dabei ist, wenn der Turnierbaum ohne ihn weitergegangen ist, wenn jemand Neues in ein anderes Format als jeder gegen jeden käme und wenn dort schon acht Spieler sind. **Antwort:** mit `response_variable` `joined` und eine `message`, etwa „Kim ist im Turnier.“
+Die Aktion bricht mit einer klaren Meldung ab, wenn kein Turnier läuft, wenn der Spieler schon dabei ist, wenn der Turnierbaum ohne ihn weitergegangen ist, wenn jemand Neues dort keinen freien Platz mehr findet und wenn das Turnier voll ist. **Antwort:** mit `response_variable` `joined` und eine `message`, etwa „Kim ist im Turnier.“
 
 ### Eine Revanche spielen: `homedarts.rematch`
 

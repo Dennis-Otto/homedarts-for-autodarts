@@ -115,7 +115,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "The board is set up. For a ready-made dashboard with the scoreboard, training and statistics, go to **Settings → Dashboards → Add dashboard** and choose **HomeDarts**."
+      "default": "The board is set up. For a ready-made dashboard with the scoreboard, training and statistics, open [Settings → Dashboards](/config/lovelace/dashboards), select **Add dashboard** and choose **HomeDarts**."
     }
   },
   "options": {
@@ -376,6 +376,9 @@
       },
       "reset": {
         "name": "Reset detection"
+      },
+      "restart_detection": {
+        "name": "Restart detection"
       },
       "restart": {
         "name": "Restart Board Manager"
@@ -1015,11 +1018,11 @@
     "tournament_went_on": {
       "message": "{name} cannot come back: the tournament has gone on with the opponents."
     },
-    "late_round_robin": {
-      "message": "{name} is not in this tournament. Only a round robin takes players who come late."
+    "too_late_for_tournament": {
+      "message": "{name} comes too late: no place in the bracket is free any more."
     },
     "tournament_full": {
-      "message": "A round robin takes up to {max} players."
+      "message": "This tournament takes up to {max} players."
     },
     "no_rematch": {
       "message": "There is no finished match to play again."
@@ -2001,7 +2004,7 @@
     },
     "join_tournament": {
       "name": "Join tournament",
-      "description": "Brings a player into the tournament being played: one who left it comes back, with the matches that had gone to the opponents, as long as none of those results led to a match that has begun; anybody else joins a round robin late and meets every player.",
+      "description": "Brings a player into the tournament being played: one who left it comes back, with the matches that had gone to the opponents, as long as none of those results led to a match that has begun; anybody else joins late and meets everybody, or everybody in a group; in a bracket, the newcomer takes a bye or meets somebody who has not begun to play.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

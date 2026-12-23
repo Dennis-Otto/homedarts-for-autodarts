@@ -356,7 +356,7 @@ The recorder stores neither `visit`, `scores`, `legs` nor `summary`.
 - **Correct a dart:** when the board reads a dart wrong, [`homedarts.correct_dart`](#correct-a-dart-homedartscorrect_dart) or a tap on the dart on the [scoreboard](cards.md#correcting-and-entering-darts) puts it into the right bed. The practice game and the training session count the corrected dart at once: the remaining score, a bust or a win, the marks and the statistics follow. The board keeps its own reading; the correction holds until the darts are pulled or until the board corrects the dart itself. `dart_corrected` announces it with `previous` and `manual`. A dart corrected into another bed has no position, because the board misread the spot as well, unless the correction says where it is: the *Board* view of the scoreboard's pad, or `x` and `y` of the action.
 - **Enter a dart:** with *Practice manual entry* on, [`homedarts.throw_dart`](#enter-a-dart-homedartsthrow_dart) or the scoreboard's keypad adds a dart the board missed, or the darts of a player without cameras, as if the board had detected it, marked `manual`. The detection need not run: while it is stopped, the darts entered make the visit on their own. A [dartboard without Autodarts](without-autodarts.md) has no switch for it, because all its darts are entered.
 - **Next player:** [`homedarts.next_player`](#pass-the-turn-homedartsnext_player) ends the visit without pulling the darts. The darts in the board belong to no visit until they are pulled, and new darts count for the next player. Without darts, the player at the board passes in X01, the Cricket and the party games; a pass that ends the last round of a party game books the leg and the match like a visit with darts.
-- **Undo a visit:** when the darts were pulled before a wrong reading was noticed, [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) takes the last visit back: the game returns to where it was before it, also after a won leg, and the visit's darts leave the training totals and become the current visit again, to correct them and end the visit with *Next player*. The personal bests, the players' progress, the weekly report and the training calendar return with it, so the visit counts once when it ends again. Visits of the [bot](#bot) after it are taken back with it. `visit_undone` announces it.
+- **Undo a visit:** when the darts were pulled before a wrong reading was noticed, [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) takes the last visit back: the game returns to where it was before it, also after a won leg, and the visit's darts leave the training totals and become the current visit again, to correct them and end the visit with *Next player*. The personal bests, the players' progress, the weekly report and the training calendar return with it, so the visit counts once when it ends again. Visits of the [bot](#bot) after it are taken back with it. The next undo takes the visit before it back, up to the last ten. `visit_undone` announces each.
 
 [The rules of corrections and darts entered by hand](how-it-works.md#corrections-and-darts-entered-by-hand).
 
@@ -634,6 +634,7 @@ The recorder stores neither `fixtures`, `standings`, `bracket`, `active_players`
 | Detection | Switch | Starts or stops the dart detection. |
 | Start detection, Stop detection | Buttons | The same actions as buttons, for scripts and dashboards. |
 | Reset detection | Button | Discards the darts detected on the board. |
+| Restart detection | Button, *Configuration* | Stops the detection, waits for the stop and starts it again, for a board that stays stuck. The Board Manager keeps running. |
 | Free a stuck takeout | Switch, *Configuration* | Resets a board that hangs in a takeout without darts, see [below](#a-takeout-the-board-never-finishes), and restarts the detection of a board that [sees a hand all the time](#a-hand-the-board-sees-all-the-time). On by default. |
 | Start automatic calibration | Button, *Configuration* | Calibrates all cameras. |
 | Calibrate camera *N* | Button, *Configuration* | Calibrates one camera. |
@@ -666,7 +667,7 @@ On Board Manager 2.1, a board can keep seeing a hand that isn't there, and detec
 - **When:** the detection runs, and the board reports a hand for a minute while its picture stands still. A real takeout lasts 1 to 3 seconds. A hand that moves keeps the picture unsettled for over a second at a time, which starts the minute anew; a dart that lands doesn't. The frames can't tell more: someone who holds a hand perfectly still in front of the board for a minute counts as well.
 - **Then:** the repair notice *Autodarts board sees a hand all the time* and the event `stuck_hand`, which an automation can use.
 - **By itself:** while *Free a stuck takeout* is on, no game is running and no dart is on the board, the integration stops and starts the detection, once, and a takeout the board was stuck in ends with `takeout_finished`. A hand that comes back within a minute is the same occurrence; one that was away for longer may get a restart of its own. A reset isn't used: the hand holds it back, and nobody has seen it clear this. The integration knows only the games it runs itself, so a match on play.autodarts.io doesn't hold the restart back; on a stuck board that match counts no darts anyway. Turn the switch off to leave the board alone.
-- **By you:** confirm the notice to restart the detection, or use the *Detection* switch.
+- **By you:** confirm the notice to restart the detection, or press *Restart detection*. In a running game, the scoreboard [offers it](scoreboard.md#if-something-is-off) after 15 seconds.
 - **Afterwards:** as soon as a running detection shows no hand, the notice goes and `stuck_hand_cleared` follows. A stopped detection says nothing of the hand, so the notice stays until it runs again.
 
 <picture>
@@ -973,7 +974,7 @@ Takes `config_entry_id` when there is more than one board. **Response:** with `r
 
 ### Undo a visit: `homedarts.undo_visit`
 
-Takes the last completed visit back: the game returns to where it was before it, and its darts become the current visit again, to correct them and end the visit with `homedarts.next_player`. Visits of the bot after it are taken back, too. One visit can be undone, while no dart is in the board and the game and the training session have not changed since; a restart forgets it. The visit that decided a match of a [tournament](#tournaments) can be undone until the first dart of the next match at the board, and its result with it. The action fails with a clear message otherwise; `undo` of *Practice remaining score* tells whether it can.
+Takes the last completed visit back: the game returns to where it was before it, and its darts become the current visit again, to correct them and end the visit with `homedarts.next_player`. Visits of the bot after it are taken back, too. Called again while those darts are the current visit, it takes the visit before back instead, up to the last ten. This works while no other dart is in the board and the game and the training session have not changed since; a restart forgets them. The visit that decided a match of a [tournament](#tournaments) can be undone until the first dart of the next match at the board, and its result with it. The action fails with a clear message otherwise; `undo` of *Practice remaining score* tells whether it can.
 
 ```yaml
 action: homedarts.undo_visit
@@ -1295,7 +1296,7 @@ The action fails with a clear message when nothing is being played, when the pla
 
 ### Join a tournament: `homedarts.join_tournament`
 
-Brings a player into the tournament being played: one who left it comes back, and anybody else joins a round robin late; see [the rules](games.md#a-player-comes-late-or-comes-back). It takes the same fields as [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player).
+Brings a player into the tournament being played: one who left it comes back, and anybody else joins late, in every format; see [the rules](games.md#a-player-comes-late-or-comes-back). It takes the same fields as [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player).
 
 ```yaml
 action: homedarts.join_tournament
@@ -1303,7 +1304,7 @@ data:
   player: Kim
 ```
 
-The action fails with a clear message when no tournament is being played, when the player is in it already, when the bracket has gone on without the player, when somebody new would join another format than a round robin, and when the round robin has eight players. **Response:** with `response_variable`, `joined` and a `message`, such as "Kim is in the tournament."
+The action fails with a clear message when no tournament is being played, when the player is in it already, when the bracket has gone on without the player, when somebody new finds no free place in it any more, and when the tournament is full. **Response:** with `response_variable`, `joined` and a `message`, such as "Kim is in the tournament."
 
 ### Play a rematch: `homedarts.rematch`
 

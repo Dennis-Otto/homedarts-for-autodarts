@@ -157,6 +157,7 @@ const BOARD_KEYS = {
   start: "button.start",
   stop: "button.stop",
   reset: "button.reset",
+  restartDetection: "button.restart_detection",
   calibrate: "button.calibrate",
 };
 

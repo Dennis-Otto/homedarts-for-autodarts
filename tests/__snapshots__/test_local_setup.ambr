@@ -91,6 +91,7 @@
     'board-1_reset': 'button.autodarts_board_reset_detection | - | enabled | - | - | - | reset | named',
     'board-1_reset_training': 'button.autodarts_board_new_training_session | - | enabled | - | - | - | reset_training | named',
     'board-1_restart': 'button.autodarts_board_restart_board_manager | config | enabled | restart | - | - | restart | named',
+    'board-1_restart_detection': 'button.autodarts_board_restart_detection | config | enabled | - | - | - | restart_detection | named',
     'board-1_standby_minutes': 'select.autodarts_board_camera_standby | config | enabled | - | - | - | standby_minutes | named',
     'board-1_start': 'button.autodarts_board_start_detection | - | enabled | - | - | - | start | named',
     'board-1_start_streams': 'button.autodarts_board_start_camera_streams | config | disabled | - | - | - | start_streams | named',

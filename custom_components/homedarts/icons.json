@@ -54,6 +54,9 @@
       "reset": {
         "default": "mdi:restore"
       },
+      "restart_detection": {
+        "default": "mdi:refresh"
+      },
       "calibrate": {
         "default": "mdi:bullseye-arrow"
       },

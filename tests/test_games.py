@@ -19,6 +19,7 @@ from custom_components.homedarts.games import (
     _throw_positions,
 )
 from custom_components.homedarts.moments import parse_moment, stamp
+from custom_components.homedarts.training import COUNTERS, UNDO_VISITS
 
 from .local_helpers import BULL, MISS, S20, T20, board
 
@@ -316,6 +317,91 @@ def test_an_undone_visit_comes_back_with_the_game_from_before_it():
     assert games.practice.thrower == "Alex"
     # One visit back, and no further.
     assert refusal(lambda: games.undo_visit(NOW)) == ("undo_unavailable", {})
+
+
+def test_a_whole_round_is_undone_one_visit_after_the_other():
+    games = match("Alex", "Sam", "Kim")
+    before = remaining(games)
+    for hits in ((T20,), (S20, S20), (T20, T20, T20)):
+        visit(games, *hits)
+    assert remaining(games) == [441, 461, 321]
+    taken = [games.undo_visit(NOW)[0][1] for _ in range(3)]
+    assert [(visit["name"], visit["score"]) for visit in taken] == [
+        ("Kim", 180),
+        ("Sam", 40),
+        ("Alex", 60),
+    ]
+    # The darts of the first visit are on the board again, those after it are gone.
+    assert remaining(games) == [441, *before[1:]]
+    assert games.training.snapshot()["visits"] == 1
+    assert games.training.snapshot()["points"] == 60
+    assert games.training.recent_visits == []
+    assert refusal(lambda: games.undo_visit(NOW)) == ("undo_unavailable", {})
+
+
+def test_a_dart_after_the_undo_ends_the_way_back():
+    games = match("Alex", "Sam")
+    visit(games, T20, T20)
+    visit(games, S20)
+    games.undo_visit(NOW)
+    data: dict = {}
+    play(games, board(), data=data)
+    assert data["practice"]["undo"] is True
+    # Sam throws the second dart of the visit that came back.
+    play(games, board(T20), data=data)
+    assert data["practice"]["undo"] is False
+    assert refusal(lambda: games.undo_visit(NOW)) == ("undo_unavailable", {})
+    play(games, takeout(), board())
+    assert remaining(games) == [381, 421]
+
+
+def test_no_more_visits_come_back_than_the_cards_show():
+    games = match("Alex", "Sam", double_out=False)
+    for _ in range(UNDO_VISITS + 3):
+        visit(games, S20)
+    for _ in range(UNDO_VISITS):
+        games.undo_visit(NOW)
+    assert refusal(lambda: games.undo_visit(NOW)) == ("undo_unavailable", {})
+
+
+@given(
+    game=st.sampled_from((101, "cricket", "around_the_clock", "bobs_27", "shanghai")),
+    visits=st.lists(
+        st.lists(st.sampled_from((MISS, S20, T20, D20, BULL)), min_size=1, max_size=3),
+        min_size=1,
+        max_size=8,
+    ),
+    back=st.integers(1, 8),
+)
+def test_what_is_undone_and_thrown_again_leaves_no_trace(game, visits, back):
+    """However many visits a player takes back and throws again: the game, the session
+    and the profiles are as if nobody had ever undone one."""
+
+    def played() -> BoardGames:
+        games = BoardGames(Reports(), NOW, random.Random(1))
+        names = ["Alex"] if game in ("around_the_clock", "bobs_27") else ["Alex", "Sam"]
+        games.start_game(game, names=names, legs=3)
+        play(games, board())
+        for hits in visits:
+            visit(games, *hits)
+        return games
+
+    straight, games = played(), played()
+    back = min(back, len(visits))
+    for _ in range(back):
+        games.undo_visit(NOW)
+    games.manual.end_visit()
+    play(games, board())
+    for hits in visits[len(visits) - back + 1 :]:
+        visit(games, *hits)
+    kept, known = games.stored(), straight.stored()
+    for stored in (kept, known):
+        # The darts of the day were thrown, whatever became of them, and the checkout
+        # training draws its finishes by chance.
+        del stored["records"], stored["practice"]["drills"]["checkout"]
+    assert kept == known
+    known, seen = straight.training.snapshot(), games.training.snapshot()
+    assert {key: seen[key] for key in COUNTERS} == {key: known[key] for key in COUNTERS}
 
 
 def test_a_change_made_in_home_assistant_cannot_be_undone_visit_by_visit():
