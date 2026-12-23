@@ -125,6 +125,7 @@ ENTITIES = {
     "realtime_connected": "binary_sensor",
     "camera_2_problem": "binary_sensor",
     "start": "button",
+    "restart_detection": "button",
     "calibrate_camera_1": "button",
     "detection": "switch",
     "auto_calibrate_on_start": "switch",
@@ -595,6 +596,8 @@ class Scenario:
         await self.service("select", "select_option", "standby_minutes", option="30")
         await self.expect_states({"standby_minutes": "30"})
         await self.service("button", "press", "calibrate_camera_1")
+        await self.service("button", "press", "restart_detection")
+        await self.expect_states({"detection": "on", "local_status": "throw"})
         if GENERATION < 2:
             await self.service("switch", "turn_off", "upstream")
             await self.expect_states({"upstream": "off"})
@@ -627,6 +630,8 @@ class Scenario:
                 "path": "/api/config/calibration/auto/1?distortion=true",
                 "body": None,
             },
+            {"method": "PUT", "path": "/api/stop", "body": None},
+            {"method": "PUT", "path": "/api/start", "body": None},
         ]
         if GENERATION < 2:
             expected += [

@@ -634,6 +634,7 @@ Der Recorder speichert weder `fixtures`, `standings`, `bracket`, `active_players
 | Erkennung | Schalter | Startet oder stoppt die Dart-Erkennung. |
 | Erkennung starten, Erkennung stoppen | Tasten | Dieselben Aktionen als Tasten, für Skripte und Dashboards. |
 | Erkennung zurücksetzen | Taste | Verwirft die im Board erkannten Darts. |
+| Erkennung neu starten | Taste, *Konfiguration* | Stoppt die Erkennung, wartet den Stopp ab und startet sie wieder, für ein Board, das hängen bleibt. Der Board Manager läuft dabei weiter. |
 | Hängende Entnahme lösen | Schalter, *Konfiguration* | Setzt das Board zurück, wenn es eine Entnahme bei leerem Board nicht beendet, siehe [unten](#eine-entnahme-die-das-board-nie-beendet), und startet die Erkennung eines Boards neu, das [ständig eine Hand sieht](#eine-hand-die-das-board-ständig-sieht). Standardmäßig an. |
 | Automatische Kalibrierung starten | Taste, *Konfiguration* | Kalibriert alle Kameras. |
 | Kamera *N* kalibrieren | Taste, *Konfiguration* | Kalibriert eine Kamera. |
@@ -666,7 +667,7 @@ Auf Board Manager 2.1 kann ein Board ständig eine Hand sehen, die gar nicht da 
 - **Wann:** Die Erkennung läuft, und das Board meldet eine Minute lang eine Hand, während sein Bild stillsteht. Eine echte Entnahme dauert 1 bis 3 Sekunden. Eine Hand, die sich bewegt, hält das Bild jedes Mal über eine Sekunde unruhig, und das lässt die Minute neu beginnen; ein landender Dart tut das nicht. Mehr geben die Daten des Boards nicht her: Wer eine Hand eine Minute lang völlig still vor das Board hält, zählt ebenfalls.
 - **Dann:** der Reparaturhinweis *Autodarts-Board sieht ständig eine Hand* und das Ereignis `stuck_hand`, das eine Automation nutzen kann.
 - **Von selbst:** Solange *Hängende Entnahme lösen* an ist, kein Spiel läuft und kein Dart im Board steckt, stoppt und startet die Integration die Erkennung, einmal, und eine Entnahme, in der das Board hing, endet mit `takeout_finished`. Eine Hand, die innerhalb einer Minute wiederkommt, gehört dazu; eine, die länger weg war, kann einen eigenen Neustart bekommen. Ein Zurücksetzen kommt nicht zum Einsatz: Die Hand hält es zurück, und niemand hat gesehen, dass es hier hilft. Die Integration kennt nur die Spiele, die sie selbst führt, darum hält ein Match auf play.autodarts.io den Neustart nicht auf; auf einem hängenden Board zählt dieses Match ohnehin keine Darts. Schalte den Schalter aus, wenn das Board in Ruhe bleiben soll.
-- **Von dir:** Bestätige den Hinweis, um die Erkennung neu zu starten, oder nutze den Schalter *Erkennung*.
+- **Von dir:** Bestätige den Hinweis, um die Erkennung neu zu starten, oder drücke *Erkennung neu starten*. In einem laufenden Spiel [bietet die Anzeigetafel das an](scoreboard.de.md#wenn-etwas-nicht-passt), nach 15 Sekunden.
 - **Danach:** Sobald die laufende Erkennung keine Hand mehr zeigt, verschwindet der Hinweis, und `stuck_hand_cleared` folgt. Eine gestoppte Erkennung sagt nichts über die Hand, darum bleibt der Hinweis, bis sie wieder läuft.
 
 <picture>

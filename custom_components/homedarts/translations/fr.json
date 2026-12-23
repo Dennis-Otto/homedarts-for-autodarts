@@ -377,6 +377,9 @@
       "reset": {
         "name": "Réinitialiser la détection"
       },
+      "restart_detection": {
+        "name": "Redémarrer la détection"
+      },
       "restart": {
         "name": "Redémarrer Board Manager"
       },

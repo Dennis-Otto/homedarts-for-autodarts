@@ -377,6 +377,9 @@
       "reset": {
         "name": "Detectie resetten"
       },
+      "restart_detection": {
+        "name": "Detectie herstarten"
+      },
       "restart": {
         "name": "Board Manager herstarten"
       },
