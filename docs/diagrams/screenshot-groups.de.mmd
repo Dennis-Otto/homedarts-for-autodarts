@@ -5,7 +5,7 @@ config:
 ---
 flowchart TB
   accTitle: Wie Bildvergleich und Screenshot-Bot die Bilder in Gruppen erzeugen
-  accDescr: Jede Sprache wird in vier Gruppen gleichzeitig erzeugt, jede Gruppe auf einem eigenen Runner. Für einen Pull Request sucht jeder Job einer Gruppe des Bildvergleichs zuerst einen früheren Lauf des Bildvergleichs auf einem Branch dieses Repositorys, der dieselben Dateien erzeugt hat; dessen Bilder übernimmt er in unter einer Minute. Sonst, und in jedem Lauf des Screenshot-Bots, wird jede Gruppe aus einer frischen Demo erzeugt. Die Karten und die ersten Spiele bilden Gruppe 1, weitere Spiele mit dem Schnellstart Gruppe 2, die Spieler mit ihren eigenen Spielen und die Dartscheibe ohne Autodarts Gruppe 3, die Korrekturen eines Darts, die Formate, die großen Turniere und der Kalender Gruppe 4. Der Bildvergleich setzt die vier Gruppen jeder Sprache zusammen, vergleicht sie mit den eingecheckten Bildern und schreibt den Vergleich in einen Kommentar am Pull Request. Der Screenshot-Bot erzeugt jede Gruppe jeder Sprache als eigenen Shard, neben der Aufzeichnung der Live-Demo, und hält, sobald jeder Shard erzeugt ist, einen Pull Request mit jedem Bild, das sich geändert hat.
+  accDescr: Jede Sprache wird in vier Gruppen gleichzeitig erzeugt, jede Gruppe auf einem eigenen Runner. Für einen Pull Request sucht jeder Job einer Gruppe des Bildvergleichs zuerst einen früheren Lauf des Bildvergleichs auf einem Branch dieses Repositorys, der dieselben Dateien erzeugt hat; dessen Bilder übernimmt er in unter einer Minute. Sonst, und in jedem Lauf des Screenshot-Bots, wird jede Gruppe aus einer frischen Demo erzeugt. Die Karten und die ersten Spiele bilden Gruppe 1, weitere Spiele mit dem Schnellstart Gruppe 2, die Spieler mit ihren eigenen Spielen und die Dartscheibe ohne Autodarts Gruppe 3, die Korrekturen eines Darts, die Formate, die großen Turniere und der Kalender Gruppe 4. Der Bildvergleich setzt die vier Gruppen jeder Sprache zusammen, vergleicht sie mit den Bildern, die main erzeugt, und schreibt den Vergleich in einen Kommentar am Pull Request. Der Screenshot-Bot erzeugt jede Gruppe jeder Sprache als eigenen Shard, neben der Aufzeichnung der Live-Demo, und hält, sobald jeder Shard erzeugt ist, einen Pull Request mit jedem Bild, das sich geändert hat.
 
   START["Ein Pull Request oder ein Push auf main<br/>ändert die Integration, einen Blueprint oder das Screenshot-Werkzeug"]
   START -->|"Pull Request"| KEY
@@ -18,7 +18,7 @@ flowchart TB
   G2["Gruppe 2:<br/>weitere Spiele, der Schnellstart,<br/>etwa 8 min"]
   G3["Gruppe 3:<br/>die Spieler mit ihren eigenen Spielen,<br/>die manuelle Scheibe, etwa 7 min"]
   G4["Gruppe 4:<br/>die Korrekturen, die Formate,<br/>die großen Turniere bis zu ihren Bildern,<br/>der Kalender, etwa 7 min"]
-  TAKE & G1 & G2 & G3 & G4 --> COLLECT["Bildvergleich: Ein Job je Sprache<br/>setzt seine Gruppen zusammen und vergleicht<br/>sie mit den eingecheckten Bildern"]
+  TAKE & G1 & G2 & G3 & G4 --> COLLECT["Bildvergleich: Ein Job je Sprache<br/>setzt seine Gruppen zusammen und vergleicht<br/>sie mit den Bildern, die main erzeugt"]
   COLLECT --> COMMENT["Ein Kommentar<br/>am Pull Request"]
   G1 & G2 & G3 & G4 --> BOT["Screenshot-Bot: jeder Shard,<br/>mit der Aufzeichnung der Live-Demo,<br/>in einem Pull Request mit dem, was sich geändert hat"]
 

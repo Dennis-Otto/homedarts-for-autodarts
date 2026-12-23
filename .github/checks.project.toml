@@ -262,7 +262,7 @@ fix = """Find what the differences show and let `tests/e2e/screenshots.py` wait 
 state, not for a fixed time; a threshold would hide real changes as well. Render them
 twice on your machine:"""
 commands = [
-  "export LANGUAGES=en SCREENSHOT_GROUP=1/4 SCREENSHOT_SECTIONS=flapped,manual",
+  "export LANGUAGES=en SCREENSHOT_GROUP=1/4 SCREENSHOT_SECTIONS=flapped,manual,setup",
   "IMAGES=tests/e2e/artifacts/twice/first bash tests/e2e/screenshots.sh",
   "IMAGES=tests/e2e/artifacts/twice/second bash tests/e2e/screenshots.sh",
   "python3 tests/e2e/compare.py tests/e2e/artifacts/twice/first tests/e2e/artifacts/twice/second /tmp/twice --languages en --twice",
@@ -274,7 +274,7 @@ the page does at that moment; no command can tell what it should wait for."""
 [check."compare (*)"]
 title = "The comparison of the images"
 problem = """The images of a language couldn't be put together and compared with those
-of `docs/images`: a group of the jobs *render* of the language kept no images, or
+that `main` renders: a group of the jobs *render* of the language kept no images, or
 `tests/e2e/collect.sh` failed. An image that only looks different doesn't fail this
 check: its summary lists it, and the comment of the visual check shows it.
 When the step *Make sure that Harden-Runner blocks* stopped the job, Harden-Runner

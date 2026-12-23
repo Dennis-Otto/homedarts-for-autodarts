@@ -15,10 +15,22 @@ rendered from renders nothing anew. The screenshot bot of the blueprint
 (screenshot-bot.yml) renders every group itself, as a shard of
 scripts/screenshots.sh.
 
+The images that main renders come the same way. The job that compares the images of a
+pull request takes them by the keys of main, so that it lists what the pull request
+changes and nothing that main changed before it: the images in docs/images fall behind
+main until the pull request of the screenshot bot merges. main got each of its commits
+from a pull request that was up to date with it, whose visual check rendered the same
+files, and a commit that changes no file of the key keeps the images of the one
+before.
+
     python3 tests/e2e/render_key.py key en 2    the key of the second group in English
     python3 tests/e2e/render_key.py find en 2   the name of the artifact and the run
                                                whose images the job takes, for the
                                                step outputs
+    python3 tests/e2e/render_key.py main en 4 DIR
+                                               takes the images that main, checked out
+                                               in DIR, renders for the four groups in
+                                               English into artifacts/main-en-<group>/
 
 find looks only with REUSE=true, which the visual check sets for pull requests: a run
 on demand renders anew, and catches what changed outside the repository, such as
@@ -33,6 +45,7 @@ import http.client
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -41,6 +54,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
+ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 # Raise it when the same files render other images, such as when the step that
 # renders them in the visual check changes (tests/test_render_key.py pins that step).
 FORMAT = 1
@@ -76,12 +90,18 @@ SKIPPED = frozenset(
         "tests/fixtures/board_manager/README.md",
     }
 )
+# The manifest, of which the demo shows the major version alone (major_version of
+# frozen/sitecustomize.py): a release writes the next version into it and renders the
+# same images, so its commit keeps the key of the one before.
+MANIFEST = "custom_components/homedarts/manifest.json"
 # The workflows whose images a job takes.
 WORKFLOWS = frozenset({".github/workflows/visual.yml"})
 # How many artifacts with the key the job looks at, newest first, before it renders.
 CANDIDATES = 5
 # The seconds that one answer of the API may take.
 TIMEOUT = 30
+# The seconds that the download of the images of a group may take: about five MB.
+DOWNLOAD = 90
 LANGUAGE = re.compile(r"[a-z]{2}")
 GROUP = re.compile(r"[1-9][0-9]*")
 
@@ -104,11 +124,24 @@ def files(root: Path = ROOT) -> list[tuple[str, str, str]]:
     return found
 
 
+def shown_manifest(blob: str, root: Path) -> str:
+    """A SHA-256 over the manifest as the demo reads it, with the major version of the
+    integration alone, in place of its Git object."""
+    content = subprocess.run(
+        ["git", "cat-file", "blob", blob], cwd=root, capture_output=True, check=True
+    ).stdout
+    manifest = json.loads(content)
+    manifest["version"] = str(manifest["version"]).split(".", 1)[0]
+    return hashlib.sha256(json.dumps(manifest).encode()).hexdigest()
+
+
 def key(language: str, group: str, root: Path = ROOT) -> str:
     """The key of the images of a group of a language, rendered from the commit
     checked out."""
     digest = hashlib.sha256(f"{FORMAT}\n{language}\n{group}\n".encode())
     for path, mode, blob in files(root):
+        if path == MANIFEST:
+            blob = shown_manifest(blob, root)
         digest.update(f"{mode} {blob} {path}\n".encode())
     return digest.hexdigest()
 
@@ -237,24 +270,87 @@ def find(language: str, group: str) -> None:
     )
 
 
+def images_of_main(language: str, group: str, folder: Path) -> str:
+    """Take the images of a group that main, checked out in the folder, renders, from
+    the run of the visual check that kept them, into the artifacts of the screenshot
+    tool; a note of where they come from, or why they don't."""
+    target = ARTIFACTS / f"main-{language}-{group}"
+    shutil.rmtree(target, ignore_errors=True)
+    # By the script of main itself: a pull request that changes how the key is
+    # computed still finds the images under the key that main has.
+    script = folder / "tests" / "e2e" / "render_key.py"
+    try:
+        found = subprocess.run(
+            [sys.executable, str(script), "key", language, group],
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout.strip()
+        name = f"rendered-{language}-{group}-{found}"
+        repository = os.environ["GITHUB_REPOSITORY"]
+        run = earlier(name, repository, int(os.environ["GITHUB_REPOSITORY_ID"]))
+        if run is None:
+            return "no run of the visual check kept them, or they expired"
+        download = ["gh", "run", "download", str(run["id"]), "--repo", repository]
+        subprocess.run(
+            [*download, "--name", name, "--dir", str(target)],
+            check=True,
+            timeout=DOWNLOAD,
+        )
+    # As in find: whatever goes wrong, the images are compared with the committed ones.
+    except (
+        OSError,
+        ValueError,
+        http.client.HTTPException,
+        subprocess.SubprocessError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ) as error:
+        shutil.rmtree(target, ignore_errors=True)
+        print(f"::warning::The images that main renders can't be taken ({error}).")
+        return f"they can't be taken ({error})"
+    return (
+        f"from run [{run['name']} #{run['run_number']}]({run['html_url']}), on the"
+        f" branch `{run['head_branch']}`"
+    )
+
+
+def main_images(language: str, groups: int, folder: Path) -> None:
+    """Take the images that main renders for every group of a language, for the job
+    that compares them, with a note of each in its summary."""
+    notes = [
+        f"- group {group}: {images_of_main(language, str(group), folder)}\n"
+        for group in range(1, groups + 1)
+    ]
+    emit(
+        "GITHUB_STEP_SUMMARY",
+        f"### The images that main renders ({language})\n\n"
+        "The images of this change are compared with them; those of a group that is"
+        " missing here, with the committed ones.\n\n" + "".join(notes) + "\n",
+    )
+
+
 def main(arguments: list[str]) -> int:
+    command, language, group, *folder = [*arguments, "", "", ""][:4]
+    wanted = {"key": 3, "find": 3, "main": 4}.get(command)
     if (
-        len(arguments) != 3
-        or arguments[0] not in ("key", "find")
-        or not LANGUAGE.fullmatch(arguments[1])
-        or not GROUP.fullmatch(arguments[2])
+        len(arguments) != wanted
+        or not LANGUAGE.fullmatch(language)
+        or not GROUP.fullmatch(group)
     ):
         print(
-            "Usage: python3 tests/e2e/render_key.py key|find LANGUAGE GROUP,"
-            " such as key en 2",
+            "Usage: python3 tests/e2e/render_key.py key|find LANGUAGE GROUP, such as"
+            " key en 2, or main LANGUAGE GROUPS FOLDER, such as main en 4 ../main",
             file=sys.stderr,
         )
         return 2
-    command, language, group = arguments
     if command == "key":
         print(key(language, group))
-    else:
+    elif command == "find":
         find(language, group)
+    else:
+        main_images(language, int(group), Path(folder[0]))
     return 0
 
 

@@ -243,6 +243,15 @@ def test_the_scripts_know_how_many_groups_there_are(script):
     assert group_count(script) == len(GROUPS)
 
 
+def test_the_visual_check_takes_the_images_of_main_for_every_group():
+    (step,) = [
+        step
+        for step in workflow("visual.yml")["jobs"]["compare"]["steps"]
+        if "render_key.py main" in step.get("run", "")
+    ]
+    assert f'main "$LANGUAGE" {len(GROUPS)} ' in step["run"]
+
+
 def test_the_visual_check_renders_every_group_on_a_runner_of_its_own():
     count = len(GROUPS)
     render = workflow("visual.yml")["jobs"]["render"]
@@ -413,6 +422,51 @@ def test_the_pointer_leaves_what_it_clicked_before_every_picture():
     # of Chrome's own, as Submit in online-bridge.png did in some of the runs, and
     # pngquant then chooses other colours for the whole picture.
     in_order(source("settle"), "page.mouse.move(0, 0)", "page.evaluate(SETTLE")
+
+
+def test_no_picture_shows_the_empty_place_of_an_icon():
+    # An icon of Home Assistant draws nothing until its file has come: on a busy machine,
+    # the list of the dashboards in setup.webp showed five of its rows without theirs.
+    script = ast.literal_eval(assigned("SETTLE"))
+    in_order(
+        script,
+        "await Promise.all(loading)",
+        "querySelectorAll('ha-icon')",
+        "drawn && !drawn.path && !icon.__awaited",
+        "round < 60 && empty().length",
+        "icon.__awaited = true",
+        "new MutationObserver(",
+    )
+
+
+def test_every_page_knows_whether_its_colours_are_dark():
+    # Home Assistant notes it only when its themes come after its configuration. In 2
+    # of 32 renders of setup.webp they came first, and the dialog of the dashboards
+    # showed the light version of its pictures on the dark page.
+    in_order(source("new_context"), "add_init_script(KNOWN_COLOURS)", "return context")
+    script = ast.literal_eval(assigned("KNOWN_COLOURS"))
+    in_order(
+        script,
+        "!app?.hass?.config || !app.hass.themes",
+        "setTimeout(look, 20)",
+        "app.hass.themes.darkMode === undefined",
+        "app._applyTheme(",
+    )
+
+
+def test_a_dialog_shows_its_field_with_the_focus_in_every_run():
+    # The dialog that adds a dashboard gives its search the focus as it opens, before or
+    # after the pointer came to rest: 7 of 32 renders of setup.webp showed it.
+    in_order(
+        source("tap_to"),
+        "rest_pointer(page)",
+        "if field:",
+        "give_focus(page, arrives)",
+        "recorder.shot(hold)",
+    )
+    assert "add_dashboard, search, 1000, step=4, field=True" in source(
+        "setup_animation"
+    )
 
 
 def test_no_page_of_a_step_stays_open_behind_the_next_step():
@@ -775,6 +829,7 @@ def test_the_pictures_that_flapped_render_twice_from_fresh_demos():
         called(function("flapped"))
     )
     assert "manual_voice_animation" in called(function("manual_board"))
+    assert "setup_animation" in called(function("setup"))
 
     tool = workflow("twice.yml")
     assert tool[True]["schedule"]
@@ -789,7 +844,8 @@ def test_the_pictures_that_flapped_render_twice_from_fresh_demos():
     ]
     assert len(renders) == 2
     for step in renders:
-        assert step["env"]["SCREENSHOT_SECTIONS"] == "flapped,manual"
+        # The quick start last: it removes the board and the dashboards of the demo.
+        assert step["env"]["SCREENSHOT_SECTIONS"] == "flapped,manual,setup"
         assert step["env"]["SCREENSHOT_GROUP"] == f"1/{len(GROUPS)}"
         assert step["env"]["LANGUAGES"] == "${{ matrix.language }}"
     folders = [step["env"]["IMAGES"] for step in renders]
@@ -1097,9 +1153,12 @@ def test_collect_removes_an_image_that_nothing_makes_any_more(repository):
     report = json.loads(
         (repository / "tests/e2e/artifacts/visual/report.json").read_text()
     )
-    assert {"path": "en/gone.png", "status": "removed", "share": 1.0} in report[
-        "images"
-    ]
+    assert {
+        "path": "en/gone.png",
+        "status": "removed",
+        "share": 1.0,
+        "visible": True,
+    } in report["images"]
     assert (repository / "docs/images/en/flow-light.png").exists()
 
 
@@ -1120,6 +1179,98 @@ def test_collect_takes_the_groups_under_the_keys_of_their_artifacts(repository):
     images = repository / "docs" / "images" / "en"
     assert Image.open(images / "card.png").getpixel((0, 0)) == (200, 30, 40)
     assert (images / "new.png").exists()
+
+
+def of_main(root: Path, group: int, name: str, **options) -> Path:
+    """An image that main renders, as render_key.py takes it from an earlier run."""
+    return picture(
+        root / "tests" / "e2e" / "artifacts" / f"main-en-{group}" / "en" / name,
+        **options,
+    )
+
+
+def visual_report(root: Path) -> dict:
+    return json.loads((root / "tests/e2e/artifacts/visual/report.json").read_text())
+
+
+BLUE, RED = (20, 30, 200), (200, 30, 40)
+
+
+def test_collect_compares_with_the_images_that_main_renders(repository):
+    # main changed card.png, and the screenshot bot has not renewed it yet: a pull
+    # request that changes something else lists its own change alone. The committed
+    # images showed the change of main in every pull request: 13 of the 52 images that
+    # the visual check listed in #977, which changed no card.
+    for render in (rendered, of_main):
+        render(repository, 1, "card.png", colour=BLUE)
+        render(repository, 3, "new-on-main.png")
+        render(repository, 4, "last.png")
+    rendered(repository, 2, "same.png", colour=RED)
+    of_main(repository, 2, "same.png")
+    # The diagram that no group renders stays as committed.
+
+    result = collect(repository)
+
+    assert result.returncode == 0, result.stderr
+    report = visual_report(repository)
+    assert [(entry["path"], entry["status"]) for entry in report["images"]] == [
+        ("en/same.png", "changed")
+    ]
+    assert report["reference"] == "main"
+    kept = repository / "tests/e2e/artifacts/visual/en/same.before.png"
+    assert Image.open(kept).getpixel((0, 0)) == (20, 30, 40)
+    # docs/images still holds the new images, for a run on your machine.
+    images = repository / "docs" / "images" / "en"
+    assert Image.open(images / "card.png").getpixel((0, 0)) == BLUE
+
+
+def test_collect_tells_what_is_new_and_what_is_gone_from_the_images_of_main(repository):
+    rendered(repository, 1, "card.png")
+    of_main(repository, 1, "card.png")
+    # This change brings the image and its file.
+    rendered(repository, 2, "same.png", level=1)
+    rendered(repository, 3, "new.png")
+    rendered(repository, 4, "last.png")
+    of_main(repository, 2, "last.png")
+    of_main(repository, 3, "dropped.png")
+    picture(repository / "docs/images/en/dropped.png")
+    # main renders it, but has not committed it yet: there is no file to delete.
+    of_main(repository, 4, "never-committed.png")
+
+    result = collect(repository)
+
+    assert result.returncode == 0, result.stderr
+    assert {
+        entry["path"]: entry["status"] for entry in visual_report(repository)["images"]
+    } == {
+        "en/dropped.png": "removed",
+        "en/new.png": "added",
+        "en/same.png": "added",
+    }
+
+
+def test_collect_compares_a_group_without_images_of_main_with_the_committed_ones(
+    repository,
+):
+    # The visual check of main's last pull request may have been cancelled.
+    for render in (rendered, of_main):
+        render(repository, 1, "card.png", colour=BLUE)
+        render(repository, 3, "new.png")
+    rendered(repository, 2, "same.png")
+    rendered(repository, 4, "last.png")
+
+    result = collect(repository)
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        "No images of main of group 2 in en: they compare with the committed ones.\n"
+        "No images of main of group 4 in en: they compare with the committed ones."
+    ) in result.stdout
+    report = visual_report(repository)
+    assert [(entry["path"], entry["status"]) for entry in report["images"]] == [
+        ("en/last.png", "added")
+    ]
+    assert report["reference"] == "committed"
 
 
 def test_collect_fails_without_the_images_of_a_group(repository):
@@ -1535,12 +1686,14 @@ def comment(tmp_path):
     }
 
 
-def report_of(root: Path, language: str, images: list[dict], unchanged: int) -> None:
+def report_of(
+    root: Path, language: str, images: list[dict], unchanged: int, **more: object
+) -> None:
     """The report of a language that rendered, as the job compare uploads it."""
     folder = root / "downloads" / f"visual-{language}"
     folder.mkdir()
     (folder / "report.json").write_text(
-        json.dumps({"images": images, "unchanged": unchanged})
+        json.dumps({"images": images, "unchanged": unchanged, **more})
     )
     with (root / "artifacts").open("a") as file:
         file.write(f"visual-{language} {100 + len(language)}\n")
@@ -1662,6 +1815,49 @@ def test_the_comment_takes_only_a_comparison_and_a_frame_that_check_out(comment,
     assert ("[`de/setup.comparison.png`](" in text) == good_place
     assert "other.comparison" not in text
     assert "../" not in text
+
+
+@needs_jq
+def test_the_comment_says_what_the_images_were_compared_with(comment):
+    root, env = comment
+    changed = {"path": "en/card.png", "status": "changed", "share": 0.5}
+    unseen = [{"path": "en/shade.png", "status": "changed", "share": 0.1}]
+    report_of(root, "en", [changed], 10, reference="main", unseen=unseen)
+    report_of(root, "de", [], 12, reference="main", unseen=[])
+
+    result, text, _ = write_comment(root, env, "success")
+
+    assert result.returncode == 0, result.stderr
+    assert "1 of 24 images look different from those of `main`." in text
+    assert "1 more differ only in what nobody sees" in text
+    assert "shade.png" not in text
+    assert "No run of this check kept" not in text
+
+
+@needs_jq
+def test_the_comment_says_when_images_that_main_changed_may_be_among_them(comment):
+    root, env = comment
+    changed = {"path": "en/card.png", "status": "changed", "share": 0.5}
+    report_of(root, "en", [changed], 10, reference="main")
+    report_of(root, "de", [], 12, reference="committed")
+
+    result, text, _ = write_comment(root, env, "success")
+
+    assert result.returncode == 0, result.stderr
+    assert "1 of 23 images look different from the committed ones." in text
+    assert "No run of this check kept the images that `main` renders" in text
+
+
+@needs_jq
+def test_a_comment_updated_to_no_change_names_main(comment):
+    root, env = comment
+    report_of(root, "en", [], 78, reference="main", unseen=[])
+    report_of(root, "de", [], 78, reference="main", unseen=[])
+
+    result, text, _ = write_comment(root, env, "success")
+
+    assert result.returncode == 0, result.stderr
+    assert "every image looks as on `main`" in text
 
 
 @needs_jq
