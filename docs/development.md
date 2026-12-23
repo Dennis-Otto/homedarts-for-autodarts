@@ -60,7 +60,7 @@ One surface at a time shows between the header and the darts of the scoreboard: 
 
 ### How a skin reaches the scoreboard
 
-[Skins](skins.md) are looks that other people make. `docs/skins/homedarts-skin.d.ts` is what they can count on: a name in it keeps its meaning as long as the interface has the number 1 ([decision 1007](decisions/1007-skins-draw-from-a-state-of-their-own.md)). So whatever changes inside, that file stays true.
+[Skins](skins.md) are looks that other people make. `docs/skins/homedarts-skin.d.ts` is what they can count on: a name in it keeps its meaning as long as the interface has the number 1 ([decision 1014](decisions/1014-skins-draw-from-a-state-of-their-own.md)). So whatever changes inside, that file stays true.
 
 | File of `skins/` | What is in it |
 | --- | --- |

@@ -47,4 +47,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0977](0977-the-cards-are-many-files-and-one-download.md) | The cards are many files in the repository and one download for a browser | accepted |
 | [0979](0979-a-merge-that-changes-no-test-runs-none.md) | Run no end-to-end test after a merge whose pull request passed the check for them | accepted |
 | [0989](0989-the-visual-check-shows-what-a-pull-request-changes.md) | The visual check shows what a pull request changes, and what one sees of it | accepted |
-| [1007](1007-skins-draw-from-a-state-of-their-own.md) | Skins draw the scoreboard from a state of their own, in a sealed scene | accepted |
+| [1014](1014-skins-draw-from-a-state-of-their-own.md) | Skins draw the scoreboard from a state of their own, in a sealed scene | accepted |
