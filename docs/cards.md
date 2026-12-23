@@ -428,7 +428,11 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `idle_panels` | list of panels | every panel | The panels of idle mode, in this order: `tournament`, `leaderboard`, `records`, `today`, `last_match`, `clock` |
 | `show_summary` | boolean | `true` | Show the [match summary](#match-summary) when an X01 or Cricket match ends |
 | `summary_seconds` | 0–600 | `0` | How long the summary stays, in seconds; `0` keeps it until the next game starts |
-| `celebrations` | boolean | `true` | Celebrate a 180, a visit of 100 or more, nine marks, a game shot and the match with confetti and a glow ([scoreboard](scoreboard.md#during-the-game)) |
+| `moments` | `full`, `light`, `off` | `full` | What a 180, a visit of 100 or more, nine marks, a game shot and the match show: your own [films](films.md) where there are some, otherwise a glow and confetti; `light` leaves out the films, and `off` everything |
+| `moments_screen` | boolean | `true` | Play the films on the whole screen, `false` only over the card |
+| `moments_sound` | boolean | `true` | Play the films with their sound, after the tap that browsers want |
+| `tension` | boolean | `false` | The edge of the scoreboard beats like a heart [before a dart that can win](films.md#heartbeat-before-the-last-dart) the leg, the set or the match |
+| `show_only` | boolean | `false` | Nothing but the big moments, for a [second screen](films.md#a-second-screen) |
 | `corrections` | boolean | `true` | A tap on a dart of the visit [corrects it](#correcting-and-entering-darts); two taps on the last visit beside the darts take it back while possible |
 | `keypad` | boolean | `false` | Show the [keypad](#correcting-and-entering-darts) for darts entered by hand while *Practice manual entry* is on |
 | `overlay` | `off`, `transparent`, `chroma` | `off` | The [stream overlay](scoreboard.md#stream-overlay) for a browser source of OBS: the scoreboard alone over a stream's picture, see-through or on a key color; on a dashboard it takes the whole window |
@@ -442,7 +446,7 @@ In detail:
 
 - **`keypad`:** On a [dartboard without Autodarts](without-autodarts.md) it shows unless `false` is set, and on one [over Bluetooth](bluetooth.md) it starts hidden unless `true` is set.
 
-In the editor, the options of the caller, `call_…` and `caller_voice`, wait in the collapsed section *Caller options*; the new game screen, idle mode, correcting and entering darts, and the stream overlay have collapsed sections of their own. An overlay leaves out the status, the caller, the new game screen, idle mode, the keypad and the corrections, which nobody taps on a stream, and the match summary unless it takes the whole picture.
+In the editor, the options of the caller, `call_…` and `caller_voice`, wait in the collapsed section *Caller options*; the new game screen, idle mode, correcting and entering darts, the big moments, and the stream overlay have collapsed sections of their own. The option `celebrations: false` of earlier releases still means `moments: off`. An overlay leaves out the status, the caller, the new game screen, idle mode, the keypad and the corrections, which nobody taps on a stream, and the match summary unless it takes the whole picture.
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -567,7 +571,7 @@ Instead of arranging the cards yourself, let the integration build a whole dashb
 1. Go to **Settings → Dashboards → Add dashboard**.
 2. Choose **HomeDarts**.
 
-For every board, the dashboard gets up to six views in its tabs and the stream overlay, which update themselves when you add a board or enable entities. Home Assistant shows each tab by its icon alone, without the name of its view, as in the pictures below. So the tab with the heart and its pulse line is the **Board** view, the state of the board, with the board status card and, headed *Board settings*, the settings of the board.
+For every board, the dashboard gets up to six views in its tabs, the stream overlay and the view of the big moments, which update themselves when you add a board or enable entities. Home Assistant shows each tab by its icon alone, without the name of its view, as in the pictures below. So the tab with the heart and its pulse line is the **Board** view, the state of the board, with the board status card and, headed *Board settings*, the settings of the board.
 
 | View | Tab | Contents |
 | --- | --- | --- |
@@ -578,13 +582,14 @@ For every board, the dashboard gets up to six views in its tabs and the stream o
 | **Game settings** | Sliders, `mdi:tune-variant` | The way to a new game, and what the next one starts with: the game and its players, the rules of X01, the next [tournament](entities.md#tournaments), the rules of single games, the bot and the keypad |
 | **Board** | Heart with a pulse line, `mdi:heart-pulse` | The [power and the light](#power-and-light) of the board, the board status card, the board settings, the Board Manager update and how well the board detects |
 | **Stream overlay** | None | The scoreboard as the [stream overlay](scoreboard.md#stream-overlay) of a browser source in OBS, see-through along the bottom of the picture |
+| **Big moments** | None | A [second screen](films.md#a-second-screen), such as a TV beside the tablet: nothing but the big moments, with your films |
 
 In detail:
 
 - **Training:** The graphs show the darts per day of the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, the practice legs per day, and the first 9 average, checkout rate and doubles rate of the practice game. The settings start sessions automatically and end them after a pause.
 - **Game settings:** Every setting of the games is here, also what the new game screen leaves out, such as the options of Golf, Count-Up, Bermuda, Round the World and Gotcha. The names and the start scores show for as many players as the next game has, and the settings of a tournament those that its format uses.
 - **Board:** The power and the light show once the options of the board name them. How well the board detects is the share of darts it corrected and, on Board Manager 2, its *Calibration problem* and *Calibration error*. A [dartboard without Autodarts](without-autodarts.md) has only the power and the light here, and no such view without them.
-- **Stream overlay:** The tabs leave it out; its address is the one of the dashboard with `/overlay` at its end.
+- **Stream overlay and Big moments:** The tabs leave them out; their addresses are the one of the dashboard with `/overlay` and `/show` at its end.
 
 The **Live** view:
 
@@ -612,7 +617,7 @@ The **Board** view:
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
-In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
+In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moments_screen`, `moments_sound`, `tension`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
 
 ```yaml
 strategy:

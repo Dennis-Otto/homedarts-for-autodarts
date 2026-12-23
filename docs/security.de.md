@@ -92,6 +92,7 @@ Wie die Integration den Schwachstellen der [CWE Top 25](https://cwe.mitre.org/to
     - den WebSocket-Befehl `homedarts/positions`, mit dem die Karten die Dart-Positionen lesen, für angemeldete Benutzer;
     - den WebSocket-Befehl `homedarts/match_summary`, mit dem die Spielerkarte die Zusammenfassung eines Matches aus dem Verlauf liest, für angemeldete Benutzer;
     - den WebSocket-Befehl `homedarts/voice_pack`, mit dem die Anzeigetafel die Sounds eines Voice-Packs auflistet (höchstens 10.000 Dateien werden angesehen), für angemeldete Benutzer;
+    - den WebSocket-Befehl `homedarts/films`, mit dem die Anzeigetafel die [Filme](films.de.md) der großen Momente auflistet (höchstens 200 Dateien werden angesehen), mit einer signierten Adresse für jeden, die einen Tag gilt, für angemeldete Benutzer, die jede Datei des Medienordners ohnehin öffnen können; hinzugefügt und gelöscht werden sie mit dem Upload von Home Assistant, für Administratoren;
     - den WebSocket-Befehl `homedarts/controls`, mit dem das automatische Dashboard die Entitäts-IDs von Strom und Licht liest, die die Optionen eines Boards nennen, für angemeldete Benutzer, die die Zustände aller Entitäten ohnehin sehen;
     - die WebSocket-Befehle `homedarts/plans` und `homedarts/save_plans`, mit denen die Trainingskarte die Trainingspläne eines Boards liest und speichert, für Administratoren;
     - nur solange die Online-Brücke an ist, eine geheime Webhook-Adresse.

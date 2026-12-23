@@ -155,6 +155,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - A new game screen to choose the game, the players and the format at the board, or to start a tournament, and a rematch with one tap
 - A caller that calls the game through the screen's browser, also with the recorded voice packs of darts-caller or a voice you record with Piper, and for blind and low-vision players every dart, the checkout route and the next target
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
+- [Films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot or the match, over the whole screen as at a bowling alley, and a second screen for them
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) that give the scoreboard another look, from the Marketplace or made by yourself with a few lines of HTML
 - A [stream overlay](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#stream-overlay) for OBS: the score, the route and the visit over the picture of your stream, see-through or on a key colour
 
@@ -311,6 +312,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 
 - [Games and rules](https://dennis-otto.github.io/homedarts-for-autodarts/games.html): how to start a game, matches, teams, handicaps, the bull-off, the match summary, tournaments and the rules of every game
 - [Scoreboard at the board](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html): a tablet or TV at the board, the new game screen, tournaments, the caller and idle mode
+- [Films for the big moments](https://dennis-otto.github.io/homedarts-for-autodarts/films.html): your own clips for the 180, the game shot or the match on the scoreboard, step by step
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html): another look for the scoreboard: choose one, install one, make your own
 - [Statistics and players](https://dennis-otto.github.io/homedarts-for-autodarts/statistics.html): sessions, personal bests, heatmaps and dart positions, where to aim, doubles, player profiles, the rating, achievements, trends, the leaderboard, reports, calendar, export and backups
 - [Automations](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html): seventeen blueprints, board events and ready-to-use examples
