@@ -86,6 +86,7 @@ export function practiceView(state) {
       name: named(score.name),
       remaining: score.remaining,
       start: finite(score.start),
+      opened: score.opened !== false,
       team: teamOf(score),
       ...botOf(score),
       legs: finite(score.legs) ?? 0,
@@ -180,6 +181,7 @@ export function drillView(state) {
     visits: finite(attributes.attempt_visits),
     attempts: finite(attributes.attempts) ?? 0,
     successes: finite(attributes.successes) ?? 0,
+    checkouts: finite(attributes.checkouts),
     rate: finite(attributes.rate),
     // The JDC Challenge: the part being played, and the points of its three parts.
     part: finite(attributes.part),

@@ -148,6 +148,11 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     yield one("101", "a finish with the darts left", at("101"))
     yield one(
         "101",
+        "the next dart can win the leg",
+        at("101", on="T19 S4", before=rules(legs=2)),
+    )
+    yield one(
+        "101",
         "the leg won, the darts still in the board",
         at("101", on="T17 BULL", before=rules(legs=2)),
     )
@@ -276,6 +281,11 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     )
     yield one("shanghai", "won with a Shanghai", at("shanghai", on="S1 D1 T1"))
     yield one(
+        "shanghai",
+        "a leg that ended in a tie",
+        at("shanghai", *["MISS"] * 14, before=rules(legs=2)),
+    )
+    yield one(
         "halve_it",
         "a visit without a hit",
         at("halve_it", "S20 S20 S20", "S5 S1 S12", on="S16"),
@@ -362,6 +372,12 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     yield one("around_the_clock", "without a name", at("around_the_clock", names=[""]))
     game, plan = planned()
     yield "around_the_clock", "the first step of a plan", game, plan
+    numbers = [f"S{number} S{number + 1} S{number + 2}" for number in range(1, 19, 3)]
+    yield one(
+        "around_the_clock",
+        "played to its end",
+        at("around_the_clock", *numbers, "S19 S20 BULL", names=alone),
+    )
     yield one("doubles", "one double hit", at("doubles", on="D1 S2", names=alone))
     yield one("checkout", "a route", checkout("checkout", 141, on="T20"))
     yield one("checkout", "a bust", checkout("checkout", 40, "S20", on="T20"))
@@ -378,6 +394,11 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     )
     yield one(
         "catch_40", "the second visit", at("catch_40", "S20", on="S3", names=alone)
+    )
+    yield one(
+        "catch_40",
+        "the second target, after a checkout",
+        at("catch_40", "S11 S10 D20", on="S10", names=alone),
     )
     yield one(
         "bobs_27", "the second double", at("bobs_27", "D1 D1 S5", on="D2", names=alone)
@@ -399,6 +420,9 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     )
     yield one(
         "singles", "the second number", at("singles", "S1 D1 T1", on="T2", names=alone)
+    )
+    yield one(
+        "singles", "played to its end", at("singles", *["MISS"] * 21, names=alone)
     )
     yield one(
         "treble_20",

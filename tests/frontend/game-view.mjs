@@ -39,6 +39,10 @@ const match = {
   darts: { type: "number", about: "The darts of the player at the board in this leg, those in the board included" },
   visit: { type: "string[]", about: `The darts of this visit that count, in their order; ${BEDS}` },
 };
+const ends = {
+  type: "Result | null",
+  about: "Who wins the leg, from the dart that decides it; null while it goes on. It isn't always who threw",
+};
 const draw = { type: "boolean", about: "The match ended level, as only a match of a tournament can" };
 const teams = { type: "Team[]", about: "The two teams of a team match; empty otherwise" };
 const team = {
@@ -110,7 +114,8 @@ export const TYPES = {
     ...result,
     remaining: { type: "number", about: "What the player has left" },
     start: { type: "number | null", about: "The score that the player starts from, which can be their own" },
-    average: { type: "number | null", about: "The 3-dart average in this leg; null before the first dart" },
+    opened: { type: "boolean", about: "Whether the player has begun to score; false only before a double or master in" },
+    average: { type: "number | null", about: "The 3-dart average of the match; null before the first dart" },
   },
   Limit: {
     ended: { type: "string", about: "When the leg ended, as an ISO time, which tells it from others" },
@@ -119,6 +124,12 @@ export const TYPES = {
   Setup: {
     route: { type: "string[]", about: "The beds to aim at" },
     leave: { type: "number", about: "The score that they leave" },
+  },
+  Result: {
+    decides: { type: '"leg" | "set" | "match"', about: "The most that the leg decides" },
+    winners: { type: "number[]", about: "The seats of who won it, both partners of a team; empty in a draw" },
+    draw,
+    final: { type: "boolean", about: "Whether the darts that decided it are pulled: until then, a correction can take it back" },
   },
   Team: {
     team: { type: "number", about: "The number of the team, 1 or 2" },
@@ -156,6 +167,7 @@ export const TYPES = {
       about: "The points of the player at the board; in Cut-Throat Cricket the fewest win",
     },
     mpr: { type: "number | null", about: "The marks per round of the player at the board" },
+    result: ends,
     draw,
     teams,
     scores: scoresOf("CricketScore"),
@@ -210,6 +222,13 @@ export const TYPES = {
     points: { type: "number", about: "The points of the player at the board, with the darts in the board" },
     scored: { type: "number | null", about: "What this visit has scored so far; null once the match is over" },
     bust: { type: "boolean", about: "The visit went too far and counts nothing", only: ["gotcha"] },
+    result: ends,
+    tied: {
+      type: "boolean",
+      about: "The leg before ended in a tie and is played again, until the first dart",
+      only: ["shanghai", "halve_it", "bermuda"],
+      seen: ["shanghai"],
+    },
     scores: scoresOf("PartyScore"),
   },
   PartyScore: {
@@ -303,6 +322,7 @@ export const TYPES = {
     visits: { type: "number | null", about: "The visits that an attempt has", only: CHECKOUTS },
     attempts: { type: "number", about: "The attempts so far", only: ENDLESS, seen: ["checkout"] },
     successes: { type: "number", about: "The attempts that checked out", only: ENDLESS, seen: ["checkout"] },
+    checkouts: { type: "number | null", about: "The targets checked out", only: ["catch_40"] },
     rate: {
       type: "number | null",
       about: "The share of those, in percent; null before the first attempt",

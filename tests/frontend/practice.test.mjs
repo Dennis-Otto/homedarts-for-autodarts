@@ -121,8 +121,8 @@ test("a match brings every player's score", () => {
   assert.equal(view.name, null);
   assert.equal(view.legsToWin, 3);
   assert.deepEqual(view.scores, [
-    { player: 1, name: "Dennis", remaining: 121, start: null, team: null, bot: false, legs: 1, sets: 0, average: 90 },
-    { player: 2, name: null, remaining: 281, start: null, team: null, bot: false, legs: 0, sets: 0, average: null },
+    { player: 1, name: "Dennis", remaining: 121, start: null, opened: true, team: null, bot: false, legs: 1, sets: 0, average: 90 },
+    { player: 2, name: null, remaining: 281, start: null, opened: true, team: null, bot: false, legs: 0, sets: 0, average: null },
   ]);
 });
 
