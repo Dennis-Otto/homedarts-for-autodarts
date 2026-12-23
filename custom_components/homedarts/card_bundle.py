@@ -4,8 +4,9 @@ In frontend/ the cards are many files that import each other. Home Assistant ans
 requests of a browser at a time, so a page that asked for each of them would show its
 first card later: by half a second from outside the home. The integration therefore joins
 them when it starts, each file once and after those it takes something from. What a
-browser runs is what the files say, line by line, without a build and without a second
-copy in the repository.
+browser runs is what the files say, without a build and without a second copy in the
+repository; only the lines that are comments stay behind, a fifth of what it would have
+to load.
 
 A file of the cards keeps to this, which tests/test_card_bundle.py checks:
 
@@ -15,6 +16,9 @@ A file of the cards keeps to this, which tests/test_card_bundle.py checks:
 - No other file has the name of one of its functions, constants or classes, exported or
   not: joined, they are all in one scope.
 - The files don't import each other in a circle.
+- A line that begins with `//` or `/*` is a comment, of the code or of the styles in a
+  template string, and no line of another text; what begins with `/*` ends at the end of a
+  line. tests/frontend/card-comments.test.mjs checks this.
 """
 
 from __future__ import annotations
@@ -32,6 +36,8 @@ _EXPORT = re.compile(
 )
 # The texts of a language are the only thing that a file hands on without a name.
 _TEXTS = re.compile(r"^export default ", re.MULTILINE)
+# Whole lines of comments, also in the styles.
+_COMMENT = re.compile(r"^[ \t]*(?://.*|/\*(?s:.*?)\*/[ \t]*)\n", re.MULTILINE)
 
 
 def bundle(files: Mapping[str, bytes]) -> bytes:
@@ -54,7 +60,8 @@ def bundle(files: Mapping[str, bytes]) -> bytes:
             code = _EXPORT.sub("", code)
             # The texts in text/de.js are `de` for the file that imports them.
             code = _TEXTS.sub(f"const {PurePosixPath(name).stem} = ", code)
-        joined.append(f"// {name}\n{code}")
+        # The name stays, so that somebody who reads an error of the browser finds the file.
+        joined.append(f"// {name}\n{_COMMENT.sub('', code)}")
 
     add(ENTRY)
     return "\n".join(joined).encode()

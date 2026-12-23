@@ -127,7 +127,17 @@ def test_the_card_module_makes_the_elements_of_its_files(tmp_path):
     assert len(joined) == 9
 
 
-def test_the_files_are_joined_as_they_are():
+def test_the_comments_are_no_part_of_what_a_browser_loads():
+    """A fifth of the card module was comments, which only somebody who changes it reads."""
+    lines = [line.strip() for line in JOINED.splitlines()]
+    assert [line for line in lines if line.startswith("//")] == [
+        f"// {name}" for name in ORDER
+    ]
+    assert not [line for line in lines if line.startswith("/*")]
+    assert len(JOINED) < 0.9 * sum(map(len, SOURCES.values()))
+
+
+def test_the_files_are_joined_without_their_comments():
     files = {
         "homedarts-card.js": (
             'import "./text/de.js";\n'
@@ -142,7 +152,8 @@ def test_the_files_are_joined_as_they_are():
             '"./parts.js";\n'
             "\n"
             "// export const old = 0;\n"
-            "export const one = half + half;\n"
+            "/*\n * Half and half.\n */\n"
+            "export const one = half + half; // not a line of its own\n"
             "export async function later() {\n  return quarter;\n}\n"
             "const TEXT = { de };\n"
         ),
@@ -150,19 +161,19 @@ def test_the_files_are_joined_as_they_are():
             "export let half = 0.5;\n"
             "export class Part {}\n"
             "export function quarter() {\n"
-            '  return `\nexport the "quarter";\n`;\n'
+            '  return `\nexport the "quarter";\n  /* A style\n     of two lines. */\n`;\n'
             "}\n"
         ),
         "text/de.js": '// Deutsch\nexport default {\n  "one": "eins"\n};\n',
         "homedarts-strategy.js": "export const other = 1;\n",
     }
     assert bundle({name: text.encode() for name, text in files.items()}).decode() == (
-        '// text/de.js\n// Deutsch\nconst de = {\n  "one": "eins"\n};\n'
+        '// text/de.js\nconst de = {\n  "one": "eins"\n};\n'
         "\n"
         "// parts.js\nlet half = 0.5;\nclass Part {}\nfunction quarter() {\n"
         '  return `\nexport the "quarter";\n`;\n}\n'
         "\n"
-        "// numbers.js\n\n// export const old = 0;\nconst one = half + half;\n"
+        "// numbers.js\n\nconst one = half + half; // not a line of its own\n"
         "async function later() {\n  return quarter;\n}\nconst TEXT = { de };\n"
         "\n"
         "// homedarts-card.js\n\nexport const made = () => one;\n"
