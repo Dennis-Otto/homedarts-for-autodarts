@@ -4,6 +4,24 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.9.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.3...v2.9.0) (2026-12-23)
+
+
+### Features
+
+* **blueprints:** the practice caller calls the score of a visit, and a bust is no high score ([#964](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/964)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+* **online:** name the player of an online event, and take the triggers of Tools for Autodarts 3.6 ([#958](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/958)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+* show the expected end of a tournament at one board, and go on after a draw ([#961](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/961)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+
+
+### Bug fixes
+
+* **cards:** keep the cards, the keypad and the keyboard in step with what happens at the board ([#963](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/963)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+* **cards:** say 1 hit for a bed hit once, and test the boards without chance ([#971](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/971)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+* **cards:** say when a card did not load, and show the year of old dates ([#970](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/970)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+* keep showing the best of a training game, and what was typed into the address form ([#962](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/962)) ([babeb26](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/babeb26b81422abfa1fd93b682f476a5b4c2abcd))
+* log darts at a setup where they were aimed, and keep a game when a setting doesn't touch it ([#957](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/957)) ([9b23a00](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/9b23a00b1c5f3c5b9e48e69be011506278731883))
+
 ## [2.8.3](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.8.2...v2.8.3) (2026-12-22)
 
 ### Bug fixes
