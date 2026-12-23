@@ -8,7 +8,7 @@
  * standard look.
  */
 
-import { changeOf, lastTold } from "./change.js";
+import { changesTo, lastTold } from "./change.js";
 import { paint, readColors, schemeOf } from "./colors.js";
 import { helpers, livingHelpers } from "./helpers.js";
 import { Html, render } from "./html.js";
@@ -388,9 +388,9 @@ export class Look {
       if (fresh) this.mount(skin, drawing, state, ui);
       const still = ui.motion === "reduced" || document.hidden;
       const known = fresh ? null : before;
-      const change = changeOf(known, state, { told, seen: this.seen, settings: facts !== shown?.facts, still });
+      const steps = changesTo(known, state, { told, seen: this.seen, settings: facts !== shown?.facts, still });
       this.living.drawn = false;
-      this.living.live.update(state, change, this.living.ui);
+      for (const step of steps) this.living.live.update(step.state, step.change, this.living.ui);
     }
     this.seen = lastTold(told);
     return true;

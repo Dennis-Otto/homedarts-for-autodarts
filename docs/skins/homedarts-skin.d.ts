@@ -238,7 +238,7 @@ export interface Change {
    * - `visit`: the darts were pulled, or the turn was passed
    * - `correction`: a dart was corrected
    * - `undo`: a visit was taken back
-   * - `size`: the room has another size
+   * - `size`: the room has another size. It always comes by itself: before a dart or another game that is new with it
    * - `settings`: something that `ui` says, such as light or dark, or less motion. The settings of the skin begin a new scene
    * - `other`: anything else, such as a player who left
    * @open Treat a value that you don't know as `other`.

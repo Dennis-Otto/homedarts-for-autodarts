@@ -190,7 +190,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 ```
 
 - **Gib dasselbe Objekt zurück,** solange die Szene weitergeht. Behalte nichts darin: `mount` läuft einmal für jede Karte und wieder, sobald die Karte auf die Seite zurückkommt.
-- **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort.
+- **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort. Eine andere Größe (`size`) kommt immer für sich, vor allem anderen, was mit ihr neu ist: Pass dein Canvas dort an.
 - **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
 
 **Auch HTML kann sich bewegen.** Ein gleiches Element bleibt, seine CSS-Animation läuft also einmal. Gib ihm einen `data-key`, der sich mit dem Dart ändert: Dann bringt jeder Dart ein neues, das sie wieder abspielt:

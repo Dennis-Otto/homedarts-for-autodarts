@@ -162,7 +162,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 ```
 
 - **Return the same object** as long as the scene goes on. Keep nothing in it: `mount` runs once for each card, and again whenever the card comes back to the page.
-- **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once.
+- **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once. Another `size` always comes by itself, before anything else that is new with it, so fit your canvas there.
 - **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
 
 **HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
@@ -486,7 +486,7 @@ export interface Change {
    * - `visit`: the darts were pulled, or the turn was passed
    * - `correction`: a dart was corrected
    * - `undo`: a visit was taken back
-   * - `size`: the room has another size
+   * - `size`: the room has another size. It always comes by itself: before a dart or another game that is new with it
    * - `settings`: something that `ui` says, such as light or dark, or less motion. The settings of the skin begin a new scene
    * - `other`: anything else, such as a player who left
    * @open Treat a value that you don't know as `other`.

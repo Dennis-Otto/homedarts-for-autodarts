@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
 import { made, MOMENTS } from "./skins.mjs";
-import { changeOf, lastTold } from "../../custom_components/homedarts/frontend/skins/change.js";
+import { changeOf, changesTo, lastTold } from "../../custom_components/homedarts/frontend/skins/change.js";
 
 await loadCards();
 
@@ -88,4 +88,30 @@ test("another game, other settings, another size, and anything else", () => {
   assert.deepEqual(go({ ...state, board: { ...state.board, status: "offline" } }), ["other", "", true]);
   // Where nothing should move, nothing does.
   assert.deepEqual(go(state, { still: true }), ["other", "", false]);
+});
+
+test("another size is a step of its own, before whatever came with it", () => {
+  const [before, now] = MOMENTS["a killer knocks a killer out"].map((practice) => madeOf(practice));
+  const given = { told: now.told, seen: lastTold(before.told), settings: false, still: false };
+  const steps = (from, to, more) => changesTo(from, to, { ...given, ...more });
+  const room = { ...now.state.room, height: 96 };
+  const turned = { ...now.state, room };
+  // The dart comes as it does without another size, and its darts are those of before until then.
+  const [alone] = steps(before.state, now.state);
+  const [size, dart, ...more] = steps(before.state, turned);
+  assert.deepEqual(more, []);
+  assert.deepEqual([size.change.cause, size.change.events, size.change.before, size.change.animate], ["size", [], before.state, false]);
+  assert.deepEqual(size.state, { ...before.state, room });
+  assert.equal(dart.state, turned);
+  assert.equal(dart.change.before, size.state);
+  assert.deepEqual({ ...dart.change, before: null }, { ...alone.change, before: null });
+  assert.ok(alone.change.events.length);
+  // Another game begins in the same scene, and light becomes dark.
+  const causes = (list) => list.map(({ change }) => change.cause);
+  assert.deepEqual(causes(steps(before.state, { ...turned, game: { ...turned.game, id: "2" } })), ["size", "first"]);
+  assert.deepEqual(causes(steps(now.state, turned, { settings: true, seen: lastTold(now.told) })), ["size", "settings"]);
+  // The size alone is one step, and so is the first drawing.
+  const [only, ...rest] = steps(now.state, turned, { seen: lastTold(now.told) });
+  assert.deepEqual([only.change.cause, only.state, only.change.before, rest], ["size", turned, now.state, []]);
+  assert.deepEqual(causes(steps(null, turned)), ["first"]);
 });
