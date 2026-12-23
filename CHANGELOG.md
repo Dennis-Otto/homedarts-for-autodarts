@@ -4,6 +4,23 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.12.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.11.0...v2.12.0) (2026-12-23)
+
+
+### Features
+
+* a first automation in a minute: lights that flash at a 180, and blueprints that show what they do ([#1001](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/1001)) ([e72e241](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/e72e241894adbe8cbbf55aa4dd6b30338a571c83))
+* **cards:** free a board that stands still from the scoreboard ([#1006](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/1006)) ([e477f97](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/e477f97bdc3ea44874a2086d5014eb8b2d429537))
+* late players in every tournament, undo of a whole round, and a board found again at once ([#999](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/999)) ([f0f161f](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/f0f161f4f53b2c7776455ff2a0582e82dbc50fbf))
+* the scoreboard offers what you need most, and a training game for the scoring ([e72e241](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/e72e241894adbe8cbbf55aa4dd6b30338a571c83))
+* the training card says whether you get better, and what to practise next ([#1000](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/1000)) ([e72e241](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/e72e241894adbe8cbbf55aa4dd6b30338a571c83))
+
+
+### Bug fixes
+
+* the caller wakes up after the tablet slept, and a restore keeps the backup it brings back ([e72e241](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/e72e241894adbe8cbbf55aa4dd6b30338a571c83))
+* the result of a match can go after darts in the pause, and the scores stay in sight on a phone ([#1009](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/1009)) ([9c117a2](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/9c117a2d176446f4f733cd2c96400eab86bfa509))
+
 ## [2.11.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.10.0...v2.11.0) (2026-12-23)
 
 ### Features
