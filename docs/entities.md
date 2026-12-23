@@ -167,7 +167,7 @@ The defaults, automatic start on and no pause limit, count every dart as version
 
 In detail:
 
-- **Training darts:** The `summary` attribute is the session in a sentence in the language of Home Assistant, such as "30 darts, 3-dart average 57.3, highest visit 140, 1 × 180.", for the [training report](automations.md#training-report). The recorder stores neither `hits` nor `summary`.
+- **Training darts:** The `summary` attribute is the session in a sentence in the language of Home Assistant, such as "30 darts, 3-dart average 57.3, highest visit 140, 1 × 180.", for the [training report](automations.md#training-report), and `average`, `highest_visit` and `scores_180` the rest of it. The recorder stores none of them.
 - **Training highest visit:** Darts that a missed takeout merges into a visit of more than three darts set none, as for the 100+, 140+ and 180 visits, though they count for the darts, points and average.
 - **Last session average:** Attributes: `started`, `ended`, `duration_minutes`, the totals, `manual_darts` (darts entered by hand), `total_darts` (darts of visits entered as their score), and `sessions` with the last 20 sessions, which the recorder does not store.
 
@@ -229,7 +229,7 @@ Home Assistant sums up your training week. Every detected dart counts, in a sess
 
 In detail:
 
-- **Weekly report:** Attributes: the values above for the week so far, `average_change` against the last report, and `last_week` with the last report. The recorder stores neither `last_week` nor `personal_bests`.
+- **Weekly report:** Attributes: the values above for the week so far, `average_change` against the last report, `last_week` with the last report, and `title` and `summary`, the week so far in the words of the [report](automations.md#weekly-report). The recorder stores none of the last three, nor `personal_bests`.
 
 A new day or time ends the running week at its next occurrence. A report that fell due while Home Assistant was stopped follows at the next start; the weeks in between had no darts and are skipped. [How the week is counted](how-it-works.md#weekly-report).
 

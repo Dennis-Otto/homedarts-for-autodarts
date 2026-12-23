@@ -8,7 +8,23 @@ description: "Automationen während des Spiels: Licht bei einer 180, Punkte ansa
 
 Dein Board ist schnell genug für Automationen, die *während* des Spiels passieren. Das Licht flackert in dem Moment, in dem der dritte Dart einer 180 landet, und der Lautsprecher ruft die Punkte, bevor du am Board bist.
 
-**Auf dieser Seite:** [Blueprints](#blueprints) · [Einstellungen der Blueprints](#einstellungen-der-blueprints) · [Board-Ereignisse](#board-ereignisse) · [Beispiele](#beispiele) · [Online-Matches](#online-matches-experimentell) · [Automationen älterer Versionen anpassen](#automationen-älterer-versionen-anpassen)
+**Auf dieser Seite:** [Deine erste Automation](#deine-erste-automation) · [Blueprints](#blueprints) · [Einstellungen der Blueprints](#einstellungen-der-blueprints) · [Board-Ereignisse](#board-ereignisse) · [Beispiele](#beispiele) · [Online-Matches](#online-matches-experimentell) · [Automationen älterer Versionen anpassen](#automationen-älterer-versionen-anpassen)
+
+## Deine erste Automation
+
+Noch nie eine geschrieben? In einer Minute blinkt dein Licht bei einer 180 golden:
+
+1. Öffne **Einstellungen → Automationen & Szenen → Blueprints** und wähle **HomeDarts: light show**.
+2. Wähle unter **Board events** die Entität *Ereignisse* deines Boards.
+3. Wähle unter **Flash your lights** deine Lampen.
+4. Wähle **Speichern** und gib ihr einen Namen.
+5. Öffne das Menü ⋮ der Automation und wähle **Aktionen ausführen**: Das Licht blinkt wie bei einer 180 und ist danach wie vorher.
+
+<img src="images/de/blueprint-light-show.png" alt="Eine neue Automation aus dem Blueprint Light show: seine Beschreibung, die Entität Ereignisse des Boards und der Abschnitt Flash your lights mit den Lampen und den Momenten, eine 180, ein High Finish, ein gewonnenes Leg, Match und Turnier" width="760">
+
+**Aktionen ausführen** zeigt bei jedem dieser Blueprints ohne einen Dart, was er tut: Die Caller sagen eine Zahl auf deinen Lautsprechern, die Berichte senden, was sie jetzt senden würden, die Entnahme führt ihre beiden Aktionen aus, und die für Assist sagen dir, was du sagen kannst. Am Board selbst schaltest du *Übungsspiel manuelle Eingabe* ein, startest ein 501 und gibst auf dem Tastenfeld der [Anzeigetafel](scoreboard.de.md#darts-korrigieren-und-eingeben) 180 ein.
+
+Und dann? Die [Caller](#welcher-caller) brauchen deine Lautsprecher und eine Stimme, der [Training report](#training-report) eine Entität und [Start a game by voice](#start-a-game-by-voice) gar nichts. Für eigene Effekte siehe [die Lichtshow mit WLED](#lichtshow-mit-wled-und-anderem-licht).
 
 ## Blueprints
 
@@ -67,7 +83,7 @@ Du weißt nicht, welcher passt? Geh davon aus, was dein Zuhause tun soll:
 
     [![Blueprint „Highlight photo“ importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fhighlight_photo.yaml)
 
-- **Light show:** Spielt deine Lichteffekte, etwa WLED-Presets oder die Raumbeleuchtung, beim Start eines Spiels, bei einer 180, einem High Finish, beim Überwerfen, bei einem gewonnenen Leg oder Match, einer Bestleistung, dem Tagesziel, einem gewonnenen Ausbullen, einem Erfolg und dem Sieger eines Turniers, auf Wunsch auch bei der Entnahme und in [Online-Matches](online-matches.de.md). Danach kann er dein Licht wiederherstellen und die Erkennung während eines Effekts pausieren.
+- **Light show:** Lässt die Lampen, die du wählst, bei einer 180, einem High Finish und einem Sieg blinken, [ohne weitere Einstellung](#deine-erste-automation). Oder er spielt deine eigenen Effekte, etwa WLED-Presets, beim Start eines Spiels, bei einer 180, einem High Finish, beim Überwerfen, bei einem gewonnenen Leg oder Match, einer Bestleistung, dem Tagesziel, einem gewonnenen Ausbullen, einem Erfolg und dem Sieger eines Turniers, auf Wunsch auch bei der Entnahme und in [Online-Matches](online-matches.de.md). Danach kann er dein Licht wiederherstellen und die Erkennung während eines Effekts pausieren.
 
     [![Blueprint „Light show“ importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Flight_show.yaml)
 
@@ -124,9 +140,7 @@ Alle drei sprechen ohne jede Einstellung die Sprache von Home Assistant, Deutsch
 
 ## Einstellungen der Blueprints
 
-Jeder Blueprint zeigt diese Einstellungen, wenn du eine Automation daraus anlegst: Wähle den Blueprint auf der Blueprint-Seite, fülle das Formular aus und speichere. Einstellungen mit Standardwert sind optional.
-
-<img src="images/de/blueprint-light-show.png" alt="Eine neue Automation aus dem Blueprint Light show: seine Beschreibung, die Entität Ereignisse des Boards und ein Abschnitt für jeden Moment, etwa eine 180, ein High Finish und Überwerfen" width="760">
+Jeder Blueprint zeigt diese Einstellungen, wenn du eine Automation daraus anlegst: Wähle den Blueprint auf der Blueprint-Seite, fülle das Formular aus und speichere. Einstellungen mit Standardwert sind optional. **Aktionen ausführen** im Menü der Automation zeigt danach, was sie tut, siehe [deine erste Automation](#deine-erste-automation).
 
 ### Celebrate a visit score
 
@@ -191,7 +205,7 @@ Eine Erkennung, die du von Hand startest, während die Präsenz aus ist, läuft 
 | Camera problem | | Der Sensor *Kamerastörung* deines Boards. |
 | Calibration problem | keiner | Optional. Der Sensor *Kalibrierungsproblem* eines Boards mit Board Manager 2. Braucht Version 2.3.0 oder neuer der Integration. |
 | Grace period | 2 Minuten | Wie lange ein Problem dauern muss, bevor gewarnt wird, damit ein Neustart des Board Managers oder eine kurze Kalibrierung ruhig bleibt. |
-| Alert actions | | Zum Beispiel eine Benachrichtigung aufs Handy. `problem` ist `offline`, `cameras` oder `calibration`. |
+| Alert actions | eine Benachrichtigung in Home Assistant | Wie du gewarnt wirst, etwa mit einer Benachrichtigung aufs Handy. `problem` ist `offline`, `cameras` oder `calibration` und `sensor` die Entität, die es meldet. |
 | Recovery actions | keine | Laufen, wenn ein Problem vorbei ist, vor dem gewarnt wurde; `recovered` ist dann `true`. |
 
 Im Einzelnen:
@@ -217,11 +231,9 @@ Was dieser Blueprint und die [automatische Erkennung](#start-and-stop-detection-
 | --- | --- | --- |
 | Time | 21:00 | Wann der Bericht kommt. Wähle eine späte Uhrzeit: Darts zählen für den Tag, an dem sie geworfen werden. |
 | Minimum darts | 1 | Kein Bericht, wenn heute weniger Darts geworfen wurden. |
-| Training darts | | Der Sensor *Training Darts* deines Boards. |
-| Training 3-dart average | | Der Sensor *Training 3-Dart-Average* deines Boards. |
-| Training highest visit | | Der Sensor *Training höchste Aufnahme* deines Boards. |
-| Training 180s | | Der Sensor *Training 180er* deines Boards. |
-| Actions | | Zum Beispiel eine Benachrichtigung mit `summary`, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“ in der Sprache von Home Assistant. |
+| Training darts | | Der Sensor *Training Darts* deines Boards. Von ihm nimmt der Bericht auch den Rest. |
+| Training 3-dart average, Training highest visit, Training 180s | von *Training Darts* | Andere Sensoren für diese Zahlen, nach denen der Bericht vor Version 2.12 gefragt hat. |
+| Actions | eine Benachrichtigung in Home Assistant | Wie der Bericht kommt, etwa aufs Handy. Nutzbar ist `summary`, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“ in der Sprache von Home Assistant. |
 
 Im Einzelnen:
 
@@ -239,7 +251,7 @@ Kein Ereignis des Boards startet den Bericht. Deshalb nimmt er `summary` aus dem
 | Time | 19:00 | Wann die Erinnerung kommt. Lass Zeit zum Trainieren: Darts zählen für den Tag, an dem sie geworfen werden. |
 | Weekdays | jeden Tag | Die Tage, an denen du eine Erinnerung willst. |
 | Minimum streak | 2 Tage | Erinnert an einem Tag ohne Darts erst ab so vielen Tagen in Folge an die Serie. An das offene Tagesziel erinnert sie in jedem Fall. |
-| Actions | | Zum Beispiel eine Benachrichtigung mit `reminder`, einem Satz, der dich erinnert, in der Sprache von Home Assistant. |
+| Actions | eine Benachrichtigung in Home Assistant | Wie du erinnert wirst, etwa auf dem Handy. Nutzbar ist `reminder`, ein Satz in der Sprache von Home Assistant. |
 
 Im Einzelnen:
 
@@ -359,6 +371,8 @@ Der Blueprint braucht Version 1.12.4 oder neuer der Integration, die `homedarts.
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
 | Board events | | Die Entität *Ereignisse* deines Boards. |
+| Lights | keine | Diese Lampen blinken dreimal in der Farbe des Moments, golden bei einer 180 und dem Sieger, grün bei einem Finish oder Leg, rot beim Überwerfen, und sind danach wie vorher. Lampen ohne Farben blinken in ihrer eigenen. |
+| Flash at | 180, High Finish, Leg, Match und Turnier gewonnen | Die Momente, bei denen sie blinken. Lass einen Moment weg, der eigene Aktionen für dieselben Lampen hat. |
 | Actions when a game starts | keine | Laufen, wenn ein [Spiel beginnt](entities.de.md#spiele-die-beginnen-und-enden), wie auch immer es eingerichtet wurde, etwa die Szene zum Spielen. `who` ist leer. |
 | Actions for a 180 | keine | Laufen, sobald der dritte Dart einer 180 landet. |
 | High finish from | 100 | Ein Übungsleg, das mit einem Checkout ab diesen Punkten gewonnen wird, ist ein High Finish. |
@@ -380,7 +394,7 @@ Der Blueprint braucht Version 1.12.4 oder neuer der Integration, die `homedarts.
 | Moments with an effect | keine | Die Momente, deren Aktionen einen Effekt starten. Nur für sie wird das Licht wiederhergestellt und die Erkennung pausiert. |
 | Restore these lights | keine | Ihr Zustand wird vor einem Effekt gespeichert und danach wiederhergestellt. |
 | Effect duration | 10 Sekunden | Wie lange ein Effekt spielt, bevor das Licht wiederhergestellt wird und die Erkennung wieder startet. Eine Trainingssession, die währenddessen endet, beendet den Effekt sofort und lässt die Erkennung aus. |
-| Pause the detection during effects | aus | Schaltet die Erkennung während eines Effekts aus und danach wieder ein, wenn sie an war. |
+| Pause the detection during effects | aus | Schaltet die Erkennung aus, während ein Effekt läuft oder die Lampen blinken, und danach wieder ein, wenn sie an war. |
 | Detection switch | keiner | Der Schalter *Erkennung* deines Boards, zum Pausieren. |
 | Also react to online matches | aus | Spielt auch die Aktionen für Überwerfen, ein gewonnenes Leg und ein gewonnenes Match eines [Online-Matches](online-matches.de.md). Eine 180 und die Entnahme deiner eigenen Darts kommen sowieso von deinem Board. |
 
@@ -725,7 +739,7 @@ Mit einer *Clip camera* nimmt das Highlight-Foto jeden Moment auch als Clip auf:
 
 ### Lichtshow mit WLED und anderem Licht
 
-Gib jedem Moment, den du magst, eigene Aktionen; Momente ohne Aktionen bleiben dunkel. Ein WLED-Preset, das du in WLED als „180“ gespeichert hast, für eine 180:
+Die Einstellung *Lights* [lässt dein Licht blinken](#deine-erste-automation), ganz ohne Aktion. Für mehr gib jedem Moment, den du magst, eigene Aktionen. Ein WLED-Preset, das du in WLED als „180“ gespeichert hast, für eine 180:
 
 ```yaml
 action: select.select_option

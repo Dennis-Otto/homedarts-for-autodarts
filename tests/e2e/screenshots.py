@@ -3399,7 +3399,8 @@ def blueprints_page(page: Page) -> None:
     view = blueprint_list(context)
     require_every_blueprint(view)
     page_shot(view, "blueprints")
-    blueprint_form(view, "HomeDarts: light show", "blueprint-light-show", 900)
+    # So high that the lights and their moments show whole.
+    blueprint_form(view, "HomeDarts: light show", "blueprint-light-show", 1070)
     # So high that its short form shows whole, with the sections that open closed.
     blueprint_form(
         blueprint_list(context), "HomeDarts: walk-on music", "blueprint-walk-on", 1150

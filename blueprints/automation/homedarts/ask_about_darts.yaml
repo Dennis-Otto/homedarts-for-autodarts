@@ -391,7 +391,7 @@ variables:
     {%- endfor %}
     {{ pick.found }}
   # The player a question about the best aim is for: one named, or you.
-  asked: "{{ trigger.slots.player | default('', true) | trim }}"
+  asked: "{{ (trigger.slots | default({})).player | default('', true) | trim }}"
   person: >-
     {% set user = trigger.user_input.context.user_id
        if trigger.user_input is defined else none %}
@@ -399,6 +399,15 @@ variables:
         | map(attribute='entity_id') | first | default('')) if user else '' }}
 
 actions:
+  - alias: Assist starts this automation, "Run actions" of Home Assistant only says how
+    if: "{{ trigger.sentence is not defined }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          title: "🎯 HomeDarts: ask Assist about your darts"
+          message: 'Say it to Assist, or type it there, for example: "What is my average today?".'
+          notification_id: homedarts_ask_about_darts
+      - stop: No sentence of Assist
   - variables:
       reply: >-
         {% set say = answers[language] %}
