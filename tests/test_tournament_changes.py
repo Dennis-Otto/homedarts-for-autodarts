@@ -239,6 +239,11 @@ def test_a_player_who_left_takes_no_place_of_the_knockout_after_the_groups():
     assert [row["name"] for row in groups.tables()[0]["standings"]][-1] == (
         groups.players[winners[0]]
     )
+    # So it is after a restart, too, whose replay draws the knockout again.
+    saved = json.loads(json.dumps(groups.stored()))
+    again = Tournament.restored(copy.deepcopy(saved))
+    assert again.matches[-1].players == final.players
+    assert again.tables() == groups.tables()
     # Once the knockout is drawn, the table stays as it is.
     before = groups.tables()
     groups.withdraw(final.players[0], ENDED)
@@ -282,6 +287,9 @@ def test_every_tournament_ends_whoever_leaves(fmt, count, moves):
         again = Tournament.restored(copy.deepcopy(saved))
         assert [match for match in again.matches if match.decided] == [
             match for match in current.matches if match.decided
+        ]
+        assert [match.players for match in again.matches] == [
+            match.players for match in current.matches
         ]
         assert again.withdrawals == current.withdrawals
         assert again.upcoming() == ready

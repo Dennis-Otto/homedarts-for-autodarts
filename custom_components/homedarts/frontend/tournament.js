@@ -420,12 +420,18 @@ function tournamentBracket(view, ui, fresh = new Set()) {
   return `<div class="bracket${size}">${columns.join("")}</div>`;
 }
 
-// The visit that decided the last match, taken back with its result by a second tap.
-const undoButton = (ui) =>
-  ui.undo
-    ? `<button type="button" class="undo-result${ui.confirmUndo ? " confirm" : ""}" data-tournament="undo" data-focus="undo-result">` +
-      `${escapeHtml(ui.t(ui.confirmUndo ? "confirm" : "tournament_undo"))}</button>`
-    : "";
+// The visit that decided the last match, taken back with its result by a second tap. The
+// button has room for either of its texts all the time (data-room), so that on a phone the
+// second one doesn't take it away from under the finger.
+function undoButton(ui) {
+  if (!ui.undo) return "";
+  const texts = ["tournament_undo", "confirm"].map((key) => escapeHtml(ui.t(key)));
+  const [says, other] = ui.confirmUndo ? texts.reverse() : texts;
+  return (
+    `<button type="button" class="undo-result${ui.confirmUndo ? " confirm" : ""}" data-tournament="undo" data-focus="undo-result"` +
+    ` data-room="${other}">${says}</button>`
+  );
+}
 
 // Who plays next, while the tournament waits; the countdown is filled in every second.
 function tournamentNextUp(view, ui) {

@@ -63,6 +63,24 @@ The downloads count every installation and update through the Marketplace and HA
 
 What each version brought, the newest first, without its bug fixes. The [changelog](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) has every release in full, those since the last entry here too.
 
+### Version 2.10: a scoreboard for the oche, and tournaments that go on
+
+Released as 2.10.0 in December 2026.
+
+- **The scoreboard reads from the oche:** on a TV or a tablet, the score, the checkout route and the names fill the tile of each player ([the scoreboard](scoreboard.md)).
+- **A rematch and a new game with one tap:** *Rematch* beside the result, and *New game* on the first view of the dashboard ([new game screen](cards.md#new-game-screen)).
+- **A player who has to go home** leaves the tournament, and the others play on. A wrong last dart takes its result back ([a player leaves](games.md#a-player-leaves)).
+- **A restart of Home Assistant** in the middle of a visit keeps its darts.
+- **Where to aim, also from Cricket:** the aim map and the grouping learn from every number that you close ([where to aim](statistics.md#where-to-aim)).
+
+### Version 2.9: names in online matches, and every score called
+
+Released as 2.9.0 on 23 December 2026.
+
+- **Online matches say who it was,** and the triggers of Tools for Autodarts 3.6 arrive ([online matches](online-matches.md)).
+- **The practice caller calls the score of every visit,** if you like, in your own words or with the sounds of a voice pack ([practice caller](automations.md#practice-caller)).
+- **The expected end of a tournament** stands on the scoreboard with one board, too ([tournaments](scoreboard.md#tournaments)).
+
 ### Version 2.8: tournaments as a club plays them
 
 Released as 2.8.0 on 20 December 2026.

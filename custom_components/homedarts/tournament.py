@@ -559,13 +559,14 @@ class Tournament:
 
     def _settle(self, index: int, at: str | None = None) -> None:
         """A bye goes on as soon as its player is known, and so does the opponent
-        of a player who left the tournament once both are known."""
+        of a player who left the tournament once both are known. Stored results come
+        back without a time and bring their walkovers themselves, see restored."""
         match = self.matches[index]
         if match.bye:
             if match.winner is None and match.players[0] is not None:
                 match.winner = match.players[0]
                 self._advance(index, at)
-        elif match.ready and (order := self._leaving(match)):
+        elif at is not None and match.ready and (order := self._leaving(match)):
             # Of two players who left, the one who stayed longer goes on.
             match.winner = _opponent(match, order[0])
             match.walkover, match.ended = True, at
@@ -1104,11 +1105,13 @@ class Tournament:
             best_of=bounded_count(saved.get("best_of"), MIN_BEST_OF, MAX_BEST_OF, 0),
             points=restored_points(saved),
         )
+        # Who left comes before the results: the last one of the groups draws the
+        # knockout, in which a player who left before it takes no place.
+        tournament._restore_withdrawals(saved.get("withdrawals"))
         matches = saved.get("matches")
         for index, stored in enumerate(matches if isinstance(matches, list) else []):
             if not tournament._replay(index, stored):
                 break
-        tournament._restore_withdrawals(saved.get("withdrawals"))
         for seat in tournament.seats:
             seat.match = None
         if tournament.upcoming() is None:
@@ -1130,7 +1133,7 @@ class Tournament:
         return tournament
 
     def _restore_withdrawals(self, saved: object) -> None:
-        """The players who left; the replayed matches have their walkovers."""
+        """The players who left; the stored matches have their walkovers."""
         for item in saved if isinstance(saved, list) else []:
             if not isinstance(item, dict):
                 continue

@@ -63,6 +63,24 @@ Die Downloads zählen jede Installation und jedes Update über den Marketplace u
 
 Was jede Version gebracht hat, die neueste zuerst, ohne ihre Fehlerkorrekturen. Die [Änderungen](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) (auf Englisch) nennen jedes Release vollständig, auch die seit dem letzten Eintrag hier.
 
+### Version 2.10: vom Abwurf aus lesbar, und Turniere, die weitergehen
+
+Erschienen als 2.10.0 im Dezember 2026.
+
+- **Die Anzeigetafel ist vom Abwurf aus lesbar:** Auf dem Fernseher oder Tablet füllen der Rest, der Checkout-Weg und die Namen die Kachel jedes Spielers ([die Anzeigetafel](scoreboard.de.md)).
+- **Revanche und neues Spiel mit einem Tippen:** *Revanche* neben dem Ergebnis und *Neues Spiel* auf der ersten Ansicht des Dashboards ([Spielauswahl](cards.de.md#spielauswahl)).
+- **Ein Spieler, der nach Hause muss,** verlässt das Turnier, und die anderen spielen weiter. Ein falscher letzter Dart nimmt sein Ergebnis wieder mit ([ein Spieler geht](games.de.md#ein-spieler-geht)).
+- **Ein Neustart von Home Assistant** mitten in einer Aufnahme behält ihre Darts.
+- **Wohin zielen, auch aus Cricket:** Die Zielkarte und die Streuung lernen aus jeder Zahl, die du schließt ([wohin zielen](statistics.de.md#wohin-zielen)).
+
+### Version 2.9: Namen in Online-Matches, und jede Punktzahl angesagt
+
+Erschienen als 2.9.0 am 23. Dezember 2026.
+
+- **Online-Matches sagen, wer es war,** und die Auslöser von Tools for Autodarts 3.6 kommen an ([Online-Matches](online-matches.de.md)).
+- **Der Ansager des Übungsspiels sagt die Punkte jeder Aufnahme,** wenn du magst, in eigenen Worten oder mit den Sounds eines Voice-Packs ([Practice caller](automations.de.md#practice-caller)).
+- **Das voraussichtliche Ende eines Turniers** steht auch bei einem einzigen Board auf der Anzeigetafel ([Turniere](scoreboard.de.md#turniere)).
+
 ### Version 2.8: Turniere, wie ein Verein sie spielt
 
 Erschienen als 2.8.0 am 20. Dezember 2026.

@@ -592,9 +592,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     color: #fff; background: var(--ad-accent-fill); border: none;
   }
   .undo-result {
-    align-self: center; font-weight: 600; color: var(--primary-text-color); background: none;
+    display: inline-grid; align-content: center; justify-items: center; align-self: center; font-weight: 600; color: var(--primary-text-color); background: none;
     border: 1px solid var(--ad-line, var(--divider-color, rgba(127,127,127,.4)));
   }
+  .undo-result::after { content: attr(data-room); height: 0; overflow: hidden; visibility: hidden; }
   /* When a tournament is expected to end, and on several boards a box per board above it, the card's own marked. */
   .forecast { margin: 0; text-align: center; font-size: clamp(12px, 1.6cqi, 18px); color: var(--ad-muted-text); }
   .boards { width: min(100%, 1100px); margin: 0 auto; }
@@ -1805,10 +1806,12 @@ export function scoreboardCard(PadCard) {
       const content = (name) => `<span class="muted">${escapeHtml(t(name))}</span><span class="value">${escapeHtml(score)}</span>`;
       if (!undo) return `<div class="sum last">${content("last_short")}</div>`;
       const confirm = this._confirm === "undo";
-      const spoken = confirm ? t("confirm") : `${t("undo_visit")}: ${score}`;
+      const shown = confirm ? "undo_short" : "last_short";
+      // The name begins with what the tile says, by which voice control finds it.
+      const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : "undo_visit")}`;
       return (
         `<button type="button" class="sum last tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
-        ` aria-label="${escapeHtml(spoken)}">${content(confirm ? "undo_short" : "last_short")}${UNDO_CUE}</button>`
+        ` aria-label="${escapeHtml(spoken)}">${content(shown)}${UNDO_CUE}</button>`
       );
     }
 

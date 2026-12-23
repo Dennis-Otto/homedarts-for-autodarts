@@ -1837,8 +1837,11 @@ test("between matches a second tap takes the last visit back with its result", (
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const { hass, card } = setup({ ...tournament(), ...undoable(practice(["Kim", "Sam"], 2)) });
   assert.equal(text(card, ".next-up .undo-result"), "Undo the result");
+  assert.equal($(card, ".undo-result").dataset.room, "Confirm?");
   $(card, ".undo-result").click();
   assert.equal(text(card, ".undo-result"), "Confirm?");
+  // It has room for both texts, so the second tap finds it where the first one did.
+  assert.equal($(card, ".undo-result").dataset.room, "Undo the result");
   assert.deepEqual(started(hass), []);
   context.mock.timers.tick(4000);
   assert.equal(text(card, ".undo-result"), "Undo the result");
