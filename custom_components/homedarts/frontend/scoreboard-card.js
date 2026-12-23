@@ -1378,7 +1378,12 @@ export function scoreboardCard(PadCard) {
       if (!this._away || !this.isConnected || hass.connected === false || hass.states === this._away.states) return;
       this._away = null;
       clearTimeout(this._rejoinTimer);
-      this._callerState = callerState(this._state("visit"), gameView((name) => this._state(name)));
+      this._callerState = callerState(
+        this._state("visit"),
+        gameView((name) => this._state(name)),
+        null,
+        this._state("practice")
+      );
       this._tournamentCall = tournamentCallState(tournamentView(this._state("tournament")));
     }
 
@@ -1596,7 +1601,7 @@ export function scoreboardCard(PadCard) {
 
     _announce(visit, view, tournament) {
       if (this._away) return;
-      const current = callerState(visit, view, this._callerState);
+      const current = callerState(visit, view, this._callerState, this._state("practice"));
       const previous = this._callerState;
       this._callerState = current;
       this._celebrate(previous, current);
