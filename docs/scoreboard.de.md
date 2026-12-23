@@ -64,7 +64,7 @@ Die Vollbild-Taste oben rechts auf der Anzeigetafel zeigt die Anzeigetafel allei
 Am Board willst du die Anzeigetafel allein auf dem Bildschirm, und dort soll sie einen ganzen Abend lang bleiben, während du tippst und scrollst. Das iPad kann Home Assistant auf mehrere Arten öffnen, und darin unterscheiden sie sich:
 
 | Weg | Was du bekommst |
-|---|---|
+| --- | --- |
 | **Die Companion-App oder ein Symbol auf dem Home-Bildschirm, mit der Vollbild-Taste** | Die Anzeigetafel allein auf dem Bildschirm. Scrollen, schnelles Tippen auf das Tastenfeld und Drehen des iPads lassen sie dort. Der beste Weg zu spielen. |
 | **Dasselbe ohne die Taste** | Keine Leisten eines Browsers, aber Kopfzeile und Seitenleiste von Home Assistant nehmen Platz weg. |
 | **Safari mit der Vollbild-Taste** | Die Anzeigetafel allein auf dem Bildschirm, mit dem ✕ von Safari in der Ecke oben links. Schnelles Wischen nach unten beendet das Vollbild, was auf der langen Seite für ein neues Spiel leicht passiert, und schnelles Tippen auf das Tastenfeld kann Safaris Warnung vor dem Tippen im Vollbild auslösen. Beides kann eine Seite nicht verhindern. |

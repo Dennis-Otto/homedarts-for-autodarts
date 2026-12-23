@@ -64,7 +64,7 @@ The full-screen button at the top right of the scoreboard puts the scoreboard al
 What you want at the board is the scoreboard alone on the screen, which stays there while you tap and scroll through a whole evening. The iPad has several ways to open Home Assistant, and they differ in that:
 
 | Way | What you get |
-|---|---|
+| --- | --- |
 | **The Companion app, or an icon on the home screen, with the full-screen button** | The scoreboard alone on the screen. Scrolling, quick taps on the keypad and turning the iPad leave it there. The best way to play. |
 | **The same without the button** | No bars of a browser, but Home Assistant's header and sidebar take their room. |
 | **Safari with the full-screen button** | The scoreboard alone on the screen, with Safari's ✕ in its top left corner. A quick swipe down ends full screen, which happens easily on the long new game screen, and quick taps on the keypad can bring up Safari's warning about typing in full screen. A page can prevent neither. |
