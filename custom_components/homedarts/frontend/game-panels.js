@@ -391,6 +391,9 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
   );
 }
 
+// The rounds that a scorecard shows in its usual width, also on a phone.
+const SHORT_CARD = 9;
+
 // Golf and Baseball: the score of every hole or inning per player, and the total.
 function scorecardTable(party, ui) {
   const current = party.winner === null ? party.round : null;
@@ -416,7 +419,7 @@ function scorecardTable(party, ui) {
   });
   const head = rounds.map((round) => `<th${now(round)}>${number(round)}</th>`).join("");
   return (
-    `<table class="scorecard"><thead><tr><th></th>${head}<th class="total">${escapeHtml(ui.t("total"))}</th></tr></thead>` +
+    `<table class="scorecard${played > SHORT_CARD ? " many" : ""}"><thead><tr><th></th>${head}<th class="total">${escapeHtml(ui.t("total"))}</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table>`
   );
 }

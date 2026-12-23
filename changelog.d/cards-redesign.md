@@ -9,4 +9,5 @@
 - **The keypad stays below the header:** on a small tablet, such as 800 × 480 pixels, its first row covered the button *New game* and the status.
 - **No lone tile beside an empty space:** the last tile of the board status card and of the players card stood alone at the right of its row, with a hole beside it. It now fills the row.
 - **The heading of the match summary no longer breaks inside a word** in German, and leaves its room to the names.
+- **Golf with a party fits the screen:** with eight players, the scorecard lay below the tiles and out of sight, and on a phone the total of 18 holes was cut off. The tiles now make room for the card, and all holes and the total show.
 - On a phone, the start of the session no longer squeezes the title of the training card into two lines.

@@ -250,6 +250,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     text-align: left; max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: var(--primary-text-color);
   }
+  /* Eighteen holes on a phone: every one of them and the total in sight. */
+  @container (max-width: 560px) {
+    .scorecard.many th, .scorecard.many td { padding-inline: 0; }
+    .scorecard.many tbody th { max-width: 5.5em; }
+  }
   .scorecard .now { background: color-mix(in srgb, var(--ad-accent) 14%, transparent); }
   .scorecard .total { font-weight: 800; color: var(--primary-text-color); }
   .scorecard tr.active th { color: var(--ad-accent-text); }

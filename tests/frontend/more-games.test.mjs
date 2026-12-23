@@ -301,6 +301,9 @@ test("Golf and Baseball keep a scorecard of every hole and inning", () => {
     aimBeds(gameView((name) => ({ practice: golf })[name])),
     ["SI3", "SO3", "T3", "D3"]
   );
+  // Eighteen holes move closer together on a phone, so that the total stays in sight.
+  const long = board({ practice: { ...golf, attributes: { ...golf.attributes, rounds: 18 } } });
+  assert.match(long.main, /<table class="scorecard many">.*<th>18<\/th><th class="total">/);
   // Extra holes after a tie: the others are out.
   const playoff = party("golf", {
     round: 10,
