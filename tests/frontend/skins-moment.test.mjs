@@ -639,6 +639,51 @@ test("a scene asks for its murmur with every update, also before the show is the
   quiet.card.remove();
 });
 
+test("a dart right behind the last one is heard, and a card that is built anew is not silent", async () => {
+  files.set("treble.wav", "a treble");
+  const night = { mount: (_, __, ui) => ({ update: (state, { cause }) => void (cause !== "first" && ui.play("treble")) }) };
+  const skin = register({ from: "http://ha/test.js", sounds: { treble: "treble.wav" }, scenes: { game: () => night } });
+  const page = await play(skin);
+  await settled();
+  let hand = "off";
+  const dart = async () => {
+    hand = hand === "on" ? "off" : "on";
+    page.give({ "binary_sensor.hand_detected": hand });
+    await settled();
+    return context.played.map(({ source }) => Boolean(source.stopped));
+  };
+  assert.deepEqual([await dart(), await dart()], [[false], [true, false]]);
+  // Another setting makes the show of the card anew, and with it who plays.
+  context.played.at(-1).source.onended();
+  page.card.setConfig({ ...page.card._ownConfig, moments_screen: false });
+  await settled();
+  await dart();
+  const before = context.played.length;
+  await dart();
+  assert.equal(context.played.length, before + 1);
+  page.card.remove();
+});
+
+test("a second screen has no scene to wait for: the skin gets ready, and shows all it has", async (t) => {
+  browser(t);
+  // Nothing of the game is to be seen there, so the place of the scene has no size.
+  resize(0, 0);
+  let ready = 0;
+  const seen = [];
+  const id = register({
+    prepare: async () => void (ready += 1),
+    moment: (event, state, ui) => (seen.push(ui.effects), { html: ui.html`<b>180</b>`, over: "scene" }),
+    scenes: { game: (_, ui) => ui.html`<i></i>` },
+  });
+  const page = await play(id, { config: { show_only: true } });
+  await rest();
+  page.next();
+  assert.deepEqual([ready, seen[0], $(page.card, ".main > .scene .room")], [1, "full", null]);
+  // Over the scene that isn't there, it would show in black.
+  assert.deepEqual([page.layer().className, page.inside()], ["show-layer over-card", "<b>180</b>"]);
+  page.card.remove();
+});
+
 test("a skin knows a second screen, where no scene of its own is to be seen", async (t) => {
   browser(t);
   const seen = [];

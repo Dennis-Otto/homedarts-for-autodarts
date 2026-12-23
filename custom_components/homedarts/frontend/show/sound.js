@@ -140,6 +140,11 @@ export class Sounds {
     if (played.source) played.gain.gain.setTargetAtTime(played.loud, this.card.callerAudio.context.currentTime, seconds / 3);
   }
 
+  // A card that is gone, or built anew, has no sound any more that others would have to leave to it.
+  release(owner) {
+    for (const [once, who] of this.played) if (who === owner) this.played.delete(once);
+  }
+
   stop(played) {
     if (played.ended) return;
     played.ended = true;

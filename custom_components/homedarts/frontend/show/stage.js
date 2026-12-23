@@ -85,7 +85,8 @@ function releaseContexts(root) {
 export class Stage {
   // `host` is what the stage needs of its card: `board` and `main`, elements; `id` of the
   // board; `fills()`, whether a moment may cover the whole screen; `types()`, whether somebody
-  // enters darts by hand; `play()`, see sound.js; and `complain(error)`.
+  // enters darts by hand; `alone()`, whether no scene is to be seen, as on a second screen;
+  // `play()`, see sound.js; and `complain(error)`.
   constructor(host) {
     this.host = host;
     // Who may answer a fact, in this order: a function of the fact and of whether only the light
@@ -138,7 +139,7 @@ export class Stage {
   // browser covers a page for sure.
   place(over) {
     if (this.host.types()) return "scene";
-    if (over !== "screen") return over === "scene" ? "scene" : "card";
+    if (over !== "screen") return over === "scene" && !this.host.alone?.() ? "scene" : "card";
     return this.host.fills() && typeof this.host.board.showPopover === "function" ? "screen" : "card";
   }
 
