@@ -176,11 +176,24 @@ test("a player who left comes back, and one who comes late joins the round robin
   assert.deepEqual(asked(hass)[1], ["join_tournament", { config_entry_id: "entry-1", player: "Robin" }]);
 });
 
-test("other formats take nobody new, but whoever left comes back", () => {
-  const { card } = setup(tournament({ format: "knockout" }));
+test("every format takes who comes late and says how, and a full one whoever left", () => {
+  for (const [format, hint] of [
+    ["knockout", /^The player takes a bye, or meets somebody/],
+    ["double_knockout", /^The player takes a bye, or meets somebody/],
+    ["groups_knockout", /^The player joins a group/],
+  ]) {
+    const { card } = setup(tournament({ format }));
+    open(card);
+    assert.equal(chips(card, "now")[1], "A player comes late");
+    tap(card, "now", "join");
+    assert.match(text(card, ".now-opened p"), hint);
+    assert.deepEqual(chips(card, "join"), ["Sam", "Lea"]);
+  }
+  const { card } = setup(tournament({ players: Array(8).fill("x") }));
   open(card);
   assert.equal(chips(card, "now")[1], "A player comes back");
   tap(card, "now", "join");
+  assert.match(text(card, ".now-opened p"), /^Tap the player/);
   assert.equal($(card, ".lobby-late"), null);
   assert.deepEqual(chips(card, "join"), ["Sam"]);
   // Nobody left a full round robin, so nobody can join it either.

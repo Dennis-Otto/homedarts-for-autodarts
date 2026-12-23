@@ -50,6 +50,7 @@ import {
   tournamentHtml,
   tournamentLabel,
   tournamentPlayers,
+  LATE_HINTS,
   tournamentStartData,
   tournamentView,
 } from "./tournament.js";
@@ -1853,34 +1854,34 @@ export function scoreboardCard(PadCard) {
       this._update();
     }
 
-    // The last visit can be undone while the board is empty.
-    _undoable(darts) {
-      return this._state("practice")?.attributes?.undo === true && !darts.length;
+    // The last visit can be undone while the board is empty, and the one before it while
+    // the darts of a visit that came back so are the current visit.
+    _undoable() {
+      return this._state("practice")?.attributes?.undo === true;
     }
 
     // The tile beside the darts: the score of the visit being thrown, or, while the board
-    // is empty and between games, the last visit, which a tap undoes where it can. It
-    // takes the place of a button of its own, so nothing moves when the darts are pulled.
+    // is empty and between games, the last visit, which a tap undoes where it can. A visit
+    // that came back so has the undo of the one before it. It takes the place of a button
+    // of its own, so nothing moves when the darts are pulled.
     _visitTile(view, visit, darts, undo) {
       const t = (key) => this._t(key);
       // Before the first dart of a match, the last visit belongs to the game before.
       const fresh = gameState(view) === "running" && this._state("practice")?.attributes?.fresh === true;
       const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
-      if (view.mode !== "idle" && darts.length) {
-        return (
-          `<div class="sum"><span class="muted">${escapeHtml(t("visit_short"))}</span>` +
-          `<span class="value">${escapeHtml(usable(visit) ? visit.state : "–")}</span></div>`
-        );
-      }
-      const score = last ? String(last.score) : "–";
-      const content = (name) => `<span class="muted">${escapeHtml(t(name))}</span><span class="value">${escapeHtml(score)}</span>`;
-      if (!undo) return `<div class="sum last">${content("last_short")}</div>`;
+      const current = view.mode !== "idle" && darts.length > 0;
+      const score = current ? (usable(visit) ? visit.state : "–") : last ? String(last.score) : "–";
+      const name = current ? "visit_short" : "last_short";
+      const style = current ? "sum" : "sum last";
+      // The space keeps the word and the score apart for screen readers and voice control.
+      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span> <span class="value">${escapeHtml(score)}</span>`;
+      if (!undo) return `<div class="${style}">${content(name)}</div>`;
       const confirm = this._confirm === "undo";
-      const shown = confirm ? "undo_short" : "last_short";
+      const shown = confirm ? "undo_short" : name;
       // The name begins with what the tile says, by which voice control finds it.
-      const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : "undo_visit")}`;
+      const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : current ? "undo_before" : "undo_visit")}`;
       return (
-        `<button type="button" class="sum last tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
+        `<button type="button" class="${style} tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
         ` aria-label="${escapeHtml(spoken)}">${content(shown)}${UNDO_CUE}</button>`
       );
     }
@@ -1907,7 +1908,7 @@ export function scoreboardCard(PadCard) {
         return { title, meta, tournament: false, on, leavers: on ? this._leavers(view) : [], back: [], known: [], late: false };
       }
       const players = this._state("tournament").attributes.players ?? [];
-      const late = tournament.format === "round_robin" && players.length < tournamentPlayers("round_robin")[1];
+      const late = players.length < tournamentPlayers(tournament.format)[1] && LATE_HINTS[tournament.format];
       const known = late ? lobbySuggestions(this._state("profiles"), this._board().names, links, players) : [];
       return {
         title: this._t("tournament"),
@@ -2208,7 +2209,7 @@ export function scoreboardCard(PadCard) {
           ...ui,
           fresh: this._bracket.fresh,
           startNow: Boolean(this._ids.tournamentNext) && !this.preview,
-          undo: Boolean(c.corrections && !this.preview && this._undoable(visitThrows(visit))),
+          undo: Boolean(c.corrections && !this.preview && this._undoable()),
           confirmUndo: this._confirm === "undo-result",
         }));
       } else if (tournament.label) {
@@ -2283,7 +2284,7 @@ export function scoreboardCard(PadCard) {
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
       if (!el.visit) return;
       el.visit.hidden = away;
-      const undo = Boolean(c.corrections && !this.preview && !away && this._undoable(darts));
+      const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
       // A dart that counted nothing in a Cricket game is struck through.
       const dead = deadDarts(view, darts);
       // On a dartboard without Autodarts every dart is entered by hand; only corrections stand out.

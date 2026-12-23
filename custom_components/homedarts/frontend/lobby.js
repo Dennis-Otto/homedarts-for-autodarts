@@ -446,6 +446,7 @@ function lobbyRulesHtml(game, ui) {
 
 // The game on the board above the choice of the next one: what is played, who has to go
 // home, who joins the tournament, and the end of it. Leaving and the end need a second tap.
+// While a player can come late, now.late is the text that says how.
 function lobbyNowHtml(choice, ui, button, text) {
   const { now } = ui;
   if (!now) return "";
@@ -465,7 +466,7 @@ function lobbyNowHtml(choice, ui, button, text) {
         `<div class="suggestions">${now.leavers.map((player) => chip("leave", player, "tournament_leave_confirm")).join("")}</div>`
       : "",
     join: joins
-      ? `<p class="muted">${text(now.late ? "tournament_join_hint" : "tournament_back_hint")}</p>` +
+      ? `<p class="muted">${text(now.late || "tournament_back_hint")}</p>` +
         `<div class="suggestions">${[...now.back, ...now.known].map((player) => chip("join", player, "tournament_join_confirm")).join("")}</div>` +
         (now.late
           ? `<div class="name-entry"><input class="lobby-late" type="text" maxlength="${LOBBY_LIMITS.name}" autocomplete="off"` +

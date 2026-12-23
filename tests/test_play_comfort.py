@@ -300,6 +300,7 @@ async def test_undo_the_last_visit_to_correct_it(hass, aioclient_mock):
     assert state(hass, "sensor", "practice_remaining") == "361"
     assert [dart["segment"] for dart in throws(hass)] == ["T20", "S20", "T20"]
     assert state(hass, "sensor", "training_points") == "140"
+    # No visit came before it.
     with pytest.raises(ServiceValidationError) as error:
         await act(hass, "undo_visit")
     assert error.value.translation_key == "undo_unavailable"

@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from datetime import timedelta
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import callback
@@ -17,7 +17,11 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts.diagnostics import async_get_config_entry_diagnostics
 from custom_components.homedarts.errors import AutodartsConnectionError
-from custom_components.homedarts.local_api import MAX_ANSWER, AutodartsLocalClient
+from custom_components.homedarts.local_api import (
+    MAX_ANSWER,
+    AutodartsLocalAuthError,
+    AutodartsLocalClient,
+)
 from custom_components.homedarts.local_coordinator import AutodartsLocalCoordinator
 from custom_components.homedarts.repairs import async_offer_address
 
@@ -384,17 +388,6 @@ async def test_poll_keeps_only_known_values(hass, aioclient_mock):
     assert readings["stats"] == {"fps": 9}
     assert readings["camera_state"] == {"isRunning": True}
     assert readings["camera_stats"] == {"fps": [30, None, None]}
-
-
-async def test_board_that_stays_away_is_polled_less_often(hass, aioclient_mock):
-    entry = await setup_local(hass, aioclient_mock)
-    coordinator = entry.runtime_data.local
-    await fail(coordinator, times=9)
-    assert coordinator.update_interval == timedelta(seconds=2)
-    await fail(coordinator, times=1)
-    assert coordinator.update_interval == timedelta(seconds=15)
-    await coordinator.async_refresh()
-    assert coordinator.update_interval == timedelta(seconds=2)
 
 
 async def test_board_off_at_the_start_still_loads(hass, aioclient_mock):
@@ -824,3 +817,77 @@ async def test_diagnostics_tell_how_the_connection_went(hass, aioclient_mock):
         "motion_frames": False,
     }
     assert "192.0.2.10" not in str(diagnostics)
+
+
+# -- back after an outage ------------------------------------------------------------
+
+
+async def test_a_board_that_is_away_is_looked_for_every_second(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    client = coordinator.client
+    await fail(coordinator, times=2)
+    # Two missed reads are a short hiccup.
+    assert coordinator.last_update_success
+    assert coordinator.update_interval == timedelta(seconds=2)
+    await fail(coordinator, times=1)
+    assert not coordinator.last_update_success and client.away
+    assert coordinator.update_interval == timedelta(seconds=1)
+    # Its PC is off: ten minutes later, it is asked less often.
+    coordinator.connection.offline_since -= 600
+    await fail(coordinator, times=1)
+    assert coordinator.update_interval == timedelta(seconds=15)
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and not client.away
+    assert coordinator.update_interval == timedelta(seconds=2)
+
+
+async def test_a_board_that_refuses_is_there(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    error = AutodartsLocalAuthError("HTTP 403")
+    await fail(coordinator, times=9, error=error)
+    assert not coordinator.client.away
+    assert coordinator.update_interval == timedelta(seconds=2)
+    await fail(coordinator, times=1, error=error)
+    assert coordinator.update_interval == timedelta(seconds=15)
+
+
+@pytest.mark.parametrize("silent", [True, False])
+async def test_a_silent_socket_is_renewed_after_an_outage(hass, aioclient_mock, silent):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    socket = AsyncMock()
+    coordinator.client._open_socket = socket
+    coordinator.stream_connected = True
+    await fail(coordinator, times=1)
+    if not silent:
+        coordinator.async_receive("state", board(T20))
+    await coordinator.async_refresh()
+    assert socket.close.await_count == int(silent)
+    # The next connection doesn't wait for its turn.
+    assert coordinator._reconnect_now.is_set() is silent
+    # One answer after the other: nothing was lost, so the socket stays.
+    await coordinator.async_refresh()
+    assert socket.close.await_count == int(silent)
+
+
+async def test_a_connection_fails_quickly_only_while_the_board_is_away():
+    session = MagicMock(closed=False)
+    answer = AsyncMock(status=200)
+    answer.__aenter__.return_value.status = 401
+    session.request.return_value = answer
+    session.ws_connect = AsyncMock()
+    client = AutodartsLocalClient("192.0.2.10", 3180, session)
+    waits = []
+    for away in (False, True):
+        client.away = away
+        with pytest.raises(AutodartsLocalAuthError):
+            await client.get_state()
+        waits.append(session.request.call_args.kwargs["timeout"].sock_connect)
+        with patch("asyncio.timeout", wraps=asyncio.timeout) as timeout:
+            await client._connect("/api/events")
+        waits.append(timeout.call_args.args[0])
+    assert waits == [None, 10, 1.5, 3]
+    # Without a socket, there is none to renew.
+    await client.renew_socket()
