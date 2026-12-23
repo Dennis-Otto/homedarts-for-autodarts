@@ -3749,7 +3749,7 @@ async ([path, device]) => {
         title: 'Live', path: 'live', type: 'sections', max_columns: 2,
         sections: [{ type: 'grid', column_span: 2, cards: [card('homedarts-card')] }],
       },
-      { title: 'Scoreboard', path: 'scoreboard', panel: true, cards: [card('homedarts-scoreboard-card', { full_height: true })] },
+      { title: 'Scoreboard', path: 'scoreboard', panel: true, cards: [card('homedarts-scoreboard-card', { full_height: true, tricks: 'off' })] },
     ] },
   });
 }

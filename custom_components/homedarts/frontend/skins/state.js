@@ -314,12 +314,12 @@ const aimOf = (view, { aimBeds }) => [
 // their seats. One that names somebody who is gone is history.
 export function eventsOf(facts, players) {
   const at = (seat) => players.find((player) => player.seat === seat);
-  return list(facts).flatMap(({ seat, corrected, previous_name: held, ...fact }) => {
+  return list(facts).flatMap(({ seat, corrected, previous_name: held, times_all: timesAll, ...fact }) => {
     const named = { player: at(seat) };
     for (const key of ["by", "owner"]) if (key in fact) named[key] = at(fact[key]);
     if (fact.winners) named.winners = fact.winners.map(at);
     if (Object.values(named).flat().includes(undefined)) return [];
-    const before = fact.type === "personal_best" ? { previousName: text(held) } : {};
+    const before = fact.type === "personal_best" ? { previousName: text(held) } : fact.type === "trick" ? { timesAll: whole(timesAll) ?? 1 } : {};
     return [{ corrected: corrected === true, event: { ...fact, ...before, ...named } }];
   });
 }

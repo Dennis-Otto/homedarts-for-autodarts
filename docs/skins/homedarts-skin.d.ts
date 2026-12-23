@@ -459,7 +459,8 @@ export type TextKey =
   | "drill_checked"
   | "drill_best"
   | "drill_part"
-  | "next_player";
+  | "next_player"
+  | `trick_${string}`;
 
 /* ------------------------------------------------------------------------------------------- *
  * The state of the running game
@@ -1117,7 +1118,8 @@ export type GameEvent =
   | TargetDoneEvent
   | CheckoutAttemptEvent
   | DrillFinishedEvent
-  | PersonalBestEvent;
+  | PersonalBestEvent
+  | TrickEvent;
 
 /**
  * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
@@ -1313,3 +1315,57 @@ export interface PersonalBestEvent extends EventBase {
   /** Who held it until now, where the board knows: for a leg, not for a visit or a training game. */
   previousName: string | null;
 }
+
+/**
+ * A small surprise: the visit is something special, though nobody needs a 180 for it. Three doubles, 26 once
+ * more, or the best visit of the player so far. At most one for each visit that is complete, and none beside a
+ * greater moment, such as a leg. Chance decides whether a trick is told, so that it stays a surprise, and the
+ * user says how often: what reaches you is wanted.
+ *
+ * Without an answer of yours, the card shows its own small picture.
+ */
+export interface TrickEvent extends EventBase {
+  type: "trick";
+  dart: null;
+  trick: Trick;
+  /** `fail` winks at darts that went wrong. Tease the darts, never the player: whoever doesn't want that gets none. */
+  mood: "cheer" | "funny" | "fail";
+  /** From 1, now and then, to 3, hardly ever. */
+  rarity: 1 | 2 | 3;
+  /** Which users are told of it: `rare` everybody who wants tricks at all, `party` only those who want the most. */
+  level: "rare" | "normal" | "party";
+  /** The first time in this match for this player. */
+  first: boolean;
+  /**
+   * How often it has come this evening, this time included: for this player, and for everybody. A gag can grow with it, such as a
+   * second breakfast larger than the first. An evening goes on over the matches and ends after six hours without a dart.
+   */
+  times: number;
+  timesAll: number;
+  /** One in twenty comes in gold, never one that teases: larger, longer, with a fanfare. */
+  golden: boolean;
+  /**
+   * From 0 up to 1, the same on every screen: `Math.floor(event.dice * versions)` chooses one of your versions. For the same
+   * trick and player it goes on by a third to two thirds, so of three versions or more none comes twice in a row.
+   */
+  dice: number;
+  /** What it is about: the points of the visit, the number that all three darts hit, or what is left. `null` where it is about neither. */
+  value: number | null;
+}
+
+/**
+ * The names of the tricks; the documentation says when each comes. Some are missing here on purpose: they are for people
+ * to find. `ui.t("trick_breakfast")` is the title of a trick in the language of the user, a joke of its own in each, and a
+ * name that this card doesn't know reads as a surprise. `trick_breakfast_2` and `trick_breakfast_3` are those of the second and
+ * the third one of an evening; a trick without them has its first title there. @open Return `undefined` for a name that you don't know.
+ */
+export type Trick =
+  | "three_doubles" | "two_doubles" | "three_triples" | "three_twenties" | "three_of_a_kind" | "same_bed"
+  | "shanghai_hand" | "tight_group" | "neighbours" | "world_tour" | "straight" | "both_bulls" | "all_red"
+  | "all_green" | "checkerboard" | "sandwich" | "upstairs" | "slide" | "rescue" | "repdigit" | "ton" | "echo"
+  | "copycat" | "counter" | "landing" | "premiere" | "best_so_far" | "steady" | "phoenix" | "overtake"
+  | "comeback" | "long_night" | "cheer_up" | "three_misses" | "breakfast" | "lonely_one" | "wrong_door"
+  | "crash" | "first_dart_bust" | "serial_bust" | "on_one" | "double_trouble" | "wire" | "bogey"
+  | "white_horse" | "closed_shop" | "hole_in_one" | "bunker" | "home_run" | "diet" | "revenge" | "own_goal"
+  | "nine_lives" | "back_to_start" | "seven_leagues"
+  | (string & {});

@@ -45,6 +45,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `<name>-card.js` | One card each |
 | `homedarts-card.js` | The card module, which names all of them |
 | `showtime.js`, `homedarts-show.js`, `show/` | What plays at the [big moments](#how-a-big-moment-reaches-the-scoreboard): what loads it, and a module of its own |
+| `homedarts-tricks.js`, `tricks/` | The stickers of the [tricks](#how-a-trick-is-found-and-shown), a module of their own that `showtime.js` loads |
 | `looks.js`, `homedarts-skins.js`, `skins/` | The [skins](#how-a-skin-reaches-the-scoreboard): what loads them, and a module of their own |
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
@@ -79,6 +80,19 @@ A 180, a game shot or a won match can show a [film of the user](films.md) in pla
 - **What plays is a source.** `stage.sources` are functions `(fact, light) => answer`, asked in their order: `undefined` asks on, and `null` means that the moment shows nothing. An answer has `over` (`"scene"`, `"card"` or `"screen"`), `ms` and `mount(place)`. The film of the user is the first source, so it wins over everything else, and the `moment` of a skin the second one ([decision 1019](decisions/1019-the-card-ends-every-big-moment.md)).
 - **The names of the files** are read by `film_moment()` of `films.py`. The integration and the cards have to take the same players for one: `tests/fixtures/film_names.json` holds both to it.
 - **Without Home Assistant,** `new Stage({ board, main, id, fills, types, play, complain })` needs nothing but elements, as `tests/frontend/show-stage.test.mjs` shows.
+
+### How a trick is found and shown
+
+A [trick](tricks.md) is a small surprise in a visit that is complete. `tricks.py` finds it, without Home Assistant: `Seen` is the visit with what the match brought its player before, `TRICKS` has each trick with its rarity, its mood and the question whether a visit is one, and `Tricks` decides whether it is told. The [journal](entities.md#what-the-last-visits-did) tells it as a fact, so a correction or an undo takes it back like every other one.
+
+- **Chance is thrown once for each visit,** from a seed that the board keeps (`Tricks.rolls()`): every screen shows the same, and a restart or an undo throws the same again. A test sets `rolls` to what it needs; in every other test, `no_tricks` of `tests/conftest.py` keeps them away.
+- **How often is measured.** `test_everybody_gets_about_as_many` lets the bot play at three levels. After a change of a trick or of `PACE`, look at the numbers in [the documentation](tricks.md#how-often-measured) again.
+- **`level` is the setting from which on a trick shows.** Each level has a memory of its own, so *Rare*, *Normal* and *Party* each keep the rules: never the same twice in a row, never two in a row that tease. The scoreboard leaves out what its user doesn't want (`Showtime.wants()`), and automations see the level.
+- **The pictures** are functions in `tricks/cheers.js`, `fails.js` and `own.js` that put shapes of `parts.js` together, with the little dart as their hero: `hero()` draws him as the player who threw, `dart()` everybody else, and `heroOf()` is the one place that knows what a player wears. What stands still is the punchline: a movement leads to it or swings around it, so whoever asks for less motion sees the same joke. `titles.js` has the titles, a joke of its own for each language and no translation; the translation bot leaves them alone.
+- **An evening** goes on over the matches: `times` and `times_all` count a trick for its player and for everybody until six hours pass without a dart, for the gags that grow. Only four do, see `times_all` in `tricks/`.
+- **First large, then out of the way.** `middleFor()` of `tricks/place.js` is the large size in the middle of the card, `placeFor()` the gap that covers no score, and `STICKER_CSS` flies from one to the other. `goesOn()` of `showtime.js` says whether somebody can throw already: then it begins in the gap, or goes there at once.
+- **They load with the first trick,** 22 KB. A page without one asks for nothing.
+- **A new trick** needs a line in `TRICKS` with a case in `tests/test_tricks.py`, a picture, a title in five languages, its name in `Trick` of `docs/skins/homedarts-skin.d.ts`, and a line on the page of the documentation in English and German. `TRICKS=write` with the tests of `tests/test_tricks.py` and `tests/frontend/tricks.test.mjs` writes the list and the pictures of the documentation anew. A secret one stands nowhere but in the code.
 
 ### How a skin reaches the scoreboard
 

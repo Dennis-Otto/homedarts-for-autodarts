@@ -176,6 +176,14 @@ def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
 
 
 @pytest.fixture(autouse=True)
+def no_tricks():
+    """No small surprise comes by chance into what a test expects; the tests of the
+    tricks throw the dice themselves, see test_tricks.py."""
+    with patch("custom_components.homedarts.tricks.Tricks.of", lambda self, seen: None):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def custom_integration(enable_custom_integrations):
     """Enable discovery of the real integration from this repository."""
 

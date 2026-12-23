@@ -24,16 +24,17 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
 from .card_bundle import ENTRY as CARD
-from .card_bundle import SHOW, SKINS, bundle
+from .card_bundle import SHOW, SKINS, TRICKS, bundle
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
 # Every file of the cards: the small module of every page, and the many that become the card
 # module, with the texts of each language in text/. A page gets that one, all cards in one
-# file, from the small module on the first use of a card. The files of skins/ and show/ become
-# one more each, which a card asks for once it has a look other than the standard one, and a
-# scoreboard once it has something to show at its big moments.
+# file, from the small module on the first use of a card. The files of skins/, show/ and
+# tricks/ become one more each, which a card asks for once it has a look other than the
+# standard one, and a scoreboard once it has something to show at its big moments or wants
+# small surprises.
 FRONTEND = Path(__file__).parent / "frontend"
 # What Home Assistant loads on every page, whether it shows a card or not: small stand-ins
 # for the cards and the dashboard strategy, which is there before Home Assistant stops
@@ -274,6 +275,7 @@ def _load() -> tuple[dict[str, tuple[bytes, bytes]], str]:
         CARD: bundle(files),
         SKINS: bundle(files, SKINS),
         SHOW: bundle(files, SHOW),
+        TRICKS: bundle(files, TRICKS),
     }
     # Without a time stamp the same file always compresses to the same bytes.
     return {

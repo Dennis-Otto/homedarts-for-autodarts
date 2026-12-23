@@ -37,8 +37,11 @@ export function helpers(card, { about, settings, file, load, film, hint }) {
     load,
     film,
     t(key, values = {}) {
-      if (!TEXTS.includes(key)) hint(`ui.t("${key}") is none of the texts that stay, see homedarts-skin.d.ts`);
-      return card.fill(text(key), values);
+      if (!TEXTS.includes(key) && !key.startsWith("trick_")) hint(`ui.t("${key}") is none of the texts that stay, see homedarts-skin.d.ts`);
+      // A trick without a title for the second or the third time has the first one, and a trick that
+      // this card doesn't know is a surprise.
+      const keys = key.startsWith("trick_") ? [key, key.replace(/_\d$/, ""), "trick_surprise"] : [key];
+      return card.fill(text(keys.find((one) => text(one) !== one) ?? key), values);
     },
     bed: (bed) => dash(bed, () => card.hitLabel(about().hass, bed)),
     target: (target) =>

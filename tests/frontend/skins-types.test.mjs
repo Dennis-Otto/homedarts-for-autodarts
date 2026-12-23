@@ -102,6 +102,8 @@ test("nothing that the interface promises goes or changes", () => {
 
 test("the promised texts are texts of the card, in the types as in the helpers", () => {
   const promised = parts(promises().TextKey).map((text) => text.slice(1, -1));
+  // Every trick has a title besides.
+  assert.equal(promised.pop(), "trick_${string}");
   assert.deepEqual(promised, TEXTS);
   for (const key of TEXTS) assert.ok(TEXT.en[key], key);
 });

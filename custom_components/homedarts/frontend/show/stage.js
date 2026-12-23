@@ -42,6 +42,7 @@ const GREATEST = [
   "number_taken",
   "target_done",
   "bust",
+  "trick",
   "visit",
   "dart",
   // The replay of a clip, which waits for all of them.
@@ -89,8 +90,8 @@ export class Stage {
   // `play()`, see sound.js; and `complain(error)`.
   constructor(host) {
     this.host = host;
-    // Who may answer a fact, in this order: a function of the fact and of whether only the light
-    // form will do. It returns an answer, null for nothing at all, or undefined.
+    // Who may answer a fact, in this order: a function of the fact, of whether only the light
+    // form will do, and of all facts that came with it. It returns an answer, null for nothing at all, or undefined.
     this.sources = [];
     this.playing = null;
     this.waiting = [];
@@ -127,7 +128,7 @@ export class Stage {
   choose(facts, light) {
     for (const fact of [...facts].sort((one, other) => rankOf(one.type) - rankOf(other.type))) {
       for (const source of this.sources) {
-        const answer = source(fact, light);
+        const answer = source(fact, light, facts);
         if (answer === null) return null;
         if (answer) return { fact, answer };
       }

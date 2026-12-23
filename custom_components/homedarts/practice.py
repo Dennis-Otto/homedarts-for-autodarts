@@ -75,6 +75,7 @@ from .scoring import (
 from .scoring import average as _average
 from .summary import HIGH_VISITS, Tally
 from .training import hit_key
+from .tricks import Tricks
 
 GAMES = (101, 301, 501, 701, 901, 1001)
 LEG_HISTORY = 10
@@ -371,6 +372,8 @@ class PracticeGame:
         # What happened in the game, visit by visit, for whoever can't tell it from
         # the states of the board, see facts.py.
         self.facts = Teller(self)
+        # The small surprises of the visits, see tricks.py.
+        self.tricks = Tricks()
         # The number of the visit at the board, which grows with every visit and leg
         # and comes back with an undo, and that of the first visit of the match.
         self.visit_id = 1
@@ -552,6 +555,7 @@ class PracticeGame:
         self.serial = serial if type(serial) is int and serial >= 0 else 0
         # Up to version 2.11, nobody counted visits and legs, and nothing was told.
         self.facts.restore(saved.get("moments"))
+        self.tricks.restore(saved.get("tricks"))
         self.visit_id = bounded_count(saved.get("visit_id"), 1, 10**9, 1)
         self._first_visit = bounded_count(
             saved.get("first_visit"), 1, self.visit_id, self.visit_id
@@ -618,6 +622,7 @@ class PracticeGame:
             "match_started": self.match_started,
             "serial": self.serial,
             "moments": self.facts.stored(),
+            "tricks": self.tricks.stored(),
             "visit_id": self.visit_id,
             "first_visit": self._first_visit,
             "leg": self.leg_number,
@@ -1355,8 +1360,7 @@ class PracticeGame:
             if self.match_started is None and self._thrown():
                 self.match_started = stamp(now)
         events = [] if self.bulling else self.mode.track()
-        self.facts.follow(now)
-        return events
+        return [*events, *self.facts.follow(now)]
 
     def score_visit(
         self,
@@ -1400,12 +1404,12 @@ class PracticeGame:
             self.double_hits.record(self._thrown())
         played = self.drill is not None or (self.mode.playing and not self.over)
         booked = played and bool(self._thrown() or (empty and self.passes()))
-        ended = self.facts.end() if booked else None
+        ended = self.facts.end(now) if booked else None
         if not self.mode.playing:
             events = self.mode.book(now)
         elif booked:
             events = self._book_bull_off() if self.bulling else self.mode.book(now)
-        self.facts.book(ended, events, now)
+        events = [*self.facts.book(ended, events, now), *events]
         self._visit, self._skip, self._announced = [], 0, None
         return self._summarized(events, True, now)
 
@@ -1546,6 +1550,7 @@ class PracticeGame:
                 self.starts.insert(players - 1, self.starts.pop(seat))
             del self.players[seat], self.tallies[seat], self._places[seat]
             self.facts.leave(seat + 1, self._first_visit)
+            self.tricks.leave(seat + 1)
             self._leave_last_leg(seat + 1)
             self.set_starter = seat_after(self.set_starter, seat, players)
             self.starter = seat_after(self.starter, seat, players)

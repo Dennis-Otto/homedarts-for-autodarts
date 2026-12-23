@@ -145,6 +145,14 @@ test("a game says how many can play, and who is next", () => {
   assert.equal(state("golf", "the last but one of 18 holes").game.players[0].scorecard.length, 16);
 });
 
+test("a trick says how often it has come this evening, for its player and for all", () => {
+  const item = recorded("501", "a visit under way");
+  const fact = { id: 9, visit: item.practice.attributes.visit_id, seat: 1, type: "trick", dart: null, trick: "breakfast", mood: "fail", times: 2 };
+  const told = (more) => made(changed(item, { moments: [{ ...fact, ...more }] })).state.visit.events[0];
+  assert.deepEqual(pick(told({ times_all: 5 }), "trick", "times", "timesAll", "times_all"), ["breakfast", 2, 5, undefined]);
+  assert.equal(told({}).timesAll, 1);
+});
+
 test("a best of the board says who held it", () => {
   const item = recorded("501", "a visit under way");
   const fact = { id: 9, visit: item.practice.attributes.visit_id, seat: 1, type: "personal_best", dart: null, record: "highest_checkout", value: 100, previous: 80 };

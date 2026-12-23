@@ -12,6 +12,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.homedarts import films
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.films import MOMENTS, film_moment, player_key
+from custom_components.homedarts.tricks import TRICKS
 
 ROOT = Path(__file__).parents[1]
 CASES = json.loads((ROOT / "tests/fixtures/film_names.json").read_text("utf-8"))
@@ -67,7 +68,7 @@ def test_every_moment_that_the_games_tell_can_have_a_film():
         for row in table.splitlines()[2:]
         for kind in re.findall(r"`(\w+)`", row.split("|")[1])
     }
-    assert told == {*MOMENTS.values(), "dart", "visit"}
+    assert told == {*MOMENTS.values(), "dart", "visit"} - set(TRICKS)
 
 
 async def test_the_films_of_the_media_folder_play_without_a_login(

@@ -894,6 +894,47 @@ actions:
 mode: single
 ```
 
+### Light in the color of the mood
+
+Every [trick](tricks.md) of a visit is an event: green for a cheer, yellow for a joke, violet for darts that went wrong. `level` says from which setting on the scoreboards show it: `rare` and `normal` leave out those that only *Party* shows. The golden one gets more light.
+
+```yaml
+alias: Darts - party light
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.autodarts_board_events
+    options:
+      event_type:
+        - trick
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.level in ['rare', 'normal'] }}"
+actions:
+  - variables:
+      trick: "{{ trigger.to_state.attributes }}"
+  - action: light.turn_on
+    target:
+      entity_id: light.dartroom
+    data:
+      rgb_color: >-
+        {{ {'cheer': [0, 220, 60], 'funny': [255, 190, 0], 'fail': [120, 60, 255]}
+           .get(trick.mood, [255, 255, 255]) }}
+      brightness_pct: "{{ 100 if trick.golden else 60 }}"
+      transition: 0.3
+  - delay: 3
+  - action: light.turn_on
+    target:
+      entity_id: light.dartroom
+    data:
+      color_temp_kelvin: 4000
+      brightness_pct: 100
+      transition: 1
+mode: restart
+```
+
+For one trick alone, ask for its name, such as the coffee machine for `{{ trigger.to_state.attributes.trick == 'breakfast' }}`.
+
 ### Light up the board while you pull the darts
 
 ```yaml

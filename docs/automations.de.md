@@ -895,6 +895,47 @@ actions:
 mode: single
 ```
 
+### Licht in der Farbe der Stimmung
+
+Jedes [Kunststück](tricks.de.md) einer Aufnahme ist ein Ereignis: Grün für Jubel, Gelb für einen Scherz, Violett für Darts, die danebengehen. `level` sagt, ab welcher Einstellung die Anzeigetafeln es zeigen: `rare` und `normal` lassen weg, was nur *Party* zeigt. Das goldene bekommt mehr Licht.
+
+```yaml
+alias: Darts – Partylicht
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.autodarts_board_ereignisse
+    options:
+      event_type:
+        - trick
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.level in ['rare', 'normal'] }}"
+actions:
+  - variables:
+      trick: "{{ trigger.to_state.attributes }}"
+  - action: light.turn_on
+    target:
+      entity_id: light.dartraum
+    data:
+      rgb_color: >-
+        {{ {'cheer': [0, 220, 60], 'funny': [255, 190, 0], 'fail': [120, 60, 255]}
+           .get(trick.mood, [255, 255, 255]) }}
+      brightness_pct: "{{ 100 if trick.golden else 60 }}"
+      transition: 0.3
+  - delay: 3
+  - action: light.turn_on
+    target:
+      entity_id: light.dartraum
+    data:
+      color_temp_kelvin: 4000
+      brightness_pct: 100
+      transition: 1
+mode: restart
+```
+
+Für ein einziges Kunststück frag nach seinem Namen, etwa die Kaffeemaschine mit `{{ trigger.to_state.attributes.trick == 'breakfast' }}`.
+
 ### Boardlicht bei der Entnahme
 
 ```yaml

@@ -55,7 +55,7 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 
 <img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
 
-- **33 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
+- **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
 - **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
@@ -240,6 +240,7 @@ const moment = (event, state, ui) => {
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
 - **`highlight`** is an event of its own, for whoever wants a [replay](films.md#a-replay-from-a-camera): the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a [second screen](films.md#a-second-screen), where no scene is to be seen. What your scene shows by itself needs a moment there.
+- **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its [name](tricks.md#the-tricks), `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the [settings of the user](tricks.md#how-often) have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
 - **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
 
 ## Settings, fonts and files

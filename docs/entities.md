@@ -76,6 +76,7 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `tournament_player_joined` | A player [came back into the tournament or joined it late](#join-a-tournament-homedartsjoin_tournament) | `format`, `game`, `matches`, `name`, `returned`, `players`, `withdrawn` |
 | `tournament_finished` | The last match of the tournament counts | `format`, `game`, `matches`, `winner`, `runner_up`, `third` (none in a knockout without the match for third place; in a double elimination the loser of the losers' final), `players` |
 | `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known), `previous_name` (who held the record until then, if known) |
+| `trick` | A visit is [something special](tricks.md), such as three doubles or 26 once more; chance decides whether it is told | `trick` (its name), `mood` (`cheer`, `funny` or `fail`), `rarity` (1 to 3), `level` (`rare`, `normal` or `party`: from which setting on the scoreboards show it), `first` (for the first time in this match), `times` and `times_all` (how often it has come this evening, for this player and for everybody), `golden`, `value` (what it is about, such as the points), `dice`, `game`, `player`, `name`, `players` |
 | `daily_goal_reached` | Today's darts reach the [daily goal](#personal-bests-streak-and-daily-goal), once per day | `goal`, `darts`, `streak` |
 | `weekly_report` | The [report week](#weekly-report) ends, by default on Monday at midnight | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` and `summary` |
 | `achievement_unlocked` | A named player reaches a new tier of an [achievement](#achievements) | `player`, `name`, `achievement`, `tier`, `tiers`, `threshold` |
@@ -378,6 +379,7 @@ moments:
 | `checkout_attempt` | An attempt at a finish ended in the checkout training, the 121 checkout or Catch 40 | `goal`, `success`, `darts` |
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
 | `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on | `record`, `value`, `previous`, `previous_name` |
+| `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
 - **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.

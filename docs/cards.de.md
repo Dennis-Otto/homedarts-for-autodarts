@@ -430,6 +430,8 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `summary_seconds` | 0–600 | `0` | Wie lange die Zusammenfassung bleibt, in Sekunden; `0` zeigt sie bis zum nächsten Spiel |
 | `moments` | `full`, `light`, `off` | `full` | Was eine 180, eine Aufnahme ab 100, neun Marks, ein Game Shot und das Match zeigen: deine eigenen [Filme](films.de.md), wo es welche gibt, sonst Leuchten und Konfetti; `light` lässt die Filme weg, `off` alles |
 | `moment_rules` | Objekt | keine | Wie viel jede [Art von Moment](films.de.md#einstellungen) höchstens zeigt: `big`, `small` und `fails`, jeweils `full`, `light` oder `off` |
+| `tricks` | `party`, `normal`, `rare`, `off` | `normal` | Wie oft [Partyspaß](tricks.de.md#wie-oft) kommt: eine kleine Überraschung für Darts, die jeder wirft |
+| `teasing` | Wahrheitswert | `true` | Ob er auch [neckt, wenn Darts danebengehen](tricks.de.md#necken) |
 | `moments_screen` | Wahrheitswert | `true` | Die Filme auf dem ganzen Bildschirm abspielen, mit `false` nur über der Karte |
 | `moments_sound` | Wahrheitswert | `true` | Die Filme mit ihrem Ton abspielen, nach dem Tipp, den Browser verlangen |
 | `tension` | Wahrheitswert | `false` | Der Rand der Anzeigetafel schlägt wie ein Herz [vor einem Dart, der gewinnen kann](films.de.md#herzschlag-vor-dem-letzten-dart), das Leg, den Satz oder das Match |
@@ -619,7 +621,7 @@ Die Ansicht **Board**:
 
 Die Spieleinstellungen haben außerdem *Ausbullen nach Abstand* bei den Regeln des Übungsspiels und *Turnier Dauer der Zusammenfassung* bei den Turniereinstellungen. Die meisten Spiele brauchen nichts davon: Die [Spielauswahl](#spielauswahl) der Anzeigetafel stellt Spiel, Spieler und Regeln ein.
 
-In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `moments_screen`, `moments_sound`, `tension`, `replay` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
+In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
 
 ```yaml
 strategy:
