@@ -771,8 +771,10 @@ export class Playground {
     on("on", "click", () => this.step(1));
     on("move", "input", () => this.step(Number(el.move.value) - this.view.move));
     on("game", "change", () => {
+      // The list shows the game that is on again as soon as anything else changes.
+      const name = el.game.value;
       this.pause();
-      this.view = { ...this.view, name: el.game.value, move: -1 };
+      this.view = { ...this.view, name, move: -1 };
       this.play();
     });
     on("dark", "change", () => this.show({ dark: el.dark.checked }));

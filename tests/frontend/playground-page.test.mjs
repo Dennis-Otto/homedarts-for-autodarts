@@ -124,9 +124,11 @@ const choose = async (id, value, kind = "change") => {
   $(id).dispatchEvent(new window.Event(kind));
   await flush();
 };
-// happy-dom finds no option in a group.
+// happy-dom finds no option in a group, so the list of the games is a stand-in: it shows what
+// somebody chooses in it, until the page sets something else.
 const play = (name) => {
-  Object.defineProperty($("game"), "value", { configurable: true, get: () => name, set() {} });
+  let value;
+  Object.defineProperty($("game"), "value", { configurable: true, get: () => value, set: (next) => (value = next) });
   return choose("game", name);
 };
 const type = async (text) => {

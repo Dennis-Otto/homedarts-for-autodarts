@@ -151,6 +151,13 @@ def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
     # Each event shows with the move before it.
     page.get_by_role("button", name="Killer", exact=True).click()
     expect(page.locator("#game")).to_have_value("killer")
+    # Whoever chooses a game sees that one.
+    page.locator("#game").select_option("cricket-four")
+    expect(page.locator("#game")).to_have_value("cricket-four")
+    expect(stage.locator(".side")).to_have_count(4, timeout=20_000)
+    page.wait_for_function("window.playground.view.name === 'cricket-four'")
+    page.get_by_role("button", name="Killer", exact=True).click()
+    expect(page.locator("#game")).to_have_value("killer")
     page.get_by_role("button", name="All", exact=True).click()
     expect(page.locator(".screen iframe")).to_have_count(3)
     for index in range(3):

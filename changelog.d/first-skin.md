@@ -7,3 +7,4 @@
 ### Bug fixes
 
 - **Looks know what to throw at in every training game,** such as Bob's 27 and Around the Clock, and in the bull-off. The look showed the points there, and no target.
+- **The playground shows the game that you choose.** The list jumped back to the one before.
