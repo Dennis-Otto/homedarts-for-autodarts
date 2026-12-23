@@ -166,7 +166,7 @@ test("a match whose summary the history keeps is a button that opens it", () => 
   assert.match(open(), /aria-expanded="true">.*<\/button><div class="match-summary"><p class="muted">match_summary_loading<\/p><\/div>/);
   assert.match(open({ state: "loading" }), /match_summary_loading/);
   const table = open({ state: "loaded", numbers: NUMBERS });
-  assert.match(table, /<div class="match-summary"><table class="summary">/);
+  assert.match(table, /<div class="match-summary"><table class="summary n2">/);
   assert.match(table, /<tr class="result"><th>score_legs<\/th><td class="winner">2<\/td><td class="">1<\/td><\/tr>/);
   assert.match(table, /<th>average<\/th><td class="winner">66\.8<\/td><td class="">59\.1<\/td>/);
   assert.match(table, /<th>summary_checkout<\/th><td class="winner">40\.0% \(2\/5\)<\/td>/);
@@ -200,7 +200,7 @@ test("in the summary of a team match both partners of the winning team won", () 
     ...summaryUi,
     matches: { open: new Set(["u"]), summaries: new Map([["u\nAlex\n", { state: "loaded", numbers: NUMBERS }]]) },
   }).matches;
-  assert.match(shown, /<table class="summary">/);
+  assert.match(shown, /<table class="summary n2">/);
 });
 
 test("the card lists the latest ten matches and all of them on request", () => {

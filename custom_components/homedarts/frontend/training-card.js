@@ -46,6 +46,12 @@ import { AIM_FLOOR, AimFields, aimHtml, aimRequest, aimRows, aimSummaryHtml, aim
 const TRAINING_CSS = `${BASE_CSS}${DIALOG_CSS}
   .training header .plans-open { flex: 0 0 auto; min-height: 32px; }
   @media (any-pointer: coarse) { .training header .plans-open { min-height: 40px; } }
+  /* On a phone the start of the session goes below the title, which keeps its line. */
+  @container (max-width: 520px) {
+    .training header { flex-wrap: wrap; row-gap: 2px; }
+    .training header .title { flex: 1 1 0; }
+    .training header .since { order: 1; flex-basis: 100%; }
+  }
   .plans-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
   .plans-list, .plan-steps { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
   .plan-edit fieldset {

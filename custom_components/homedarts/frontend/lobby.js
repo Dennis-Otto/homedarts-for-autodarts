@@ -333,6 +333,32 @@ export function lobbySuggestions(profiles, names, links, chosen) {
   return [...all.filter((person) => person.home), ...all.filter((person) => !person.home)];
 }
 
+// The game that has just ended once more, with its players and settings as the board still
+// has them. As between friends at a board, the next player in the order begins; the bot keeps
+// its seat after the players. Null where the screen doesn't offer the game any more.
+export function rematchChoice(board, games) {
+  if (!games.includes(board.game)) return null;
+  const choice = lobbyChoice(board, games);
+  // Players of a match who all play without a name are still as many.
+  const count = within(board.players, PARTY_PLAYERS, 1);
+  const players = choice.players.length || count < 2 ? choice.players : Array(count).fill("");
+  const next = (seats) => (seats.length > 1 ? [...seats.slice(1), seats[0]] : seats);
+  return { ...choice, players: next(players), starts: next(choice.starts) };
+}
+
+// "Rematch" for a match, "Play again" for a game of one player; and who begins, where not the
+// bull-off decides it.
+export function rematchHtml(choice, ui, starting = false) {
+  const { t } = ui;
+  const match = choice.players.length + Number(botSeat(choice)) > 1;
+  const first = match && !choice.bull_off ? choice.players[0] : "";
+  return (
+    `<button type="button" class="rematch" data-lobby="again" data-focus="again"${starting ? ' disabled aria-busy="true"' : ""}>` +
+    `<span class="rematch-name">${escapeHtml(t(match ? "rematch" : "play_again"))}</span>` +
+    `${first ? ` <span class="rematch-first">${escapeHtml(fill(t("rematch_first"), { name: first }))}</span>` : ""}</button>`
+  );
+}
+
 // The start_game action for a choice; rules the game or the board does not have stay out.
 export function startGameData(choice, { entry = null, distance = false, bed = false } = {}) {
   const rules = gameRules(choice.game);

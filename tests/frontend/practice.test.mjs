@@ -153,8 +153,10 @@ test("the game settings offer the practice controls and player names, the live v
     ["board", "Board", "mdi:heart-pulse"],
     ["overlay", "Stream-Overlay", "mdi:video-outline"],
   ]);
+  // The button of the live card leads to the scoreboard of the same dashboard.
+  const LIVE = { type: "custom:homedarts-card", device_id: "dev", grid_options: { columns: "full" }, scoreboard_path: "scoreboard" };
   assert.deepEqual(views[0].sections, [
-    { type: "grid", column_span: 2, cards: [{ type: "custom:homedarts-card", device_id: "dev", grid_options: { columns: "full" } }] },
+    { type: "grid", column_span: 2, cards: [LIVE] },
   ]);
   assert.deepEqual(views[3].sections[0].cards, [
     { type: "heading", heading: "Übungsspiel" },

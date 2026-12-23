@@ -31,6 +31,7 @@ The guides show the cards at work: [games and rules](games.md), [scoreboard at t
 
 - **Visit:** score, the three dart slots and a progress indicator. The latest dart is outlined. A dart with a pencil at its top right corrects with a tap: the [pad of the scoreboard](#correcting-and-entering-darts) opens below the slots, with its keys, its board, the loupe and the zoom. The bot's darts, and darts that older integrations report without their number, have no pencil.
 - **Last visits:** the scores of your last five visits, colored like the training card's chart. Hover one for its darts.
+- **New game:** between games, the card of the [automatic dashboard](#automatic-dashboard) has a button above the darts that opens the [new game screen](#new-game-screen) of the scoreboard. The option `scoreboard_path` gives a card on a dashboard of your own the same button.
 - **Practice game:** while a [practice game](games.md) runs, it shows above the dart slots, and the board outlines the bed to aim at next. The live card and the [scoreboard](#scoreboard-card) share how they show a game, so both always tell the same.
     - **X01:** the remaining score, the checkout route and busts. Where no checkout exists, the [setup](entities.md#setup-hints) takes its place, for example *T20 T20 S17 leaves 32*, and the board outlines its first dart. "No checkout possible" appears only when no setup exists for a score that could be finished in one visit: up to 170 with double out, up to 180 without.
     - **A match:** every player with the remaining score, legs, sets and average, the player at the board highlighted; [start scores](games.md#start-scores-handicap) of their own beside the names, the two teams of a team match, and the [bot](entities.md#bot) as *Bot*. A won match shows its result in large type, for example 2 : 1, and the [match summary](#match-summary) instead of the list.
@@ -83,6 +84,7 @@ On a phone, the live card stacks the visit, the board, the statistics and the co
 | `show_practice` | boolean | `true` | Show the practice game and the bed to aim at |
 | `show_summary` | boolean | `true` | Show the [match summary](#match-summary) when an X01 or Cricket match ends |
 | `summary_seconds` | 0–600 | `0` | How long the summary stays, in seconds; `0` keeps it until the next game starts |
+| `scoreboard_path` | path | none | The view with your [scoreboard](#scoreboard-card), such as `/homedarts/scoreboard`, or only `scoreboard` for a view of the same dashboard: between games, **New game** opens the new game screen there |
 | `corrections` | boolean | `true` | Correct a dart of the visit with a tap on it |
 | `keypad` | boolean | `false` | Show the [keypad](#correcting-and-entering-darts) for darts entered by hand while *Practice manual entry* is on; on a [dartboard without Autodarts](without-autodarts.md) it shows unless `false` is set, and on one [over Bluetooth](bluetooth.md) it starts hidden unless `true` is set |
 | `show_connection` | boolean | `true` | Show the connection chips |
@@ -270,11 +272,11 @@ show_system: false
 
 <img src="images/en/scoreboard-teams.png" alt="Scoreboard of a 501 team match: Alex and Kim with 45 left against Sam and Lea with 216, Sam at the board in bold with his average" width="760">
 
-The [automatic dashboard](#automatic-dashboard) has a *Scoreboard* view that shows the card across the whole screen. With `full_height`, the scoreboard is exactly one screen high: the numbers and tables grow and shrink with the room the banner, the visit and the keypad leave, so nothing has to be scrolled, from an 800 × 480 display to a TV. A portrait tablet shows two players one above the other, three or four two by two. On a phone, the full-height scoreboard leaves room for the browser's address bar. The full-screen button at the top right puts the scoreboard alone on the screen, without the bars of the browser and Home Assistant's header and sidebar, and keeps the screen on meanwhile; see [full screen](scoreboard.md#full-screen). The guide [scoreboard at the board](scoreboard.md) shows how to set up a tablet or TV, the caller and idle mode step by step.
+The [automatic dashboard](#automatic-dashboard) has a *Scoreboard* view that shows the card across the whole screen. With `full_height`, the scoreboard is exactly one screen high: every tile and table fills the room the banner, the visit and the keypad leave, with the score, the name, the route and the average in type for the oche, so nothing has to be scrolled, from an 800 × 480 display to a TV. A portrait tablet shows two players one above the other, three or four two by two. On a phone, the full-height scoreboard leaves room for the browser's address bar. The full-screen button at the top right puts the scoreboard alone on the screen, without the bars of the browser and Home Assistant's header and sidebar, and keeps the screen on meanwhile; see [full screen](scoreboard.md#full-screen). The guide [scoreboard at the board](scoreboard.md) shows how to set up a tablet or TV, the caller and idle mode step by step.
 
 ### New game screen
 
-Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. A few seconds after a match or a training game ends, or after its [match summary](#match-summary), the screen also opens by itself, with the last choice ready for a rematch; a dart thrown instead closes it again.
+Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
@@ -510,7 +512,7 @@ For every board, the dashboard gets up to six views in its tabs and the stream o
 
 | View | Tab | Contents |
 | --- | --- | --- |
-| **Live** | Bullseye with an arrow, `mdi:bullseye-arrow` | The live card across the full width, so the board and the game stay in sight on a phone too |
+| **Live** | Bullseye with an arrow, `mdi:bullseye-arrow` | The live card across the full width, so the board and the game stay in sight on a phone too; between games, **New game** leads to the new game screen of the scoreboard |
 | **Scoreboard** | Scoreboard, `mdi:scoreboard-outline` | The [scoreboard card](#scoreboard-card) across the whole screen, for a tablet or TV at the board |
 | **Training** | Chart in a box, `mdi:chart-box-outline` | The training card with the personal bests, the [doubles card](#doubles-card), the daily goal with darts today, the streak and the last personal best, darts per day for the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, practice legs per day, the first 9 average, checkout rate and doubles rate of the practice game, and the training settings: starting sessions automatically and ending them after a pause |
 | **Players** | Group of people, `mdi:account-group` | The [players card](#players-card) and the [leaderboard](#leaderboard-card), once the first named player has a profile |

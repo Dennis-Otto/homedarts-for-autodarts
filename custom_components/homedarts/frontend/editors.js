@@ -77,6 +77,7 @@ const FORM_HELPERS = {
   summary_seconds: "summary_seconds_helper",
   overlay_section: "overlay_section_helper",
   overlay_color: "overlay_color_helper",
+  scoreboard_path: "scoreboard_path_helper",
 };
 
 // The games to offer in the editor: those of a board's practice select, or every game the card knows.
@@ -171,6 +172,8 @@ export const FORMS = {
     ),
     // Seconds the summary of a finished match stays; 0 until the next game starts.
     secondsField("summary_seconds", 0, 600, DEFAULTS),
+    // A view of a dashboard, as Home Assistant's own cards choose one.
+    { name: "scoreboard_path", selector: { navigation: {} } },
     { type: "grid", name: "", schema: [accentField, colorField("highlight_color")] },
   ],
   training: () => [

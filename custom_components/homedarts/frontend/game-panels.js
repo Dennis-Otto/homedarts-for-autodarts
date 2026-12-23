@@ -187,6 +187,10 @@ function partyPlayers(party, ui) {
     const lives = score.lives ?? 0;
     return {
       name: playerName(ui, score, match),
+      // Everybody aims at the doubles of the others, so a number stands beside its name; until
+      // it is thrown for, a question mark keeps its place.
+      badge: killer ? String(score.number ?? "?") : "",
+      badgeKind: "number",
       value: killer ? hearts(lives) : String(score.points),
       lives: killer,
       // Hearts read as "3 lives", not as three heart symbols.
@@ -195,7 +199,6 @@ function partyPlayers(party, ui) {
       note: active ? partyNote(party, ui) : "",
       details: [
         ...(match ? matchScore(party, score, t) : []),
-        killer && score.number ? String(score.number) : "",
         killer && score.killer ? t("party_killer") : "",
         killer && out ? t("out") : "",
         score.progress === null ? "" : `${score.progress}/${WORLD_TARGETS}`,
@@ -225,8 +228,9 @@ function bullOffPlayers(bullOff, ui) {
   }));
 }
 
-// A start score of the player's own, beside the name.
-const badge = (player) => (player.badge ? ` <span class="badge">${escapeHtml(player.badge)}</span>` : "");
+// A start score of the player's own, the level of the bot or a number in Killer, beside the name.
+const badge = (player) =>
+  player.badge ? ` <span class="badge${player.badgeKind ? ` ${player.badgeKind}` : ""}">${escapeHtml(player.badge)}</span>` : "";
 
 // The partners of a team, the one at the board in bold.
 const membersHtml = (members) =>
@@ -247,19 +251,36 @@ const valueHtml = (tag, style, player) =>
   `<${tag} class="${style}${player.lives ? " lives" : ""}"` +
   `${player.spoken ? ` role="img" aria-label="${escapeHtml(player.spoken)}"` : ""}>${escapeHtml(player.value)}</${tag}>`;
 
+// What the tiles of a full-height scoreboard have to fit: the characters of the longest
+// score, three at least, so that a score below 100 keeps its size, and the letters of the
+// longest name, with four more for the mark of the player at the board and a picture.
+const SCORE_CHARACTERS = 3;
+const NAME_LETTERS = 8;
+const MARK_LETTERS = 4;
+// A name longer than this takes two lines where three and more players share the width.
+const LONG_NAME = 12;
+const longest = (texts, least) => Math.max(least, ...texts.map((text) => Array.from(text).length));
+
 // Players as large tiles on the scoreboard, with the picture of a linked person.
 function playerTiles(players, ui = {}) {
   const tiles = players.map(
     (player) =>
-      `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="name">` +
+      `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="sheet"><div class="name">` +
       `${avatarHtml(ui.avatar?.(player.name))}${escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}</div>` +
       valueHtml("div", "big", player) +
       `<div class="route"><div class="route-line">${player.note}</div></div>` +
       (player.members ? `<div class="members">${membersHtml(player.members)}</div>` : "") +
-      `<div class="details"><span class="details-line">${escapeHtml(player.details.filter(Boolean).join(" · "))}</span></div></div>`
+      `<div class="details"><span class="details-line">${escapeHtml(player.details.filter(Boolean).join(" · "))}</span></div></div></div>`
   );
   const teams = players.some((player) => player.members) ? " teams" : "";
-  return `<div class="players n${Math.max(players.length, 1)}${teams}">${tiles.join("")}</div>`;
+  const names = players.map((player) => [player.name, player.badge].filter(Boolean).join(" "));
+  const long = players.length > 2 && longest(names, 0) > LONG_NAME ? " long-names" : "";
+  const chars = longest(players.map((player) => player.value), SCORE_CHARACTERS);
+  const letters = longest(names, NAME_LETTERS) + MARK_LETTERS;
+  return (
+    `<div class="players n${Math.max(players.length, 1)}${teams}${long}" style="--chars:${chars};--letters:${letters}">` +
+    `${tiles.join("")}</div>`
+  );
 }
 
 // Players as rows in the live card.
@@ -652,7 +673,8 @@ export function summaryTable(summary, ui, teams = []) {
     )
     .join("");
   return (
-    `<table class="summary"><thead><tr><th class="caption">${escapeHtml(ui.t("summary"))}</th>${head}</tr></thead>` +
+    `<table class="summary n${summary.players.length}"><thead><tr><th class="caption">` +
+    `<span class="visually-hidden">${escapeHtml(ui.t("summary"))}</span></th>${head}</tr></thead>` +
     `<tbody>${rows}</tbody></table>`
   );
 }

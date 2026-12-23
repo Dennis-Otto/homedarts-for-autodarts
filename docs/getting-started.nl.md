@@ -68,7 +68,7 @@ De [handleiding van het scorebord](scoreboard.md#set-up-the-screen) bevat de det
 
 ## 7. Je eerste spel spelen
 
-Tik op het scorebord op **Nieuw spel**. Kies 501, voeg jezelf toe, voeg met **+ Bot** de **bot** toe als je alleen speelt, en tik op **501 starten**. Gooi je darts: het scorebord telt, toont je uitgooiroute en laat na elke beurt de volgende speler gooien.
+Tik in de weergave *Live* of op het scorebord op **Nieuw spel**. Kies 501, voeg jezelf toe, voeg met **+ Bot** de **bot** toe als je alleen speelt, en tik op **501 starten**. Gooi je darts: het scorebord telt, toont je uitgooiroute en laat na elke beurt de volgende speler gooien.
 
 Leest het bord een dart verkeerd, tik dan op die dart in de beurt en corrigeer hem. De [handleiding van de spellen](games.md#start-a-game) toont elk spel en de andere manieren om er een te starten.
 

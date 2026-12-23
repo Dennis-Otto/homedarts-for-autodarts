@@ -83,7 +83,7 @@ Ein Fernseher mit Chromecast oder ein Google Nest Hub zeigt die Anzeigetafel ohn
 
 Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true` ist sie genau der Bildschirm unter der Werkzeugleiste: Ein Banner, die Aufnahme oder das Tastenfeld machen Zahlen und Tabellen kleiner, statt die Seite über den Bildschirm hinauszuschieben, sodass nichts gescrollt werden muss, vom kleinen 800 × 480-Display bis zum Fernseher. Auf einem Handy lässt sie Platz für die Adressleiste des Browsers und in der Companion-App für die Statusleiste und den Home-Balken.
 
-- **Tablet im Querformat oder Fernseher:** die beste Wahl für X01 und die Partyspiele, deren Spielerkacheln nebeneinander stehen.
+- **Tablet im Querformat oder Fernseher:** die beste Wahl für X01 und die Partyspiele, deren Spielerkacheln nebeneinander stehen. Fünf bis acht Spieler stehen in zwei möglichst gleichen Reihen.
 
     <img src="images/de/scoreboard-teams.png" alt="Die Anzeigetafel auf einem Tablet im Querformat: ein 501-Team-Match von Alex und Kim mit Rest 45 gegen Sam und Lea mit Rest 216" width="760">
 
@@ -91,13 +91,15 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
     <img src="images/de/scoreboard-portrait.png" alt="Die Anzeigetafel auf einem Tablet im Hochformat: die Cricket-Kreidetafel von Alex und Sam mit T19 als nächstem Ziel und der aktuellen Aufnahme am unteren Rand" width="400">
 
-- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Mit dem Tastenfeld oder der Scheibe zum Antippen wird der Punktestand jedes Spielers zu einer Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte von oben bis unten ein. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
+- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte von oben bis unten ein. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
-- **Entfernung:** Der Rest ist der größte Text auf dem Bildschirm und wächst mit ihm. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
+- **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
 
 ## Das nächste Spiel wählen
 
-Tippe zwischen den Spielen auf **Neues Spiel** unter dem Punktestand, während eines Spiels oben rechts. Einige Sekunden nach dem Ende eines Matches oder Trainingsspiels öffnet sich die Auswahl auch von selbst, mit der letzten Wahl für eine Revanche; ein stattdessen geworfener Dart schließt sie wieder. Auch ein Spiel, das woanders startet, per Sprache, durch eine Automation oder auf einem anderen Bildschirm, schließt sie, selbst wenn du sie geöffnet hast.
+Nach einem Match spielt **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal: dasselbe Spiel mit denselben Spielern und Einstellungen, und es beginnt, wen die Taste nennt, der Nächste in der Reihenfolge. Nach einem Spiel allein heißt sie **Noch einmal**. Ein Bot wirft weiterhin nach den Spielern, und mit einem Ausbullen entscheidet das Bull, wer beginnt.
+
+Für ein anderes Spiel tippe zwischen den Spielen auf **Neues Spiel** unter dem Punktestand, während eines Spiels oben rechts. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; ein stattdessen geworfener Dart schließt sie wieder. In der Ansicht *Live* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) öffnet sie auch **Neues Spiel** unter der Aufnahme, etwa auf dem Handy in der Hand. Auch ein Spiel, das woanders startet, per Sprache, durch eine Automation oder auf einem anderen Bildschirm, schließt sie, selbst wenn du sie geöffnet hast.
 
 Neben **Neues Spiel** startet ein Tippen den [Plan des Tages](games.de.md#trainingspläne). Während ein Plan läuft, nennt die Kopfzeile den aktuellen Schritt, und **Überspringen** und **Stoppen** unter dem Punktestand verlassen den Schritt oder beenden den Plan, jeweils nach einem zweiten Tippen.
 
@@ -120,7 +122,7 @@ Die Anzeigetafel zeigt immer, was gespielt wird, und der Spieler am Board ist he
 | --- | --- |
 | X01 | Rest, Legs, Sätze und Average jedes Spielers oder Teams; Checkout-Weg, Überwerfen oder Game shot des Spielers am Board und, wo kein Checkout möglich ist, der [Stellwurf](games.de.md#x01) mit dem Rest, den er stellt |
 | Cricket-Spiele | Eine große Kreidetafel mit den Marks jedes Spielers oder Teams, den Punkten und den Marks pro Runde; die nächste offene Zahl oben links und [Rahmen](games.de.md#cricket-spiele), wo der Spieler am Board punktet oder besser schließt |
-| Partyspiele | Runde und Ziel, die Punkte jedes Spielers, bei Killer Zahl und Leben, bei Golf und Baseball eine Scorekarte jedes Lochs oder Innings |
+| Partyspiele | Runde und Ziel, die Punkte jedes Spielers, bei Killer die Zahl neben dem Namen und die Leben, bei Golf und Baseball eine Scorekarte jedes Lochs oder Innings |
 | Ausbullen | Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft |
 | Trainingsspiele | Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote |
 

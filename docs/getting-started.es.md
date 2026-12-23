@@ -68,7 +68,7 @@ La [guía del marcador](scoreboard.md#set-up-the-screen) tiene los detalles y la
 
 ## 7. Jugar tu primera partida
 
-Toca **Nueva partida** en el marcador. Elige 501, añádete, añade el **bot** con **+ Bot** si juegas solo y toca **Empezar 501**. Lanza tus dardos: el marcador cuenta, muestra tu ruta de cierre y pasa el turno después de cada tirada.
+Toca **Nueva partida** en la vista *En directo* o en el marcador. Elige 501, añádete, añade el **bot** con **+ Bot** si juegas solo y toca **Empezar 501**. Lanza tus dardos: el marcador cuenta, muestra tu ruta de cierre y pasa el turno después de cada tirada.
 
 Si la diana lee mal un dardo, tócalo en la tirada y corrígelo. La [guía de los juegos](games.md#start-a-game) muestra cada juego y las otras formas de empezar uno.
 

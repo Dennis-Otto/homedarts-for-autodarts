@@ -986,8 +986,35 @@ def scoreboard(browser: Browser) -> None:
     game("around_the_clock")
     state = wait("state.title === 'Around the Clock'")
     check(state["big"] == "1", f"Scoreboard in Around the Clock {state}")
+    # A match once more with one tap: the other player begins.
+    page.evaluate(
+        CALL_SERVICE, ["number", "set_value", "practice_players", {"value": 2}]
+    )
+    game("101")
+    wait("state.players.length === 2 && state.players[0][1] === '101'")
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": throws[:count]})
+    takeout()
+    rematch = page.locator("homedarts-scoreboard-card .rematch")
+    rematch.wait_for(timeout=15000)
+    check(
+        rematch.text_content() == "Rematch Sam starts",
+        f"The rematch says {rematch.text_content()!r}",
+    )
+    rematch.click()
+    state = wait("state.banner === null && state.players.length === 2")
+    check(
+        state["players"] == [["Sam", "101", True], ["Alex", "101", False]],
+        f"Scoreboard in the rematch {state}",
+    )
+    # Back to the names of the other steps; nobody may be on the list twice meanwhile.
+    for index, name in ((1, "Kim"), (0, "Alex"), (1, "Sam")):
+        page.evaluate(SET_NAME, [index, name])
+    page.evaluate(
+        CALL_SERVICE, ["number", "set_value", "practice_players", {"value": 1}]
+    )
     game("off")
-    wait("state.big !== null && state.title !== 'Around the Clock'")
+    wait("state.big !== null && state.players.length === 0")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
@@ -2020,7 +2047,7 @@ def firefox(playwright: Playwright) -> None:
         lambda: scoreboard(pages),
         lambda: lobby(pages),
         lambda: training_after_others(pages),
-        lambda: editor(pages, rows=7),
+        lambda: editor(pages, rows=8),
     )
     try:
         for part in parts:
@@ -3258,6 +3285,16 @@ def strategy(browser: Browser) -> None:
     check(
         page.evaluate(f"() => ({rows})().length") == 0, "Entity rows in the live view"
     )
+    # Its button leads to the new game screen of the scoreboard.
+    page.locator("homedarts-card .new-game").click()
+    lobby = page.locator("homedarts-scoreboard-card .lobby")
+    lobby.wait_for(timeout=30000)
+    check(
+        page.url == f"{HA}/homedarts-auto/scoreboard",
+        f"The button New game leads to {page.url}",
+    )
+    page.locator("homedarts-scoreboard-card [data-lobby='close']").click()
+    lobby.wait_for(state="detached", timeout=15000)
     page.goto(f"{HA}/homedarts-auto/games")
     page.wait_for_function(f"() => ({rows})().length >= 2", timeout=30000)
     headings = page.evaluate(
@@ -3949,7 +3986,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("steady heights", 2, lambda: steady_heights(browser), budget=390),
         Step("automatic dashboard", 1, lambda: strategy(browser)),
         Step("players export", 1, lambda: players_export(browser)),
-        Step("live card editor", 1, lambda: editor(browser, rows=7)),
+        Step("live card editor", 1, lambda: editor(browser, rows=8)),
         Step(
             "training card editor",
             1,

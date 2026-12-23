@@ -275,23 +275,12 @@ export function balancedCss(selector, min, gap, padding, most = 8) {
       const free = columns - last;
       let place = "";
       if (free > 0 && free % 2 === 0) place = ` ${grid} > :nth-child(${count - last + 1}) { grid-column-start: ${free / 2 + 1}; }`;
-      else if (free > 0) place = ` ${grid} > :last-child { grid-column-end: -1; }`;
+      else if (free > 0) place = ` ${grid} > :last-child { grid-column: ${last} / -1; }`;
       rules.push(`  @container ${query} { ${grid} { grid-template-columns: repeat(${columns}, minmax(0, 1fr)); }${place} }`);
     }
   }
   return rules.join("\n");
 }
-
-// Each player on one line, the name beside the score, where the scores have little room.
-export const compactPlayers = (players, height) => `  @container (max-height: ${height}px) {
-    ${players} { gap: 6px; }
-    ${players} .player {
-      flex-direction: row; justify-content: space-between; gap: 8px; padding: 4px 10px; border-radius: 14px;
-    }
-    ${players} .player .name { font-size: clamp(13px, 8cqh, 18px); text-align: left; min-height: 0; }
-    ${players} .big { font-size: clamp(20px, 16cqh, 36px); }
-    ${players} .player :is(.route, .members, .details) { display: none; }
-  }`;
 
 // The pad that corrects a dart of the visit, on the live card and the scoreboard: the
 // keys, or the board to tap with its loupe.
@@ -399,7 +388,6 @@ export const SUMMARY_CSS = `
   .summary th, .summary td { padding: 2px 6px; text-align: center; }
   .summary tr > :first-child { width: 36%; text-align: left; }
   .summary thead th { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .summary thead th.caption { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ad-accent-text); }
   .summary tbody th { font-weight: 400; color: var(--secondary-text-color); }
   .summary td { font-weight: 700; color: var(--primary-text-color); }
   .summary tr.result td { font-size: 17px; font-weight: 800; color: var(--ad-accent-text); }

@@ -309,9 +309,9 @@ test("party games on the scoreboard show lives, targets and the winner", () => {
       "big lives",
       "♥♥♥",
       "Killer – hit the others' doubles",
-      "Legs 1 · Sets 0 · 7 · Killer",
+      "Legs 1 · Sets 0 · Killer",
     ],
-    ["player out", "big lives", "✕", "", "Legs 0 · Sets 1 · 12 · out"],
+    ["player out", "big lives", "✕", "", "Legs 0 · Sets 1 · out"],
   ]);
   // Hearts are read as lives, not as heart symbols.
   assert.deepEqual(
@@ -846,12 +846,15 @@ test("the full-height scoreboard fits the screen, lays out a portrait tablet and
   has(/\.scoreboard\.full\.choosing \{\s*height: auto;/);
   // Little room for the scores: a line per player; a phone on its side keeps the pad
   // beside them from the top to the bottom.
-  has(/@container \(max-height: 200px\) \{\s*\.scoreboard\.full \.players \{ gap: 6px; \}/);
+  has(/@container \(max-height: 110px\) \{\s*\.scoreboard\.full \.player \.sheet \{\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
   has(/@media \(orientation: landscape\) and \(max-height: 440px\) \{\s*\.scoreboard\.full\.with-pad \{/);
   has(/grid-template-areas: "header pad" "banner pad" "main pad" "visit pad";/);
   has(/\.scoreboard\.full:not\(\.choosing\) \.main \{\s*flex: 1 1 0; container-type: size; overflow-y: auto; justify-content: safe center;/);
   // The numbers take the width and the height left; the pad sits beside the scores in landscape.
-  has(/\.scoreboard\.full \.n2 \.big \{ font-size: clamp\(40px, min\(15cqi, 100cqh - 19cqi\), 240px\); \}/);
+  // Each tile is a container, so its score, its name and its route take the room of the tile.
+  has(/\.scoreboard\.full \.player \{\s*container-type: size;/);
+  has(/\.scoreboard\.full \.player \.big \{ font-size: clamp\(22px, min\(144cqi \/ var\(--chars, 3\), 57cqh, 100cqh - 58px\), 460px\); \}/);
+  has(/\.scoreboard\.full \.player \.name \{\s*font-size: clamp\(14px, min\(170cqi \/ var\(--letters, 12\), 11cqh\), 72px\);/);
   has(/@media \(orientation: landscape\) \{\s*\.scoreboard\.full\.with-pad \{/);
   has(/@media \(orientation: portrait\) \{\s*\.scoreboard\.full \.players\.n2 \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   // Sticky needs a card without a scroll container of its own.
@@ -879,8 +882,36 @@ test("the full-height scoreboard fits the screen, lays out a portrait tablet and
   assert.doesNotMatch(style, /\(pointer: coarse\)/);
   // The darts of the visit grow with their own tiles, also when narrow beside a pad.
   has(/\.visit \.dart \{ container-type: inline-size; \}/);
-  has(/\.dart \.segment \{ font-size: clamp\(16px, 24cqi, 48px\);/);
+  has(/\.dart \.segment \{ font-size: clamp\(16px, 24cqi, 72px\);/);
   assert.doesNotMatch(style, /opacity: \.85/);
+});
+
+test("the tiles know how much text they have to fit, so that all of them read alike", () => {
+  const sizes = (card) => {
+    const tiles = $(card, ".players");
+    return [tiles.className, tiles.style.getPropertyValue("--chars"), tiles.style.getPropertyValue("--letters")];
+  };
+  const match = (...scores) =>
+    game({ remaining: scores[0][1], scores: scores.map(([name, remaining], index) => ({ player: index + 1, name, remaining })) });
+  // Three characters at least: a score that falls below 100 keeps its size. The names take
+  // four letters more, for the mark of the player at the board and a picture.
+  assert.deepEqual(sizes(setup(match(["Alex", 501], ["Sam", 40])).card), ["players n2", "3", "12"]);
+  assert.deepEqual(sizes(setup(match(["Alex", 1001], ["Maximilian", 40])).card), ["players n2", "4", "14"]);
+  // A long name takes two lines where three and more share the width, and so do all of them.
+  const long = ["Maximilian-Alexander", 40];
+  assert.deepEqual(sizes(setup(match(long, ["Sam", 40])).card), ["players n2", "3", "24"]);
+  assert.deepEqual(sizes(setup(match(long, ["Sam", 40], ["Kim", 1])).card), ["players n3 long-names", "3", "24"]);
+  // An emoji counts once.
+  assert.deepEqual(sizes(setup(match(["🎯🎯🎯🎯🎯🎯🎯🎯🎯", 40], ["Sam", 40])).card), ["players n2", "3", "13"]);
+});
+
+test("a party stands in rows as even as they can be", () => {
+  const style = $(setup().card, "style").textContent;
+  // Five as three and two, seven as four and three, the shorter row in the middle.
+  assert.match(style, /\.players:is\(\.n5, \.n6\) \{ grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); \}/);
+  assert.match(style, /\.players\.n5 > \.player:nth-child\(4\), \.players\.n7 > \.player:nth-child\(5\) \{ grid-column-start: 2; \}/);
+  // Two beside each other on a phone and a portrait tablet, an odd last one in the middle.
+  assert.equal(style.match(/\.players:is\(\.n3, \.n5, \.n7\) > \.player:last-child \{ grid-column: 2 \/ span 2; \}/g).length, 2);
 });
 
 test("a bull-off dart that missed the board reads as a miss", () => {

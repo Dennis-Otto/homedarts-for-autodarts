@@ -46,7 +46,7 @@ Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001,
 
 There are four ways to start a game. All of them end in the same place: the *Practice game* of your board, which the [live card](cards.md#live-card), the [scoreboard](scoreboard.md) and the [board events](entities.md#board-events) follow.
 
-1. **On the screen at the board.** Tap **New game** on the [scoreboard](scoreboard.md#choose-the-next-game), choose the game, the players and the format, and tap **Start**. The screen also opens by itself a few seconds after a game ends, ready for a rematch. **Tournament** on the same screen starts a [tournament](#tournaments).
+1. **On the screen at the board.** Tap **New game** on the [scoreboard](scoreboard.md#choose-the-next-game), choose the game, the players and the format, and tap **Start**. After a match, **Rematch** plays it once more, and the next player begins. **Tournament** on the same screen starts a [tournament](#tournaments).
 2. **On the dashboard.** The *Live* view of the [automatic dashboard](cards.md#automatic-dashboard) has the practice controls: *Practice game*, the number of players, their names and start scores, legs, sets and the rules. Choosing a game starts it.
 3. **In an automation or script** with the action [`homedarts.start_game`](entities.md#start-a-practice-game-homedartsstart_game), which sets everything in one call:
 

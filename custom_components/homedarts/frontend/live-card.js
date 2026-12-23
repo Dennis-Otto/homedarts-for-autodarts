@@ -22,6 +22,7 @@ import {
   VISIT_COLORS,
 } from "./board.js";
 import { dartPoints, DEFAULTS, detectionRunning, KEYS, usable, visitThrows } from "./entities.js";
+import { newGamePage, openPage } from "./page.js";
 import { BASE_CSS, EDIT_ICON, PAD_CSS, SUMMARY_CSS } from "./styles.js";
 import { recentVisits, visitBucket } from "./training.js";
 import { aimBeds, deadDarts, gameView } from "./games.js";
@@ -196,6 +197,15 @@ ${SUMMARY_CSS}
   .stat .name { font-size: 11px; line-height: 1.25; color: var(--secondary-text-color); overflow-wrap: break-word; hyphens: auto; }
   .section-head { display: flex; justify-content: space-between; gap: 8px; }
   .since { font-size: 11px; color: var(--secondary-text-color); }
+  /* Between games: one tap to the next, where the game stands once it runs. */
+  .new-game {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    width: 100%; min-height: 60px; padding: 8px 16px; border: none; border-radius: 14px;
+    font: inherit; line-height: 1.2; cursor: pointer; touch-action: manipulation; color: #fff; background: var(--ad-accent-fill);
+  }
+  .new-game[hidden] { display: none; }
+  .new-game-name { font-size: 17px; font-weight: 800; }
+  .new-game-kinds { font-size: 12px; }
   .board { display: flex; justify-content: center; }
   .board-frame {
     width: clamp(180px, 42cqw, 380px); aspect-ratio: 1; border-radius: 50%;
@@ -237,6 +247,11 @@ export function liveCard(PadCard) {
       return CSS;
     }
 
+    // The view with the scoreboard, as the settings name it; the code editor may write anything.
+    _scoreboardPath() {
+      return String(this._config.scoreboard_path ?? "").trim();
+    }
+
     _visitHtml(t) {
       const c = this._config;
       const practice = `
@@ -252,6 +267,12 @@ export function liveCard(PadCard) {
           <div class="scoreboard" hidden></div>
           <div class="practice-plan" hidden></div>
         </div>`;
+      // Between games, the way to the next one takes the place of the game.
+      const kinds = ["x01", "cricket", "party", "training"].map((group) => t(`lobby_group_${group}`)).join(" · ");
+      const next = this._scoreboardPath()
+        ? `<button type="button" class="new-game" hidden><span class="new-game-name">${t("lobby_open")}</span>` +
+          ` <span class="new-game-kinds">${kinds}</span></button>`
+        : "";
       const recent = `<div class="recent" hidden><span class="muted">${t("recent")}</span><div class="recent-list"></div></div>`;
       return `
         <div class="visit">
@@ -263,7 +284,7 @@ export function liveCard(PadCard) {
               <span class="progress"></span>
             </div>
           </div>
-          ${c.show_practice ? practice : ""}
+          ${c.show_practice ? practice + next : ""}
           <div class="slots"></div>
           <div class="pad-area appear" hidden></div>
           ${c.show_recent ? recent : ""}
@@ -349,6 +370,7 @@ export function liveCard(PadCard) {
         recent: root.querySelector(".recent"),
         recentList: root.querySelector(".recent-list"),
         practice: root.querySelector(".practice"),
+        newGame: root.querySelector(".new-game"),
         practiceTitle: root.querySelector(".practice-title"),
         practicePlan: root.querySelector(".practice-plan"),
         practiceMeta: root.querySelector(".practice-meta"),
@@ -374,6 +396,9 @@ export function liveCard(PadCard) {
       this._initPad(this._el.slots, this._el.layout);
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
       this._el.controls?.addEventListener("click", (event) => this._onControl(event));
+      this._el.newGame?.addEventListener("click", () => {
+        if (!this.preview) openPage(newGamePage(this._scoreboardPath()));
+      });
       this._el.practicePlan?.addEventListener("click", (event) => {
         const plan = event.target.closest("[data-plan]");
         if (plan) this._planAction(plan.dataset.plan);
@@ -512,6 +537,8 @@ export function liveCard(PadCard) {
       const el = this._el;
       if (!el.practice) return;
       el.practice.hidden = view.mode === "idle";
+      // A board without the practice game has no new game screen.
+      if (el.newGame) el.newGame.hidden = view.mode !== "idle" || !usable(this._state("game"));
       if (view.mode === "idle") return;
       const panel = livePanel({ ...view, summary: this._matchSummary(view) }, this._ui());
       el.practiceTitle.textContent = panel.title;
