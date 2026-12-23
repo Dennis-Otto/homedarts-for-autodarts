@@ -175,12 +175,22 @@ test("the fallbacks the table promises are in the cards", () => {
   assert.match(CARDS, /typeof stage\.showPopover === "function"/);
 });
 
+// The cards, and the styles that each has on a page.
+const STYLED = ["card", "scoreboard-card", "training-card", "status-card", "players-card", "leaderboard-card", "doubles-card"];
+function stylesOf(type) {
+  const card = mount(`homedarts-${type}`, makeHass({ states: READY, device: { primary_config_entry: "01JENTRY" } }), {});
+  const css = [...card.shadowRoot.querySelectorAll("style")].map((style) => style.textContent).join("\n");
+  card.remove();
+  return css;
+}
+
 test("a colour made with color-mix() keeps a plain colour in a browser without it", () => {
   // A custom property made of color-mix() is void in an older browser, and the text that
   // takes its colour from it loses it. Each one gets a plain colour of the theme there.
-  const mixed = new Set([...CARDS.matchAll(/(--[a-z0-9-]+): color-mix\(/g)].map((match) => match[1]));
+  const styles = STYLED.map((type) => stylesOf(type)).join("\n");
+  const mixed = new Set([...styles.matchAll(/(--[a-z0-9-]+): [^;]*color-mix\(/g)].map((match) => match[1]));
   const plain = new Set();
-  for (const block of CARDS.matchAll(/@supports not \(color: color-mix\(in srgb, red, blue\)\) \{([\s\S]*?)\n {2}\}/g)) {
+  for (const block of styles.matchAll(/@supports not \(color: color-mix\(in srgb, red, blue\)\) \{([\s\S]*?)\n {2}\}/g)) {
     for (const [, name, value] of block[1].matchAll(/(--[a-z0-9-]+): ([^;]+);/g)) {
       assert.doesNotMatch(value, /color-mix/);
       plain.add(name);
@@ -200,14 +210,10 @@ test("an older browser reads every value of the cards that takes a custom proper
   Object.defineProperty(window, "CSS", { configurable: true, value: { supports: () => false } });
   t.after(() => Object.defineProperty(window, "CSS", descriptor));
   const lacked = FEATURES.filter((feature) => !feature.script && newerThan(feature, LOADS).length);
-  const hass = makeHass({ states: READY, device: { primary_config_entry: "01JENTRY" } });
   const found = [];
   let values = 0;
-  for (const type of ["card", "scoreboard-card", "training-card", "status-card", "players-card", "leaderboard-card", "doubles-card"]) {
-    const card = mount(`homedarts-${type}`, hass, {});
-    const css = [...card.shadowRoot.querySelectorAll("style")].map((style) => style.textContent).join("\n");
-    card.remove();
-    for (const [, body] of css.matchAll(/\{([^{}]*)\}/g)) {
+  for (const type of STYLED) {
+    for (const [, body] of stylesOf(type).matchAll(/\{([^{}]*)\}/g)) {
       for (const value of body.split(";").filter((part) => part.includes("var("))) {
         values += 1;
         for (const feature of lacked.filter((one) => one.pattern.test(value))) found.push(`${type}: ${feature.name} in ${value.trim()}`);

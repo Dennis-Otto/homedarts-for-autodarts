@@ -67,6 +67,7 @@ Nothing may move while a game goes on. A line that comes and goes, such as a rou
 | --- | --- | --- |
 | Control | `BASE_CSS`, every `button` | Answers every pointer: a tint under a mouse, a slight press for a finger, a focus ring for a keyboard; a disabled one fades. |
 | Motion | `BASE_CSS`, `--ad-fast`, `--ad-slow`, `--ad-ease` | States glide; what appears as a whole fades in from a little below (`appear` class, with `@starting-style`). |
+| Colors | `--ad-text`, `--ad-secondary`, `--ad-line`, `--ad-accent`, `OWN_COLOURS_CSS` | Every rule of the shared styles and of the scoreboard names the colors of the text, the lines and the accent by these, never by those of the theme, which they come from. The scoreboard can be given seven colors of its own in place of the theme's, as `--ad-own-background`, `-text`, `-secondary`, `-line`, `-accent`, `-tile` and `-tile-text`: whatever lies on the background of the card then has the tile below it and the color of its text. The colors of the status stay. |
 | Cue | `cueHtml("edit" \| "details" \| "expand" \| "undo", inline)` | A mark says what a tap does: a pencil edits, an arrow opens, an arrow down opens below, a curved arrow takes back. Static parts show none. |
 | Tile | `.tappable` | A tile a tap does something with has a frame, which a pointer lights up, and a cue; a static tile is a tinted area without a frame. |
 | Status | `.pill` | A glowing dot and its words, never the shape of a button. It keeps the width of the longest words it takes during a game. |

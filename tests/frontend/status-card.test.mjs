@@ -282,7 +282,7 @@ test("no connection chip of either card tells its state by colour alone", () => 
   for (const tag of ["homedarts-card", "homedarts-status-card"]) {
     const style = $(mount(tag, makeHass({ states: BOARD })), "style").textContent;
     assert.match(style, /\.chip::before \{ content: ""; width: 7px; height: 7px; border-radius: 50%;/, tag);
-    assert.match(style, /\.chip\.off::before \{\s+box-sizing: border-box; background: none; border: 1\.5px solid var\(--secondary-text-color\);/, tag);
+    assert.match(style, /\.chip\.off::before \{\s+box-sizing: border-box; background: none; border: 1\.5px solid var\(--ad-secondary\);/, tag);
     assert.match(style, /\.chip\.off\.unavailable::before \{ height: 0; border-width: 2px 0 0; border-radius: 1px; \}/, tag);
     assert.match(style, /@media \(forced-colors: active\) \{ \.chip\.on::before \{ forced-color-adjust: none; background: CanvasText; \} \}/, tag);
   }
