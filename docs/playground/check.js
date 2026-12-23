@@ -1,0 +1,370 @@
+/*
+ * "Check my skin": what a skin gets wrong that nobody sees at the own board. Each part draws
+ * the skin on the stage and says what it finds; PLAN is the whole check, for the page and for
+ * check-skin.mjs. The words for a finding are in texts.js, by its code.
+ */
+
+// The screens on which people have a scoreboard, in CSS pixels. `full` is a card at full
+// height, as on a TV; on a phone and in a column, a scene has the shape that the skin gives it.
+export const SIZES = {
+  tv: { width: 1280, height: 720, full: true },
+  tablet: { width: 800, height: 1180, full: true },
+  phone: { width: 390, height: 780, full: false },
+  column: { width: 500, height: 620, full: false },
+};
+
+// A drawing that takes longer is felt between the dart and the scoreboard.
+const SLOW = 100;
+// A text on a phone that is lower than this can't be read.
+const SMALL = 8;
+// The contrast that WCAG 2.2 asks for, of a large text and of any other.
+const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
+const LARGE_TEXT = 24;
+// How many findings of one kind say enough.
+const ENOUGH = 3;
+// A name that is HTML, and one that ends an attribute: where a skin puts it in as it is, an
+// element with the mark is in the scene.
+const MARK = "homedarts-check";
+const HOSTILE = [`<b ${MARK}>B</b>`, `" ${MARK}="`, `' ${MARK}='`, "</div></section>", "<!--", "&lt;", "${1}", "\\u003cb"];
+
+const BROKEN = /\b(?:undefined|NaN|Infinity)\b|\[object \w+\]/;
+
+const ADDRESSES = /\bhttps?:\/\/[^\s"'`)]+/g;
+
+// What each finding is worth: an error shows on somebody's scoreboard, a warning may, and a
+// hint is for the author to decide.
+const finding = (level, code, values = {}, at = {}) => ({ level, code, ...values, ...at });
+
+// The texts of a scene with their places on the screen, as somebody sees them.
+function* textsOf(room, window) {
+  const walker = window.document.createTreeWalker(room, window.NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.data.trim();
+    const parent = node.parentElement;
+    if (!text || parent.closest("style, title, desc")) continue;
+    const range = window.document.createRange();
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    if (box.width && box.height && opacityOf(parent, room, window) > 0.05) yield { text, parent, box };
+  }
+}
+
+function opacityOf(element, room, window) {
+  let opacity = 1;
+  for (let at = element; at && at !== room.parentNode; at = at.parentElement) {
+    const style = window.getComputedStyle(at);
+    if (style.visibility === "hidden") return 0;
+    opacity *= Number(style.opacity);
+  }
+  return opacity;
+}
+
+// The side on which a text is cut off, by the scene or by something in it that hides what is
+// beyond it; null where all of it shows, or where it ends in dots on purpose. A browser makes
+// dots only in the block that the text stands in, not in one around it.
+function cutOff({ parent, box }, room, window) {
+  let block = null;
+  for (let at = parent; at; at = at === room ? null : at.parentElement) {
+    const style = window.getComputedStyle(at);
+    if (style.display !== "inline") block ??= at;
+    if (at !== room && (style.overflow === "visible" || style.display === "inline")) continue;
+    if (style.textOverflow === "ellipsis" && at === block) return null;
+    const edge = at.getBoundingClientRect();
+    // A letter may be a little lower than its line.
+    const slack = Math.max(2, box.height * 0.25);
+    if (box.right > edge.right + 2) return "right";
+    if (box.left < edge.left - 2) return "left";
+    if (box.bottom > edge.bottom + slack) return "bottom";
+    if (box.top < edge.top - slack) return "top";
+  }
+  return null;
+}
+
+// Colors ------------------------------------------------------------------------------------
+
+// A color of the browser as its parts from 0 to 255 and how solid it is; null for one that it
+// writes in another way.
+export function partsOf(color) {
+  const found = /^rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? ?\/? ?([\d.]+))?\)$/.exec(color ?? "");
+  return found ? [Number(found[1]), Number(found[2]), Number(found[3]), found[4] === undefined ? 1 : Number(found[4])] : null;
+}
+
+const over = (top, ground) => [0, 1, 2].map((part) => top[part] * top[3] + ground[part] * (1 - top[3])).concat(1);
+
+function lightOf(color) {
+  const [red, green, blue] = color.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+export function contrastOf(one, other) {
+  const [light, dark] = [lightOf(one), lightOf(other)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+// The color behind a text, from the element outwards through the scene to the card; null where
+// a picture or a gradient lies there, of which nobody can tell.
+function groundOf(element, window) {
+  const layers = [];
+  for (let at = element; at; at = at.parentElement ?? at.getRootNode().host) {
+    const style = window.getComputedStyle(at);
+    if (style.backgroundImage !== "none") return null;
+    const color = partsOf(style.backgroundColor);
+    if (!color) return null;
+    layers.push(color);
+    if (color[3] === 1) return layers.reduceRight((ground, layer) => over(layer, ground));
+  }
+  return null;
+}
+
+function contrastIn({ parent }, room, window) {
+  const style = window.getComputedStyle(parent);
+  const ground = groundOf(parent, window);
+  const color = partsOf(style.color);
+  if (!ground || !color) return null;
+  // What fades fades towards its ground.
+  const seen = over([color[0], color[1], color[2], color[3] * opacityOf(parent, room, window)], ground);
+  const large = parseFloat(style.fontSize) >= LARGE_TEXT;
+  const contrast = contrastOf(seen, ground);
+  return contrast < (large ? LARGE_CONTRAST : CONTRAST) ? Math.round(contrast * 10) / 10 : null;
+}
+
+// Drawing -----------------------------------------------------------------------------------
+
+// Draws a view at once, without the frame that the card waits for, and says how long the skin
+// took. A card with another setting or language takes its look anew, a moment later.
+async function draw(stage, view) {
+  stage.show({ ...stage.view, second: null, names: null, language: "en", dark: true, ...view });
+  const [card] = stage.cards;
+  while (card._look && !card._look.settle) await null;
+  const began = performance.now();
+  card._look?.settle();
+  return performance.now() - began;
+}
+
+const soon = (stage) => new Promise((resolve) => stage.window.requestAnimationFrame(() => resolve()));
+
+// The moves of a game that differ most: its start, its middle, its last darts and its end.
+export function keyMoves(count) {
+  return [...new Set([0, 2, Math.floor(count / 2), count - 2, count - 1])].filter((move) => move >= 0 && move < count);
+}
+
+// What fades or flies counts where it ends, or the speed of the computer would decide what is
+// found.
+function arrive(room) {
+  for (const animation of room.getAnimations({ subtree: true })) {
+    try {
+      animation.finish();
+    } catch {
+      // One without an end.
+    }
+  }
+}
+
+// What a drawing shows that it shouldn't.
+function look(stage, at, { size, contrast = false }) {
+  const { window } = stage;
+  const room = stage.scene();
+  if (!room) return [];
+  arrive(room);
+  const found = [];
+  const { small, ...where } = { small: size === "phone" || size === "column", ...at, size };
+  for (const text of textsOf(room, window)) {
+    const said = { value: text.text.slice(0, 40) };
+    const broken = BROKEN.exec(text.text);
+    if (broken) found.push(finding("error", "broken", { value: broken[0], around: said.value }, where));
+    const side = cutOff(text, room, window);
+    if (side) found.push(finding("warning", "cut_off", { ...said, side }, where));
+    else if (small && text.box.height < SMALL) found.push(finding("warning", "small", { ...said, pixels: Math.round(text.box.height) }, where));
+    const weak = contrast ? contrastIn(text, room, window) : null;
+    if (weak) found.push(finding("hint", "contrast", { ...said, contrast: weak }, where));
+  }
+  return found;
+}
+
+// The parts ---------------------------------------------------------------------------------
+
+export const CHECKS = {
+  // What the files say, without a drawing.
+  async files(stage, { texts }) {
+    const found = [];
+    const skins = stage.skins();
+    if (!skins.length) found.push(finding("error", "nothing"));
+    if (skins.length > 1) found.push(finding("hint", "many", { value: skins.map(({ id }) => id).join(", ") }));
+    for (const [file, text] of Object.entries(texts)) {
+      if (file.includes("/")) found.push(finding("warning", "folder", { file }));
+      // A readme or a licence loads nothing.
+      if (!/\.(?:m?js|css|svg)$/.test(file)) continue;
+      const code = text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+      for (const [address] of code.replace(/\bissues:\s*(["'`]).*?\1/g, "").matchAll(ADDRESSES)) {
+        if (/^https?:\/\/(?:www\.w3\.org|localhost|127\.0\.0\.1)\b/.test(address)) continue;
+        found.push(finding("warning", "internet", { file, value: address }));
+      }
+      if (/^\s*import\s[^(]*from\s*["']\.\//m.test(code)) found.push(finding("warning", "import", { file }));
+    }
+    return found;
+  },
+
+  // Every move of a game, as somebody plays it.
+  async game(stage, { name, size = "tv" }) {
+    const found = [];
+    const moves = stage.games.moves(name);
+    let [scenes, slowest] = [0, 0];
+    for (const move of moves.keys()) {
+      const took = await draw(stage, { name, move, full: SIZES[size].full });
+      if (stage.scene()) scenes += 1;
+      // The first drawing also makes the card.
+      if (move) slowest = Math.max(slowest, took);
+      found.push(...look(stage, { name, move }, { size, contrast: move === 4 }));
+      // Something that moves gets a frame now and then.
+      if (move % 8 === 1) await soon(stage);
+    }
+    if (slowest > SLOW) found.push(finding("warning", "slow", { ms: Math.round(slowest) }, { name }));
+    if (!scenes && !stage.heard.some(({ level }) => level === "error")) found.push(finding("hint", "standard", {}, { name }));
+    return found;
+  },
+
+  // The moves that differ most, on a screen of another size, with long names.
+  async size(stage, { name, size }) {
+    const found = [];
+    for (const move of keyMoves(stage.games.moves(name).length)) {
+      await draw(stage, { name, move, names: "long", full: SIZES[size].full });
+      // The card learns its new size with the next frame.
+      await soon(stage);
+      await draw(stage, { name, move, names: "long", full: SIZES[size].full });
+      found.push(...look(stage, { name, move, long: true }, { size }));
+    }
+    return found;
+  },
+
+  // Names that are HTML. That they show as text is right here, so no hint about it counts.
+  async names(stage) {
+    for (const [name, move] of [["501", 4], ["cricket", 4], ["count-up-eight", 4], ["301-teams", 4]]) {
+      await draw(stage, { name, move, names: HOSTILE, full: true });
+      stage.heard = stage.heard.filter(({ level }) => level === "error");
+      if (stage.scene()?.querySelector(`[${MARK}]`)) return [finding("error", "unsafe", {}, { name, move })];
+    }
+    return [];
+  },
+
+  // A game, an event and a status that no skin of today can know.
+  async future(stage) {
+    await draw(stage, { name: "501", move: 4, full: true });
+    const skin = stage.registry.known.get(stage.view.skin);
+    const drawer = stage.cards[0]._look;
+    if (!stage.scene() || !skin?.parts) return [];
+    const { state } = drawer.shown;
+    const known = ["key", "name", "up", "won", "out", "score", "legs", "sets", "seat", "named", "bot", "avatar", "team"];
+    const plain = (one) => Object.fromEntries(known.filter((key) => key in one).map((key) => [key, one[key]]));
+    const players = state.game.players.map(plain);
+    const sides = state.game.sides.map((side, place) => ({ ...plain(side), players: [players[place]] }));
+    const { id, name, up, note, aim } = state.game;
+    const event = { type: "a_new_event", id: 1, visit: 1, dart: null, player: players[0] };
+    const next = {
+      ...state,
+      game: { id, name, kind: "a_new_game", mode: "a_new_mode", sides, players, up: up && players[0], note, aim, over: false },
+      visit: { ...state.visit, events: [event] },
+      board: { ...state.board, status: "a_new_status" },
+    };
+    try {
+      const ui = drawer.helpers(skin);
+      drawer.scene(skin, skin.parts.scenes.game, { state: next, told: [] }, ui, "future");
+    } catch (error) {
+      return [finding("error", "future", { value: String(error?.message ?? error) })];
+    }
+    return look(stage, {}, { size: "tv" }).filter(({ code }) => code === "broken");
+  },
+
+  // Every value that somebody can choose, and nonsense in its place.
+  async settings(stage) {
+    const [skin] = stage.skins();
+    const found = [];
+    for (const setting of skin?.settings ?? []) {
+      const { id, type, min, max, values } = setting;
+      const all = { select: () => values.map(({ value }) => value), switch: () => [true, false], number: () => [min, max] };
+      for (const value of all[type]?.() ?? ["", "#00ff00"]) {
+        await draw(stage, { name: "501", move: 4, full: true, settings: { [id]: value } });
+        const wrong = look(stage, { name: "501", move: 4 }, { size: "tv" });
+        found.push(...wrong.map((one) => ({ ...one, setting: `${id}: ${value}`, settings: { [id]: value } })));
+      }
+    }
+    return found;
+  },
+
+  // Light and dark, and every language of the cards.
+  async looks(stage) {
+    const found = [];
+    for (const language of ["de", "nl", "fr", "es"]) {
+      for (const name of ["501", "killer", "around-the-clock"]) {
+        const move = 5;
+        await draw(stage, { name, move, language, dark: language === "de" || language === "fr", full: true });
+        found.push(...look(stage, { name, move, language }, { size: "tv", contrast: true }));
+      }
+    }
+    return found;
+  },
+
+  // Two scoreboards on a page, then a page where they are gone, and what the skin loaded.
+  async leaving(stage) {
+    await draw(stage, { name: "501", move: 4, full: true, second: { name: "cricket", move: 9 } });
+    await soon(stage);
+    await soon(stage);
+    const { view } = stage;
+    stage.show({ ...view, second: null, skin: "standard" });
+    const home = new URL(stage.window.document.baseURI).origin;
+    const away = stage.window.performance.getEntriesByType("resource").filter(({ name }) => /^https?:/.test(name) && new URL(name).origin !== home);
+    return [
+      ...stage.leaks.left().map((what) => finding("warning", "left", { what })),
+      ...[...new Set(away.map(({ name }) => name))].map((value) => finding("warning", "loaded", { value })),
+    ];
+  },
+};
+
+// The whole check, part by part, each with the size of the screen that it needs.
+export function planOf(names) {
+  return [
+    { size: "tv", part: "files" },
+    ...names.map((name) => ({ size: "tv", part: "game", name })),
+    { size: "tv", part: "names" },
+    { size: "tv", part: "future" },
+    { size: "tv", part: "settings" },
+    { size: "tv", part: "looks" },
+    ...["tablet", "phone", "column"].flatMap((size) => names.map((name) => ({ size, part: "size", name }))),
+    { size: "tv", part: "leaving" },
+  ];
+}
+
+// What the card says about `undefined` or `NaN` in the HTML of a scene, as a finding. It names
+// what stands before by its tag alone: with the names and the scores of the players in it, one
+// wrong name of a field would be a finding for each of them.
+export function emptyField(text) {
+  const [, value, before] = /^(undefined|NaN) was put into HTML, after: (.*)$/s.exec(text) ?? [];
+  if (!value) return null;
+  const [tag] = /<[^<]*$/.exec(before) ?? /[\w-]+="[^"]*(?:"[^"]*)?$/.exec(before) ?? ["…"];
+  return finding("warning", "empty_field", { value, tag: tag.replaceAll(/="[^"]*("|$)/g, '="…$1').replace(/>.*$/s, ">") });
+}
+
+const LEVELS = ["error", "warning", "hint"];
+
+// The findings as somebody reads them: the worst first, and what shows in many places once,
+// with the first place and the number of all.
+export function summed(findings) {
+  const kinds = new Map();
+  for (const found of findings) {
+    const { level, code, text, value, tag, file, line, side, name } = found;
+    // One mistake in a line often fails in every game.
+    const key = JSON.stringify([level, code, line ? text.replace(/^failed in \w+/, "") : text, value, tag, file, line, side]);
+    const kind = kinds.get(key) ?? { ...found, times: 0, names: [] };
+    kind.times += 1;
+    if (name && !kind.names.includes(name)) kind.names.push(name);
+    kinds.set(key, kind);
+  }
+  const seen = new Map();
+  return [...kinds.values()]
+    .sort((one, other) => LEVELS.indexOf(one.level) - LEVELS.indexOf(other.level))
+    .filter(({ code, side }) => {
+      if (!code || code === "internet") return true;
+      const kind = `${code} ${side ?? ""}`;
+      seen.set(kind, (seen.get(kind) ?? 0) + 1);
+      return seen.get(kind) <= ENOUGH;
+    });
+}

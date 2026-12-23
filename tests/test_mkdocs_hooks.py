@@ -711,20 +711,26 @@ def test_a_sitemap_without_its_compressed_copy_is_written_alone(tmp_path):
     assert not (site / "sitemap.xml.gz").exists()
 
 
-def test_the_live_demo_gets_the_previews_of_a_shared_link_and_its_sitemap_entry(
-    tmp_path,
+@pytest.mark.parametrize(
+    ("folder", "title"),
+    [
+        ("demo", "Live demo of the cards – HomeDarts for Autodarts"),
+        ("playground", "Playground for skins – HomeDarts for Autodarts"),
+    ],
+)
+def test_a_page_of_our_own_gets_the_previews_of_a_shared_link_and_its_sitemap_entry(
+    tmp_path, folder, title
 ):
     """As Material gives them to each page of MkDocs, with the card of the start page."""
     site = built(tmp_path, **{"index.html": ""})
-    (site / "demo").mkdir()
-    source = (ROOT / "docs" / "demo" / "index.html").read_text("utf-8")
-    (site / "demo" / "index.html").write_text(source, "utf-8")
+    (site / folder).mkdir()
+    source = (ROOT / "docs" / folder / "index.html").read_text("utf-8")
+    (site / folder / "index.html").write_text(source, "utf-8")
     build(site)
-    demo = (site / "demo" / "index.html").read_text("utf-8")
-    head = demo.partition("</head>")[0]
-    url = f"{SITE}demo/index.html"
+    page = (site / folder / "index.html").read_text("utf-8")
+    head = page.partition("</head>")[0]
+    url = f"{SITE}{folder}/index.html"
     card = f"{SITE}assets/images/social/index.png"
-    title = "Live demo of the cards – HomeDarts for Autodarts"
     description = re.search(r'<meta name="description" content="([^"]*)">', source)
     assert description
     for tag in (
@@ -741,14 +747,14 @@ def test_the_live_demo_gets_the_previews_of_a_shared_link_and_its_sitemap_entry(
     ):
         assert head.count(tag) == 1, tag
     # Everything else of the page stays as it is.
-    assert demo.replace(head, "") == source.replace(source.partition("</head>")[0], "")
+    assert page.replace(head, "") == source.replace(source.partition("</head>")[0], "")
     entry = f"    <url>\n        <loc>{url}</loc>\n    </url>\n</urlset>"
     listed = SITEMAP.replace("</urlset>", entry)
     assert (site / "sitemap.xml").read_text("utf-8") == listed
     assert gzip.decompress((site / "sitemap.xml.gz").read_bytes()).decode() == listed
     # mkdocs serve builds into the same folder again, which has them already.
     build(site)
-    assert (site / "demo" / "index.html").read_text("utf-8") == demo
+    assert (site / folder / "index.html").read_text("utf-8") == page
     assert (site / "sitemap.xml").read_text("utf-8") == listed
     # The start page has its preview card because the social plugin draws one.
     assert "social" in MKDOCS["plugins"]

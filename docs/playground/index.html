@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Make a skin for the scoreboard of HomeDarts right in your browser: change the code of one that runs already, and see it at once in every game, on a TV, a tablet and a phone.">
+    <meta name="color-scheme" content="light dark">
+    <!-- The canonical address and the previews of a shared link come with the build of
+         the website (share_page of scripts/mkdocs_hooks.py). -->
+    <title>Playground for skins – HomeDarts for Autodarts</title>
+    <link rel="icon" href="../branding/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="playground.css">
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href="../index.html" data-page="index"><img src="../branding/icon.svg" alt=""> HomeDarts for Autodarts</a>
+        <nav class="links">
+          <a href="../skins.html" data-page="skins" data-text="docs">How skins work</a>
+          <a href="../skins/homedarts-skin.d.ts" data-text="types">All fields</a>
+          <label><span data-text="page_language">Language</span> <select id="pagelanguage"></select></label>
+        </nav>
+      </header>
+      <main>
+        <h1 data-text="title">Make a skin</h1>
+        <p class="lead" data-text="lead">Give the scoreboard your own look. A game is running already: change something in the code, and you see it at once. Nothing to install, and nothing leaves this page.</p>
+        <div class="bench">
+          <section class="show" aria-labelledby="stage-title">
+            <h2 id="stage-title" class="hidden" data-text="stage">The scoreboard with your skin</h2>
+            <div class="bar">
+              <label><span data-text="game">Game</span> <select id="game"></select></label>
+              <div id="sizes" class="segments" role="group" data-label="screen" aria-label="Screen"></div>
+            </div>
+            <div id="screens"></div>
+            <div class="bar player">
+              <button id="back" class="round" type="button" data-label="back" aria-label="One move back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h2v12H7zm12 0v12l-9-6z"/></svg></button>
+              <button id="play" class="main" type="button">Play</button>
+              <button id="on" class="round" type="button" data-label="on" aria-label="One move on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6h2v12h-2zM5 6v12l9-6z"/></svg></button>
+              <input id="move" type="range" min="0" max="1" value="0" data-label="moves" aria-label="Move">
+              <span id="where"></span>
+            </div>
+            <div class="bar options">
+              <label><input id="dark" type="checkbox"> <span data-text="dark">Dark</span></label>
+              <label><input id="long" type="checkbox"> <span data-text="long">Long names</span></label>
+              <label><input id="keypad" type="checkbox"> <span data-text="keypad">Keypad</span></label>
+              <label><input id="still" type="checkbox"> <span data-text="still">Less motion</span></label>
+              <label><input id="second" type="checkbox"> <span data-text="second">Second scoreboard</span></label>
+              <label><span data-text="language">Language of the card</span> <select id="language"></select></label>
+            </div>
+            <h3 data-text="events">Show me</h3>
+            <div id="events" class="chips"></div>
+            <div id="settings" hidden>
+              <h3 data-text="settings">Settings of the skin</h3>
+              <div id="fields" class="fields"></div>
+            </div>
+          </section>
+          <section class="write" aria-labelledby="code-title">
+            <h2 id="code-title" class="hidden" data-text="code">Code</h2>
+            <div class="bar">
+              <label><span data-text="start_with">Start with</span> <select id="start"></select></label>
+              <button id="open" type="button" data-text="open">Open files…</button>
+              <button id="follow" type="button" data-text="follow" hidden>Follow a folder…</button>
+              <input id="pick" type="file" multiple hidden>
+            </div>
+            <p id="followed" hidden></p>
+            <button id="unfollow" type="button" data-text="unfollow" hidden>Stop following</button>
+            <div id="colors" hidden>
+              <h3 data-text="colors">Colors in this file</h3>
+              <div id="swatches" class="chips"></div>
+            </div>
+            <div id="filebar" class="bar" hidden><label><span data-text="file">File</span> <select id="file"></select></label></div>
+            <div class="editor">
+              <div class="sheet">
+                <pre id="shade" aria-hidden="true"></pre>
+                <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" data-label="editor" aria-label="The code of the skin. Tab indents; press Escape and then Tab to leave."></textarea>
+              </div>
+            </div>
+            <div id="status" role="status"></div>
+            <div id="ideas" hidden>
+              <h3 data-text="ideas">Ideas to try</h3>
+              <div id="idealist" class="chips"></div>
+            </div>
+            <div class="bar">
+              <button id="download" type="button" data-text="download">Download</button>
+              <button id="copyai" type="button" data-text="copy_ai">Copy for an AI</button>
+              <button id="undo" type="button" data-text="undo" hidden>Undo my last start</button>
+            </div>
+          </section>
+        </div>
+        <section class="check" aria-labelledby="check-title">
+          <h2 id="check-title" data-text="check">Check my skin</h2>
+          <p data-text="check_lead">Draws every move of every game, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It takes about half a minute.</p>
+          <button id="run" class="main" type="button" data-text="check">Check my skin</button>
+          <div id="busy" hidden>
+            <progress id="progress" max="1" value="0" data-label="check" aria-label="Check my skin"></progress>
+            <span id="doing"></span>
+            <button id="stop" type="button" data-text="stop">Stop</button>
+          </div>
+          <div id="result" tabindex="-1" hidden>
+            <p id="verdict"></p>
+            <ul id="findings"></ul>
+            <button id="copytext" type="button" data-text="copy">Copy as text</button>
+          </div>
+          <p class="command"><span data-text="check_command">The same check in a terminal, for you and your AI:</span> <code>node check-skin.mjs dist</code> <a href="check-skin.mjs" download>check-skin.mjs</a></p>
+        </section>
+      </main>
+      <footer>
+        <a href="https://github.com/Dennis-Otto/homedarts-for-autodarts">github.com/Dennis-Otto/homedarts-for-autodarts</a>
+      </footer>
+    </div>
+    <div id="drop" aria-hidden="true"><span data-text="drop">Drop the files of your skin here</span></div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <noscript>The playground runs your skin with JavaScript.</noscript>
+    <script type="module">
+      import { Playground } from "./playground.js";
+
+      // For a look at it in the browser's console.
+      window.playground = new Playground(window);
+      await window.playground.boot();
+    </script>
+  </body>
+</html>

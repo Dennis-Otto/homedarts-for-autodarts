@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The frame of the playground in which the skin runs, no page to look for. -->
+    <meta name="robots" content="noindex">
+    <title>The stage of the playground – HomeDarts for Autodarts</title>
+    <style>
+      /* The colors of Home Assistant's default theme, light and dark. */
+      :root {
+        color-scheme: light;
+        --primary-color: #03a9f4;
+        --accent-color: #ff9800;
+        --primary-text-color: #212121;
+        --secondary-text-color: #727272;
+        --disabled-text-color: #bdbdbd;
+        --divider-color: rgba(0, 0, 0, 0.12);
+        --primary-background-color: #fafafa;
+        --card-background-color: #ffffff;
+        --error-color: #db4437;
+        --warning-color: #ffa600;
+        --success-color: #43a047;
+        --amber-color: #ffc107;
+        --purple-color: #926bc7;
+        --ha-card-border-radius: 12px;
+        --header-height: 0px;
+      }
+      :root.dark {
+        color-scheme: dark;
+        --primary-text-color: #e1e1e1;
+        --secondary-text-color: #9b9b9b;
+        --disabled-text-color: #6f6f6f;
+        --divider-color: rgba(225, 225, 225, 0.12);
+        --primary-background-color: #111111;
+        --card-background-color: #1c1c1c;
+      }
+      :root.full { --ha-card-border-radius: 0; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--primary-background-color); color: var(--primary-text-color);
+        font: 14px/1.5 Roboto, "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      #cards { display: grid; gap: 8px; padding: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+      :root.full #cards { padding: 0; }
+      #cards > * { min-width: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="cards"></div>
+    <script type="module">
+      import { defineHomeElements } from "../demo/demo.js";
+      import * as cards from "../demo/homedarts-card.js";
+      import { loadLooks } from "../demo/looks.js";
+      import * as check from "./check.js";
+      import { open } from "./stage.js";
+      import { wordsFor } from "./texts.js";
+
+      defineHomeElements(window);
+      const [looks, recorded] = await Promise.all([loadLooks(), fetch("games.json").then((answer) => answer.json())]);
+      // For check-skin.mjs, which opens this page by itself.
+      window.homedartsCheck = { ...check, wordsFor };
+      window.homedartsStage = await open(window, { cards, looks, recorded });
+    </script>
+  </body>
+</html>

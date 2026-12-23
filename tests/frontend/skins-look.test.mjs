@@ -327,6 +327,11 @@ test("a living scene stays as long as the scene returns the same object", async 
   frame();
   assert.deepEqual(log.splice(0), [["size", "x01", 0, "x01"]]);
   assert.equal(scene(card).querySelector("canvas"), canvas);
+  // A tablet is turned, and something else is new before the next frame: both are told.
+  resize(300, 500);
+  next(card, { "binary_sensor.hand_detected": "off" });
+  frame();
+  assert.deepEqual(log.splice(0), [["size", "x01", 0, "x01"], ["other", "x01", 0, "x01"]]);
   // HTML in its place ends it, and it begins anew afterwards, in an empty room.
   next(card, CRICKET);
   assert.deepEqual(log.splice(0), [["abort"], ["destroy"]]);

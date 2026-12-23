@@ -6,11 +6,17 @@ it. Chromium opens it in every language, on a desktop and on a phone: the games
 start on their own, every step of the recording reaches the cards, the tournament
 ends with its winner, the page stays as wide as the screen, a button of a card says
 that this is a recording, and nothing writes an error to the console.
+
+The playground for skins (docs/playground/) opens in Chromium, WebKit and Firefox: its
+skin runs in a frame that shares nothing with the page, what somebody types shows at
+once, a mistake is named with its line, a loop without an end costs nothing, and the
+check passes the skins of the documentation.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -18,11 +24,13 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from playwright.sync_api import Page, expect, sync_playwright
+from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 # What the website has of the repository for the demo: its page, the project's icon
 # and the cards of the integration with the texts they import.
 DEMO = Path(__file__).resolve().parents[2] / "docs" / "demo"
+PLAYGROUND = Path(__file__).resolve().parents[2] / "docs" / "playground"
+SKINS = Path(__file__).resolve().parents[2] / "docs" / "skins"
 BRANDING = Path(__file__).resolve().parents[2] / "docs" / "branding"
 FRONTEND = (
     Path(__file__).resolve().parents[2] / "custom_components" / "homedarts" / "frontend"
@@ -50,14 +58,33 @@ async () => {
 CARD_TEXT = "(tag) => document.querySelector(tag).shadowRoot.textContent"
 
 
+# Changes the code in the editor of the playground, as somebody who types does.
+TYPE = """
+([from, to]) => {
+  const area = document.getElementById("code");
+  if (!area.value.includes(from)) throw new Error(`not in the code: ${from}`);
+  area.value = area.value.replace(from, to);
+  area.dispatchEvent(new Event("input"));
+}
+"""
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         """Only the failures speak."""
 
+    def end_headers(self) -> None:
+        """What GitHub Pages sends with every file: any origin may load it."""
+        self.send_header("Access-Control-Allow-Origin", "*")
+        super().end_headers()
+
 
 def website(folder: Path) -> Path:
-    """The demo as the website has it: its page, the cards and the project's icon."""
+    """The demo and the playground as the website has them: their pages, the cards, the
+    skins of the documentation and the project's icon."""
     shutil.copytree(DEMO, folder / "demo")
+    shutil.copytree(PLAYGROUND, folder / "playground")
+    shutil.copytree(SKINS, folder / "skins")
     shutil.copytree(BRANDING, folder / "branding")
     shutil.copytree(FRONTEND, folder / "demo", dirs_exist_ok=True)
     return folder
@@ -98,6 +125,85 @@ def check(page: Page, address: str, language: str, screen: str) -> None:
     assert not errors, errors
 
 
+def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
+    """The playground with the skin that it begins with, and the check of these."""
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{address}/playground/index.html")
+    status = page.locator("#status")
+    stage = page.frame_locator(".screen iframe").first
+    expect(status).to_have_text("My first skin 0.1.0 runs", timeout=20_000)
+    expect(stage.locator(".side").first).to_contain_text("Alex")
+    # The frame has no access to the page around it.
+    assert page.locator(".screen iframe").get_attribute("sandbox") == "allow-scripts"
+
+    page.evaluate(TYPE, ["${side.name} <b>", "Player ${side.name} <b>"])
+    expect(stage.locator(".side").first).to_contain_text("Player Alex")
+    page.get_by_role("button", name="Another accent color").click()
+    expect(page.locator("#code")).to_have_value(re.compile("#ff4fa3"))
+    # Each event shows with the move before it.
+    page.get_by_role("button", name="Killer", exact=True).click()
+    expect(page.locator("#game")).to_have_value("killer")
+    page.get_by_role("button", name="All", exact=True).click()
+    expect(page.locator(".screen iframe")).to_have_count(3)
+    for index in range(3):
+        screen = page.frame_locator(".screen iframe").nth(index)
+        expect(screen.locator(".side")).to_have_count(4, timeout=20_000)
+    page.get_by_role("button", name="TV", exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (
+        "the playground is wider than the screen"
+    )
+
+    page.locator("#start").select_option("chalk")
+    expect(status).to_have_text("Chalk 1.0.0 runs")
+    page.locator("#undo").click()
+    expect(status).to_have_text("My first skin 0.1.0 runs")
+    # Up to here, nothing went wrong; what follows is meant to.
+    assert not errors, errors
+    page.evaluate(TYPE, ["api: 1,", "api: 1, }"])
+    expect(status).to_contain_text(re.compile(r"^Line \d+: SyntaxError"))
+    page.evaluate(TYPE, ["api: 1, }", "api: 1,"])
+    page.evaluate(TYPE, ["game: ({ game", "game: () => { for (;;) {} }, _old: ({ game"])
+    expect(status).to_contain_text("a loop didn't come to an end", timeout=20_000)
+    page.evaluate(TYPE, ["game: () => { for (;;) {} }, _old: ({ game", "game: ({ game"])
+    expect(status).to_have_text("My first skin 0.1.0 runs")
+
+    for skin in checked:
+        name, _, ideas = skin.partition(" with ")
+        page.locator("#start").select_option(name)
+        if ideas:
+            # Whoever takes every idea still has a skin without a fault.
+            for left in range(page.locator("#idealist button").count(), 0, -1):
+                expect(page.locator("#idealist button")).to_have_count(left)
+                page.locator("#idealist button").first.click()
+            expect(page.locator("#ideas")).to_be_hidden()
+            expect(status).to_have_text("My first skin 0.1.0 runs")
+        page.locator("#run").click()
+        expect(page.locator("#result")).to_be_visible(timeout=150_000)
+        found = page.locator("#findings").inner_text()
+        assert not found, f"the check of {skin} found: {found}"
+
+
+def plays(browser: Browser, address: str, screen: str, checked: tuple[str, ...]) -> str:
+    """What went wrong with the playground in a browser, or nothing."""
+    width, height = SCREENS[screen]
+    name = f"playground in {browser.browser_type.name} on a {screen}"
+    context = browser.new_context(
+        viewport={"width": width, "height": height}, locale="en-US"
+    )
+    page = context.new_page()
+    try:
+        play(page, address, checked)
+        print(f"ok  {name}", flush=True)
+        return ""
+    except Exception as error:
+        page.screenshot(path=str(ARTIFACTS / f"{name}.png"), full_page=True)
+        print(f"FAILED {name}: {error}", flush=True)
+        return f"{name}: {error}"
+    finally:
+        context.close()
+
+
 def main() -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temporary:
@@ -128,10 +234,26 @@ def main() -> None:
                         print(f"FAILED {language} on a {screen}: {error}", flush=True)
                     finally:
                         context.close()
+            # The check takes half a minute for each skin, so one browser does it.
+            failed += [
+                plays(
+                    browser,
+                    address,
+                    "desktop",
+                    ("first", "first with every idea", "chalk"),
+                ),
+                plays(browser, address, "phone", ()),
+            ]
             browser.close()
+            for engine in (playwright.webkit, playwright.firefox):
+                other = engine.launch()
+                failed.append(plays(other, address, "desktop", ()))
+                other.close()
+            failed = [error for error in failed if error]
         server.shutdown()
     if failed:
         raise SystemExit("The live demo failed:\n- " + "\n- ".join(failed))
+    print("The playground ran in three browsers.")
     print(
         f"The live demo played in {len(LANGUAGES)} languages on {len(SCREENS)} screens."
     )

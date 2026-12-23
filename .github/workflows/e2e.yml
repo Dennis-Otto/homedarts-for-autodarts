@@ -170,11 +170,12 @@ jobs:
           # tests/test_consistency.py keeps it in step with the mounts.
           tested='^(custom_components/|blueprints/|docs/skins/|tests/e2e/|tests/fixtures/board_manager/|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'
           # What the live demo plays: the cards, the page of the website with its
-          # branding and hook, its browser test with the pull of its image
+          # branding and hook, the playground for skins with the ones it begins with,
+          # its browser test with the pull of its image
           # (diagnose.sh) and this workflow. A pull request that
           # changes only these, such as one of the screenshot bot with a new recording,
           # starts the one job of the live demo, not the Home Assistant jobs.
-          demo='^(custom_components/homedarts/frontend/|docs/demo/|docs/branding/|scripts/mkdocs_hooks\.py$|tests/e2e/(live_demo\.(py|sh)|diagnose\.sh|requirements-browser\.txt)$|\.github/workflows/e2e\.yml$)'
+          demo='^(custom_components/homedarts/frontend/|docs/demo/|docs/playground/|docs/skins/|docs/branding/|scripts/mkdocs_hooks\.py$|tests/e2e/(live_demo\.(py|sh)|diagnose\.sh|requirements-browser\.txt)$|\.github/workflows/e2e\.yml$)'
           # When in doubt, the tests run.
           run=true
           demo_run=true
