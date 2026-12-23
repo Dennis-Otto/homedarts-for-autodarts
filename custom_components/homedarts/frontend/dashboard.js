@@ -335,7 +335,7 @@ function trainingDashboardView(board) {
     type: "sections",
     max_columns: 2,
     sections: [
-      { type: "grid", column_span: 2, cards: [board.card(TRAINING_TYPE, FULL)] },
+      { type: "grid", column_span: 2, cards: [board.card(TRAINING_TYPE, { ...FULL, scoreboard_path: scoreboardPath(board) })] },
       ...(board.id("sensor.favourite_double")
         ? [{ type: "grid", column_span: 2, cards: [board.card(DOUBLES_TYPE, FULL)] }]
         : []),

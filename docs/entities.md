@@ -488,6 +488,18 @@ In detail:
 
 - **Achievements:** Attributes: `latest` with `name`, `achievement`, `tier` and `date` of the last unlock; `catalogue` with the `id`, the `tiers` and `lower` (true when fewer is better) of every achievement; `players` with every player's `name`, `unlocked` (tiers), `badges` (achievement → `tier` and the `dates` its tiers were unlocked) and `progress` (achievement → the value that measures it). The recorder does not store the catalogue and the players.
 
+## Practise next
+
+What whoever practised alone last should practise next, and whether each skill gets better, as the [training card](statistics.md#are-you-getting-better) shows it.
+
+| Entity | Type | Description |
+| --- | --- | --- |
+| Practise next | Sensor | `scoring`, `numbers`, `doubles` or `checkouts`: the skill that holds the player back most; *unknown* before the first training. |
+
+In detail:
+
+- **Practise next:** Attributes: `player` (empty without a name), `level`, the 3-dart average of somebody who throws like the player, `level_before`, `level_now` and `trend` (`up`, `down` or `steady`) of the two halves of the training days, `reason` (`weakest`, `unknown` for a skill without enough darts, or `even`), `skills` with `skill`, `tries`, `missing`, `value`, `level`, `before` and `trend` of each, and `plan`, the steps that [`homedarts.start_plan`](#training-plans-homedartsstart_plan) with `plan: weak_spot` plays. The recorder stores neither `skills` nor `plan`.
+
 ## Doubles analysis
 
 Home Assistant counts every dart thrown at a double and whether it hit: in X01 when one double could finish the remaining score (2 to 40 when even, or 50 for the bullseye), in the checkout training, the 121 checkout and Catch 40 in the same way, in the doubles training at the current double, in Bob's 27 at the double of the round, and in the doubles part of the JDC Challenge at the double of each dart. It keeps the numbers for everybody and, in the [player profiles](#player-profiles), for every named player.

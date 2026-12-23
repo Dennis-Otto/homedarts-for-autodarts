@@ -303,6 +303,15 @@
       "favourite_double": {
         "name": "Favoriete dubbel"
       },
+      "practise_next": {
+        "name": "Nu oefenen",
+        "state": {
+          "scoring": "Scoren",
+          "numbers": "Nummers",
+          "doubles": "Dubbels",
+          "checkouts": "Checkouts"
+        }
+      },
       "online_bridge_last_event": {
         "name": "Laatste gebeurtenis onlinebrug"
       },
@@ -1052,7 +1061,7 @@
       "message": "Op dit bord loopt geen trainingsplan."
     },
     "unknown_plan": {
-      "message": "Er is geen trainingsplan met de naam {plan}. Gebruik warm_up, doubles_day, checkout_day, jdc_week of de naam van een eigen plan."
+      "message": "Er is geen trainingsplan met de naam {plan}. Gebruik warm_up, doubles_day, checkout_day, jdc_week, weak_spot of de naam van een eigen plan."
     },
     "invalid_plan": {
       "message": "Deze stappen vormen geen trainingsplan. Een plan heeft één tot twaalf stappen. Elke stap noemt een trainingsspel als drill en hoogstens één van darts, rounds en until. De checkouttraining en de 121-ladder hebben darts of rounds nodig."
@@ -2217,7 +2226,8 @@
         "warm_up": "Opwarmen 15 minuten",
         "doubles_day": "Dubbelsdag",
         "checkout_day": "Checkoutdag",
-        "jdc_week": "JDC-week"
+        "jdc_week": "JDC-week",
+        "weak_spot": "Zwakke plek"
       }
     }
   }

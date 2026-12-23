@@ -10,13 +10,13 @@ Every dart the board detects becomes a number in Home Assistant: your 3-dart ave
 
 <img src="images/en/dashboard-strategy.png" alt="The training view of the automatic dashboard: the training card with 3-dart average, heatmap, statistics, personal bests and recent visits, the doubles card, and the graphs of darts per day and the 3-dart average" width="760">
 
-**On this page:** [Where to find what](#where-to-find-what) · [Training sessions](#training-sessions) · [Personal bests, streak and daily goal](#personal-bests-streak-and-daily-goal) · [Heatmap and dart positions](#heatmap-and-dart-positions) · [Where to aim](#where-to-aim) · [Progress over time](#progress-over-time) · [Doubles analysis](#doubles-analysis) · [Player profiles](#player-profiles) · [Rating](#rating) · [Achievements](#achievements) · [Trends and grouping](#trends-and-grouping) · [Leaderboard](#leaderboard) · [Players and persons](#players-and-persons) · [Weekly report](#weekly-report) · [Training calendar](#training-calendar) · [Export](#export) · [Backups](#backups) · [Your data](#your-data)
+**On this page:** [Where to find what](#where-to-find-what) · [Training sessions](#training-sessions) · [Are you getting better?](#are-you-getting-better) · [Personal bests, streak and daily goal](#personal-bests-streak-and-daily-goal) · [Heatmap and dart positions](#heatmap-and-dart-positions) · [Where to aim](#where-to-aim) · [Progress over time](#progress-over-time) · [Doubles analysis](#doubles-analysis) · [Player profiles](#player-profiles) · [Rating](#rating) · [Achievements](#achievements) · [Trends and grouping](#trends-and-grouping) · [Leaderboard](#leaderboard) · [Players and persons](#players-and-persons) · [Weekly report](#weekly-report) · [Training calendar](#training-calendar) · [Export](#export) · [Backups](#backups) · [Your data](#your-data)
 
 ## Where to find what
 
 | Where | What it shows |
 | --- | --- |
-| [Training card](cards.md#training-card) | The running session: 3-dart average, heatmap of beds, numbers or dart positions for the session or any player, the aim map, statistics, personal bests, recent visits and past sessions |
+| [Training card](cards.md#training-card) | Whether you [get better](#are-you-getting-better) and what to practise next; the running session: 3-dart average, heatmap of beds, numbers or dart positions for the session or any player, the aim map, statistics, personal bests, recent visits and past sessions |
 | [Players card](cards.md#players-card) | Every named player's statistics and personal bests, badges, weekly trends and grouping, head-to-head records, recent matches and the export |
 | [Leaderboard card](cards.md#leaderboard-card) | The records of all players, for all time, the last four weeks or this week |
 | [Doubles card](cards.md#doubles-card) | The hit rate of every double, for everybody or one player |
@@ -42,6 +42,25 @@ A training session counts the darts you throw, whatever you play: an online matc
 - **Automations:** `session_started` and `session_ended` start the [training session routine](automations.md#training-session-routine), and the [training report](automations.md#training-report) sends your day.
 
 [All training entities](entities.md#training-session) · [How the counting works](how-it-works.md#training-session)
+
+## Are you getting better?
+
+The 3-dart average of an evening can't tell: a hundred darts at doubles pull it down, however well they land. So the training card looks at four skills on their own, over the days on which you practised them, and answers two questions: does it get better, and what should you practise next?
+
+<img src="images/en/training-form.png" alt="The section Are you getting better of the training card for Alex: hitting a number better; scoring, doubles and checkouts about the same. Below, a bar for each of the four skills on the scale of the 3-dart average, the doubles far behind the others, and Practise next: Doubles, with the doubles training and Bob's 27 behind the button Start" width="480">
+
+| Skill | What counts |
+| --- | --- |
+| **Scoring** | The points of an X01 visit that starts above 170, where every dart goes for points |
+| **Hitting a number** | The darts that hit their number, in Around the Clock and the singles training |
+| **Doubles** | The darts that hit the double they were thrown at, in every game |
+| **Checkouts** | The finishes of the checkout training and the 121 checkout |
+
+- **Better, worse or the same:** the newer half of your training days is compared with the older half, of the last 16 days with that skill. Four evenings a week give an answer after two weeks. Few darts say little, so a change that can be chance counts as *about the same*; all four skills together show one sooner.
+- **One scale:** the bars show the 3-dart average of somebody who throws like that. Somebody who averages 50 hits 18 % of the darts at a double and makes 63 % of the finishes from 61 to 100 within three visits. The shortest bar holds you back most. [Where the scale comes from](how-it-works.md#the-form-of-a-player).
+- **Practise next** names the weakest skill, or one that nothing is known about yet, and **Start** begins about a quarter of an hour of training for it: the plan [*Weak spot*](games.md#training-plans). The checkout training then takes the finishes that you miss most. In the automatic dashboard, the scoreboard opens with it.
+- **Without a name, too:** whoever plays alone needs no player name. The card shows who practised alone last, or the player chosen with the switch above the heatmap.
+- **In automations:** the sensor [*Practise next*](entities.md#practise-next) has all of it, for example for the [training reminder](automations.md#training-reminder).
 
 ## Personal bests, streak and daily goal
 

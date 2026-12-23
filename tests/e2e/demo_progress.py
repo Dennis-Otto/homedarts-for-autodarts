@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, "/config")
 
 from custom_components.homedarts.board import aim_point
+from custom_components.homedarts.coach import PracticeDays
 from custom_components.homedarts.profiles import Profile
 from custom_components.homedarts.progress import (
     TREND_WEEKS,
@@ -75,6 +76,10 @@ PLAYERS = {
         "extra": {},
     },
 }
+
+
+# Who practises alone, for the form on the training card.
+ALONE = "Alex"
 
 
 def bed(x: float, y: float) -> str:
@@ -154,12 +159,44 @@ def weeks(rng: random.Random, settings: dict, today: date) -> dict[str, list[int
     return result
 
 
+def practised(settings: dict, today: date) -> PracticeDays:
+    """Four evenings a week of the last five weeks: the scoring and the numbers get
+    better, the doubles stay behind."""
+    rng = random.Random(11)
+    days = PracticeDays()
+    evenings = [
+        day
+        for ago in range(34, 0, -1)
+        if (day := today - timedelta(days=ago)).weekday() in (0, 1, 3, 5)
+    ]
+    average = settings["averages"][-1]
+    for number, day in enumerate(evenings):
+        part = number / (len(evenings) - 1)
+        scoring = average - 4 + 12 * part + rng.uniform(-4, 4)
+        tries = {
+            "scoring_darts": 42,
+            "scoring_points": round(14 * scoring),
+            "number_darts": 45,
+            "number_hits": round(45 * (0.6 + 0.16 * part) + rng.uniform(-3, 3)),
+            "double_darts": 40,
+            "double_hits": rng.choice((3, 4, 5, 6)),
+            "finishes_60": 3,
+            "finished_60": rng.choice((1, 2, 2)),
+            "finishes_100": 3,
+            "finished_100": rng.choice((1, 1, 2)),
+        }
+        days.add(day, tries)
+    return days
+
+
 def player(
     name: str, settings: dict, today: date, rng: random.Random
 ) -> tuple[dict, dict]:
     """A profile and the progress of one player, as the integration stores them."""
     progress = PlayerProgress(name)
     progress.weeks = weeks(rng, settings, today)
+    if name == ALONE:
+        progress.practised = practised(settings, today)
     for x, y, aim in darts(rng, settings, 700):
         progress.log.add((x / 170, y / 170), aim)
         progress.hits[bed(x, y)] += 1
@@ -235,5 +272,6 @@ def seed(path: Path, today: date) -> None:
         "players": progress,
         "session": [],
         "latest": None,
+        "alone": ALONE,
     }
     path.write_text(json.dumps(stored))

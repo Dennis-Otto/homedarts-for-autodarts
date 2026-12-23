@@ -585,7 +585,7 @@ A training plan plays several [training games](#training-games) in a row. On the
 
 <img src="images/en/training-plan.webp" alt="Animation: the idle scoreboard offers the plan of the day, Doubles day. One tap starts it, and the header reads Step 1 of 3: Doubles training. Skip, tapped twice, moves on to Step 2 of 3: Bob's 27" width="760">
 
-Four plans come with the integration:
+Five plans come with the integration:
 
 | Plan | Key | Steps |
 | --- | --- | --- |
@@ -593,6 +593,7 @@ Four plans come with the integration:
 | Doubles day | `doubles_day` | The doubles training for 60 darts, Bob's 27, the checkout training for 10 visits at the finishes up to 40 |
 | Checkout day | `checkout_day` | The checkout training for 12 visits at the finishes from 41 to 100, Catch 40 for 20 visits, the 121 checkout for 12 visits |
 | JDC week | `jdc_week` | Around the Clock for 30 darts, the JDC Challenge, Catch 40 for 10 visits |
+| Weak spot | `weak_spot` | What holds you back most, from [your form](statistics.md#are-you-getting-better): the doubles training for 60 darts and Bob's 27; the checkout training for 18 visits at the finishes that you miss most and 12 at all; Around the Clock for 45 darts and the singles training; or the JDC Challenge for the scoring. Before anything is known, a little of each |
 
 **The plan of the day:** when no game is on the board, the scoreboard offers today's plan with one tap: on Monday and Thursday *Warm-up 15 minutes*, on Tuesday and Friday *Doubles day*, on Wednesday and Sunday *Checkout day* and on Saturday *JDC week*. Once you finished it, the offer says so, and you can start it again. An own plan with `weekdays` takes the place of the plan on these days.
 

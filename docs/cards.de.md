@@ -123,6 +123,7 @@ highlight_color: "#00e5ff"
 
 - **3-Dart-Average**, Anzahl der Darts und Aufnahmen und der Beginn der Session.
 - **Serie und Tagesziel:** die [Trainingsserie](entities.de.md#bestleistungen-serie-und-tagesziel) in Tagen und die Darts von heute mit einem Balken zum Tagesziel, der grün wird, sobald du es erreichst.
+- **Wirst du besser?** Ob du beim Punkten, beim Treffen einer Zahl, bei Doubles und Checkouts besser wirst, alle vier auf der Skala des 3-Dart-Averages, und was du als Nächstes üben solltest: *Starten* beginnt das [Training](games.de.md#trainingspläne) dafür, mit einem zweiten Tipp, solange ein Spiel auf dem Board ist. [Was zählt](statistics.de.md#wirst-du-besser).
 - **Trefferbild:**
     - Jedes Feld ist nach Trefferhäufigkeit eingefärbt, von einem dunklen Blauviolett (selten) über Türkis und Grün bis zu einem hellen Gelb (am häufigsten). Die Farben werden mit den Treffern heller, sodass sie auch für farbenblinde Spieler und in Grau lesbar sind, und die Legende unter der Scheibe zeigt die Anzahl an beiden Enden. `heatmap_palette: thermal` holt den früheren Regenbogen zurück.
     - Mit dem Mauszeiger oder einem Tipp auf ein Feld siehst du Anzahl und Anteil. Screenreader bekommen die Anzahlen aller getroffenen Felder als Liste, das häufigste zuerst.
@@ -155,6 +156,8 @@ highlight_color: "#00e5ff"
 | `board_style` | `muted`, `classic`, `flat` | `muted` | Die dezente Scheibe lässt das Trefferbild hervortreten |
 | `heatmap_palette` | `accessible`, `thermal` | `accessible` | Die Farben des Trefferbilds und der meistgetroffenen Felder: `accessible`, heller mit den Treffern, oder `thermal`, der frühere Regenbogen |
 | `history_size` | 5–60 | `20` | Aufnahmen im Diagramm; Zahlen stehen bis 30 Aufnahmen darüber |
+| `show_form` | Wahrheitswert | `true` | Anzeigen, ob du besser wirst und was du als Nächstes üben solltest |
+| `scoreboard_path` | Pfad | keiner | Die Ansicht mit deiner [Anzeigetafel](#anzeigetafel), die *Starten* mit dem Training öffnet; das automatische Dashboard nennt seine eigene |
 | `show_heatmap` | Wahrheitswert | `true` | Trefferbild anzeigen |
 | `show_heatmap_controls` | Wahrheitswert | `true` | Die Umschalter für den Modus und wessen Darts das Trefferbild zeigt anzeigen |
 | `show_stats` | Wahrheitswert | `true` | Statistik anzeigen |

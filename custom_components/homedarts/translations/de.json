@@ -303,6 +303,15 @@
       "favourite_double": {
         "name": "Lieblingsdouble"
       },
+      "practise_next": {
+        "name": "Als Nächstes üben",
+        "state": {
+          "scoring": "Punkten",
+          "numbers": "Zahlen treffen",
+          "doubles": "Doubles",
+          "checkouts": "Checkouts"
+        }
+      },
       "online_bridge_last_event": {
         "name": "Letztes Ereignis der Online-Brücke"
       },
@@ -1052,7 +1061,7 @@
       "message": "Auf diesem Board läuft kein Trainingsplan."
     },
     "unknown_plan": {
-      "message": "Es gibt keinen Trainingsplan namens {plan}. Nutze warm_up, doubles_day, checkout_day, jdc_week oder den Namen eines eigenen Plans."
+      "message": "Es gibt keinen Trainingsplan namens {plan}. Nutze warm_up, doubles_day, checkout_day, jdc_week, weak_spot oder den Namen eines eigenen Plans."
     },
     "invalid_plan": {
       "message": "Aus diesen Schritten wird kein Trainingsplan. Ein Plan hat ein bis zwölf Schritte. Jeder Schritt nennt ein Trainingsspiel als drill und höchstens eines von darts, rounds und until. Das Checkout-Training und die 121-Leiter brauchen darts oder rounds."
@@ -2217,7 +2226,8 @@
         "warm_up": "Aufwärmen 15 Minuten",
         "doubles_day": "Doppel-Tag",
         "checkout_day": "Checkout-Tag",
-        "jdc_week": "JDC-Woche"
+        "jdc_week": "JDC-Woche",
+        "weak_spot": "Schwachstelle"
       }
     }
   }

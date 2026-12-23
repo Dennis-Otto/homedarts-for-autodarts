@@ -287,6 +287,16 @@ Die Zielkarte zeigt, wo ein Spieler mit seiner eigenen Streuung die meisten Punk
 
 Das Spielerprofil nennt das Feld des besten Zielpunkts als `best_aim`, etwa `T19` oder `S16`, und seine Punkte pro Dart, auf ein Zehntel, als `expected_ppd`; ohne Modell sind beide leer. Der WebSocket-Befehl `homedarts/positions` ergänzt das Modell als `aim`, wenn er mit `aim: true` gefragt wird: `darts` auf ein Triple, die nötigen 30 als `needed`, `offset_x`, `offset_y`, `sd_x`, `sd_y` und `correlation` sowie den besten Zielpunkt als `best` mit `bed`, `x` und `y` in Millimetern, `expected` Punkten pro Dart und den Punkten pro Dart der Triple 20, der Triple 19 und des Bulls als `compared`.
 
+### Die Form eines Spielers
+
+Ob ein Spieler [besser wird](statistics.de.md#wirst-du-besser), kommt aus dem, was jede Aufnahme versucht und getroffen hat, pro Tag summiert für die letzten 60 Tage mit Training: Darts und Punkte der X01-Aufnahmen, die über 170 beginnen, Darts auf eine Zahl und auf ein Double mit ihren Treffern und die versuchten und geschafften Finishes, von 2 bis 40, 41 bis 60, 61 bis 100 und 101 bis 170.
+
+- **Die Skala.** Doubles, Finishes und Punkte haben nichts gemeinsam außer der Streuung der Darts. Der [Bot](#bot) hat für jeden 3-Dart-Average von 20 bis 120 eine Streuung, also sagt eine Tabelle, was ein Spieler damit punktet und trifft. Ein Average von 40 bringt 49,6 Punkte in einer Aufnahme auf die Triple 20, trifft 59 % der Zahlen und 12,8 % der Doubles und schafft 45 % der Finishes von 61 bis 100 in drei Aufnahmen. Das Level einer Fähigkeit ist der Average, der schafft, was der Spieler geschafft hat; Finishes zählen danach, wie schwer sie waren.
+- **Wie sicher.** Jeder Wert hat einen Standardfehler. Als besser oder schlechter gilt eine Änderung ab anderthalb Standardfehlern der Differenz, was der Zufall allein etwa in einem von acht Fällen bringt. Das Gesamtlevel gewichtet jede Fähigkeit danach, wie sicher sie ist.
+- **Genug Darts.** Eine Fähigkeit hat ab 45 Darts oder 10 Finishes ein Level und wird verglichen, sobald beide Hälften so viele haben.
+- **Wer.** Ein Spieler mit Namen aus jedem Spiel, und wer allein ohne Namen spielt. Ein Update von Version 2.11 beginnt mit den Wochen, die sie behalten hat: den ersten neun Darts jedes Legs und den Darts auf ein Double.
+- **Zurücknehmen, Umbenennen, Zusammenführen und Backup** behandeln die Tage wie den übrigen Fortschritt. Die Trainingskarte liest die Form eines anderen Spielers mit dem WebSocket-Befehl `homedarts/form` (`device_id`, `player`).
+
 ## Kamerazustand
 
 Eine Kamera gilt als gestört, wenn sie bei laufender Erkennung **15 Sekunden** lang keine Bilder liefert. Gestoppte Erkennung, Kalibrierung und Kamera-Standby sind keine Störung. Der gemeinsame Sensor *Kamerastörung* ist an, sobald eine Kamera gestört ist. Mit Echtzeitereignissen erscheint der Alarm, sobald die Bildraten ihn zeigen.

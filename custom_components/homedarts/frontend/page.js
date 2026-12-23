@@ -101,10 +101,12 @@ export function openPage(path) {
 // The end of an address that asks the scoreboard there for its new game screen: the live
 // card, whose button has no such screen itself, opens the view of the scoreboard with it.
 const NEW_GAME = "#new-game";
+export const newGamePage = (path) => `${viewPage(path)}${NEW_GAME}`;
+
 // The path starts with a slash and the dashboard, or names a view of this dashboard alone.
-export function newGamePage(path) {
+export function viewPage(path) {
   const [, dashboard] = window.location.pathname.split("/");
-  return `${path.startsWith("/") ? path : `/${dashboard}/${path}`}${NEW_GAME}`;
+  return path.startsWith("/") ? path : `/${dashboard}/${path}`;
 }
 
 // Whether this page was opened for a new game. The request counts once: a page that is

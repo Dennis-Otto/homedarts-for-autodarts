@@ -27,6 +27,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
+from .coach import SKILLS
 from .const import (
     CALIBRATION_FAILED,
     SENSOR_BOARD_EVENT,
@@ -281,6 +282,7 @@ async def async_setup_entry(
             AutodartsStreak(local),
             AutodartsPlayerProfiles(local),
             AutodartsDoubles(local),
+            AutodartsPractiseNext(local),
             AutodartsLastMatch(local),
             AutodartsWeeklyReport(local),
             AutodartsAchievements(local),
@@ -1000,6 +1002,33 @@ class AutodartsDoubles(AutodartsStoredEntity, SensorEntity):
             **{key: snapshot[key] for key in ("attempts", "hits", "rate", "doubles")},
             "landed": practice.double_hits.snapshot(),
         }
+
+
+class AutodartsPractiseNext(AutodartsStoredEntity, SensorEntity):
+    """The skill to practise next for whoever practised alone last, with the form:
+    the level of every skill and whether it got better, see coach."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _unrecorded_attributes = frozenset({"skills", "plan"})
+
+    def __init__(self, coordinator: AutodartsGamesCoordinator) -> None:
+        super().__init__(coordinator, "practise_next")
+        self._attr_options = list(SKILLS)
+        self._cache = RevisionCache()
+
+    def _form(self) -> dict[str, Any]:
+        name, form = self.coordinator.games.progress.form()
+        return {"player": name or None, **form.snapshot()}
+
+    @property
+    def native_value(self) -> str | None:
+        value: str | None = self._cache.get(self.coordinator, self._form)["focus"]
+        return value
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        form = self._cache.get(self.coordinator, self._form)
+        return {key: value for key, value in form.items() if key != "focus"}
 
 
 class AutodartsLastMatch(AutodartsStoredEntity, SensorEntity):

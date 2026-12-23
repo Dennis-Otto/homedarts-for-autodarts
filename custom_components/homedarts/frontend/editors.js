@@ -197,6 +197,7 @@ export const FORMS = {
     },
     toggles(
       [
+        "show_form",
         "show_heatmap",
         "show_heatmap_controls",
         "show_stats",
@@ -208,6 +209,7 @@ export const FORMS = {
       ],
       TRAINING_DEFAULTS
     ),
+    { name: "scoreboard_path", helper: "form_path_helper", selector: { navigation: {} } },
     accentField,
   ],
   status: () => [

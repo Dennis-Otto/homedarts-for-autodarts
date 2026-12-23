@@ -488,6 +488,18 @@ Im Einzelnen:
 
 - **Erfolge:** Attribute: `latest` mit `name`, `achievement`, `tier` und `date` der letzten Freischaltung; `catalogue` mit `id`, `tiers` und `lower` (wahr, wenn weniger besser ist) jedes Erfolgs; `players` mit `name`, `unlocked` (Stufen), `badges` (Erfolg → `tier` und die `dates` seiner Stufen) und `progress` (Erfolg → der Wert, an dem er gemessen wird) jedes Spielers. Der Recorder speichert Katalog und Spieler nicht.
 
+## Als Nächstes üben
+
+Was als Nächstes üben sollte, wer zuletzt allein trainiert hat, und ob jede Fähigkeit besser wird, wie es die [Trainingskarte](statistics.de.md#wirst-du-besser) zeigt.
+
+| Entität | Typ | Beschreibung |
+| --- | --- | --- |
+| Als Nächstes üben | Sensor | `scoring`, `numbers`, `doubles` oder `checkouts`: die Fähigkeit, die den Spieler am meisten bremst; vor dem ersten Training *unbekannt*. |
+
+Im Einzelnen:
+
+- **Als Nächstes üben:** Attribute: `player` (leer ohne Namen), `level`, der 3-Dart-Average von jemandem, der wie der Spieler wirft, `level_before`, `level_now` und `trend` (`up`, `down` oder `steady`) der beiden Hälften der Trainingstage, `reason` (`weakest`, `unknown` für eine Fähigkeit ohne genug Darts oder `even`), `skills` mit `skill`, `tries`, `missing`, `value`, `level`, `before` und `trend` jeder Fähigkeit und `plan`, die Schritte, die [`homedarts.start_plan`](#trainingspläne-homedartsstart_plan) mit `plan: weak_spot` spielt. Der Recorder speichert `skills` und `plan` nicht.
+
 ## Doppelanalyse
 
 Home Assistant zählt jeden Dart, der auf ein Double geworfen wurde, und ob er traf: im X01, wenn ein Double den Rest checken könnte (2 bis 40 bei geraden Zahlen oder 50 fürs Bullseye), im Checkout-Training, beim 121-Checkout und bei Catch 40 genauso, im Doppeltraining auf das aktuelle Double, bei Bob's 27 auf das Double der Runde und im Double-Teil der JDC Challenge auf das Double jedes Darts. Die Zahlen gibt es für alle zusammen und in den [Spielerprofilen](#spielerprofile) für jeden benannten Spieler.

@@ -303,6 +303,15 @@
       "favourite_double": {
         "name": "Double préféré"
       },
+      "practise_next": {
+        "name": "À travailler",
+        "state": {
+          "scoring": "Marquer",
+          "numbers": "Numéros",
+          "doubles": "Doubles",
+          "checkouts": "Checkouts"
+        }
+      },
       "online_bridge_last_event": {
         "name": "Dernier événement de la passerelle en ligne"
       },
@@ -1052,7 +1061,7 @@
       "message": "Aucun plan d'entraînement n'est en cours sur cette cible."
     },
     "unknown_plan": {
-      "message": "Il n'existe aucun plan d'entraînement nommé {plan}. Utilisez warm_up, doubles_day, checkout_day, jdc_week ou le nom d'un plan personnel."
+      "message": "Il n'existe aucun plan d'entraînement nommé {plan}. Utilisez warm_up, doubles_day, checkout_day, jdc_week, weak_spot ou le nom d'un plan personnel."
     },
     "invalid_plan": {
       "message": "Ces étapes ne forment pas un plan d'entraînement. Un plan a une à douze étapes. Chaque étape nomme un jeu d'entraînement avec drill et au plus un de darts, rounds et until. L'entraînement au checkout et l'échelle 121 ont besoin de darts ou rounds."
@@ -2217,7 +2226,8 @@
         "warm_up": "Échauffement 15 minutes",
         "doubles_day": "Journée des doubles",
         "checkout_day": "Journée des checkouts",
-        "jdc_week": "Semaine JDC"
+        "jdc_week": "Semaine JDC",
+        "weak_spot": "Point faible"
       }
     }
   }

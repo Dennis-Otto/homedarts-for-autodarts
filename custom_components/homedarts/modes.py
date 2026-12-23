@@ -853,6 +853,8 @@ class X01Mode(MatchMode):
         )
         booking.aims[booking.start : booking.end] = aims
         booking.scored = player.remaining - self._evaluate()[0]
+        # A leg that is still to be opened with a double is no scoring yet.
+        booking.remaining = player.remaining if opening is None else None
 
 
 class CricketMode(MatchMode):

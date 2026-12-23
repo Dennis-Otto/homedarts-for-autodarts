@@ -10,13 +10,13 @@ Jeder Dart, den das Board erkennt, wird in Home Assistant zu einer Zahl: dein 3-
 
 <img src="images/de/dashboard-strategy.png" alt="Die Trainingsansicht des automatischen Dashboards: die Trainingskarte mit 3-Dart-Average, Trefferbild, Statistik, Bestleistungen und letzten Aufnahmen, die Doubles-Karte und die Grafiken der Darts pro Tag und des 3-Dart-Averages" width="760">
 
-**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
+**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Wirst du besser?](#wirst-du-besser) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
 
 ## Wo du was findest
 
 | Wo | Was es zeigt |
 | --- | --- |
-| [Trainingskarte](cards.de.md#trainingskarte) | Die laufende Session: 3-Dart-Average, Trefferbild nach Feldern, Zahlen oder Dart-Positionen für die Session oder jeden Spieler, die Zielkarte, Statistik, Bestleistungen, letzte Aufnahmen und vergangene Sessions |
+| [Trainingskarte](cards.de.md#trainingskarte) | Ob du [besser wirst](#wirst-du-besser) und was du als Nächstes übst; die laufende Session: 3-Dart-Average, Trefferbild nach Feldern, Zahlen oder Dart-Positionen für die Session oder jeden Spieler, die Zielkarte, Statistik, Bestleistungen, letzte Aufnahmen und vergangene Sessions |
 | [Spielerkarte](cards.de.md#spielerkarte) | Statistik und Bestleistungen jedes Spielers mit Namen, Abzeichen, Wochentrends und Streuung, direkte Vergleiche, letzte Matches und der Export |
 | [Bestenliste](cards.de.md#bestenliste) | Die Rekorde aller Spieler, insgesamt, in den letzten vier Wochen oder in dieser Woche |
 | [Doubles-Karte](cards.de.md#doubles-karte) | Die Quote jedes Doubles, für alle oder einen Spieler |
@@ -42,6 +42,25 @@ Eine Trainingssession zählt die Darts, die du wirfst, egal was du spielst: ein 
 - **Automationen:** `session_started` und `session_ended` starten die [Routine für Trainingssessions](automations.de.md#training-session-routine), und der [Trainingsbericht](automations.de.md#training-report) schickt deinen Tag.
 
 [Alle Trainingsentitäten](entities.de.md#trainingssession) · [So wird gezählt](how-it-works.de.md#trainingssession)
+
+## Wirst du besser?
+
+Der 3-Dart-Average eines Abends kann das nicht sagen: Hundert Darts auf Doubles ziehen ihn nach unten, so gut sie auch landen. Deshalb betrachtet die Trainingskarte vier Fähigkeiten für sich, über die Tage, an denen du sie geübt hast, und beantwortet zwei Fragen: Wird es besser, und was solltest du als Nächstes üben?
+
+<img src="images/de/training-form.png" alt="Der Abschnitt Wirst du besser der Trainingskarte für Alex: beim Treffen einer Zahl besser; beim Punkten, bei Doubles und Checkouts etwa gleich. Darunter ein Balken für jede der vier Fähigkeiten auf der Skala des 3-Dart-Averages, die Doubles weit hinter den anderen, und Als Nächstes üben: Doubles, mit dem Doppeltraining und Bob's 27 hinter der Taste Starten" width="480">
+
+| Fähigkeit | Was zählt |
+| --- | --- |
+| **Punkten** | Die Punkte einer X01-Aufnahme, die über 170 beginnt, wo jeder Dart auf Punkte geht |
+| **Zahlen treffen** | Die Darts, die ihre Zahl treffen, bei Around the Clock und im Singles-Training |
+| **Doubles** | Die Darts, die das Double treffen, auf das sie geworfen wurden, in jedem Spiel |
+| **Checkouts** | Die Finishes des Checkout-Trainings und des 121-Checkouts |
+
+- **Besser, schlechter oder gleich:** Die neuere Hälfte deiner Trainingstage wird mit der älteren verglichen, von den letzten 16 Tagen mit dieser Fähigkeit. Bei vier Abenden in der Woche gibt es nach zwei Wochen eine Antwort. Wenige Darts sagen wenig, deshalb gilt als *etwa gleich*, was Zufall sein kann; alle vier zusammen zeigen eine Änderung früher.
+- **Eine Skala:** Die Balken zeigen den 3-Dart-Average von jemandem, der so wirft. Wer 50 im Average spielt, trifft 18 % der Darts auf ein Double und schafft 63 % der Finishes von 61 bis 100 in drei Aufnahmen. Der kürzeste Balken bremst dich am meisten. [Woher die Skala kommt](how-it-works.de.md#die-form-eines-spielers).
+- **Als Nächstes üben** nennt die schwächste Fähigkeit oder eine, über die noch nichts bekannt ist, und **Starten** beginnt etwa eine Viertelstunde Training dafür: den Plan [*Schwachstelle*](games.de.md#trainingspläne). Das Checkout-Training nimmt dann die Finishes, die dir am meisten fehlen. Im automatischen Dashboard öffnet sich damit die Anzeigetafel.
+- **Auch ohne Namen:** Wer allein spielt, braucht keinen Spielernamen. Die Karte zeigt, wer zuletzt allein geübt hat, oder den Spieler, den der Schalter über dem Trefferbild wählt.
+- **In Automationen:** Der Sensor [*Als Nächstes üben*](entities.de.md#als-nächstes-üben) hat alles davon, zum Beispiel für die [Trainings-Erinnerung](automations.de.md#training-reminder).
 
 ## Bestleistungen, Serie und Tagesziel
 

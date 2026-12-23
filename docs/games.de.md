@@ -585,7 +585,7 @@ Ein Trainingsplan spielt mehrere [Trainingsspiele](#trainingsspiele) nacheinande
 
 <img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel den Plan des Tages an, den Doppel-Tag. Ein Tipp startet ihn, und die Kopfzeile zeigt Schritt 1 von 3: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 3: Bob's 27" width="760">
 
-Vier Pläne gehören zur Integration:
+Fünf Pläne gehören zur Integration:
 
 | Plan | Schlüssel | Schritte |
 | --- | --- | --- |
@@ -593,6 +593,7 @@ Vier Pläne gehören zur Integration:
 | Doppel-Tag | `doubles_day` | Das Doppeltraining für 60 Darts, Bob's 27, das Checkout-Training für 10 Aufnahmen auf die Finishes bis 40 |
 | Checkout-Tag | `checkout_day` | Das Checkout-Training für 12 Aufnahmen auf die Finishes von 41 bis 100, Catch 40 für 20 Aufnahmen, das 121-Checkout für 12 Aufnahmen |
 | JDC-Woche | `jdc_week` | Around the Clock für 30 Darts, die JDC Challenge, Catch 40 für 10 Aufnahmen |
+| Schwachstelle | `weak_spot` | Was dich am meisten bremst, nach [deiner Form](statistics.de.md#wirst-du-besser): das Doppeltraining für 60 Darts und Bob's 27; das Checkout-Training für 18 Aufnahmen auf die Finishes, die dir am meisten fehlen, und 12 auf alle; Around the Clock für 45 Darts und das Singles-Training; oder die JDC Challenge fürs Punkten. Solange nichts bekannt ist, von allem etwas |
 
 **Der Plan des Tages:** Liegt kein Spiel auf dem Board, bietet die Anzeigetafel den heutigen Plan mit einem Tipp an: montags und donnerstags *Aufwärmen 15 Minuten*, dienstags und freitags den *Doppel-Tag*, mittwochs und sonntags den *Checkout-Tag* und samstags die *JDC-Woche*. Hast du ihn geschafft, sagt das Angebot das, und du kannst ihn noch einmal starten. Ein eigener Plan mit `weekdays` tritt an diesen Tagen an seine Stelle.
 

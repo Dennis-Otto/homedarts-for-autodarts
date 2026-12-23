@@ -303,6 +303,15 @@
       "favourite_double": {
         "name": "Favorite double"
       },
+      "practise_next": {
+        "name": "Practise next",
+        "state": {
+          "scoring": "Scoring",
+          "numbers": "Numbers",
+          "doubles": "Doubles",
+          "checkouts": "Checkouts"
+        }
+      },
       "online_bridge_last_event": {
         "name": "Online bridge last event"
       },
@@ -1052,7 +1061,7 @@
       "message": "No training plan is being played on this board."
     },
     "unknown_plan": {
-      "message": "There is no training plan called {plan}. Use warm_up, doubles_day, checkout_day, jdc_week or the name of a plan of your own."
+      "message": "There is no training plan called {plan}. Use warm_up, doubles_day, checkout_day, jdc_week, weak_spot or the name of a plan of your own."
     },
     "invalid_plan": {
       "message": "These steps make no training plan. A plan has one to twelve steps. Every step names a training game as drill and at most one of darts, rounds and until. The checkout training and the 121 ladder need darts or rounds."
@@ -2217,7 +2226,8 @@
         "warm_up": "Warm-up 15 minutes",
         "doubles_day": "Doubles day",
         "checkout_day": "Checkout day",
-        "jdc_week": "JDC week"
+        "jdc_week": "JDC week",
+        "weak_spot": "Weak spot"
       }
     }
   }

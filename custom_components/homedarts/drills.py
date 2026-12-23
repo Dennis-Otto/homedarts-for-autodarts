@@ -140,6 +140,11 @@ class Drill(ABC):
         """Darts of the visit thrown at a double, and whether they hit it."""
         return []
 
+    def number_attempts(self) -> tuple[int, int]:
+        """The darts of the visit thrown at any bed of a number, and those that hit
+        it, for the form of the player, see coach."""
+        return 0, 0
+
     def finish_visit(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
         events = self._book(now) if not self.finished and self._thrown() else []
         self._visit, self._skip, self._announced = [], 0, False
@@ -216,6 +221,12 @@ class TargetDrill(Drill):
             result.append((double, hit))
             index += int(hit)
         return result
+
+    def number_attempts(self) -> tuple[int, int]:
+        if self.doubles or self.finished:
+            return 0, 0
+        index, darts = self._progress()
+        return darts, index - self.index
 
     def _summary(self, darts: int, hits: int) -> dict[str, Any]:
         return {
@@ -814,6 +825,9 @@ class SinglesDrill(Drill):
             if dart["number"] == number and dart["multiplier"]
         ]
         return sum(hits), len(hits)
+
+    def number_attempts(self) -> tuple[int, int]:
+        return (0, 0) if self.finished else (len(self._thrown()), self._scored()[1])
 
     def _book(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
         points, hits = self._scored()

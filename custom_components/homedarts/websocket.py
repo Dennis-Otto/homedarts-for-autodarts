@@ -1,5 +1,5 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
-summary of a match of the history for the players card, the sounds of a voice
+form of a player for the training card, the summary of a match of the history for the players card, the sounds of a voice
 pack for the caller of the scoreboard, the own training plans of a board for
 the editor of the training card, and the power and the light of a board for the
 Board view of the automatic dashboard."""
@@ -41,6 +41,7 @@ else:
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_positions)
+    websocket_api.async_register_command(hass, ws_form)
     websocket_api.async_register_command(hass, ws_match_summary)
     websocket_api.async_register_command(hass, ws_voice_pack)
     websocket_api.async_register_command(hass, ws_plans)
@@ -91,6 +92,26 @@ async def ws_positions(
     aim = await board.async_aim(player) if msg["aim"] else None
     result = board.games.progress.positions(player)
     connection.send_result(msg["id"], result if aim is None else {**result, "aim": aim})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/form",
+        vol.Required("device_id"): str,
+        vol.Required("player"): vol.All(str, vol.Length(max=NAME_LENGTH)),
+    }
+)
+@callback
+def ws_form(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The form of a named player, whether each skill gets better and what to
+    practise next; that of whoever practised alone last is in Practise next."""
+    if (board := _board(hass, msg["device_id"])) is None:
+        _no_board(connection, msg)
+        return
+    name, form = board.games.progress.form(msg["player"])
+    connection.send_result(msg["id"], {"player": name or None, **form.snapshot()})
 
 
 @websocket_api.websocket_command(
