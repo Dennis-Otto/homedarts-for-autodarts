@@ -5,6 +5,7 @@ longer be updated."""
 
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -89,34 +90,121 @@ def test_starts_without_a_file_of_versions(repo):
     assert versions(repo)["lights.yaml"] == [fingerprint(LIGHTS)]
 
 
-def test_the_history_adds_every_version_in_git(repo, monkeypatch):
-    calls = []
+def git(root: Path, *arguments: str) -> None:
+    subprocess.run(["git", *arguments], cwd=root, capture_output=True, check=True)
 
-    def git(*args: str) -> str:
-        calls.append(args)
-        if args[0] == "log":
-            return "first\nsecond\n" if "lights" in args[-1] else ""
-        return {"first": CALLER, "second": LIGHTS}[args[1].split(":")[0]]
 
-    monkeypatch.setattr(ship, "_git", git)
+def commit(repo: Path, blueprints: dict[str, str | None]) -> None:
+    """Commits the blueprints with these texts, and without the ones that are None."""
+    for name, text in blueprints.items():
+        path = repo / ship.SOURCE / name
+        if text is None:
+            path.unlink()
+        else:
+            path.write_text(text, encoding="utf-8", newline="\n")
+    git(repo, "add", "--all", ship.SOURCE.as_posix())
+    git(repo, "commit", "--quiet", "--message", "Change the blueprints")
+
+
+@pytest.fixture
+def committed(repo, monkeypatch) -> Path:
+    """The repository in Git, with both blueprints in its first commit. The variables
+    that point Git at another repository, such as GIT_DIR, which Git sets for its hooks
+    in a worktree, are gone, so no commit lands in the one that runs the tests."""
+    local = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    for name in local.split():
+        monkeypatch.delenv(name, raising=False)
+    git(repo, "init", "--quiet", "--initial-branch=main")
+    git(repo, "config", "user.name", "Test")
+    git(repo, "config", "user.email", "test@example.com")
+    git(repo, "config", "commit.gpgsign", "false")
+    commit(repo, {"lights.yaml": LIGHTS, "caller.yaml": CALLER})
+    return repo
+
+
+def test_the_history_adds_every_version_in_git(committed, monkeypatch):
+    newer = LIGHTS.replace("Lights", "Lichter für 180 🎯")
+    commit(committed, {"lights.yaml": newer})
+    # A change of another file, and a blueprint that is deleted and comes back.
+    (committed / "README.md").write_text("Darts", encoding="utf-8")
+    git(committed, "add", "README.md")
+    git(committed, "commit", "--quiet", "--message", "Write a README")
+    commit(committed, {"caller.yaml": None})
+    commit(committed, {"caller.yaml": CALLER.replace("Caller", "Dart caller")})
+    # The working tree holds one more version.
+    newest = LIGHTS.replace("Lights", "Light show")
+    (committed / ship.SOURCE / "lights.yaml").write_text(newest, encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["ship_blueprints.py", "--history"])
     ship.main()
-    assert versions(repo)["lights.yaml"] == [
-        fingerprint(CALLER),
-        fingerprint(LIGHTS),
-        "earlier",
-    ]
-    path = (ship.SOURCE / "lights.yaml").as_posix()
-    assert ("log", "--reverse", "--format=%H", "HEAD", "--", path) in calls
-    assert ("show", f"first:{path}") in calls
+    assert versions(committed) == {
+        "caller.yaml": [
+            fingerprint(CALLER),
+            fingerprint(CALLER.replace("Caller", "Dart caller")),
+        ],
+        "lights.yaml": [
+            fingerprint(LIGHTS),
+            fingerprint(newer),
+            "earlier",
+            fingerprint(newest),
+        ],
+    }
+
+
+def test_the_history_holds_a_version_that_only_a_merge_made(committed):
+    git(committed, "switch", "--quiet", "--create", "side")
+    side = LIGHTS.replace("Lights", "Side")
+    commit(committed, {"lights.yaml": side})
+    git(committed, "switch", "--quiet", "main")
+    main = LIGHTS.replace("Lights", "Main")
+    commit(committed, {"lights.yaml": main})
+    git(committed, "merge", "--quiet", "--no-commit", "--strategy=ours", "side")
+    merged = LIGHTS.replace("Lights", "Both")
+    commit(committed, {"lights.yaml": merged})
+    found = ship.history()["lights.yaml"]
+    assert found[0] == fingerprint(LIGHTS)
+    assert set(found[1:-1]) == {fingerprint(side), fingerprint(main)}
+    assert found[-1] == fingerprint(merged)
+
+
+def test_more_versions_need_no_more_processes_of_git(committed, monkeypatch):
+    """One process for each version took a busy machine longer than the time limit
+    of the test below."""
+    calls = []
+    run_git = ship._git
+
+    def counted(*args: str, **kwargs: str) -> bytes:
+        calls.append(args)
+        return run_git(*args, **kwargs)
+
+    monkeypatch.setattr(ship, "_git", counted)
+    assert len(ship.history()["lights.yaml"]) == 1
+    few = len(calls)
+    for number in range(5):
+        newer = LIGHTS.replace("Lights", f"Lights {number}")
+        commit(committed, {"lights.yaml": newer, f"new_{number}.yaml": CALLER})
+    calls.clear()
+    assert len(ship.history()["lights.yaml"]) == 6
+    assert len(calls) == few
+
+
+def test_a_version_that_git_does_not_have_stops_the_history(committed):
+    with pytest.raises(ValueError, match="not enough values"):
+        ship._texts(["0" * 39 + "1"])
 
 
 # Reads the history of the repository, which mutmut's copy has not.
 @pytest.mark.mutation_unsafe
 def test_no_version_of_a_blueprint_in_git_is_forgotten():
     known = json.loads(ship.VERSIONS.read_text(encoding="utf-8"))
+    found = ship.history()
+    assert found, "Git shows no version of any blueprint"
     for name in known:
-        missing = set(ship.history(name)) - set(known[name])
+        missing = set(found.get(name, [])) - set(known[name])
         assert not missing, (
             f"{name} lost fingerprints of earlier versions. "
             "Run python scripts/ship_blueprints.py --history"
