@@ -64,11 +64,13 @@ export class Show {
       play: (sound, options) => this.play(sound, options),
       complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),
     });
+    // What the user wants less of gets its light form, whoever has one.
+    const ruled = (source) => (fact, light) => source(fact, light || time.rule(fact) === "light");
     this.stage.sources = [
       (fact, light) => this.filmFor(fact, light),
       (fact, light) => this.time.source?.celebrate(fact, light),
       ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t })] : []),
-    ];
+    ].map(ruled);
     this.tension = new Tension(this.board, {
       play: (sound, options) => this.play(sound, options),
       context: () => (this.sounds.ready ? card.callerAudio.context : null),
@@ -111,7 +113,8 @@ export class Show {
     this.names = names;
     this.tension.set(this.time.tense ? stakes : null);
     const { playing } = this.stage;
-    const plays = this.stage.follow({ facts, clear, otherwise });
+    const wanted = facts.filter((fact) => this.time.rule(fact) !== "off");
+    const plays = this.stage.follow({ facts: wanted, clear, otherwise });
     // What goes on hears of the takeout, and of everything else that doesn't end it.
     if (playing && playing === this.stage.playing) this.stage.tell();
     if (this.stage.playing) this.hint?.remove();

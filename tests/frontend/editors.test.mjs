@@ -202,7 +202,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [["lobby"], "lobby_games"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
     [["corrections", "keypad"]],
-    ["moments", ["moments_screen", "moments_sound", "tension", "show_only"]],
+    ["moments", ["big", "small", "fails"], ["moments_screen", "moments_sound", "tension", "show_only"]],
     [["overlay", "overlay_layout"], "overlay_color"],
     "accent_color",
   ]);
@@ -291,8 +291,11 @@ test("the big moments have a section of their own, and stay off where they were 
   const form = await formOf("homedarts-scoreboard-card");
   const section = form.schema.find((field) => field.name === "moments_section");
   assert.deepEqual([section.type, section.flatten, form.computeLabel(section)], ["expandable", true, "Big moments"]);
-  const [level, switches] = section.schema;
+  const [level, rules, switches] = section.schema;
   assert.equal(form.computeLabel(level), "Celebrate with");
+  assert.deepEqual([rules.type, rules.name, rules.flatten, form.computeLabel(rules)], ["expandable", "moment_rules", undefined, "Which moments"]);
+  assert.deepEqual(rules.schema.map((field) => form.computeLabel(field)), ["Big moments", "Small surprises", "What goes wrong"]);
+  assert.deepEqual(labels(rules.schema[0]), labels(level));
   assert.deepEqual(labels(level), ["Films, glow and confetti", "Glow and confetti", "Nothing"]);
   assert.match(form.computeHelper(level), /^Default: Films, glow and confetti\. The films are your own: files such as 180\.mp4/);
   // Nothing new shows by itself: the heartbeat and the second screen are off.
@@ -492,8 +495,20 @@ test("the dashboard strategy has an editor with the board and the title", async 
     "Glow and confetti",
     "Nothing",
   ]);
+  // How much each kind of moment may show is an object of its own.
+  const rules = scoreboard.schema[8];
+  assert.deepEqual([rules.name, rules.flatten, form.computeLabel(rules)], ["moment_rules", undefined, "Which moments"]);
   assert.deepEqual(
-    scoreboard.schema[8].schema.map((field) => [field.name, field.default]),
+    rules.schema.map((field) => [field.name, form.computeLabel(field), field.selector.select.options.map((option) => option.value).join()]),
+    [
+      ["big", "Big moments", "full,light,off"],
+      ["small", "Small surprises", "full,light,off"],
+      ["fails", "What goes wrong", "full,light,off"],
+    ]
+  );
+  assert.match(form.computeHelper(rules.schema[2]), /^A bust/);
+  assert.deepEqual(
+    scoreboard.schema[9].schema.map((field) => [field.name, field.default]),
     [
       ["moments_screen", true],
       ["moments_sound", true],

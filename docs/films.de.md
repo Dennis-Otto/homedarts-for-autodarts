@@ -135,10 +135,27 @@ Im Editor der Anzeigetafel stehen sie im Abschnitt *Große Momente*, für das au
 | Einstellung | Option | Standard |
 | --- | --- | --- |
 | *Feiern mit*: Filmen, Leuchten und Konfetti; nur Leuchten und Konfetti; nichts | `moments`: `full`, `light`, `off` | `full` |
+| *Welche Momente*: dieselbe Wahl für jede Art von ihnen, siehe unten | `moment_rules`: `big`, `small`, `fails` | wie oben |
 | *Filme auf dem ganzen Bildschirm* statt nur über der Karte | `moments_screen` | `true` |
 | *Filme mit ihrem Ton* | `moments_sound` | `true` |
 | *Herzschlag vor einem Dart, der gewinnen kann* | `tension` | `false` |
 | *Zweiter Bildschirm: nur die großen Momente* | `show_only` | `false` |
+
+*Welche Momente* nimmt einer Art etwas weg, etwa *Was schiefgeht: Nichts* für jemanden, der kein Überworfen auf dem Fernseher sehen mag. Mehr, als *Feiern mit* erlaubt, wird es nie.
+
+| Art | Was dazugehört | Option |
+| --- | --- | --- |
+| *Große Momente* | Ein Leg, das Match, eine Aufnahme ab 100, neun Marks, das Ende eines Trainingsspiels, eine persönliche Bestleistung, ein Spieler, der raus ist | `big` |
+| *Kleine Überraschungen* | Alles andere, etwa eine geschlossene Zahl oder eine Aufnahme mit 41, für die du einen Film hast | `small` |
+| *Was schiefgeht* | Überworfen, halbierte Punkte, ein Spieler, der zurückmuss | `fails` |
+
+```yaml
+type: custom:homedarts-scoreboard-card
+moments: full
+moment_rules:
+  small: light
+  fails: "off"
+```
 
 Solange du Darts [von Hand eingibst](scoreboard.de.md#darts-korrigieren-und-eingeben), liegt ein Film nur über den Punkten, und das Tastenfeld bleibt frei. Im [Stream-Overlay](scoreboard.de.md#stream-overlay) läuft kein Film, außer es nimmt das ganze Bild ein.
 

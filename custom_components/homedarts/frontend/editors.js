@@ -20,7 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
-import { MOMENT_LEVELS, momentsOf } from "./showtime.js";
+import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf } from "./showtime.js";
 
 const deviceField = { name: "device_id", selector: { device: { filter: { integration: "homedarts" } } } };
 const titleField = { name: "title", selector: { text: {} } };
@@ -34,6 +34,15 @@ const dropdown = (name, prefix, values) => ({
   selector: {
     select: { mode: "dropdown", options: values.map((value) => ({ value, label: pageText(`${prefix}_${value}`) })) },
   },
+});
+// How much each kind of moment may show, as an object of its own in the options.
+const momentRules = (t) => ({
+  type: "expandable",
+  name: "moment_rules",
+  schema: MOMENT_KINDS.map((name) => ({
+    name,
+    selector: { select: { mode: "dropdown", options: MOMENT_LEVELS.map((value) => ({ value, label: t(`moments_${value}`) })) } },
+  })),
 });
 // The colour picker of Home Assistant: theme colours, or any colour typed in.
 const colorField = (name, defaultColor) => ({
@@ -61,6 +70,8 @@ const playerField = (helper) => ({
   },
 });
 
+// The names of settings that have another key in the texts than in the options of a card.
+const FORM_LABELS = Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}`]));
 const FORM_HELPERS = {
   device_id: "device_helper",
   player: "player_helper",
@@ -73,6 +84,8 @@ const FORM_HELPERS = {
   lobby_games: "lobby_games_helper",
   moments_section: "moments_section_helper",
   moments: "moments_helper",
+  moment_rules: "moment_rules_helper",
+  ...Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}_helper`])),
   idle_section: "idle_section_helper",
   idle_panels: "idle_panels_helper",
   keypad: "keypad_helper",
@@ -122,7 +135,7 @@ export function cardForm(schema, defaults) {
   };
   return {
     schema,
-    computeLabel: (field) => (field.name ? pageText(field.name) : undefined),
+    computeLabel: (field) => (field.name ? pageText(FORM_LABELS[field.name] ?? field.name) : undefined),
     computeHelper: (field) => {
       if (field.helper) return pageText(field.helper);
       const helper = FORM_HELPERS[field.name] && pageText(FORM_HELPERS[field.name]);
@@ -298,6 +311,7 @@ export const FORMS = {
       flatten: true,
       schema: [
         dropdown("moments", "moments", MOMENT_LEVELS),
+        momentRules(pageText),
         toggles(["moments_screen", "moments_sound", "tension", "show_only"], SCOREBOARD_DEFAULTS),
       ],
     },
@@ -382,6 +396,7 @@ export const strategyForm = (hass) => [
           },
         },
       },
+      momentRules((key) => translate(hass, key)),
       toggles(["moments_screen", "moments_sound", "tension"], SCOREBOARD_DEFAULTS),
     ],
   },
@@ -419,7 +434,7 @@ export const strategyForm = (hass) => [
 ];
 
 // Labels and help of the dashboard's settings that differ from those of the cards.
-export const STRATEGY_LABELS = { scoreboard: "strategy_scoreboard", overlay_view: "strategy_overlay" };
+export const STRATEGY_LABELS = { ...FORM_LABELS, scoreboard: "strategy_scoreboard", overlay_view: "strategy_overlay" };
 export const STRATEGY_HELPERS = {
   ...FORM_HELPERS,
   device_id: "strategy_device_helper",

@@ -28,10 +28,30 @@ const SHOW_TOOLS = {
 // How big the big moments are: with films, with the glow and the confetti of the card alone, or
 // not at all. `celebrations: false` of earlier releases is "off".
 export const MOMENT_LEVELS = ["full", "light", "off"];
+// In a dashboard that is written in YAML, off without quotes is false.
+const levelOf = (value) => (value === false ? "off" : MOMENT_LEVELS.includes(value) ? value : null);
 export function momentsOf({ moments, celebrations, show_only: only }) {
-  const level = MOMENT_LEVELS.includes(moments) ? moments : celebrations === false ? "off" : "full";
+  const level = levelOf(moments) ?? (celebrations === false ? "off" : "full");
   // A screen for the moments alone would show nothing at all.
   return only && level === "off" ? "full" : level;
+}
+
+// The kinds of moments that somebody can want less of, each by `moment_rules` in the settings: a
+// kind without a rule shows what the level above says, and a rule for a kind that this release
+// doesn't know does nothing. The glow and the confetti of the card are for big ones alone.
+export const MOMENT_KINDS = ["big", "small", "fails"];
+const BIG = ["match_won", "match_drawn", "leg_won", "leg_tied", "drill_finished", "personal_best", "player_out"];
+const FAILS = ["bust", "score_halved", "sent_back"];
+export function kindOfMoment({ type, points, scored, marks }) {
+  if (FAILS.includes(type)) return "fails";
+  const high = type === "visit" && ((scored ?? points) >= 100 || marks >= 9);
+  return high || BIG.includes(type) ? "big" : "small";
+}
+
+// The level of a kind: never more than that of all moments.
+export function ruleOf(config, kind) {
+  const levels = [momentsOf(config), levelOf(config.moment_rules?.[kind]) ?? "full"];
+  return MOMENT_LEVELS[Math.max(...levels.map((level) => MOMENT_LEVELS.indexOf(level)))];
 }
 
 // The settings as the card goes by them: the level of the moments, whose default knows nothing
@@ -130,6 +150,11 @@ export class Showtime {
     const level = momentsOf(this.card._config);
     const small = this.card._overlay && this.card._overlay.layout !== "full";
     return level === "full" && small ? "light" : level;
+  }
+
+  // The level of what happened, by the rules of the user.
+  rule(fact) {
+    return ruleOf(this.card._config, kindOfMoment(fact));
   }
 
   get only() {

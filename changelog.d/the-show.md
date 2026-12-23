@@ -4,4 +4,5 @@
 - **A second screen for the big moments.** The automatic dashboard has a view for a TV beside the tablet, at its address with `/show` at the end: nothing but the films, and glow, confetti and large words where there is none.
 - **A heartbeat before the last dart,** if you switch it on: the edge of the scoreboard beats while the next dart can win the leg, the set or the match.
 - **For cards and templates:** beside `stakes`, *Practice remaining score* names in `stakes_beds` every bed with which the next dart wins the leg, the set or the match.
+- **Which moments** in the settings says how much big moments, small surprises and what goes wrong may show, each for itself: no film for a bust, for example.
 - **Celebrate with** in the settings of the scoreboard and of the automatic dashboard chooses films, only glow and confetti, or nothing. `celebrations: false` of your card still switches everything off.

@@ -101,7 +101,7 @@ import {
   voicePack,
   voicePackName,
 } from "./caller.js";
-import { momentsOf, showConfig, Showtime } from "./showtime.js";
+import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
 
 // What a running game waits for: the milliseconds until the scoreboard says so, and the texts
 // of the notice and of its button. A detection that restarts stands still for a moment, and a
@@ -1669,7 +1669,7 @@ export function scoreboardCard(PadCard) {
     // of the user comes in its place.
     _celebrate(previous, current) {
       if (momentsOf(this._config) === "off") return;
-      const kind = celebrationOf(previous, current);
+      const kind = ruleOf(this._config, "big") === "off" ? null : celebrationOf(previous, current);
       const glow = () => {
         if (!kind || this.preview) return;
         this._moments = (this._moments ?? 0) + 1;

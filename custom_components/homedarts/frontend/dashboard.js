@@ -245,6 +245,7 @@ const STRATEGY_SCOREBOARD = [
   "call_route",
   "call_target",
   "moments",
+  "moment_rules",
   "moments_screen",
   "moments_sound",
   "tension",
@@ -308,8 +309,9 @@ function overlayDashboardView(board, options = {}) {
 // The second screen: nothing but the big moments, for a TV beside the tablet at the board. A
 // view that the tabs leave out as well, at the address of the dashboard with /show at its end.
 // Whoever keeps the tablet calm wants them there, so of its settings only these count.
-function showDashboardView(board, { moments_sound: sound, tension } = {}) {
-  const own = Object.fromEntries(Object.entries({ moments_sound: sound, tension }).filter(([, value]) => value !== undefined));
+function showDashboardView(board, { moment_rules: rules, moments_sound: sound, tension } = {}) {
+  const wanted = { moment_rules: rules, moments_sound: sound, tension };
+  const own = Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== undefined));
   return {
     title: `${board.t("view_show")}${board.suffix}`,
     path: `show${board.slug}`,

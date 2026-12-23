@@ -11,7 +11,7 @@ import { wholeScreen } from "../../custom_components/homedarts/frontend/show/sta
 import { filmName } from "../../custom_components/homedarts/frontend/show/panel.js";
 
 const { document } = window;
-const { callerAudio, clearsMoments, factsOf, loadShow, momentsOf, showLoader } = await loadCards();
+const { callerAudio, clearsMoments, factsOf, kindOfMoment, loadShow, momentsOf, ruleOf, showLoader } = await loadCards();
 const STATES = JSON.parse(readFileSync(new URL("../fixtures/moments.json", import.meta.url)));
 const FOLDER = "media-source://media_source/local/homedarts/films";
 
@@ -82,6 +82,44 @@ test("the settings of earlier releases keep their meaning, and a second screen a
   const off = mount("homedarts-scoreboard-card", makeHass({ states: READY }), { celebrations: false });
   assert.equal(off._config.moments, "off");
   assert.throws(() => off.setConfig(null), /Invalid configuration/);
+});
+
+test("every moment is a big one, a small surprise or something that goes wrong", () => {
+  const visit = (points, more = {}) => ({ type: "visit", points, scored: points, marks: null, ...more });
+  const kinds = (facts) => facts.map(kindOfMoment);
+  assert.deepEqual(kinds([visit(180), visit(100), visit(99), visit(26)]), ["big", "big", "small", "small"]);
+  assert.deepEqual(kinds([visit(60, { scored: null, marks: 9 }), visit(140, { scored: null, marks: 5 })]), ["big", "big"]);
+  assert.deepEqual(kinds([visit(40, { scored: null, marks: 6 }), { type: "leg_won" }, { type: "match_won" }]), ["small", "big", "big"]);
+  assert.deepEqual(kinds([{ type: "bust" }, { type: "score_halved" }, { type: "sent_back" }]), ["fails", "fails", "fails"]);
+  // One that this release doesn't know is no big one.
+  assert.deepEqual(kinds([{ type: "dart" }, { type: "number_closed" }, { type: "of tomorrow" }]), ["small", "small", "small"]);
+});
+
+test("a rule takes something away from its kind, and never adds to what all moments may show", () => {
+  const rules = (config) => ["big", "small", "fails"].map((kind) => ruleOf(config, kind));
+  assert.deepEqual(rules({}), ["full", "full", "full"]);
+  assert.deepEqual(rules({ moment_rules: null, moments: "light" }), ["light", "light", "light"]);
+  assert.deepEqual(rules({ moment_rules: { fails: "off", big: "light", of_tomorrow: "off" } }), ["light", "full", "off"]);
+  assert.deepEqual(rules({ moments: "light", moment_rules: { big: "full", small: "off", fails: "loud" } }), ["light", "off", "light"]);
+  // YAML reads off as false.
+  assert.deepEqual([momentsOf({ moments: false }), ...rules({ moment_rules: { small: false } })], ["off", "full", "off", "full"]);
+});
+
+test("the rules of the user hold for the films and for the glow", async (t) => {
+  const films = [film("180.mp4", "180"), film("bust.mp4", "bust")];
+  const shows = async (moment_rules, game) => {
+    const page = await scoreboard(t, { films, config: { moment_rules }, ...(game ? { game } : {}) });
+    page.next();
+    const seen = [Boolean(page.playing()), page.glow()];
+    page.card.remove();
+    return seen;
+  };
+  assert.deepEqual(await shows({ fails: "off" }), [true, null]);
+  assert.deepEqual(await shows({ big: "light" }), [false, "moment max"]);
+  assert.deepEqual(await shows({ big: "off" }), [false, null]);
+  assert.deepEqual(await shows({ big: "off" }, "a bust entered as its score"), [true, null]);
+  assert.deepEqual(await shows({ fails: "light" }, "a bust entered as its score"), [false, null]);
+  assert.deepEqual(await shows({ fails: "off" }, "a bust entered as its score"), [false, null]);
 });
 
 test("without a film in the folder a 180 looks as before, and the page loads nothing for it", async (t) => {

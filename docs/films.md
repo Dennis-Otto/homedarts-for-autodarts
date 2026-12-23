@@ -135,10 +135,27 @@ In the editor of the scoreboard card, the section *Big moments* has them; for th
 | Setting | Option | Default |
 | --- | --- | --- |
 | *Celebrate with*: films, glow and confetti; only glow and confetti; nothing | `moments`: `full`, `light`, `off` | `full` |
+| *Which moments*: the same choice for each kind of them, see below | `moment_rules`: `big`, `small`, `fails` | as above |
 | *Films on the whole screen*, instead of only over the card | `moments_screen` | `true` |
 | *Films with their sound* | `moments_sound` | `true` |
 | *Heartbeat before a dart that can win* | `tension` | `false` |
 | *Second screen: only the big moments* | `show_only` | `false` |
+
+*Which moments* takes something away from one kind, such as *What goes wrong: Nothing* for a player who hates to see a bust on the TV. It never adds to what *Celebrate with* allows.
+
+| Kind | What belongs to it | Option |
+| --- | --- | --- |
+| *Big moments* | A leg, the match, a visit of 100 or more, nine marks, the end of a training game, a personal best, a player who is out | `big` |
+| *Small surprises* | Everything else, such as a number that is closed, or a visit of 41 for which you have a film | `small` |
+| *What goes wrong* | A bust, a halved score, a player who is sent back | `fails` |
+
+```yaml
+type: custom:homedarts-scoreboard-card
+moments: full
+moment_rules:
+  small: light
+  fails: "off"
+```
 
 While you enter darts [by hand](scoreboard.md#correct-and-enter-darts), a film covers only the scores, and the keypad stays free. A film doesn't show in the [stream overlay](scoreboard.md#stream-overlay), unless the overlay takes the whole picture.
 

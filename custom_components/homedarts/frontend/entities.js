@@ -127,6 +127,8 @@ export const SCOREBOARD_DEFAULTS = {
   // 180, a ton, nine marks, a game shot and the match. `celebrations: false` of earlier
   // releases is "off".
   moments: "full",
+  // How much each kind of moment may show, as { fails: "off" }, see showtime.js.
+  moment_rules: {},
   moments_screen: true,
   moments_sound: true,
   // A heartbeat around the scoreboard before a dart that can win the leg, the set or the match.
