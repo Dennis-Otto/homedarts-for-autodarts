@@ -248,11 +248,11 @@ export class Registry {
   }
 
   // Errors that no card can catch, such as in a timer of a skin: the browser says in which
-  // file they happened.
+  // file they happened. A skin of the playground on the website has an address without a folder.
   follow() {
     const named = (where, error) => {
       for (const skin of this.known.values()) {
-        const folder = skin.from && new URL(".", skin.from).href;
+        const folder = skin.from && !/^blob:/.test(skin.from) && new URL(".", skin.from).href;
         if (folder && String(where).includes(folder)) this.complain(skin, `has an error (${error?.message ?? error})`, error);
       }
     };

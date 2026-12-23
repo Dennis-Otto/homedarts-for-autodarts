@@ -25,7 +25,7 @@ export default [
     },
   },
   {
-    files: ["custom_components/homedarts/frontend/**/*.js", "docs/demo/*.js", "docs/skins/*.{js,mjs}"],
+    files: ["custom_components/homedarts/frontend/**/*.js", "docs/demo/*.js", "docs/playground/*.js", "docs/skins/*.{js,mjs}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -52,7 +52,7 @@ export default [
     },
   },
   {
-    files: ["tests/**/*.js", "tests/**/*.mjs", "scripts/**/*.mjs", "eslint.config.mjs"],
+    files: ["tests/**/*.js", "tests/**/*.mjs", "scripts/**/*.mjs", "docs/playground/*.mjs", "eslint.config.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",

@@ -15,10 +15,14 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from time import monotonic
 
@@ -4428,6 +4432,64 @@ def manual(browser: Browser) -> None:
     context.close()
 
 
+# Changes of the first skin with the buttons of the playground, one after the other, as a
+# reader makes them, and a moment of the game with a route to finish and no confetti,
+# which lies elsewhere in every run.
+PLAYGROUND = """
+async () => {
+  const { playground } = window;
+  const buttons = [...document.querySelectorAll("#idealist button")].slice(1, 3);
+  for (const { textContent } of buttons) {
+    [...document.querySelectorAll("#idealist button")]
+      .find((button) => button.textContent === textContent)
+      .click();
+  }
+  await playground.run();
+  await playground.show({ move: 56 });
+  document.activeElement.blur();
+  document.querySelector(".editor").scrollTo(0, 0);
+  window.scrollTo(0, 0);
+}
+"""
+
+
+def playground(browser: Browser) -> None:
+    """The playground for skins of the website: the code of a skin beside the scoreboard
+    that wears it. It needs no Home Assistant."""
+    # A small server of its own, as for its test.
+    from live_demo import Quiet, website
+
+    context = new_context(
+        browser,
+        viewport={"width": 1440, "height": 1000},
+        device_scale_factor=2,
+        locale=LOCALE,
+        color_scheme="dark",
+        # So the game waits for somebody to start it.
+        reduced_motion="reduce",
+    )
+    with tempfile.TemporaryDirectory() as folder:
+        handler = partial(Quiet, directory=str(website(Path(folder))))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        page = context.new_page()
+        page.goto(f"http://127.0.0.1:{server.server_port}/playground/index.html")
+        page.locator("#status .good").wait_for()
+        page.evaluate(PLAYGROUND)
+        stage = page.frame_locator(".screen iframe")
+        stage.locator(".side.up").wait_for()
+        settle(page)
+        path = OUTPUT / "playground.png"
+        # From the top of the page to the ideas below the code.
+        bench = page.locator(".bench").bounding_box()
+        clip = {"x": 0, "y": 0, "width": 1440, "height": bench["y"] + bench["height"]}
+        page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
+        saved(path)
+        page.close()
+        server.shutdown()
+    context.close()
+
+
 def setup(browser: Browser) -> None:
     """The quick start, from the discovered board to the scoreboard. Last of its group:
     it removes the board of the demo and sets it up again as new."""
@@ -4452,6 +4514,7 @@ SECTIONS: dict[str, Callable[[Browser], None]] = {
     "corrections": corrections,
     "formats": formats,
     "people": people,
+    "playground": playground,
     "tournaments": tournaments,
     "calendar": calendar,
     "manual": manual,
@@ -4470,7 +4533,7 @@ GROUPS = (
     ("more games", "setup"),
     # The players play their own matches. The dartboard without Autodarts last: its
     # second board would be the first of the cards without one.
-    ("people", "manual"),
+    ("people", "playground", "manual"),
     # The bot plays its first match in the corrections, as it did before the groups.
     # The big tournaments before the calendar's weekly report, which starts a new week.
     ("corrections", "formats", "tournaments", "calendar"),
@@ -4491,6 +4554,8 @@ SECONDS = {
     # Came later: the mean of both languages in run 41328996823.
     "setup": 29.0,
     "people": 214.0,
+    # Measured on a computer of a developer.
+    "playground": 6.0,
     "corrections": 53.0,
     "formats": 122.0,
     "tournaments": 109.0,

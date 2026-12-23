@@ -215,6 +215,8 @@ test("an error that no card can catch is told by the file that it happened in", 
   fresh.add({ ...own, id: "arcade", issues: ISSUES, from: FROM });
   fresh.add({ ...own, id: "own", from: "http://localhost:8123/local/own/own.js" });
   fresh.add({ ...own, id: "inline", issues: ISSUES });
+  // As in the playground of the website, where the file of a skin lies in no folder.
+  fresh.add({ ...own, id: "blob", issues: ISSUES, from: "blob:null/0f3c" });
   said.length = 0;
   const raise = (kind, event) => heard[kind](event);
   raise("error", { filename: `${FOLDER}parts.js`, error: new Error("timer broke"), message: "x" });

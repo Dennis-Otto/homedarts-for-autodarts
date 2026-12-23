@@ -1,0 +1,284 @@
+// "Check my skin" (docs/playground/check.js): each fault that it looks for is found in a skin
+// that has it, and a skin without one passes.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { beforeEach, test } from "node:test";
+
+import { contrastOf, keyMoves, partsOf, planOf, SIZES, summed } from "../../docs/playground/check.js";
+import { EVENTS, FINDINGS, GAMES, TEXT, wordsFor } from "../../docs/playground/texts.js";
+import { box, places, RECORDED, stage, styles } from "./playground-browser.mjs";
+import { frame } from "./skins-browser.mjs";
+import { window } from "./dom.mjs";
+
+const SKINS = new URL("../../docs/skins/", import.meta.url);
+const SOURCE = readFileSync(new URL("../../docs/playground/check.js", import.meta.url), "utf8");
+const VIEW = { name: "501", move: 3, settings: {}, names: null, second: null, full: true, dark: true, language: "en" };
+
+beforeEach(() => {
+  places.clear();
+  styles.clear();
+});
+
+// Frames come by themselves while the check waits for one.
+async function framed(asked) {
+  let done = false;
+  const over = () => (done = true);
+  asked.then(over, over);
+  while (!done) {
+    frame();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return asked;
+}
+
+// A stage that shows this skin.
+async function showing(source, more = {}) {
+  const { stage: made } = stage();
+  const texts = { "x.js": source, ...more };
+  const [skin] = await made.run({ files: texts, main: "x.js" });
+  made.show({ ...VIEW, skin: skin?.id ?? "standard" });
+  const check = (part, rest = {}) => framed(made.check({ part, texts, ...rest }));
+  return { made, check };
+}
+const skin = (scene, more = "") =>
+  `(window.homedartsSkins ??= []).push({ id: "mine", name: "Mine", version: "1.0", api: 1, issues: "https://example.org", ${more} scenes: { game: ${scene} } });`;
+const draws = (html, more) => skin(`({ game, visit, board }, ui) => ui.html\`${html}\``, more);
+const codes = (found) => found.map(({ code, text }) => code ?? text);
+
+test("the skins of the documentation pass the check, in games of each kind", async () => {
+  const names = ["101-draw", "301-teams", "treble-20"];
+  for (const file of readdirSync(SKINS).filter((name) => name.endsWith(".js"))) {
+    const { made, check } = await showing(readFileSync(new URL(file, SKINS), "utf8").replace("import.meta.url", '"blob:null/x"'), { "kalam.woff2": "font" });
+    const plan = planOf(names);
+    assert.deepEqual([...new Set(plan.map(({ size }) => size))], Object.keys(SIZES));
+    const found = [];
+    for (const step of plan) found.push(...(await check(step.part, step)));
+    const expected = file.includes("midnight") ? names.map(() => "standard") : [];
+    assert.deepEqual(codes(found), expected, file);
+    // The page shows again what it showed before.
+    assert.equal(made.view.name, "501");
+  }
+});
+
+test("a file that registers nothing, or two skins, or what it shouldn't load", async () => {
+  const nothing = await showing("1");
+  assert.deepEqual(await nothing.check("files"), [{ level: "error", code: "nothing" }]);
+  const source = `
+import { a } from "./parts.js";
+// https://example.org/in-a-comment
+/* and https://example.org/in-another */
+${draws('<img src="https://example.com/a.png"><svg xmlns="http://www.w3.org/2000/svg"></svg>', "hue: 1,")}
+${draws("x").replace('"mine"', '"yours"')}`;
+  const { stage: made } = stage();
+  const texts = { "x.js": source, "art/b.css": 'a { background: url("http://cdn.example/b.png"); }', "LICENSE.txt": "http://scripts.example/OFL" };
+  await made.run({ files: { "x.js": source.replace(/^import.*$/m, "") }, main: "x.js" });
+  made.show({ ...VIEW, skin: "mine" });
+  assert.deepEqual(await made.check({ part: "files", texts }), [
+    { level: "hint", text: "hue is no part of a skin" },
+    { level: "hint", code: "many", value: "mine, yours" },
+    { level: "warning", code: "internet", file: "x.js", value: "https://example.com/a.png" },
+    { level: "warning", code: "import", file: "x.js" },
+    { level: "warning", code: "folder", file: "art/b.css" },
+    { level: "warning", code: "internet", file: "art/b.css", value: "http://cdn.example/b.png" },
+  ]);
+});
+
+test("a text that isn't there, is cut off or can't be read is found with its place", async () => {
+  const { check } = await showing(draws('<div class="tile"><p class="dots">Alexander</p><p class="far">far</p>${game.nothing} ${String(game.nothing)}</div><title>undefined</title>'));
+  styles.set("tile", { overflow: "hidden" });
+  styles.set("dots", { overflow: "hidden", textOverflow: "ellipsis" });
+  places.set("tile", box(0, 0, 200, 100));
+  places.set("dots", box(0, 0, 100, 30));
+  places.set("Alexander", box(0, 0, 150, 30));
+  for (const [place, side] of [[box(180, 0, 50, 20), "right"], [box(-9, 0, 50, 20), "left"], [box(0, 90, 50, 20), "bottom"], [box(0, -9, 50, 20), "top"], [box(9, 9, 50, 7), null]]) {
+    places.set("far", place);
+    const found = await check("size", { name: "501", size: "phone" });
+    assert.ok(found.every(({ size, long, name }) => size === "phone" && long && name === "501"));
+    const kinds = summed(found);
+    assert.deepEqual(codes(kinds), ["broken", side ? "cut_off" : "small"]);
+    assert.equal(kinds[1].side ?? null, side);
+    assert.deepEqual([kinds[0].value, kinds[0].around, kinds[0].times], ["undefined", "undefined", keyMoves(RECORDED["501"].moves.length).length]);
+  }
+  // Dots of a block around the one of the text don't help it.
+  places.set("far", box(180, 0, 50, 20));
+  styles.set("tile", { overflow: "hidden", textOverflow: "ellipsis" });
+  assert.deepEqual(codes(summed(await check("size", { name: "501", size: "tablet" }))), ["broken", "cut_off"]);
+  places.set("far", box(9, 9, 50, 7));
+  // Too small counts on a phone and in a column, and not on a tablet.
+  assert.deepEqual(codes(summed(await check("size", { name: "501", size: "tablet" }))), ["broken"]);
+  // What nobody sees is no fault.
+  styles.set("far", { visibility: "hidden" });
+  styles.set("tile", { opacity: "0.02" });
+  assert.deepEqual(await check("size", { name: "501", size: "phone" }), []);
+});
+
+test("a weak contrast is found where the ground is known", async () => {
+  const { check } = await showing(draws('<div class="tile"><b class="word">word</b></div>'));
+  const weak = async () => (await check("looks")).map(({ code, contrast, language }) => `${code} ${contrast} ${language}`).slice(0, 1);
+  styles.set("tile", { backgroundColor: "rgb(255, 255, 255)" });
+  styles.set("word", { color: "rgb(200, 200, 200)" });
+  assert.deepEqual(await weak(), ["contrast 1.7 de"]);
+  styles.set("word", { color: "rgb(130, 130, 130)" });
+  assert.deepEqual(await weak(), ["contrast 3.8 de"]);
+  // A large text needs less, and what fades has less.
+  styles.set("word", { color: "rgb(130, 130, 130)", fontSize: "30px" });
+  assert.deepEqual(await weak(), []);
+  styles.set("word", { color: "rgb(130, 130, 130)", fontSize: "30px", opacity: "0.5" });
+  assert.deepEqual(await weak(), ["contrast 1.8 de"]);
+  // A half-solid ground lies on the next one; nobody can tell what a picture does.
+  styles.set("word", { color: "rgb(20, 20, 20)", backgroundColor: "rgba(0, 0, 0, 0.9)" });
+  assert.deepEqual(await weak(), ["contrast 1.1 de"]);
+  styles.set("tile", { backgroundColor: "rgb(255, 255, 255)", backgroundImage: "url(a.png)" });
+  assert.deepEqual(await weak(), []);
+  styles.set("tile", { backgroundColor: "color(display-p3 1 1 1)" });
+  assert.deepEqual(await weak(), []);
+  styles.set("tile", { backgroundColor: "rgb(255, 255, 255)" });
+  styles.set("word", { color: "color(display-p3 1 1 1)" });
+  assert.deepEqual(await weak(), []);
+  // No solid ground up to the page.
+  styles.set("tile", {});
+  styles.set("word", { color: "rgb(0, 0, 0)" });
+  assert.deepEqual(await weak(), []);
+});
+
+test("colors are read as a browser writes them", () => {
+  assert.deepEqual(partsOf("rgb(1, 2, 3)"), [1, 2, 3, 1]);
+  assert.deepEqual(partsOf("rgba(1, 2, 3, 0.5)"), [1, 2, 3, 0.5]);
+  assert.deepEqual(partsOf("rgb(1 2 3 / 0.5)"), [1, 2, 3, 0.5]);
+  assert.equal(partsOf("red"), null);
+  assert.equal(partsOf(undefined), null);
+  assert.equal(Math.round(contrastOf([0, 0, 0], [255, 255, 255])), 21);
+});
+
+test("a game that takes long, that fails or that looks standard says so once", async (t) => {
+  const slow = await showing(skin('({ game }, ui) => { if (game.kind === "golf") return null; if (game.kind === "killer") throw new Error("odd"); return ui.html`<b>${game.name}</b>`; }'));
+  let now = 0;
+  t.mock.method(performance, "now", () => (now += 60));
+  const found = await slow.check("game", { name: "101-draw" });
+  assert.deepEqual(found, [{ level: "warning", code: "slow", ms: found[0]?.ms, name: "101-draw" }]);
+  assert.ok(found[0].ms > 100);
+  t.mock.restoreAll();
+  assert.deepEqual(await slow.check("game", { name: "golf" }), [{ level: "hint", code: "standard", name: "golf" }]);
+  assert.deepEqual(await slow.check("game", { name: "killer" }), [{ level: "error", text: "failed in killer (odd)", name: "killer" }]);
+});
+
+test("a name that becomes HTML is found, and one that stays a name is none", async () => {
+  const raw = await showing(skin('({ game }, ui) => ui.raw(game.players.map(({ name }) => `<div title="${name}">${ui.escape(name)}</div>`).join(""))'));
+  assert.deepEqual(await raw.check("names"), [{ level: "error", code: "unsafe", name: "501", move: 4 }]);
+  const safe = await showing(draws('<div title="${game.players[0].name}">${game.sides.map((side) => side.name)}</div>'));
+  assert.deepEqual(await safe.check("names"), []);
+  const none = await showing(skin("() => null"));
+  assert.deepEqual(await none.check("names"), []);
+});
+
+test("a game, an event and a status of tomorrow don't break the skin", async () => {
+  const known = await showing(skin("({ game, visit }, ui) => ui.html`${{ x01: \"a\" }[game.kind].length}${visit.events.map((event) => event.type)}`"));
+  const [found] = await known.check("future");
+  assert.deepEqual([found.code, /undefined/.test(found.value)], ["future", true]);
+  const shows = await showing(draws("${String(game.start)} ${board.status} ${game.sides[0].name}"));
+  assert.deepEqual((await shows.check("future")).map(({ code, around }) => [code, around]), [["broken", "undefined a_new_status Alex"]]);
+  const thrown = await showing(skin('({ game }, ui) => { if (game.kind !== "x01") throw "no"; return ui.html`x`; }'));
+  assert.equal((await thrown.check("future"))[0].value, "no");
+  const ready = await showing(draws("${game.sides.map((side) => `${side.players[0].name} ${side.score}`)} ${game.up?.name}"));
+  assert.deepEqual(await ready.check("future"), []);
+  const none = await showing(skin("() => null"));
+  assert.deepEqual(await none.check("future"), []);
+});
+
+test("every value of every setting is tried", async () => {
+  const settings = [
+    '{ id: "size", type: "number", label: "Size", min: 1, max: 9, default: 5 }',
+    '{ id: "mood", type: "select", label: "Mood", values: [{ value: "calm" }, { value: "loud" }], default: "calm" }',
+    '{ id: "glow", type: "switch", label: "Glow", default: false }',
+    '{ id: "word", type: "text", label: "Word", default: "x" }',
+  ];
+  const { check } = await showing(
+    skin('(state, ui) => { const { size, mood, glow, word } = ui.settings; (window.tried ??= []).push(`${size} ${mood} ${glow} ${word}`); return ui.html`${size === 9 ? String(undefined) : "fine"}`; }', `settings: [${settings}],`)
+  );
+  window.tried = [];
+  const found = await check("settings");
+  assert.deepEqual([...new Set(window.tried)], ["1 calm false x", "9 calm false x", "5 calm false x", "5 loud false x", "5 calm true x", "5 calm false ", "5 calm false #00ff00"]);
+  assert.deepEqual(found, [
+    { level: "error", code: "broken", value: "undefined", around: "undefined", name: "501", move: 4, size: "tv", setting: "size: 9", settings: { size: 9 } },
+  ]);
+  const nothing = await showing("1");
+  assert.deepEqual(await nothing.check("settings"), []);
+});
+
+test("what goes on after the scoreboard, and what came from the internet, is found", async (t) => {
+  const { made, check } = await showing(draws("x"));
+  t.mock.method(performance, "getEntriesByType", () => [
+    { name: "https://cdn.example/a.png" },
+    { name: "https://cdn.example/a.png" },
+    { name: "blob:null/1" },
+    { name: new URL("demo/homedarts-card.js", window.document.baseURI).href },
+  ]);
+  window.performance ??= performance;
+  t.mock.method(window.performance, "getEntriesByType", performance.getEntriesByType);
+  made.leaks.left = () => ["setInterval"];
+  assert.deepEqual(await check("leaving"), [
+    { level: "warning", code: "left", what: "setInterval" },
+    { level: "warning", code: "loaded", value: "https://cdn.example/a.png" },
+  ]);
+  assert.equal(made.cards.length, 1);
+});
+
+test("the moves that differ most are those of a short game as well", () => {
+  assert.deepEqual([keyMoves(1), keyMoves(3), keyMoves(90)], [[0], [0, 2, 1], [0, 2, 45, 88, 89]]);
+});
+
+test("findings are summed: the worst first, each kind a few times", () => {
+  const at = (name, more) => ({ level: "warning", code: "cut_off", side: "right", name, ...more });
+  const found = [
+    { level: "hint", code: "standard", name: "golf" },
+    { level: "hint", code: "standard", name: "killer" },
+    at("501", { value: "a", move: 3 }), at("501", { value: "a", move: 4 }), at("golf", { value: "a" }),
+    at("501", { value: "b" }), at("501", { value: "c" }), at("501", { value: "d" }), at("501", { value: "e", side: "left" }),
+    { level: "warning", code: "internet", value: "1" }, { level: "warning", code: "internet", value: "2" }, { level: "warning", code: "internet", value: "3" }, { level: "warning", code: "internet", value: "4" },
+    { level: "error", text: "failed in x01 (odd)", line: 4, name: "501" }, { level: "error", text: "failed in golf (odd)", line: 4, name: "golf" },
+    { level: "error", text: "failed in golf (odd)" },
+  ];
+  const list = summed(found);
+  assert.deepEqual(list.map(({ level, code, value, times, names }) => [level, code ?? "text", value ?? "", times, names.join()]), [
+    ["error", "text", "", 2, "501,golf"],
+    ["error", "text", "", 1, ""],
+    ["warning", "cut_off", "a", 3, "501,golf"],
+    ["warning", "cut_off", "b", 1, "501"],
+    ["warning", "cut_off", "c", 1, "501"],
+    ["warning", "cut_off", "e", 1, "501"],
+    ["warning", "internet", "1", 1, ""],
+    ["warning", "internet", "2", 1, ""],
+    ["warning", "internet", "3", 1, ""],
+    ["warning", "internet", "4", 1, ""],
+    ["hint", "standard", "", 2, "golf,killer"],
+  ]);
+  assert.equal(list[2].move, 3);
+});
+
+// The words -----------------------------------------------------------------------------------
+
+test("both languages have the same words, each game and each finding", () => {
+  for (const words of [TEXT, EVENTS, GAMES, FINDINGS]) {
+    assert.deepEqual(Object.keys(words.de), Object.keys(words.en));
+    for (const [key, text] of Object.entries(words.en)) {
+      const places = (one) => (one.match(/\{\w+\}/g) ?? []).sort().join();
+      assert.equal(places(words.de[key]), places(text), key);
+    }
+  }
+  const games = Object.keys(RECORDED);
+  assert.deepEqual(Object.keys(GAMES.en).filter((name) => !games.includes(name)), ["match", "party", "training"]);
+  assert.ok(games.every((name) => name in GAMES.en));
+  // Every code that the check and the stage can say has its words.
+  const stageSource = readFileSync(new URL("../../docs/playground/stage.js", import.meta.url), "utf8");
+  const said = [...SOURCE.matchAll(/finding\("\w+", "(\w+)"/g), ...stageSource.matchAll(/code: "(\w+)"/g)].map(([, code]) => code);
+  assert.deepEqual([...new Set(said)].sort(), Object.keys(FINDINGS.en).sort());
+});
+
+test("a finding reads as a sentence, with its line where it has one", () => {
+  assert.equal(wordsFor({ code: "slow", ms: 140 }, "en"), "A drawing took 140 ms. Above 100, a dart feels late.");
+  assert.match(wordsFor({ code: "cut_off", value: "Mia", side: "left" }, "de"), /^„Mia“ ist links abgeschnitten\./);
+  assert.equal(wordsFor({ text: "odd" }, "de"), "odd");
+  assert.equal(wordsFor({ text: "odd", file: "a.js", line: 3 }, "de"), "a.js, Zeile 3: odd");
+  assert.equal(wordsFor({ text: "odd", file: "a.js", line: 3 }, "en", "a.js"), "Line 3: odd");
+  assert.equal(wordsFor({ code: "internet", file: "a.js" }, "en").includes("{value}"), true);
+});
