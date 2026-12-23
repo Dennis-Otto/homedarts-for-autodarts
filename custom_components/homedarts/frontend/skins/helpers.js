@@ -22,7 +22,7 @@ const TARGET_TEXTS = {
 // A page that nobody saw for a while must not throw a moving thing across the room.
 const LONGEST_STEP = 100;
 
-// `about()` is what the card says now: { hass, scheme, motion, effects }; `file` gives the
+// `about()` is what the card says now: { hass, scheme, motion, effects, alone }; `file` gives the
 // address of a file of the skin, `load` one that is in memory, `film` a film as a moment, and
 // `hint` tells its author what is no error and yet not meant.
 export function helpers(card, { about, settings, file, load, film, hint }) {
@@ -56,6 +56,9 @@ export function helpers(card, { about, settings, file, load, film, hint }) {
     },
     get effects() {
       return about().effects;
+    },
+    get alone() {
+      return about().alone;
     },
     settings,
   });

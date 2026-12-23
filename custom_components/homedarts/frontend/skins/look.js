@@ -11,7 +11,7 @@ import { changeOf, lastTold } from "./change.js";
 import { paint, readColors, schemeOf } from "./colors.js";
 import { helpers, helpersWith, livingHelpers } from "./helpers.js";
 import { Html, render } from "./html.js";
-import { CALM_CSS, filmOf, momentOf } from "./moment.js";
+import { CALM_CSS, filmOf, momentOf, SILENT } from "./moment.js";
 import { settingsOf } from "./settings.js";
 import { skinState } from "./state.js";
 
@@ -64,6 +64,8 @@ export class Look {
     this.said = null;
     // The colors where no scene shows a game, see colorless().
     this.plain = null;
+    // The sounds that a scene asked for before the show was there.
+    this.early = [];
     // The state for which the scene had nothing, or failed.
     this.refused = null;
     // The drawing that is due, with the next frame or after a while.
@@ -304,6 +306,7 @@ export class Look {
   prepare() {
     const { skin, showtime } = this;
     const { source, show } = showtime;
+    if (show) for (const begin of this.early.splice(0)) begin(show);
     const drawn = this.middle && (this.shown || !skin?.parts?.scenes?.game);
     if (source !== this || !drawn || !show || show.light || this.host.preview) return;
     this.registry.prepare(skin, this.helpers(skin), (sound) => show.sounds.ahead(sound));
@@ -345,14 +348,42 @@ export class Look {
     }
   };
 
-  // The sounds of a scene: each of them once at a time, and all of them end with it.
+  // The sounds of a scene: each of them once at a time, and all of them end with it. So a scene can
+  // ask for one with every update.
   play(skin, sounds, name, options) {
+    const before = sounds.get(name);
+    if (before && !before.ended) return before;
     const data = this.registry.sound(skin, name);
     const { show } = this.showtime;
-    if (!data || !show) return { stop() {} };
-    const played = show.play(data, { ...options, key: `scene ${skin.id} ${name}` });
-    sounds.add(played);
+    const begin = (one) => one.play(data, { ...options, key: `scene ${skin.id} ${name}` });
+    const played = !data ? SILENT : show ? begin(show) : options?.loop ? this.awaited(begin) : SILENT;
+    sounds.set(name, played);
     return played;
+  }
+
+  // A scene draws before the show of the card is there. What goes round and round begins with it.
+  awaited(begin) {
+    let real = null;
+    let loud = null;
+    const late = {
+      get ended() {
+        return real ? real.ended : late.over === true;
+      },
+      stop() {
+        late.over = true;
+        real?.stop();
+      },
+      volume(...wanted) {
+        loud = wanted;
+        real?.volume(...wanted);
+      },
+    };
+    this.early.push((show) => {
+      if (late.over) return;
+      real = begin(show);
+      if (loud) real.volume(...loud);
+    });
+    return late;
   }
 
   // The middle -----------------------------------------------------------------------------
@@ -488,7 +519,7 @@ export class Look {
   mount(skin, scene, state, ui) {
     this.enter();
     const ended = new AbortController();
-    const sounds = new Set();
+    const sounds = new Map();
     const living = { scene, ended, sounds, live: null };
     this.living = living;
     const run = (action) => {
@@ -525,7 +556,7 @@ export class Look {
     const { living } = this;
     this.living = null;
     living?.ended.abort();
-    for (const sound of living?.sounds ?? []) sound.stop();
+    for (const sound of living?.sounds.values() ?? []) sound.stop();
     try {
       living?.live?.destroy?.();
     } catch (error) {
@@ -542,6 +573,7 @@ export class Look {
         scheme: this.asking ? (this.dark ? "dark" : "light") : this.scheme,
         motion: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full",
         effects: this.effects,
+        alone: this.showtime.only,
       });
       const settings = settingsOf(skin.settings, this.host._config[`skin_${skin.id}`], this.color);
       const file = (name) => this.registry.address(skin, name);

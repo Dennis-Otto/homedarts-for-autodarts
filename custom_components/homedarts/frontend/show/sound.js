@@ -9,6 +9,8 @@ const QUIET = 0.2;
 // How often a playing sound looks whether the caller speaks, in milliseconds.
 const LISTEN = 120;
 const FADE_OUT = 0.3;
+// How often a sound that waits looks whether something can sound now, in milliseconds.
+const HOLD = 400;
 // The sounds that a page remembers to have played.
 const KEPT_PLAYED = 50;
 
@@ -23,6 +25,9 @@ export class Sounds {
     // What is decoded already, by the function that brings it: a hit has to come with its picture.
     this.decoded = new WeakMap();
     this.listening = null;
+    // What goes round and round and can't sound yet, such as before the first tap.
+    this.held = new Set();
+    this.holding = null;
   }
 
   // Whether something can sound now.
@@ -32,24 +37,32 @@ export class Sounds {
   }
 
   // Plays a sound: a function that brings its data, as the browser stores it, which is asked once,
-  // or a buffer that is made already. `from()` is where to begin once it is there, so that the sound of a film
-  // keeps up with its picture. `heard` tells whether it plays: false where the browser can't
-  // read it, null where nobody wants it.
+  // or a buffer that is made already. `from()` is where to begin once it is there, so that the
+  // sound of a film keeps up with its picture. `heard` tells whether it plays: false where the
+  // browser can't read it, null where nobody wants it now. One with `loop` goes on until stop(): it
+  // begins once something can sound, and again after somebody switched the sound off and on.
   play(sound, { board, key, owner, loop = false, volume = 1, from = () => 0 }) {
-    const played = { ended: false, source: null };
+    const played = { ended: false, source: null, gain: null, loop, loud: volume };
+    played.begin = async () => {
+      const heard = await this.begin(sound, played, { once: `${board} ${key}`, owner, from }).catch(() => false);
+      if (!heard && !this.held.has(played)) played.ended = true;
+      return heard;
+    };
     played.stop = () => this.stop(played);
-    played.heard = this.begin(sound, played, { once: `${board} ${key}`, owner, loop, volume, from }).catch(() => false);
+    played.volume = (value, seconds = FADE_OUT) => this.fade(played, value, seconds);
+    played.heard = played.begin();
     return played;
   }
 
-  async begin(sound, played, { once, owner, loop, volume, from }) {
-    if (!this.ready) return null;
+  async begin(sound, played, { once, owner, from }) {
+    if (!this.ready) return this.hold(played);
     if ((this.played.get(once) ?? owner) !== owner) return null;
     this.played.set(once, owner);
     if (this.played.size > KEPT_PLAYED) this.played.delete([...this.played.keys()][0]);
     const { context } = this.card.callerAudio;
     const buffer = typeof sound === "function" ? await this.decode(sound, context) : sound;
-    if (played.ended || !this.ready) return null;
+    if (played.ended) return null;
+    if (!this.ready) return this.hold(played);
     const at = from();
     if (at >= buffer.duration) return null;
     if (!this.bus) {
@@ -57,13 +70,15 @@ export class Sounds {
       this.bus.connect(context.destination);
     }
     const [source, gain] = [context.createBufferSource(), context.createGain()];
-    Object.assign(source, { buffer, loop });
-    gain.gain.value = volume;
+    Object.assign(source, { buffer, loop: played.loop });
+    gain.gain.value = played.loud;
     source.connect(gain).connect(this.bus);
     Object.assign(played, { source, gain, once });
     source.onended = () => {
-      played.ended = true;
       gain.disconnect();
+      // A sound that was silenced may play once more by now.
+      if (played.source !== source) return;
+      played.ended = true;
       this.forget(played);
     };
     this.playing.add(played);
@@ -89,15 +104,43 @@ export class Sounds {
     return this.decoded.get(sound);
   }
 
+  // Keeps what goes round and round for later; anything else has missed its moment.
+  hold(played) {
+    if (!played.loop) return null;
+    this.held.add(played);
+    this.holding ??= setInterval(() => {
+      if (this.held.size && !this.ready) return;
+      clearInterval(this.holding);
+      this.holding = null;
+      const held = [...this.held];
+      this.held.clear();
+      for (const one of held) one.begin();
+    }, HOLD);
+    return null;
+  }
+
+  // How loud a sound is from now on, within so many seconds; also before it begins.
+  fade(played, value, seconds) {
+    played.loud = Math.max(0, value);
+    if (played.source) played.gain.gain.setTargetAtTime(played.loud, this.card.callerAudio.context.currentTime, seconds / 3);
+  }
+
   stop(played) {
     if (played.ended) return;
     played.ended = true;
-    if (!played.source) return;
+    this.held.delete(played);
+    this.silence(played);
+  }
+
+  silence(played) {
+    const { source, gain, once } = played;
+    if (!source) return;
+    played.source = null;
     // Another moment may play the same sound again, as a heart beats before every match dart.
-    this.played.delete(played.once);
+    this.played.delete(once);
     const now = this.card.callerAudio.context.currentTime;
-    played.gain.gain.setTargetAtTime(0, now, FADE_OUT / 3);
-    played.source.stop(now + FADE_OUT);
+    gain.gain.setTargetAtTime(0, now, FADE_OUT / 3);
+    source.stop(now + FADE_OUT);
     this.forget(played);
   }
 
@@ -116,7 +159,13 @@ export class Sounds {
     const look = () => {
       const { callerAudio, callerVoice } = this.card;
       if (!callerAudio.unlocked) {
-        for (const played of [...this.playing]) this.stop(played);
+        for (const played of [...this.playing]) {
+          if (!played.loop) this.stop(played);
+          else {
+            this.silence(played);
+            this.hold(played);
+          }
+        }
         return;
       }
       const now = Boolean(callerVoice.playing) || window.speechSynthesis?.speaking === true;

@@ -197,9 +197,10 @@ const moment = (event, state, ui) => {
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
 - **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.
-- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
+- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
 - **`highlight`** is an event of its own, for whoever wants a [replay]: the clip of a camera is recorded, some seconds after the 180. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
+- **`ui.alone`** is `true` on a [second screen], where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **The films of a user come first.** Somebody who has a [film for the 180] sees that one, with every skin.
 
 ## Settings, fonts and files
@@ -631,6 +632,11 @@ export interface Ui {
    * isn't done yet.
    */
   readonly effects: "full" | "light";
+  /**
+   * `true` on a second screen that shows nothing but the big moments: no scene of yours is to be seen there. So what
+   * a scene shows by itself, such as a number that is closed, needs an answer of `moment` on this one.
+   */
+  readonly alone: boolean;
   /** Gets a file beside the skin into memory, once for each page, and gives an address that plays at once. For `prepare`. */
   load(name: string): Promise<string>;
   /**
@@ -655,10 +661,12 @@ export interface LivingUi extends Ui {
   render(element: Element, html: Html): void;
   /**
    * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only
-   * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it. In a scene, a
-   * sound that still plays doesn't start again. It ends with the scene or the moment, or with `stop()`.
+   * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it: a sound that
+   * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
+   * sound that still plays doesn't start again, so `update` can ask for it each time. It ends with the scene or the
+   * moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
    */
-  play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void };
+  play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with

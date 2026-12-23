@@ -55,7 +55,8 @@ export const rest = (game: X01Game): number | undefined => game.next?.remaining;
 // The big moments: in HTML, with more to say, as a film, and one that draws by itself.
 const rocket: LivingMoment = {
   mount(root, state, ui) {
-    const heart = ui.play("heart", { loop: true, volume: 0.4 });
+    const heart = ui.play("heart", { loop: true, volume: ui.alone ? 0.6 : 0.4 });
+    heart.volume(0.1, 2);
     ui.after(1500, () => root.append(`${ui.room.width} × ${ui.room.height}`)).stop();
     ui.frame((time) => time < 4000);
     return {

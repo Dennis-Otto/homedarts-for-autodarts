@@ -377,6 +377,11 @@ export interface Ui {
    * isn't done yet.
    */
   readonly effects: "full" | "light";
+  /**
+   * `true` on a second screen that shows nothing but the big moments: no scene of yours is to be seen there. So what
+   * a scene shows by itself, such as a number that is closed, needs an answer of `moment` on this one.
+   */
+  readonly alone: boolean;
   /** Gets a file beside the skin into memory, once for each page, and gives an address that plays at once. For `prepare`. */
   load(name: string): Promise<string>;
   /**
@@ -401,10 +406,12 @@ export interface LivingUi extends Ui {
   render(element: Element, html: Html): void;
   /**
    * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only
-   * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it. In a scene, a
-   * sound that still plays doesn't start again. It ends with the scene or the moment, or with `stop()`.
+   * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it: a sound that
+   * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
+   * sound that still plays doesn't start again, so `update` can ask for it each time. It ends with the scene or the
+   * moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
    */
-  play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void };
+  play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with

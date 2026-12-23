@@ -27,6 +27,9 @@ const MOMENT_CSS = `
   ${CALM_CSS}
 `;
 
+// What stands for a sound that there is not.
+export const SILENT = Object.freeze({ ended: true, stop() {}, volume() {} });
+
 // The place of each moment that lives, which a film of ui.film() needs whole.
 const places = new WeakMap();
 
@@ -54,7 +57,7 @@ export function momentOf(answer, about) {
       about.dressed(place.root);
       const play = (name, options) => {
         const data = about.sound(name);
-        return data ? place.play(data, options) : { stop() {} };
+        return data ? place.play(data, options) : SILENT;
       };
       if (sound) play(sound);
       if (html) {

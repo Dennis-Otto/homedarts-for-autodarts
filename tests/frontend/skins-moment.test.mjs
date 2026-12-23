@@ -547,7 +547,7 @@ test("a scene has sounds too, each once at a time, and they end with it", async 
     mount: (_, __, ui) => ({
       update: () => {
         ui.play("heart", { loop: true });
-        ui.play("nothing");
+        ui.play("nothing").volume(1);
       },
     }),
   };
@@ -596,6 +596,58 @@ test("a skin may frame the clip of a highlight, which its address reaches as it 
     ["Alex", "180", true, "x01"],
     ["Alex", "140", true, "x01"],
   ]);
+});
+
+test("a scene asks for its murmur with every update, also before the show is there", async () => {
+  files.set("crowd.wav", "a crowd");
+  files.set("click.wav", "a click");
+  const heard = [];
+  const night = {
+    mount(_, __, ui) {
+      const ask = () => {
+        const crowd = ui.play("crowd", { loop: true, volume: 0.4 });
+        ui.play("click");
+        heard.push(crowd);
+        return crowd;
+      };
+      ask().volume(0.6, 2);
+      const gone = ui.play("gone", { loop: true });
+      gone.stop();
+      return { update: ask };
+    },
+  };
+  const skin = { from: "http://ha/test.js", sounds: { crowd: "crowd.wav", click: "click.wav", gone: "crowd.wav" }, scenes: { game: () => night } };
+  const page = await play(register(skin));
+  await settled();
+  const crowds = () => context.played.filter(({ loop }) => loop);
+  assert.deepEqual([crowds().length, heard[0].ended], [1, false]);
+  page.give({ "binary_sensor.hand_detected": "on" });
+  page.give({ "binary_sensor.hand_detected": "off" });
+  await settled();
+  // One murmur for all of them, as loud as it was asked for, and a click once it is over.
+  assert.deepEqual([crowds().length, new Set(heard).size], [1, 1]);
+  assert.equal(context.played.filter(({ loop }) => !loop).length, 1);
+  heard[0].volume(0.2);
+  heard[0].stop();
+  assert.deepEqual([heard[0].ended, crowds()[0].source.stopped], [true, true]);
+  page.card.remove();
+  // Where the user wants no sound, the same calls do nothing.
+  const quiet = await play(page.card._config.skin, { config: { moments_sound: false } });
+  await settled();
+  assert.equal(crowds().length, 1);
+  quiet.card.remove();
+});
+
+test("a skin knows a second screen, where no scene of its own is to be seen", async (t) => {
+  browser(t);
+  const seen = [];
+  const moment = (event, state, ui) => (seen.push(ui.alone), undefined);
+  for (const config of [{}, { show_only: true }]) {
+    const page = await play(register({ moment }), { config });
+    page.next();
+    page.card.remove();
+  }
+  assert.deepEqual([seen[0], seen.at(-1)], [false, true]);
 });
 
 test("a scene whose WebGL context the browser took away begins anew", async () => {

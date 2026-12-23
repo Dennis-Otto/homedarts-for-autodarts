@@ -549,6 +549,59 @@ test("nothing sounds before the tap that browsers want, and what can't be read s
   assert.deepEqual(context.played, []);
 });
 
+test("what goes round and round begins with the tap, and comes back after the sound was off", async (t) => {
+  const { made, voice, context } = soundsOf(t);
+  voice.callerAudio.unlocked = false;
+  const murmur = (key) => made.play(cheer, { board: "b", key, owner: made, loop: true, volume: 0.4 });
+  const [crowd, gone] = [murmur("crowd"), murmur("gone")];
+  const late = made.play(cheer, { board: "b", key: "late", owner: made });
+  assert.deepEqual([await crowd.heard, await late.heard, crowd.ended, late.ended], [null, null, false, true]);
+  // How loud it shall be counts also before it begins, and one that nobody wants any more never does.
+  crowd.volume(0.7);
+  gone.stop();
+  t.mock.timers.tick(400);
+  assert.deepEqual(context.played, []);
+  const on = async () => {
+    voice.callerAudio.unlocked = true;
+    t.mock.timers.tick(400);
+    await settled();
+  };
+  await on();
+  assert.deepEqual([context.played.length, made.holding, crowd.source !== null], [1, null, true]);
+  assert.equal(crowd.gain.gain.value, 0.7);
+  crowd.volume(-1, 2);
+  assert.equal(crowd.gain.gain.value, 0);
+  crowd.volume(0.5);
+  // Off with the button of the caller, and on again.
+  voice.callerAudio.unlocked = false;
+  t.mock.timers.tick(120);
+  assert.deepEqual([context.played[0].source.stopped, crowd.ended, made.playing.size], [true, false, 0]);
+  await on();
+  assert.deepEqual([context.played.length, crowd.gain.gain.value], [2, 0.5]);
+  // The first one says only now that it is over: the second one goes on.
+  context.played[0].source.onended();
+  assert.deepEqual([crowd.ended, made.playing.size], [false, 1]);
+  context.played[1].source.onended();
+  assert.equal(crowd.ended, true);
+  // Nothing waits any more, so nobody looks any more.
+  voice.callerAudio.unlocked = false;
+  murmur("last").stop();
+  t.mock.timers.tick(400);
+  assert.equal(made.holding, null);
+});
+
+test("a sound that is decoded only once the sound is off again waits as well", async (t) => {
+  const { made, voice, context } = soundsOf(t);
+  const slow = async () => {
+    voice.callerAudio.unlocked = false;
+    return "slow";
+  };
+  const crowd = made.play(slow, { board: "b", key: "1", owner: made, loop: true });
+  assert.deepEqual([await crowd.heard, crowd.ended, context.played.length], [null, false, 0]);
+  crowd.stop();
+  t.mock.timers.tick(400);
+});
+
 test("while the caller speaks, the show gets quiet, and the caller's button ends it", async (t) => {
   const { made, voice, context } = soundsOf(t);
   const loud = () => context.bus.gain.value;

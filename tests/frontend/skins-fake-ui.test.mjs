@@ -22,7 +22,7 @@ for (const name of ["first", "chalk"]) {
 }
 const real = (skin, values = {}) =>
   helpers(cards, {
-    about: () => ({ hass: { language: "en" }, scheme: "dark", motion: "full", effects: "full" }),
+    about: () => ({ hass: { language: "en" }, scheme: "dark", motion: "full", effects: "full", alone: false }),
     settings: settingsOf(skin.settings ?? [], values, (value) => value ?? null),
     file: (name) => name,
     hint: () => {},
@@ -88,11 +88,14 @@ test("the settings have their defaults, and a test can choose others", () => {
 });
 
 test("a moment names its film, and its clocks run with the steps of the test", async () => {
-  const ui = fakeUi({}, { effects: "light", room: { width: 640, height: 360 } });
+  const ui = fakeUi({}, { effects: "light", alone: true, room: { width: 640, height: 360 } });
+  assert.deepEqual([ui.alone, fakeUi().alone], [true, false]);
   assert.deepEqual([ui.effects, ui.room, fakeUi().room.width], ["light", { width: 640, height: 360 }, 1280]);
   assert.deepEqual([ui.film("180.mp4", { sound: false }), ui.film("leg.mp4")], [{ film: "180.mp4", sound: false }, { film: "leg.mp4" }]);
   assert.equal(await ui.load("180.mp4"), "180.mp4");
-  ui.play("cheer", { loop: true }).stop();
+  const cheer = ui.play("cheer", { loop: true });
+  cheer.volume(0.5);
+  cheer.stop();
   const log = [];
   ui.after(100, () => log.push("one"));
   ui.after(200, () => log.push("two"));

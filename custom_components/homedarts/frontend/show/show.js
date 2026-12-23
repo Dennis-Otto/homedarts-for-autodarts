@@ -108,7 +108,7 @@ export class Show {
   }
 
   play(sound, options) {
-    if (!this.time.sounds) return { stop() {}, heard: Promise.resolve(null) };
+    if (!this.time.sounds) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
     return this.sounds.play(sound, { ...options, board: this.time.board, owner: this });
   }
 
