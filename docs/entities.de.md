@@ -167,7 +167,7 @@ Mit den Standardwerten, automatischer Start an und keine Pausengrenze, zählt je
 
 Im Einzelnen:
 
-- **Training Darts:** Das Attribut `summary` ist die Session in einem Satz in der Sprache von Home Assistant, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“, für den [Trainingsbericht](automations.de.md#training-report). Der Recorder speichert weder `hits` noch `summary`.
+- **Training Darts:** Das Attribut `summary` ist die Session in einem Satz in der Sprache von Home Assistant, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“, für den [Trainingsbericht](automations.de.md#training-report), und `average`, `highest_visit` und `scores_180` sind der Rest davon. Der Recorder speichert nichts davon.
 - **Training höchste Aufnahme:** Darts, die eine verpasste Entnahme zu einer Aufnahme mit mehr als drei Darts zusammenfasst, setzen keine, wie bei den 100+, 140+ und 180er Aufnahmen, zählen aber für Darts, Punkte und Average.
 - **Average der letzten Session:** Attribute: `started`, `ended`, `duration_minutes`, die Summen, `manual_darts` (von Hand eingegebene Darts), `total_darts` (Darts von Aufnahmen, die mit ihren Punkten eingegeben wurden) und `sessions` mit den letzten 20 Sessions, die der Recorder nicht speichert.
 
@@ -229,7 +229,7 @@ Home Assistant fasst deine Trainingswoche zusammen. Jeder erkannte Dart zählt, 
 
 Im Einzelnen:
 
-- **Wochenbericht:** Attribute: die Werte oben für die bisherige Woche, `average_change` gegenüber dem letzten Bericht und `last_week` mit dem letzten Bericht. Der Recorder speichert weder `last_week` noch `personal_bests`.
+- **Wochenbericht:** Attribute: die Werte oben für die bisherige Woche, `average_change` gegenüber dem letzten Bericht `last_week` mit dem letzten Bericht und `title` und `summary`, die bisherige Woche in den Worten des [Berichts](automations.de.md#weekly-report). Der Recorder speichert diese drei nicht, ebenso wenig `personal_bests`.
 
 Ein neuer Tag oder eine neue Uhrzeit beendet die laufende Woche bei ihrem nächsten Eintreten. Ein Bericht, der fällig wurde, während Home Assistant aus war, folgt beim nächsten Start; die Wochen dazwischen hatten keine Darts und entfallen. [Wie die Woche gezählt wird](how-it-works.de.md#wochenbericht).
 

@@ -8,7 +8,23 @@ description: "Automations while you play: flash the lights on a 180, call the sc
 
 Your board is fast enough for automations that happen *while* you play. The light flashes the moment the third dart of a 180 lands, and the speaker calls the score before you reach the board.
 
-**On this page:** [Blueprints](#blueprints) · [Blueprint settings](#blueprint-settings) · [Board events](#board-events) · [Examples](#examples) · [Online matches](#online-matches-experimental) · [Adapting automations from older versions](#adapting-automations-from-older-versions)
+**On this page:** [Your first automation](#your-first-automation) · [Blueprints](#blueprints) · [Blueprint settings](#blueprint-settings) · [Board events](#board-events) · [Examples](#examples) · [Online matches](#online-matches-experimental) · [Adapting automations from older versions](#adapting-automations-from-older-versions)
+
+## Your first automation
+
+Never written one? In a minute, your lights flash gold at a 180:
+
+1. Open **Settings → Automations & scenes → Blueprints** and choose **HomeDarts: light show**.
+2. Under **Board events**, choose the *Events* entity of your board.
+3. Under **Flash your lights**, choose your lights.
+4. Select **Save** and give it a name.
+5. Open the menu ⋮ of the automation and select **Run actions**: the lights flash as at a 180, and then they are as before.
+
+<img src="images/en/blueprint-light-show.png" alt="A new automation from the light show blueprint: its description, the Events entity of the board, and the section Flash your lights with the lights and the moments, a 180, a high finish, a won leg, a won match and a won tournament" width="760">
+
+**Run actions** shows what every one of these blueprints does, without a dart: the callers say a number on your speakers, the reports send what they would send now, the takeout runs both its actions, and those for Assist tell you what to say. On the board itself, turn on *Practice manual entry*, start a 501 and enter 180 on the keypad of the [scoreboard](scoreboard.md#correct-and-enter-darts).
+
+What next? The [callers](#which-caller) need your speakers and a voice, the [training report](#training-report) one entity, and [starting a game by voice](#start-a-game-by-voice) nothing at all. For effects of your own, see [the light show with WLED](#light-show-with-wled-and-other-lights).
 
 ## Blueprints
 
@@ -67,7 +83,7 @@ Not sure which one you need? Start from what your home should do:
 
     [![Import the highlight photo blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fhighlight_photo.yaml)
 
-- **Light show:** Plays your light effects, such as WLED presets or room lights, for the start of a game, a 180, a high finish, a bust, a won leg or match, a personal best, the daily goal, a won bull-off, an achievement and the winner of a tournament, and optionally during the takeout and in [online matches](online-matches.md). It can restore your lights afterwards and pause the detection while an effect plays.
+- **Light show:** Flashes the lights you choose at a 180, a high finish and a win, with [nothing else to set up](#your-first-automation). Or it plays your own effects, such as WLED presets, for the start of a game, a 180, a high finish, a bust, a won leg or match, a personal best, the daily goal, a won bull-off, an achievement and the winner of a tournament, and optionally during the takeout and in [online matches](online-matches.md). It can restore your lights afterwards and pause the detection while an effect plays.
 
     [![Import the light show blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Flight_show.yaml)
 
@@ -122,9 +138,7 @@ All three speak the language of Home Assistant without any setting, in English, 
 
 ## Blueprint settings
 
-Every blueprint shows these settings when you create an automation from it: select the blueprint on the blueprints page, fill in the form and save. Settings with a default are optional.
-
-<img src="images/en/blueprint-light-show.png" alt="A new automation from the light show blueprint: its description, the Events entity of the board and a section for every moment, such as a 180, a high finish and a bust" width="760">
+Every blueprint shows these settings when you create an automation from it: select the blueprint on the blueprints page, fill in the form and save. Settings with a default are optional. **Run actions** in the menu of the automation then shows what it does, see [your first automation](#your-first-automation).
 
 ### Celebrate a visit score
 
@@ -189,7 +203,7 @@ A detection you start by hand while the presence is off keeps running. A restart
 | Camera problem | | The *Camera problem* sensor of your board. |
 | Calibration problem | none | Optional. The *Calibration problem* sensor of a board with Board Manager 2. Needs version 2.3.0 or later of the integration. |
 | Grace period | 2 minutes | How long a problem has to last before the alert, so that a Board Manager restart or a short calibration stays quiet. |
-| Alert actions | | For example a notification to your phone. `problem` is `offline`, `cameras` or `calibration`. |
+| Alert actions | a notification in Home Assistant | How you are told, for example a notification to your phone. `problem` is `offline`, `cameras` or `calibration`, and `sensor` the entity that tells it. |
 | Recovery actions | none | Run when a problem you were alerted about is gone, with `recovered` set to `true`. |
 
 In detail:
@@ -215,11 +229,9 @@ What this blueprint and the [automatic detection](#start-and-stop-detection-auto
 | --- | --- | --- |
 | Time | 21:00 | When the report is sent. Choose a time late in the day: darts count for the day on which they are thrown. |
 | Minimum darts | 1 | Skips the report when fewer darts were thrown today. |
-| Training darts | | The *Training darts* sensor of your board. |
-| Training 3-dart average | | The *Training 3-dart average* sensor of your board. |
-| Training highest visit | | The *Training highest visit* sensor of your board. |
-| Training 180s | | The *Training 180s* sensor of your board. |
-| Actions | | For example a notification with `summary`, such as "30 darts, 3-dart average 57.3, highest visit 140, 1 × 180." in the language of Home Assistant. |
+| Training darts | | The *Training darts* sensor of your board. The report takes the rest from it. |
+| Training 3-dart average, Training highest visit, Training 180s | from *Training darts* | Other sensors for these numbers, which the report asked for before version 2.12. |
+| Actions | a notification in Home Assistant | How the report is sent, for example to your phone. It can use `summary`, such as "30 darts, 3-dart average 57.3, highest visit 140, 1 × 180." in the language of Home Assistant. |
 
 In detail:
 
@@ -237,7 +249,7 @@ No board event starts the report, so it takes `summary` from the `summary` attri
 | Time | 19:00 | When the reminder is sent. Leave time to train: darts count for the day on which they are thrown. |
 | Weekdays | every day | The days on which you want a reminder. |
 | Minimum streak | 2 days | Reminds you of the streak on a day without darts only from this many days in a row. The open daily goal reminds you in any case. |
-| Actions | | For example a notification with `reminder`, a sentence that reminds you, in the language of Home Assistant. |
+| Actions | a notification in Home Assistant | How you are reminded, for example on your phone. It can use `reminder`, a sentence in the language of Home Assistant. |
 
 In detail:
 
@@ -357,6 +369,8 @@ The blueprint needs version 1.12.4 or later of the integration, which brings `ho
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Board events | | The *Events* entity of your board. |
+| Lights | none | These lights flash three times in the color of the moment, gold for a 180 and the winner, green for a finish or a leg, red for a bust, and return to how they were. Lights without colors flash in their own. |
+| Flash at | 180, high finish, leg, match and tournament won | The moments at which they flash. Leave out a moment that has actions of your own for the same lights. |
 | Actions when a game starts | none | Run when a [game starts](entities.md#games-that-start-and-end), however it was set up, for example the scene for playing. `who` is empty. |
 | Actions for a 180 | none | Run the moment the third dart of a 180 lands. |
 | High finish from | 100 | A practice leg won with a checkout of at least this score is a high finish. |
@@ -378,7 +392,7 @@ The blueprint needs version 1.12.4 or later of the integration, which brings `ho
 | Moments with an effect | none | The moments whose actions start an effect. Only for them are the lights restored and the detection paused. |
 | Restore these lights | none | Their state is saved before an effect and restored after it. |
 | Effect duration | 10 seconds | How long an effect plays before the lights are restored and the detection starts again. A training session that ends meanwhile ends it at once and leaves the detection off. |
-| Pause the detection during effects | off | Turns the detection off while an effect plays and on again afterwards, if it was on. |
+| Pause the detection during effects | off | Turns the detection off while an effect plays or the lights flash, and on again afterwards, if it was on. |
 | Detection switch | none | The *Detection* switch of your board, for pausing it. |
 | Also react to online matches | off | Also plays the actions for a bust, a won leg and a won match of an [online match](online-matches.md). Your own 180s and takeouts come from your board anyway. |
 
@@ -697,7 +711,7 @@ With a *Clip camera*, the highlight photo also records each moment as a clip: fr
 
 ### Light show with WLED and other lights
 
-Give every moment you like its own actions; moments without actions stay dark. A WLED preset that you saved in WLED as "180", for a 180:
+The setting *Lights* [flashes your lights](#your-first-automation) without any action. For more, give every moment you like its own actions. A WLED preset that you saved in WLED as "180", for a 180:
 
 ```yaml
 action: select.select_option

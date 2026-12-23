@@ -703,17 +703,26 @@ class AutodartsTrainingSensor(AutodartsStoredEntity, SensorEntity):
 
 
 class AutodartsTrainingDartsSensor(AutodartsTrainingSensor):
-    """Darts of the session, with hits per bed for heatmaps and the summary of
-    the training report in the language of Home Assistant."""
+    """Darts of the session, with hits per bed for heatmaps, and for the training
+    report the rest of the session and its summary in the language of Home
+    Assistant."""
 
-    # The breakdown is for cards and the summary for the training report, which
-    # reads it when it runs; long-term history only needs the total.
-    _unrecorded_attributes = frozenset({"hits", "summary"})
+    # The breakdown is for cards and the rest for the training report, which reads
+    # it when it runs; long-term history has a sensor for each of them.
+    _unrecorded_attributes = frozenset(
+        {"hits", "average", "highest_visit", "scores_180", "summary"}
+    )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         session = self._session()
-        attributes: dict[str, Any] = {"hits": session["hits"]}
+        darts = session["darts"]
+        attributes: dict[str, Any] = {
+            "hits": session["hits"],
+            "average": round(session["points"] / darts * 3, 2) if darts else None,
+            "highest_visit": session["highest_visit"],
+            "scores_180": session["scores_180"],
+        }
         # Home Assistant translates no blueprint, and no board event starts the
         # report; without the words, the blueprint says its own.
         if summary := self.coordinator.caller.training(session):
@@ -1167,7 +1176,9 @@ class AutodartsWeeklyReport(AutodartsStoredEntity, SensorEntity):
     _attr_native_unit_of_measurement = "darts"
     # A new week starts from zero; an undone visit can take a dart back.
     _attr_state_class = SensorStateClass.TOTAL
-    _unrecorded_attributes = frozenset({"personal_bests", "last_week"})
+    _unrecorded_attributes = frozenset(
+        {"personal_bests", "last_week", "title", "summary"}
+    )
 
     def __init__(self, coordinator: AutodartsGamesCoordinator) -> None:
         super().__init__(coordinator, "weekly_report")
@@ -1183,7 +1194,11 @@ class AutodartsWeeklyReport(AutodartsStoredEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         snapshot = self.coordinator.reports.snapshot()
-        return {key: value for key, value in snapshot.items() if key != "darts"}
+        return {
+            **{key: value for key, value in snapshot.items() if key != "darts"},
+            # The week so far in the words of the report, to try its automation.
+            **self.coordinator.caller.words("weekly_report", snapshot),
+        }
 
 
 class AutodartsAchievements(AutodartsStoredEntity, SensorEntity):
