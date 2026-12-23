@@ -20,6 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
+import { MOMENT_LEVELS, momentsOf } from "./showtime.js";
 
 const deviceField = { name: "device_id", selector: { device: { filter: { integration: "homedarts" } } } };
 const titleField = { name: "title", selector: { text: {} } };
@@ -70,6 +71,8 @@ const FORM_HELPERS = {
   call_darts: "call_darts_helper",
   lobby_section: "lobby_section_helper",
   lobby_games: "lobby_games_helper",
+  moments_section: "moments_section_helper",
+  moments: "moments_helper",
   idle_section: "idle_section_helper",
   idle_panels: "idle_panels_helper",
   keypad: "keypad_helper",
@@ -111,16 +114,22 @@ export function cardForm(schema, defaults) {
       .filter((field) => field.selector.select && !field.selector.select.custom_value)
       .map((field) => [field.name, field.selector.select.options])
   );
+  // What holds without a choice: for the big moments, settings of an earlier release say it.
+  const standing = { ...defaults };
+  const standardHint = (name) => {
+    const standard = options.get(name)?.find((option) => option.value === standing[name]);
+    return standard ? fill(pageText("default_hint"), { value: standard.label }) : undefined;
+  };
   return {
     schema,
     computeLabel: (field) => (field.name ? pageText(field.name) : undefined),
     computeHelper: (field) => {
       if (field.helper) return pageText(field.helper);
-      if (FORM_HELPERS[field.name]) return pageText(FORM_HELPERS[field.name]);
-      const standard = options.get(field.name)?.find((option) => option.value === defaults[field.name]);
-      return standard ? fill(pageText("default_hint"), { value: standard.label }) : undefined;
+      const helper = FORM_HELPERS[field.name] && pageText(FORM_HELPERS[field.name]);
+      return field.name === "moments" ? `${standardHint("moments")}. ${helper}` : (helper ?? standardHint(field.name));
     },
     assertConfig: (config) => {
+      if (standing.moments) standing.moments = momentsOf({ ...config, moments: undefined });
       for (const field of fields) {
         const value = config?.[field.name];
         if (value === undefined || value === null || value === "") continue;
@@ -228,7 +237,6 @@ export const FORMS = {
         "show_status",
         "caller",
         "show_summary",
-        "celebrations",
         "fullscreen_button",
         "keep_awake",
       ],
@@ -283,6 +291,15 @@ export const FORMS = {
       name: "input_section",
       flatten: true,
       schema: [toggles(["corrections", "keypad"], SCOREBOARD_DEFAULTS)],
+    },
+    {
+      type: "expandable",
+      name: "moments_section",
+      flatten: true,
+      schema: [
+        dropdown("moments", "moments", MOMENT_LEVELS),
+        toggles(["moments_screen", "moments_sound", "tension", "show_only"], SCOREBOARD_DEFAULTS),
+      ],
     },
     // The overlay of a stream is for a browser source of OBS, not for the screen at the board.
     {
@@ -356,6 +373,16 @@ export const strategyForm = (hass) => [
           },
         },
       },
+      {
+        name: "moments",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: MOMENT_LEVELS.map((value) => ({ value, label: translate(hass, `moments_${value}`) })),
+          },
+        },
+      },
+      toggles(["moments_screen", "moments_sound", "tension"], SCOREBOARD_DEFAULTS),
     ],
   },
   {

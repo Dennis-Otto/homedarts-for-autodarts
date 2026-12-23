@@ -244,6 +244,10 @@ const STRATEGY_SCOREBOARD = [
   "call_darts",
   "call_route",
   "call_target",
+  "moments",
+  "moments_screen",
+  "moments_sound",
+  "tension",
   "keypad",
   "corrections",
   "idle",
@@ -298,6 +302,21 @@ function overlayDashboardView(board, options = {}) {
     subview: true,
     panel: true,
     cards: [board.card(SCOREBOARD_TYPE, { overlay: "transparent", ...options })],
+  };
+}
+
+// The second screen: nothing but the big moments, for a TV beside the tablet at the board. A
+// view that the tabs leave out as well, at the address of the dashboard with /show at its end.
+// Whoever keeps the tablet calm wants them there, so of its settings only these count.
+function showDashboardView(board, { moments_sound: sound, tension } = {}) {
+  const own = Object.fromEntries(Object.entries({ moments_sound: sound, tension }).filter(([, value]) => value !== undefined));
+  return {
+    title: `${board.t("view_show")}${board.suffix}`,
+    path: `show${board.slug}`,
+    icon: "mdi:party-popper",
+    subview: true,
+    panel: true,
+    cards: [board.card(SCOREBOARD_TYPE, { full_height: true, show_only: true, ...own })],
   };
 }
 
@@ -451,6 +470,7 @@ export function dashboardStrategy(hass, config = {}, controls = {}) {
       gamesDashboardView(board),
       boardDashboardView(board),
       overlayDashboardView(board, overlay),
+      showDashboardView(board, options),
     ].filter(Boolean);
   });
   return { title, views };

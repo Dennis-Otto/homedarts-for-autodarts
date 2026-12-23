@@ -190,7 +190,6 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "show_status",
       "caller",
       "show_summary",
-      "celebrations",
       "fullscreen_button",
       "keep_awake",
     ],
@@ -203,19 +202,20 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [["lobby"], "lobby_games"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
     [["corrections", "keypad"]],
+    ["moments", ["moments_screen", "moments_sound", "tension", "show_only"]],
     [["overlay", "overlay_layout"], "overlay_color"],
     "accent_color",
   ]);
   assert.equal(form.schema[3].schema[4].default, true);
   // The full-screen button, and the screen kept on in full screen, are on by default.
   assert.deepEqual(
-    form.schema[3].schema.slice(6).map((field) => [form.computeLabel(field), field.default]),
+    form.schema[3].schema.slice(5).map((field) => [form.computeLabel(field), field.default]),
     [
       ["Full-screen button", true],
       ["Keep the screen on in full screen", true],
     ]
   );
-  assert.match(form.computeHelper(form.schema[3].schema[7]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
+  assert.match(form.computeHelper(form.schema[3].schema[6]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
   const [caller, lobby, idle] = form.schema.slice(5, 8);
   assert.deepEqual([caller.type, caller.name, caller.flatten], ["expandable", "caller_options", true]);
   assert.equal(form.computeLabel(caller), "Caller options");
@@ -285,6 +285,34 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.throws(() => form.assertConfig({ lobby_games: ["pool"] }), /lobby_games/);
   assert.throws(() => form.assertConfig({ idle_panels: "clock" }), /idle_panels/);
   assert.throws(() => form.assertConfig({ idle_after: "soon" }), /idle_after/);
+});
+
+test("the big moments have a section of their own, and stay off where they were off before", async () => {
+  const form = await formOf("homedarts-scoreboard-card");
+  const section = form.schema.find((field) => field.name === "moments_section");
+  assert.deepEqual([section.type, section.flatten, form.computeLabel(section)], ["expandable", true, "Big moments"]);
+  const [level, switches] = section.schema;
+  assert.equal(form.computeLabel(level), "Celebrate with");
+  assert.deepEqual(labels(level), ["Films, glow and confetti", "Glow and confetti", "Nothing"]);
+  assert.match(form.computeHelper(level), /^Default: Films, glow and confetti\. The films are your own: files such as 180\.mp4/);
+  // Nothing new shows by itself: the heartbeat and the second screen are off.
+  assert.deepEqual(
+    switches.schema.map((field) => [form.computeLabel(field), field.default]),
+    [
+      ["Films on the whole screen", true],
+      ["Films with their sound", true],
+      ["Heartbeat before a dart that can win", false],
+      ["Second screen: only the big moments", false],
+    ]
+  );
+  // A card of an earlier release that celebrates nothing says so.
+  form.assertConfig({ celebrations: false });
+  assert.match(form.computeHelper(level), /^Default: Nothing\. /);
+  form.assertConfig({ celebrations: false, moments: "light" });
+  assert.match(form.computeHelper(level), /^Default: Nothing\. /);
+  form.assertConfig({ moments: "light" });
+  assert.match(form.computeHelper(level), /^Default: Films, glow and confetti\. /);
+  assert.throws(() => form.assertConfig({ moments: "loud" }), /The option moments does not accept "loud"/);
 });
 
 test("the overlay of a stream waits in a section of its own, off by default", async () => {
@@ -459,6 +487,19 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.equal(scoreboard.schema[5].name, "lobby_games");
   assert.equal(scoreboard.schema[6].selector.select.options[0].label, "Tournament");
+  assert.deepEqual(scoreboard.schema[7].selector.select.options.map((option) => option.label), [
+    "Films, glow and confetti",
+    "Glow and confetti",
+    "Nothing",
+  ]);
+  assert.deepEqual(
+    scoreboard.schema[8].schema.map((field) => [field.name, field.default]),
+    [
+      ["moments_screen", true],
+      ["moments_sound", true],
+      ["tension", false],
+    ]
+  );
   assert.deepEqual(form.data, { type: "custom:homedarts", title: "Darts" });
   assert.equal(form.hass, hass);
   assert.equal(form.computeLabel({ name: "device_id" }), "Board");

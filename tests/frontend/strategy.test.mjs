@@ -37,7 +37,7 @@ test("one board gets a live, a scoreboard, a training and a board view", () => {
   assert.equal(config.title, "HomeDarts");
   assert.deepEqual(
     config.views.map((view) => view.path),
-    ["live", "scoreboard", "training", "board", "overlay"]
+    ["live", "scoreboard", "training", "board", "overlay", "show"]
   );
   const [live, scoreboard, training, maintenance] = config.views;
   assert.deepEqual(live.sections[0].cards[0], {
@@ -79,24 +79,26 @@ test("several boards get their own named views", () => {
   assert.deepEqual(
     config.views.map((view) => view.path),
     [
-      ...["live-1", "scoreboard-1", "training-1", "board-1", "overlay-1"],
-      ...["live-2", "scoreboard-2", "training-2", "board-2", "overlay-2"],
+      ...["live-1", "scoreboard-1", "training-1", "board-1", "overlay-1", "show-1"],
+      ...["live-2", "scoreboard-2", "training-2", "board-2", "overlay-2", "show-2"],
     ]
   );
   assert.equal(config.views[0].title, "Live · Club board");
-  assert.equal(config.views[6].title, "Scoreboard · Garage");
-  assert.equal(config.views[7].sections[0].cards[0].device_id, "dev2");
+  assert.equal(config.views[7].title, "Scoreboard · Garage");
+  assert.equal(config.views[8].sections[0].cards[0].device_id, "dev2");
   // The button of each live card leads to the scoreboard of its own board.
   assert.deepEqual(
-    [config.views[0], config.views[5]].map((view) => view.sections[0].cards[0].scoreboard_path),
+    [config.views[0], config.views[6]].map((view) => view.sections[0].cards[0].scoreboard_path),
     ["scoreboard-1", "scoreboard-2"]
   );
   // The overlay of each board is its own, too, and the tabs leave it out.
   assert.deepEqual(
-    [config.views[4], config.views[9]].map((view) => [view.title, view.subview, view.cards[0].device_id]),
+    [4, 5, 10, 11].map((index) => config.views[index]).map((view) => [view.title, view.subview, view.cards[0].device_id]),
     [
       ["Stream overlay · Club board", true, "dev1"],
+      ["Big moments · Club board", true, "dev1"],
       ["Stream overlay · Garage", true, "dev2"],
+      ["Big moments · Garage", true, "dev2"],
     ]
   );
 });
@@ -154,7 +156,7 @@ test("a board that no longer exists gets no empty views, but its own message", (
   const config = dashboardStrategy(hass(entities, { dev1: { name: "Garage" } }));
   assert.deepEqual(
     config.views.map((view) => view.path),
-    ["live", "scoreboard", "training", "board", "overlay"]
+    ["live", "scoreboard", "training", "board", "overlay", "show"]
   );
   const stale = dashboardStrategy(hass(entities, { dev1: { name: "Garage" } }), { device_id: "gone", title: "Darts" });
   assert.equal(stale.title, "Darts");
@@ -517,6 +519,25 @@ test("every board gets a stream overlay that the tabs leave out, with the dashbo
   }
 });
 
+test("every board gets a second screen that the tabs leave out, whatever the tablet shows", () => {
+  const show = (config) =>
+    dashboardStrategy(hass(board("dev1", "a")), config).views.find((view) => view.path === "show");
+  const card = { type: "custom:homedarts-scoreboard-card", device_id: "dev1", full_height: true, show_only: true };
+  assert.deepEqual(show(), {
+    title: "Big moments",
+    path: "show",
+    icon: "mdi:party-popper",
+    subview: true,
+    panel: true,
+    cards: [card],
+  });
+  // A calm tablet leaves the moments to the TV; the sound and the tension count for both.
+  const scoreboard = { moments: "off", moments_screen: false, moments_sound: false, tension: true };
+  assert.deepEqual(show({ scoreboard }).cards, [{ ...card, moments_sound: false, tension: true }]);
+  const [tablet] = dashboardStrategy(hass(board("dev1", "a")), { scoreboard }).views.filter((view) => view.path === "scoreboard");
+  assert.deepEqual(tablet.cards[0], { type: card.type, device_id: "dev1", full_height: true, ...scoreboard });
+});
+
 test("the game settings have every rule of the practice game and every setting of a tournament", () => {
   const keys = [
     ["select.b_game", "practice_game"],
@@ -639,7 +660,7 @@ test("a dartboard without Autodarts gets a board view of its power and light alo
   ]);
   assert.deepEqual(
     config({ light: "light.lamp" }).views.map((view) => view.path),
-    ["live", "scoreboard", "training", "board", "overlay"]
+    ["live", "scoreboard", "training", "board", "overlay", "show"]
   );
 });
 

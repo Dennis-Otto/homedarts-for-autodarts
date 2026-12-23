@@ -154,6 +154,7 @@ test("the game settings offer the practice controls and player names, the live v
     ["games", "Spieleinstellungen", "mdi:tune-variant"],
     ["board", "Board", "mdi:heart-pulse"],
     ["overlay", "Stream-Overlay", "mdi:video-outline"],
+    ["show", "Große Momente", "mdi:party-popper"],
   ]);
   // The button of the live card leads to the scoreboard of the same dashboard.
   const LIVE = { type: "custom:homedarts-card", device_id: "dev", grid_options: { columns: "full" }, scoreboard_path: "scoreboard" };

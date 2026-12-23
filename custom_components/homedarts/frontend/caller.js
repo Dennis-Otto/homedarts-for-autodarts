@@ -79,6 +79,34 @@ function newsOf(previous, current) {
   return current.told.facts.filter((fact) => fact.id > seen);
 }
 
+// The same for the show of the scoreboard, and between games, where nobody tells it, a visit
+// of three darts by its points.
+export function factsOf(previous, current) {
+  if (!previous) return [];
+  const news = newsOf(previous, current);
+  if (news || current.mode !== "idle") return news ?? [];
+  return newCounts(previous, current, null).map(({ score }) => ({
+    id: `between games ${current.booked}`,
+    type: "visit",
+    seat: null,
+    beds: current.visit.split(" "),
+    points: score,
+    scored: score,
+    bust: false,
+  }));
+}
+
+// Whether what still shows of an earlier moment is in the way, or no longer true: a dart
+// landed, one was corrected, or a visit was taken back. A visit entered as its score has no
+// darts of its own.
+export function clearsMoments(previous, current) {
+  if (!previous) return true;
+  const news = newsOf(previous, current);
+  if (!news) return current.visit !== previous.visit && current.darts > 0;
+  const thrown = (fact) => fact.corrected === true || fact.type === "dart" || (fact.type === "visit" && fact.beds.includes(null));
+  return current.told.visit < previous.told?.visit || news.some(thrown);
+}
+
 // What a visit counted that is not on the board any more: as visitCount, from its fact.
 function toldCount({ marks, scored }, { kind }) {
   if (marks !== null) return { kind: "marks", marks };
@@ -165,6 +193,9 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     limit: current.practice?.limit?.ended ?? null,
     limitName: current.practice?.limit?.name ?? null,
     names: Object.fromEntries((game?.scores ?? []).map((score) => [score.player, score.name])),
+    // The number of the match, and what the next dart can win in it.
+    match: practice?.attributes?.match ?? null,
+    stakes: practice?.attributes?.stakes ?? null,
     told: toldState(practice, previous),
   };
 }
@@ -368,6 +399,18 @@ export const callerAudio = { unlocked: false, context: null };
 // Browsers start and resume sound only after a tap; one that still refuses says so in vain,
 // as the next tap asks again.
 export const resumeCaller = () => callerAudio.context?.resume?.()?.catch?.(() => {});
+
+// Turns the sound of the page on or off, with the tap that browsers want for it.
+export function switchSound(on) {
+  callerAudio.unlocked = on;
+  if (!on) {
+    silenceCaller();
+    return;
+  }
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!callerAudio.context && Context) callerAudio.context = new Context();
+  resumeCaller();
+}
 
 // A tablet that slept, or a phone call in between, can leave the audio context suspended:
 // the recorded calls and the fanfare then stay silent. It goes on as the page shows again,

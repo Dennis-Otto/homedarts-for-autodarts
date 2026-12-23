@@ -1,0 +1,191 @@
+/*
+ * The show of one scoreboard: what plays there at a big moment, the tension before a dart that
+ * can win, and the way to the films of the user. showtime.js, in the card itself, brings it
+ * once there is something to show, and tells it what happens in the game.
+ */
+
+import { film } from "./film.js";
+import { Panel, PANEL_CSS } from "./panel.js";
+import { Stage, STAGE_CSS } from "./stage.js";
+import { Tension, TENSION_CSS } from "./tension.js";
+import { words } from "./words.js";
+
+const SHOW_CSS = `
+  .show-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 7px; border-radius: 999px;
+    cursor: pointer; touch-action: manipulation; font: inherit; color: var(--ad-muted-text); --mdc-icon-size: 22px;
+    border: 1px solid var(--divider-color, rgba(127,127,127,.4)); background: none;
+  }
+  .show-toggle[aria-pressed="true"] { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
+  .show-toggle.wrong { color: var(--ad-warn-text); }
+  .show-toggle[hidden] { display: none; }
+  .scoreboard:not(.choosing) .show-toggle.first { display: none; }
+  @media (any-pointer: coarse) { .show-toggle { min-width: 44px; height: 44px; } }
+  .show-hint { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; padding: 10%; color: #8b93a1; font-size: clamp(16px, 2.6cqi, 40px); }
+`;
+
+// What the page says about the network, where the browser knows it: a phone away from home
+// loads no films.
+const sparing = () => {
+  const { connection } = window.navigator;
+  return connection?.saveData === true || connection?.type === "cellular";
+};
+const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
+const iconButton = (icon, label) => {
+  const button = document.createElement("button");
+  Object.assign(button, { type: "button", className: "show-toggle", title: label });
+  button.setAttribute("aria-label", label);
+  const shown = document.createElement("ha-icon");
+  shown.setAttribute("icon", icon);
+  shown.setAttribute("aria-hidden", "true");
+  button.append(shown);
+  return button;
+};
+
+export class Show {
+  // `time` is the showtime of the card, with what the card says of itself; `card` what the show
+  // takes from the cards.
+  constructor(time, { card, film: makeFilm, films, sounds }) {
+    Object.assign(this, { time, card, film: makeFilm, films, sounds });
+    this.board = time.parts.board;
+    this.sheet = document.createElement("style");
+    this.sheet.textContent = card.styles(
+      `${STAGE_CSS}${PANEL_CSS}${SHOW_CSS}${TENSION_CSS({ leg: card.VISIT_COLORS.ton, match: card.GOLD })}`
+    );
+    this.board.append(this.sheet);
+    this.names = {};
+    this.stage = new Stage({
+      board: this.board,
+      main: time.parts.main,
+      id: time.board,
+      fills: () => time.fills,
+      types: () => !time.parts.pad.hidden,
+      play: (sound, options) => this.play(sound, options),
+      complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),
+    });
+    this.stage.sources = [
+      (fact, light) => this.filmFor(fact, light),
+      (fact, light) => this.time.source?.celebrate(fact, light),
+      ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t })] : []),
+    ];
+    this.tension = new Tension(this.board, {
+      play: (sound, options) => this.play(sound, options),
+      context: () => (this.sounds.ready ? card.callerAudio.context : null),
+    });
+    this.panel = new Panel(this, card);
+    this.buttons();
+    this.changed = () => this.shown();
+    films.watchers.add(this.changed);
+    this.shown();
+  }
+
+  t = (key) => this.time.t(key);
+
+  get hass() {
+    return this.time.hass;
+  }
+
+  get admin() {
+    return this.hass.user?.is_admin === true;
+  }
+
+  // Whether only the light form will do: without films, whatever the reason.
+  get light() {
+    return this.time.level !== "full" || this.stage.slow || calm() || sparing();
+  }
+
+  filmFor(fact, light) {
+    if (light || this.light) return undefined;
+    const found = this.films.find(fact, this.names);
+    return found ? film(this.films.source(found)) : undefined;
+  }
+
+  play(sound, options) {
+    if (!this.time.sounds) return { stop() {}, heard: Promise.resolve(null) };
+    return this.sounds.play(sound, { ...options, board: this.time.board, owner: this });
+  }
+
+  // What happened: see Stage.follow. `stakes` is what the next dart can win.
+  follow({ facts, clear, names, stakes, otherwise }) {
+    this.names = names;
+    this.tension.set(this.time.tense ? stakes : null);
+    const { playing } = this.stage;
+    const plays = this.stage.follow({ facts, clear, otherwise });
+    // What goes on hears of the takeout, and of everything else that doesn't end it.
+    if (playing && playing === this.stage.playing) this.stage.tell();
+    if (this.stage.playing) this.hint?.remove();
+    return plays;
+  }
+
+  // The films of the page, once the integration has listed them.
+  keep() {
+    if (!this.light) this.films.keep();
+  }
+
+  refresh() {
+    return this.time.ask(true);
+  }
+
+  // The buttons in the header: the films, and the sound where the caller has no button for it.
+  buttons() {
+    const { actions, fullscreen } = this.time.parts;
+    this.button = iconButton("mdi:filmstrip", this.t("films"));
+    this.button.addEventListener("click", () => this.panel.open());
+    this.sound = iconButton("mdi:volume-off", this.t("show_sound"));
+    this.sound.addEventListener("click", () => {
+      this.card.switchSound(!this.card.callerAudio.unlocked);
+      this.shown();
+    });
+    for (const button of [this.sound, this.button]) actions.insertBefore(button, fullscreen);
+    if (!this.time.only) return;
+    this.hint = document.createElement("p");
+    this.hint.className = "show-hint";
+    this.hint.textContent = this.t("show_only_hint");
+    this.board.append(this.hint);
+  }
+
+  // What is known of the films changed, or the sound.
+  shown() {
+    const { films, time } = this;
+    const some = films.all.length + films.problems.length > 0;
+    // Without a film yet, an administrator finds it on the new game screen.
+    this.button.classList.toggle("first", !some && !time.preview);
+    this.button.hidden = !time.taps || time.level !== "full" || !(some || this.admin);
+    this.button.classList.toggle("wrong", films.problems.length > 0);
+    // A skin with moments may have a sound or a film for each of them.
+    const heard = time.sounds && (time.only || time.tense || time.source || films.all.some((one) => !one.picture));
+    const on = this.card.callerAudio.unlocked;
+    this.sound.hidden = !time.taps || time.preview || time.caller || !heard;
+    this.sound.setAttribute("aria-pressed", String(on));
+    this.sound.firstElementChild.setAttribute("icon", on ? "mdi:volume-high" : "mdi:volume-off");
+    this.panel.draw();
+  }
+
+  // A tap in the panel plays a film as its moment would.
+  try(one) {
+    this.stage.clear("tap");
+    this.tries = (this.tries ?? 0) + 1;
+    this.stage.start({
+      fact: { id: `try ${this.tries}`, type: "dart" },
+      answer: film(this.films.source(one)),
+      otherwise: () => {
+        one.plays = false;
+        this.films.tell();
+      },
+    });
+  }
+
+  // The card leaves the page, or is built anew.
+  leave() {
+    this.tension.set(null);
+    this.stage.leave();
+    this.panel.close();
+  }
+
+  off() {
+    this.leave();
+    this.films.watchers.delete(this.changed);
+    for (const part of [this.sheet, this.button, this.sound, this.hint]) part?.remove();
+  }
+}

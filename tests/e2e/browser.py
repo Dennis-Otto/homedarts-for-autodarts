@@ -6,6 +6,7 @@ Runs in the Playwright container on the demo's Compose network (see browser.sh).
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import math
 import os
@@ -23,6 +24,7 @@ from typing import Any, cast
 
 from pages import (
     CARDS_DRAWN,
+    MAKE_FILM,
     STATES,
     expect_state,
     find,
@@ -3534,6 +3536,89 @@ def caller(browser: Browser) -> None:
     page.close()
 
 
+# A film plays on the whole screen of a scoreboard, and its picture has begun to move.
+PLAYING_FILM = f"""
+() => {{
+  const layer = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.show-layer.over-screen');
+  const film = layer?.shadowRoot.querySelector('video');
+  return Boolean(film && film.currentTime > 0.1 && layer.matches(':popover-open'));
+}}
+"""
+
+
+def big_moments(browser: Browser) -> None:
+    """The way of a user who wants a film for a 180: added on the scoreboard, through the
+    upload of Home Assistant and its media folder, it plays over the whole screen with the
+    third treble 20 and leaves with the next dart. A second screen shows it as well."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    page.add_init_script(CAPTURE_ERRORS)
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card = page.locator("homedarts-scoreboard-card")
+    films = card.locator('.show-toggle[aria-label="Films"]')
+    panel = card.locator(".films-panel")
+    # Before the first film, the way there is on the new game screen.
+    card.locator('[data-lobby="open"]').click(timeout=30000)
+    films.click(timeout=15000)
+    panel.wait_for(timeout=5000)
+    film = base64.b64decode(page.evaluate(MAKE_FILM))
+    clip = {"name": "IMG_0001.WEBM", "mimeType": "video/webm", "buffer": film}
+    panel.locator("[data-moment]").select_option("180")
+    panel.locator("[data-file]").set_input_files([clip])
+    row = panel.locator("[data-play]")
+    row.wait_for(timeout=15000)
+    text = " ".join(row.inner_text().split())
+    check(text == "▶ 180 points 180.webm", f"The film in the list: {text}")
+    try:
+        # A tap in the list shows it as its moment will.
+        layer = card.locator(".show-layer.over-screen video")
+        row.click()
+        wait_for([page], PLAYING_FILM, what="the film that a tap tries")
+        page.keyboard.press("Escape")
+        layer.wait_for(state="detached", timeout=5000)
+        panel.locator("[data-close]").click()
+        card.locator('[data-lobby="close"]').click()
+
+        # The TV beside the tablet, at the address of the dashboard with /show at its end.
+        tv = browser.new_page(locale="en-US", viewport={"width": 1920, "height": 1080})
+        tv.add_init_script(CAPTURE_ERRORS)
+        tv.goto(f"{HA}/homedarts-auto/show")
+        hint = tv.locator("homedarts-scoreboard-card .show-hint")
+        hint.wait_for(timeout=30000)
+        pages = [page, tv]
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": "501"}],
+        )
+        expect_state(pages, {"practice_remaining": "501"})
+        for count in range(1, 4):
+            control({"event": "Throw detected", "throws": [T20] * count})
+        wait_for(pages, PLAYING_FILM, what="the film of the 180")
+        # The scoreboard below has the score already.
+        state = page.evaluate(SCOREBOARD_STATE)
+        check(state["players"][0][1] == "321", f"The scoreboard below the film {state}")
+        check(hint.count() == 0, "The hint of the second screen is still there")
+        control({"status": "Takeout in progress", "event": "Takeout started"})
+        control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        control({"event": "Throw detected", "throws": [T20]})
+        layer.wait_for(state="detached", timeout=5000)
+        tv.locator("homedarts-scoreboard-card .show-layer.over-screen").wait_for(
+            state="detached", timeout=5000
+        )
+        errors = [error for one in pages for error in page_errors(one, [])]
+        check(not errors, f"Console problems: {errors}")
+        tv.close()
+    finally:
+        # The steps after this one throw a 180, too.
+        page.keyboard.press("Escape")
+        if not panel.count():
+            films.click()
+        remove = panel.locator("[data-remove]")
+        remove.click()
+        remove.click()
+        remove.wait_for(state="detached", timeout=15000)
+    page.close()
+
+
 def strategy(browser: Browser) -> None:
     """The generated dashboard shows each card in its view."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
@@ -4263,6 +4348,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("skins in Safari", 1, lambda: skins_in_safari(playwright)),
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
+        Step("big moments", 1, lambda: big_moments(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(
             "correcting with the keypad and the bot", 1, lambda: play_comfort(browser)
@@ -4312,7 +4398,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "scoreboard editor",
             1,
-            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 11),
+            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("light theme", 1, lambda: light_theme(browser)),

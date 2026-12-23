@@ -6,6 +6,7 @@ Every image shows the synthetic demo board, so no personal data can appear.
 
 from __future__ import annotations
 
+import base64
 import importlib.util
 import io
 import json
@@ -24,6 +25,7 @@ from time import monotonic
 
 from pages import (
     FRAMES,
+    MAKE_FILM,
     POLL,
     QUIET,
     WEBSOCKET_QUIET,
@@ -3226,6 +3228,107 @@ def skins_scoreboard(page: Page) -> None:
     end_match(page)
 
 
+# Puts a film into the folder of the scoreboard, as its own list of films does, and takes
+# one out again.
+ADD_FILM = """
+async ([name, type, data]) => {
+  const hass = document.querySelector('home-assistant').hass;
+  const { folder } = await hass.callWS({ type: 'homedarts/films' });
+  const body = new FormData();
+  const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+  body.append('media_content_id', folder);
+  body.append('file', new File([bytes], name, { type }));
+  const path = '/api/media_source/local_source/upload';
+  const answer = await hass.fetchWithAuth(path, { method: 'POST', body });
+  if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
+}
+"""
+NO_FILMS = """
+async () => {
+  const hass = document.querySelector('home-assistant').hass;
+  const { folder, films } = await hass.callWS({ type: 'homedarts/films' });
+  for (const { file } of films) {
+    const media_content_id = `${folder}/${file}`;
+    await hass.callWS({ type: 'media_source/local_source/remove', media_content_id });
+  }
+}
+"""
+# What a user could put there for a 180: a picture with a sky full of sparks, the same in
+# every run.
+POSTER = """
+<body style="margin:0;height:100vh;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 60%, #7a1fa2 0, #2a0845 45%, #08010f 100%)">
+<canvas width="1280" height="800" style="position:absolute"></canvas>
+<b style="position:relative;font:italic 900 380px/1 Roboto,sans-serif;color:#ffd54f;
+  -webkit-text-stroke:10px #fff;text-shadow:0 0 60px #ff6f00,0 24px 0 #b71c1c">180</b>
+<script>
+  const pen = document.querySelector('canvas').getContext('2d');
+  const colors = ['#ffd54f', '#ff5252', '#40c4ff', '#69f0ae', '#ffffff'];
+  [[220, 190, 150], [1040, 160, 180], [170, 620, 120], [1110, 610, 140]].forEach(([x, y, size], which) => {
+    for (let ray = 0; ray < 44; ray += 1) {
+      const turn = (ray / 44) * 2 * Math.PI;
+      const long = size * (0.7 + 0.3 * Math.sin(ray * 7 + which));
+      pen.strokeStyle = pen.fillStyle = colors[(ray + which) % colors.length];
+      pen.lineWidth = 3;
+      pen.beginPath();
+      pen.moveTo(x + 0.35 * long * Math.cos(turn), y + 0.35 * long * Math.sin(turn));
+      pen.lineTo(x + long * Math.cos(turn), y + long * Math.sin(turn));
+      pen.stroke();
+      pen.beginPath();
+      pen.arc(x + 1.1 * long * Math.cos(turn), y + 1.1 * long * Math.sin(turn), 5, 0, 7);
+      pen.fill();
+    }
+  });
+</script>
+"""
+
+
+def films_scoreboard(page: Page) -> None:
+    """The films of a user on the scoreboard: the list of them, and one at a 180."""
+    clip = page.evaluate(MAKE_FILM)
+    for name in ("180", "180+2", "match_won-alex", "bust"):
+        page.evaluate(ADD_FILM, [f"{name}.webm", "video/webm", clip])
+    board = tablet(page)
+    wait_card(
+        board, "r.querySelector('.show-toggle:not([hidden], .first)')", SCOREBOARD
+    )
+    card = board.locator(SCOREBOARD)
+    card.locator(".show-toggle").last.click()
+    wait_card(board, "r.querySelectorAll('.films-panel li').length === 4", SCOREBOARD)
+    page_shot(board, "films-panel")
+    board.close()
+
+    page.evaluate(NO_FILMS)
+    poster = page.context.new_page()
+    poster.set_viewport_size({"width": 1280, "height": 800})
+    poster.set_content(POSTER)
+    picture = base64.b64encode(poster.screenshot()).decode()
+    poster.close()
+    page.evaluate(ADD_FILM, ["180.png", "image/png", picture])
+    start_match(page, ["Alex", "Sam"], "501")
+    context = own_context(page, viewport={"width": 1280, "height": 800})
+    board = context.new_page()
+    board.goto(f"{HA}/homedarts-auto/scoreboard")
+    wait_card(
+        board,
+        "r.querySelector('.player') && r.querySelector('.show-toggle:not([hidden], .first)')",
+        SCOREBOARD,
+        60000,
+    )
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": [at("T20")] * count})
+    wait_card(
+        board,
+        "r.querySelector('.show-layer.over-screen')?.shadowRoot.querySelector('img')?.complete",
+        SCOREBOARD,
+    )
+    board.screenshot(path=str(OUTPUT / "film-180.png"))
+    saved(OUTPUT / "film-180.png")
+    context.close()
+    page.evaluate(NO_FILMS)
+    end_match(page)
+
+
 # The picture of a stream behind the overlay: a highlight photo of the demo, as the
 # camera of a stream shows the board. The page is see-through behind the overlay,
 # which leaves OBS the picture below it; here the page itself shows the photo.
@@ -4336,6 +4439,7 @@ def formats(browser: Browser) -> None:
     catch_40_scoreboard(page)
     scoreboard_portrait(page)
     skins_scoreboard(page)
+    films_scoreboard(page)
     bot_scoreboard(page)
     keypad_screen(page)
     context.close()
