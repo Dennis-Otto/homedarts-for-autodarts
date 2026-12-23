@@ -12,7 +12,7 @@ Im Bowlingcenter läuft auf dem Bildschirm über der Bahn bei jedem Strike ein F
 
 Ohne Filme ändert sich nichts: Die Anzeigetafel feiert mit [Leuchten und Konfetti](scoreboard.de.md#während-des-spiels), wie jeder Moment, für den es keinen Film gibt.
 
-**Auf dieser Seite:** [Den ersten Film hinzufügen](#den-ersten-film-hinzufügen) · [Welche Momente es gibt](#welche-momente-es-gibt) · [Mehrere Filme, und Filme für einen Spieler](#mehrere-filme-und-filme-für-einen-spieler) · [Welche Dateien gehen](#welche-dateien-gehen) · [Ton](#ton) · [Ein zweiter Bildschirm](#ein-zweiter-bildschirm) · [Herzschlag vor dem letzten Dart](#herzschlag-vor-dem-letzten-dart) · [Woher Filme kommen](#woher-filme-kommen) · [Der Ordner](#der-ordner) · [Einstellungen](#einstellungen) · [Wenn ein Film nicht läuft](#wenn-ein-film-nicht-läuft)
+**Auf dieser Seite:** [Den ersten Film hinzufügen](#den-ersten-film-hinzufügen) · [Welche Momente es gibt](#welche-momente-es-gibt) · [Mehrere Filme, und Filme für einen Spieler](#mehrere-filme-und-filme-für-einen-spieler) · [Welche Dateien gehen](#welche-dateien-gehen) · [Ton](#ton) · [Ein zweiter Bildschirm](#ein-zweiter-bildschirm) · [Herzschlag vor dem letzten Dart](#herzschlag-vor-dem-letzten-dart) · [Eine Wiederholung von der Kamera](#eine-wiederholung-von-der-kamera) · [Woher Filme kommen](#woher-filme-kommen) · [Der Ordner](#der-ordner) · [Einstellungen](#einstellungen) · [Wenn ein Film nicht läuft](#wenn-ein-film-nicht-läuft)
 
 ## Den ersten Film hinzufügen
 
@@ -104,6 +104,15 @@ Ein Fernseher mit Chromecast zeigt die Filme über [Home Assistant Cast](scorebo
 
 Ist *Herzschlag vor einem Dart, der gewinnen kann* eingeschaltet, schlägt der Rand der Anzeigetafel wie ein Herz, solange der nächste Dart das Leg, den Satz oder das Match gewinnen kann, beim Match am stärksten. Mit eingeschaltetem Ton ist er auch zu hören. Er ist aus, bis du ihn einschaltest.
 
+## Eine Wiederholung von der Kamera
+
+Eine Kamera, die das Board filmt, kann die 180 noch einmal zeigen. Der Blueprint [Highlight photo](automations.de.md#highlight-photo) nimmt davon einen [Clip](automations.de.md#highlight-clips) auf, und mit *Highlight-Clips als Wiederholung* spielt die Anzeigetafel ihn ab, sobald er aufgenommen ist, mit dem Wort *Wiederholung*, dem Spieler und den Punkten in der Ecke:
+
+1. Importiere den Blueprint **Highlight photo** und wähle in seinem Abschnitt *Clip* eine **Clip camera**. Es muss eine Kamera mit Videostream sein; die Board-Kameras von Autodarts haben keinen.
+2. Schalte in den [Einstellungen](#einstellungen) der Anzeigetafel **Highlight-Clips als Wiederholung** ein. Bis dahin ist sie aus.
+
+Der Clip ist einige Sekunden nach den Darts da, weil die Kamera auch aufnimmt, was darauf folgt. Eine Aufnahme stört er nie: Solange jemand Darts im Board hat, wartet er auf das Ziehen, höchstens eine Minute lang, und der nächste Dart beendet ihn. Ein kürzerer Clip kommt früher: *Seconds after* im Blueprint sagt, wie lange die Kamera weiterläuft.
+
 ## Woher Filme kommen
 
 Die eigenen sind die besten: Alex' Siegestanz, mit dem Handy gefilmt, schlägt jeden fertigen Clip. Für alles andere gibt es auf diesen Seiten Filme, die du zu Hause kostenlos nutzen darfst:
@@ -139,6 +148,7 @@ Im Editor der Anzeigetafel stehen sie im Abschnitt *Große Momente*, für das au
 | *Filme auf dem ganzen Bildschirm* statt nur über der Karte | `moments_screen` | `true` |
 | *Filme mit ihrem Ton* | `moments_sound` | `true` |
 | *Herzschlag vor einem Dart, der gewinnen kann* | `tension` | `false` |
+| *Highlight-Clips als Wiederholung*, siehe [oben](#eine-wiederholung-von-der-kamera) | `replay` | `false` |
 | *Zweiter Bildschirm: nur die großen Momente* | `show_only` | `false` |
 
 *Welche Momente* nimmt einer Art etwas weg, etwa *Was schiefgeht: Nichts* für jemanden, der kein Überworfen auf dem Fernseher sehen mag. Mehr, als *Feiern mit* erlaubt, wird es nie.

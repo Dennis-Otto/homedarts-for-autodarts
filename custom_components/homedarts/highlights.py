@@ -19,6 +19,7 @@ clip beside the photo, under its name with .mp4, where the gallery plays it.
 camera.record returns only when the recording has ended, so the clip records in
 the background: the actions that send the photo do not wait for it, and a new
 run of the highlight photo blueprint, whose mode is restart, does not cut it short.
+Once it has ended, CLIP_RECORDED tells the scoreboards, which can show it as a replay.
 
 The gallery has a bound, as the exports and the backups have: after a photo was
 saved in it, the newest highlights stay, 1000 by default or as many as `keep` says,
@@ -34,19 +35,22 @@ import logging
 import re
 import secrets
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from homeassistant.components.camera import async_get_image
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import Config
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.signal_type import SignalType
 
 from .const import DOMAIN
 from .export import ExportFolderError, export_folder, public_url
@@ -84,6 +88,10 @@ MAX_KEPT = 100_000
 HIGHLIGHT_LIMIT = 120
 HIGHLIGHT_WINDOW = 3600.0
 HIGHLIGHT_TIMES: HassKey[deque[float]] = HassKey(f"{DOMAIN}_highlight_times")
+# Tells of a clip that is recorded: its id, the player, the label and its address.
+CLIP_RECORDED: SignalType[dict[str, str]] = SignalType(f"{DOMAIN}_clip_recorded")
+# How long an address holds that needs no login: a film element can't log in.
+SIGNED_FOR = timedelta(days=1)
 # The files that photo_stem and _write make in the gallery, a photo or its clip,
 # with " (2)" of a copy: the only files that pruning deletes. The player and the
 # label have no _, which UNSAFE takes out.
@@ -129,6 +137,16 @@ def media_url(config: Config, path: Path) -> str:
         if path.is_relative_to(root):
             return quote(f"/media/{source}/{path.relative_to(root).as_posix()}")
     return ""
+
+
+def signed(hass: HomeAssistant, address: str, refresh_token_id: str | None) -> str:
+    """The address of a file of the media folder that needs no login for a day; one in
+    www needs none anyway."""
+    if not address.startswith("/media/"):
+        return address
+    path = async_sign_path(hass, address, SIGNED_FOR, refresh_token_id=refresh_token_id)
+    # Home Assistant gives the path back without its quotes, and a # would end it.
+    return f"{address}?{path.rpartition('?')[2]}"
 
 
 def _write(
@@ -198,11 +216,17 @@ def _shown(folder: str) -> str:
 
 
 async def _record_clip(
-    hass: HomeAssistant, camera: str, clip: Path, lookback: int, duration: int
+    hass: HomeAssistant,
+    camera: str,
+    clip: Path,
+    lookback: int,
+    duration: int,
+    about: dict[str, str],
 ) -> None:
     """Record the clip with camera.record, which writes the file when the
-    recording ends; a camera without a stream, or one that records already,
-    leaves the photo without a clip and says why in the log."""
+    recording ends, and tell the scoreboards then; a camera without a stream, or
+    one that records already, leaves the photo without a clip and says why in
+    the log. `about` is what they hear of it."""
     try:
         await hass.services.async_call(
             "camera",
@@ -217,6 +241,12 @@ async def _record_clip(
         )
     except (HomeAssistantError, vol.Invalid) as err:
         _LOGGER.warning("No clip %s from %s: %s", clip.name, camera, err)
+        return
+    # A stream that broke off leaves no file, and a clip outside the media folder
+    # and www has no address.
+    recorded = await hass.async_add_executor_job(clip.is_file)
+    if recorded and about["url"]:
+        async_dispatcher_send(hass, CLIP_RECORDED, about)
 
 
 async def async_save_highlight(
@@ -297,7 +327,19 @@ async def async_save_highlight(
         saved["clip"] = str(clip)
         saved["clip_url"] = url.removesuffix(path.suffix) + ".mp4" if url else ""
         hass.async_create_background_task(
-            _record_clip(hass, clip_camera, clip, clip_lookback, clip_duration),
+            _record_clip(
+                hass,
+                clip_camera,
+                clip,
+                clip_lookback,
+                clip_duration,
+                {
+                    "id": clip.stem,
+                    "player": player,
+                    "label": label,
+                    "url": saved["clip_url"],
+                },
+            ),
             f"homedarts clip {clip.name}",
         )
     return saved

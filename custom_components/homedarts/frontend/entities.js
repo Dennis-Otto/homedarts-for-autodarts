@@ -133,6 +133,8 @@ export const SCOREBOARD_DEFAULTS = {
   moments_sound: true,
   // A heartbeat around the scoreboard before a dart that can win the leg, the set or the match.
   tension: false,
+  // The clip that a camera records of a highlight, once more in the next break.
+  replay: false,
   // A second screen, which shows nothing but the big moments.
   show_only: false,
   // A tap on a dart of the visit corrects it; the keypad enters darts by hand

@@ -6,6 +6,7 @@
 
 import { film } from "./film.js";
 import { Panel, PANEL_CSS } from "./panel.js";
+import { replay, WAITS } from "./replay.js";
 import { Stage, STAGE_CSS } from "./stage.js";
 import { Tension, TENSION_CSS } from "./tension.js";
 import { words } from "./words.js";
@@ -55,6 +56,8 @@ export class Show {
     );
     this.board.append(this.sheet);
     this.names = {};
+    // The clip that waits until nobody is in the middle of a visit.
+    this.clip = null;
     this.stage = new Stage({
       board: this.board,
       main: time.parts.main,
@@ -70,6 +73,7 @@ export class Show {
       (fact, light) => this.filmFor(fact, light),
       (fact, light) => this.time.source?.celebrate(fact, light),
       ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t })] : []),
+      (fact, light) => (fact.type === "highlight" && !light ? this.replayOf(fact) : undefined),
     ].map(ruled);
     this.tension = new Tension(this.board, {
       play: (sound, options) => this.play(sound, options),
@@ -108,6 +112,31 @@ export class Show {
     return this.sounds.play(sound, { ...options, board: this.time.board, owner: this });
   }
 
+  replayOf(fact) {
+    return replay(fact, { t: this.t, fill: this.card.fill, read: async (address) => (await this.films.read(address)).arrayBuffer() });
+  }
+
+  // A clip of a highlight is recorded: it waits until nobody aims. Where a game with other players
+  // goes on here, it is one of another board.
+  replay({ id, player, label, url }) {
+    const { names } = this.time;
+    const seats = Object.keys(names);
+    const seat = seats.find((one) => this.card.nameKey(names[one]) === this.card.nameKey(player));
+    if (player && seats.length && !seat) return;
+    const fact = { id: `highlight ${id}`, type: "highlight", seat: seat ? Number(seat) : null, player, label, film: url };
+    this.clip = { fact, until: Date.now() + WAITS };
+    this.again();
+  }
+
+  again() {
+    const { clip } = this;
+    if (!clip || !this.time.rests) return;
+    this.clip = null;
+    if (this.light || Date.now() > clip.until || this.time.rule(clip.fact) === "off") return;
+    this.stage.follow({ facts: [clip.fact], clear: false });
+    if (this.stage.playing) this.hint?.remove();
+  }
+
   // What happened: see Stage.follow. `stakes` is what the next dart can win.
   follow({ facts, clear, names, stakes, otherwise }) {
     this.names = names;
@@ -118,6 +147,8 @@ export class Show {
     // What goes on hears of the takeout, and of everything else that doesn't end it.
     if (playing && playing === this.stage.playing) this.stage.tell();
     if (this.stage.playing) this.hint?.remove();
+    // Whatever just happened comes first, also where it is a glow of the card.
+    if (!facts.length) this.again();
     return plays;
   }
 

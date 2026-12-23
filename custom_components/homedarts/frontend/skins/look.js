@@ -316,7 +316,7 @@ export class Look {
     const { moment, styles = "" } = skin.parts;
     const known = () => (this.host._state("practice") ? skinState(this.card, this.input(this.said)) : null);
     const made = moment ? known() : null;
-    const event = made?.told.find((item) => item.event.id === fact.id)?.event;
+    const event = fact.type === "highlight" ? highlightOf(fact, made) : made?.told.find((item) => item.event.id === fact.id)?.event;
     if (!event) return undefined;
     const complain = (error) => registry.complain(skin, `failed in moment() for ${event.type} (${error?.message ?? error})`, error);
     const ui = helpersWith(this.helpers(skin), { effects: light ? "light" : this.effects });
@@ -550,7 +550,7 @@ export class Look {
       const film = (name, options) => {
         const { show } = this.showtime;
         if (!show) throw new Error("ui.film() is an answer of moment(), and nothing for a scene");
-        const read = async (address) => (await this.registry.keep(skin, address)).blob.arrayBuffer();
+        const read = (address) => this.registry.read(skin, address);
         const kept = (address) => this.registry.keptAt(skin, address);
         return filmOf(show.film, { file, kept, read, sound: (one) => this.registry.sound(skin, one) })(name, options);
       };
@@ -558,6 +558,12 @@ export class Look {
     }
     return this.helped.ui;
   }
+}
+
+// The clip of a highlight as an event for a skin, where its player is one of this game.
+function highlightOf({ id, seat, label, film }, made) {
+  const player = made?.state.game.players.find((one) => one.seat === seat);
+  return player && Object.freeze({ id, type: "highlight", player, label, film });
 }
 
 const kindOf = ({ drill, bullOff, cricket, party }) => (bullOff ? "bull_off" : ((drill ?? cricket ?? party)?.kind ?? "x01"));

@@ -433,6 +433,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `moments_screen` | boolean | `true` | Play the films on the whole screen, `false` only over the card |
 | `moments_sound` | boolean | `true` | Play the films with their sound, after the tap that browsers want |
 | `tension` | boolean | `false` | The edge of the scoreboard beats like a heart [before a dart that can win](films.md#heartbeat-before-the-last-dart) the leg, the set or the match |
+| `replay` | boolean | `false` | Play the clip that a camera makes of a highlight [once more in the next break](films.md#a-replay-from-a-camera) |
 | `show_only` | boolean | `false` | Nothing but the big moments, for a [second screen](films.md#a-second-screen) |
 | `corrections` | boolean | `true` | A tap on a dart of the visit [corrects it](#correcting-and-entering-darts); two taps on the last visit beside the darts take it back while possible |
 | `keypad` | boolean | `false` | Show the [keypad](#correcting-and-entering-darts) for darts entered by hand while *Practice manual entry* is on |
@@ -618,7 +619,7 @@ The **Board** view:
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
-In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `moments_screen`, `moments_sound`, `tension`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
+In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `moments_screen`, `moments_sound`, `tension`, `replay`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
 
 ```yaml
 strategy:

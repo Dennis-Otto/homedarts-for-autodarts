@@ -202,7 +202,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [["lobby"], "lobby_games"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
     [["corrections", "keypad"]],
-    ["moments", ["big", "small", "fails"], ["moments_screen", "moments_sound", "tension", "show_only"]],
+    ["moments", ["big", "small", "fails"], ["moments_screen", "moments_sound", "tension", "replay", "show_only"]],
     [["overlay", "overlay_layout"], "overlay_color"],
     "accent_color",
   ]);
@@ -305,6 +305,7 @@ test("the big moments have a section of their own, and stay off where they were 
       ["Films on the whole screen", true],
       ["Films with their sound", true],
       ["Heartbeat before a dart that can win", false],
+      ["Replay of the highlight clips", false],
       ["Second screen: only the big moments", false],
     ]
   );
@@ -513,6 +514,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["moments_screen", true],
       ["moments_sound", true],
       ["tension", false],
+      ["replay", false],
     ]
   );
   assert.deepEqual(form.data, { type: "custom:homedarts", title: "Darts" });

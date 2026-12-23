@@ -12,6 +12,9 @@ const API = 1;
 // A file that doesn't come is asked for again after these milliseconds: a tablet wakes up
 // before its Wi-Fi does.
 const TRIES = [1000, 3000, 10000, 30000];
+// An address to leave as it is: what a program made is there already, and what Home Assistant has
+// signed for this page is valid only without a word more.
+const WHOLE = /^(?:blob|data):|[?&]authSig=/;
 // A sound of so many bytes is a hit, which is decoded ahead of time. A long one would fill the memory.
 const HIT = 64000;
 // What the full show needs is asked for again after so long, once it didn't come.
@@ -198,8 +201,7 @@ export class Registry {
   // that one, such as the tag of the Marketplace, and with the version of the skin, as browsers
   // keep a file for a month. A file that failed once needs another address to be asked for again.
   address(skin, name) {
-    // What a program made is at its own address already, and a version behind it would break it.
-    if (/^(?:blob|data):/.test(name)) return name;
+    if (WHOLE.test(name)) return name;
     if (!skin.from) throw new Error("a file of a skin needs from: import.meta.url beside id");
     const url = new URL(name, skin.from);
     for (const [key, value] of new URL(skin.from).searchParams) url.searchParams.set(key, value);
@@ -221,6 +223,12 @@ export class Registry {
       coming.catch(() => skin.kept.delete(name));
     }
     return Promise.resolve(skin.kept.get(name));
+  }
+
+  // The data of a film, for its sound. A clip of the board plays once, so it doesn't stay in memory.
+  async read(skin, name) {
+    const blob = WHOLE.test(name) ? await this.get(name) : (await this.keep(skin, name)).blob;
+    return blob.arrayBuffer();
   }
 
   async get(address) {

@@ -38,7 +38,7 @@ async function known(card) {
 
 // A scoreboard with films in the folder. `game` names the states of the fixture; next() goes on
 // to its next state, on every card of the page.
-async function scoreboard(t, { films = [], problems = [], game = "a 180 entered as its score", config = {}, admin = false, answer, cards = 1, ...more } = {}) {
+async function scoreboard(t, { films = [], problems = [], game = "a 180 entered as its score", config = {}, admin = false, answer, cards = 1, connection, ...more } = {}) {
   browser(t, more);
   wholeScreen.shown.clear();
   const messages = [];
@@ -48,7 +48,7 @@ async function scoreboard(t, { films = [], problems = [], game = "a 180 entered 
     return { films, problems, folder: FOLDER };
   };
   const steps = STATES[game] ?? [undefined];
-  let hass = makeHass({ states: { ...READY, ...board(steps[0]), ...more.states }, callWS, user: { is_admin: admin } });
+  let hass = makeHass({ states: { ...READY, ...board(steps[0]), ...more.states }, callWS, connection, user: { is_admin: admin } });
   hass.fetchWithAuth = more.send;
   const made = Array.from({ length: cards }, () => mount("homedarts-scoreboard-card", hass, config));
   t.mock.method(globalThis.window, "fetch", async () => ({ ok: true, blob: async () => new Blob(["a film"]) }));
@@ -358,6 +358,115 @@ test("a card that leaves the page while it asks for the films builds nothing any
   arrive({ films: [film("180.mp4", "180")], problems: [], folder: FOLDER });
   await settled();
   assert.equal(card._showtime.show, null);
+});
+
+// What Home Assistant tells of the clips: tell() is one that is recorded.
+const clips = () => {
+  const heard = [];
+  return {
+    heard,
+    tell: (clip = {}) => heard.forEach(({ told }) => told({ id: "2026-12-23_21-05-33_Alex_180", player: "Alex", label: "180", url: "/media/clip.mp4?authSig=x", ...clip })),
+    connection: {
+      subscribeMessage: async (told, message) => {
+        const one = { told, message };
+        heard.push(one);
+        return () => heard.splice(heard.indexOf(one), 1);
+      },
+    },
+  };
+};
+const badge = (page, card) => page.layer(card)?.shadowRoot.querySelector(".replay")?.textContent ?? null;
+
+test("the clip of a highlight plays once more as soon as it is recorded, and the next dart ends it", async (t) => {
+  const home = clips();
+  const page = await scoreboard(t, { config: { replay: true }, connection: home.connection, game: "a dart decides the match" });
+  assert.deepEqual(home.heard.map(({ message }) => message), [{ type: "homedarts/clips" }]);
+  home.tell();
+  assert.deepEqual([page.layer().className, page.playing(), badge(page)], ["show-layer over-screen", "/media/clip.mp4?authSig=x", "ReplayAlex · 180"]);
+  page.next();
+  assert.equal(badge(page), null);
+  // The leg is won: nobody aims, and another clip plays at once, with the finish in its corner.
+  home.tell({ id: "2", player: "ALEX", label: "checkout-121" });
+  assert.equal(badge(page), "ReplayALEX · Checkout 121");
+  page.card._showtime.show.stage.clear("tap");
+  // A clip of somebody who doesn't play here is one of another board.
+  home.tell({ id: "3", player: "Kim" });
+  assert.equal(page.layer(), null);
+  home.tell({ id: "4", player: "", label: "" });
+  assert.equal(badge(page), "Replay");
+  // Who leaves the page hears nothing more, and hears again once back.
+  page.card.remove();
+  await settled();
+  assert.deepEqual(home.heard, []);
+  document.body.append(page.card);
+  page.next();
+  page.give({ "switch.detection": "off" });
+  await known(page.card);
+  assert.equal(home.heard.length, 1);
+});
+
+test("a clip waits while somebody aims, but not for ever, and comes after everything else", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 23) });
+  const home = clips();
+  const game = "the third dart and the takeout come with the next dart";
+  const page = await scoreboard(t, { config: { replay: true }, connection: home.connection, game });
+  const [aims] = STATES[game];
+  const rests = { ...aims, attributes: { ...aims.attributes, visit: [], visit_id: 3 } };
+  home.tell();
+  assert.equal(page.layer(), null);
+  // The takeout is no dart, and the clip has its break.
+  page.give(board(rests));
+  assert.equal(badge(page), "ReplayAlex · 180");
+  page.card._showtime.show.stage.clear("tap");
+  page.give(board(aims));
+  home.tell({ id: "2" });
+  t.mock.timers.tick(60001);
+  page.give(board(rests));
+  assert.equal(page.layer(), null);
+  // What just happened comes first: here the glow of a 180, which a film of the clip would cover.
+  const high = await scoreboard(t, { config: { replay: true }, connection: home.connection });
+  high.card._showtime.show.clip = { fact: { id: "highlight 9", type: "highlight", player: "", label: "", film: "/clip.mp4" }, until: Infinity };
+  high.next();
+  assert.deepEqual([high.glow(), high.layer()], ["moment max", null]);
+  high.give({ "binary_sensor.hand_detected": "on" });
+  assert.equal(badge(high), "Replay");
+});
+
+test("nobody gets a replay without asking for it, nor where only light moments are wanted", async (t) => {
+  const listens = async (config, more = {}) => {
+    const home = clips();
+    const page = await scoreboard(t, { config, connection: home.connection, ...more });
+    const heard = home.heard.length;
+    home.tell();
+    const seen = [heard, badge(page)];
+    page.card.remove();
+    return seen;
+  };
+  assert.deepEqual(await listens({}, { films: [film("180.mp4", "180")] }), [0, null]);
+  assert.deepEqual(await listens({ replay: true, moments: "light" }), [0, null]);
+  assert.deepEqual(await listens({ replay: true, moment_rules: { big: "light" } }), [1, null]);
+  assert.deepEqual(await listens({ replay: true, moment_rules: { big: "off" } }), [1, null]);
+  // An integration of before the replay, and a page without a connection of its own.
+  const older = await scoreboard(t, { config: { replay: true }, connection: { subscribeMessage: () => Promise.reject({ code: "unknown_command" }) } });
+  older.card.remove();
+  const bare = await scoreboard(t, { config: { replay: true } });
+  assert.equal(bare.card._showtime.clips, null);
+  await settled();
+});
+
+test("a clip has its own sound, and takes the hint off the second screen", async (t) => {
+  const context = new Audio();
+  Object.assign(callerAudio, { unlocked: true, context });
+  t.after(() => Object.assign(callerAudio, { unlocked: false, context: null }));
+  const home = clips();
+  const page = await scoreboard(t, { config: { replay: true, show_only: true }, connection: home.connection });
+  assert.ok($(page.card, ".show-hint"));
+  home.tell();
+  assert.equal($(page.card, ".show-hint"), null);
+  window.fetch = async (address) => ({ ok: true, blob: async () => new Blob([address]) });
+  say(page.layer().shadowRoot.querySelector("video"), "playing");
+  await settled();
+  assert.equal(new TextDecoder().decode(context.played[0].data), "/media/clip.mp4?authSig=x");
 });
 
 test("with tension on, the scoreboard beats before a dart that can win", async (t) => {

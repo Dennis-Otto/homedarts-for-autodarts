@@ -30,11 +30,12 @@ Option 3.
 - **A film plays through a signed address** of Home Assistant's media, which holds for a day: a film element can't log in. Up to 64 MB are in memory before they are needed.
 - **All sounds go through one place,** which the tap on the sound button unlocks, once for a board, and quieter while the caller speaks.
 - **What a device can't do, it gets lighter:** without films on mobile data, with a data saver, with less motion, or where a scene fell below twelve pictures a second.
-- **Nobody is surprised.** Without a film, everything looks as before, and a page loads nothing more. The heartbeat before the last dart and the second screen are off until somebody wants them.
+- **Three kinds of moments, not twenty switches:** big ones, small surprises and what goes wrong. A rule only takes away, and what has no rule shows. So a moment of a later release reaches everybody, and somebody who wants no fail has no new one either.
+- **Nobody is surprised.** Without a film, everything looks as before, and a page loads nothing more. The heartbeat before the last dart, the replay and the second screen are off until somebody wants them.
 
 ## Consequences
 
 - The option `celebrations` became `moments` with three levels. `celebrations: false` keeps its meaning for good.
 - A third module, `homedarts-show.js`, loads only where there is something to show.
 - A moment never knows whether it was seen or heard to its end, so nothing in the game may depend on one.
-- The replay of a visit, as a clip of the board camera, can become a moment of its own later: it waits behind the one that plays. The integration doesn't say yet when a clip is finished.
+- The replay of a highlight is a moment like any other, the smallest of all, and the only one that waits for the game: a clip is recorded seconds after its visit, when the next player may aim already. The integration tells every scoreboard that asked, as a highlight belongs to no board; the player in it says whether it belongs here.

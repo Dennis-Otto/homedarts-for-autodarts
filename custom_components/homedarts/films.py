@@ -19,16 +19,14 @@ the card can say so where the user looks for the film.
 from __future__ import annotations
 
 import re
-from datetime import timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import HomeAssistant
 
 from .facts import ORDER
-from .highlights import media_folder
+from .highlights import media_folder, signed
 from .profiles import clean_name
 
 # The folder of the films inside the media directory.
@@ -42,8 +40,6 @@ MAX_FILMS = 200
 # A film of a few seconds has a few megabytes; more than this is a whole movie.
 MAX_SIZE = 200_000_000
 MAX_POINTS = 180
-# How long the addresses hold. The card asks anew with a new match.
-SIGNED_FOR = timedelta(days=1)
 # What a dart brings in a game besides its points; the other moments are in ORDER.
 EFFECTS = (
     "killer_made",
@@ -146,16 +142,6 @@ def _films(folder: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     return films, problems
 
 
-def _signed(hass: HomeAssistant, path: str, refresh_token_id: str | None) -> str:
-    """The address of a file of the media folder that needs no login for a day."""
-    address = quote(path)
-    signed = async_sign_path(
-        hass, address, SIGNED_FOR, refresh_token_id=refresh_token_id
-    )
-    # Home Assistant gives the path back without its quotes, and a # would end it.
-    return f"{address}?{signed.rpartition('?')[2]}"
-
-
 async def async_films(
     hass: HomeAssistant, refresh_token_id: str | None
 ) -> dict[str, Any]:
@@ -173,8 +159,8 @@ async def async_films(
         "films": [
             {
                 **film,
-                "url": _signed(
-                    hass, f"/media/{place}/{film['file']}", refresh_token_id
+                "url": signed(
+                    hass, quote(f"/media/{place}/{film['file']}"), refresh_token_id
                 ),
             }
             for film in films

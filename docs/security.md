@@ -93,6 +93,7 @@ How the integration counters the weaknesses of the [CWE Top 25](https://cwe.mitr
     - the WebSocket command `homedarts/match_summary`, with which the players card reads the summary of a match of the history, for logged-in users;
     - the WebSocket command `homedarts/voice_pack`, with which the scoreboard lists the sounds of a voice pack (at most 10,000 files are looked at), for logged-in users;
     - the WebSocket command `homedarts/films`, with which the scoreboard lists the [films](films.md) of the big moments (at most 200 files are looked at) with a signed address for each that holds for a day, for logged-in users, who can open every file of the media folder anyway; adding and deleting them is Home Assistant's own upload, for administrators;
+    - the WebSocket command `homedarts/clips`, which tells a scoreboard with the [replay](films.md#a-replay-from-a-camera) of each highlight clip once it is recorded: the player, the label and a signed address that holds for a day, for logged-in users, who can open every file of the media folder anyway;
     - the WebSocket command `homedarts/controls`, with which the automatic dashboard reads the entity IDs of the power and the light that the options of a board name, for logged-in users, who see the states of every entity anyway;
     - the WebSocket commands `homedarts/plans` and `homedarts/save_plans`, with which the training card reads and saves the training plans of a board, for administrators;
     - only while the online bridge is on, one secret webhook address.

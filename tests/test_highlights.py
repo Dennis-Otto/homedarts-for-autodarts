@@ -324,6 +324,67 @@ async def test_the_action_saves_without_being_asked_for_its_response(
     assert [path.read_bytes() for path in gallery.iterdir()] == [JPEG]
 
 
+async def test_a_scoreboard_hears_of_a_clip_once_it_is_recorded(
+    hass, hass_ws_client, hass_client_no_auth, aioclient_mock, tmp_path
+):
+    """The replay of the scoreboard: told only with the file, with an address that
+    needs no login, and not after the scoreboard is gone."""
+    gallery = folders(hass, tmp_path / "config", tmp_path / "media")
+    camera, *_ = await setup_cameras(hass, aioclient_mock, 0)
+    camera_picture(aioclient_mock, 0)
+    assert await async_setup_component(hass, "media_source", {})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "homedarts/clips"})
+    answer = await client.receive_json()
+    assert answer["success"]
+
+    async def record(call) -> None:
+        # A stream that broke off leaves no file.
+        if call.data["duration"] > 1:
+            await hass.async_add_executor_job(
+                Path(call.data["filename"]).write_bytes, b"a clip"
+            )
+
+    hass.services.async_register("camera", "record", record)
+    about = {"camera": camera, "player": "Alex & Sam", "clip_camera": "camera.room"}
+    await save(hass, **about, label="140", clip_duration=1)
+    await save(hass, **about, label="180")
+    await hass.async_block_till_done()
+    told = await client.receive_json()
+    clip = told["event"]
+    address, _, query = clip.pop("url").partition("?")
+    [file] = gallery.glob("*.mp4")
+    assert (told["id"], told["type"]) == (answer["id"], "event")
+    assert clip == {"id": file.stem, "player": "Alex & Sam", "label": "180"}
+    assert address == quote(f"/media/local/homedarts/highlights/{file.name}")
+    assert query.startswith("authSig=")
+    # Without a login, as an element of a page asks for it.
+    http = await hass_client_no_auth()
+    answered = await http.get(f"{address}?{query}")
+    assert (answered.status, await answered.read()) == (200, b"a clip")
+    assert (await http.get(address)).status == 401
+
+    # A folder without an address has none for the scoreboard, and www has one already.
+    share = tmp_path / "share"
+    hass.config.allowlist_external_dirs.add(str(share))
+    await save(hass, **about, folder=str(share))
+    www = Path(hass.config.config_dir, "www", "darts")
+    await save(hass, **about, folder=str(www))
+    await hass.async_block_till_done()
+    url = (await client.receive_json())["event"]["url"]
+    assert url.startswith("/local/darts/")
+    assert "authSig" not in url
+
+    await client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": answer["id"]}
+    )
+    assert (await client.receive_json())["success"]
+    await save(hass, **about, label="100")
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "ping"})
+    assert (await client.receive_json())["type"] == "pong"
+
+
 async def test_a_clip_records_beside_the_photo_without_holding_up_the_answer(
     hass, aioclient_mock, tmp_path, freezer, caplog
 ):

@@ -44,6 +44,8 @@ const GREATEST = [
   "bust",
   "visit",
   "dart",
+  // The replay of a clip, which waits for all of them.
+  "highlight",
 ];
 export const rankOf = (type) => (GREATEST.includes(type) ? GREATEST.indexOf(type) : GREATEST.length);
 

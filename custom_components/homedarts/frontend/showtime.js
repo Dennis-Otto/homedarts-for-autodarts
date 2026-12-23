@@ -40,7 +40,7 @@ export function momentsOf({ moments, celebrations, show_only: only }) {
 // kind without a rule shows what the level above says, and a rule for a kind that this release
 // doesn't know does nothing. The glow and the confetti of the card are for big ones alone.
 export const MOMENT_KINDS = ["big", "small", "fails"];
-const BIG = ["match_won", "match_drawn", "leg_won", "leg_tied", "drill_finished", "personal_best", "player_out"];
+const BIG = ["match_won", "match_drawn", "leg_won", "leg_tied", "drill_finished", "personal_best", "player_out", "highlight"];
 const FAILS = ["bust", "score_halved", "sent_back"];
 export function kindOfMoment({ type, points, scored, marks }) {
   if (FAILS.includes(type)) return "fails";
@@ -122,6 +122,8 @@ export class Showtime {
     this.asking = false;
     // The look whose skin has moments of its own, see skins/look.js; null without one.
     this.source = null;
+    // The way to stop hearing of the clips, while the card listens to them.
+    this.clips = null;
   }
 
   // What the show asks of its card -------------------------------------------------------------
@@ -173,6 +175,22 @@ export class Showtime {
     return this.card._config.tension === true && this.level !== "off" && !this.preview && !this.card._overlay;
   }
 
+  // Whether nobody is in the middle of a visit: no dart is on the board, all three are, or none
+  // counts any more. And who plays, by their seats.
+  get rests() {
+    const { darts, voided, won } = this.card._callerState;
+    return darts === 0 || darts >= 3 || voided || won;
+  }
+
+  get names() {
+    return this.card._callerState.names;
+  }
+
+  // Whether the clip of a highlight plays once it is recorded.
+  get replays() {
+    return this.card._config.replay === true && this.level === "full" && !this.preview && !this.card._overlay;
+  }
+
   // Whether somebody can tap here at all.
   get taps() {
     return !this.card._overlay && !onCast();
@@ -201,6 +219,7 @@ export class Showtime {
 
   // The card is built anew, with another language, another board or other settings.
   built() {
+    this.unhear();
     this.show?.off();
     this.show = null;
     this.match = undefined;
@@ -235,17 +254,34 @@ export class Showtime {
     const list = this.level === "full" && typeof hass.callWS === "function" ? await listFilms(hass, anew) : null;
     const some = list && list.films.length + list.problems.length > 0;
     // A show that is there also hears that the last film is gone.
-    const shows = this.show || some || this.only || this.tense || this.adds || this.source ? await loadShow() : null;
+    const more = this.only || this.tense || this.replays || this.adds || this.source;
+    const shows = this.show || some || more ? await loadShow() : null;
     this.asking = false;
     if (!shows || !this.card.isConnected) return;
     if (list) shows.films.take(list);
     this.show ??= shows.join(this);
     this.show.keep();
     this.source?.prepare();
+    if (this.replays) this.hear();
+  }
+
+  // Hears of each clip of a highlight once it is recorded. The connection asks again by itself after
+  // Home Assistant was away; an integration of before the replay knows of none.
+  hear() {
+    const { hass } = this;
+    if (this.clips || typeof hass.connection?.subscribeMessage !== "function") return;
+    const told = (clip) => this.show?.replay({ ...clip, url: pictureUrl(clip.url, hass) });
+    this.clips = hass.connection.subscribeMessage(told, { type: "homedarts/clips" }).catch(() => () => {});
+  }
+
+  unhear() {
+    this.clips?.then((stop) => stop());
+    this.clips = null;
   }
 
   // The card left the page: it asks again when it is back.
   leave() {
+    this.unhear();
     this.show?.leave();
     this.match = undefined;
   }

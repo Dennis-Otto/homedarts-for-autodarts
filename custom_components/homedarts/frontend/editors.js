@@ -85,6 +85,7 @@ const FORM_HELPERS = {
   moments_section: "moments_section_helper",
   moments: "moments_helper",
   moment_rules: "moment_rules_helper",
+  replay: "replay_helper",
   ...Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}_helper`])),
   idle_section: "idle_section_helper",
   idle_panels: "idle_panels_helper",
@@ -312,7 +313,7 @@ export const FORMS = {
       schema: [
         dropdown("moments", "moments", MOMENT_LEVELS),
         momentRules(pageText),
-        toggles(["moments_screen", "moments_sound", "tension", "show_only"], SCOREBOARD_DEFAULTS),
+        toggles(["moments_screen", "moments_sound", "tension", "replay", "show_only"], SCOREBOARD_DEFAULTS),
       ],
     },
     // The overlay of a stream is for a browser source of OBS, not for the screen at the board.
@@ -397,7 +398,7 @@ export const strategyForm = (hass) => [
         },
       },
       momentRules((key) => translate(hass, key)),
-      toggles(["moments_screen", "moments_sound", "tension"], SCOREBOARD_DEFAULTS),
+      toggles(["moments_screen", "moments_sound", "tension", "replay"], SCOREBOARD_DEFAULTS),
     ],
   },
   {

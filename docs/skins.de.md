@@ -227,6 +227,7 @@ const moment = (event, state, ui) => {
 - **`prepare(ui)`** holt die großen Dateien einmal pro Seite, hinter dem ersten Bild des Spiels: `prepare: (ui) => ui.load("champion.mp4")`. Bis es fertig ist, ist `ui.effects` `light`.
 - **`sounds`** hat deine Töne unter ihren Namen, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` spielt einen mit einem Moment ab, `ui.play("cheer")` in dem, was lebt. Vor dem ersten Tipp auf der Anzeigetafel hört ihn niemand, und er wird leiser, während der Caller spricht. Eine Funktion statt der Datei macht den Ton mit Code: Sie gibt die Bytes einer WAV-Datei zurück.
 - **`ui.room`** ist die Größe dessen, was dort lebt, denn ein Moment über dem ganzen Bildschirm ist größer als die Szene.
+- **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
 - **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
 
 ## Einstellungen, Schriften und Dateien

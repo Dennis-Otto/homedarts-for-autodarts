@@ -12,7 +12,7 @@ At a bowling alley, the screen above the lane plays a film for every strike. The
 
 Without films, nothing changes: the scoreboard celebrates with its [glow and confetti](scoreboard.md#during-the-game), as every moment does that has no film.
 
-**On this page:** [Add your first film](#add-your-first-film) · [Which moments there are](#which-moments-there-are) · [Several films, and films for one player](#several-films-and-films-for-one-player) · [Which files work](#which-files-work) · [Sound](#sound) · [A second screen](#a-second-screen) · [Heartbeat before the last dart](#heartbeat-before-the-last-dart) · [Where to get films](#where-to-get-films) · [The folder](#the-folder) · [Settings](#settings) · [If a film doesn't play](#if-a-film-doesnt-play)
+**On this page:** [Add your first film](#add-your-first-film) · [Which moments there are](#which-moments-there-are) · [Several films, and films for one player](#several-films-and-films-for-one-player) · [Which files work](#which-files-work) · [Sound](#sound) · [A second screen](#a-second-screen) · [Heartbeat before the last dart](#heartbeat-before-the-last-dart) · [A replay from a camera](#a-replay-from-a-camera) · [Where to get films](#where-to-get-films) · [The folder](#the-folder) · [Settings](#settings) · [If a film doesn't play](#if-a-film-doesnt-play)
 
 ## Add your first film
 
@@ -104,6 +104,15 @@ A TV with a Chromecast shows the films through [Home Assistant Cast](scoreboard.
 
 With *Heartbeat before a dart that can win* on, the edge of the scoreboard beats like a heart while the next dart can win the leg, the set or the match, more strongly for the match. With the sound on, you hear it as well. It is off until you switch it on.
 
+## A replay from a camera
+
+A camera that films the board can show the 180 once more. The blueprint [Highlight photo](automations.md#highlight-photo) records a [clip](automations.md#highlight-clips) of it, and with *Replay of the highlight clips* on, the scoreboard plays that clip as soon as it is recorded, with the word *Replay*, the player and the points in its corner:
+
+1. Import the blueprint **Highlight photo**, and choose a **Clip camera** in its section *Clip*. It needs a camera with a video stream; the board cameras of Autodarts have none.
+2. Switch on **Replay of the highlight clips** in the [settings](#settings) of the scoreboard. It is off until you do.
+
+The clip is there some seconds after the darts, as the camera records what follows them too. It never disturbs a visit: while somebody has darts on the board, it waits for the takeout, for a minute at most, and the next dart ends it. A shorter clip comes sooner: *Seconds after* in the blueprint says how long the camera goes on.
+
 ## Where to get films
 
 Your own are the best: Alex's victory dance, filmed with a phone, beats every stock clip. For everything else, these sites have films that you may use for free at home:
@@ -139,6 +148,7 @@ In the editor of the scoreboard card, the section *Big moments* has them; for th
 | *Films on the whole screen*, instead of only over the card | `moments_screen` | `true` |
 | *Films with their sound* | `moments_sound` | `true` |
 | *Heartbeat before a dart that can win* | `tension` | `false` |
+| *Replay of the highlight clips*, see [above](#a-replay-from-a-camera) | `replay` | `false` |
 | *Second screen: only the big moments* | `show_only` | `false` |
 
 *Which moments* takes something away from one kind, such as *What goes wrong: Nothing* for a player who hates to see a bust on the TV. It never adds to what *Celebrate with* allows.

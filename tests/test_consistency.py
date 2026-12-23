@@ -380,6 +380,7 @@ CARD_TEXT_FAMILIES = (
     ("mark_", ""),
     ("mode_", ""),
     ("moments_", ""),
+    ("moments_", "_helper"),
     ("overlay_", ""),
     ("overlay_layout_", ""),
     ("palette_", ""),

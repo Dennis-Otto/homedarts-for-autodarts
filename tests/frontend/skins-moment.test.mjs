@@ -564,6 +564,40 @@ test("a scene has sounds too, each once at a time, and they end with it", async 
   assert.ok(context.played.every(({ source }) => source.stopped));
 });
 
+test("a skin may frame the clip of a highlight, which its address reaches as it is", async (t) => {
+  browser(t);
+  const seen = [];
+  const moment = (event, state, ui) => {
+    if (event.type !== "highlight") return undefined;
+    seen.push([event.player.name, event.label, Object.isFrozen(event), state.game.kind]);
+    return event.label === "180" ? ui.film(event.film) : undefined;
+  };
+  const clip = "/media/local/clip.mp4?authSig=x";
+  files.set("clip.mp4", "a clip");
+  const page = await play(register({ from: "http://ha/test.js", version: "2", moment }), { config: { replay: true } });
+  const tell = (more) => page.card._showtime.show.replay({ id: more.label, player: "Alex", url: clip, ...more });
+  tell({ label: "180" });
+  const video = page.layer().shadowRoot.querySelector("video");
+  assert.equal(video.getAttribute("src"), clip);
+  assert.equal(page.layer().shadowRoot.querySelector(".replay"), null);
+  // Its sound is read once and doesn't stay in memory: the next clip is another one.
+  say(video, "playing");
+  await settled();
+  assert.equal(new TextDecoder().decode(context.played.at(-1).data), "a clip");
+  assert.equal(look.registry.known.get(page.card._config.skin).kept.size, 0);
+  page.stage().clear("tap");
+  // What the skin doesn't want has the word of the card in its corner, and so has a clip of nobody here.
+  tell({ label: "140" });
+  assert.ok(page.layer().shadowRoot.querySelector(".replay"));
+  page.stage().clear("tap");
+  tell({ label: "nobody", player: "" });
+  assert.ok(page.layer().shadowRoot.querySelector(".replay"));
+  assert.deepEqual(seen, [
+    ["Alex", "180", true, "x01"],
+    ["Alex", "140", true, "x01"],
+  ]);
+});
+
 test("a scene whose WebGL context the browser took away begins anew", async () => {
   let mounts = 0;
   const night = {

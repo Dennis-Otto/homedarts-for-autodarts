@@ -266,7 +266,7 @@ export interface Living<State> {
  *   answers: it can be called twice for one event. Start films and sounds in `mount` or with `sound`.
  * - Below twelve pictures a second (`ui.frame`), a moment ends, and all others stay light until the page loads again.
  */
-export type Moment = (event: GameEvent, state: GameState, ui: Ui) => Html | Show | null | undefined;
+export type Moment = (event: GameEvent | HighlightEvent, state: GameState, ui: Ui) => Html | Show | null | undefined;
 
 export type Show = ShowOptions & ({ html: Html } | LivingMoment);
 
@@ -1109,6 +1109,22 @@ export type GameEvent =
   | CheckoutAttemptEvent
   | DrillFinishedEvent
   | PersonalBestEvent;
+
+/**
+ * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
+ * seconds later and between two visits, and only where the user wants a replay. `ui.film(event.film)` plays it, also in
+ * a frame of your own; with `undefined`, the card plays it with the word *Replay* in its corner.
+ */
+export interface HighlightEvent {
+  type: "highlight";
+  id: string;
+  /** Whom it shows. */
+  player: Player;
+  /** What it shows: the points of the visit, or the finish as `checkout-121`. */
+  label: string;
+  /** The address of the clip, for `ui.film`. */
+  film: string;
+}
 
 interface EventBase {
   /** Grows with every event of the board, so that two of them are never mistaken for one. */
