@@ -118,6 +118,8 @@ WARNING_RECORD = re.compile(
 )
 # Every file of the cards: the small module and those that the card module is made of.
 FRONTEND = MANIFEST.parent / "frontend"
+# The folders of it that are modules of their own beside that of the cards.
+PARTS = ("skins", "show", "tricks")
 
 # Unique ID suffix -> platform of the entities a three-camera board must create.
 ENTITIES = {
@@ -1701,9 +1703,10 @@ class Scenario:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
-        language, and is compressed but on no page yet. Two modules beside it hold what
-        draws the skins and what plays at the big moments. The small module is a dashboard resource too, which Home
-        Assistant Cast loads from its own origin."""
+        language, and is compressed but on no page yet. Three modules beside it hold what
+        draws the skins, what plays at the big moments and the pictures of party fun. The
+        small module is a dashboard resource too, which Home Assistant Cast loads from its
+        own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
             path.relative_to(FRONTEND).as_posix(): path.read_bytes()
@@ -1714,7 +1717,7 @@ class Scenario:
         url = f"{folder}/homedarts-card.js"
         strategy_url = f"{folder}/homedarts-strategy.js"
         # The modules beside it, each with the files of one folder.
-        beside = {f"{folder}/homedarts-{part}.js": part for part in ("skins", "show")}
+        beside = {f"{folder}/homedarts-{part}.js": part for part in PARTS}
         sources = {}
         for address in (url, strategy_url, *beside):
             async with self.session.get(f"{HA}{address}") as response:
