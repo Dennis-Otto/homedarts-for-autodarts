@@ -232,13 +232,13 @@ export interface Html {
 /** What led to the state that a living scene draws. */
 export interface Change {
   /**
-   * - `first`: the scene has just come, or the card was away: draw everything as it is
+   * - `first`: the scene has just come, another game began, or the card was away: draw everything as it is
    * - `dart`: at least one dart landed
    * - `visit`: the darts were pulled, or the turn was passed
    * - `correction`: a dart was corrected
    * - `undo`: a visit was taken back
    * - `size`: the room has another size
-   * - `settings`: the settings of the skin, the language, light or dark
+   * - `settings`: something that `ui` says, such as light or dark, or less motion. The settings of the skin begin a new scene
    * - `other`: anything else, such as a player who left
    * @open Treat a value that you don't know as `other`.
    */
@@ -247,7 +247,7 @@ export interface Change {
   events: GameEvent[];
   /** The state of the last call; `null` for `first`. */
   before: GameState | null;
-  /** Whether to move there. `false`: be there at once, for `first`, a correction and an undo, and where the device asks for less motion or nobody sees the page. */
+  /** Whether to move there. `false`: be there at once, for everything but a dart, a visit and `other`, and where the device asks for less motion or nobody sees the page. */
   animate: boolean;
 }
 
@@ -282,7 +282,7 @@ export interface Ui {
   readonly language: string;
   /** What lies around the scene: light or dark, by your `colors`, else by the dashboard. */
   readonly scheme: "light" | "dark";
-  /** `reduced` where the device asks for less motion. In CSS: `@media (prefers-reduced-motion: reduce)`. */
+  /** `reduced` where the device asks for less motion. The transitions and animations of CSS end at once there; what you move yourself is yours to still. */
   readonly motion: "full" | "reduced";
   /** The settings of the skin by their `id`, with the defaults filled in. */
   readonly settings: { readonly [id: string]: string | number | boolean };
@@ -292,8 +292,8 @@ export interface Ui {
 export interface LivingUi extends Ui {
   /**
    * Draws with every frame until `callback` returns `false`, only while the scene shows and somebody
-   * sees the page. `time` is in milliseconds, `delta` since the last frame. The same function asked for
-   * twice is one loop, so `update` can start it anew.
+   * sees the page. `time` is in milliseconds, `delta` since the last frame, at most 100. The same
+   * function asked for twice is one loop, so `update` can start it anew.
    */
   frame(callback: (time: number, delta: number) => unknown): void;
   /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
@@ -367,7 +367,7 @@ interface GameBase {
   players: Player[];
   /** Who throws; `null` once the game is over. */
   up: Player | null;
-  /** The words that the card has for the moment, in its language: the way to finish, the target, `Bust`, `Game shot`. They belong to the side that is `up`. `""` where there are none. */
+  /** The words that the card has for the moment, in its language: the way to finish, the target, `Bust`, `Game shot`. They belong to the side that is `up`, or once a training game is over, say how it went. `""` where there are none. */
   note: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];
@@ -426,7 +426,7 @@ export interface Match {
   starter: Player | null;
   /** No dart of the match has landed yet. */
   fresh: boolean;
-  /** The most that the next dart can decide for the player at the board: hold your breath. `null` where it can't win the leg. */
+  /** The most that the next dart can decide for the player at the board: hold your breath. `null` where it can't win the leg, and once the visit is done. */
   stakes: "leg" | "set" | "match" | null;
   /** Who won, from the dart that decides it; `null` while the leg goes on. */
   result: Result | null;
@@ -606,6 +606,8 @@ export interface CricketSide extends Side, CricketValues {
 }
 
 export interface CricketRow {
+  /** As the chalkboard of the card names it: `20`, `Bull`, `Doubles`, or `?` for a hidden number. */
+  name: string;
   /** `null` for a number of Hidden Cricket that no dart has found yet. */
   target: Target | null;
   /** Closed by everybody: nobody scores on it any more. */
