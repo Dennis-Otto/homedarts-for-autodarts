@@ -1465,10 +1465,7 @@ class PracticeGame:
             decides, _ = self.decision(winner)
             starter = self.set_starter if decides == "set" else self.starter
             return None if decides == "match" else (starter + 1) % players + 1
-        if self.mode.last_visit():
-            return None
-        seat = self.mode.following()
-        return None if seat is None else seat + 1
+        return None if self.mode.last_visit() else self.mode.following() + 1
 
     @property
     def darts_left(self) -> int:

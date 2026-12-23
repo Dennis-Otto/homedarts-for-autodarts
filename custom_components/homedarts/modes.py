@@ -233,7 +233,7 @@ class GameMode:
         """Who throws once somebody has left, where `seat` is next in the seats."""
         return seat
 
-    def following(self) -> int | None:
+    def following(self) -> int:
         """Who throws once the darts on the board are pulled and the leg goes on."""
         return (self.match.current + 1) % len(self.match.players)
 
@@ -1588,11 +1588,9 @@ class PartyMode(MatchMode):
     def turn(self, seat: int) -> int:
         return self.party.turn(seat)
 
-    def following(self) -> int | None:
+    def following(self) -> int:
         """The party games have an order of their own, which the darts can change, such
         as a player of Killer who loses the last life with them."""
-        if not self.ready:
-            return None
         party = copy.deepcopy(self.party)
         party.book(self.match.current, self._darts())
         return party.next(self.match.current)
