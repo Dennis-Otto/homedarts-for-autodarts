@@ -1,5 +1,5 @@
 ---
-description: "Mach in zehn Minuten dein eigenes Aussehen für die Anzeigetafel: Ändere einen Skin, der schon läuft, bring ihn an dein Board, und lass dir von einer KI helfen, wenn du magst."
+description: "Mach in zehn Minuten dein eigenes Aussehen für die Anzeigetafel: Ändere einen Skin, der schon läuft, und lass dir von einer KI helfen, wenn du magst."
 ---
 
 # Dein erster Skin in zehn Minuten
@@ -66,18 +66,18 @@ An deinem Board siehst du deine Spiele. **Wähle *Prüfe meinen Skin***, weiter 
 3. **Sieh nach, ob sie da ist:** Öffne `/local/homedarts-neon.js` hinter der Adresse deines Home Assistant, etwa `http://homeassistant.local:8123/local/homedarts-neon.js`. Du siehst deinen Code. Dass ein 🎯 dort seltsam aussieht, macht nichts. Dort steht *404: Not Found*? Dann starte Home Assistant einmal neu, unter **Einstellungen → System** mit der Schaltfläche oben rechts: Es sucht den Ordner `www` nur beim Start.
 4. **Sag den Dashboards davon.** Eine Datei, die sie laden, heißt dort *Ressource*. Wähle diese Schaltfläche, dann **Ressource hinzufügen**, gib `/local/homedarts-neon.js` ein, wähle **JavaScript-Modul** und dann **Erstellen**. Home Assistant warnt vor Dateien, die du nicht kennst; diese ist deine:
 
-   [![Öffne deine Home-Assistant-Instanz und zeige die Ressourcen deiner Dashboards.](https://my.home-assistant.io/badges/lovelace_resources.svg)](https://my.home-assistant.io/redirect/lovelace_resources/)
+    [![Öffne deine Home-Assistant-Instanz und zeige die Ressourcen deiner Dashboards.](https://my.home-assistant.io/badges/lovelace_resources.svg)](https://my.home-assistant.io/redirect/lovelace_resources/)
 
-   Ohne die Schaltfläche: **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**.
+    Ohne die Schaltfläche: **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**.
 
-   <img src="images/de/first-skin-resource.png" alt="Der Dialog von Home Assistant, der eine Ressource hinzufügt, mit der Adresse /local/homedarts-neon.js und JavaScript-Modul als Typ" width="440">
+    <img src="images/de/first-skin-resource.png" alt="Der Dialog von Home Assistant, der eine Ressource hinzufügt, mit der Adresse /local/homedarts-neon.js und JavaScript-Modul als Typ" width="440">
 
 5. **Lade die Seite deiner Anzeigetafel neu,** und wähle deinen Skin unter **Aussehen**:
 
-   - Im [automatischen Dashboard](cards.de.md#automatisches-dashboard) wählst du oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Öffne *Ansicht Anzeigetafel*, wähle *Neon* unter *Aussehen*, und dann **Speichern**.
-   - In einem eigenen Dashboard steht *Aussehen* im Editor der Anzeigetafel-Karte.
+    - Im [automatischen Dashboard](cards.de.md#automatisches-dashboard) wählst du oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Öffne *Ansicht Anzeigetafel*, wähle *Neon* unter *Aussehen*, und dann **Speichern**.
+    - In einem eigenen Dashboard steht *Aussehen* im Editor der Anzeigetafel-Karte.
 
-   <img src="images/de/first-skin-look.png" alt="Der Editor des automatischen Dashboards: Im Abschnitt Ansicht Anzeigetafel zeigt Aussehen Neon" width="440">
+    <img src="images/de/first-skin-look.png" alt="Der Editor des automatischen Dashboards: Im Abschnitt Ansicht Anzeigetafel zeigt Aussehen Neon" width="440">
 
 6. **Starte ein 501** mit *Neues Spiel* auf der Anzeigetafel. Dein Bild zeigt sich während eines Spiels; alles andere hat deine Farben.
 
@@ -113,14 +113,14 @@ Jede KI, mit der du chatten kannst, ist recht, etwa Claude, ChatGPT oder Gemini.
 1. **Wähle auf der Spielwiese *Für eine KI kopieren*.** Damit hast du deinen Code, die Adresse der Regeln für Skins und alles, was gerade nicht stimmt. Dein Skin hat aus Schritt 3 dieser Seite schon seinen eigenen Namen? Für einen weiteren gib ihm vorher eine neue `id` und einen neuen `name`, sonst nimmt er den Platz des letzten ein.
 2. **Füge es in den Chat ein, und sag darunter, was dir vorschwebt.** Je genauer du es beschreibst, desto besser:
 
-   > Er soll aussehen wie ein alter Flipper: eine dunkelblaue Wand, die Punkte in leuchtend orangen Lampen. Wer wirft, hat ein Licht, das um den Rahmen läuft. Nach dem Überwerfen flackern die Lampen einmal.
+    > Er soll aussehen wie ein alter Flipper: eine dunkelblaue Wand, die Punkte in leuchtend orangen Lampen. Wer wirft, hat ein Licht, das um den Rahmen läuft. Nach dem Überwerfen flackern die Lampen einmal.
 
 3. **Kopiere die Antwort, und wähle auf der Spielwiese *Über den Code einfügen*.** Du kannst die ganze Antwort kopieren: Die Seite nimmt sich den Code heraus, solange die ganze Datei darin steht. Antwortet eine KI nur mit einem Teil, hilft *Schreib die ganze Datei*. Der Skin läuft sofort.
 4. **Wähle *Prüfe meinen Skin*,** dann *Als Text kopieren*, und füge auch das in den Chat ein: *Bitte behebe das.* Dann wieder Schritt 3. Zwei oder drei Runden sind normal. Es gibt kein *Als Text kopieren*? Dann stimmt alles, und [Schritt 5](#5-bring-ihn-auf-deine-anzeigetafel) bringt deinen Skin auf die Anzeigetafel.
 
 - **Eine Antwort ist schlechter als die davor?** Wähle *Zurück zum Code davor*, oder klick in den Code und drück **Strg+Z**.
 - **Er gefällt dir nicht?** Sag es, mit deinen Worten: *Die Namen sind zu klein*, *ruhiger*, *mehr wie in den Achtzigern*. So wird er gut.
-- **Deine KI kann keine Adressen öffnen?** [Speichere die Regeln](https://dennis-otto.github.io/homedarts-for-autodarts/skins/homedarts-skins.txt) als Datei, und gib ihr die: die Regeln, alle Felder, Beispiele und den Stand jedes Spiels, auf Englisch.
+- **Deine KI kann keine Adressen öffnen?** [Speichere die Regeln](skins/homedarts-skins.txt) als Datei, und gib ihr die: die Regeln, alle Felder, Beispiele und den Stand jedes Spiels, auf Englisch.
 - **Deine KI arbeitet auf deinem Computer,** etwa Claude Code oder Codex? Lass sie den Skin in einen Ordner schreiben. Wähle in Chrome oder Edge auf der Spielwiese *Einem Ordner folgen …* und dann diesen Ordner: Du siehst jeden Schritt. Sie kann [den Skin selbst prüfen](skins.de.md#prüfen), auch mit Bildern.
 
 ## Wie es weitergeht

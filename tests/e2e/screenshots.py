@@ -4613,6 +4613,31 @@ IDEAS_IN_SIGHT = """
 """
 
 
+# Every screen of the playground with the code as it is now, at the end of what moves there.
+SCREENS_THERE = "() => window.playground.screens.every((screen) => screen.wire)"
+STAGE_STILL = """
+async () => {
+  const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+  await frame();
+  await frame();
+  const moving = homedartsStage.scene()?.getAnimations({ subtree: true }) ?? [];
+  for (const animation of moving) {
+    if (animation.effect.getComputedTiming().iterations !== Infinity) animation.finish();
+  }
+  await frame();
+}
+"""
+
+
+def drawn(page: Page) -> None:
+    """Wait until every screen of the playground shows the code of the editor."""
+    page.wait_for_function(SCREENS_THERE)
+    page.evaluate("async () => { await window.playground.run(); }")
+    for frame in page.frames:
+        if "stage.html" in frame.url:
+            frame.evaluate(STAGE_STILL)
+
+
 def first_skin(page: Page, address: str) -> str:
     """The way of the guide through the playground, as an animation and as the pictures
     of its steps; returns the code of the skin that comes out."""
@@ -4636,7 +4661,7 @@ def first_skin(page: Page, address: str) -> str:
 
     def shot(hold: int) -> None:
         rest_pointer(page)
-        page.wait_for_timeout(500)
+        drawn(page)
         recorder.shot(hold)
 
     def press(target: Locator, hold: int, act: str | None = None) -> None:
@@ -4703,7 +4728,7 @@ def first_skin(page: Page, address: str) -> str:
     # A mistake that nobody sees at the own board: with four players, the scores are too wide.
     page.evaluate(CODE, [["min(3.6em, 50cqw / var(--columns))", "3.6em"]])
     expect(good).to_be_visible()
-    page.wait_for_timeout(500)
+    drawn(page)
     page.locator("#run").click()
     page.locator("#findings li").first.wait_for(timeout=120_000)
     settle(page)
@@ -4729,6 +4754,21 @@ LOOK_CHOSEN = """
 """
 
 
+def skin_on_the_board(page: Page) -> None:
+    """The scoreboard at the board with the skin, on the page that follows its file."""
+    board = match_of(page, ["Alex", "Sam"], "501")
+    board.goto(f"{HA}/homedarts-auto/scoreboard?homedarts_skin=live")
+    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
+    board.evaluate(WEAR, "neon")
+    wait_card(board, "!!r.querySelector('.main > .scene')", SCOREBOARD)
+    control({"event": "Throw detected", "throws": [at("T20"), at("T19")]})
+    wait_card(
+        board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 2", SCOREBOARD
+    )
+    board.locator("body > output").wait_for()
+    page_shot(board, "first-skin-live")
+
+
 def skin_at_home(browser: Browser, code: str) -> None:
     """The skin of the guide on the own board: its file under the resources of the
     dashboards, chosen under Look, and shown anew by the page that follows it."""
@@ -4750,8 +4790,9 @@ def skin_at_home(browser: Browser, code: str) -> None:
     page.goto(f"{HA}/config/lovelace/resources")
     page.get_by_role("button", name=RESOURCE_BUTTON[LANGUAGE]).first.click()
     dialog = page.locator("dialog-lovelace-resource-detail")
-    dialog.locator("input").first.fill("/local/homedarts-neon.js")
-    page.wait_for_timeout(500)
+    url = dialog.locator("input").first
+    url.fill("/local/homedarts-neon.js")
+    expect(url).to_have_value("/local/homedarts-neon.js")
     dialog_shot(page, dialog, "first-skin-resource")
     page.keyboard.press("Escape")
     resource = page.evaluate(ADD_RESOURCE, "/local/homedarts-neon.js")
@@ -4765,7 +4806,7 @@ def skin_at_home(browser: Browser, code: str) -> None:
     editor = dialog.locator("homedarts-strategy-editor")
     editor.locator("> ha-form").wait_for(timeout=15000)
     editor.evaluate(LOOK_CHOSEN)
-    page.wait_for_timeout(1500)
+    expect(editor.get_by_text("Neon", exact=True).first).to_be_visible()
     dialog_shot(page, dialog, "first-skin-look")
     # As far as the look, the first field of the section.
     path = OUTPUT / "first-skin-look.png"
@@ -4775,17 +4816,7 @@ def skin_at_home(browser: Browser, code: str) -> None:
     saved(path)
     page.keyboard.press("Escape")
 
-    board = match_of(page, ["Alex", "Sam"], "501")
-    board.goto(f"{HA}/homedarts-auto/scoreboard?homedarts_skin=live")
-    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
-    board.evaluate(WEAR, "neon")
-    wait_card(board, "!!r.querySelector('.main > .scene')", SCOREBOARD)
-    control({"event": "Throw detected", "throws": [at("T20"), at("T19")]})
-    wait_card(
-        board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 2", SCOREBOARD
-    )
-    board.locator("body > output").wait_for()
-    page_shot(board, "first-skin-live")
+    skin_on_the_board(page)
     page.evaluate(REMOVE_RESOURCE, resource)
     end_match(page)
     context.close()

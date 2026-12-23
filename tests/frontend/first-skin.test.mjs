@@ -16,7 +16,7 @@ test("the guide names what is on the page, in both languages", () => {
   for (const [language, page] of Object.entries(PAGES)) {
     for (const key of NAMED) {
       const words = TEXT[language][key].replace(/ ?…$/, "");
-      assert.match(page, new RegExp(`\\*${words.replace(/[.*+?()]/g, "\\$&")} ?…?\\*`), `${language}: ${key}`);
+      assert.ok(["", "…", " …"].some((dots) => page.includes(`*${words}${dots}*`)), `${language}: ${key}`);
     }
     const events = { en: ["180", "Bust", "Killer"], de: ["180", "Überworfen", "Killer"] }[language];
     for (const event of events) assert.ok(page.includes(`*${event}*`) && Object.values(EVENTS[language]).includes(event), event);

@@ -66,18 +66,18 @@ At your own board, you see your own games. **Select *Check my skin***, further d
 3. **Look whether it is there:** open `/local/homedarts-neon.js` behind the address of your Home Assistant, such as `http://homeassistant.local:8123/local/homedarts-neon.js`. You see your code. That a 🎯 looks garbled there doesn't matter. It says *404: Not Found*? Then restart Home Assistant once, under **Settings → System** with the button at the top right: it looks for the folder `www` only when it starts.
 4. **Tell the dashboards about it.** They call a file that they load a *resource*. Select this button, then **Add resource**, enter `/local/homedarts-neon.js`, choose **JavaScript module** and select **Create**. Home Assistant warns you of files that you don't know; this one is yours:
 
-   [![Open your Home Assistant instance and show the resources of your dashboards.](https://my.home-assistant.io/badges/lovelace_resources.svg)](https://my.home-assistant.io/redirect/lovelace_resources/)
+    [![Open your Home Assistant instance and show the resources of your dashboards.](https://my.home-assistant.io/badges/lovelace_resources.svg)](https://my.home-assistant.io/redirect/lovelace_resources/)
 
-   Without the button: **Settings → Dashboards**, menu (⋮) → **Resources**.
+    Without the button: **Settings → Dashboards**, menu (⋮) → **Resources**.
 
-   <img src="images/en/first-skin-resource.png" alt="The dialog of Home Assistant that adds a resource, with the address /local/homedarts-neon.js and JavaScript module chosen" width="440">
+    <img src="images/en/first-skin-resource.png" alt="The dialog of Home Assistant that adds a resource, with the address /local/homedarts-neon.js and JavaScript module chosen" width="440">
 
 5. **Load the page of your scoreboard again,** and choose your skin under **Look**:
 
-   - In the [automatic dashboard](cards.md#automatic-dashboard), select the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**. Open *Scoreboard view*, choose *Neon* under *Look*, and select **Save**.
-   - In a dashboard of your own, *Look* is in the editor of the scoreboard card.
+    - In the [automatic dashboard](cards.md#automatic-dashboard), select the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**. Open *Scoreboard view*, choose *Neon* under *Look*, and select **Save**.
+    - In a dashboard of your own, *Look* is in the editor of the scoreboard card.
 
-   <img src="images/en/first-skin-look.png" alt="The editor of the automatic dashboard: in the section Scoreboard view, Look shows Neon" width="440">
+    <img src="images/en/first-skin-look.png" alt="The editor of the automatic dashboard: in the section Scoreboard view, Look shows Neon" width="440">
 
 6. **Start a 501** with *New game* on the scoreboard. Your picture shows during a game; everything else has your colors.
 
@@ -113,14 +113,14 @@ Any AI that you can chat with will do, such as Claude, ChatGPT or Gemini.
 1. **In the playground, select *Copy for an AI*.** You now have your code, the address of the rules for skins, and everything that is wrong at the moment. Your skin has its own name already, from step 3 of this page? For another one, give it a new `id` and `name` first, or it takes the place of the last one.
 2. **Paste it into the chat, and say below it what you have in mind.** The more you describe, the better:
 
-   > Make it look like an old pinball machine: a dark blue wall, the scores in glowing orange lights. The player who throws has a light that runs around the frame. After a bust, the lights flicker once.
+    > Make it look like an old pinball machine: a dark blue wall, the scores in glowing orange lights. The player who throws has a light that runs around the frame. After a bust, the lights flicker once.
 
 3. **Copy the answer, and select *Paste over the code* in the playground.** You can copy the whole answer: the page takes the code out of it, as long as the whole file is there. *Write the whole file* gets it from an AI that answers with a part only. It runs at once.
 4. **Select *Check my skin*,** then *Copy as text*, and paste that into the chat as well: *Please repair this.* Then step 3 again. Two or three rounds are normal. There is no *Copy as text*? Then nothing is wrong, and [step 5](#5-put-it-on-your-scoreboard) puts your skin on the scoreboard.
 
 - **An answer is worse than the one before?** Select *Back to the code before*, or click into the code and press **Ctrl+Z**.
 - **You don't like it?** Say so, in your own words: *The names are too small*, *calmer*, *more like the eighties*. That is how it gets good.
-- **Your AI can't open addresses?** [Save the rules](https://dennis-otto.github.io/homedarts-for-autodarts/skins/homedarts-skins.txt) as a file and give it that one: the rules, all fields, examples and the state of every game.
+- **Your AI can't open addresses?** [Save the rules](skins/homedarts-skins.txt) as a file and give it that one: the rules, all fields, examples and the state of every game.
 - **Your AI works on your computer,** such as Claude Code or Codex? Let it write the skin into a folder. In Chrome or Edge, select *Follow a folder…* in the playground and choose that folder: you see every step. It can [check the skin by itself](skins.md#check-it), also with pictures.
 
 ## What comes next
