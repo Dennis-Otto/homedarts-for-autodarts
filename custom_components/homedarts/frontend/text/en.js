@@ -585,6 +585,7 @@ export default {
   "history_empty": "Completed visits appear here.",
   "no_darts": "No darts in this session yet. Start throwing!",
   "new_session": "New session",
+  "hit": "hit",
   "hits": "hits",
   "mode": "Heatmap",
   "mode_beds": "Beds",
@@ -783,5 +784,6 @@ export default {
   "picker_doubles_description": "The hit rate of every double on the board, for everybody or one player, with the favorite double.",
   "picker_leaderboard": "HomeDarts leaderboard",
   "picker_leaderboard_description": "Records across all players: best average, highest checkout, most 180s, fewest darts and more, for all time, the last four weeks or this week.",
-  "picker_strategy_description": "Live, scoreboard, training, players and board views for every board, built automatically."
+  "picker_strategy_description": "Live, scoreboard, training, players and board views for every board, built automatically.",
+  "not_loaded": "This card did not load. Tap to reload the page."
 };

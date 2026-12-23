@@ -790,6 +790,100 @@ test("a game that ends opens the screen by itself, and throwing darts closes it 
   assert.equal(text(card, ".title"), "New game");
 });
 
+test("a game that starts elsewhere shows on the scoreboard, whoever opened the new game screen", () => {
+  const leg = (attributes) => ({
+    "sensor.practice_remaining": {
+      state: "501",
+      attributes: { game: 501, player: 1, winner: null, scores: [{ player: 1, remaining: 501 }, { player: 2, remaining: 501 }], ...attributes },
+    },
+  });
+  const { hass, card } = setup({ "sensor.practice_remaining": "unknown" });
+  tap(card, ".lobby-cta");
+  // Any other change leaves the screen open.
+  let next = update(hass, { "number.practice_legs": "5" });
+  card.hass = next;
+  assert.equal(choosing(card), true);
+  // By voice, by an automation or on another screen: the scores show, not the choice.
+  card.hass = next = update(next, leg());
+  assert.equal(choosing(card), false);
+  assert.equal(text(card, ".title"), "Practice 501");
+  // Opened during the game, for the next one, it stays.
+  tap(card, ".lobby-toggle");
+  card.hass = update(next, leg({ darts: 3, player: 2 }));
+  assert.equal(choosing(card), true);
+});
+
+// The control with the focus, by the key it keeps the focus with.
+const focused = (card) => card.shadowRoot.activeElement?.dataset.focus ?? null;
+const pressKey = (card, action, value) => {
+  const button = $(card, `[data-lobby="${action}"]${value === undefined ? "" : `[data-value="${value}"]`}`);
+  button.focus();
+  button.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  button.click();
+};
+
+test("a keyboard keeps its place in the new game screen when its button goes or switches off", () => {
+  const { card } = setup({ "number.practice_players": "1", "number.practice_legs": "2" });
+  // The screen takes the focus from the button that opened it.
+  pressKey(card, "open");
+  assert.equal(focused(card), "game:101");
+  // Sam joins, and the name after Sam's gets the focus.
+  const names = $$(card, '[data-lobby="add"]').map((button) => button.dataset.value);
+  pressKey(card, "add", names[0]);
+  assert.equal(focused(card), `add:${names[1]}`);
+  // The last step down switches − off: + is next to it.
+  pressKey(card, "legs", "-1");
+  assert.equal($(card, '[data-lobby="legs"][data-value="-1"]').disabled, true);
+  assert.equal(focused(card), "legs:1");
+  // A button that stays keeps the focus.
+  pressKey(card, "legs", "1");
+  assert.equal(focused(card), "legs:1");
+  // Closed, the focus is back at the button that opens the screen.
+  pressKey(card, "close");
+  assert.equal(focused(card), "open");
+  assert.equal(card.shadowRoot.activeElement, $(card, ".lobby-cta"));
+});
+
+test("a finger moves no focus in the new game screen, which would open the keys of the tablet", () => {
+  const { card } = setup({ "number.practice_players": "1" });
+  const touch = (selector) => {
+    const button = $(card, selector);
+    button.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, composed: true, pointerType: "touch" }));
+    button.focus();
+    button.click();
+  };
+  touch(".lobby-cta");
+  assert.equal(focused(card), null);
+  touch('[data-lobby="add"]');
+  assert.equal(focused(card), null);
+  touch('[data-lobby="close"]');
+  assert.equal(focused(card), null);
+});
+
+test("after a start, a keyboard is at the start button again or at the one that opens the screen", async () => {
+  const { hass, card } = setup({ "sensor.practice_remaining": "unknown" });
+  let failure = new Error("Board unavailable");
+  hass.callService = () => (failure ? Promise.reject(failure) : Promise.resolve());
+  pressKey(card, "open");
+  pressKey(card, "start");
+  assert.equal($(card, ".lobby .start").disabled, true);
+  await settle();
+  assert.equal(text(card, ".lobby-error"), "Board unavailable");
+  assert.equal(focused(card), "start:");
+  failure = null;
+  pressKey(card, "start");
+  await settle();
+  assert.equal(choosing(card), false);
+  assert.equal(focused(card), "open");
+  // Whoever went on to another part of the page meanwhile keeps the focus there.
+  pressKey(card, "open");
+  pressKey(card, "start");
+  card.shadowRoot.activeElement.blur();
+  await settle();
+  assert.equal(choosing(card), false);
+  assert.equal(focused(card), null);
+});
+
 test("the screen that opens by itself waits the idle time before idle mode takes over", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: 0 });
   const decided = (winner) => ({

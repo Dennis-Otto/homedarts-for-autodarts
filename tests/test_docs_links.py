@@ -63,6 +63,8 @@ CODE = re.compile(r"`[^`\n]*`")
 MARKDOWN_LINK = re.compile(
     r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)"
 )
+# The picture of a link, such as a button: MARKDOWN_LINK takes the whole for one link.
+LINKED_PICTURE = re.compile(r"\[!\[[^\]]*\]\(\s*<?([^)\s>]+)")
 HTML_LINK = re.compile(r"""\b(?:href|src)=["']([^"']+)["']""")
 SRCSET = re.compile(r"""\bsrcset=["']([^"']+)["']""")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$", re.MULTILINE)
@@ -200,7 +202,8 @@ def targets(path: Path) -> list[str]:
 def targets_of(text: str) -> list[str]:
     """The addresses of the links and pictures of a text."""
     text = prose(text)
-    links = MARKDOWN_LINK.findall(text) + HTML_LINK.findall(text)
+    links = MARKDOWN_LINK.findall(text) + LINKED_PICTURE.findall(text)
+    links += HTML_LINK.findall(text)
     for srcset in SRCSET.findall(text):
         links += [part.split()[0] for part in srcset.split(",") if part.strip()]
     return links
@@ -247,12 +250,21 @@ def test_the_documents_are_found():
     } <= names
 
 
-@pytest.mark.parametrize(
-    "document", DOCUMENTS, ids=lambda path: path.relative_to(ROOT).as_posix()
-)
-def test_links_lead_to_files_and_headings(document):
+def test_every_link_and_picture_of_a_text_is_found():
+    text = (
+        "[a](a.md#b) ![b](b.png) [![Open c](c.svg)](c.md) `[d](d.md)`\n"
+        '<a href="e.md"><img src="e.png" srcset="f.png 1x, g.png 2x"></a>\n'
+        "```md\n[h](h.md)\n```\n"
+    )
+    assert sorted(targets_of(text)) == [
+        *("a.md#b", "b.png", "c.md", "c.svg", "e.md", "e.png", "f.png", "g.png"),
+    ]
+
+
+def broken_links(document: Path, found: list[str]) -> list[str]:
+    """The links of a file that lead to no file or to no heading, each with why."""
     broken = []
-    for target in targets(document):
+    for target in found:
         resolved = resolve(document, target)
         if resolved is None:
             continue
@@ -262,7 +274,74 @@ def test_links_lead_to_files_and_headings(document):
             broken.append(f"{target}: no such file")
         elif anchor and file.suffix == ".md" and anchor not in anchors(file, website):
             broken.append(f"{target}: no heading #{anchor}")
+    return broken
+
+
+@pytest.mark.parametrize(
+    "document", DOCUMENTS, ids=lambda path: path.relative_to(ROOT).as_posix()
+)
+def test_links_lead_to_files_and_headings(document):
+    broken = broken_links(document, targets(document))
     assert not broken, "\n".join(broken)
+
+
+# What Home Assistant and GitHub show beside the documentation, and the answers for
+# bestpractices.dev: their links leave a user or a reviewer at a page that is gone, or at
+# the top of a long one, when a heading of the documentation gets another name.
+LINKING = sorted(
+    path
+    for pattern in (
+        "blueprints/**/*.yaml",
+        "custom_components/homedarts/*.json",
+        "custom_components/homedarts/*.py",
+        "custom_components/homedarts/*.yaml",
+        "custom_components/homedarts/translations/*.json",
+        "mkdocs.yml",
+        ".github/*.toml",
+        ".github/ISSUE_TEMPLATE/*.yml",
+        ".github/DISCUSSION_TEMPLATE/*.yml",
+    )
+    for path in ROOT.glob(pattern)
+)
+# An address in a text of any kind, up to a space, a quote, a bracket or a backslash.
+OWN_ADDRESS = re.compile(
+    rf"(?:{re.escape(WEBSITE)}|{OWN.pattern[1:]})[^\s\"'`<>()\[\]\\|]*"
+)
+
+
+def own_links(text: str) -> list[str]:
+    """The addresses of the repository and its website in a text, without the point or
+    the comma after one."""
+    return [match[0].rstrip(".,;:") for match in OWN_ADDRESS.finditer(text)]
+
+
+def test_the_links_of_the_blueprints_and_the_forms_lead_to_files_and_headings():
+    found = {path: own_links(path.read_text(encoding="utf-8")) for path in LINKING}
+    linked = {path.relative_to(ROOT).as_posix() for path in LINKING if found[path]}
+    assert {
+        "blueprints/automation/homedarts/light_show.yaml",
+        "custom_components/homedarts/manifest.json",
+        ".github/ISSUE_TEMPLATE/config.yml",
+    } <= linked
+    broken = [
+        f"{path.relative_to(ROOT).as_posix()}: {problem}"
+        for path, links in found.items()
+        for problem in broken_links(path, links)
+    ]
+    assert not broken, "\n".join(broken)
+
+
+def test_a_link_in_any_text_is_found_with_its_end():
+    page = f"{WEBSITE}faq.html#top"
+    file = "https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/README.md"
+    text = f'See {page}. "{file}", [a]({WEBSITE}) and https://autodarts.io/x\\n'
+    assert own_links(text) == [page, file, WEBSITE]
+    assert broken_links(
+        ROOT / "a.yaml", [f"{WEBSITE}faq.html#no-such", f"{file}x"]
+    ) == [
+        f"{WEBSITE}faq.html#no-such: no heading #no-such",
+        f"{file}x: no such file",
+    ]
 
 
 def test_the_repository_paths_in_the_text_exist():

@@ -451,9 +451,11 @@ test("reset and calibration need a second tap within four seconds", (t) => {
   calibrate.click();
   assert.equal(hass.calls.length, 1);
 
-  // Tapping another action asks again for that one.
+  // Tapping another action asks again for that one, for four seconds of its own.
+  t.mock.timers.tick(3000);
   reset.click();
   assert.equal(calibrate.textContent, "Calibrate");
+  t.mock.timers.tick(3999);
   assert.equal(reset.textContent, "Confirm?");
   reset.click();
   assert.deepEqual(hass.calls.at(-1), ["button", "press", { entity_id: "button.dartboard_reset" }]);
@@ -742,7 +744,7 @@ test("the checkout training shows the finish, the route and the attempts", () =>
   const { hass, card } = setup(finish({ attempt_visit: 2, attempt_visits: 3, rate: 25 }));
   assert.equal(text(card, ".practice-title"), "Checkout training");
   assert.equal(text(card, ".practice-remaining"), "81");
-  assert.equal(text(card, ".practice-meta"), "Visit 2 / 3 · 1 / 4 checked out · 25% · Best –");
+  assert.equal(text(card, ".practice-meta"), "Visit 2 / 3 · 1 / 4 checked out · 25%");
   assert.deepEqual(
     $$(card, ".practice-route .bed").map((bed) => bed.textContent),
     ["T15", "D18"]
@@ -750,7 +752,7 @@ test("the checkout training shows the finish, the route and the attempts", () =>
   assert.deepEqual(paths(card, "aim"), [bedPath("T15")]);
 
   card.hass = update(hass, finish({ bust: true, rate: null }));
-  assert.equal(text(card, ".practice-meta"), "Visit 1 / 3 · 1 / 4 checked out · – % · Best –");
+  assert.equal(text(card, ".practice-meta"), "Visit 1 / 3 · 1 / 4 checked out · – %");
   assert.equal(text(card, ".practice-route .note.bust"), "Bust – the score stays");
   assert.equal($$(card, ".practice-route .bed").length, 0);
 

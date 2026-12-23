@@ -574,6 +574,7 @@ export default {
   "history_empty": "Abgeschlossene Aufnahmen erscheinen hier.",
   "no_darts": "Noch keine Darts in dieser Session. Leg los!",
   "new_session": "Neue Session",
+  "hit": "Treffer",
   "hits": "Treffer",
   "mode": "Trefferbild",
   "mode_beds": "Felder",
@@ -769,5 +770,6 @@ export default {
   "picker_doubles_description": "Die Quote jedes Doubles der Scheibe, für alle oder einen Spieler, mit dem Lieblingsdouble.",
   "picker_leaderboard": "HomeDarts-Bestenliste",
   "picker_leaderboard_description": "Rekorde aller Spieler: bester Average, höchster Checkout, meiste 180er, wenigste Darts und mehr, gesamt, in den letzten vier Wochen oder in dieser Woche.",
-  "picker_strategy_description": "Live-, Anzeigetafel-, Trainings-, Spieler- und Board-Ansicht für jedes Board, automatisch erstellt."
+  "picker_strategy_description": "Live-, Anzeigetafel-, Trainings-, Spieler- und Board-Ansicht für jedes Board, automatisch erstellt.",
+  "not_loaded": "Diese Karte wurde nicht geladen. Tippe, um die Seite neu zu laden."
 };

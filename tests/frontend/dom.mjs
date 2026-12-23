@@ -1,11 +1,26 @@
 // A browser for the card elements: a happy-dom window as globals and a fake Home Assistant.
+import assert from "node:assert/strict";
 import { basename } from "node:path";
 import { after, afterEach } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { Window } from "happy-dom";
 
-// Dates read the same on every machine.
+// Dates read the same on every machine and on every day: the clock stands still at noon of
+// Tuesday, 15 December 2026, a few weeks after the games of the tests. With the real clock, a
+// test would read another date once its games are half a year old, when the cards show their
+// year. A test that lets time pass mocks the clock with its timers.
 process.env.TZ = "UTC";
+export const TODAY = Date.UTC(2026, 11, 15, 12);
+globalThis.Date = class Date extends globalThis.Date {
+  constructor(...moment) {
+    super(...(moment.length ? moment : [TODAY]));
+  }
+
+  static now() {
+    return TODAY;
+  }
+};
 
 export const window = new Window({ url: "http://localhost:8123/lovelace/0" });
 globalThis.window = window;
@@ -34,6 +49,35 @@ Object.defineProperty(window.ShadowRoot.prototype, "activeElement", {
   },
 });
 
+// Node writes both values of a failed assertion out in full, 1,000 levels deep. An element
+// links to its page and so to every card on it: instead of a message, the failure took all
+// the memory of the machine. An element stands in the message as its tag.
+const holdsElement = (value) =>
+  value instanceof window.Node || (Array.isArray(value) && value.some(holdsElement));
+const readable = (value) => {
+  if (Array.isArray(value)) return value.map(readable);
+  if (!(value instanceof window.Node)) return value;
+  return value instanceof window.Element ? value.cloneNode(false).outerHTML : value.nodeName;
+};
+for (const name of ["equal", "strictEqual", "notEqual", "notStrictEqual", "deepEqual", "deepStrictEqual"]) {
+  const check = assert[name];
+  assert[name] = function checked(actual, expected, message) {
+    if (!holdsElement(actual) && !holdsElement(expected)) {
+      check(actual, expected, message);
+      return;
+    }
+    const same = name.startsWith("deep") ? isDeepStrictEqual(actual, expected) : Object.is(actual, expected);
+    if (same !== name.startsWith("not")) return;
+    throw new assert.AssertionError({
+      message,
+      actual: readable(actual),
+      expected: readable(expected),
+      operator: check.name,
+      stackStartFn: checked,
+    });
+  };
+}
+
 export const DEVICE = "8d6c1f2e0a9b4c3d";
 
 // Registry ids read like Home Assistant's: sensor.local_status becomes sensor.dartboard_local_status.
@@ -48,7 +92,7 @@ export const READY = {
   "binary_sensor.camera_problem": "off",
   "binary_sensor.hand_detected": "off",
   "binary_sensor.takeout_partial": "off",
-  "sensor.local_status": "Throw",
+  "sensor.local_status": "throw",
   "sensor.num_throws": "0",
   "switch.detection": "on",
   "button.start": "unknown",
@@ -188,6 +232,11 @@ async function leaveThePage(where) {
   throw new Error(`${where} left ${left.length} timer${plural} running after its cards left the page:\n${left.join("\n")}`);
 }
 
+// happy-dom, like a browser, goes on when a listener of an event throws, and tells the window.
+// A test would pass with a tap that broke halfway: it fails with the error instead.
+const thrown = [];
+window.addEventListener("error", (event) => thrown.push(event.error));
+
 // The cards of a test leave the page when it ends. A card that stayed would go on in the next
 // tests with its real timers: the countdown of a tournament redrew it every second, and when
 // that happened while a later test mocked setTimeout, the card cleared its idle timer with
@@ -196,6 +245,8 @@ async function leaveThePage(where) {
 afterEach(async (context) => {
   context.mock.timers.reset();
   await leaveThePage(`The test "${context.name}"`);
+  const [error] = thrown.splice(0);
+  if (error) throw new Error(`A listener failed in the test "${context.name}"`, { cause: error });
 });
 
 // Cards that a file puts on the page outside its tests leave after the last one.

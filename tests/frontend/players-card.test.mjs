@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, $$, DEVICE, loadCards, makeHass, mount, settle, text, update, window } from "./dom.mjs";
+import { $, $$, DEVICE, TODAY, loadCards, makeHass, mount, settle, text, update, window } from "./dom.mjs";
 
 await loadCards();
 
@@ -163,6 +163,27 @@ test("recent matches show when they ended, the game and the winner in bold", () 
     matches.map((match) => match.querySelector("b")?.textContent),
     ["Player 2 1", "Lea 3", "Sam 2", "Lea 3", undefined]
   );
+});
+
+test("a match of more than half a year ago shows its year instead of its time", () => {
+  // The days of the matches that a card lists, for a user with this profile.
+  const days = (ended, locale = {}, config = undefined) => {
+    const matches = ended.map((moment) => ({ ...MATCHES[0], ended: new Date(moment).toISOString() }));
+    const hass = makeHass({ states: { ...profiles(ALEX), ...lastMatch({ matches }) }, language: locale.language });
+    const card = mount("homedarts-players-card", { ...hass, locale: { ...hass.locale, ...locale }, config });
+    return $$(card, ".match > .muted").map((day) => day.textContent.replace(/\s/g, " "));
+  };
+  // Half a year ago, to the minute: up to there, a day names no other year.
+  const half = TODAY - 183 * 86400000;
+  assert.deepEqual(days([half, half - 60000, "2024-02-29T19:00:00Z"]), ["06/15, 12:00 PM", "06/15/2026", "02/29/2024"]);
+  // The date keeps the separators of the language and the order of the profile.
+  const old = ["2025-09-26T20:00:00Z"];
+  const formats = ["language", "DMY", "MDY", "YMD"];
+  const written = (language) => formats.map((date_format) => days(old, { language, date_format })[0]);
+  assert.deepEqual(written("en"), ["09/26/2025", "26/09/2025", "09/26/2025", "2025/09/26"]);
+  assert.deepEqual(written("de"), ["26.09.2025", "26.09.2025", "09.26.2025", "2025.09.26"]);
+  // The year is that of the server's time zone, where the new one had begun already.
+  assert.deepEqual(days(["2025-12-31T23:30:00Z"], { language: "de" }, { time_zone: "Europe/Berlin" }), ["01.01.2026"]);
 });
 
 test("without profiles the card explains how players get one", () => {
@@ -419,6 +440,21 @@ function manage(card, name, action) {
   return $(card, ".manage-dialog");
 }
 
+test("a card built anew, as with every key in its editor, listens for a tap elsewhere only once", () => {
+  const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { user: ADMIN });
+  const listeners = new Set();
+  const add = card.shadowRoot.addEventListener;
+  card.shadowRoot.addEventListener = function (type, listener, ...rest) {
+    if (type === "pointerdown") listeners.add(listener);
+    return add.call(this, type, listener, ...rest);
+  };
+  for (const title of ["P", "Pl", "Pla"]) card.setConfig({ type: "custom:homedarts-players-card", title });
+  assert.equal(listeners.size, 1);
+  menuButton(card, "Alex").click();
+  tap($(card, ".title"));
+  assert.equal($(card, ".manage-menu"), null);
+});
+
 test("only administrators get the menu of a profile", () => {
   for (const user of [{ ...ADMIN, is_admin: false }, undefined]) {
     const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { user });
@@ -651,6 +687,33 @@ test("a refused action keeps the dialog open with the reason", async () => {
   dialog.close();
   manage(card, "Lea", "delete");
   assert.equal(error.hidden, true);
+});
+
+test("an answer counts for the dialog that asked for it, not for the next one", async () => {
+  const asked = [];
+  const callWS = () => new Promise((resolve, reject) => asked.push({ resolve, reject }));
+  const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { callWS, user: ADMIN });
+  const dialog = manage(card, "Alex", "delete");
+  const error = dialog.querySelector(".manage-error");
+  submit(card);
+  // Closed before the answer came, and another one open: it can be confirmed at once.
+  dialog.close();
+  manage(card, "Lea", "rename");
+  assert.equal(dialog.querySelector(".manage-confirm").disabled, false);
+  asked[0].resolve();
+  await settle();
+  assert.equal(dialog.open, true);
+  submit(card);
+  dialog.close();
+  manage(card, "Alex", "merge");
+  asked[1].reject(new Error("Lea plays the match being played."));
+  await settle();
+  assert.equal(error.hidden, true);
+  // Its own answer closes it.
+  submit(card);
+  asked[2].resolve();
+  await settle();
+  assert.equal(dialog.open, false);
 });
 
 test("the menu and its dialog speak German", () => {

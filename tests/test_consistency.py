@@ -66,7 +66,13 @@ ICONS = json.loads((INTEGRATION / "icons.json").read_text(encoding="utf-8"))
 SOURCES = "\n".join(
     path.read_text(encoding="utf-8") for path in sorted(INTEGRATION.glob("*.py"))
 )
-CARD = (INTEGRATION / "frontend" / "homedarts-card.js").read_text(encoding="utf-8")
+# The card module with the modules it imports from its folder; the small module of every
+# page has its texts from a table of its own.
+CARD = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((INTEGRATION / "frontend").glob("*.js"))
+    if path.name != "homedarts-strategy.js"
+)
 # The texts of the cards, a module per language, which the card module imports.
 CARD_TEXT_FILES = INTEGRATION / "frontend" / "text"
 # Entities whose device class brings the icon.
@@ -445,12 +451,23 @@ CARD_TEXT_SOURCES = {
 }
 
 
+# The small module of every page, without its copy of some texts of the cards.
+SMALL_MODULE = re.sub(
+    r"^const PICKER_TEXT = \{.*?^\};$",
+    "",
+    (INTEGRATION / "frontend" / "homedarts-strategy.js").read_text(encoding="utf-8"),
+    flags=re.MULTILINE | re.DOTALL,
+)
+
+
 def test_every_card_text_is_used():
     # A text that the cards never show would still go to the translators. The
     # integration hands the cards the achievements and the stages of the brackets.
     values = frozenset((*ACHIEVEMENTS, *NAMED_STAGES))
     keys = list(card_texts()["en"])
-    assert unused_card_texts(CARD, keys, values, CARD_TEXT_SOURCES) == []
+    assert "picker_live_description" not in SMALL_MODULE
+    code = f"{CARD}\n{SMALL_MODULE}"
+    assert unused_card_texts(code, keys, values, CARD_TEXT_SOURCES) == []
 
 
 def test_a_card_text_that_nothing_reads_is_found():
@@ -846,25 +863,13 @@ def test_what_only_the_release_carries_is_outside_the_key(name):
 def test_a_release_starts_the_screenshot_bot_once_and_not_the_visual_check():
     # A new major version changes an image that shows it, which reaches docs/images by
     # the bot: the release bot starts it by hand once the run of the release passed
-    # (decision 0173 of the blueprint), and not the push of the release as well, which
-    # would render every image a second time.
+    # (decision 0173 of the blueprint, whose own tests hold its workflows to it), and not
+    # the push of the release as well, which would render every image a second time.
     config = json.loads(
         (ROOT / "release-please-config.json").read_text(encoding="utf-8")
     )
     written = [file["path"] for file in config["packages"]["."]["extra-files"]]
     assert written == [RELEASE_ONLY]
-    bot = ROOT / ".github" / "workflows" / "screenshot-bot.yml"
-    # PyYAML reads the key "on" as True.
-    trigger = yaml.safe_load(bot.read_text(encoding="utf-8"))[True]
-    assert "workflow_run" not in trigger
-    assert "workflow_dispatch" in trigger
-    release = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    )
-    followers = release["jobs"]["followers"]
-    assert "needs.verify.result == 'success'" in followers["if"]
-    started = "\n".join(step.get("run", "") for step in followers["steps"])
-    assert "start screenshot-bot.yml Screenshots" in started
     for path in [
         *written,
         "CHANGELOG.md",
@@ -905,20 +910,26 @@ def test_the_end_to_end_tests_run_the_oldest_supported_home_assistant():
         E2E_WORKFLOW["env"]["OLDEST_HOME_ASSISTANT"],
     )
     jobs = E2E_WORKFLOW["jobs"]
-    matrices = {
-        "scenario": jobs["scenario"]["strategy"]["matrix"]["include"],
-        "browser": jobs["browser"]["strategy"]["matrix"]["home_assistant"],
-    }
-    for job, matrix in matrices.items():
-        # The other jobs run the current release, the default of compose.yaml.
-        (entry,) = [entry for entry in matrix if entry.get("oldest")]
-        assert entry["name"] == f"Home Assistant {oldest}", job
-        (image,) = [
-            step["env"]["HOME_ASSISTANT_IMAGE"]
-            for step in jobs[job]["steps"]
-            if "HOME_ASSISTANT_IMAGE" in step.get("env", {})
-        ]
-        assert "env.OLDEST_HOME_ASSISTANT" in image, job
+    # The other browser jobs run the current release, the default of compose.yaml.
+    matrix = jobs["browser"]["strategy"]["matrix"]["home_assistant"]
+    (entry,) = [entry for entry in matrix if entry.get("oldest")]
+    assert entry["name"] == f"Home Assistant {oldest}"
+    (image,) = [
+        step["env"]["HOME_ASSISTANT_IMAGE"]
+        for step in jobs["browser"]["steps"]
+        if "HOME_ASSISTANT_IMAGE" in step.get("env", {})
+    ]
+    assert "env.OLDEST_HOME_ASSISTANT" in image
+    # scenarios.sh runs the scenario on the image of the workflow's own environment
+    # beside the current release (tests/test_e2e_run.py), so no step may replace it.
+    scenario = jobs["scenario"]
+    assert any(
+        "tests/e2e/scenarios.sh" in step.get("run", "") for step in scenario["steps"]
+    )
+    for part in (scenario, *scenario["steps"]):
+        assert not {"OLDEST_HOME_ASSISTANT", "HOME_ASSISTANT_IMAGE"} & set(
+            part.get("env", {})
+        )
 
 
 # How the pages name the oldest supported Home Assistant: "2026.8 or newer",
@@ -1216,6 +1227,19 @@ def test_node_tools_install_minimatch_with_the_fix_of_its_advisory():
             f"minimatch {version} has GHSA-g3hv-75wg-m249: raise it in the overrides "
             "of package.json and run npm install --package-lock-only --ignore-scripts"
         )
+
+
+def test_the_node_manifest_names_the_license_of_the_project():
+    # REUSE.toml gives every file its license, and so the project.
+    annotations = tomllib.loads((ROOT / "REUSE.toml").read_text(encoding="utf-8"))
+    (project,) = (
+        annotation["SPDX-License-Identifier"]
+        for annotation in annotations["annotations"]
+        if annotation["path"] == "**"
+    )
+    manifest = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert manifest["license"] == project
+    assert node_packages()[""]["license"] == project
 
 
 def test_node_overrides_leave_with_the_update_that_fixes_them():

@@ -103,8 +103,8 @@ test("the heatmap colours every hit bed from dark to light with its share", () =
   const byTitle = Object.fromEntries(beds.map((bed) => [bed.querySelector("title").textContent, bed]));
   assert.deepEqual(Object.keys(byTitle).sort(), [
     "25: 2 hits · 8.3%",
-    "Bull: 1 hits · 4.2%",
-    "D16: 1 hits · 4.2%",
+    "Bull: 1 hit · 4.2%",
+    "D16: 1 hit · 4.2%",
     "S1: 4 hits · 16.7%",
     "S20: 6 hits · 25.0%",
     "S5: 2 hits · 8.3%",
@@ -720,6 +720,15 @@ test("board events other than visits and session starts leave the card alone", (
   next = update(next, { "event.board_events": { ...event("visit_completed"), attributes: { event_type: "visit_completed", score: 60, darts: 3, segments: ["S20", "S20", "S20"] } } });
   card.hass = next;
   assert.equal(text(card, ".title"), "Training · Dartboard");
+});
+
+test("a new format of the user profile shows at once, without a new dart", () => {
+  const hass = makeHass({ states: SESSION });
+  const card = mount("homedarts-training-card", hass);
+  const before = text(card, ".average");
+  assert.match(before, /\d\.\d/);
+  card.hass = { ...hass, locale: { ...hass.locale, number_format: "decimal_comma" } };
+  assert.equal(text(card, ".average"), before.replace(".", ","));
 });
 
 test("numbers, times and time zones follow the user profile", () => {

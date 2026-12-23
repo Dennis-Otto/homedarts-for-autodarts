@@ -203,7 +203,7 @@ def test_the_card_picker_gets_a_copy_of_the_texts_of_the_cards(tmp_path, capsys)
     strategy = card_texts(
         files(tmp_path, {}),
         en={"visit": "Visit", "picker_live": "Live", "picker_live_x": 'Say "hi"'},
-        fr={"visit": "Volée", "picker_live": "En direct : été"},
+        fr={"visit": "Volée", "picker_live": "En direct : été", "not_loaded": "Non"},
     )
 
     sync_translations.main([], tmp_path)
@@ -217,7 +217,8 @@ def test_the_card_picker_gets_a_copy_of_the_texts_of_the_cards(tmp_path, capsys)
         '    "picker_live_x": "Say \\"hi\\""\n'
         "  },\n"
         '  "fr": {\n'
-        '    "picker_live": "En direct\\u00a0: été"\n'
+        '    "picker_live": "En direct\\u00a0: été",\n'
+        '    "not_loaded": "Non"\n'
         "  }\n"
         "};"
     )
@@ -236,8 +237,8 @@ def test_the_card_picker_of_this_repository_is_in_step():
     strategy = (ROOT / STRATEGY).read_text(encoding="utf-8")
     folder = ROOT / sync_translations.FRONTEND / "text"
     assert sync_translations.with_picker_table(strategy, folder) == strategy, (
-        "python scripts/sync_translations.py copies the picker_* texts of "
-        "frontend/text/ to the table of homedarts-strategy.js"
+        "python scripts/sync_translations.py copies the picker_* texts and not_loaded "
+        "of frontend/text/ to the table of homedarts-strategy.js"
     )
 
 

@@ -565,10 +565,12 @@ def gallery() -> None:
 
 
 async def throw(demo: Scenario, darts: list[dict]) -> None:
+    """Dart by dart, each once Home Assistant shows the one before: a dart that came
+    earlier would share its state with it, and the history would miss it."""
     for count in range(1, len(darts) + 1):
         tick()
         await demo.board("POST", "/control/state", json={"throws": darts[:count]})
-        await asyncio.sleep(0.4)
+        await demo.expect_states({"num_throws": str(count)})
 
 
 async def play(demo: Scenario, visits: list[list[dict]]) -> None:
@@ -581,13 +583,14 @@ async def play(demo: Scenario, visits: list[list[dict]]) -> None:
             "/control/state",
             json={"status": "Takeout in progress", "event": "Takeout started"},
         )
+        await demo.expect_states({"local_status": "takeout_in_progress"})
         tick()
         await demo.board(
             "POST",
             "/control/state",
             json={"status": "Throw", "event": "Takeout finished", "throws": []},
         )
-        await asyncio.sleep(0.4)
+        await demo.expect_states({"local_status": "throw", "num_throws": "0"})
 
 
 async def history(demo: Scenario, entry_id: str) -> None:

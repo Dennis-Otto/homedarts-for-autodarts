@@ -170,12 +170,19 @@ test("a score the integration refuses from where the player stands is no visit's
 test("a score asks for the darts of a checkout and the darts at a double where they can differ", () => {
   const entry = { from: 100, out: "double" };
   assert.deepEqual(scoreAnswer(entry, 100), { ask: "darts", choices: [2, 3] });
-  assert.deepEqual(scoreAnswer(entry, 100, { darts: 2 }), { ask: "doubles", choices: [1, 2] });
+  // Treble 20 and double 20: only the second dart was at a double, so nothing is asked.
+  assert.deepEqual(scoreAnswer(entry, 100, { darts: 2 }), {
+    data: { score: 100, checkout: true, darts: 2, darts_at_double: 1 },
+  });
+  assert.deepEqual(scoreAnswer(entry, 100, { darts: 3 }), { ask: "doubles", choices: [1, 2] });
   assert.deepEqual(scoreAnswer(entry, 100, { darts: 3, doubles: 2 }), {
     data: { score: 100, checkout: true, darts: 3, darts_at_double: 2 },
   });
-  // A checkout of three darts asks only for the darts at a double, one of one dart for nothing.
-  assert.deepEqual(scoreAnswer({ from: 170, out: "double" }, 170), { ask: "doubles", choices: [1, 2, 3] });
+  // The darts at a double are no more than the checkout can have: one for 170, three for 32.
+  assert.deepEqual(scoreAnswer({ from: 170, out: "double" }, 170), {
+    data: { score: 170, checkout: true, darts: 3, darts_at_double: 1 },
+  });
+  assert.deepEqual(scoreAnswer({ from: 32, out: "double" }, 32, { darts: 3 }), { ask: "doubles", choices: [1, 2, 3] });
   assert.deepEqual(scoreAnswer({ from: 40, out: "double" }, 40, { darts: 1 }), {
     data: { score: 40, checkout: true, darts: 1, darts_at_double: 1 },
   });
@@ -185,9 +192,18 @@ test("a score asks for the darts of a checkout and the darts at a double where t
   assert.deepEqual(scoreAnswer({ from: 60, out: "straight" }, 60, { darts: 1 }), { data: { score: 60, checkout: true, darts: 1 } });
   assert.deepEqual(scoreAnswer({ from: 180, out: "straight" }, 180), { data: { score: 180, checkout: true, darts: 3 } });
   // A leg that waits for a double asks only for the darts that can open it and check out.
-  assert.deepEqual(scoreAnswer({ from: 101, out: "double", opening: "double" }, 101), { ask: "doubles", choices: [1, 2, 3] });
+  assert.deepEqual(scoreAnswer({ from: 101, out: "double", opening: "double" }, 101), {
+    data: { score: 101, checkout: true, darts: 3, darts_at_double: 1 },
+  });
   // A visit that left a double in reach asks for the darts at it, others for nothing.
-  assert.deepEqual(scoreAnswer({ from: 60, out: "double" }, 20), { ask: "doubles", choices: [0, 1, 2, 3] });
+  assert.deepEqual(scoreAnswer({ from: 60, out: "double" }, 20), { ask: "doubles", choices: [0, 1, 2] });
+  assert.deepEqual(scoreAnswer({ from: 32, out: "double" }, 0), { ask: "doubles", choices: [0, 1, 2, 3] });
+  // 140 from 180 leaves 40, but its last dart was thrown at more than any double: no question.
+  assert.deepEqual(scoreAnswer({ from: 180, out: "double" }, 140), { data: { score: 140 } });
+  assert.deepEqual(scoreAnswer({ from: 121, out: "double" }, 81), { ask: "doubles", choices: [0, 1] });
+  // The bullseye ends a leg as a double does; the darts after a bust count for nothing.
+  assert.deepEqual(scoreAnswer({ from: 50, out: "double" }, 0), { ask: "doubles", choices: [0, 1, 2, 3] });
+  assert.deepEqual(scoreAnswer({ from: 32, out: "double" }, 100), { ask: "doubles", choices: [0, 1, 2] });
   assert.deepEqual(scoreAnswer({ from: 60, out: "double" }, 20, { doubles: 2 }), {
     data: { score: 20, darts_at_double: 2 },
   });
@@ -263,11 +279,11 @@ test("a checkout asks for its darts and the darts at a double, and Cancel goes b
   assert.equal(text(card, ".score-line .typed"), "100");
   assert.ok($(card, '[data-pad="enter"]'));
   tap(card, '[data-pad="enter"]');
-  tap(card, '[data-pad="answer"][data-value="2"]');
+  tap(card, '[data-pad="answer"][data-value="3"]');
   assert.equal(text(card, ".score-line.ask"), "Darts at a double");
   tap(card, '[data-pad="answer"][data-value="2"]');
   assert.deepEqual(actions(hass), [
-    ["enter_visit", { config_entry_id: ENTRY, score: 100, checkout: true, darts: 2, darts_at_double: 2 }],
+    ["enter_visit", { config_entry_id: ENTRY, score: 100, checkout: true, darts: 3, darts_at_double: 2 }],
   ]);
   // A visit that leaves a double in reach asks for the darts at it.
   card.hass = update(hass, practice(60));
@@ -275,7 +291,7 @@ test("a checkout asks for its darts and the darts at a double, and Cancel goes b
   tap(card, '[data-pad="enter"]');
   assert.deepEqual(
     $$(card, '[data-pad="answer"]').map((button) => button.textContent),
-    ["0", "1", "2", "3"]
+    ["0", "1", "2"]
   );
   tap(card, '[data-pad="answer"][data-value="0"]');
   assert.deepEqual(actions(hass).at(-1), ["enter_visit", { config_entry_id: ENTRY, score: 20, darts_at_double: 0 }]);
@@ -373,8 +389,35 @@ test("during the question after a score, a digit only answers it", () => {
   // While the bot throws, the keys wait as the pad does.
   card.hass = update(hass, practice(501, { player: 2, bot: { player: 2, level: 60 }, scores: [{ player: 2, remaining: 501, bot: true }] }));
   assert.equal(press(card, "5"), false);
-  assert.equal(text(card, ".score-line .typed"), "0");
+  assert.equal(text(card, ".score-line .typed"), "–");
   assert.equal(actions(hass).length, 1);
+});
+
+test("a score half typed goes with the turn, and with it the question after a score", () => {
+  const turn = (player, remaining) =>
+    practice(remaining, {
+      player,
+      scores: [1, 2].map((seat) => ({ player: seat, name: ["Alex", "Sam"][seat - 1], remaining, legs: 0, sets: 0, average: null })),
+    });
+  const hass = board(turn(1, 40));
+  const card = mount("homedarts-scoreboard-card", hass);
+  tap(card, '.pad [data-pad="score"]');
+  type(card, "6");
+  // Back at the keys and with a new state of the same turn, what is typed stays.
+  tap(card, '.pad [data-pad="keys"]');
+  card.hass = update(hass, { "switch.detection": "on", ...turn(1, 40) });
+  tap(card, '.pad [data-pad="score"]');
+  assert.equal(text(card, ".score-line .typed"), "6");
+  // Alex's darts went in on the keys: Sam starts with an empty line, not with a 6.
+  card.hass = update(hass, turn(2, 40));
+  assert.equal(text(card, ".score-line"), "–");
+  type(card, "40");
+  tap(card, '[data-pad="enter"]');
+  assert.equal(text(card, ".score-line.ask"), "Darts for the checkout");
+  // Another screen entered Sam's visit: the question was about it.
+  card.hass = update(hass, turn(1, 32));
+  assert.equal(text(card, ".score-line"), "–");
+  assert.equal($(card, '[data-pad="answer"]'), null);
 });
 
 test("the score view takes the focus after a mouse, and not after a finger that gave it none", () => {

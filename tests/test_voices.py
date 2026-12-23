@@ -117,8 +117,10 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
         ".hidden/180.mp3",
         "old~/180.mp3",
     )
+    # A link out of the pack stays out, one within it counts.
     outside = recorded(tmp_path / "elsewhere", "matchshot.mp3")
     (pack / "matchshot.mp3").symlink_to(outside / "matchshot.mp3")
+    (pack / "names" / "sam.mp3").symlink_to(pack / "names" / "alex bee.mp3")
     # The scoreboard loads them with its login; media_source registers its views
     # before the first client freezes the routes of Home Assistant 2026.10.
     assert await async_setup_component(hass, "media_source", {})
@@ -133,6 +135,7 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
             "busted": [f"{base}/busted.mp3"],
             "gameshot": [f"{base}/Gameshot.wav", f"{base}/gameshot%2B2.wav"],
             "alex bee": [f"{base}/names/alex%20bee.mp3"],
+            "sam": [f"{base}/names/sam.mp3"],
         },
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
@@ -153,6 +156,22 @@ async def test_an_unknown_pack_has_no_sounds(
     for pack in ("russ-bray", "empty", "file.mp3", "..", "../media"):
         answer = await pack_of(client, pack)
         assert (answer["success"], answer["error"]["code"]) == (False, "not_found")
+
+
+def test_only_the_links_of_a_pack_are_followed(tmp_path):
+    """The callers look for a sound with every call: following every file of a pack
+    with thousands of names took longer than the call itself."""
+    pack = recorded(tmp_path / "names", *(f"{number}.mp3" for number in range(20)))
+    (pack / "alex.mp3").symlink_to(pack / "1.mp3")
+    with patch.object(
+        voices.Path, "resolve", autospec=True, side_effect=Path.resolve
+    ) as resolve:
+        assert len(voices._sounds(pack)) == 21
+    # The folder of the pack, and its one link.
+    assert [call.args[0].name for call in resolve.call_args_list] == [
+        "names",
+        "alex.mp3",
+    ]
 
 
 async def test_a_huge_folder_is_read_only_so_far(
@@ -400,8 +419,31 @@ async def test_a_pack_that_fails_halfway_leaves_the_one_before(
     }
     assert len(words(voices_folder / "piper-en")) == 419
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
-    # A sound no browser plays is no sound of a pack.
+    # So does one that cannot take its place: the one before is back in it.
     engine.fail_at = None
+    rename = Path.rename
+
+    def refused(path, target):
+        if path.name.endswith(".new"):
+            raise PermissionError("The folder is in use")
+        return rename(path, target)
+
+    with (
+        patch.object(voices.Path, "rename", refused),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await generate(hass)
+    assert error.value.translation_placeholders["error"] == "The folder is in use"
+    assert len(words(voices_folder / "piper-en")) == 419
+    assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
+    # A new pack has none before it.
+    with (
+        patch.object(voices.Path, "rename", refused),
+        pytest.raises(HomeAssistantError),
+    ):
+        await generate(hass, pack="fresh")
+    assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
+    # A sound no browser plays is no sound of a pack.
     engine.extension = "pcm"
     with pytest.raises(HomeAssistantError) as error:
         await generate(hass, pack="raw")

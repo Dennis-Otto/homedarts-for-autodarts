@@ -70,6 +70,13 @@ function wakeLock(t) {
     },
   });
   t.after(() => delete window.navigator.wakeLock);
+  // Only a request without an answer gets one, as in a browser.
+  const waiting = () => {
+    const ask = asked.at(-1);
+    assert.equal(ask.answered, undefined, "the card asked for a lock");
+    ask.answered = true;
+    return ask;
+  };
   const lock = () => {
     const sentinel = {
       type: "screen",
@@ -87,11 +94,11 @@ function wakeLock(t) {
     locks,
     held: () => locks.filter((sentinel) => !sentinel.released).length,
     grant: async () => {
-      asked.at(-1).resolve(lock());
+      waiting().resolve(lock());
       await settle();
     },
     refuse: async () => {
-      asked.at(-1).reject(new window.DOMException("Battery saver", "NotAllowedError"));
+      waiting().reject(new window.DOMException("Battery saver", "NotAllowedError"));
       await settle();
     },
   };

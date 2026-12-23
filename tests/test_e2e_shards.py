@@ -1,7 +1,7 @@
 """The browser test in shards, checked without a browser.
 
-CI runs the steps of tests/e2e/browser.py in four shards side by side: three runners for
-each Home Assistant version, one with two workers and two with one (BROWSER_SHARD and
+CI runs the steps of tests/e2e/browser.py on two runners for each Home Assistant version:
+half of the groups with two workers, the other half with one (BROWSER_SHARD and
 BROWSER_WORKERS of browser.sh). shards.py decides which steps a shard runs. browser.py imports
 Playwright, so its list of steps is read here from its source, and browser.sh runs
 here with a stand-in for docker that only notes what it is asked to do.
@@ -119,10 +119,11 @@ def test_four_shards_are_the_four_groups():
         assert {step.group for step in choose(STEPS, "", f"{part}/4")} == {part}
 
 
-def test_two_shards_take_every_other_group():
+def test_two_shards_take_neighbouring_groups_as_two_workers_each_do():
+    # So BROWSER_SHARD=1/2 runs the same steps with one worker and with two.
     first, second = (choose(STEPS, "", f"{part}/2") for part in (1, 2))
-    assert {step.group for step in first} == {1, 3}
-    assert {step.group for step in second} == {2, 4}
+    assert {step.group for step in first} == {1, 2}
+    assert {step.group for step in second} == {3, 4}
 
 
 def test_no_shard_is_the_whole_run():
@@ -213,12 +214,12 @@ def test_browser_steps_picks_every_step_that_a_beginning_begins():
 
 
 def test_browser_steps_picks_within_the_shard():
-    assert names(choose(DEMO, "training,steady", "1/2")) == [
+    assert names(choose(DEMO, "training,tablet", "1/2")) == [
         "training card",
         "training card editor",
     ]
     # A worker whose shard holds none of the steps asked for runs none.
-    assert choose(DEMO, "steady", "1/2") == []
+    assert choose(DEMO, "tablet", "1/2") == []
 
 
 def test_browser_steps_that_name_no_step_are_refused():
@@ -664,7 +665,7 @@ def groups_of(shard: str, workers: int) -> list[list[int]]:
         [
             group
             for group in range(1, shards.GROUPS + 1)
-            if (group - 1) % count == (part - 1) * workers + worker - 1
+            if shards.shard_of(group, count) == (part - 1) * workers + worker
         ]
         for worker in range(1, workers + 1)
     ]
@@ -680,9 +681,10 @@ def browser_jobs() -> list[dict]:
 
 def test_groups_of_follows_browser_sh():
     assert groups_of("1/1", 1) == [[1, 2, 3, 4]]
-    assert groups_of("1/1", 2) == [[1, 3], [2, 4]]
+    assert groups_of("1/1", 2) == [[1, 2], [3, 4]]
     assert groups_of("1/2", 2) == [[1], [2]]
     assert groups_of("2/2", 2) == [[3], [4]]
+    assert groups_of("2/2", 1) == [[3, 4]]
     assert groups_of("3/4", 1) == [[3]]
 
 

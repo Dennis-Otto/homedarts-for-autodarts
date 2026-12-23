@@ -31,13 +31,13 @@
       },
       "local": {
         "title": "Conectar diana local",
-        "description": "Introduce la dirección IP o el nombre de host de Board Manager, sin http:// ni puerto. La diana ya debe estar configurada en Board Manager.",
+        "description": "Introduce la dirección IP o el nombre de host del PC en el que se ejecuta Board Manager. La diana ya debe estar configurada en Board Manager.",
         "data": {
           "host": "IP o nombre de host de la diana",
           "port": "Puerto"
         },
         "data_description": {
-          "host": "Dirección IP o nombre de host del PC en el que se ejecuta Autodarts Board Manager, por ejemplo 192.168.1.50. Sin http:// ni puerto.",
+          "host": "Dirección IP o nombre de host del PC en el que se ejecuta Autodarts Board Manager, por ejemplo 192.168.1.50. También puedes pegar la dirección de Board Manager desde tu navegador.",
           "port": "Puerto de la API de Board Manager, normalmente 3180."
         }
       },

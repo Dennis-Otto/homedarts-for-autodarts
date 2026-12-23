@@ -573,6 +573,7 @@ export default {
   "history_empty": "Aquí aparecen las tiradas completadas.",
   "no_darts": "Aún no hay dardos en esta sesión. ¡Empieza a lanzar!",
   "new_session": "Nueva sesión",
+  "hit": "acierto",
   "hits": "aciertos",
   "mode": "Mapa de calor",
   "mode_beds": "Segmentos",
@@ -767,5 +768,6 @@ export default {
   "picker_doubles_description": "El porcentaje de aciertos de cada doble de la diana, para todos o para un jugador, con el doble favorito.",
   "picker_leaderboard": "Clasificación HomeDarts",
   "picker_leaderboard_description": "Los récords de todos los jugadores (mejor media, cierre más alto, más 180, menos dardos y otros) en el histórico, las últimas cuatro semanas o esta semana.",
-  "picker_strategy_description": "Vistas en directo, de marcador, de entrenamiento, de jugadores y de la diana, creadas automáticamente para cada diana."
+  "picker_strategy_description": "Vistas en directo, de marcador, de entrenamiento, de jugadores y de la diana, creadas automáticamente para cada diana.",
+  "not_loaded": "Esta tarjeta no se ha cargado. Toca para recargar la página."
 };

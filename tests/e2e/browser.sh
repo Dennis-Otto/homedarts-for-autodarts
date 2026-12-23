@@ -204,14 +204,6 @@ worker() {
 		sh -c "pip install --quiet --disable-pip-version-check --root-user-action=ignore --break-system-packages --require-hashes -r requirements-browser.txt && python browser.py"
 }
 
-# Every line of a worker, marked with its shard.
-label() {
-	local line
-	while IFS= read -r line || [[ -n "${line}" ]]; do
-		printf '[%s] %s\n' "$1" "${line}"
-	done
-}
-
 # Relative Compose paths also work with Git Bash on Windows.
 cd "${SCRIPT_DIR}"
 

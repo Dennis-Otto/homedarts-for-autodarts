@@ -20,8 +20,8 @@ Fang mit der schnellen Prüfung an. Darunter stehen die Meldungen der Einrichtun
 
 | Meldung | Ursache und Lösung |
 | --- | --- |
-| *Gib nur eine IP-Adresse oder einen Hostnamen ein.* | Die Adresse enthält mehr als den Host, etwa `http://`, einen Pfad oder einen Port. Trage nur die IP-Adresse oder den Hostnamen ein und den Port in sein eigenes Feld. |
-| *Der lokale Board Manager ist nicht erreichbar oder liefert keine gültigen Daten.* | Falsche Adresse oder falscher Port, der Board Manager läuft nicht, oder auf dem Port antwortet etwas anderes. Trage nur die IP-Adresse ein, ohne `http://` und ohne Port. |
+| *Gib nur eine IP-Adresse oder einen Hostnamen ein.* | Der Text ist keine Adresse eines Boards, etwa wegen eines Leerzeichens darin oder `https://` davor. Trage die IP-Adresse oder den Hostnamen ein, oder füge die Adresse ein, die der Browser für den Board Manager zeigt und die mit `http://` beginnt. |
+| *Der lokale Board Manager ist nicht erreichbar oder liefert keine gültigen Daten.* | Falsche Adresse oder falscher Port, der Board Manager läuft nicht, oder auf dem Port antwortet etwas anderes. Öffne die Adresse wie in Schritt 1 oben im Browser und berichtige sie im Formular, das deine Eingabe behält. |
 | *Das Board verweigert den Zugriff (HTTP 401 oder 403).* | Der Board Manager selbst braucht keine Anmeldung. Etwas vor Port 3180 blockiert Home Assistant, zum Beispiel ein Reverse Proxy, eine Firewall oder eine Anmeldeseite. Lass Home Assistant direkt auf das Board zugreifen oder trage die Adresse des Boards selbst ein. |
 | *Im Board Manager ist noch keine Board-ID eingerichtet.* | Das Board ist noch nicht bei Autodarts eingerichtet. Schließe die Einrichtung im Board Manager ab und versuche es erneut. |
 | *Es wurden keine neuen Boards automatisch gefunden.* | Die Suche findet nur Boards, die von deinem Internetanschluss aus registriert und noch nicht eingerichtet sind. Gib stattdessen die Adresse ein. |
@@ -207,7 +207,7 @@ Zieh alle Darts und bestätige den Hinweis, oder drücke *Automatische Kalibrier
 ### Karte fehlt oder ist veraltet
 
 - **Custom element doesn't exist: homedarts-card:** Starte Home Assistant nach der Installation neu und lade die Seite neu.
-- **Eine leere Stelle, wo eine Karte sein sollte:** Die Karten wurden nicht geladen. Die Browser-Konsole meldet `HomeDarts: the card module did not load` mit dem Grund. Lade die Seite neu; hinter einem Proxy prüfst du, ob er die große Datei `homedarts-card.js` abschneidet.
+- **Eine leere Stelle, wo eine Karte sein sollte, oder dort *Diese Karte wurde nicht geladen*:** Der Browser konnte die Karten nicht laden, etwa weil das WLAN einen Moment ausfiel. Tippe auf die Meldung oder lade die Seite neu. Kommt sie jedes Mal wieder, meldet die Browser-Konsole `HomeDarts: the card module did not load` mit dem Grund; hinter einem Proxy prüfst du, ob er die große Datei `homedarts-card.js` abschneidet.
 - **Nichts oder *Custom element doesn't exist* bei Home Assistant Cast:** Starte Home Assistant nach der Installation oder einem Update der Integration einmal neu und streame dann noch einmal. *Einstellungen → Dashboards → ⋮ → Ressourcen* listet `homedarts-strategy.js` unter `/homedarts/`, im Ordner der Version; mit Ressourcen in YAML trägst du die [Zeilen](cards.de.md#home-assistant-cast) selbst ein.
 - **Bei Home Assistant Cast nur die obere Leiste der Anzeigetafel, der Rest bleibt dunkel:** Der Chromecast hat einen älteren Browser, der mit seiner Firmware kommt, und HomeDarts 2.6.1 und älter rufen dort etwas auf, das er nicht kennt. Aktualisiere HomeDarts, starte Home Assistant neu und streame noch einmal: Die Karten zeigen sich dann in schlichten Farben. Ein anderer Chromecast, etwa einer, der in einen Fernseher eingebaut ist, kann einen neueren Browser haben und zeigt die Anzeigetafel wie gewohnt.
 - **Bei Home Assistant Cast nur der Titel und die Darts der Aufnahme, ohne die Spieler und ihre Punkte:** Der Chromecast hat einen älteren Browser, und HomeDarts 2.8.0 und älter ließen den Punkten einer Anzeigetafel in voller Höhe, wie das erzeugte Dashboard sie zeigt, dort keinen Platz. Aktualisiere HomeDarts, starte Home Assistant neu und streame noch einmal.
@@ -245,6 +245,7 @@ Ein Spieler hat einen Board-PC mit Ubuntu 24.04 und drei Kameras von Autodarts 1
 **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts →** Menü des Boards (⋮) → **Diagnosedaten herunterladen**. Die Datei enthält:
 
 - den Board-Zustand und die Zusammenfassung der Einstellungen;
+- unter `options` die Zahl neben dem Knopf einer Dartscheibe mit Bluetooth, ob ein Strom- und ein Lichtschalter gewählt sind und wie viele eigene Trainingspläne es gibt;
 - unter `local_readings` die Bewegung, ob die Kameras laufen, die Bildraten und die Last des Board-PCs;
 - die Board-Manager-Generation, die Verbindungen und das Leseintervall;
 - das Übungsspiel mit seinen Regeln und ob gerade ausgebullt wird;

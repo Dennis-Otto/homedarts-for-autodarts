@@ -238,7 +238,7 @@ The buttons below import a blueprint from GitHub, for example one you deleted.
 
   [![Import the visit score blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fvisit_score.yaml)
 
-- **Practice caller.** Who needs what, busts and game shots of the practice game on your speakers, in the language of Home Assistant.
+- **Practice caller.** Who needs what, busts, game shots and, if you like, the score of every visit of X01 on your speakers, in the language of Home Assistant.
 
   [![Import the practice caller blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fpractice_caller.yaml)
 

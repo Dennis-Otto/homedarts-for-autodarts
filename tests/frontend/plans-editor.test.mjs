@@ -230,8 +230,10 @@ test("the editor loads the board's plans, changes them and saves them", async ()
   assert.equal($(card, ".day").textContent, "Mo");
 
   // Typing changes the rows only; a choice and a tap draw the plans anew.
-  change($(card, '[data-edit="name"]'), "Abend", "input");
+  const name = $(card, '[data-edit="name"]');
+  change(name, "Abend", "input");
   change($(card, ".plan-amount"), "45", "input");
+  assert.equal($(card, '[data-edit="name"]') === name, true);
   change($(card, ".plan-game"), "singles", "change");
   assert.equal(card.shadowRoot.activeElement, $(card, ".plan-game"));
   // A select also reports its input, and a text field its change: each counts once,
@@ -350,6 +352,62 @@ test("the editor says when the plans cannot be loaded, and waits for nothing onc
   await settle();
   assert.equal(dialog.open, false);
   assert.equal($(card, ".plan-edit"), null);
+});
+
+test("a field that keeps the focus shows the number of its own plan", async () => {
+  // On an iPhone, a tapped button takes no focus: the field that has it keeps it.
+  const plan = (name, darts) => ({ name, steps: [{ drill: "doubles", darts }] });
+  const { callWS } = connection(plansAnswer([plan("One", 30), plan("Two", 50), plan("Three", 70)]));
+  const card = setup({ callWS });
+  await opened(card);
+  const amounts = () => $$(card, ".plan-amount").map((field) => field.value);
+  const field = $$(card, ".plan-amount")[1];
+  field.focus();
+  change(field, "55", "input");
+  $(card, ".plan-remove").click();
+  assert.deepEqual($$(card, '[data-edit="name"]').map((name) => name.value), ["Two", "Three"]);
+  assert.deepEqual(amounts(), ["55", "70"]);
+});
+
+test("an answer counts for the opening that asked for it, not for the next one", async () => {
+  const asked = [];
+  const callWS = () => new Promise((resolve, reject) => asked.push({ resolve, reject }));
+  const card = setup({ callWS });
+  const dialog = $(card, ".plans-dialog");
+  const open = () => $(card, ".plans-open").click();
+  const close = () => $(card, ".plans-cancel").click();
+  open();
+  close();
+  open();
+  close();
+  open();
+  // The first two answers come late, one of them as a failure: the third opening waits on.
+  asked[0].resolve({ plans: [EVENING], limits: LIMITS });
+  asked[1].reject(new Error("Timeout"));
+  await settle();
+  assert.equal(text(card, ".plans-body"), "Loading the plans …");
+  assert.equal($(card, ".plans-error").hidden, true);
+  asked[2].resolve({ plans: [EVENING], limits: LIMITS });
+  await settle();
+  assert.equal(text(card, "legend"), "Plan 1");
+
+  // So do the answers to a save: closed and opened again meanwhile, the editor stays open,
+  // and Save stays off until its plans are there.
+  submit(card);
+  close();
+  open();
+  asked[3].resolve();
+  await settle();
+  assert.equal(dialog.open, true);
+  asked[4].resolve({ plans: [EVENING], limits: LIMITS });
+  await settle();
+  submit(card);
+  close();
+  open();
+  asked[5].reject(new Error("Taken"));
+  await settle();
+  assert.equal($(card, ".plans-save").disabled, true);
+  assert.equal($(card, ".plans-error").hidden, true);
 });
 
 test("a preview opens no editor", () => {

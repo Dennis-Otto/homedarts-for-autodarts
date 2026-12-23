@@ -31,13 +31,13 @@
       },
       "local": {
         "title": "Connecter une cible locale",
-        "description": "Saisissez l'adresse IP ou le nom d'hôte de Board Manager, sans http:// ni numéro de port. La cible doit déjà être configurée dans Board Manager.",
+        "description": "Saisissez l'adresse IP ou le nom d'hôte du PC sur lequel tourne Board Manager. La cible doit déjà être configurée dans Board Manager.",
         "data": {
           "host": "IP ou nom d'hôte de la cible",
           "port": "Port"
         },
         "data_description": {
-          "host": "Adresse IP ou nom d'hôte du PC sur lequel tourne Autodarts Board Manager, par exemple 192.168.1.50. Sans http:// ni numéro de port.",
+          "host": "Adresse IP ou nom d'hôte du PC sur lequel tourne Autodarts Board Manager, par exemple 192.168.1.50. Vous pouvez aussi coller l'adresse de Board Manager depuis votre navigateur.",
           "port": "Port de l'API Board Manager, en général 3180."
         }
       },

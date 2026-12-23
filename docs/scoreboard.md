@@ -97,7 +97,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
 ## Choose the next game
 
-Tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a match or a training game ends, with the last choice ready for a rematch; a dart thrown instead closes it again.
+Tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a match or a training game ends, with the last choice ready for a rematch; a dart thrown instead closes it again. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
 
 Beside **New game**, one tap starts the [plan of the day](games.md#training-plans). While a plan runs, the header says which step you are on, and **Skip** and **Stop** below the score leave the step or end the plan, each after a second tap.
 
@@ -176,7 +176,7 @@ For a [tournament](games.md#tournaments) of three to 32 players, the screen at t
 
 1. **Start it here:** tap **New game**, then **Tournament**. Choose the named players, up to eight for a round robin and 32 for the other formats, X01 with start scores for a handicap or a Cricket game, round robin, knockout, double elimination or groups and knockout, legs and sets or the best of a number of legs, the points of the table, the rules, the match for third place and a random draw, and tap **Start tournament**.
 2. **During a match,** the title line names the round and the match, for example *Tournament · Semi-final · Match 5 of 7* or *Tournament · Group B · Round 2 · Match 6 of 63*.
-3. **Between the matches,** the summary of the match stays for a few seconds, then the table of a round robin, the tables of the groups or the bracket shows, with the losers' bracket of a double elimination below it, with the next match and a countdown. **Start now** starts it at once; otherwise it starts by itself as soon as the darts are out of the board.
+3. **Between the matches,** the summary of the match stays for a few seconds, then the table of a round robin, the tables of the groups or the bracket shows, with the losers' bracket of a double elimination below it, with the next match, a countdown and the time at which the tournament is expected to end. **Start now** starts the match at once; otherwise it starts by itself as soon as the darts are out of the board.
 4. **At the end,** a banner names the winner of the tournament, and the table or the bracket stays until a new match begins. *Stop tournament* on the new game screen ends a tournament early. Starting a new tournament while one is played stops that one first, after a second tap.
 5. **On several boards,** the scoreboard of every board shows its own match, and between the matches a box for every board above the table or the bracket: what it plays, or when its next match starts, its own box marked, and the expected end of the tournament. [A tournament on several boards](games.md#a-tournament-on-several-boards).
 

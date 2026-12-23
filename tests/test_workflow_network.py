@@ -25,13 +25,19 @@ import yaml
 
 ROOT = Path(__file__).parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
-PROJECT_WORKFLOWS = (
-    "e2e.yml",
-    "release-type.yml",
-    "translations.yml",
-    "twice.yml",
-    "visual-comment.yml",
-    "visual.yml",
+# The files that the blueprint keeps, one a line.
+OWNED = {
+    line
+    for line in (ROOT / ".github" / "blueprint" / "owned.txt")
+    .read_text(encoding="utf-8")
+    .splitlines()
+    if line and not line.startswith("#")
+}
+# Every other workflow, so that a new one of the project has to follow the rules here.
+PROJECT_WORKFLOWS = tuple(
+    path.name
+    for path in sorted(WORKFLOWS.glob("*.y*ml"))
+    if path.relative_to(ROOT).as_posix() not in OWNED
 )
 
 GITHUB = {"api.github.com", "github.com"}
@@ -81,7 +87,7 @@ HOSTS = {
 }
 # The scripts that start containers: Home Assistant, the simulated board, Playwright.
 CONTAINERS = re.compile(
-    r"\bbash tests/e2e/(run|browser|screenshots|visual|demo|live_demo)\.sh\b"
+    r"\bbash tests/e2e/(run|scenarios|browser|screenshots|visual|demo|live_demo)\.sh\b"
 )
 
 
@@ -116,27 +122,26 @@ def test_every_job_has_its_hosts_here():
     assert set(JOBS) == set(HOSTS)
 
 
+def test_the_workflows_of_the_blueprint_are_told_from_those_of_the_project():
+    # Without either, the tests of the rules would look at nothing.
+    assert "e2e.yml" in PROJECT_WORKFLOWS
+    assert "ci.yml" not in PROJECT_WORKFLOWS
+    assert (WORKFLOWS / "ci.yml").is_file()
+
+
 def test_the_screenshot_bot_reaches_the_hosts_that_the_images_need():
     # The render jobs of the screenshot bot of the blueprint (screenshot-bot.yml)
-    # allow the hosts of their own steps and those of .github/screenshots.toml, and
-    # block every other one: the settings name what the images need besides, as
-    # the jobs of the visual check reach it, and nothing that the shared job allows
-    # already. The API is one of those hosts, for the steps of the bot.
-    bot = yaml.safe_load((WORKFLOWS / "screenshot-bot.yml").read_text(encoding="utf-8"))
-    endpoints = harden_runner(bot["jobs"]["render"])["allowed-endpoints"].split()
-    shared = {
-        endpoint.removesuffix(":443")
-        for endpoint in endpoints
-        if endpoint.endswith(":443")
-    }
+    # allow the hosts of their own steps, GitHub with its API and the Python packages,
+    # and those of .github/screenshots.toml, and block every other one: the settings
+    # name what the images need besides, as the jobs of the visual check reach it. The
+    # workflow itself is the blueprint's to test: any update may change its jobs.
+    shared = GITHUB | PYTHON_PACKAGES
     settings = tomllib.loads(
         (ROOT / ".github" / "screenshots.toml").read_text(encoding="utf-8")
     )
     assert all(host.endswith(":443") for host in settings["hosts"])
-    named = {host.removesuffix(":443") for host in settings["hosts"]}
-    assert named == IMAGES - shared
-    # A set of hosts, not a text: GitHub and its API come with the shared job.
-    assert shared.issuperset(GITHUB)
+    named = [host.removesuffix(":443") for host in settings["hosts"]]
+    assert sorted(named) == sorted(IMAGES - shared)
 
 
 @pytest.mark.parametrize("key", sorted(HOSTS), ids="/".join)

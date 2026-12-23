@@ -18,7 +18,7 @@ import pytest
 import voluptuous as vol
 from homeassistant.components.blueprint import models
 from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
-from homeassistant.core import CoreState, SupportsResponse, callback
+from homeassistant.core import CoreState, State, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -33,6 +33,7 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
     async_mock_service,
     get_scheduled_timer_handles,
+    mock_restore_cache,
 )
 from yaml import safe_dump, safe_load
 
@@ -62,6 +63,7 @@ from .local_helpers import (
 )
 from .local_helpers import WEBHOOK_PATH as ONLINE_BRIDGE
 from .test_docs_links import slug
+from .test_manual_board import entity as manual_entity
 from .test_manual_board import setup_manual
 
 pytestmark = pytest.mark.usefixtures("blueprint_folder")
@@ -460,7 +462,7 @@ async def test_blueprints_follow_the_real_board_events(
                 "training_session",
                 {"board_events": events, "detection": "switch.detection"},
             ),
-            # A visit crosses 100 points before its third dart, too.
+            # The visit of 140 that busts below is none of them.
             (
                 "highlight_photo",
                 {**PHOTO, "board_events": events, "minimum_score": 100},
@@ -556,7 +558,6 @@ async def test_blueprints_follow_the_real_board_events(
     ]
     assert not switch_on
     assert [call.data["message"] for call in photos] == [
-        "140!",
         "Checkout 101 by Lea!",
         "180!",
         "Checkout 101 by Dennis!",
@@ -567,7 +568,6 @@ async def test_blueprints_follow_the_real_board_events(
     ]
     # The gallery names each photo by the time, the player at the board and the score.
     assert [photo_name(call) for call in snapshots] == [
-        "Dennis_140.jpg",
         "Lea_checkout-101.jpg",
         "180.jpg",
         "Dennis_checkout-101.jpg",
@@ -660,11 +660,23 @@ async def test_blueprints_follow_the_real_board_events(
         await visit(hass, coordinator, T20, S1, S1)
     assert spoken(speak)[heard:][-1] == "Round limit, and the match, Lea!"
 
+    # A visit entered as its score, instead of dart by dart.
+    with patch.object(coordinator.client, "get_state", side_effect=unchanged_board):
+        await coordinator.async_start_game(301, names=["Dennis", "Lea"], max_rounds=0)
+        await coordinator.async_set_practice_option("manual_entry", True)
+        await hass.services.async_call(
+            "homedarts", "enter_visit", {"score": 100}, blocking=True
+        )
+        await hass.async_block_till_done()
+
     # Whatever a blueprint reads is in the events it listens to.
     for path in PATHS:
         kinds = listened(path)
         if not kinds:
             continue
+        # A short visit is called with the turn that follows it.
+        if path.stem == "practice_caller":
+            kinds.add("visit_completed")
         assert kinds <= payloads.keys(), path.stem
         available = set().union(*(payloads[kind] for kind in kinds))
         assert read_attributes(path) <= available, path.stem
@@ -714,6 +726,60 @@ async def test_visit_score_runs_actions_for_high_visits_once(hass):
     assert calls[0].data["segments"] == ["T20", "T20", "S20"]
 
 
+async def test_a_visit_that_busts_scores_nothing_in_any_blueprint(
+    hass, freezer, tmp_path
+):
+    """An X01 visit counts what comes off the score: 140 points that bust are
+    nothing to celebrate, and the caller calls no 140."""
+    celebrate = async_mock_service(hass, "test", "celebrate")
+    light = async_mock_service(hass, "test", "light")
+    photos = async_mock_service(hass, "test", "photo")
+    speak = async_mock_service(hass, "tts", "speak")
+    publish = async_mock_service(hass, "mqtt", "publish")
+    saves(hass)
+    hass.states.async_set(EVENTS, "unknown")
+    practice_state(hass, 100)
+    await automate_all(
+        hass,
+        [
+            (
+                "visit_score",
+                {
+                    "board_events": EVENTS,
+                    "minimum_score": 100,
+                    "celebration": [
+                        {"action": "test.celebrate", "data": {"score": "{{ score }}"}}
+                    ],
+                },
+            ),
+            (
+                "light_show",
+                {
+                    "board_events": EVENTS,
+                    "maximum_actions": [{"action": "test.light"}],
+                },
+            ),
+            ("highlight_photo", {**PHOTO, "minimum_score": 100}),
+            ("dart_caller", {**VOICE, "silent_in_practice_games": False}),
+            ("score_display", {**AWTRIX, "minimum_score": 100}),
+        ],
+    )
+    three = {"darts": 3, "game": 501, "name": "Alex"}
+    fire(hass, "visit_thrown", score=180, scored=0, bust=True, **three)
+    await settle(hass)
+    fire(hass, "visit_completed", score=120, darts=2, scored=0, bust=True, game=501)
+    await settle(hass)
+    await pass_time(hass, freezer, 1)
+    assert not celebrate and not light and not photos and not publish
+    # The dart caller, alone in a practice game, says what the visit scored.
+    assert spoken(speak) == ["0", "0"]
+    # Darts before the opening double score nothing, either.
+    fire(hass, "visit_thrown", score=160, scored=100, **three)
+    await settle(hass)
+    assert [call.data["score"] for call in celebrate] == [100]
+    assert awtrix_screens(publish) == [("100!", GOLD)]
+
+
 async def test_visit_score_leaves_the_bot_out_unless_asked(hass):
     mine = async_mock_service(hass, "test", "celebrate")
     every = async_mock_service(hass, "test", "every")
@@ -747,6 +813,33 @@ async def test_visit_score_leaves_the_bot_out_unless_asked(hass):
     # The bot's darts are not in the board.
     assert [call.data["score"] for call in mine] == [140]
     assert [call.data["score"] for call in every] == [180, 140, 100]
+
+
+async def test_visit_score_celebrates_one_visit_after_the_other(hass, freezer):
+    """A high visit during a long celebration, such as a song, gets its own after it."""
+    calls = async_mock_service(hass, "test", "celebrate")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass,
+        "visit_score",
+        {
+            "board_events": EVENTS,
+            "minimum_score": 100,
+            "celebration": [
+                {"action": "test.celebrate", "data": {"score": "{{ score }}"}},
+                {"delay": {"seconds": 10}},
+            ],
+        },
+    )
+    fire(hass, "visit_thrown", score=180, darts=3)
+    await until_waiting(hass, 10)
+    fire(hass, "visit_thrown", score=140, darts=3)
+    await settle(hass)
+    assert [call.data["score"] for call in calls] == [180]
+    await tick(hass, freezer, 10)
+    await until_waiting(hass, 10)
+    assert [call.data["score"] for call in calls] == [180, 140]
+    await pass_time(hass, freezer, 10)
 
 
 # -- dart caller ---------------------------------------------------------------------
@@ -1037,6 +1130,167 @@ async def test_practice_caller_plays_the_sounds_of_a_voice_pack(hass, tmp_path):
         "Sam, you require 40",
         "Round limit, and the leg, Sam!",
     ]
+
+
+# Alex and Sam in a match of 501; an event of a visit names its player alone.
+ALEX_UP = {"game": 501, "players": 2, "player": 1, "name": "Alex"}
+SAM_UP = {"game": 501, "players": 2, "player": 2, "name": "Sam"}
+VISIT = {"game": 501, "name": "Alex", "darts": 3}
+
+
+async def test_practice_caller_calls_the_scores_of_visits_when_asked(hass):
+    """The score of a visit as its third dart lands, once; a bust and a game shot
+    have their own calls, and Cricket has none."""
+    calls = async_mock_service(hass, "tts", "speak")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass, "practice_caller", {**VOICE, "visit_message": "{{ visit_call }}"}
+    )
+    bust = {**VISIT, "score": 100, "scored": 0, "bust": True, "call": "No score"}
+    won = {**VISIT, "score": 100, "scored": 100, "won": True, "call": "100"}
+    maximum = {"score": 180, "scored": 180, "call": "One hundred and eighty!"}
+    await fire_all(
+        hass,
+        [
+            ("visit_thrown", {**VISIT, **maximum}),
+            ("visit_completed", {**VISIT, **maximum, "thrown": True}),
+            ("turn_changed", {**SAM_UP, "remaining": 81, "checkout": "T15 D18"}),
+            # Nothing came off the score, such as before the opening double.
+            ("visit_thrown", {**VISIT, "score": 60, "scored": 0, "call": "No score"}),
+            ("visit_thrown", bust),
+            ("bust", {**ALEX_UP, "remaining": 100}),
+            ("visit_completed", {**bust, "darts": 2, "thrown": False}),
+            ("turn_changed", {**SAM_UP, "remaining": 81, "checkout": "T15 D18"}),
+            ("visit_thrown", won),
+            ("leg_won", {**ALEX_UP, "darts": 15, "match": False}),
+            ("visit_completed", {**won, "darts": 2, "thrown": False}),
+            ("turn_changed", {**ALEX_UP, "remaining": 501, "checkout": None}),
+            ("visit_thrown", {**VISIT, "game": "cricket", "score": 120, "call": "120"}),
+            # An integration without what a visit counts.
+            ("visit_thrown", {**VISIT, "score": 120, "call": "120"}),
+        ],
+    )
+    assert spoken(calls) == [
+        "One hundred and eighty!",
+        "Sam, you require 81",
+        "No score",
+        "No score",
+        "Sam, you require 81",
+        "Game shot, and the leg, Alex!",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("visit", "message", "said"),
+    [
+        # Two darts, pulled: the next player is up at once.
+        ({"darts": 2, "thrown": False}, "{{ score }}", "45. Sam, you require 81"),
+        # A visit entered as its score.
+        ({"thrown": True, "total": True}, "{{ score }}!", "45! Sam, you require 81"),
+        (
+            {"darts": 1, "thrown": False},
+            "{{ thrower }} scored {{ score }}",
+            "Alex scored 45. Sam, you require 81",
+        ),
+        (
+            {"darts": 1, "thrown": False, "name": None, "bot": True},
+            "{{ thrower }}: {{ score }}",
+            "Bot: 45. Sam, you require 81",
+        ),
+    ],
+)
+async def test_practice_caller_calls_a_short_visit_with_the_next_player(
+    hass, visit, message, said
+):
+    """Both come at once, and the second call would cut off the first."""
+    calls = async_mock_service(hass, "tts", "speak")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(hass, "practice_caller", {**VOICE, "visit_message": message})
+    scored = {**VISIT, "score": 45, "scored": 45, **visit}
+    sam = {**SAM_UP, "remaining": 81, "checkout": "T15 D18"}
+    events = [("visit_completed", scored), ("turn_changed", sam)]
+    if visit.get("total"):
+        events.insert(0, ("visit_thrown", {**scored, "thrown": None}))
+    await fire_all(hass, events)
+    assert spoken(calls) == [said]
+    # Without a call for the next player, the visit alone.
+    await fire_all(
+        hass, [events[-2], ("turn_changed", {**sam, "remaining": 321, "checkout": ""})]
+    )
+    assert spoken(calls)[1:] == [said.removesuffix(" Sam, you require 81").rstrip(".")]
+
+
+async def test_practice_caller_calls_the_visits_of_a_real_match(hass):
+    """The visits of a match on the events of the integration: each is called
+    once, whether its darts come one by one or as its score."""
+    await setup_manual(hass)
+    calls = async_mock_service(hass, "tts", "speak")
+    await automate(
+        hass,
+        "practice_caller",
+        {
+            **VOICE,
+            "board_events": manual_entity(hass, "event", "board_events"),
+            "visit_message": "{{ visit_call }}",
+        },
+    )
+
+    async def act(service: str, **data) -> list[str]:
+        """What the caller says to an action of the integration."""
+        heard = len(calls)
+        await hass.services.async_call("homedarts", service, data, blocking=True)
+        await hass.async_block_till_done()
+        return spoken(calls)[heard:]
+
+    await act(
+        "start_game", game="301", players=["Alex", "Sam"], start_scores=[201, 201]
+    )
+    # Three darts: with the third one, not again with the next player.
+    assert await act("throw_dart", segment="T20") == []
+    assert await act("throw_dart", segment="T20") == []
+    assert await act("throw_dart", segment="S1") == ["121"]
+    assert await act("next_player") == []
+    # A visit entered as its score brings the next player at once.
+    assert await act("enter_visit", score=100) == ["100. Alex, you require 80"]
+    # A bust and the game shot of the match have their own calls.
+    assert await act("throw_dart", segment="T20") == []
+    assert await act("throw_dart", segment="T20") == ["No score"]
+    assert await act("next_player") == ["Sam, you require 101"]
+    assert await act("throw_dart", segment="T20") == []
+    assert await act("next_player") == ["60. Alex, you require 80"]
+    assert await act("enter_visit", checkout=True) == [
+        "Game shot, and the match, Alex!"
+    ]
+
+
+async def test_practice_caller_calls_visits_with_the_sounds_of_a_voice_pack(
+    hass, tmp_path
+):
+    calls = async_mock_service(hass, "tts", "speak")
+    sounds = voice_pack(hass, tmp_path, "0.mp3", "60.mp3", "yr_40.mp3")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass,
+        "practice_caller",
+        {**VOICE, "voice_pack": "russ-bray", "visit_message": "{{ score }}"},
+    )
+    alone = {"game": 501, "players": 1, "player": 1, "name": None}
+    sixty = {**VISIT, "score": 60, "scored": 60}
+    up = ("turn_changed", {**alone, "remaining": 40, "checkout": "D20"})
+    await fire_all(
+        hass,
+        [
+            ("visit_thrown", sixty),
+            ("visit_completed", {**sixty, "thrown": True}),
+            up,
+            ("visit_thrown", {**sixty, "scored": 0}),
+            # One sound can't say both.
+            ("visit_completed", {**sixty, "darts": 1, "thrown": False}),
+            up,
+        ],
+    )
+    assert played(sounds) == ["60.mp3", "yr_40.mp3", "0.mp3"]
+    assert spoken(calls) == ["60. You require 40"]
 
 
 async def test_practice_caller_names_the_team_of_a_team_match(hass):
@@ -1504,6 +1758,28 @@ async def test_takeout_actions(hass):
     fire(hass, "takeout_finished")
     await hass.async_block_till_done()
     assert (len(started), len(finished)) == (1, 1)
+
+
+async def test_the_end_of_a_takeout_waits_for_the_actions_of_its_start(hass, freezer):
+    """Darts pulled before a slow light is done still turn it off afterwards."""
+    finished = async_mock_service(hass, "test", "finished")
+    hass.states.async_set(EVENTS, "unknown")
+    await automate(
+        hass,
+        "takeout",
+        {
+            "board_events": EVENTS,
+            "takeout_started": [{"delay": {"seconds": 5}}],
+            "takeout_finished": [{"action": "test.finished"}],
+        },
+    )
+    fire(hass, "takeout_started")
+    await until_waiting(hass, 5)
+    fire(hass, "takeout_finished")
+    await settle(hass)
+    assert not finished
+    await pass_time(hass, freezer, 5)
+    assert len(finished) == 1
 
 
 async def test_detection_follows_presence(hass):
@@ -3572,6 +3848,35 @@ async def test_score_display_shows_the_game_again_after_a_restart(hass, freezer)
     await reloaded(hass)
     await hass.async_block_till_done()
     assert awtrix_screens(publish)[2:] == [None, None]
+
+
+@pytest.mark.parametrize(("away", "shown"), [(IDLE - 60, True), (6 * 3600, False)])
+async def test_score_display_leaves_a_restart_long_after_the_game_alone(
+    hass, freezer, away, shown
+):
+    """The game stays set overnight: a restart of Home Assistant then does not
+    light up the display with the score. It only brings back the clock, which a
+    display that held the score while Home Assistant was away still needs."""
+    publish = async_mock_service(hass, "mqtt", "publish")
+    ran = dt_util.utcnow()
+    freezer.tick(timedelta(seconds=away))
+    hass.set_state(CoreState.not_running)
+    hass.states.async_set(EVENTS, "unknown")
+    practice_state(hass, 301)
+    mock_restore_cache(
+        hass,
+        [State("automation.automation_0", "on", {"last_triggered": ran.isoformat()})],
+    )
+    await saved(hass, "score_display", AWTRIX)
+    (automation,) = hass.states.async_all("automation")
+    assert automation.entity_id == "automation.automation_0"
+    if shown:
+        async with waits(hass, IDLE):
+            await hass.async_start()
+    else:
+        await hass.async_start()
+        await settle(hass)
+    assert awtrix_screens(publish) == [("301", WHITE) if shown else None]
 
 
 async def test_score_display_ignores_the_save_of_another_automation(hass, freezer):

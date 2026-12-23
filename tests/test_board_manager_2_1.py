@@ -54,6 +54,10 @@ from .local_helpers import (
 from .test_realtime import REAL_EVENTS, Socket, entity_events
 from .test_stuck_takeout import pass_time
 
+# Only the reads of a test, none that the setup plans, however slow the machine is: see
+# tests/test_connection.py.
+pytestmark = pytest.mark.usefixtures("freezer")
+
 FRAMES = Path(__file__).parent / "fixtures" / "board_manager_2.1.0_frames.jsonl"
 MISSES = Path(__file__).parent / "fixtures" / "board_manager_2.1.0_misses.jsonl"
 

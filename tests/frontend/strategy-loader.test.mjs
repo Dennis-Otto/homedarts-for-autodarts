@@ -115,6 +115,9 @@ test("a failed load leaves the stand-ins waiting, and the next update of Home As
   stateOnly.hass = first;
   // Gone again before the module came.
   const gone = standIn("homedarts-doubles-card");
+  // The overlay of a stream.
+  const overlay = standIn("homedarts-scoreboard-card");
+  overlay.setConfig({ ...config("homedarts-scoreboard-card"), overlay: "chroma" });
   document.body.append(gone);
   gone.remove();
   // Settings that setConfig of the card refuses: Home Assistant shows them only on a rebuild.
@@ -136,14 +139,30 @@ test("a failed load leaves the stand-ins waiting, and the next update of Home As
     warn.mock.calls.map(({ arguments: [text, error] }) => [text, error.message]),
     [["HomeDarts: the card module did not load", "offline"]]
   );
+  // Whoever looks at the page reads it in the place of the card, and a tap loads the page
+  // again. The picture of a stream stays clean.
+  const reload = t.mock.method(page.location, "reload", () => {});
+  const offer = shown.querySelector("ha-card[role=alert] > button");
+  assert.equal(offer.textContent, "This card did not load. Tap to reload the page.");
+  offer.click();
+  assert.equal(reload.mock.callCount(), 1);
+  assert.equal(overlay.childNodes.length, 0);
+  // The next try, which the next update of Home Assistant makes, adds nothing to it.
+  const again = loadCards(() => Promise.reject(new Error("still offline")));
+  shown.hass = first;
+  await assert.rejects(again, /still offline/);
+  await settle();
+  assert.equal(shown.childNodes.length, 1);
+  assert.equal(warn.mock.callCount(), 1);
 
-  for (const card of [shown, edited, away, bare, stateOnly, gone, invalid]) card.hass = second;
+  for (const card of [shown, edited, away, bare, stateOnly, gone, overlay, invalid]) card.hass = second;
   await loadCards();
   await settle();
 
   assert.equal(typeof customElements.get(LOADED), "function");
   // The same element is the card now, with the newest of all that it was given.
   assert.ok(isCard(shown));
+  assert.equal(shown.childNodes.length, 0);
   assert.equal(shown._hass, second);
   assert.equal(shown.preview, true);
   assert.equal(Object.hasOwn(shown, "preview"), false);

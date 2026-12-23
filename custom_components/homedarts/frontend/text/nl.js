@@ -573,6 +573,7 @@ export default {
   "history_empty": "Afgeronde beurten verschijnen hier.",
   "no_darts": "Nog geen darts in deze sessie. Begin met gooien!",
   "new_session": "Nieuwe sessie",
+  "hit": "treffer",
   "hits": "treffers",
   "mode": "Heatmap",
   "mode_beds": "Vakken",
@@ -767,5 +768,6 @@ export default {
   "picker_doubles_description": "Het trefferpercentage van elke dubbel op het bord, voor iedereen of één speler, met de favoriete dubbel.",
   "picker_leaderboard": "HomeDarts-ranglijst",
   "picker_leaderboard_description": "Records van alle spelers: beste gemiddelde, hoogste uitgooi, meeste 180's, minste darts en meer, van aller tijden, van de laatste vier weken of van deze week.",
-  "picker_strategy_description": "Live-, scorebord-, trainings-, spelers- en bordweergaven voor elk bord, automatisch opgebouwd."
+  "picker_strategy_description": "Live-, scorebord-, trainings-, spelers- en bordweergaven voor elk bord, automatisch opgebouwd.",
+  "not_loaded": "Deze kaart is niet geladen. Tik om de pagina opnieuw te laden."
 };

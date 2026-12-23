@@ -245,6 +245,32 @@ async def test_a_streak_of_one_day_and_the_words_of_the_sensors(hass, freezer):
     await turn_off(hass)
 
 
+async def test_a_day_with_darts_keeps_the_streak_without_the_sensor_of_the_darts(
+    hass, freezer
+):
+    """Someone who trains without a goal disables "Darts today": the sensor of the
+    streak still knows that a dart was thrown."""
+    calls = async_mock_service(hass, "test", "remind")
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-09-24 18:00:00+02:00")
+    device = await board_sensors(hass)
+    sensors(hass, 30, 0, 5)
+    hass.states.async_remove(TODAY)
+    await automate(
+        hass, "training_reminder", {"board": device, "reminder_actions": ACTIONS}
+    )
+    await at(hass, freezer, "24 19:00:00")
+    assert calls == []
+    # Without a dart the next day, the streak ends tonight.
+    sensors(hass, 0, 0, 5)
+    hass.states.async_remove(TODAY)
+    await at(hass, freezer, "25 19:00:00")
+    assert reminded(calls) == [
+        ("Throw a dart today to keep your streak of 5 days.", [0, 0, 0, 5])
+    ]
+    await turn_off(hass)
+
+
 async def test_a_board_without_the_sensors_stays_quiet(hass, freezer):
     """A board whose sensors are disabled, or a device that is no longer there."""
     calls = async_mock_service(hass, "test", "remind")

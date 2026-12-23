@@ -197,11 +197,32 @@ async def test_lookup_lists_no_board_at_an_address_of_no_board(
 
 
 @pytest.mark.parametrize(
+    ("ports", "expected"),
+    [
+        ({"insecurePort": "3181", "port": "443"}, 3181),
+        ({"insecurePort": 3181}, 3181),
+        # A port that is none gives way to the other one, as in an announcement.
+        ({"insecurePort": "none", "port": "3182"}, 3182),
+        ({"insecurePort": "\u00b2", "port": True}, 3180),
+        ({"insecurePort": "9" * 5000, "port": 70000}, 3180),
+        ({}, 3180),
+    ],
+)
+async def test_lookup_takes_the_plain_http_port(hass, aioclient_mock, ports, expected):
+    listed = [{"boardId": "board-1", "ip": "192.0.2.10", **ports}]
+    aioclient_mock.get(DISCOVERY_URL, json=listed)
+    (board,) = await async_discover_boards(async_get_clientsession(hass))
+    assert board["port"] == expected
+
+
+@pytest.mark.parametrize(
     ("properties", "port", "expected"),
     [
         ({"insecurePort": "3181"}, 443, 3181),
         ({"insecurePort": "none"}, 3182, 3182),
         ({"insecurePort": "70000"}, None, 3180),
+        # A digit for str.isdigit(), but no number for int().
+        ({"insecurePort": "\u00b2"}, 3182, 3182),
         ({}, 3183, 3183),
     ],
 )

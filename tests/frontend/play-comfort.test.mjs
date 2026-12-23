@@ -494,7 +494,7 @@ test("a finger aims with the loupe and sets the dart where it lets go", () => {
   assert.deepEqual([loupe.style.left, loupe.style.top], ["794px", "34px"]);
   touch(board, "pointermove", 1, 347, 100);
   // New states leave the pad as it is while the finger is on it.
-  card.hass = update(hass, { ...visit(...throws), "sensor.training_darts": "7" });
+  card.hass = update(hass, { ...visit(...throws, dart(5, 1, { dart: 2, x: -0.2, y: 0.7 })), "sensor.training_darts": "7" });
   assert.equal($(card, ".pad-board"), board);
   // Where it lets go, the dart is; the click after it counts once.
   touch(board, "pointerup", 1, 347, 178);

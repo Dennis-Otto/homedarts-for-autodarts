@@ -354,3 +354,20 @@ def test_a_higher_daily_goal_is_reached_anew():
     assert records.snapshot(day)["goal_reached"] is True
     records.set_goal(9, day + timedelta(days=1))
     assert records.goal_day == day
+
+
+def test_a_training_game_shows_its_personal_best_or_a_better_result():
+    records = PersonalRecords()
+    assert records.best_of("checkout_121", None) is None
+    assert records.best_of("checkout_121", 125) == 125
+    attempt = {"drill": "checkout_121", "success": True, "target": 130}
+    records.observe("checkout_attempt", attempt, MONDAY)
+    clock = {"drill": "around_the_clock", "darts": 40}
+    records.observe("drill_finished", clock, MONDAY)
+    # The last results of the game no longer know the best, or know a worse one.
+    assert records.best_of("checkout_121", None) == 130
+    assert records.best_of("checkout_121", 125) == 130
+    assert records.best_of("around_the_clock", 55) == 40
+    # A result from before the records can be better: more is better, or fewer.
+    assert records.best_of("checkout_121", 140) == 140
+    assert records.best_of("around_the_clock", 30) == 30

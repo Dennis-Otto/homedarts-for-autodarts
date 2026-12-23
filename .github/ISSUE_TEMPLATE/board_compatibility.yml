@@ -23,12 +23,14 @@ body:
   - type: dropdown
     id: board_manager
     attributes:
-      label: Autodarts software on the board PC
+      label: Board and its software
+      description: For an Autodarts board, the Autodarts software on its board PC.
       options:
         - Autodarts 2 without a screen (Board Manager 2, headless)
         - Autodarts Desktop
         - Winmau Autodarts device (Autodarts X, Lens, Vantage)
         - Board Manager 1 (classic app)
+        - Dartboard over Bluetooth (Granboard, Unicorn Smartboard, DARTSLIVE Home, Smartness, SDB)
         - I don't know
     validations:
       required: true
@@ -36,9 +38,8 @@ body:
     id: board_manager_version
     attributes:
       label: Version of the Autodarts software
+      description: Leave it empty for a dartboard over Bluetooth, and name its make and model below instead.
       placeholder: "2.0.0"
-    validations:
-      required: true
   - type: input
     id: board_pc
     attributes:
@@ -71,13 +72,14 @@ body:
         - Discovered automatically
         - Search for boards
         - Entered address
+        - Dartboard over Bluetooth
     validations:
       required: true
   - type: textarea
     id: notes
     attributes:
       label: What works and what doesn't?
-      description: For example realtime events, controls, calibration, camera health, practice games or the cards.
+      description: For example realtime events, controls, calibration, camera health, practice games or the cards. For a dartboard over Bluetooth, its make and model, and whether every bed and the button count right.
   - type: textarea
     id: recording
     attributes:

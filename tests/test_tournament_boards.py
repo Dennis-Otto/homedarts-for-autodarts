@@ -571,6 +571,10 @@ def test_the_pace_of_the_matches_played_takes_over_from_the_default():
     assert tournament._visit_seconds() == 30.0
     tournament.matches[0].ended = (NOW + timedelta(minutes=20)).isoformat()
     assert tournament._visit_seconds() == 45.0
+    # A match that a night came between says nothing about the pace.
+    tournament.matches[0].ended = (NOW + timedelta(hours=20)).isoformat()
+    assert tournament._visit_seconds() == 30.0
+    tournament.matches[0].ended = (NOW + timedelta(minutes=10)).isoformat()
     # Too few visits keep the default.
     tournament.matches[0].darts = tournament.matches[1].darts = [3, 3]
     assert tournament._visit_seconds() == VISIT_SECONDS

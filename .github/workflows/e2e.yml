@@ -1,13 +1,13 @@
 name: Docker E2E
 
 # The end-to-end tests in Docker: Home Assistant with the integration and a simulated
-# Board Manager (tests/e2e/run.sh, the jobs "scenario"), and the cards in a real
-# browser (browser.sh, the jobs "browser", each running one or two of the four shards
-# of the steps). They all run side by side. Every push to main, every night and every
-# manual run tests everything. A pull request runs the tests only when it changes what
-# they run or mount; one that changes only the documentation or other workflows skips
-# them. Either way the job "e2e" reports the result, and it is the check that main
-# requires.
+# Board Manager (tests/e2e/scenarios.sh, the job "scenario"), and the cards in a real
+# browser (browser.sh, the jobs "browser", each running two of the four groups of the
+# steps). They all run side by side. Every night and every manual run test everything.
+# A pull request runs the tests only when it changes what they run or mount; one that
+# changes only the documentation or other workflows skips them. A push to main skips
+# what ran and passed for the very same files in its pull request. Either way
+# the job "e2e" reports the result, and it is the check that main requires.
 
 on:
   push:
@@ -41,7 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      pull-requests: read # the list of the files that a pull request changes
+      checks: read # the result of the pull request whose files a push brings to main
+      contents: read # the tree of a commit
+      pull-requests: read # the files of a pull request, and that of a commit
     outputs:
       run: ${{ steps.files.outputs.run }}
       demo: ${{ steps.files.outputs.demo }}
@@ -137,7 +139,31 @@ jobs:
           EVENT: ${{ github.event_name }}
           NUMBER: ${{ github.event.pull_request.number }}
           CHANGED: ${{ github.event.pull_request.changed_files }}
+          COMMIT: ${{ github.sha }}
         run: |
+          # The merged pull request of a commit on main whose head has the very files of
+          # the commit, as its number and its head: main takes only a pull request that is
+          # up to date with it, so the squash has the tree that the checks of the head
+          # tested. Prints nothing when it finds none or can't tell.
+          same_files() {
+            local tree merged number head
+            tree="$(gh api "repos/$GH_REPO/git/commits/$1" --jq .tree.sha)" || return 0
+            merged="$(gh api "repos/$GH_REPO/commits/$1/pulls" \
+              --jq '.[] | select(.merged_at) | "\(.number) \(.head.sha)"')" || return 0
+            while read -r number head; do
+              if [[ -n "$head" &&
+                "$(gh api "repos/$GH_REPO/git/commits/$head" --jq .tree.sha)" == "$tree" ]]; then
+                echo "$number $head"
+                return 0
+              fi
+            done <<<"$merged"
+          }
+          # Whether a check of this workflow ran for a commit and passed; a job that was
+          # skipped didn't.
+          passed() {
+            [[ "$(gh api "repos/$GH_REPO/commits/$1/check-runs?check_name=$2" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | length > 0 and all(. == "success")')" == true ]]
+          }
           # What the tests run or mount: the integration, the blueprints, the tests
           # with the demo and the browser test, the recorded answers of the Board
           # Manager, axe-core of the npm packages, and this workflow.
@@ -153,7 +179,18 @@ jobs:
           run=true
           demo_run=true
           demo_reason=""
-          if [[ "$EVENT" != pull_request ]]; then
+          number="" head=""
+          if [[ "$EVENT" == push ]]; then read -r number head <<<"$(same_files "$COMMIT")" || true; fi
+          if [[ -n "$head" ]] && passed "$head" e2e; then
+            # Only what ran for the pull request: a push still runs the tests that it
+            # skipped, which find a change that breaks them from outside their list
+            # (docs/decisions/0967-a-push-to-main-repeats-no-end-to-end-test.md).
+            if passed "$head" scenario; then run=false; fi
+            if passed "$head" live%20demo; then demo_run=false; fi
+          fi
+          if [[ "$run$demo_run" != truetrue ]]; then
+            reason="The pull request #$number tested the very files of this commit, and what passed there isn't repeated. The Home Assistant tests run: $run. The live demo runs: $demo_run."
+          elif [[ "$EVENT" != pull_request ]]; then
             reason="A run of $EVENT tests everything."
           elif ((${CHANGED:-0} >= 3000)); then
             reason="The pull request changes $CHANGED files, more than the API lists; the tests run."
@@ -195,33 +232,19 @@ jobs:
           done
           echo "::warning::Harden-Runner still removes Docker after two minutes; the job may hang until its timeout."
 
-  # The scenario of tests/e2e/run.sh, on each Board Manager and the oldest supported
-  # Home Assistant, beside the browser jobs.
+  # The scenario of tests/e2e/run.sh on each Board Manager and on the oldest supported
+  # Home Assistant, all side by side on one runner: a scenario mostly waits for the timers
+  # of the integration, so four of them take little longer than one, and a runner each
+  # would spend most of its minutes on its images (tests/e2e/scenarios.sh).
   scenario:
-    name: scenario (${{ matrix.name }})
+    name: scenario
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # 1: classic Board Manager app, 2: headless board with /api/system and mDNS,
-          # 2.1: the new shape of its answers.
-          - name: Board Manager 1
-            board_manager: 1
-          - name: Board Manager 2
-            board_manager: 2
-          - name: Board Manager 2.1
-            board_manager: "2.1"
-          - name: Home Assistant 2026.8.0
-            board_manager: 2
-            oldest: true
     env:
-      BOARD_MANAGER: ${{ matrix.board_manager }}
       E2E_ARTIFACTS: ${{ github.workspace }}/e2e-artifacts
     steps:
       # Only the hosts of the steps: the code from github.com and Home Assistant from
@@ -334,16 +357,15 @@ jobs:
       # exec, the signal with which GitHub stops the step reaches the script itself,
       # which prints the state of its containers before it ends
       # (docs/development.md#when-a-step-hangs).
+      # It takes the oldest Home Assistant from OLDEST_HOME_ASSISTANT above.
       - name: Run Home Assistant end-to-end tests
         timeout-minutes: 7
-        env:
-          HOME_ASSISTANT_IMAGE: ${{ matrix.oldest && env.OLDEST_HOME_ASSISTANT || '' }}
-        run: exec bash tests/e2e/run.sh
+        run: exec bash tests/e2e/scenarios.sh
       - name: Keep logs of a failed run
         if: failure() && steps.blocks.outcome != 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-scenario-${{ strategy.job-index }}-${{ github.run_attempt }}
+          name: e2e-scenario-${{ github.run_attempt }}
           path: e2e-artifacts
           if-no-files-found: ignore
           retention-days: 14
@@ -352,17 +374,17 @@ jobs:
       - name: Explain the failure
         if: failure() && steps.blocks.outcome != 'failure'
         env:
-          CHECK: scenario (${{ matrix.name }})
+          CHECK: scenario
         run: python3 .github/blueprint.py coach explain "$CHECK"
 
   # The cards in a real browser, against the current and the oldest supported Home
-  # Assistant: its native card forms and dashboard strategy. The four shards of the
-  # steps of a version run at once, each on a demo instance of its own (BROWSER_SHARD
-  # and BROWSER_WORKERS in tests/e2e/browser.sh), on three runners: the groups 1 and 2
-  # share one, and the groups 3 and 4 have one each. Safari's WebKit, in group 4,
-  # twice failed to load the scripts of Home Assistant itself while a second browser
-  # beside it opened the nine screens of group 3 at once on the four cores of a runner,
-  # so it shares the CPU with no other browser.
+  # Assistant: its native card forms and dashboard strategy. The steps of a version run
+  # on two runners (BROWSER_SHARD and BROWSER_WORKERS in tests/e2e/browser.sh): the
+  # groups 1 and 2 at once, each on a demo instance of its own, and the groups 3 and 4 one
+  # after the other on the same demo. Safari's WebKit, in group 4, twice failed to load
+  # the scripts of Home Assistant itself while a second browser beside it opened the nine
+  # screens of group 3 at once on the four cores of a runner, so it shares the CPU with
+  # no other browser.
   browser:
     name: browser (${{ matrix.home_assistant.name }}, ${{ matrix.part.name }})
     needs: changes
@@ -383,13 +405,10 @@ jobs:
           - name: groups 1 and 2
             shard: 1/2
             workers: 2
-          # The tablet, every screen size, Firefox and the dartboard without Autodarts.
-          - name: group 3
-            shard: 3/4
-            workers: 1
-          # The touch screens, Safari and the accessibility check.
-          - name: group 4
-            shard: 4/4
+          # The tablet, every screen size, Firefox, the dartboard without Autodarts, the
+          # touch screens, Safari and the accessibility check: one browser at a time.
+          - name: groups 3 and 4
+            shard: 2/2
             workers: 1
     env:
       BOARD_MANAGER: 2

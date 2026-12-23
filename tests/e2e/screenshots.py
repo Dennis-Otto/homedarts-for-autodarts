@@ -3651,8 +3651,6 @@ VOICE_SENTENCES = {
     ],
 }
 ASSIST = "ha-voice-command-dialog"
-# Home Assistant's sidebar stays out of the picture of a dialog over the scoreboard.
-NO_SIDEBAR = "localStorage.setItem('dockedSidebar', JSON.stringify('always_hidden'))"
 
 
 def give_focus(page: Page, field: Locator) -> None:
@@ -3705,7 +3703,8 @@ def manual_voice_animation(page: Page, entry: str) -> None:
         ],
     )
     board = page.context.new_page()
-    board.add_init_script(NO_SIDEBAR)
+    # The sidebar stays out of the picture of a dialog over the scoreboard.
+    board.add_init_script(HIDE_SIDEBAR)
     board.set_viewport_size({"width": 1280, "height": 800})
     board.goto(f"{HA}/{MANUAL_DASHBOARD}/scoreboard")
     wait_card(board, "!!r.querySelector('.pad')", SCOREBOARD, 60000)
@@ -3796,9 +3795,6 @@ def manual_board(page: Page) -> None:
         }""",
         [MANUAL_DASHBOARD, entry],
     )
-
-
-# The groups of images --------------------------------------------------------------
 
 
 # The quick start, from the discovered board to the scoreboard --------------------------
@@ -4066,6 +4062,9 @@ def setup_animation(page: Page) -> None:
         )
         recorder.shot(4000 if count == 3 else 1000)
     recorder.save("setup", width=SETUP_WIDTH)
+
+
+# The groups of images --------------------------------------------------------------
 
 
 def cards(browser: Browser) -> None:

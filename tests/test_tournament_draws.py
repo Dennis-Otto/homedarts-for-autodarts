@@ -2,6 +2,8 @@
 and in the groups, a deciding leg in the knockout, the points of a win, a draw
 and a loss in the tables, and their entities and options of the start action."""
 
+from datetime import timedelta
+
 import pytest
 import voluptuous as vol
 from homeassistant.exceptions import ServiceValidationError
@@ -22,7 +24,14 @@ from custom_components.homedarts.tournament import (
 
 from .local_helpers import board, setup_local, state
 from .test_tournament import NAMES, NOW, PLAYERS, director, stored, win
-from .test_tournament_setup import action, number, tournament
+from .test_tournament_setup import (
+    CHECKOUT,
+    action,
+    number,
+    pass_pause,
+    throw,
+    tournament,
+)
 
 
 def level(practice: PracticeGame) -> None:
@@ -424,6 +433,26 @@ async def test_the_entities_set_the_best_of_and_the_points(hass, aioclient_mock)
         attributes["draw_points"],
         attributes["loss_points"],
     ) == (3, 1, 0)
+
+
+async def test_the_next_match_starts_by_itself_after_a_draw(
+    hass, aioclient_mock, freezer
+):
+    """The board shows a draw as it shows a win, and makes way for the next match
+    once the pause is over."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await action(hass, "start_tournament", players=PLAYERS[:3], game="101", best_of=2)
+    for _ in range(2):
+        await throw(hass, coordinator, *CHECKOUT)
+    attributes = tournament(hass).attributes
+    assert attributes["last_result"]["draw"] is True
+    assert attributes["status"] == "waiting" and attributes["next_at"]
+    freezer.tick(timedelta(seconds=19))
+    await pass_pause(hass, 0)
+    attributes = tournament(hass).attributes
+    assert attributes["status"] == "playing"
+    assert attributes["current"]["players"] == ["Alex", "Kim"]
 
 
 async def test_the_action_takes_the_best_of_and_the_points(hass, aioclient_mock):

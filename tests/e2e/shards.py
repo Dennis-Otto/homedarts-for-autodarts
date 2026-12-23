@@ -1,9 +1,9 @@
 """Which steps of the browser test a run takes, decided without a browser.
 
 Every step of browser.py belongs to one of four groups that take about the same
-time. ``BROWSER_SHARD=k/n`` runs the groups ``g`` with ``(g - 1) % n == k - 1``, so
-one, two and four shards each run every group once: shard 1/2 runs the groups 1 and
-3, shard 2/4 the group 2. ``BROWSER_STEPS`` picks steps by the beginning of their
+time. ``BROWSER_SHARD=k/n`` runs the k-th of n parts of the groups in their order, so
+every count of shards runs every group once: shard 1/2 runs the groups 1 and 2,
+shard 2/4 the group 2. ``BROWSER_STEPS`` picks steps by the beginning of their
 names, in a shard or in the whole run. The steps keep their order, and each one but
 those that read the demo as demo.py left it starts from the board between games
 (``Board.between_games`` in browser.py), so every choice of steps passes as the whole
@@ -62,6 +62,12 @@ def shard(value: str) -> tuple[int, int]:
     return part, parts
 
 
+def shard_of(group: int, parts: int) -> int:
+    """The shard of n, from 1, that runs a group: neighbours share a shard, so that the
+    two halves are the groups 1 and 2 and the groups 3 and 4, with any workers."""
+    return (group - 1) * parts // GROUPS + 1
+
+
 def names(value: str) -> list[str]:
     """BROWSER_STEPS as the names, or beginnings of names, of the steps it asks for."""
     return [name.strip() for name in value.split(",") if name.strip()]
@@ -93,7 +99,7 @@ def choose(steps: Sequence[Step], wanted: str = "", part: str = "") -> list[Step
     return [
         step
         for step in steps
-        if (step.group - 1) % n == k - 1
+        if shard_of(step.group, n) == k
         and (
             any(asked(step, word, steps) for word in words) if words else not step.drill
         )

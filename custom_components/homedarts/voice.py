@@ -62,18 +62,32 @@ def _sentence(text: str) -> str:
 
 @dataclass(frozen=True)
 class Turn:
-    """The player at the board before an action: their seat, what they had left in
-    X01 and the legs they had won in the match."""
+    """The player at the board before an action: their seat and what they had left
+    in X01, and the legs every player had won in the match."""
 
     seat: int
     left: int | None
-    legs: int
+    legs: tuple[int, ...]
 
     @classmethod
     def of(cls, practice: PracticeGame) -> Turn:
         seat = practice.current
-        legs = practice.players[seat].match_legs if seat < len(practice.players) else 0
+        legs = tuple(player.match_legs for player in practice.players)
         return cls(seat, left(practice, seat), legs)
+
+    def winner(self, practice: PracticeGame) -> int | None:
+        """The seat that the action won a leg or the match for, if it did: the
+        player at the board, or another one, as the round limit, Cut-Throat and
+        party games can end a leg for somebody else. Of a team, the player at the
+        board, or else its first one."""
+        won = [
+            seat
+            for seat, (player, legs) in enumerate(
+                zip(practice.players, self.legs, strict=False)
+            )
+            if player.match_legs > legs
+        ]
+        return self.seat if self.seat in won else next(iter(won), None)
 
 
 def left(practice: PracticeGame, seat: int) -> int | None:
@@ -104,15 +118,14 @@ async def bed(hass: HomeAssistant, key: str) -> str:
 
 
 async def _ended(hass: HomeAssistant, practice: PracticeGame, turn: Turn) -> str | None:
-    """The leg or the match the action won for the player, if it did."""
-    who = await name(hass, practice, turn.seat)
-    if practice.tied:
-        return await spoken(hass, "voice_match_drawn", name=who)
-    if practice.winner is not None:
-        return await spoken(hass, "voice_match", name=who)
-    if practice.players[turn.seat].match_legs > turn.legs:
-        return await spoken(hass, "voice_leg", name=who)
-    return None
+    """The leg or the match the action won, and for whom, if it did."""
+    winner = turn.winner(practice)
+    if winner is None:
+        return None
+    key = "voice_leg"
+    if practice.over:
+        key = "voice_match_drawn" if practice.tied else "voice_match"
+    return await spoken(hass, key, name=await name(hass, practice, winner))
 
 
 async def up_next(hass: HomeAssistant, practice: PracticeGame) -> str:
@@ -128,7 +141,7 @@ async def up_next(hass: HomeAssistant, practice: PracticeGame) -> str:
 
 
 async def passed(hass: HomeAssistant, practice: PracticeGame, turn: Turn) -> str:
-    """After the next player was called: the leg or match the visit won, if it did,
+    """After the next player was called: the leg or match the visit ended, if it did,
     and who throws now."""
     ended = await _ended(hass, practice, turn)
     if ended is None:
@@ -142,19 +155,16 @@ async def visit(
     hass: HomeAssistant, practice: PracticeGame, turn: Turn, score: int
 ) -> str:
     """After a visit entered as its score: what it scored and left, a bust, or the
-    leg or match it won, and who throws next."""
-    ended = await _ended(hass, practice, turn)
-    if ended is not None and practice.over:
-        return ended
-    if ended is None:
-        who = await name(hass, practice, turn.seat)
-        remaining = str(left(practice, turn.seat))
-        key = "voice_bust" if score and remaining == str(turn.left) else "voice_visit"
-        ended = await spoken(hass, key, score=str(score), name=who, left=remaining)
-    said = [_sentence(ended)]
-    if practice.current != turn.seat:
-        said.append(await up_next(hass, practice))
-    return " ".join(said)
+    leg or match it ended, and who throws next."""
+    if turn.winner(practice) is not None:
+        return await passed(hass, practice, turn)
+    who = await name(hass, practice, turn.seat)
+    remaining = str(left(practice, turn.seat))
+    key = "voice_bust" if score and remaining == str(turn.left) else "voice_visit"
+    said = await spoken(hass, key, score=str(score), name=who, left=remaining)
+    if practice.current == turn.seat:
+        return _sentence(said)
+    return f"{_sentence(said)} {await up_next(hass, practice)}"
 
 
 async def dart(hass: HomeAssistant, practice: PracticeGame, key: str) -> str:

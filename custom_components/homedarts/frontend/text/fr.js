@@ -573,6 +573,7 @@ export default {
   "history_empty": "Les volées terminées apparaissent ici.",
   "no_darts": "Aucune fléchette dans cette session pour l'instant. À vous de jouer\u00a0!",
   "new_session": "Nouvelle session",
+  "hit": "touche",
   "hits": "touches",
   "mode": "Carte de chaleur",
   "mode_beds": "Zones",
@@ -767,5 +768,6 @@ export default {
   "picker_doubles_description": "Le taux de réussite sur chaque double de la cible, pour tous les joueurs ou un seul, avec le double préféré.",
   "picker_leaderboard": "Classement HomeDarts",
   "picker_leaderboard_description": "Les records de tous les joueurs\u00a0: meilleure moyenne, meilleur finish, le plus de 180, le moins de fléchettes et plus encore, depuis toujours, sur les quatre dernières semaines ou cette semaine.",
-  "picker_strategy_description": "Vues En direct, Tableau des scores, Entraînement, Joueurs et Cible pour chaque cible, créées automatiquement."
+  "picker_strategy_description": "Vues En direct, Tableau des scores, Entraînement, Joueurs et Cible pour chaque cible, créées automatiquement.",
+  "not_loaded": "Cette carte ne s'est pas chargée. Touchez pour recharger la page."
 };
