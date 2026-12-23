@@ -1322,7 +1322,8 @@ export interface PersonalBestEvent extends EventBase {
  * greater moment, such as a leg. Chance decides whether a trick is told, so that it stays a surprise, and the
  * user says how often: what reaches you is wanted.
  *
- * Without an answer of yours, the card shows its own small picture.
+ * Without an answer of yours, the card shows its own small picture, but never in place of what you have for the
+ * `visit` that came with it.
  */
 export interface TrickEvent extends EventBase {
   type: "trick";
@@ -1342,14 +1343,17 @@ export interface TrickEvent extends EventBase {
    */
   times: number;
   timesAll: number;
-  /** One in twenty comes in gold, never one that teases: larger, longer, with a fanfare. */
+  /** One in twenty comes in gold, never one that teases: larger, with a fanfare. */
   golden: boolean;
   /**
    * From 0 up to 1, the same on every screen: `Math.floor(event.dice * versions)` chooses one of your versions. For the same
    * trick and player it goes on by a third to two thirds, so of three versions or more none comes twice in a row.
    */
   dice: number;
-  /** What it is about: the points of the visit, the number that all three darts hit, or what is left. `null` where it is about neither. */
+  /**
+   * What it is about: the points of the visit, the number that all three darts hit or that they were thrown at, what is left, or
+   * how many hundreds of darts it was. `null` where it is about nothing of the kind.
+   */
   value: number | null;
 }
 

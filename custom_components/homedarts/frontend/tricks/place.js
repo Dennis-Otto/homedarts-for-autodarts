@@ -13,7 +13,7 @@ const [WIDE_SHOWS, WIDE_LARGEST] = [0.95, 0.99];
 // The most of the height and of the width of the card that a sticker takes in a gap, and what it
 // takes at least of the shorter one: a smaller one would say nothing to somebody at the line.
 const MOST = 0.62;
-const LEAST = 0.34;
+const LEAST = 0.28;
 
 // The largest place in `whole` that covers none of `kept`: its middle and its height, where
 // `shape` is the width of a sticker by its height.
@@ -53,13 +53,15 @@ export function middleFor(whole, shape, more = 0) {
 }
 
 // `kept` has lists of what to leave free, the strictest first, each thing with left, top, right and
-// bottom. Where not even the last list leaves enough, or nobody knows the scores, as in a skin, the
-// sticker is small at the bottom.
+// bottom. With the last one it is small, as it covers something that a player looks at, which
+// `free` says; and small at the bottom where not even that one leaves enough, or nobody knows
+// the scores, as in a skin.
 export function placeFor(whole, kept, shape) {
   const [wide, high] = measured(whole, shape);
   const shorter = Math.min(wide, high);
   const small = LEAST * shorter;
-  const places = kept.map((list) => (list.length ? largest(whole, list, shape, MOST * shorter) : { size: 0 }));
-  const free = places.find((place) => place.size && place.size >= small) ?? { size: small, x: middleOf(whole).x, y: whole.bottom - small / 2 };
-  return cornered(free, whole, shape);
+  const places = kept.map((list, index) => largest(whole, list, shape, index < kept.length - 1 ? MOST * shorter : small));
+  const at = places.findIndex((place) => place.size && place.size >= small);
+  const found = places[at] ?? { size: small, x: middleOf(whole).x, y: whole.bottom - small / 2 };
+  return { ...cornered(found, whole, shape), free: at >= 0 && at < places.length - 1 };
 }

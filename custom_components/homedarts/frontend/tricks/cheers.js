@@ -189,10 +189,10 @@ export const CHEERS = {
   comeback: ({ hero }) =>
     path("M-130 58H130V78H-130Z", LEAF) +
     come(swing(at(-6, 40, path("M-46 0C-46 -48 40 -48 42 0Z", GREEN) + line("M-22 -32L-12 -4M8 -34L12 -4M-40 -12H38", "#1c6f3f") + path("M40 -6C50 -30 76 -28 76 -10Q74 0 42 0Z", LEAF) + at(62, -16, face({ size: 5, mouth: "grin", gap: 5, low: 8, look: [1, 0] })) + line("M46 -28H78", INK, 3)) + at(-34, -18, hero(RED, { mouth: "grin", look: [1, 0], arms: arms([-26, -60], [26, -60]) }), 8, 0.6) + path("M-60 -24H16L34 -12L16 0H-60Z", WHITE) + path("M-60 -24L-72 -38V14L-60 0Z", RED) + path("M6 -24H16L34 -12L16 0H6Z", RED) + circle(-20, -12, 7, SKY) + at(-72, -12, swing(path("M0 -13L-44 0L0 13L-8 0Z", ORANGE) + path("M0 -7L-22 0L0 7Z", GOLD, PLAIN), { s: 0.5, takes: 0.16 })) + wheel(-32, 50, 10) + wheel(24, 50, 10), { y: -4, takes: 0.2 }), { x: -280, takes: 0.9, ease: "ease-out" }) + at(-104, 30, speed(0, 0, 2)),
-  long_night: () =>
+  long_night: ({ value }) =>
     path("M-58 78Q-60 60 -34 60H34Q60 60 58 78Z", GOLD) + path("M-28 64V-20Q-28 -32 -14 -28Q0 -36 14 -28Q28 -32 28 -18V6Q34 20 28 28V64Z", CREAM) + at(0, 12, face({ size: 7, eyes: "shut", mouth: "smile" })) + line("M0 -30V-42", INK, 4) +
     at(0, -40, swing(path("M0 0C-24 -10 -10 -36 0 -50C10 -34 24 -10 0 0Z", ORANGE) + path("M0 -4C-10 -10 -5 -20 0 -28C6 -18 10 -10 0 -4Z", GOLD, PLAIN), { r: 9, s: 1.12, takes: 0.5 })) +
-    come(at(64, -34, path("M-34 -20H34V16H-6L-18 30L-16 16H-34Z", WHITE) + label("100", 0, 8, 26)), { s: 0, after: 0.6 }),
+    come(at(64, -34, path("M-34 -20H34V16H-6L-18 30L-16 16H-34Z", WHITE) + label(value ?? 100, 0, 8, 26)), { s: 0, after: 0.6 }),
   // The dog likes a player the more, the more it had to comfort them this evening.
   cheer_up: ({ times = 1, hero }) =>
     path("M-104 84Q-60 58 0 66T104 84Z", LEAF) + [-70, 52, 78].map((x) => at(x, 72, line("M0 0L-5 -11M0 0V-13M0 0L5 -11", GREEN, 4))).join("") +

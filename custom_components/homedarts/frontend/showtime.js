@@ -57,7 +57,7 @@ export function ruleOf(config, kind) {
 // How often a trick may come, from the most to none; `level` of a trick says from which of them on
 // it is told, see tricks.py. Whoever doesn't want to be teased gets no trick of darts that went wrong.
 export const TRICK_LEVELS = ["party", "normal", "rare", "off"];
-const tricksOf = ({ tricks }) => (tricks === false ? 3 : Math.max(0, TRICK_LEVELS.indexOf(tricks ?? "normal")));
+const tricksOf = ({ tricks }) => TRICK_LEVELS.indexOf(tricks === false ? "off" : TRICK_LEVELS.includes(tricks) ? tricks : "normal");
 export function wantsTrick(config, { level, mood }) {
   return TRICK_LEVELS.indexOf(level) >= tricksOf(config) && (config.teasing !== false || mood !== "fail");
 }
@@ -232,10 +232,17 @@ export class Showtime {
     return this.card._config.replay === true && this.level === "full" && !this.preview && !this.card._overlay;
   }
 
-  // Whether tricks come at all: a small overlay has no room for them.
+  // Whether the scoreboard lies over the video of a stream.
+  get overlay() {
+    return Boolean(this.card._overlay);
+  }
+
+  // Whether tricks come at all. Over a stream they do where somebody asked for them, and only in
+  // the overlay that has room for them.
   get tricks() {
-    const small = this.card._overlay && this.card._overlay.layout !== "full";
-    return TRICK_LEVELS[tricksOf(this.card._config)] !== "off" && this.level !== "off" && !this.preview && !small;
+    const { _overlay: overlay, _ownConfig: own, _config: config } = this.card;
+    const place = !overlay || (overlay.layout === "full" && own.tricks !== undefined);
+    return TRICK_LEVELS[tricksOf(config)] !== "off" && this.level !== "off" && !this.preview && place;
   }
 
   // Whether somebody can tap here at all.
@@ -283,7 +290,10 @@ export class Showtime {
     if (clear) this.late = null;
     const ready = this.show && this.stickers;
     const trick = ready ? null : facts.find((fact) => fact.type === "trick");
-    if (trick && !this.show?.filmed(facts)) this.surprise({ facts: [trick], clear: false, names, stakes });
+    if (trick && !this.show?.taken(facts)) {
+      const { beds } = facts.find((fact) => fact.type === "visit") ?? {};
+      this.surprise({ facts: [{ ...trick, beds }], clear: false, names, stakes });
+    }
     if (!this.show) return false;
     return this.show.follow({ facts: facts.filter((fact) => fact !== trick), clear, names, stakes, otherwise });
   }

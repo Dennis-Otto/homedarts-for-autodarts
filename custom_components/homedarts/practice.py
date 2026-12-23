@@ -937,6 +937,7 @@ class PracticeGame:
             return ["" if slot.casefold() == key else slot for slot in names]
 
         self.names = cleared(self.names)
+        self.tricks.forget(name)
         if self.resume:
             self.resume["names"] = cleared(self.resume["names"])
 
@@ -952,6 +953,7 @@ class PracticeGame:
         if names is None:
             return False
         self.names = names
+        self.tricks.rename(name, new_name)
         if self.resume:
             self.resume["names"] = renamed_slots(
                 self.resume["names"], (name, new_name), new_name

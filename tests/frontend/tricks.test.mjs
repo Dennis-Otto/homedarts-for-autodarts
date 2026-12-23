@@ -100,7 +100,10 @@ test("the hero of a scene wears what the player who threw chose", () => {
 });
 
 test("a sticker stands still for whoever asks for less motion, and gold is larger", () => {
-  assert.match(STICKER_CSS, /prefers-reduced-motion: reduce\) \{ \.sticker, \.sticker \*, \.dims \{ animation: none !important/);
+  assert.match(STICKER_CSS, /prefers-reduced-motion: reduce\) \{ \.sticker \* \{ animation: none !important/);
+  // It doesn't fly, but it leaves the scores as soon as one that does: with a jump.
+  assert.match(STICKER_CSS, /\.still\.sticker\.flies \{ animation: home 1ms 1600ms forwards; \}/);
+  assert.match(STICKER_CSS, /\.still\.dims \{ animation: gone 1ms 1600ms forwards; \}/);
   assert.equal(drawn(told("ton"), { still: true }).className, "sticker still");
   const gold = drawn(told("ton", { golden: true }));
   assert.ok(gold.querySelector(".sweep") && !drawn(told("ton")).querySelector(".sweep"));
@@ -127,25 +130,28 @@ test("then it takes the largest place that covers no score", () => {
     return kept.every((one) => own.right <= one.left + 0.1 || own.left >= one.right - 0.1 || own.bottom <= one.top + 0.1 || own.top >= one.bottom - 0.1);
   };
   const scores = [box(200, 150, 400, 170), box(800, 150, 400, 170)];
-  const below = placeFor(card, [scores], 1.25);
+  const below = placeFor(card, [scores, scores], 1.25);
   assert.ok(free(below, scores));
   assert.ok(below.y >= 270 && below.height > 300, "below the numbers");
   // With next to nothing in the way, it takes most of the card, but never all of it.
-  const whole = placeFor(card, [[box(0, 0, 0, 0)]], 1.25);
+  const nothing = [box(0, 0, 0, 0)];
+  const whole = placeFor(card, [nothing, nothing], 1.25);
   assert.deepEqual([whole.height, whole.width].map(Math.round), [372, 465]);
   assert.deepEqual([whole.x + whole.width / 2, whole.y + whole.height / 2], [600, 300]);
   // Of two places alike, the lower one.
   const middle = [box(100, 260, 1200, 180)];
-  assert.ok(placeFor(card, [middle], 1.25).y >= 390);
+  assert.ok(placeFor(card, [middle, middle], 1.25).y >= 390);
   // A chalkboard leaves nothing: then its points stay free, and at last it is small at the bottom,
   // as where nobody knows the scores of a skin.
   const board = [box(100, 80, 1200, 500)];
   const points = [box(100, 500, 1200, 60)];
   const above = placeFor(card, [board, points], 1.25);
   assert.ok(free(above, points) && !free(above, board));
+  assert.equal(Math.round(above.height), 168);
+  assert.deepEqual([below.free, whole.free, above.free], [true, true, false]);
   const small = placeFor(card, [board, board], 1.25);
-  assert.deepEqual([small.height, small.y + small.height, small.x + small.width / 2].map(Math.round), [204, 600, 600]);
-  assert.deepEqual(placeFor(card, [[], []], 1.25), small);
+  assert.deepEqual([small.height, small.y + small.height, small.x + small.width / 2].map(Math.round), [168, 600, 600]);
+  assert.deepEqual(placeFor(card, [], 1.25), small);
 });
 
 test("a tune is made once for the page", () => {
@@ -167,7 +173,9 @@ test("how often is one word, and who doesn't want to be teased is not", () => {
   assert.deepEqual(wanted({ tricks: "party" }), levels);
   assert.deepEqual(wanted({ tricks: "rare" }), ["rare"]);
   // In YAML, off without quotes is false.
-  assert.deepEqual([wanted({ tricks: "off" }), wanted({ tricks: false }), wanted({ tricks: "loud" })], [[], [], levels]);
+  assert.deepEqual([wanted({ tricks: "off" }), wanted({ tricks: false })], [[], []]);
+  // A word that is none means as often as usual, not as often as possible.
+  for (const tricks of ["loud", true, null, 3]) assert.deepEqual(wanted({ tricks }), ["rare", "normal"]);
   assert.equal(wantsTrick({ teasing: false }, { level: "rare", mood: "fail" }), false);
   assert.equal(wantsTrick({ teasing: false }, { level: "rare", mood: "funny" }), true);
   assert.deepEqual([told("breakfast"), told("ton")].map(kindOfMoment), ["fails", "small"]);
@@ -232,7 +240,7 @@ test("the pictures load with the first trick, which shows as soon as they are th
   assert.deepEqual([time.show, time.stickers], [null, null]);
   await page.say(told("breakfast"));
   assert.equal(page.title(), "Breakfast is ready!");
-  assert.equal($(page.card, ".show-layer").className, "show-layer over-card");
+  assert.equal($(page.card, ".show-layer").className, "show-layer over-card through");
   // The next one is there at once, and the texts of the card have the titles from now on.
   page.card._hass.language = "en";
   await page.say(told("ton"));
@@ -258,24 +266,125 @@ test("a skin has the titles as texts of its ui, also for a trick of a later rele
   assert.equal(hint.mock.callCount(), 0);
 });
 
+// Where everything is: the card of 1000 to 500, a heading, and the numbers of two players.
+const layout = (t, more = {}) => {
+  const places = { header: [0, 0, 1000, 60], ".main": [0, 60, 1000, 440], ".big": [0, 80, 1000, 150], ...more };
+  t.mock.method(window.Element.prototype, "getBoundingClientRect", function () {
+    const [, place] = Object.entries(places).find(([part]) => this.matches(part)) ?? [];
+    return box(...(place ?? (this.closest(".main") ? [0, 0, 0, 0] : [0, 0, 1000, 500])));
+  });
+  return places;
+};
+
 test("it goes into the gap at once where somebody can throw already", async (t) => {
+  const places = layout(t);
+  const flights = [];
+  window.Element.prototype.animate = function (...flight) {
+    flights.push([this.className, ...flight]);
+  };
+  t.after(() => delete window.Element.prototype.animate);
   const page = await scoreboard(t);
+  const last = () => $(page.card, ".show-layer:not(.going)").shadowRoot.querySelector(".sticker");
   await page.say(told("ton"));
   assert.deepEqual(page.parts(), ["dims", "sticker flies"]);
-  const [, flies] = $(page.card, ".show-layer").shadowRoot.querySelectorAll(".dims, .sticker");
-  assert.match(flies.getAttribute("style"), /--x:-?[\d.]+px;--y:-?[\d.]+px;--s:/);
+  assert.match(last().getAttribute("style"), /--x:-?[\d.]+px;--y:-?[\d.]+px;--s:/);
+  // Something else changes, such as the light of the board: it stays.
+  page.card._showtime.show.stage.tell();
+  assert.deepEqual(page.parts(), ["dims", "sticker flies"]);
   // The darts are pulled while it is large: the next player needs the scores.
   page.pull();
   assert.deepEqual(page.parts(), ["dims home", "sticker flies home"]);
-  // A bust with the first dart: nothing large at all.
+  assert.equal(flights.length, 1);
+  assert.equal(flights[0][1][1].transform, last().style.transform);
+  const [, top, size] = last().style.transform.match(/, (-?[\d.]+)px\) scale\(([\d.]+)\)/).map(Number);
+  const [from, high] = ["top", "height"].map((key) => parseFloat(last().style[key]));
+  assert.ok(from + top >= 230 && from + top + high * size <= 500.5, "between the numbers and the edge");
+  // The way to finish comes into its gap: it makes room for it.
+  places[".route"] = [0, 240, 1000, 60];
+  last().getRootNode().host.closest(".scoreboard").querySelector(".main").insertAdjacentHTML("beforeend", '<p class="route"></p>');
+  page.card._showtime.show.stage.tell();
+  assert.equal(flights.length, 2);
+  // Nothing has changed since then.
+  page.card._showtime.show.stage.tell();
+  assert.equal(flights.length, 2);
+  // A bust with the first dart: nothing large at all, and nothing goes dark.
   page.early(1, told("first_dart_bust"));
   assert.deepEqual(page.parts(), ["sticker"]);
-  // Once it is on its way, nothing sends it back.
+});
+
+test("where the next player finds no gap beside it, it goes", async (t) => {
+  // The chalkboard of Cricket fills the card.
+  layout(t, { ".big": [0, 70, 1000, 430] });
+  const page = await scoreboard(t);
   await page.say(told("ton"));
-  const now = Date.now();
-  t.mock.method(Date, "now", () => now + 2000);
+  assert.equal(page.title(), "Right on the money!");
   page.pull();
-  assert.deepEqual(page.parts(), ["dims", "sticker flies"]);
+  await settled();
+  assert.equal(page.title(), null);
+  // Nor does a skin say where its scores are.
+  for (const part of page.card.shadowRoot.querySelectorAll(".big, .route")) part.remove();
+  assert.deepEqual(page.card._showtime.show.kept(), []);
+  // One that begins with the next player stays, small at the bottom.
+  page.early(1, told("first_dart_bust"));
+  page.card._showtime.show.stage.tell();
+  await settled();
+  assert.equal(page.title(), "Hello, goodbye!");
+});
+
+test("a tap ends it and does what it was meant for", async (t) => {
+  const page = await scoreboard(t);
+  await page.say(told("ton"));
+  const layer = $(page.card, ".show-layer");
+  assert.match(page.card.shadowRoot.querySelector(".scoreboard > style:last-of-type, .scoreboard style").textContent, /\.show-layer:is\(\.going, \.through\) \{ pointer-events: none; \}/);
+  const button = $(page.card, ".lobby-cta") ?? $(page.card, "header button");
+  const heard = t.mock.fn();
+  for (const kind of ["pointerdown", "click"]) {
+    button.addEventListener(kind, heard);
+    button.dispatchEvent(new window.Event(kind, { bubbles: true, composed: true, cancelable: true }));
+  }
+  assert.equal(heard.mock.callCount(), 2);
+  assert.ok(heard.mock.calls.every(({ arguments: [event] }) => !event.defaultPrevented));
+  assert.ok(layer.classList.contains("going"));
+  assert.equal(page.title(), null);
+  // The next moment of another kind keeps its taps, and nothing listens any more.
+  const { stage } = page.card._showtime.show;
+  stage.start({ fact: { id: 1, type: "visit" }, answer: { over: "card", mount: () => ({}) }, otherwise() {} });
+  button.dispatchEvent(new window.Event("pointerdown", { bubbles: true, composed: true }));
+  assert.ok(stage.playing);
+  stage.clear("tap");
+});
+
+test("the moment of a skin for the points comes before the picture of a trick", async (t) => {
+  const page = await scoreboard(t);
+  await page.say(told("ton"));
+  const { _showtime: time } = page.card;
+  const hundred = { type: "visit", seat: 1, dart: null, beds: ["T20", "S20", "S20"], points: 100, scored: 100, marks: null, bust: false };
+  const skin = { over: "card", mount: ({ room }) => ((room.textContent = "The skin!"), {}) };
+  const celebrate = t.mock.fn((fact) => (fact.type === "visit" && fact.points >= 100 ? skin : undefined));
+  time.from({ celebrate, prepare() {} });
+  await page.say(hundred, told("tight_group"));
+  assert.equal($(page.card, ".show-layer:not(.going)").shadowRoot.textContent, "The skin!");
+  // It is asked once for each of the two.
+  assert.deepEqual(celebrate.mock.calls.map(({ arguments: [{ type }] }) => type), ["trick", "visit"]);
+  await page.say({ ...hundred, points: 60, scored: 60 }, told("tight_group"));
+  assert.equal(page.title(), "Group hug!");
+  // Nor does the first trick of a page come later, over the skin.
+  time.stickers = null;
+  const surprise = t.mock.method(time, "surprise", async () => {});
+  await page.say(hundred, told("tight_group"));
+  assert.equal(surprise.mock.callCount(), 0);
+});
+
+test("the pictures have the numbers of the visit", async (t) => {
+  const page = await scoreboard(t);
+  const words = () => [...$(page.card, ".show-layer:not(.going)").shadowRoot.querySelectorAll("text")].map((one) => one.textContent);
+  const visit = (...beds) => ({ type: "visit", seat: 1, dart: null, beds, points: 0, scored: 0, marks: null, bust: false });
+  await page.say(visit("S7", "MISS", "S16"), told("wrong_door", { value: 19 }));
+  assert.deepEqual(words().slice(0, 2), ["19", "7"]);
+  await page.say(visit("MISS", "S14", "S14"), told("wrong_door", { value: 9 }));
+  assert.deepEqual(words().slice(0, 2), ["9", "14"]);
+  await page.say(told("long_night", { value: 300 }));
+  assert.ok(words().includes("300"));
 });
 
 test("on a device that can't keep up, the large picture stands still", async (t) => {
@@ -324,8 +433,27 @@ test("a scoreboard shows only the tricks that its user wants", async (t) => {
   assert.equal(await shows({ moment_rules: { fails: "off" } }, "breakfast"), null);
   assert.equal(await shows({ moments: "off" }, "ton"), null);
   assert.equal(await shows({ moments: "light" }, "ton"), "Right on the money!");
-  // The band of a stream has no room for one.
-  assert.equal(await shows({ overlay: "transparent" }, "ton"), null);
+});
+
+test("over a stream they come only where somebody asked for them, and nothing goes dark", async (t) => {
+  const shows = async (config) => {
+    const page = await scoreboard(t, { config });
+    await page.say(told("ton"));
+    const parts = page.parts();
+    page.card.remove();
+    return parts;
+  };
+  for (const overlay of ["transparent", "chroma"]) {
+    assert.deepEqual(await shows({ overlay }), []);
+    assert.deepEqual(await shows({ overlay, overlay_layout: "full" }), []);
+    assert.deepEqual(await shows({ overlay, overlay_layout: "full", tricks: "normal" }), ["sticker flies"]);
+    assert.deepEqual(await shows({ overlay, overlay_layout: "full", tricks: "off" }), []);
+    // The band has no room for one.
+    assert.deepEqual(await shows({ overlay, tricks: "party" }), []);
+  }
+  // Glow and confetti alone: a small picture, and the scores stay as they are.
+  assert.deepEqual(await shows({ moments: "light" }), ["sticker"]);
+  assert.deepEqual(await shows({ moment_rules: { small: "light" } }), ["sticker"]);
 });
 
 test("a film of the user for the trick or for the points comes before the picture", async (t) => {

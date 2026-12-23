@@ -16,6 +16,14 @@ const toast = (looks) =>
 
 const duck = path("M-28 12Q-34 -8 -14 -8Q-22 -36 2 -38Q24 -36 18 -12Q36 -8 28 12Z", GOLD) + path("M14 -26L34 -22L16 -16Z", ORANGE) + at(4, -26, face({ mouth: "none", size: 4, gap: 4, look: [1, 0] })) + line("M-14 2Q-4 10 6 2", INK, 3);
 
+// The numbers round the board, and the one beside a number that a dart of the visit hit.
+const ROUND = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const besideOf = (number, beds) => {
+  const place = ROUND.indexOf(number);
+  const both = [ROUND[(place + 19) % 20], ROUND[(place + 1) % 20]];
+  return both.find((one) => beds.some((bed) => Number(bed?.slice(1)) === one)) ?? both[0];
+};
+
 const PLASTERS = [[-74, -50, -24], [62, -64, 18], [-88, 22, 40], [-12, -66, -8], [96, -30, 70], [-34, -28, 30], [-96, -14, -60], [22, -44, -35], [-60, 48, 10]];
 
 export const FAILS = {
@@ -45,8 +53,9 @@ export const FAILS = {
     at(0, 38, come(swing(path("M-34 0Q-40 -10 -24 -10H20Q28 -34 36 -34T44 -8Q42 0 30 0Z", "#f0c9a0") + circle(-4, -26, 25, BROWN) + line("M-4 -26Q2 -34 -6 -36T-16 -24T-2 -12T14 -28", CREAM, 4) + line("M34 -32L30 -50M42 -30L48 -48") + circle(30, -52, 5, WHITE) + circle(48, -50, 5, WHITE) + circle(31, -52, 1.5, INK) + circle(47, -50, 1.5, INK) + line("M32 -18Q38 -12 42 -20", INK, 3), { x: 4, takes: 0.9 }), { x: -110, y: 0, takes: 1.5, ease: "linear" })) +
     at(82, -26, swing(path("M-16 -20H16V-4Q14 14 0 14T-16 -4Z", GOLD) + line("M-16 -14H-26Q-26 2 -13 2M16 -14H26Q26 2 13 2M0 14V24M-12 26H12"), { r: 12 })) +
     times(7, (index) => at(-90 + index * 30, -78, come(box(-4, -4, 8, 8, 1, [RED, GREEN, BLUE, GOLD][index % 4], 'stroke-width="2"'), { y: -30, r: 180, after: 0.9 + index * 0.06, takes: 0.7 }))),
-  wrong_door: ({ hero }) =>
-    box(-104, -76, 82, 154, 4, "#cfe3f2") + box(-92, -64, 58, 142, 4, RED) + circle(-44, 8, 4.5, GOLD) + label("20", -63, -36, 24, WHITE) + box(-6, -76, 98, 154, 4, "#cfe3f2") + box(10, -64, 66, 142, 4, GREEN) + circle(66, 8, 4.5, GOLD) + label("5", 43, -34, 28, WHITE) +
+  // The number that was wanted, and the one beside it that a dart went to.
+  wrong_door: ({ hero, value, beds = [] }) =>
+    box(-104, -76, 82, 154, 4, "#cfe3f2") + box(-92, -64, 58, 142, 4, RED) + circle(-44, 8, 4.5, GOLD) + label(value ?? 20, -63, -36, 24, WHITE) + box(-6, -76, 98, 154, 4, "#cfe3f2") + box(10, -64, 66, 142, 4, GREEN) + circle(66, 8, 4.5, GOLD) + label(besideOf(value ?? 20, beds), 43, -34, 24, WHITE) +
     line("M-118 78H118") +
     at(43, 78, come(box(-34, -46, 68, 46, 3, "#c99a5b") + path("M-7 -46H7V-24L0 -30L-7 -24Z", CREAM) + at(0, -46, at(0, 26, hero(BLUE, { arms: arms([-26, -44], [26, -44]), mouth: "wave" }), 0, 0.72)) + box(-34, -20, 68, 20, 3, "#c99a5b") + at(0, -12, face({ eyes: "shut", size: 3.5, low: 4 })), { y: -190, after: 0.35, takes: 0.6 })),
   crash: () =>

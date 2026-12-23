@@ -16,19 +16,20 @@ Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fern
 
 ## Was du siehst
 
-- **Ein Sticker** mit einer kleinen Szene platzt mitten in die Anzeigetafel, groß und über alles hinweg. Nach anderthalb Sekunden fliegt er in die größte Lücke zwischen den Punkten, und bevor drei Sekunden um sind, ist er weg. Der nächste Dart beendet ihn sofort, ein Tipp auch.
-- **Niemand muss auf ihn warten.** Wo schon wieder jemand werfen kann, etwa nach dem Überwerfen mit dem ersten Dart, beginnt er klein in der Lücke. Während du Darts mit den Tasten eingibst, bleiben die Tasten frei.
+- **Ein Sticker** mit einer kleinen Szene platzt mitten in die Anzeigetafel, groß und über alles hinweg. Nach anderthalb Sekunden fliegt er in die größte Lücke neben den Punkten, der Kreidetafel und der Punktekarte, und bevor drei Sekunden um sind, ist er weg. Der nächste Dart beendet ihn sofort.
+- **Niemand muss auf ihn warten.** Wo schon wieder jemand werfen kann, etwa nach dem Überwerfen mit dem ersten Dart, beginnt er klein in der Lücke, und er macht Platz, sobald der nächste Spieler dran ist. Ein Tipp beendet ihn auch und tut, was er sollte: Ein Knopf geht beim ersten Tipp, egal wo der Sticker gerade ist. Während du Darts mit den Tasten eingibst, bleiben die Tasten frei.
 - **Höchstens einer je Aufnahme,** und erst nach ihrem letzten Dart. Ein größerer Moment kommt ohne: ein Leg, 140 oder mehr, oder ein Spieler, der raus ist.
 - **Einer von zwanzig kommt in Gold,** so groß wie die Anzeigetafel und mit Sternen ringsum. Glückspilz.
 - **Manche Gags wachsen** mit dem Abend: Die zweite 26 ist nicht mehr dasselbe Frühstück wie die erste, egal wer sie wirft, und mehr Darts in der Wand bedeuten mehr Pflaster. Jeder ist größer als der davor. Ein Abend geht über die Matches hinweg weiter und endet nach sechs Stunden ohne Dart.
 - **Mit eingeschaltetem Ton** hat jeder eine kleine Melodie von einer Sekunde. Der Lautsprecher dafür erscheint mit dem ersten Kunststück oben auf der Anzeigetafel; mit dem Caller ist *Caller* der Knopf für beides.
-- **Wo ein Gerät weniger Bewegung wünscht,** steht der Sticker still.
+- **Wo ein Gerät weniger Bewegung wünscht,** steht der Sticker still und gibt die Punkte genauso früh wieder frei.
+- **Über einem Stream** kommt keiner, außer du setzt `tricks` für das Overlay selbst. Dann kommt er nur im Layout *full*, und über dem Video wird nichts dunkel.
 
-Ein [Skin](skins.de.md) kann eigene Bilder für die Kunststücke haben. Hat er keins, zeigt sich der Sticker.
+Ein [Skin](skins.de.md) kann eigene Bilder für die Kunststücke haben. Hat er keins, zeigt sich der Sticker, aber nie anstelle dessen, was der Skin für die Punkte hat.
 
 ## Wie oft
 
-Eine Überraschung, die jedes Mal kommt, ist keine. Also entscheidet der Zufall, und je länger ein Spieler keine hatte, desto sicherer kommt die nächste. Ein seltenes Kunststück wie drei Doppel kommt beim ersten Mal in einem Match immer. Niemand bekommt dasselbe zweimal hintereinander. Alle Bildschirme eines Boards zeigen dasselbe.
+Eine Überraschung, die jedes Mal kommt, ist keine. Also entscheidet der Zufall, und je länger ein Spieler keine hatte, desto sicherer kommt die nächste. Ein seltenes Kunststück wie drei Doppel kommt beim ersten Mal in einem Match immer. Niemand bekommt in einem Match dasselbe zweimal hintereinander. Alle Bildschirme eines Boards zeigen dasselbe. Der [Bot](games.de.md) bekommt keins, aber auf seine Punkte kannst du antworten oder sie nachmachen.
 
 *Partyspaß* im Abschnitt *Große Momente* der Anzeigetafel-Karte oder des [automatischen Dashboards](cards.de.md#automatisches-dashboard) sagt, wie viel du davon willst:
 
@@ -45,13 +46,15 @@ tricks: party
 teasing: true
 ```
 
-*Feiern mit: Nichts* schaltet auch die Kunststücke aus, und *Welche Momente* nimmt eine Art davon weg: [Jubel und Scherze](films.de.md#einstellungen) gehören zu den kleinen Überraschungen, Neckendes zu dem, was schiefgeht.
+*Feiern mit: Nichts* schaltet auch die Kunststücke aus, und mit *Leuchten und Konfetti* ist der Sticker von Anfang an klein. *Welche Momente* nimmt eine Art davon weg: [Jubel und Scherze](films.de.md#einstellungen) gehören zu den kleinen Überraschungen, Neckendes zu dem, was schiefgeht.
 
 ## Necken
 
 Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die Darts, die Wand und das Board, nie auf den Menschen: Niemand wird ausgelacht, und nirgends steht *Fail*.
 
-- **Nie zweimal hintereinander** für denselben Spieler.
+- **Nie zweimal hintereinander** für denselben Spieler, egal welche Einstellung du gewählt hast.
+- **Mehr Jubel als Necken:** Wer geneckt wurde, wird erst bejubelt, bevor wieder etwas neckt, und das den ganzen Abend lang.
+- **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht.
 - **Nach drei schwachen Aufnahmen in Folge** kommt etwas Nettes, und nichts neckt mehr, bis es besser läuft.
 - **Lieber gar nicht?** Schalte *Auch necken, wenn Darts danebengehen* aus (`teasing: false`), zum Beispiel für Kinder. Alles andere bleibt.
 
@@ -83,28 +86,28 @@ Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die D
 | Einmal Dart-Sandwich! | Der erste und der letzte Dart im selben Feld, dazwischen ein anderes | `sandwich` |
 | Es geht aufwärts! | Jeder Dart bringt mehr als der davor | `upstairs` |
 | Rutschpartie! | Jeder Dart bringt weniger als der davor | `slide` |
-| Super-Dart hilft! | Zwei Darts für fast nichts, und dann ein großer | `rescue` |
+| Super-Dart hilft! | Zwei Darts für fast nichts, und dann einer für 25 oder mehr | `rescue` |
 | Schnapszahl! Prost! | 11, 22, 33 und so weiter, geworfen oder als Rest | `repdigit` |
 | Genau hundert! | Genau 100 | `ton` |
 | Echo … Echo … Echo | Dieselbe Punktzahl wie in deiner Aufnahme davor | `echo` |
 | Nachgemacht! | Dieselbe Punktzahl wie der Spieler vor dir | `copycat` |
 | Und Konter! | Eine Antwort, die 80 oder mehr des Spielers vor dir übertrifft | `counter` |
-| Punktlandung! | Lässt genau 32 oder 40 übrig | `landing` |
+| Punktlandung! | Lässt genau 40, 32, 16 oder 8 übrig | `landing` |
 
-Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht: X01, Count-Up und Gotcha.
+Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht, also X01, Count-Up und Gotcha, und nur, wenn jeder Punkt zählt.
 
 ### Dein Match
 
 | Titel | Wann es kommt | Name |
 | --- | --- | --- |
 | Vorhang auf! | Das erste Doppel, Triple oder Bull des Matches, nach drei Aufnahmen ohne | `premiere` |
-| Höhenflug! | Deine beste Aufnahme im Match, und zwar deutlich | `best_so_far` |
+| Höhenflug! | Deine beste Aufnahme im Match, und zwar deutlich, in jedem Spiel, das Punkte, Runs, Marks oder Schläge zählt | `best_so_far` |
 | Wie ein Uhrwerk! | Drei Aufnahmen in Folge, die höchstens fünf Punkte auseinander liegen | `steady` |
-| Phönix ist zurück! | 60 oder mehr direkt nach einer Aufnahme unter 10 | `phoenix` |
+| Phönix ist zurück! | Viel mehr als sonst direkt nach einer Aufnahme unter 10, oder nach zwei Aufnahmen für nichts | `phoenix` |
 | Auf der Überholspur! | Die Führung, nach drei Aufnahmen im Rückstand | `overtake` |
 | Turbo-Schildkröte! | Die Führung, nach 100 Punkten Rückstand | `comeback` |
 | Dauerbrenner! | Jeder hundertste Dart eines Matches | `long_night` |
-| Kopf hoch! | Die dritte schwache Aufnahme in Folge: etwas Nettes, und nichts Neckendes, bis es besser läuft | `cheer_up` |
+| Kopf hoch! | Die dritte schwache Aufnahme in Folge: etwas Nettes, und nichts Neckendes, bis es besser läuft. Darts auf ein Doppel machen eine Aufnahme nie schwach | `cheer_up` |
 
 ### Darts, die danebengehen
 
@@ -126,13 +129,13 @@ Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht: X01, 
 
 ### Nur in einem Spiel
 
-<img src="images/de/tricks-games.svg" alt="Die Sticker, die nur ein Spiel hat: Weißes Ross, Heute Ruhetag, Eingelocht, Ab in den Sandkasten, Raus aus dem Stadion, Nur noch halbe Pizza und mehr, jeder eine runde Plakette mit einer kleinen Szene und dem Titel auf einem Band" width="760">
+<img src="images/de/tricks-games.svg" alt="Die Sticker, die nur ein Spiel hat: Weißes Ross, Heute Ruhetag, Ein Ass, Ab in den Sandkasten, Raus aus dem Stadion, Nur noch halbe Pizza und mehr, jeder eine runde Plakette mit einer kleinen Szene und dem Titel auf einem Band" width="760">
 
 | Titel | Wann es kommt | Name |
 | --- | --- | --- |
 | Weißes Ross! | Cricket: drei Triple von drei Zahlen, die zählen | `white_horse` |
 | Heute Ruhetag! | Cricket: drei Darts in Zahlen, die nichts mehr zählen | `closed_shop` |
-| Eingelocht! | Golf: das Doppel | `hole_in_one` |
+| Ein Ass! | Golf: das Doppel | `hole_in_one` |
 | Ab in den Sandkasten! | Golf: fünf Schläge | `bunker` |
 | Raus aus dem Stadion! | Baseball: vier Runs oder mehr | `home_run` |
 | Nur noch halbe Pizza! | Halve-It und Bermuda: die Punkte werden halbiert | `diet` |
@@ -158,10 +161,20 @@ Jedes Kunststück ist auch ein [Board-Ereignis](entities.de.md#board-ereignisse)
 
 Die Zahlen oben sind nicht geraten: Der [Bot](games.de.md) von HomeDarts hat auf jeder von drei Stufen 200 Legs 501 mit Double Out gegen sich selbst gespielt.
 
-| Average des Spielers | Aufnahmen im Leg | *Party* | *Normal* | *Selten* | Jubel | Scherze | Neckendes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, ein Anfänger | 35 | alle 4,1 Aufnahmen | alle 7,5 | alle 20 | 35 % | 42 % | 23 % |
-| 50, im Verein | 18 | alle 3,8 Aufnahmen | alle 7,6 | alle 27 | 44 % | 40 % | 16 % |
-| 85, ein starker Spieler | 11 | alle 3,9 Aufnahmen | alle 8,0 | alle 47 | 61 % | 33 % | 6 % |
+| Average des Spielers | Aufnahmen im Leg | *Party* | *Normal* | *Selten* | Jubel | Scherze | Neckendes | Trost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 25, ein Anfänger | 35 | alle 4,3 Aufnahmen | alle 8,0 | alle 29 | 30 % | 49 % | 19 % | 2 % |
+| 50, im Verein | 18 | alle 3,7 Aufnahmen | alle 7,2 | alle 35 | 40 % | 46 % | 15 % | 0 % |
+| 85, ein starker Spieler | 11 | alle 3,8 Aufnahmen | alle 7,7 | alle 43 | 63 % | 32 % | 5 % | 0 % |
 
-Gezählt sind die Aufnahmen beider Spieler zusammen. Ohne Necken bekommt ein Anfänger mit *Party* alle 5,4 Aufnahmen eins und mit *Normal* alle 9,5. In Cricket und den Partyspielen sind es etwa so viele; Spiele, deren Ziele ein starker Spieler ständig trifft, bringen ihm ein paar mehr.
+Gezählt sind die Aufnahmen beider Spieler zusammen, und die Anteile sind die von *Party*; *Kopf hoch!* ist der Trost. Ohne Necken bekommt ein Anfänger mit *Party* alle 5,3 Aufnahmen eins und mit *Normal* alle 9,5.
+
+Die anderen Spiele bringen etwa so viele. Mit *Normal* eins in so vielen Aufnahmen:
+
+| Average des Spielers | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 25, ein Anfänger | 9,4 | 9,3 | 9,4 | 9,7 | 8,9 | 9,2 | 8,8 |
+| 50, im Verein | 8,2 | 8,1 | 7,8 | 8,4 | 7,0 | 8,2 | 8,4 |
+| 85, ein starker Spieler | 8,7 | 6,9 | 6,9 | 6,7 | 5,4 | 6,4 | 6,4 |
+
+In jedem davon wird jeder öfter bejubelt als geneckt, auch ein Anfänger.

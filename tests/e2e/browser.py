@@ -3782,18 +3782,23 @@ def party_fun(browser: Browser) -> None:
         last = seen[-1]
         check(not last["covers"] and last["share"] > 0.2, f"Its last place: {last}")
     check(calm.evaluate("() => window.stickers.length") == 0, "One that nobody wants")
-    # The next one ends with the first dart of the next player.
+    # A tap on a dart below the next one corrects that dart, and ends the sticker.
     control({"status": "Takeout in progress", "event": "Takeout started"})
     control({"status": "Throw", "event": "Takeout finished", "throws": []})
-    page = tablet
-    page.evaluate("() => { window.stickers.length = 0; }")
     for count in range(1, 4):
         control({"event": "Throw detected", "throws": THREE_DOUBLES[:count]})
-    page.wait_for_function(STICKER, timeout=5000)
+    for page in (tablet, phone):
+        page.wait_for_function(STICKER, timeout=5000)
+    tablet.locator("homedarts-scoreboard-card [data-dart='2']").click(timeout=1500)
+    check(tablet.evaluate(STICKER) is None, "A tap leaves the sticker")
+    pad = tablet.locator("homedarts-scoreboard-card .pad .section-label")
+    title = pad.text_content(timeout=1500)
+    check(title == "Dart 2 korrigieren", f"What a tap below a sticker opens: {title}")
+    # The other one ends with the first dart of the next player.
     control({"status": "Takeout in progress", "event": "Takeout started"})
     control({"status": "Throw", "event": "Takeout finished", "throws": []})
     control({"event": "Throw detected", "throws": [T20]})
-    page.wait_for_function(f"() => ({STICKER})() === null", timeout=2000)
+    phone.wait_for_function(f"() => ({STICKER})() === null", timeout=2000)
     # Alex played last, as before this step: the new game screen suggests players in that order.
     control({"status": "Takeout in progress", "event": "Takeout started"})
     control({"status": "Throw", "event": "Takeout finished", "throws": []})

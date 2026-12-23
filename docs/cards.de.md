@@ -430,7 +430,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `summary_seconds` | 0–600 | `0` | Wie lange die Zusammenfassung bleibt, in Sekunden; `0` zeigt sie bis zum nächsten Spiel |
 | `moments` | `full`, `light`, `off` | `full` | Was eine 180, eine Aufnahme ab 100, neun Marks, ein Game Shot und das Match zeigen: deine eigenen [Filme](films.de.md), wo es welche gibt, sonst Leuchten und Konfetti; `light` lässt die Filme weg, `off` alles |
 | `moment_rules` | Objekt | keine | Wie viel jede [Art von Moment](films.de.md#einstellungen) höchstens zeigt: `big`, `small` und `fails`, jeweils `full`, `light` oder `off` |
-| `tricks` | `party`, `normal`, `rare`, `off` | `normal` | Wie oft [Partyspaß](tricks.de.md#wie-oft) kommt: eine kleine Überraschung für Darts, die jeder wirft |
+| `tricks` | `party`, `normal`, `rare`, `off` | `normal` | Wie oft [Partyspaß](tricks.de.md#wie-oft) kommt: eine kleine Überraschung für Darts, die jeder wirft. Über einem Stream nur, wenn es für das Overlay selbst gesetzt ist, im Layout `full` |
 | `teasing` | Wahrheitswert | `true` | Ob er auch [neckt, wenn Darts danebengehen](tricks.de.md#necken) |
 | `moments_screen` | Wahrheitswert | `true` | Die Filme auf dem ganzen Bildschirm abspielen, mit `false` nur über der Karte |
 | `moments_sound` | Wahrheitswert | `true` | Die Filme mit ihrem Ton abspielen, nach dem Tipp, den Browser verlangen |

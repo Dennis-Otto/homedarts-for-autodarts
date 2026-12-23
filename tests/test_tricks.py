@@ -20,10 +20,12 @@ from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.practice import PracticeGame
 from custom_components.homedarts.tricks import (
     CHEER,
+    COMFORT,
     FAIL,
     FUNNY,
     LEVELS,
     TRICKS,
+    Evening,
     Rolls,
     Seen,
     Story,
@@ -148,8 +150,20 @@ CASES: dict[str, dict] = {
     "landing": {"visits": ["S20 S20 S1"], "starts": [73, 0, 0, 0]},
     "premiere": {"visits": ["S1 S1 S5", "S1 S2 S3"] * 3 + ["S20 S1 T1"]},
     "best_so_far": {"visits": ["S20 S1 S1", "S1", "S20 S5 S5", "S1", "S20 S20 S20"]},
+    "best_so_far in Baseball": {
+        "visits": ["S1 MISS MISS", "-", "S2 MISS MISS", "-", "T3 S5 MISS"],
+        "game": "baseball",
+    },
     "steady": {"visits": ["S20 S20 S1", "-", "S20 S18 S5", "-", "S19 S20 S1"]},
-    "phoenix": {"visits": ["S1 S1 S1", "-", "S20 S20 S20"]},
+    "phoenix": {"visits": ["S1 S1 S1", "-", "S20 S5 S20"]},
+    "phoenix in Golf": {
+        "visits": ["S5 S5 S5", "-", "S5 S5 S5", "-", "S5 S5 T3"],
+        "game": "golf",
+    },
+    "phoenix in Cricket": {
+        "visits": ["S1 S1 S1", "-", "S1 S1 S1", "-", "S20 S20 S5"],
+        "game": "cricket",
+    },
     "overtake": {"visits": ["S20 S20 S1", "S1", "S20", "S1", "S2", "S5", "-", "T20"]},
     "comeback": {"visits": ["T20 T20 S1", "MISS", "-", "T20 T20 S10"]},
     "long_night": {"visits": ["S1 S2 S1"] * 34, "players": 1, "game": "count_up"},
@@ -193,7 +207,7 @@ CASES: dict[str, dict] = {
 @pytest.mark.parametrize("name", CASES)
 def test_a_visit_is_the_trick(name):
     case = dict(CASES[name])
-    assert name in found(seen(*case.pop("visits"), **case))
+    assert name.split()[0] in found(seen(*case.pop("visits"), **case))
 
 
 # Visits that are all but a trick.
@@ -213,7 +227,8 @@ NOT = {
     "repdigit": ["T20 S20 S8"],
     "echo": ["MISS MISS MISS"],
     "wrong_door": ["S20 S5 S1", "S5 S18 S4", "S5 MISS MISS", "=26"],
-    "three_misses": ["MISS MISS S1"],
+    "three_misses": ["MISS MISS S1", "MISS", "MISS MISS"],
+    "rescue": ["S5 S1 T8"],
 }
 
 
@@ -225,20 +240,25 @@ def test_a_visit_that_only_comes_near_is_none(name, visit):
 def test_the_days_have_tricks_of_their_own():
     match = Match()
     match.now = NOW.replace(month=12, day=23, hour=23, minute=59)
-    match.throw("S5 S5 S5")
     match.aim("S20 S3 S1")
     assert "advent" in found(match.seen)
     assert "advent" not in found(replace(match.seen, now=NOW))
-    match.now += timedelta(minutes=2)
-    assert "night_owl" in found(match.seen)
     match.throw("S20 S3 S1")
-    # Once a night, and a match that goes on the next afternoon is no long night.
+
+    def past_midnight(**later: int) -> bool:
+        match.now += timedelta(**later)
+        before = match.game.tricks.before(match.game.serial, 1, "alex", match.now)
+        return before["past_midnight"]
+
+    assert past_midnight(minutes=2)
     match.aim("S1 S1 S1")
-    assert "night_owl" not in found(match.seen)
-    match.now += timedelta(hours=40)
-    assert "night_owl" not in found(match.seen)
-    match.now = match.now.replace(hour=3)
     assert "night_owl" in found(match.seen)
+    # Once a night, and a match that goes on the next afternoon is no long night.
+    match.throw("S1 S1 S1")
+    assert not past_midnight(minutes=1)
+    assert not past_midnight(hours=40)
+    match.now = match.now.replace(hour=3)
+    assert past_midnight(minutes=1)
 
 
 @pytest.mark.parametrize(
@@ -276,6 +296,88 @@ def test_the_bed_that_a_dart_just_missed():
     assert near("D1@28,163 S1 S1", 40) and not near("D1@34,162 S1 S1", 40)
     # The double itself, and no double to finish on.
     assert not near("S20 S20 S20", 501)
+
+
+@pytest.mark.parametrize(
+    ("visits", "case"),
+    [
+        # Two darts for nothing and a big one, but the third one busts.
+        (["S1 S5 T12"], {"starts": [32, 0, 0, 0]}),
+        (["S5 S10 S20"], {"starts": [30, 0, 0, 0]}),
+        (["D2 D4 D20"], {"starts": [20, 0, 0, 0]}),
+        # A hundred points and three doubles before a double opened the leg.
+        (["T20 S20 S20"], {"in_mode": "double"}),
+        (["S5 MISS T20"], {"game": "golf"}),
+        (["S15", "S15", "S16", "S16", "S1 S5 S20"], {"game": "halve_it"}),
+        ([*KILLERS, "S1 S5 D20"], {"game": "killer"}),
+    ],
+)
+def test_what_went_wrong_gets_no_cheer(visits, case):
+    visit = seen(*visits, **case)
+    assert visit.wrong
+    assert CHEER not in {TRICKS[name].mood for name in found(visit)}
+
+
+def test_points_that_dont_count_are_no_points_to_cheer():
+    """Before the double that opens a leg, a visit says what it hit, and it scores
+    nothing; what it hit after the double counts."""
+    closed = seen("S20 S5 S1", in_mode="double")
+    assert not closed.fair and closed.points == 26 and closed.scored == 0
+    assert "steady" not in found(closed) and "breakfast" in found(closed)
+    assert not seen("S20 D20 S20", in_mode="double").fair
+    assert seen("D20 S20 S6", in_mode="double").toast == 66
+
+
+@pytest.mark.parametrize(
+    ("visit", "start", "number"),
+    [
+        ("S20 S1 S1", 501, 22),
+        # 60 leave 111: that is the number to drink to, not the 60.
+        ("S20 S20 S20", 171, 111),
+        ("=60", 171, 111),
+        # What was left before the visit is nothing new.
+        ("MISS MISS MISS", 222, None),
+        ("=0", 222, None),
+        ("T20 S20 S8", 501, None),
+    ],
+)
+def test_the_toast_is_to_the_number_that_came(visit, start, number):
+    thrown = seen(visit, starts=[start, 0, 0, 0])
+    assert ("repdigit" in found(thrown)) is (number is not None)
+    assert TRICKS["repdigit"].about == "toast" and thrown.toast == number
+
+
+def test_the_numbers_of_a_picture_are_those_of_the_visit():
+    def value(name: str, visit: Seen) -> int | None:
+        assert name in found(visit)
+        return getattr(visit, TRICKS[name].about or "")
+
+    assert value("wrong_door", seen("S5 T1 S18")) == 20
+    # Golf asks for the number of the hole.
+    assert value("wrong_door", seen("S20 S18 MISS", game="golf")) == 1
+    long = replace(seen("S20 S5 S1", game="count_up"), darts=297)
+    assert value("long_night", long) == 300
+    assert "long_night" not in found(replace(long, darts=296))
+
+
+def test_nobody_drinks_to_88_or_says_it_twice():
+    eighty_eight = "T20 S20 S8"
+    match = Match(players=3)
+    match.throw(eighty_eight)
+    match.aim(eighty_eight)
+    assert not {"copycat", "repdigit"} & set(found(match.seen))
+    match.throw(eighty_eight, eighty_eight)
+    match.aim(eighty_eight)
+    assert not {"echo", "copycat"} & set(found(match.seen))
+
+
+@pytest.mark.parametrize("game", ["golf", "baseball", "shanghai"])
+def test_three_darts_that_the_game_asks_for_are_no_secret(game):
+    match = Match(game)
+    match.throw(*["MISS MISS MISS"] * 12)
+    match.aim("S7 S7 T7")
+    assert match.seen.aims[0] == "7"
+    assert not {name for name in found(match.seen) if TRICKS[name].secret}
 
 
 def test_a_group_needs_a_board_that_measures():
@@ -327,6 +429,12 @@ def test_after_three_weak_visits_comes_something_kind_and_nothing_that_teases():
     match.throw("S20 S20 S5")
     match.aim("MISS MISS MISS")
     assert found(match.seen) == ["three_misses"]
+    # Darts at a double score little: nobody who wants to end a leg needs comfort.
+    ending = Match(players=1, starts=[32, 0, 0, 0])
+    ending.throw(*["MISS MISS MISS"] * 3)
+    assert COMFORT not in [fact["trick"] for fact in ending.told]
+    ending.aim("MISS MISS MISS")
+    assert not ending.seen.weak and ending.seen.own.weak == 0
     # In Cricket, a visit without a mark is a weak one; a game without points has none.
     assert "cheer_up" in found(seen(*["S1 S1 S1"] * 3, game="cricket", players=1))
     assert not seen("S1", game="round_the_world").weak
@@ -363,6 +471,34 @@ def test_a_visit_brings_one_trick_and_the_takeout_no_second_one():
     assert len(match.told) == 1
 
 
+def test_a_visit_is_what_it_was_with_its_last_dart():
+    """Its darts can stay in the board past midnight: nothing new comes with that."""
+    match = Match()
+    match.throw("S1 S1 S1")
+    match.now = NOW.replace(hour=23, minute=59, second=50)
+    match.aim("S20 S5 S1")
+    (told,) = match.told[-1:]
+    events = match.game.finish_visit(now=match.now + timedelta(seconds=20))
+    assert all(kind != "trick" for kind, _ in events)
+    assert match.told[-1] == told and told["trick"] == "breakfast"
+
+
+def test_the_bot_gets_none_but_its_points_are_those_of_an_opponent():
+    match = Match(players=1, bot_level=25)
+    match.throw("S1 S1 S1")
+    assert match.game.bot_up
+    # The bot throws three doubles, and then 45 points.
+    match.throw("D20 D3 D11")
+    assert len(match.told) == 1
+    match.throw("S1 S1 S5", "S20 S5 S20")
+    assert [fact["seat"] for fact in match.told] == [1, 1]
+    assert set(match.game.tricks.evenings) == {"alex", ""}
+    match.aim("S15 S15 S15")
+    assert match.seen.rival == 45 and "copycat" in found(match.seen)
+    # Nothing of the bot counts for the gags that grow for everybody.
+    assert sum(match.game.tricks.evenings[""].came.values()) == 2
+
+
 def games() -> BoardGames:
     made = BoardGames(Reports(), NOW, random.Random(1))
     made.start_game(501, names=NAMES[:2])
@@ -395,6 +531,27 @@ def test_an_undo_and_a_restart_throw_the_same_dice():
         assert tricks_of(made) == first
         assert made.practice.tricks.story(1, 1) == Story()
     assert outcomes == {True, False}
+
+
+def test_an_automation_hears_once_of_a_trick_that_the_board_reads_anew():
+    beds = [("S20", 20, 1), ("S5", 5, 1), ("S1", 1, 1)]
+    made = games()
+    made.practice.tricks.rolls = lambda visit: ALWAYS
+    heard = []
+    for darts in (
+        beds[:2],
+        beds,
+        [*beds[:2], ("T1", 1, 3)],
+        beds,
+        beds[:2],
+        beds,
+        [],
+        beds,
+    ):
+        events, _ = play(made, board(*darts))
+        heard += [event[1]["trick"] for event in events if event[0] == "trick"]
+    # The next player answers with the same.
+    assert heard == ["breakfast", "neighbours", "copycat"]
 
 
 async def test_automations_hear_of_a_trick(hass):
@@ -431,6 +588,10 @@ def test_a_rare_trick_always_comes_the_first_time():
     told = tricks(NEVER).of(visit)
     assert told is not None and told["trick"] == "three_doubles"
     assert told["level"] == "rare" and told["first"] is True
+    # Also where it was the last one of the match before.
+    visit.evening.last = visit.evening.kind = dict.fromkeys(LEVELS, "three_doubles")
+    assert tricks(NEVER).of(visit)["level"] == "rare"
+    visit.evening.last = visit.evening.kind = {}
     # From the second time on, chance decides about it as about the others.
     visit.own.told["three_doubles"] = 1
     assert tricks(NEVER).of(visit) is None
@@ -442,40 +603,79 @@ def test_a_rare_trick_always_comes_the_first_time():
 def test_the_longer_a_player_had_none_the_surer_comes_the_next_one():
     def level(quiet: int, chance: float) -> str | None:
         visit = seen("S20 S5 S1")
-        visit.own.quiet = dict.fromkeys(LEVELS, quiet)
+        visit.evening.quiet = dict.fromkeys(LEVELS, quiet)
         told = tricks(ALWAYS._replace(chance=chance)).of(visit)
         return told and told["level"]
 
-    assert level(0, 0.2) is None
-    assert level(1, 0.2) == "party"
-    assert level(6, 0.99) is None or level(6, 0.99) == "party"
-    assert level(7, 0.99) == "party"
-    assert level(29, 0.99) == "normal"
+    assert level(0, 0.05) is None
+    assert level(1, 0.05) == "party"
+    assert level(4, 0.99) == "party"
+    assert level(9, 0.99) == "party"
+    assert level(10, 0.99) == "normal"
 
 
 def test_no_trick_twice_in_a_row_and_never_two_that_tease():
     match = Match(players=1)
-    names = []
-    for visit in ["S20 S5 S1", "S1 S5 S20", "S5 S20 S1", "MISS MISS MISS"]:
-        match.throw(visit)
-        names.append([fact["trick"] for fact in match.told][-1])
-    assert names[0] == "breakfast"
+    match.throw("S20 S5 S1", "MISS MISS MISS", "S5 S20 S1", "S1 S5 S20", "S20 S5 S1")
+    names = [fact["trick"] for fact in match.told]
+    assert names[0] == "breakfast" and len(names) >= 3
     moods = [TRICKS[name].mood for name in names]
     assert all(one != other for one, other in pairwise(names))
     assert (FAIL, FAIL) not in pairwise(moods)
 
 
-def test_each_level_keeps_the_rules_for_itself():
-    """Whoever wants few tricks heard of none in between: for them it would be the
-    same one twice in a row."""
-    made, visit = tricks(), seen("D20 D3 D11")
-    own = visit.own
-    own.told = {"three_doubles": 1}
-    own.last = {"rare": "three_doubles", "normal": "three_doubles", "party": "ton"}
-    own.quiet = dict.fromkeys(LEVELS, 100)
-    told = made.of(visit)
-    assert told is not None and told["trick"] == "three_doubles"
-    assert told["level"] == "party"
+def told_with(name: str, visit: Seen, **evening) -> str | None:
+    """The level at which a trick is told to somebody with this evening behind them."""
+    visit.evening.__dict__.update(evening)
+    visit.own.told = {name: 1}
+    told = tricks().of(replace(visit, evening=visit.evening))
+    return told["level"] if told and told["trick"] == name else None
+
+
+def test_a_trick_suits_everybody_who_sees_it():
+    """Whoever wants more tricks sees those of the lower levels too: a trick that is the
+    same one again for them, or that teases once more, is told to nobody."""
+    everybody = dict.fromkeys(LEVELS, "ton")
+    last = {**everybody, "party": "three_doubles"}
+    visit = seen("D20 D3 D11")
+    assert told_with("three_doubles", visit, last=everybody, kind=everybody) == "normal"
+    assert told_with("three_doubles", visit, last=last, kind=last) is None
+    # Somebody without teasing saw it last, before one that teases.
+    teased = {**everybody, "party": "breakfast"}
+    assert told_with("three_doubles", visit, last=teased, kind=last) is None
+    # 26, and then three misses: two that tease in a row, whoever sees them.
+    visit = seen("MISS MISS MISS")
+    assert told_with("three_misses", visit, last=everybody, kind=everybody) == "normal"
+    assert told_with("three_misses", visit, last=teased, kind=everybody) is None
+    visit.own.told = {}
+    assert tricks().of(visit) is None
+
+
+def test_who_was_teased_more_than_cheered_is_cheered_first():
+    visit = seen("S20 S5 S1")
+    everybody = dict.fromkeys(LEVELS, "ton")
+    memory = {"last": everybody, "kind": everybody}
+    assert told_with("breakfast", visit, account={"party": -1}, **memory) is None
+    assert told_with("breakfast", visit, account={"party": 0}, **memory) == "normal"
+    # Only at the level where it is so.
+    account = {"party": 0, "normal": -1}
+    assert told_with("breakfast", visit, account=account, **memory) == "party"
+
+    match = Match(players=1)
+    for visits, accounts in [
+        (["S20 S5 S1"], (0, -3)),
+        (["D20 D3 D11"], (2, -1)),
+        # A joke is worth nothing, and neither is comfort.
+        (["S20 S5 S20"], (2, -1)),
+        (["T5 T3 T11"], (4, 1)),
+    ]:
+        match.throw(*visits)
+        account = match.game.tricks.evenings["alex"].account
+        assert (account.get("rare", 0), account["party"]) == accounts, visits
+    weak = Match(players=1)
+    weak.throw(*["MISS MISS S1"] * 3)
+    assert weak.told[-1]["trick"] == COMFORT
+    assert weak.game.tricks.evenings["alex"].account["party"] <= 0
 
 
 def test_of_two_tricks_the_rarest_comes_and_then_the_one_seen_least():
@@ -511,7 +711,7 @@ def test_the_dice_stay_below_one():
 
 def test_a_trick_of_another_release_in_the_store_harms_nobody():
     visit = plain()
-    visit.own.last = dict.fromkeys(LEVELS, "of_tomorrow")
+    visit.evening.last = visit.evening.kind = dict.fromkeys(LEVELS, "of_tomorrow")
     told = tricks().of(visit)
     assert told is not None and told["trick"] == "breakfast"
 
@@ -524,25 +724,44 @@ def test_the_chance_of_a_visit_is_its_own():
     assert Tricks().rolls(7) != Tricks().rolls(7)
 
 
-def bot_visits(level: int, visits: int, game: str = "501") -> list[dict | None]:
-    """The tricks of so many visits of two bots of a level, in matches of two legs."""
+# What the bot throws at where a game has no bed of its own for its target.
+ANY = {"any_double": "D20", "any_treble": "T20", "any_bull": "BULL", None: "T20"}
+
+
+def bed_for(game: PracticeGame, at: int) -> str:
+    """The bed that a player throws at in this game."""
+    if game.party is None:
+        return aim_dart(game.snapshot()).bed
+    aim = game.facts._aimed(at)
+    if aim is None or not aim.isdigit():
+        return ANY.get(aim) or aim
+    return "BULL" if aim == "25" else f"T{aim}"
+
+
+def bot_visits(level: int, visits: int, game: str = "501") -> list[tuple]:
+    """So many visits of two players who throw like the bot, in matches of two legs: the
+    match, the seat and the trick of each, or None."""
     match, bot = Match(game, legs_to_win=2), Bot(random.Random(level))
     del match.game.tricks.rolls
     match.game.tricks.seed = level / 100
-    told: list[dict | None] = []
+    told: list[tuple] = []
     while len(told) < visits:
         darts, places = [], []
         while len(darts) < 3:
-            bed = aim_dart(match.game.snapshot()).bed
+            bed = bed_for(match.game, len(darts))
             one, place = bot.throw(bed, level, cricket=match.game.cricket is not None)
             darts.append(one)
             places.append(place)
             match.game.track(list(darts), list(places), now=match.now)
-            if match.game.decides or match.game.snapshot()["bust"]:
+            if any(
+                fact["type"] in ("visit", "leg_won")
+                for fact in match.game.facts.told
+                if fact["visit"] == match.game.visit_id
+            ):
                 break
         ended = match.game.facts.end(match.now)
         tricks = [fact.details for fact in ended.facts if fact.kind == "trick"]
-        told.append(tricks[0] if tricks else None)
+        told.append((match.game.serial, ended.seat, tricks[0] if tricks else None))
         match.now += timedelta(seconds=20)
         match.game.finish_visit(now=match.now)
         if match.game.over:
@@ -550,31 +769,59 @@ def bot_visits(level: int, visits: int, game: str = "501") -> list[dict | None]:
     return told
 
 
-# Averages of a beginner, of a player in a club and of a strong one.
-@pytest.mark.parametrize("level", [25, 50, 85])
-def test_everybody_gets_about_as_many(level):
-    """Party brings one about every fourth visit and normal about every eighth, and at
-    no level do more of them tease than cheer. docs/tricks.md has the numbers."""
-    told = bot_visits(level, 1500)
-    share = {
-        upto: sum(
-            one is not None and LEVELS.index(one["level"]) <= LEVELS.index(upto)
-            for one in told
+def shown(told: list[tuple], level: str) -> list[tuple]:
+    """What somebody sees who wants this level."""
+    wanted = LEVELS[: LEVELS.index(level) + 1]
+    return [
+        (match, seat, one)
+        for match, seat, one in told
+        if one and one["level"] in wanted
+    ]
+
+
+# A beginner, a player in a club and a strong one, by their averages.
+@pytest.mark.parametrize("average", [25, 50, 85])
+@pytest.mark.parametrize(
+    "game",
+    ["101", "301", "501", "cricket", "golf", "halve_it", "baseball", "shanghai"],
+)
+def test_a_surprise_keeps_its_rules_for_everybody_who_sees_it(game, average):
+    """Counted for each level as the person sees it who chose it: Normal brings one with
+    about every eighth visit, Party with every fourth; never the same twice in a row, never
+    two in a row that tease, and more cheers than teasing. docs/tricks.md has the
+    numbers of more visits."""
+    visits = bot_visits(average, 1200, game)
+    often = {level: len(visits) / len(shown(visits, level)) for level in LEVELS[1:]}
+    assert 5 < often["normal"] < 10.5, often
+    assert 2.8 < often["party"] < 6, often
+    for level in LEVELS:
+        last: dict[int, tuple] = {}
+        for match, seat, one in shown(visits, level):
+            before = last.get(seat)
+            last[seat] = match, one
+            if before is None:
+                continue
+            assert (match, one["trick"]) != (before[0], before[1]["trick"])
+            assert not one["mood"] == before[1]["mood"] == FAIL
+        # The same for whoever wants no teasing.
+        kind = [seen for seen in shown(visits, level) if seen[2]["mood"] != FAIL]
+        for seat in (1, 2):
+            names = [(match, one["trick"]) for match, at, one in kind if at == seat]
+            assert all(one != other for one, other in pairwise(names))
+    for level in LEVELS[1:]:
+        moods = Counter(
+            one["mood"]
+            for _, _, one in shown(visits, level)
+            # Comfort is no cheer.
+            if one["trick"] != COMFORT
         )
-        / len(told)
-        for upto in LEVELS
-    }
-    assert 1 / 5 < share["party"] < 1 / 3.3
-    assert 1 / 10.5 < share["normal"] < 1 / 6
-    assert 1 / 90 < share["rare"] < 1 / 12
-    moods = Counter(one["mood"] for one in told if one)
-    assert moods[FAIL] < moods[CHEER]
-    assert len({one["trick"] for one in told if one}) >= 25
+        assert moods[CHEER] > moods[FAIL], (level, moods)
 
 
-def test_a_player_of_cricket_gets_them_too():
-    told = [one for one in bot_visits(50, 600, "cricket") if one]
-    assert 600 / 7 < len(told) < 600 / 3.5
+@pytest.mark.parametrize("average", [25, 50, 85])
+def test_there_is_much_to_discover(average):
+    told = [one for *_, one in bot_visits(average, 1500) if one]
+    assert len({one["trick"] for one in told}) >= 25
 
 
 # -- what the board keeps -----------------------------------------------------------------
@@ -603,6 +850,18 @@ def test_who_leaves_takes_their_story_along():
     assert match.game.tricks.stories[1] is kept
 
 
+def test_revenge_is_taken_once():
+    match = Match("killer")
+    match.throw(*KILLERS, "D19")
+    stories = match.game.tricks.stories
+    assert [own.grudge for own in stories] == [0, 1]
+    # A life of the other one settles it; one of their own changes nothing.
+    match.throw("D20")
+    assert [own.grudge for own in stories] == [2, 0]
+    match.throw("D20", "S1")
+    assert [own.grudge for own in stories] == [2, 0]
+
+
 def test_a_new_match_begins_a_new_story():
     match = Match()
     match.throw("S20 S5 S1", "S20 S5 S20")
@@ -618,8 +877,9 @@ def test_a_new_match_begins_a_new_story():
         None,
         [],
         {"seed": "x", "match": "1", "stories": {}, "last_seat": None, "last_at": 7},
-        {"last_at": "2026-10-01T20:00:00", "evening": {"alex": 3, "": {"ton": "x"}}},
-        {"stories": [3, {"told": [], "visits": True, "last": 5}]},
+        {"last_at": "2026-10-01T20:00:00", "evenings": [3]},
+        {"evenings": {"alex": 3, "": {"came": {"ton": "x"}, "last": 5}}},
+        {"stories": [3, {"told": [], "visits": True, "had": 5}]},
     ],
 )
 def test_a_broken_store_begins_anew(saved):
@@ -629,7 +889,7 @@ def test_a_broken_store_begins_anew(saved):
     assert made.seed == seed and made.match == -1
     assert all(own == Story() for own in made.stories)
     assert made.last_at is None and made.last_seat == 0 and made.last_points == -1
-    assert not any(made.evening.values())
+    assert all(one == Evening() for one in made.evenings.values())
 
 
 def test_the_store_brings_everything_back():
@@ -641,7 +901,31 @@ def test_the_store_brings_everything_back():
     # A count that is none goes alone.
     kept = Story.restored({"told": {"ton": 2, "echo": "x", "pi": True}, "visits": 4})
     assert kept.told == {"ton": 2} and kept.visits == 4
-    assert Story.restored({"last": {"rare": 7}}).last == {"rare": "7"}
+    assert Evening.restored({"last": {"rare": 7}}).last == {"rare": "7"}
+
+
+def test_nothing_keeps_the_name_of_a_player_who_is_deleted():
+    match = Match()
+    match.game.names[:2] = ["Annabel", "Sam"]
+    match.throw("S20 S5 S1", "S1 S1 S1")
+    assert "annabel" in json.dumps(match.game.stored()["tricks"])
+    match.game.forget(" ANNABEL ")
+    assert "annabel" not in json.dumps(match.game.stored()["tricks"])
+    match.game.forget("Annabel")
+
+
+def test_a_player_with_a_new_name_goes_on_with_the_evening():
+    match = Match()
+    match.throw("S20 S5 S1", "S1 S1 S1")
+    evening = match.game.tricks.evenings["alex"]
+    match.game.tricks.evenings["bea"] = Evening(came={"breakfast": 2, "ton": 1})
+    assert match.game.rename_player("Alex", "Bea")
+    assert match.game.tricks.evenings["bea"] is evening
+    assert evening.came == {"breakfast": 3, "ton": 1}
+    assert "alex" not in match.game.tricks.evenings
+    # Who had no trick yet, or no evening at all, has nothing to take along.
+    match.game.tricks.rename("Kim", "Lea")
+    assert "lea" not in match.game.tricks.evenings
 
 
 def test_a_gag_grows_over_the_evening_for_its_player_and_for_all():
@@ -653,9 +937,10 @@ def test_a_gag_grows_over_the_evening_for_its_player_and_for_all():
     match = Match(legs_to_win=2)
     match.throw("S20 S5 S1", nothing)
     assert came(match) == ("breakfast", 1, 1)
-    # Another one in between, as never two in a row tease.
-    match.throw("S20 S5 S20", "S1 S5 S20")
+    # Two to cheer about in between, as nobody is teased more than cheered.
+    match.throw("D20 D3 D11", "S1 S5 S20")
     assert came(match) == ("breakfast", 1, 2)
+    match.throw("T5 T3 T11", nothing)
     # In the next match, Alex sits in the other seat.
     match.game.names[:2] = ["Sam", "Alex"]
     match.game.new_match()
@@ -664,14 +949,18 @@ def test_a_gag_grows_over_the_evening_for_its_player_and_for_all():
     # An undo and the same darts again count once.
     stored = json.loads(json.dumps(match.game.tricks.stored()))
     match.game.tricks.restore(stored)
-    assert match.game.tricks.evening["alex"]["breakfast"] == 2
+    assert match.game.tricks.evenings["alex"].came["breakfast"] == 2
     # After six quiet hours, another evening begins.
     match.throw(nothing, nothing)
     match.now += timedelta(hours=20)
     match.aim("S5 S20 S1")
     assert came(match) == ("breakfast", 1, 1)
     match.throw("S5 S20 S1")
-    assert match.game.tricks.evening == {"sam": {"breakfast": 1}, "": {"breakfast": 1}}
+    evenings = match.game.tricks.evenings
+    assert {who: one.came for who, one in evenings.items()} == {
+        "sam": {"breakfast": 1},
+        "": {"breakfast": 1},
+    }
 
 
 # -- the list ------------------------------------------------------------------------------
@@ -690,7 +979,7 @@ def test_the_cards_know_every_trick():
 
 
 def test_a_trick_is_made_of_what_the_others_are_made_of():
-    known = {*CASES, "advent", "night_owl"}
+    known = {*(name.split()[0] for name in CASES), "advent", "night_owl"}
     assert known == set(TRICKS)
     for trick in TRICKS.values():
         assert isinstance(trick, Trick) and trick.rarity in (1, 2, 3)

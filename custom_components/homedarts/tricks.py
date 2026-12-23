@@ -13,9 +13,11 @@ time in a match. The chance is thrown here, once for each visit, so every screen
 the same, and an undo, a correction or a restart can't throw it again.
 
 `level` says to whom a trick is told: `rare` to everybody who wants tricks at all,
-`normal` and `party` to those who want more of them. Each level has a memory of its
-own, so each keeps the rules: never the same trick twice in a row for a player, and
-never two in a row that tease.
+`normal` and `party` to those who want more of them, who see all the others as well.
+Each level has a memory of its own, which lasts for the evening, and a trick is told
+only where it keeps the rules for everybody who sees it: never the same one twice in a
+row for a player in a match, never two in a row that tease, and more cheers than
+teasing.
 """
 
 from __future__ import annotations
@@ -23,11 +25,11 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from functools import cached_property
 from itertools import combinations
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, Self
 
 from .board import (
     BULL_MM,
@@ -47,10 +49,14 @@ if TYPE_CHECKING:
 CHEER, FAIL, FUNNY = "cheer", "fail", "funny"
 # To whom a trick is told, from those who want the fewest to those who want the most.
 RARE, NORMAL, PARTY = LEVELS = ("rare", "normal", "party")
-# How fast a level comes to its next trick: after this many visits without one, an
-# ordinary one of rarity 1 is sure, and one of rarity 2 after half as many. Measured,
-# see tests/test_tricks.py.
-PACE = {RARE: math.inf, NORMAL: 60, PARTY: 16}
+# How fast a level comes to its next trick: the chance grows with the cube of the visits
+# without one, so whoever has few reasons for a trick doesn't wait much longer than
+# whoever has one with every visit. One of rarity 2 is twice as likely as one of
+# rarity 1. Measured, see tests/test_tricks.py.
+PACE = {RARE: math.inf, NORMAL: 2200, PARTY: 180}
+# What a cheer is worth and what teasing costs: nobody is teased whose account is below
+# zero, so there are three cheers for two that tease.
+PRAISE, COST = 2, 3
 # One in twenty comes in gold.
 GOLD = 0.05
 
@@ -58,12 +64,14 @@ GOLD = 0.05
 GREAT = 140
 # Points that nobody can finish from in one visit, though they are 170 or less.
 BOGEYS = (159, 162, 163, 165, 166, 168, 169)
-# The doubles that most players like best.
-FAVOURITES = (32, 40)
+# The doubles that most players like best, and the way down from them.
+FAVOURITES = (8, 16, 32, 40)
 # What a dart is thrown at that ends a leg: a double, or the bullseye.
 DOUBLES = ("D", "BULL")
-# Points of one digit twice or three times, scored or left. 88 is a code of the far
-# right in German-speaking countries, which nobody drinks to.
+# A code of the far right in German-speaking countries: nobody drinks to it, and no
+# picture says it twice.
+UNSAID = 88
+# Points of one digit twice or three times, scored or left.
 REPDIGITS = (11, 22, 33, 44, 55, 66, 77, 99, 111, 222, 333, 444)
 # Until this hour, a new day is still the evening before.
 MORNING = 5
@@ -71,6 +79,8 @@ MORNING = 5
 QUIET = timedelta(hours=6)
 # Everybody of the evening together, beside the players by their names.
 ALL = ""
+# The strokes of Golf for darts that all missed the hole.
+MISSED_HOLE = 5
 # Three darts that hug, and a dart that all but hit, in millimetres.
 TIGHT_MM = 20
 WIRE_MM = 3
@@ -86,19 +96,60 @@ class Rolls(NamedTuple):
     gold: float
 
 
+class Kept:
+    """What the store keeps of a player."""
+
+    @classmethod
+    def restored(cls, saved: object) -> Self:
+        """As stored; a part that isn't what it should be begins anew."""
+        data = saved if isinstance(saved, dict) else {}
+        made = cls()
+        for name, usual in vars(made).items():
+            value = data.get(name)
+            if type(value) is not type(usual):
+                continue
+            # An undo comes back to the store more than once: it stays as it is.
+            setattr(made, name, dict(value) if isinstance(value, dict) else value)
+        return made
+
+
 @dataclass
-class Story:
+class Evening(Kept):
+    """What an evening brought a player so far, over all its matches."""
+
+    # How often each trick came.
+    came: dict[str, int] = field(default_factory=dict)
+    # For each level: what the cheers and the teasing add up to, the visits since the
+    # last trick, that trick, and the last one that whoever wants no teasing saw.
+    account: dict[str, int] = field(default_factory=dict)
+    quiet: dict[str, int] = field(default_factory=dict)
+    last: dict[str, str] = field(default_factory=dict)
+    kind: dict[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def restored(cls, saved: object) -> Self:
+        made = super().restored(saved)
+        for counts in (made.came, made.account, made.quiet):
+            _only_numbers(counts)
+        for names in (made.last, made.kind):
+            names.update({key: str(name) for key, name in names.items()})
+        return made
+
+
+@dataclass
+class Story(Kept):
     """What the match brought a player so far, for the tricks of the next visit."""
 
     visits: int = 0
-    # What the visits scored in all, the best of them, and the last two; -1 for none.
+    # What the visits brought in all, the best of them, and the last two; -1 for none.
     scored: int = 0
     best: int = 0
     before: int = -1
     earlier: int = -1
-    # Weak visits and busts in a row.
+    # Weak visits, busts and visits that brought nothing in a row.
     weak: int = 0
     busts: int = 0
+    nothing: int = 0
     # The kinds of beds hit so far: double, triple and bull.
     had: dict[str, int] = field(default_factory=dict)
     # In this leg: visits in a row that began behind, and by how many points at most.
@@ -111,36 +162,25 @@ class Story:
     # How often each trick came, and the version that came last.
     told: dict[str, int] = field(default_factory=dict)
     dice: dict[str, float] = field(default_factory=dict)
-    # For each level, the visits since its last trick, and that trick.
-    quiet: dict[str, int] = field(default_factory=dict)
-    last: dict[str, str] = field(default_factory=dict)
 
     @property
     def average(self) -> float:
-        """What a visit of the player scores in this match."""
+        """What a visit of the player brings in this match."""
         return self.scored / self.visits if self.visits else 0
 
     @classmethod
-    def restored(cls, saved: object) -> Story:
-        """As stored; a part that isn't what it should be begins anew."""
-        data = saved if isinstance(saved, dict) else {}
-        made = cls()
-        for part in fields(cls):
-            value = data.get(part.name)
-            if type(value) is type(getattr(made, part.name)):
-                # An undo comes back to the store more than once: it stays as it is.
-                setattr(
-                    made, part.name, dict(value) if isinstance(value, dict) else value
-                )
-        for counts in (made.had, made.told, made.dice, made.quiet):
-            for key in [key for key, value in counts.items() if not _number(value)]:
-                del counts[key]
-        made.last = {key: str(name) for key, name in made.last.items()}
+    def restored(cls, saved: object) -> Self:
+        made = super().restored(saved)
+        for counts in (made.had, made.told, made.dice):
+            _only_numbers(counts)
         return made
 
 
-def _number(value: object) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool)
+def _only_numbers(counts: dict[str, Any]) -> None:
+    for key in [
+        key for key, value in counts.items() if type(value) not in (int, float)
+    ]:
+        del counts[key]
 
 
 def _apart(one: int, other: int) -> int:
@@ -197,6 +237,8 @@ class Seen:
     scored: int | None
     marks: int | None
     bust: bool
+    # The bot threw it.
+    bot: bool = False
     effects: tuple[Fact, ...] = ()
     # The visit won the leg.
     won: bool = False
@@ -214,9 +256,10 @@ class Seen:
     goal: int | None = None
     # The darts of the player in the match before the visit.
     darts: int = 0
-    # What the match brought the player before, and the points of the visit just
-    # before by somebody else, -1 for none.
+    # What the match and the evening brought the player before, and the points of the
+    # visit just before by somebody else, -1 for none.
     own: Story = field(default_factory=Story)
+    evening: Evening = field(default_factory=Evening)
     rival: int = -1
     # The visit is the first one of a new day, which began in the middle of a match.
     past_midnight: bool = False
@@ -290,35 +333,83 @@ class Seen:
 
     @cached_property
     def fair(self) -> bool:
-        """The points are what counts, and they do."""
-        return self.sums and not self.bust
+        """The points are what counts, and every one of them does: none is lost in a bust
+        or before a leg that begins with a double."""
+        return self.sums and not self.bust and self.points == self.scored
+
+    @cached_property
+    def wrong(self) -> bool:
+        """What the darts hit went wrong in the game: nothing to cheer about."""
+        return (
+            self.bust
+            or (self.sums and not self.scored)
+            or (self.kind == "golf" and self.scored == MISSED_HOLE)
+            or bool(self.effect("score_halved"))
+            or self.lost_own_life
+        )
+
+    @cached_property
+    def gain(self) -> int | None:
+        """What the visit brought in its game: points, runs, marks, or the strokes that
+        it saved; None where a game counts nothing of the kind."""
+        if self.marks is not None or self.scored is None:
+            return self.marks
+        if self.kind == "golf":
+            return MISSED_HOLE - self.scored
+        return max(0, self.scored)
 
     @cached_property
     def weak(self) -> bool:
         """A visit far below what the player can: no mark in Cricket, otherwise less
-        than two fifths of the own average."""
+        than two fifths of the own average. Darts at a double never are: whoever ends a
+        leg scores little for a while."""
         if self.marks is not None:
             return self.marks == 0
-        return self.sums and (self.scored or 0) < max(8, 0.4 * self.own.average)
+        at_double = any((aimed or "").startswith(DOUBLES) for aimed in self.aims)
+        few = (self.scored or 0) < max(8, 0.4 * self.own.average)
+        return self.sums and few and not at_double
 
     @cached_property
     def beat(self) -> bool:
-        """More than the player usually throws, by far."""
-        return self.fair and self.points >= self.own.average + 20
+        """More than the player usually brings, by far."""
+        if self.sums:
+            return self.fair and self.points >= self.own.average + 20
+        return not self.wrong and (self.gain or 0) > max(1, 1.5 * self.own.average)
 
     @cached_property
-    def next_door(self) -> bool:
-        """No dart in the number that it was thrown at, and two in the one beside it."""
-        beside = 0
+    def shown(self) -> int | None:
+        """The points for a picture, where the game is played for points."""
+        return self.points if self.sums else None
+
+    @cached_property
+    def toast(self) -> int | None:
+        """The number to drink to: the points of the visit, or what they leave."""
+        if self.fair and self.points in REPDIGITS:
+            return self.points
+        left = self.left if self.left != self.start else None
+        return left if self.fair and left in REPDIGITS else None
+
+    @cached_property
+    def hundred(self) -> int | None:
+        """The hundreds of darts in this match, where the visit had the last of them."""
+        full = (self.darts + len(self.beds)) // 100
+        return full * 100 if self.darts // 100 < full else None
+
+    @cached_property
+    def door(self) -> int | None:
+        """The number that the darts were thrown at, where none is in it and two are in
+        the numbers beside it."""
+        beside = []
         for number, aimed in zip(self.numbers, self.aims, strict=False):
             wanted = _number_of(aimed)
             if aimed is None and self.start is not None:
                 # Far from a finish, everybody throws at the 20.
                 wanted = 20
             if wanted is None or number == wanted:
-                return False
-            beside += number not in (0, BULL) and _apart(number, wanted) == 1
-        return beside >= 2
+                return None
+            if number not in (0, BULL) and _apart(number, wanted) == 1:
+                beside.append(wanted)
+        return beside[0] if len(beside) >= 2 else None
 
     @cached_property
     def at_doubles(self) -> list[int]:
@@ -441,26 +532,24 @@ TRICKS: dict[str, Trick] = {
     "rescue": Trick(
         2,
         CHEER,
-        lambda v: bool(v.known) and max(v.scores[:2]) <= 5 and v.scores[2] >= 36,
+        lambda v: bool(v.known) and max(v.scores[:2]) <= 5 and v.scores[2] >= 25,
     ),
-    "repdigit": Trick(
-        2,
-        FUNNY,
-        lambda v: v.fair and bool({v.points, v.left} & set(REPDIGITS)),
-        about="points",
-    ),
+    "repdigit": Trick(2, FUNNY, lambda v: v.toast is not None, about="toast"),
     "ton": Trick(2, CHEER, lambda v: v.fair and v.points == 100, about="points"),
     "echo": Trick(
         1,
         FUNNY,
-        lambda v: v.fair and 0 < v.points == v.own.before,
+        lambda v: v.fair and 0 < v.points == v.own.before != UNSAID,
         about="points",
     ),
     "copycat": Trick(
-        2, FUNNY, lambda v: v.fair and 0 < v.points == v.rival, about="points"
+        2, FUNNY, lambda v: v.fair and 0 < v.points == v.rival != UNSAID, about="points"
     ),
     "counter": Trick(
-        2, CHEER, lambda v: v.beat and v.points > v.rival >= 80, about="points"
+        2,
+        CHEER,
+        lambda v: v.sums and v.beat and v.points > v.rival >= 80,
+        about="points",
     ),
     "landing": Trick(
         2,
@@ -475,8 +564,8 @@ TRICKS: dict[str, Trick] = {
     "best_so_far": Trick(
         2,
         CHEER,
-        lambda v: v.beat and v.own.visits >= 2 and v.points > v.own.best,
-        about="points",
+        lambda v: v.beat and v.own.visits >= 2 and (v.gain or 0) > v.own.best,
+        about="shown",
     ),
     "steady": Trick(
         2,
@@ -492,8 +581,10 @@ TRICKS: dict[str, Trick] = {
     "phoenix": Trick(
         2,
         CHEER,
-        lambda v: v.fair and v.points >= 60 and 0 <= v.own.before < 10,
-        about="points",
+        lambda v: (
+            v.beat and (v.own.before in range(10) if v.sums else v.own.nothing >= 2)
+        ),
+        about="shown",
     ),
     "overtake": Trick(2, CHEER, lambda v: v.own.behind >= 3 and (v.ahead or 0) > 0),
     "comeback": Trick(
@@ -501,17 +592,17 @@ TRICKS: dict[str, Trick] = {
         CHEER,
         lambda v: v.own.behind >= 1 and v.own.worst >= 100 and (v.ahead or 0) > 0,
     ),
-    "long_night": Trick(
-        2, FUNNY, lambda v: v.darts // 100 < (v.darts + len(v.beds)) // 100
-    ),
+    "long_night": Trick(2, FUNNY, lambda v: v.hundred is not None, about="hundred"),
     "cheer_up": Trick(3, CHEER, lambda v: v.weak and v.own.weak == 2),
     # The joke is on the darts, never on who threw them.
-    "three_misses": Trick(3, FAIL, lambda v: set(v.beds) <= {"MISS"}),
+    "three_misses": Trick(
+        3, FAIL, lambda v: len(v.beds) in (0, VISIT_DARTS) and set(v.beds) <= {"MISS"}
+    ),
     "breakfast": Trick(
         2, FAIL, lambda v: sorted(v.known) == ["S1", "S20", "S5"], about="points"
     ),
     "lonely_one": Trick(2, FAIL, lambda v: v.fair and 0 < v.points <= 5),
-    "wrong_door": Trick(1, FAIL, lambda v: v.next_door),
+    "wrong_door": Trick(1, FAIL, lambda v: v.door is not None, about="door"),
     "crash": Trick(2, FAIL, lambda v: v.fair and v.points <= 20 and v.own.before >= 80),
     "first_dart_bust": Trick(
         2, FAIL, lambda v: v.bust and len(v.beds) == 1 and v.beds != [None]
@@ -545,7 +636,9 @@ TRICKS: dict[str, Trick] = {
     ),
     "hole_in_one": Trick(2, CHEER, lambda v: v.kind == "golf" and v.scored == 1),
     "bunker": Trick(
-        1, FAIL, lambda v: v.kind == "golf" and v.scored == 5 and bool(v.known)
+        1,
+        FAIL,
+        lambda v: v.kind == "golf" and v.scored == MISSED_HOLE and bool(v.known),
     ),
     "home_run": Trick(
         2,
@@ -577,12 +670,21 @@ TRICKS: dict[str, Trick] = {
     ),
     # Psst.
     "pi": Trick(
-        3, FUNNY, lambda v: v.left == 314 or v.numbers == [3, 1, 4], secret=True
+        3,
+        FUNNY,
+        lambda v: v.numbers == [3, 1, 4] or v.start != v.left == 314,
+        secret=True,
     ),
     "answer": Trick(
         3, FUNNY, lambda v: v.fair and v.points == 42, about="points", secret=True
     ),
-    "jackpot": Trick(3, CHEER, lambda v: v.numbers == [7, 7, 7], secret=True),
+    # Not in a game that asks for it.
+    "jackpot": Trick(
+        3,
+        CHEER,
+        lambda v: v.numbers == [7, 7, 7] and 7 not in map(_number_of, v.aims),
+        secret=True,
+    ),
     "thirteen": Trick(
         3, FUNNY, lambda v: v.fair and v.points == 13, about="points", secret=True
     ),
@@ -597,15 +699,26 @@ TRICKS: dict[str, Trick] = {
 }
 
 
+# The one that comes because it went wrong: neither a cheer nor teasing.
+COMFORT = "cheer_up"
+
+
 def found(seen: Seen) -> list[str]:
     """Every trick that a visit is, the rarest first; none where something greater
-    happened."""
-    if seen.great:
+    happened, and none for the bot, which needs no cheer."""
+    if seen.great or seen.bot:
         return []
-    names = [name for name, trick in TRICKS.items() if trick.when(seen)]
+    unfit = set()
+    if seen.wrong:
+        unfit.add(CHEER)
     if seen.weak and seen.own.weak >= 2:
         # It has gone wrong for too long: now only something kind.
-        names = [name for name in names if TRICKS[name].mood != FAIL]
+        unfit.add(FAIL)
+    names = [
+        name
+        for name, trick in TRICKS.items()
+        if trick.when(seen) and (trick.mood not in unfit or name == COMFORT)
+    ]
     return sorted(names, key=lambda name: -TRICKS[name].rarity)
 
 
@@ -623,8 +736,8 @@ class Tricks:
         self.last_seat = 0
         self.last_points = -1
         self.last_at: datetime | None = None
-        # How often each trick came this evening, by who threw it, and for ALL of them.
-        self.evening: dict[str, dict[str, int]] = {}
+        # The evening of each player, and of ALL of them together.
+        self.evenings: dict[str, Evening] = {}
 
     def rolls(self, visit: int) -> Rolls:
         """What chance says of a visit. No cryptographic randomness, which a party
@@ -639,12 +752,22 @@ class Tricks:
         known = match == self.match and seat <= len(self.stories)
         return self.stories[seat - 1] if known else Story()
 
-    def before(self, match: int, seat: int, now: datetime) -> dict[str, Any]:
+    def evening(self, who: str, now: datetime) -> Evening:
+        """What the evening brought a player, or ALL of them, before a visit."""
+        known = {} if self._over(now) else self.evenings
+        return known.get(who, Evening())
+
+    def _over(self, now: datetime) -> bool:
+        """Whether the evening is over that the last visit belonged to."""
+        return self.last_at is None or now - self.last_at > QUIET
+
+    def before(self, match: int, seat: int, who: str, now: datetime) -> dict[str, Any]:
         """What a visit has to know of those before it, for Seen."""
         going = match == self.match
         last = self.last_at.astimezone(now.tzinfo) if self.last_at else now
         return {
             "own": self.story(match, seat),
+            "evening": self.evening(who, now),
             "rival": self.last_points if going and self.last_seat != seat else -1,
             "past_midnight": going and now.hour < MORNING and last.date() < now.date(),
         }
@@ -659,25 +782,32 @@ class Tricks:
         order = {name: (own.told.get(name, 0), chance.random()) for name in names}
         names.sort(key=lambda name: (-TRICKS[name].rarity, order[name]))
         for name in names:
-            level = self._level(own, name, rolls.chance)
+            level = self._level(seen, name, rolls.chance)
             if level:
                 return self._told(seen, name, level, rolls)
         return None
 
-    def _level(self, own: Story, name: str, chance: float) -> str | None:
-        """Who is told of this trick now: the level that wants the fewest and gets it."""
-        trick = TRICKS[name]
-        for level in LEVELS:
-            last = own.last.get(level)
-            # A store can name a trick that this release doesn't know.
-            teased = last in TRICKS and TRICKS[last].mood == FAIL
-            if name == last or (teased and trick.mood == FAIL):
-                continue
-            waited = own.quiet.get(level, 2) + 1
-            new = trick.rarity == 3 and name not in own.told
-            if new or chance < trick.rarity * waited / PACE[level]:
-                return level
-        return None
+    def _level(self, seen: Seen, name: str, chance: float) -> str | None:
+        """Who is told of this trick now: the level that wants the fewest and gets it.
+        Those who want more see it as well, so it has to suit each of them."""
+        trick, fits = TRICKS[name], None
+        new = trick.rarity == 3 and name not in seen.own.told
+        for level in reversed(LEVELS):
+            if not self._suits(seen, name, level, new):
+                break
+            waited = seen.evening.quiet.get(level, 2) + 1
+            if new or chance < trick.rarity * waited**3 / PACE[level]:
+                fits = level
+        return fits
+
+    def _suits(self, seen: Seen, name: str, level: str, new: bool) -> bool:
+        """Whether a trick keeps the rules for who sees the tricks up to this level."""
+        last, kind = seen.evening.last.get(level), seen.evening.kind.get(level)
+        if name in (last, kind) and not new:
+            return False
+        # Where the last one was not the last kind one, it teased as well.
+        fair = last == kind and seen.evening.account.get(level, 0) >= 0
+        return fair or TRICKS[name].mood != FAIL
 
     def _told(self, seen: Seen, name: str, level: str, rolls: Rolls) -> dict[str, Any]:
         trick, own = TRICKS[name], seen.own
@@ -690,21 +820,13 @@ class Tricks:
             "rarity": trick.rarity,
             "level": level,
             "first": name not in own.told,
-            "times": self._times(seen, seen.who, name) + 1,
-            "times_all": self._times(seen, ALL, name) + 1,
+            "times": seen.evening.came.get(name, 0) + 1,
+            "times_all": self.evening(ALL, seen.now).came.get(name, 0) + 1,
             "golden": trick.mood != FAIL and rolls.gold < GOLD,
             # Below 1, also rounded: a skin chooses one of its versions by it.
             "dice": min(round(dice, 3), 0.999),
             "value": getattr(seen, trick.about) if trick.about else None,
         }
-
-    def _over(self, now: datetime) -> bool:
-        """Whether the evening is over that the last visit belonged to."""
-        return self.last_at is None or now - self.last_at > QUIET
-
-    def _times(self, seen: Seen, who: str, name: str) -> int:
-        """How often a trick came before this visit, in the same evening."""
-        return 0 if self._over(seen.now) else self.evening.get(who, {}).get(name, 0)
 
     # -- the visits that are booked ------------------------------------------------
 
@@ -717,26 +839,37 @@ class Tricks:
         # Asked before the story goes on.
         weak = seen.weak
         self._play(own, seen, weak)
-        for level in LEVELS:
-            own.quiet[level] = own.quiet.get(level, 2) + 1
         if self._over(seen.now):
-            self.evening = {}
-        if told:
-            name = told["trick"]
-            for who in (seen.who, ALL):
-                came = self.evening.setdefault(who, {})
-                came[name] = came.get(name, 0) + 1
-            own.told[name] = own.told.get(name, 0) + 1
-            own.dice[name] = told["dice"]
-            for level in LEVELS[LEVELS.index(told["level"]) :]:
-                own.quiet[level], own.last[level] = 0, name
+            self.evenings = {}
+        if not seen.bot:
+            self._remember(own, seen, told)
         self.last_seat, self.last_points = seen.seat, seen.points
         self.last_at = seen.now
 
+    def _remember(self, own: Story, seen: Seen, told: dict[str, Any] | None) -> None:
+        """What a visit was for the evening of its player."""
+        evening = self.evenings.setdefault(seen.who, Evening())
+        together = self.evenings.setdefault(ALL, Evening())
+        for level in LEVELS:
+            evening.quiet[level] = evening.quiet.get(level, 2) + 1
+        if told:
+            name, mood = told["trick"], told["mood"]
+            for one in (evening, together):
+                one.came[name] = one.came.get(name, 0) + 1
+            own.told[name] = own.told.get(name, 0) + 1
+            own.dice[name] = told["dice"]
+            worth = {CHEER: PRAISE, FAIL: -COST}.get(mood, 0) * (name != COMFORT)
+            for level in LEVELS[LEVELS.index(told["level"]) :]:
+                evening.quiet[level], evening.last[level] = 0, name
+                evening.account[level] = evening.account.get(level, 0) + worth
+                if mood != FAIL:
+                    evening.kind[level] = name
+
     def _play(self, own: Story, seen: Seen, weak: bool) -> None:
         """What a visit was, for those that come after it."""
-        scored = max(0, seen.scored or 0)
+        scored = seen.gain or 0
         own.visits += 1
+        own.nothing = 0 if scored else own.nothing + 1
         own.scored += scored
         own.best = max(own.best, scored)
         own.before, own.earlier = scored, own.before
@@ -766,6 +899,21 @@ class Tricks:
         for own in self.stories:
             own.grudge = 0 if own.grudge == seat else own.grudge - (own.grudge > seat)
 
+    def forget(self, name: str) -> None:
+        """The evening of a player who is deleted, whose name nothing keeps."""
+        self.evenings.pop(name.strip().casefold(), None)
+
+    def rename(self, name: str, new_name: str) -> None:
+        """The evening of a player goes on under a new name, with the tricks that came
+        under that one before."""
+        evening = self.evenings.pop(name.strip().casefold(), None)
+        if evening is None:
+            return
+        new = new_name.strip().casefold()
+        for trick, times in self.evenings.get(new, Evening()).came.items():
+            evening.came[trick] = evening.came.get(trick, 0) + times
+        self.evenings[new] = evening
+
     # -- stored data -----------------------------------------------------------------
 
     def stored(self) -> dict[str, Any]:
@@ -776,7 +924,7 @@ class Tricks:
             "last_seat": self.last_seat,
             "last_points": self.last_points,
             "last_at": stamp(self.last_at) if self.last_at else None,
-            "evening": {who: dict(came) for who, came in self.evening.items()},
+            "evenings": {who: asdict(one) for who, one in self.evenings.items()},
         }
 
     def restore(self, saved: object) -> None:
@@ -794,11 +942,10 @@ class Tricks:
         self.last_points = _whole(data.get("last_points"), -1)
         last_at = parse_moment(data.get("last_at"))
         self.last_at = last_at if last_at and last_at.tzinfo else None
-        evening = data.get("evening")
-        self.evening = {
-            who: {name: times for name, times in came.items() if type(times) is int}
-            for who, came in (evening if isinstance(evening, dict) else {}).items()
-            if isinstance(came, dict)
+        evenings = data.get("evenings")
+        self.evenings = {
+            who: Evening.restored(one)
+            for who, one in (evenings if isinstance(evenings, dict) else {}).items()
         }
 
 

@@ -9,10 +9,10 @@
  * - The card has drawn the game before, so what plays never holds up a dart.
  * - Whatever a moment brought goes with it: its element, its sounds and its WebGL contexts.
  *
- * What plays for a fact is an answer: { over, ms, beside, complain, mount(place) }. `over` is
- * the "scene", the "card" or the "screen", and a wish; `beside` says that the glow and the
- * confetti of the card come as well, and `complain(error)` is told of a fault in place of the
- * card. mount() fills `place` and returns { done, update, destroy }, each of them if it has
+ * What plays for a fact is an answer: { over, ms, beside, through, complain, mount(place) }.
+ * `over` is the "scene", the "card" or the "screen", and a wish; `beside` says that the glow and
+ * the confetti of the card come as well, `through` that taps go to what lies below, and
+ * `complain(error)` is told of a fault in place of the card. mount() fills `place` and returns { done, update, destroy }, each of them if it has
  * one; `done` is a promise. A place has:
  *
  * - `root`, a shadow root of its own, and `room`, an element in it that fills it
@@ -178,11 +178,17 @@ export class Stage {
     const complain = answer.complain ?? host.complain;
     const playing = { fact, otherwise, again, above, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [] };
     this.playing = playing;
-    // A tap on a moment ends it, and presses nothing below it: the whole tap is its own.
-    layer.addEventListener("click", (event) => {
-      event.stopPropagation();
-      this.clear("tap");
-    });
+    if (answer.through) {
+      // A tap ends it and does what it was meant for, wherever on the card that is.
+      layer.classList.add("through");
+      host.board.addEventListener("pointerdown", this.tap, true);
+    } else {
+      // A tap on a moment ends it, and presses nothing below it: the whole tap is its own.
+      layer.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.clear("tap");
+      });
+    }
     document.addEventListener("keydown", this.key, true);
     document.addEventListener("visibilitychange", this.unseen);
     const ms = Math.min(answer.ms > 0 ? answer.ms : USUAL, LONGEST);
@@ -221,6 +227,8 @@ export class Stage {
     event.stopPropagation();
     this.clear("escape");
   };
+
+  tap = () => this.clear("tap");
 
   unseen = () => {
     if (document.visibilityState === "hidden") this.clear("hidden");
@@ -277,6 +285,7 @@ export class Stage {
     this.playing = null;
     document.removeEventListener("keydown", this.key, true);
     document.removeEventListener("visibilitychange", this.unseen);
+    this.host.board.removeEventListener("pointerdown", this.tap, true);
     for (const sound of playing.sounds) sound.stop();
     const gone = () => {
       clearTimeout(gone.timer);
@@ -319,5 +328,6 @@ export const STAGE_CSS = `
     position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
     margin: 0; padding: 0; border: none; border-radius: 0; background: none;
   }
-  .show-layer.going { opacity: 0; pointer-events: none; }
+  .show-layer.going { opacity: 0; }
+  .show-layer:is(.going, .through) { pointer-events: none; }
 `;

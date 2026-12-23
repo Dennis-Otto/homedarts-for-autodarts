@@ -430,7 +430,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `summary_seconds` | 0–600 | `0` | How long the summary stays, in seconds; `0` keeps it until the next game starts |
 | `moments` | `full`, `light`, `off` | `full` | What a 180, a visit of 100 or more, nine marks, a game shot and the match show: your own [films](films.md) where there are some, otherwise a glow and confetti; `light` leaves out the films, and `off` everything |
 | `moment_rules` | object | none | How much each [kind of moment](films.md#settings) may show at most: `big`, `small` and `fails`, each `full`, `light` or `off` |
-| `tricks` | `party`, `normal`, `rare`, `off` | `normal` | How often [party fun](tricks.md#how-often) comes: a small surprise for darts that anybody throws |
+| `tricks` | `party`, `normal`, `rare`, `off` | `normal` | How often [party fun](tricks.md#how-often) comes: a small surprise for darts that anybody throws. Over a stream it comes only where it is set for the overlay, in the layout `full` |
 | `teasing` | boolean | `true` | Whether it may [tease about darts that went wrong](tricks.md#teasing) |
 | `moments_screen` | boolean | `true` | Play the films on the whole screen, `false` only over the card |
 | `moments_sound` | boolean | `true` | Play the films with their sound, after the tap that browsers want |

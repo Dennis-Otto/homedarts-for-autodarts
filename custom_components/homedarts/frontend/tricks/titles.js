@@ -53,7 +53,7 @@ const WORDS_OF_TRICKS = {
   bogey: ["Wrong room!", "Falsches Zimmer!", "¡Esta no es la puerta!", "Mauvaise chambre !", "Verkeerde kamer!"],
   white_horse: ["White horse!", "Weißes Ross!", "¡Caballo blanco!", "Au galop, cheval blanc !", "Wit paard!"],
   closed_shop: ["Sorry, we’re closed!", "Heute Ruhetag!", "¡Cerrado por siesta!", "Fermeture annuelle !", "Even gesloten!"],
-  hole_in_one: ["Hole in one!", "Eingelocht!", "¡Hoyo en uno!", "Trou en un !", "Hole-in-one!"],
+  hole_in_one: ["Hole in one!", "Ein Ass!", "¡Hoyo en uno!", "Trou en un !", "Hole-in-one!"],
   bunker: ["Off to the beach!", "Ab in den Sandkasten!", "¡A la playa!", "Vive la plage !", "Lekker naar het strand!"],
   home_run: ["Out of the park!", "Raus aus dem Stadion!", "¡Fuera del estadio!", "Hors du stade !", "Het stadion uit!"],
   diet: ["Half a pizza left!", "Nur noch halbe Pizza!", "¡Queda media pizza!", "Reste une demi-pizza !", "Nog een halve pizza!"],

@@ -35,8 +35,7 @@ export const STICKER_CSS = `
   .sticker { position: absolute; transform-origin: 0 0; will-change: transform; }
   .sticker.flies { animation: home ${FLIES}ms cubic-bezier(.5,0,.2,1) ${LARGE}ms forwards; }
   @keyframes home { to { transform: translate(var(--x), var(--y)) scale(var(--s)); } }
-  .sticker.home { transform: translate(var(--x), var(--y)) scale(var(--s)); animation: hurries ${FLIES}ms cubic-bezier(.5,0,.2,1); }
-  @keyframes hurries { from { transform: none; } }
+  .sticker.home { animation: none; }
   .dims { position: absolute; inset: 0; background: #070b14; opacity: .5; animation: dims ${LARGE + FLIES}ms both; }
   @keyframes dims { 0%, 100% { opacity: 0; } 10%, 82% { opacity: .5; } }
   .dims.home { opacity: 0; animation: none; transition: opacity ${FLIES}ms; }
@@ -46,8 +45,12 @@ export const STICKER_CSS = `
   @keyframes jump { from { transform: scale(.2) rotate(-14deg); opacity: 0; } }
   .sticker .sweep { animation: sweep 1.5s ease-in-out .5s both; }
   @keyframes sweep { from { transform: translateX(-260px); } to { transform: translateX(260px); } }
-  .still, .still * { animation: none !important; }
-  @media (prefers-reduced-motion: reduce) { .sticker, .sticker *, .dims { animation: none !important; } }
+  .still * { animation: none !important; }
+  .still.sticker.flies { animation: home 1ms ${LARGE}ms forwards; }
+  .still.dims { animation: gone 1ms ${LARGE}ms forwards; }
+  @keyframes gone { to { opacity: 0; } }
+  .still.home { animation: none; transition: none; }
+  @media (prefers-reduced-motion: reduce) { .sticker * { animation: none !important; } }
 `;
 
 // Rays from the middle to the edge of the badge.
@@ -104,33 +107,57 @@ export function draw(fact, title, { still = false, place = { x: 0, y: 0, width: 
     </g></g></svg></div>`;
 }
 
+// Sends the sticker from where it is, also out of its flight, to another place of the card.
+function send(part, from, to, still) {
+  const goes = `translate(${(to.x - from.x).toFixed(1)}px, ${(to.y - from.y).toFixed(1)}px) scale(${(to.width / from.width).toFixed(4)})`;
+  const { transform: was } = window.getComputedStyle(part);
+  part.classList.add("home");
+  part.style.transform = goes;
+  if (!still) part.animate?.([{ transform: was }, { transform: goes }], { duration: FLIES, easing: "cubic-bezier(.5,0,.2,1)" });
+}
+const apart = (one, other) => ["x", "y", "width"].some((key) => Math.abs(one[key] - other[key]) > 2);
+
 // What the stage plays for a trick, see show/stage.js. `about` is what the show knows: `styles`
 // for older browsers, `context()` of the audio of the page, whether the picture stands `still`,
-// `kept()`, the places of the scores that it leaves free at last, and `goesOn()`, whether somebody can
-// throw already: then nothing may cover the scores, and it goes into the gap at once. `wears` as for
-// draw().
-export function sticker(fact, title, { styles, context, still, kept, goesOn, wears }) {
+// begins `small` and may dim the card (`dims`), `kept()`, the places that it leaves free at last,
+// and `goesOn()`, whether somebody can throw already: then nothing may cover the scores, and it
+// goes into the gap at once. `wears` as for draw().
+export function sticker(fact, title, { styles, context, still, small = false, dims = true, kept, goesOn, wears }) {
   return {
     over: "card",
     ms: STAYS,
     beside: true,
+    through: true,
     mount({ root, room, play }) {
       const sheet = document.createElement("style");
       sheet.textContent = styles(STICKER_CSS);
       root.append(sheet);
       const [width, height] = sizeOf(fact);
-      const [whole, shape] = [room.getBoundingClientRect(), width / height];
-      const gap = placeFor(whole, kept(), shape);
-      room.innerHTML = goesOn()
-        ? draw(fact, title, { still, wears, place: gap })
-        : `<div class="dims${still ? " still" : ""}"></div>${draw(fact, title, { still, wears, place: middleFor(whole, shape, moreOf(fact)), flies: gap })}`;
+      const free = () => placeFor(room.getBoundingClientRect(), kept(), width / height);
+      const begins = small || goesOn();
+      let gap = free();
+      const place = begins ? gap : middleFor(room.getBoundingClientRect(), width / height, moreOf(fact));
+      const dark = begins || !dims ? "" : `<div class="dims${still ? " still" : ""}"></div>`;
+      room.innerHTML = dark + draw(fact, title, { still, wears, place, flies: begins ? null : gap });
       const audio = context();
       if (audio) play(tune(audio, fact.golden ? "gold" : (MOODS[fact.mood] && fact.mood) || "funny"), { volume: VOLUME });
+      const picture = room.lastElementChild;
       const began = Date.now();
+      let over;
+      const done = new Promise((end) => (over = end));
       return {
-        // The darts are pulled before it was on its way.
+        done,
+        // The next player is up, who needs the numbers: it leaves the middle at once, looks for
+        // its gap again, as the scoreboard shows other things now, and goes where there is none.
         update() {
-          if (goesOn() && Date.now() - began < LARGE) for (const part of room.children) part.classList.add("home");
+          if (!goesOn()) return;
+          const next = free();
+          if (!begins && !next.free) return over();
+          const large = !begins && !picture.classList.contains("home") && Date.now() - began < LARGE;
+          if (!large && !apart(gap, next)) return;
+          gap = next;
+          room.querySelector(".dims")?.classList.add("home");
+          send(picture, place, next, still);
         },
       };
     },

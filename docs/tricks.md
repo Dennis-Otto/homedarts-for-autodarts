@@ -16,19 +16,20 @@ You need to do nothing for it: it works in every game, on phone, tablet and TV, 
 
 ## What you see
 
-- **A sticker** with a small scene bursts into the middle of the scoreboard, large and over everything. After a second and a half, it flies into the largest gap between the scores, and it is gone before three seconds are over. The next dart ends it at once, and so does a tap.
-- **Nobody has to wait for it.** Where somebody can throw already, such as after a bust with the first dart, it begins small in the gap. While you enter darts with the keypad, the keys stay free.
+- **A sticker** with a small scene bursts into the middle of the scoreboard, large and over everything. After a second and a half, it flies into the largest gap beside the scores, the chalkboard and the scorecard, and it is gone before three seconds are over. The next dart ends it at once.
+- **Nobody has to wait for it.** Where somebody can throw already, such as after a bust with the first dart, it begins small in the gap, and it makes room when the next player is up. A tap ends it as well and does what it was meant for: a button works with the first tap, wherever the sticker is. While you enter darts with the keypad, the keys stay free.
 - **At most one for a visit,** and only after its last dart. A greater moment comes without one: a leg, 140 or more, or a player who is knocked out.
 - **One in twenty comes in gold,** as large as the scoreboard and with stars around it. Lucky you.
 - **Some gags grow** with the evening: the second 26 is no longer the same breakfast as the first, whoever throws it, and more darts in the wall mean more plasters. Each of them is larger than the one before. An evening goes on over the matches and ends after six hours without a dart.
 - **With the sound on,** each has a tune of a second. The loudspeaker for it appears beside the title of the scoreboard with the first trick; with the caller, *Caller* is the button for both.
-- **Where a device asks for less motion,** the sticker stands still.
+- **Where a device asks for less motion,** the sticker stands still, and leaves the scores just as early.
+- **Over a stream** there is none, unless you set `tricks` for the overlay itself. Then it comes in the layout *full* alone, and nothing goes dark over the video.
 
-A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows.
+A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows, but never in place of what the skin has for the points.
 
 ## How often
 
-A surprise that comes every time is none. So chance decides, and the longer a player had none, the surer comes the next one. A rare trick, such as three doubles, always comes the first time in a match. Nobody gets the same one twice in a row. All screens of a board show the same.
+A surprise that comes every time is none. So chance decides, and the longer a player had none, the surer comes the next one. A rare trick, such as three doubles, always comes the first time in a match. Nobody gets the same one twice in a row in a match. All screens of a board show the same. The [bot](games.md) gets none, but you can answer its points or copy them.
 
 *Party fun* in the section *Big moments* of the scoreboard card, or of the [automatic dashboard](cards.md#automatic-dashboard), says how much of it you want:
 
@@ -45,13 +46,15 @@ tricks: party
 teasing: true
 ```
 
-*Celebrate with: Nothing* switches the tricks off as well, and *Which moments* takes away one kind of them: [cheers and jokes](films.md#settings) belong to the small surprises, what teases to what goes wrong.
+*Celebrate with: Nothing* switches the tricks off as well, and with *Glow and confetti* the sticker is small from the start. *Which moments* takes away one kind of them: [cheers and jokes](films.md#settings) belong to the small surprises, what teases to what goes wrong.
 
 ## Teasing
 
 Some tricks wink at darts that went wrong. The joke is on the darts, the wall and the board, never on the person: nobody is laughed at, and nothing says *fail*.
 
-- **Never two in a row** for the same player.
+- **Never two in a row** for the same player, whichever setting you chose.
+- **More cheers than teasing:** whoever was teased is cheered before the next one that teases, over the whole evening.
+- **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score.
 - **After three weak visits in a row** comes something kind, and nothing teases until it goes better.
 - **Don't want any?** Switch off *Also tease about darts that went wrong* (`teasing: false`), for children for example. Everything else stays.
 
@@ -83,28 +86,28 @@ Some tricks wink at darts that went wrong. The joke is on the darts, the wall an
 | Dart sandwich! | The first and the last dart in the same bed, another one between them | `sandwich` |
 | Onwards and upwards! | Each dart scores more than the one before | `upstairs` |
 | Wheeee! | Each dart scores less than the one before | `slide` |
-| Dart to the rescue! | Two darts for next to nothing, and then a big one | `rescue` |
+| Dart to the rescue! | Two darts for next to nothing, and then one for 25 or more | `rescue` |
 | Cheers to that! | 11, 22, 33 and so on, scored or left | `repdigit` |
 | Right on the money! | Exactly 100 | `ton` |
 | Echo … echo … echo | The same score as in your visit before | `echo` |
 | Copycat! | The same score as the player before you | `copycat` |
 | Right back at you! | An answer that beats 80 or more of the player before you | `counter` |
-| Perfect landing! | Leaves exactly 32 or 40 | `landing` |
+| Perfect landing! | Leaves exactly 40, 32, 16 or 8 | `landing` |
 
-What is about points comes in the games that are played for them: X01, Count-Up and Gotcha.
+What is about points comes in the games that are played for them, X01, Count-Up and Gotcha, and only where every point counts.
 
 ### Your match
 
 | Title | When it comes | Name |
 | --- | --- | --- |
 | Curtain up! | The first double, triple or bull of the match, after three visits without one | `premiere` |
-| Flying high! | Your best visit of the match, by far | `best_so_far` |
+| Flying high! | Your best visit of the match, by far, in every game that counts points, runs, marks or strokes | `best_so_far` |
 | Like clockwork! | Three visits in a row within five points | `steady` |
-| Up from the ashes! | 60 or more right after a visit below 10 | `phoenix` |
+| Up from the ashes! | Far more than usual right after a visit below 10, or after two visits for nothing | `phoenix` |
 | Beep beep! Overtaking! | The lead, after three visits behind | `overtake` |
 | Turbo tortoise! | The lead, after 100 points behind | `comeback` |
 | Still burning bright! | Every hundredth dart of a match | `long_night` |
-| Chin up! | The third weak visit in a row: something kind, and nothing that teases until it goes better | `cheer_up` |
+| Chin up! | The third weak visit in a row: something kind, and nothing that teases until it goes better. Darts at a double never make a visit weak | `cheer_up` |
 
 ### Darts that went wrong
 
@@ -158,10 +161,20 @@ Every trick is a [board event](entities.md#board-events) as well, `trick`, so an
 
 We didn't guess the numbers above: the [bot](games.md) of HomeDarts played 200 legs of 501 with double out against itself at each of three levels.
 
-| Average of the player | Visits in a leg | *Party* | *Normal* | *Rare* | Cheers | Jokes | Teasing |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, a beginner | 35 | every 4.1 visits | every 7.5 | every 20 | 35 % | 42 % | 23 % |
-| 50, in a club | 18 | every 3.8 visits | every 7.6 | every 27 | 44 % | 40 % | 16 % |
-| 85, a strong player | 11 | every 3.9 visits | every 8.0 | every 47 | 61 % | 33 % | 6 % |
+| Average of the player | Visits in a leg | *Party* | *Normal* | *Rare* | Cheers | Jokes | Teasing | Comfort |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 25, a beginner | 35 | every 4.3 visits | every 8.0 | every 29 | 30 % | 49 % | 19 % | 2 % |
+| 50, in a club | 18 | every 3.7 visits | every 7.2 | every 35 | 40 % | 46 % | 15 % | 0 % |
+| 85, a strong player | 11 | every 3.8 visits | every 7.7 | every 43 | 63 % | 32 % | 5 % | 0 % |
 
-The visits are those of both players together. Without teasing, a beginner gets one every 5.4 visits with *Party* and every 9.5 with *Normal*. In Cricket and the party games it is about as many; the games whose targets a strong player hits all the time bring them a few more.
+The visits are those of both players together, and the shares those of *Party*; *Chin up!* is the comfort. Without teasing, a beginner gets one every 5.3 visits with *Party* and every 9.5 with *Normal*.
+
+The other games bring about as many. With *Normal*, one in how many visits:
+
+| Average of the player | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 25, a beginner | 9.4 | 9.3 | 9.4 | 9.7 | 8.9 | 9.2 | 8.8 |
+| 50, in a club | 8.2 | 8.1 | 7.8 | 8.4 | 7.0 | 8.2 | 8.4 |
+| 85, a strong player | 8.7 | 6.9 | 6.9 | 6.7 | 5.4 | 6.4 | 6.4 |
+
+In each of them, everybody is cheered more often than teased, a beginner as well.

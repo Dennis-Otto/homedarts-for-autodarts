@@ -287,6 +287,10 @@ class Teller(Moments):
         self._match = match
         # The visit booked last and the seat that threw it, for what it brings besides.
         self._booked: tuple[int, int] | None = None
+        # The visit that was complete last, and when: its darts may be pulled much later.
+        self._complete: tuple[int, datetime] | None = None
+        # A visit, and its tricks that the events of the board have told already.
+        self._heard: tuple[int, set[str]] = (-1, set())
 
     def follow(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
         """The darts of the visit on the board, as they are now; returns the trick that
@@ -306,19 +310,20 @@ class Teller(Moments):
         return self._tricks(last)
 
     def _tricks(self, last: int) -> list[tuple[str, dict[str, Any]]]:
-        """The tricks told since the fact with this id, as events of the board."""
-        match = self._match
-        return [
-            (
-                "trick",
-                {
-                    **match._who(entry["seat"] - 1),
-                    **{key: entry[key] for key in entry if key not in PLACE_OF_FACT},
-                },
-            )
-            for entry in self.told
-            if entry["type"] == "trick" and entry["id"] > last
-        ]
+        """The tricks told since the fact with this id, as events of the board: each
+        once for a visit, also where the board reads a dart anew and then as before."""
+        events = []
+        for entry in self.told:
+            if entry["type"] != "trick" or entry["id"] <= last:
+                continue
+            if self._heard[0] != entry["visit"]:
+                self._heard = entry["visit"], set()
+            if entry["trick"] in self._heard[1]:
+                continue
+            self._heard[1].add(entry["trick"])
+            details = {key: entry[key] for key in entry if key not in PLACE_OF_FACT}
+            events.append(("trick", {**self._match._who(entry["seat"] - 1), **details}))
+        return events
 
     def end(self, now: datetime) -> Ended:
         """The visit whose darts were pulled, before the game books it."""
@@ -412,7 +417,9 @@ class Teller(Moments):
             visit = self._visit(thrown, count)
             facts.append(visit)
             if not match.bulling:
-                seen = self._seen(visit, count, now)
+                if self._complete is None or self._complete[0] != match.visit_id:
+                    self._complete = match.visit_id, now
+                seen = self._seen(visit, count, self._complete[1])
                 if trick := match.tricks.of(seen):
                     facts.append(Fact("trick", trick, count.done, whole=True))
         if count.leg:
@@ -422,12 +429,13 @@ class Teller(Moments):
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen:
         """The visit as the tricks see it, see tricks.py."""
         match, seat, beds = self._match, self._match.current, visit.details["beds"]
+        who = (match._name(seat) or f"#{seat + 1}").casefold()
         return Seen(
             match=match.serial,
             leg=match.leg_number,
             visit=match.visit_id,
             seat=seat + 1,
-            who=(match._name(seat) or f"#{seat + 1}").casefold(),
+            who=who,
             kind=match.kind,
             now=now,
             beds=beds,
@@ -437,11 +445,12 @@ class Teller(Moments):
             scored=count.scored,
             marks=count.marks,
             bust=count.bust,
+            bot=match.bot_up,
             effects=count.effects,
             won=count.leg is not None,
             darts=match.players[seat].match_darts,
             **match.mode.standing(count),
-            **match.tricks.before(match.serial, seat + 1, now),
+            **match.tricks.before(match.serial, seat + 1, who, now),
         )
 
     def _points(self, dart: dict[str, Any]) -> int:
