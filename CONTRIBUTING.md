@@ -85,7 +85,7 @@ A decision that shapes the project gets a record in [`docs/decisions/`](docs/dec
 
 The texts of the integration are in `strings.json`, or in `translations/en.json` without one, and each other language is a file of `translations/`, such as `de.json`, with the same keys. `en.json` is the copy of `strings.json`.
 
-- **Checked:** the step *Translations* of `bash scripts/check.sh` fails when a language lacks a text of its source or keeps one that the source no longer has, when a text has no words or other placeholders than the source, such as `{name}`, `%s` or `$NAME$`, or when `en.json` is no copy of `strings.json`.
+- **Checked:** the step *Translations* of `bash scripts/check.sh` fails when a language lacks a text of its source or keeps one that the source no longer has, when a text has no words or other placeholders than the source, such as `{name}`, `%s` or `$NAME$`, when a file names a key twice, of which JSON keeps only the last, or when `en.json` is no copy of `strings.json`.
 - **Fixed:** `python3 .github/blueprint.py translations --fix` fixes what needs no words, as the fix bot does on the branch of a pull request and suggests on one from a fork: the order of the texts, the stale ones and `en.json` as the copy of `strings.json`.
 - **Words of a person:** a text that a language lacks needs words in that language. Write them, or ask in the pull request for a maintainer or a native speaker to add them before the merge.
 
@@ -94,7 +94,7 @@ The texts of the integration are in `strings.json`, or in `translations/en.json`
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install --require-hashes -r requirements-test.txt
-. .venv/bin/activate && bash scripts/check.sh
+bash scripts/check.sh
 ```
 
 Home Assistant runs on Linux and macOS, but the commands above run on Linux alone, as in the CI: `requirements-test.txt`, as the blueprint compiles it for Linux, pins neither the `winrt-runtime` that bleak needs on Windows nor the `pyobjc-core` that it needs on macOS, and `pip install --require-hashes` refuses every package without its pin and hash. On Windows, pytest couldn't start anyway: `homeassistant/runner.py` imports `fcntl`, a module of Python for Unix alone, and pytest-homeassistant imports that runner as pytest starts. An install with `--no-deps` or without the hashes doesn't help, so leave the lock file as it is. On macOS, run the checks in the dev container of `.devcontainer/`, below, or in GitHub Codespaces. What works on Windows:
@@ -113,7 +113,25 @@ Git runs the hook only when its file is executable. Windows has no such mode and
 <!-- The text of this project about its checks starts below this line, and every update of the blueprint keeps it. -->
 <!-- The text of this project about its checks ends above this line. -->
 
-The dev container in `.devcontainer/` has all of this set up, ShellCheck for the step *Shell scripts* as well, for VS Code and for GitHub Codespaces: open the repository in it, and `bash scripts/check.sh` runs.
+The dev container in `.devcontainer/` has all of this set up, ShellCheck for the step *Shell scripts* as well, for VS Code, for GitHub Codespaces and for the CLI of dev containers: open the repository in it, and `bash scripts/check.sh` runs; the CLI runs it with `npx --yes @devcontainers/cli up --workspace-folder .` and then `npx --yes @devcontainers/cli exec --workspace-folder . bash scripts/check.sh`.
+
+`scripts/check.sh` finds the tools in `.venv` by itself. To run one of them alone, such as `pytest` or `ruff format .`, activate the environment first, with `. .venv/bin/activate`. `python3` has to be Python 3.14, as Home Assistant asks. Where the system has an older one, such as Ubuntu 24.04, [uv](https://docs.astral.sh/uv/) brings it: `uv venv --python 3.14 .venv` and `uv pip install --python .venv --require-hashes -r requirements-test.txt` take the place of the first two commands.
+
+## A new dependency
+
+[SECURITY.md](SECURITY.md#dependencies) says when the project takes one: the pull request says why it is needed, and the check *dependency-review* refuses a known vulnerability and a license that `.github/dependency-review.yml` doesn't allow.
+
+- **A package that the integration imports** goes into two files: into `requirements` of `custom_components/homedarts/manifest.json` with its exact version, such as `"pyserial==3.5"`, which Home Assistant installs with the integration, and with the same version into `requirements-test.in`, so that mypy and the tests find it as well. One that Home Assistant brings itself, such as `aiohttp`, needs neither.
+- **A tool alone,** such as a plugin of pytest, goes only into `requirements-test.in`.
+
+Then compile the lock file, which needs uv, install from it, and commit both files; on a branch of this repository, the fix bot compiles it as well:
+
+```sh
+python3 .github/blueprint.py locks --compile --fix
+.venv/bin/pip install --require-hashes -r requirements-test.txt
+```
+
+Renovate keeps each of them current from then on.
 
 ## When a check fails
 
@@ -163,12 +181,12 @@ python3 -m venv .venv-docs
 
 On Windows, use `py -3` in place of `python3` and `.venv-docs/Scripts/` in place of `.venv-docs/bin/`; the dev container sets these tools up on its own. The preview runs on Windows and macOS that way, but `bash scripts/check.sh` runs on Linux alone, in WSL 2 or the dev container, as the section on the checks says. With them, `bash scripts/check.sh` builds the website strictly as well, checks what its hooks promise and, where it exists, runs `scripts/check-site.sh` with the folder of that build, as the check *docs* does, and without them it leaves that to the CI. The preview cards for social media come from the CI alone, because they need the Cairo library, which Windows doesn't have; where it is installed, `CI=true` before the command draws them too.
 
-Every page meets WCAG 2.2 AA, in the light and the dark theme: the stylesheet of the blueprint gives the theme the contrast that it asks for and underlines the links in the text.
+Every page meets WCAG 2.2 AA, in the light and the dark theme: the stylesheet of the blueprint gives the theme the contrast that it asks for and underlines the links in the text, and its script opens the menu of a narrow window for the keyboard.
 
-- **Checked after each build:** The check *docs* opens the pages in Chrome, at the width of a desktop and of a phone, and runs [axe-core](https://github.com/dequelabs/axe-core) on them, and each serious or critical violation fails it, with its page in its summary and as an annotation at the Markdown of the page, or at `mkdocs.yml` for a page without one.
+- **Checked after each build:** The check *docs* opens the pages in Chrome, at the width of a desktop and of a phone, with every fold open, and runs [axe-core](https://github.com/dequelabs/axe-core) on them, and each serious or critical violation fails it, with its page in its summary and as an annotation at the Markdown of the page, or at `mkdocs.yml` for a page without one.
 - **No sideways scrolling:** A page that scrolls sideways on a phone fails too, for which the check names the widest element that overflows: let that wrap, or put it in a frame that scrolls on its own.
 - **Redirects:** A page that leads to another address, by its refresh or its script, such as a page of an old address, is checked as it shows before it leaves, so it needs a language and a title of its own, and the summary names where it leads.
-- **Which pages:** A pull request opens only the pages that differ from `main`, and every page when a stylesheet, a script or `mkdocs.yml` differs; a push to `main` and a run each week open every page.
+- **Which pages:** A pull request and a push to `main` open only the pages that differ from `main` before, with their stylesheets and scripts, and every page when `mkdocs.yml` differs; a push to `main` also opens the pages that failed there before, and the run of each week every page.
 - **Accepted violations:** A violation that has to stay goes into `.github/a11y-accepted.toml`, with its page, its rule and the reason.
 
 To run it on your machine after a build, with Google Chrome, or another Chrome or Chromium named in `CHROME`:
@@ -232,7 +250,9 @@ The release bot keeps a pull request titled `chore: release x.y.z` with the next
 
 With the variable `RELEASE_MERGE = "daily"` under `[variables]` of `.github/repository.project.toml`, the release bot merges every release by itself, once a day in its daily run when its checks pass, and says when in a comment of the release pull request; for a fix that can't wait, start the workflow *Release* by hand (`gh workflow run release.yml`), which releases at once.
 
-A line `Release-As: 2.0.0-beta.1` in the description of a pull request sets the version of the next release, for a prerelease for example. After the merge, the release bot writes the title and such a line, or one of `BREAKING CHANGE:`, into the end of the description as an override in an HTML comment, which release-please reads instead of the squash commit, whose parser could fail on another line of the description. A prerelease leaves the fragments and the text of Unreleased to the release that follows it.
+The checks of the release pull request run once, before it merges: turn auto-merge on for it, and they start within minutes. The daily run and a run of *Release* by hand start them as well; until then the row *checks of the release* on it says that they wait, and nothing can merge it.
+
+A line `Release-As: 2.0.0-beta.1` in the description of a pull request sets the version of the next release, for a prerelease for example. After the merge, the release bot writes the title and such a line, or one of `BREAKING CHANGE:`, into the end of the description as an override in an HTML comment, which release-please reads instead of the squash commit, whose parser could fail on another line of the description. That counts only in a pull request of someone who belongs to the repository; of one of anyone else, only the title does. A prerelease leaves the fragments and the text of Unreleased to the release that follows it.
 
 A file that the release ships beside its package, such as the zip of a browser extension, comes from `scripts/release-assets.sh` of this project, if it has one.
 

@@ -8,6 +8,9 @@ This repository is an independent, community-oriented fork of [Trkal/HACSAutodar
 | --- | --- | --- |
 | [@Dennis-Otto](https://github.com/Dennis-Otto) | Maintainer | Repository administration, releases and the release automation's GitHub App, security advisories, the OpenSSF Best Practices entry and the HACS listing |
 
+<!-- The text of this project about its maintainers starts below this line, and every update of the blueprint keeps it. -->
+<!-- The text of this project about its maintainers ends above this line. -->
+
 Nobody gets access on their own. GitHub gives a new collaborator no access until a maintainer invites them by hand and they accept, in an organization with the role that the invitation names, and the settings as code give no person any access. Nobody needs access to propose a change: a pull request from a fork is enough.
 
 Before a person gets escalated permissions, such as the right to push, to merge or to administer the repository, the secrets of its environments, its apps or its security advisories, the maintainers review them: a record of contributions to the project that the maintainers reviewed, an identity that the maintainers can trace, two-factor authentication on their account on GitHub and verified signatures on their commits. A person gets the least access that their task needs, recorded in a public issue or pull request of the project, and loses it when the task ends; the secrets that they could use are replaced then, as [SECURITY.md](SECURITY.md#secrets-and-credentials) says.
@@ -16,7 +19,7 @@ Before a person gets escalated permissions, such as the right to push, to merge 
 
 | Role | Who | Responsibilities |
 | --- | --- | --- |
-| Maintainer | the people in the table above | Reads every issue and has the last word on it. Reviews the pull requests of others and merges pull requests. Answers vulnerability reports within the times of [SECURITY.md](SECURITY.md) and publishes their advisories. Merges the release pull requests that wait for a person. Keeps the secrets, the settings as code and the accepted findings current, and the documentation true to the latest release. |
+| Maintainer | the people named above | Reads every issue and has the last word on it. Reviews the pull requests of others and merges pull requests. Answers vulnerability reports within the times of [SECURITY.md](SECURITY.md) and publishes their advisories. Merges the release pull requests that wait for a person. Keeps the secrets, the settings as code and the accepted findings current, and the documentation true to the latest release. |
 | Contributor | everybody who opens a pull request | Follows [CONTRIBUTING.md](CONTRIBUTING.md): tests for every new function and every fix, the coding standards, a sign-off and a verified signature on every commit and an entry in the changelog for every change for users, a fragment in `changelog.d/` or a line under *Unreleased*. |
 | Reporter | everybody who opens an issue or reports a vulnerability | Names the release, the set-up and the steps to reproduce, answers the questions in the issue, and reports a vulnerability only privately. |
 | Bots | the workflows in `.github/workflows/` | Do the routine work that [Automation](#automation) describes, each with the least permissions it needs. What they don't merge or publish on their own waits for the maintainer. |
@@ -26,6 +29,9 @@ Before a person gets escalated permissions, such as the right to push, to merge 
 Feature, compatibility and maintenance decisions are discussed in public GitHub issues, discussions and pull requests whenever they do not contain security-sensitive information. Decisions prioritize local control without cloud dependencies, secure handling of tokens and board credentials, compatibility with current Home Assistant releases, backward compatibility of existing config entries and entity IDs, and maintainability. The [roadmap](docs/roadmap.md) records what comes next.
 
 The maintainer has final responsibility for releases, repository access, security responses and project direction. Significant behavior changes include rationale, tests, documentation in English and German, and categorized release notes.
+
+<!-- The text of this project about its decisions starts below this line, and every update of the blueprint keeps it. -->
+<!-- The text of this project about its decisions ends above this line. -->
 
 ## Reviews
 
