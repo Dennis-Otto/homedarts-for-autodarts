@@ -5,12 +5,11 @@ config:
 ---
 flowchart TB
   accTitle: How a browser gets the cards and their texts
-  accDescr: At every start, the integration digests every file of the cards, both modules and the texts of each language. Version and digest name a folder such as /homedarts/2.8.2-0123abcd/, from which every page loads homedarts-strategy.js, and the first card on a page homedarts-card.js. The card module imports text/en.js, text/de.js and the other languages beside it, from the same folder, and the browser keeps every file of the folder for a month. A release, or a text changed in one language, gives a new folder for every file, so no browser mixes files of two versions.
+  accDescr: At every start, the integration joins the files of the cards and the texts of each language into one, homedarts-card.js, and digests them. Version and digest name a folder such as /homedarts/2.8.2-0123abcd/, from which every page loads homedarts-strategy.js, and the first card on a page homedarts-card.js, with every card and every text in it. The browser keeps both files of the folder for a month. A release, or a text changed in one language, gives a new folder for both, so no browser mixes files of two versions.
 
-  START["Home Assistant starts: the integration<br/>digests every file of the cards"] --> FOLDER{{"A folder of version and digest:<br/>/homedarts/2.8.2-0123abcd/"}}
-  FOLDER --> PAGE["Every page loads its homedarts-strategy.js,<br/>the first card on a page homedarts-card.js"]
-  PAGE --> TEXTS["The card module imports text/en.js,<br/>text/de.js … beside it, from the same folder"]
-  TEXTS --> KEPT["The browser keeps every file<br/>of the folder for a month"]
+  START["Home Assistant starts: the integration joins<br/>the files of the cards and their texts into one"] --> FOLDER{{"A folder of version and digest:<br/>/homedarts/2.8.2-0123abcd/"}}
+  FOLDER --> PAGE["Every page loads its homedarts-strategy.js,<br/>the first card on a page homedarts-card.js:<br/>every card, with the texts of every language"]
+  PAGE --> KEPT["The browser keeps both files<br/>of the folder for a month"]
   KEPT -.->|"A release or<br/>a changed text:<br/>a new folder"| FOLDER
 
   classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px

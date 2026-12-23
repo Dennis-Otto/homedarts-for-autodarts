@@ -26,6 +26,7 @@ from custom_components.homedarts.card import (
     async_register_card,
     async_remove_card_resources,
 )
+from custom_components.homedarts.card_bundle import bundle
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.sensor import AutodartsVisitSensor
 
@@ -202,19 +203,25 @@ async def test_visit_without_darts_and_positions_stay_out_of_history(
     assert "throws" in AutodartsVisitSensor._unrecorded_attributes
 
 
-# Every file of the cards by its path in their folder: both modules and the texts.
+# Every file of the cards by its path in their folder: the small module of every page and
+# those that the card module is made of, with the texts.
 FILES = {
-    path.relative_to(FRONTEND).as_posix(): path
+    path.relative_to(FRONTEND).as_posix(): path.read_bytes()
     for path in sorted(FRONTEND.rglob("*.js"))
 }
-# The texts of one language, which the card module imports.
+# What a browser gets of them: two files.
+SERVED = {
+    "homedarts-card.js": bundle(FILES),
+    "homedarts-strategy.js": FILES["homedarts-strategy.js"],
+}
+# The texts of one language.
 TEXT = "text/de.js"
 
 
 def tag():
     """Version and digest of every file of the cards, as in their addresses."""
     version = json.loads(MANIFEST.read_text())["version"]
-    content = b"".join(FILES[name].read_bytes() for name in sorted(FILES))
+    content = b"".join(FILES[name] for name in sorted(FILES))
     return f"{version}-{hashlib.sha256(content).hexdigest()[:8]}"
 
 
@@ -253,7 +260,7 @@ async def test_card_is_served_and_only_the_small_module_is_on_every_page(
     # Home Assistant's own header for static files, which the card module copies.
     static_cache_control = response.headers["Cache-Control"]
     assert static_cache_control == "public, max-age=2678400"
-    assert await response.read() == FILES["homedarts-strategy.js"].read_bytes()
+    assert await response.read() == SERVED["homedarts-strategy.js"]
 
     # Every browser accepts gzip, as the test client does: a quarter of the module.
     response = await client.get(address("homedarts-card.js"), auto_decompress=False)
@@ -263,34 +270,16 @@ async def test_card_is_served_and_only_the_small_module_is_on_every_page(
     assert_cached(response)
     assert response.headers["Cache-Control"] == static_cache_control
     sent = await response.read()
-    assert gzip.decompress(sent) == FILES["homedarts-card.js"].read_bytes()
-    assert len(sent) < FILES["homedarts-card.js"].stat().st_size * 0.3
+    assert gzip.decompress(sent) == SERVED["homedarts-card.js"]
+    assert len(sent) < len(SERVED["homedarts-card.js"]) * 0.3
 
 
-async def test_the_texts_of_every_language_are_served_beside_the_card(
-    hass, hass_client_no_auth
-):
-    """The card module imports the texts from its folder, which keeps the version."""
+async def test_only_the_two_modules_of_the_cards_are_served(hass, hass_client_no_auth):
+    """The files that the card module is made of are in it, so no page asks for one."""
     client, _ = await serve_card(hass, hass_client_no_auth)
-    texts = sorted(name for name in FILES if name.startswith("text/"))
-    assert texts == [
-        f"text/{language}.js" for language in ("de", "en", "es", "fr", "nl")
-    ]
-    source = FILES["homedarts-card.js"].read_text(encoding="utf-8")
-    for name in texts:
-        assert f'from "./{name}";' in source
-        response = await client.get(address(name), auto_decompress=False)
-        assert response.status == 200
-        assert response.headers["Content-Type"] == "text/javascript; charset=utf-8"
-        assert response.headers["Content-Encoding"] == "gzip"
-        assert_cached(response)
-        assert gzip.decompress(await response.read()) == FILES[name].read_bytes()
-
-
-async def test_only_the_files_of_the_cards_are_served(hass, hass_client_no_auth):
-    client, _ = await serve_card(hass, hass_client_no_auth)
+    assert len(FILES) > 20
     for path in (
-        address("text/xx.js"),
+        *(address(name) for name in FILES if name not in SERVED),
         address("card.py"),
         address("manifest.json"),
         f"/homedarts/{tag()}/frontend/homedarts-card.js",
@@ -301,18 +290,20 @@ async def test_only_the_files_of_the_cards_are_served(hass, hass_client_no_auth)
 
 
 def test_a_change_of_any_file_moves_every_address(tmp_path):
-    """A new text in one language gives every file a new folder, so no browser
-    mixes a cached card module with the texts of another version."""
+    """A new text in one language gives both modules a new folder, so no browser keeps
+    a card module with the texts of another version."""
     folder = tmp_path / "frontend"
     shutil.copytree(FRONTEND, folder)
     with patch("custom_components.homedarts.card.FRONTEND", folder):
         files, digest = _load()
-        assert list(files) == sorted(FILES)
-        assert files[TEXT][0] == FILES[TEXT].read_bytes()
-        assert gzip.decompress(files[TEXT][1]) == files[TEXT][0]
+        assert {name: content for name, (content, _) in files.items()} == SERVED
+        for content, compressed in files.values():
+            assert gzip.decompress(compressed) == content
         texts = folder / TEXT
         texts.write_text(texts.read_text("utf-8").replace("Aufnahme", "Runde"), "utf-8")
-        assert _load()[1] != digest
+        files, changed = _load()
+        assert changed != digest
+        assert "Runde" in files["homedarts-card.js"][0].decode()
 
 
 @pytest.mark.parametrize(
@@ -338,7 +329,7 @@ async def test_card_is_plain_for_clients_without_gzip(
     assert response.headers["Content-Type"] == "text/javascript; charset=utf-8"
     assert "Content-Encoding" not in response.headers
     assert_cached(response)
-    assert await response.read() == FILES["homedarts-card.js"].read_bytes()
+    assert await response.read() == SERVED["homedarts-card.js"]
 
 
 async def test_a_browser_keeps_its_copy_of_the_card(hass, hass_client_no_auth):
@@ -353,7 +344,7 @@ async def test_a_browser_keeps_its_copy_of_the_card(hass, hass_client_no_auth):
     # A copy of another version gets the module served now.
     response = await client.get(url, headers={"If-None-Match": 'W/"0.1.0-0"'})
     assert response.status == 200
-    assert await response.read() == FILES["homedarts-card.js"].read_bytes()
+    assert await response.read() == SERVED["homedarts-card.js"]
 
 
 @pytest.mark.parametrize(
@@ -396,7 +387,7 @@ async def test_card_is_skipped_without_web_frontend(hass):
     add_js.assert_not_called()
 
 
-@pytest.mark.parametrize("name", ["homedarts-strategy.js", "homedarts-card.js", TEXT])
+@pytest.mark.parametrize("name", sorted(SERVED))
 @pytest.mark.parametrize(
     "folder",
     [
@@ -416,7 +407,7 @@ async def test_an_address_of_no_or_another_version_never_goes_stale(
     response = await client.get(url)
     assert response.status == 200
     assert response.headers["Cache-Control"] == "no-cache"
-    assert await response.read() == FILES[name].read_bytes()
+    assert await response.read() == SERVED[name]
     # Every load asks again, and an unchanged file costs a few bytes.
     etag = response.headers["ETag"]
     response = await client.get(url, headers={"If-None-Match": etag})
@@ -426,7 +417,7 @@ async def test_an_address_of_no_or_another_version_never_goes_stale(
 
 def test_the_module_of_every_page_stays_small():
     """Every page of every user parses it, so it must not grow into a second card."""
-    assert FILES["homedarts-strategy.js"].stat().st_size < 20_000
+    assert len(SERVED["homedarts-strategy.js"]) < 20_000
 
 
 CAST = "https://cast.home-assistant.io"
@@ -438,7 +429,7 @@ COPY = "/local/homedarts/homedarts-card.js"
 async def test_home_assistant_cast_may_load_both_modules(hass, hass_client_no_auth):
     """The Cast receiver runs on its own origin and loads the modules from there."""
     client, _ = await serve_card(hass, hass_client_no_auth)
-    for name in ("homedarts-strategy.js", "homedarts-card.js", TEXT):
+    for name in SERVED:
         response = await client.get(address(name), headers={"Origin": CAST})
         assert response.status == 200
         assert response.headers["Access-Control-Allow-Origin"] == CAST

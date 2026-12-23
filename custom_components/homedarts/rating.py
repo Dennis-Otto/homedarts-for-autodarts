@@ -9,7 +9,7 @@ A fair start gives every player the score they need to finish with the
 strongest player, by the 3-dart averages: half the average, half the score.
 
 Both are plain sums, so the tests can check them without a game. The new game
-screen works out the same fair start in `fairStarts` of homedarts-card.js, and
+screen works out the same fair start in `fairStarts` of frontend/lobby.js, and
 the two read the same cases from tests/fixtures/fair_starts.json in their tests.
 """
 

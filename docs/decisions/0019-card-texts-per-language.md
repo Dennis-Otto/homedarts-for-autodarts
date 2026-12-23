@@ -4,7 +4,7 @@ description: "Why the texts of the cards are one small module per language, serv
 
 # Give each language of the cards a module of its own, in a folder of the version
 
-- Status: accepted
+- Status: accepted; since [0977](0977-the-cards-are-many-files-and-one-download.md), a browser gets the texts in the card module
 - Date: 2026-10-18
 
 ## Context

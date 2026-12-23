@@ -116,7 +116,7 @@ ICON_FILES = (
 WARNING_RECORD = re.compile(
     r"\S+ \S+ (?:WARNING|ERROR|CRITICAL) \(.*?\) \[[^\]]*\] (.*)", re.DOTALL
 )
-# Every file of the cards: both modules and the texts of each language in text/.
+# Every file of the cards: the small module and those that the card module is made of.
 FRONTEND = MANIFEST.parent / "frontend"
 
 # Unique ID suffix -> platform of the entities a three-camera board must create.
@@ -1695,8 +1695,8 @@ class Scenario:
     async def card(self) -> None:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
-        module and the texts of every language, and the card module is compressed but
-        on no page yet. The small module is a dashboard resource too, which Home
+        module. That one holds every other file of the cards, with the texts of every
+        language, and is compressed but on no page yet. The small module is a dashboard resource too, which Home
         Assistant Cast loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
@@ -1707,12 +1707,8 @@ class Scenario:
         folder = f"/homedarts/{version}-{hashlib.sha256(content).hexdigest()[:8]}"
         url = f"{folder}/homedarts-card.js"
         strategy_url = f"{folder}/homedarts-strategy.js"
-        texts = [
-            f"{folder}/{name}" for name in sorted(files) if name.startswith("text/")
-        ]
-        check(len(texts) >= 5, f"The texts of the cards are {texts}")
         sources = {}
-        for address in (url, strategy_url, *texts):
+        for address in (url, strategy_url):
             async with self.session.get(f"{HA}{address}") as response:
                 sources[address] = await response.text()
                 check(
@@ -1724,12 +1720,10 @@ class Scenario:
                     f"{address} served as {response.headers.get('Content-Type')}",
                 )
         source = sources[url]
-        for address in texts:
-            name = address.removeprefix(f"{folder}/")
-            check(f'from "./{name}";' in source, f"The card does not import {name}")
+        for name in files.keys() - {"homedarts-strategy.js"}:
             check(
-                sources[address].encode() == files[name],
-                f"{address} is not the file of the integration",
+                source.count(f"// {name}\n") == 1,
+                f"The card module does not hold {name} once",
             )
         # Compressed, as for every browser: aiohttp accepts gzip too.
         async with self.session.get(f"{HA}{url}", auto_decompress=False) as response:

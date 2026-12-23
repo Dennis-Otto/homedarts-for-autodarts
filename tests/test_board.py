@@ -34,7 +34,7 @@ from custom_components.homedarts.scoring import SCORE_BEDS, bounded_count
 from custom_components.homedarts.training import hit_key
 
 CARD = (
-    Path(__file__).parents[1] / "custom_components/homedarts/frontend/homedarts-card.js"
+    Path(__file__).parents[1] / "custom_components/homedarts/frontend/board.js"
 ).read_text(encoding="utf-8")
 
 
@@ -51,8 +51,8 @@ def test_the_cards_draw_the_board_of_the_integration():
     assert (rings["trebleIn"], rings["trebleOut"]) == TREBLE_MM
     assert (rings["doubleIn"], rings["doubleOut"]) == DOUBLE_MM
     # Dart positions are scaled to the outer edge of the double ring.
-    assert re.search(r"^const NORM = (\d+);$", CARD, re.M)[1] == str(RADIUS_MM)
-    numbers = re.search(r"^const NUMBERS = \[([\d, ]+)\];$", CARD, re.M)[1]
+    assert re.search(r"^export const NORM = (\d+);$", CARD, re.M)[1] == str(RADIUS_MM)
+    numbers = re.search(r"^export const NUMBERS = \[([\d, ]+)\];$", CARD, re.M)[1]
     assert tuple(int(number) for number in numbers.split(", ")) == SECTORS
 
 

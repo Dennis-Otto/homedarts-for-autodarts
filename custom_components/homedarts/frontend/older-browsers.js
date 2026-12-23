@@ -1,7 +1,7 @@
 /*
  * What the cards of HomeDarts do in a browser older than those they are made for
  * (docs/scoreboard.md#browsers): the calls that it lacks, and the styles rewritten as it
- * reads them. homedarts-card.js imports it from the same folder; it knows nothing of the cards.
+ * reads them. It knows nothing of the cards.
  */
 
 // The cards run in every browser that loads them, also in one older than the browsers
@@ -9,11 +9,11 @@
 // firmware and stays old, and Home Assistant Cast shows the scoreboard with it. Such a
 // browser lacks the newer Object.hasOwn and Array.prototype.at, so the cards ask the
 // older way (tests/frontend/browser-floor.test.mjs and old-browsers.test.mjs).
-function hasOwn(object, key) {
+export function hasOwn(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key);
 }
 
-function lastOf(list) {
+export function lastOf(list) {
   return list[list.length - 1];
 }
 
@@ -28,13 +28,13 @@ function lastOf(list) {
 // card keeps at a hundredth of its container's size, and the rules of a container query
 // apply below a container that the card marks while the query holds there.
 
-const containerQueries = () => globalThis.window?.CSS?.supports?.("container-type: inline-size") !== false;
+export const containerQueries = () => globalThis.window?.CSS?.supports?.("container-type: inline-size") !== false;
 
 // Such a browser knows no color-mix() either, which came with Chrome 111, Safari 16.2 and
 // Firefox 113, and skips a colour made of one: a tapped dart of the visit kept the light
 // grey of a button that the browser draws by itself, under light text. There a mix becomes
 // the colour that weighs more in it: a light tint no tint at all, a strong one its colour.
-const colourMixes = () => globalThis.window?.CSS?.supports?.("color: color-mix(in srgb, red, blue)") !== false;
+export const colourMixes = () => globalThis.window?.CSS?.supports?.("color: color-mix(in srgb, red, blue)") !== false;
 
 // Nor the dynamic viewport units (dvh), which came with Chrome 108, Safari 15.4 and Firefox
 // 101. A value with one beside a custom property doesn't fall back to the vh before it: the
@@ -45,7 +45,7 @@ const viewportUnits = () => globalThis.window?.CSS?.supports?.("height: 1dvh") !
 const VIEWPORT_UNIT = /(\d)[dsl](v(?:h|w|min|max))\b/g;
 
 // The styles of a card as this browser reads them.
-function styles(css) {
+export function styles(css) {
   const plain = colourMixes() ? css : plainColours(css);
   const fixed = viewportUnits() ? plain : plain.replace(VIEWPORT_UNIT, "$1$2");
   return containerQueries() ? fixed : legacyCss(fixed);
@@ -53,7 +53,7 @@ function styles(css) {
 
 // A value with container units as this browser reads it, for a style of the markup: there a
 // container unit becomes a share of the size that the card keeps of its container.
-function containerUnits(value) {
+export function containerUnits(value) {
   return containerQueries() ? value : legacyUnits(value);
 }
 
@@ -65,7 +65,7 @@ const plainStyles = new Map();
 // The question of the plain colours that the cards keep for such a browser, which holds there.
 const MIXES_NOT = "@supports not (color: color-mix(in srgb, red, blue))";
 
-function plainColours(css) {
+export function plainColours(css) {
   let plain = plainStyles.get(css);
   if (plain === undefined) {
     plain = unmixed(css.replace(CSS_COMMENT, "").replaceAll(MIXES_NOT, "@media all"));
@@ -107,7 +107,7 @@ const legacyQueries = new Map();
 const legacyContainers = new Set();
 const legacyStyles = new Map();
 
-function legacyCss(css) {
+export function legacyCss(css) {
   let legacy = legacyStyles.get(css);
   if (legacy === undefined) {
     const plain = legacyUnits(css.replace(CSS_COMMENT, ""));
@@ -176,7 +176,7 @@ function queryMark(condition) {
 
 // Whether the conditions of a query hold for a container: a height only for a container of
 // both sizes; a condition the cards don't write never holds.
-function queryHolds(parts, box) {
+export function queryHolds(parts, box) {
   return parts.every((part) => {
     if (!part || (part[2] === "height" && box.height === null)) return false;
     const limit = Number(part[3]) * (part[4] === "em" ? box.em : 1);
@@ -232,7 +232,7 @@ function selectorParts(selector) {
 // A selector of a rule of a container query: its subject below a container that has the
 // query's mark. The container can be any element above the subject, so the mark goes before
 // each compound below a descendant combinator and onto each compound above the subject.
-function markedSelectors(list, mark) {
+export function markedSelectors(list, mark) {
   const attribute = `[data-cq~="${mark}"]`;
   const marked = [];
   for (const selector of splitList(list)) {
@@ -255,7 +255,7 @@ function markedSelectors(list, mark) {
 
 // Keeps the sizes and the marks of a card's containers in a browser without container
 // queries, after every change of its parts and of the size of a container.
-class LegacyContainers {
+export class LegacyContainers {
   constructor(root) {
     this.root = root;
     this.watched = new Set();
@@ -314,17 +314,3 @@ class LegacyContainers {
     }
   }
 }
-
-export {
-  LegacyContainers,
-  colourMixes,
-  containerQueries,
-  containerUnits,
-  hasOwn,
-  lastOf,
-  legacyCss,
-  markedSelectors,
-  plainColours,
-  queryHolds,
-  styles,
-};

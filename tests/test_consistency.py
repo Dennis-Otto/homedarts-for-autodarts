@@ -66,8 +66,8 @@ ICONS = json.loads((INTEGRATION / "icons.json").read_text(encoding="utf-8"))
 SOURCES = "\n".join(
     path.read_text(encoding="utf-8") for path in sorted(INTEGRATION.glob("*.py"))
 )
-# The card module with the modules it imports from its folder; the small module of every
-# page has its texts from a table of its own.
+# Every file that the card module is made of; the small module of every page has its texts
+# from a table of its own.
 CARD = "\n".join(
     path.read_text(encoding="utf-8")
     for path in sorted((INTEGRATION / "frontend").glob("*.js"))
@@ -310,7 +310,7 @@ def test_the_cards_speak_every_language_of_the_integration():
     assert [name for name, _ in CARD_IMPORTS] == imported
     assert imported == list(INTEGRATION_LANGUAGES)
     assert sorted(path.stem for path in CARD_TEXT_FILES.iterdir()) == LANGUAGES
-    assert f"const TEXT = {{ {', '.join(imported)} }};" in CARD.split("\n")
+    assert f"export const TEXT = {{ {', '.join(imported)} }};" in CARD.split("\n")
     assert list(card_texts()) == imported
 
 
