@@ -214,6 +214,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
     );
     height: calc(100dvh - var(--ad-taken));
   }
+  :host([alone]) .scoreboard.full:not(.fullscreen) {
+    --ad-taken: calc(
+      var(--header-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
+        var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+    );
+  }
   /* The new game screen scrolls with the page, its start button stays at the bottom. */
   .scoreboard.full.choosing {
     height: auto;
@@ -1277,6 +1283,18 @@ export function scoreboardCard(PadCard) {
 
     get preview() {
       return super.preview;
+    }
+
+    // Home Assistant tells a card how its view lays it out. Alone in its view, no gap of other
+    // cards is around it, so its full height leaves none: below a dark look on a wall, a pale
+    // strip would stay.
+    set layout(value) {
+      this._layout = value;
+      this.toggleAttribute("alone", value === "panel");
+    }
+
+    get layout() {
+      return this._layout;
     }
 
     // Back on the screen counts as a look at it: the idle time starts again.
