@@ -166,13 +166,13 @@ export class Registry {
       this.hint(skin, `${skin.file} exports its parts as default: export each by its name, such as export const scenes = { … }`);
     } else if (skin.file) {
       for (const part of Object.keys(parts)) {
-        if (!known.includes(part)) this.hint(skin, `${part} is no part of a skin${meant(part, known)}`);
+        // What begins with _ is there for the tests of the skin.
+        if (!known.includes(part) && !part.startsWith("_")) this.hint(skin, `${part} is no part of a skin${meant(part, known)}`);
       }
     }
     for (const scene of Object.keys(parts.scenes ?? {})) {
       if (!SCENES.includes(scene)) this.hint(skin, `scenes.${scene} is no scene of this HomeDarts${meant(scene, SCENES)}`);
     }
-    if (typeof parts.colors === "function" && !parts.scenes?.game) this.hint(skin, "colors is a function and never asked without scenes.game");
     if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");
     this.addFonts(skin);
   }

@@ -10,7 +10,7 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 <img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in weißer Handschrift auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
 
-**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Aussehen wählen
 
@@ -113,6 +113,11 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **`visit`** hat die Punkte der Aufnahme, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben.
 - **`room`** ist die Größe der Szene in Pixeln, und ob ein Tastenfeld neben ihr steht.
 
+- **`game.next`** ist, wer nach dieser Aufnahme wirft, und **`game.maxPlayers`**, wie viele mitspielen können: 4 bei X01 und Cricket, 8 bei den Partyspielen. Eine Aufteilung für so viele passt immer.
+- **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen – der Rest bleibt`.
+
+**Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen. Ein Tastenfeld steht neben der Szene oder darunter.
+
 Was eine Szene zurückgibt:
 
 - **`` ui.html`…` ``** macht HTML und macht jeden Wert sicher, den du einsetzt. Ein Name wie `<b>` bleibt ein Name. Listen gehen hinein, wie sie sind, und `null`, `undefined` und `false` sind nichts. Die Karte bringt das, was zu sehen ist, damit auf den neuen Stand: Gleiche Elemente bleiben, also laufen Übergänge. `data-key` bindet ein Element an einen Spieler, wohin er auch wandert.
@@ -122,6 +127,17 @@ Was eine Szene zurückgibt:
 `ui` hat auch die Worte der Karte: `ui.bed("BULL")`, `ui.target("any_double")`, `ui.number(57.3, 1)` und `ui.t("score_legs")` in der Sprache und im Zahlenformat des Nutzers.
 
 Eine Szene ist **abgeschlossen**: Sie hat deine Styles und keine der Seite, und deine erreichen nichts anderes. Sie füllt einen Raum, der ein Größen-Container ist; `cqw` und `cqh` sind also ein Hundertstel seiner Breite und Höhe, auf dem Handy wie auf dem Fernseher. Sie ist ein Bild: Sie nimmt keine Tipps an, und Screenreader bekommen das Spiel von der Karte in Worten.
+
+Das sind echte Räume, in Pixeln. Killer mit acht Spielern im kleinsten ist das schwerste Bild von allen:
+
+| Bildschirm | Die Szene allein | Mit dem Tastenfeld |
+| --- | --- | --- |
+| Handy hochkant, in einem Dashboard | 344 × 430 | 344 × 430 |
+| Handy hochkant, `full_height` | 360 × 580 | 360 × 270 |
+| Handy quer, `full_height` | 810 × 190 | 400 × 190 |
+| Tablet hochkant, `full_height` | 780 × 880 | 780 × 650 |
+| Tablet quer, `full_height` | 1120 × 420 | 660 × 440 |
+| Fernseher, 1280 × 720 | 1220 × 350 | 720 × 380 |
 
 ## Farben
 
@@ -135,7 +151,9 @@ Eine Szene ist **abgeschlossen**: Sie hat deine Styles und keine der Seite, und 
 | `accent` | Was gewählt ist, und der Spieler am Board |
 | `tile`, `tileText` | Die Kacheln der Darts, die Tasten und Schaltflächen, und der Text darauf |
 
-Bei einem Muster gib auch `tile` an: Die Karte legt es dann unter ihre Texte, damit sie lesbar bleiben. `colors` kann auch eine Funktion des Stands sein, `(state, ui) => ({ … })`, für eine Farbe je Spiel. Die Farben des Board-Status bleiben, wie sie sind.
+Bei einem Muster gib auch `tile` an: Die Karte legt es dann unter ihre Texte, damit sie lesbar bleiben. Die Farben des Board-Status bleiben, wie sie sind.
+
+`colors` kann auch eine Funktion sein, `(state, ui) => ({ … })`: für Farben, die einer Einstellung deines Skins folgen oder dem Spiel. Auch sie gilt für die ganze Karte, `state` ist also `null`, wo deine Szene kein Spiel zeichnet, etwa bei der Auswahl des nächsten Spiels: Schreib `state?.game.kind`.
 
 ## Szenen, die leben
 
@@ -171,6 +189,26 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **Ein großer Skin** meldet sich mit ein paar Zeilen an und nennt die Datei mit dem Rest: `from: import.meta.url, file: "arcade-parts.js"`. Die Karte lädt sie, sobald jemand den Skin gewählt hat. Diese Datei exportiert ihre Teile mit deren Namen, etwa `export const scenes = { … }`.
 - **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
 - **Alle Dateien liegen nebeneinander,** ohne Ordner: Der Marketplace bringt nur die Dateien direkt in `dist/`.
+- **Du schreibst in vielen Modulen?** Füge sie mit einem Bundler wie esbuild oder Rollup zu der einen Datei zusammen, die `file` nennt. So bringt ein Update alle auf einmal.
+
+## Testen
+
+[homedarts-fake-ui.mjs](skins/homedarts-fake-ui.mjs) steht für `ui`, damit eine Szene in Node zeichnet, ohne Browser:
+
+```js
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fakeUi } from "./homedarts-fake-ui.mjs";
+import { scenes } from "../dist/arcade-parts.js";
+
+test("a name stays a name", () => {
+  const sides = [{ key: "1", name: "<b>", up: true, score: 501 }];
+  const { html } = scenes.game({ game: { kind: "x01", sides, note: "" } }, fakeUi());
+  assert.match(html, /&lt;b&gt;/);
+});
+```
+
+Der Stand aller Spiele, auch mit acht Spielern, steht in [homedarts-skins.txt](skins/homedarts-skins.txt). Was du nur für deine Tests exportierst, nenn etwa `_draw`: Mit `_` davor sagt die Karte nichts dazu.
 
 ## Veröffentlichen
 

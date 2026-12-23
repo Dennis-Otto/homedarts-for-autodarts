@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
-import { changed, made, MOMENTS, recorded, state, STATES, t, thrown } from "./skins.mjs";
+import { changed, label, made, MOMENTS, recorded, state, STATES, t, thrown } from "./skins.mjs";
 import { gameView, KNOWN_GAMES, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
 import { eventsOf } from "../../custom_components/homedarts/frontend/skins/state.js";
 
@@ -98,14 +98,64 @@ test("the note says what the card says to the player at the board", () => {
     const words = [...lines].flatMap((line) => [...line.querySelectorAll(".bed, .leave, .note")].map((item) => item.textContent));
     assert.equal(game.note, words.join(" "), name);
     seen.add(game.note.replace(/\d+/g, "1"));
+    // It has a kind and a short form, which is never longer.
+    assert.equal(game.noteKind === null, game.note === "", name);
+    assert.ok(game.shortNote.length <= game.note.length && Boolean(game.shortNote) === Boolean(game.note), name);
   }
   assert.ok(seen.size > 15, `${seen.size} different notes`);
+});
+
+test("a note says what it is about, and most in few letters", () => {
+  const notes = Object.fromEntries(ALL.map(({ state: { game } }) => [game.note, [game.noteKind, game.shortNote]]));
+  const wanted = {
+    "Game shot!": ["won", "Game shot!"],
+    "Bust – the score stays": ["bust", "Bust"],
+    "Start with a double": ["aim", "Any double"],
+    "Killer – hit the others' doubles": ["aim", "Killer"],
+    "7 is taken: throw again": ["aim", "7 is taken"],
+    "Below zero – the next dart starts again": ["info", "Below zero"],
+    "Done in 21 darts": ["info", "21 darts"],
+    "": [null, ""],
+  };
+  for (const [note, said] of Object.entries(wanted)) assert.deepEqual(notes[note], said, note);
+  // A way to prepare a finish stays whole, without what it leaves.
+  const setup = ALL.find(({ state: { game } }) => game.leaves).state.game;
+  assert.deepEqual([setup.noteKind, setup.shortNote], ["aim", setup.route.map(label).join(" ")]);
+  assert.ok(setup.note.startsWith(`${setup.shortNote} leaves `));
+  const free = made(changed(recorded("killer", "a number that somebody has"), { visit: [] })).state.game;
+  assert.deepEqual(pick(free, "note", "noteKind", "shortNote"), ["Throw for your number", "aim", "Your number?"]);
+  const master = recorded("501", "a visit under way");
+  const opened = { ...master.practice.attributes, in_mode: "master", opened: false, checkout: null, setup: null };
+  assert.deepEqual(pick(made(changed(master, opened)).state.game, "note", "shortNote"), ["Start with a double or a treble", "D/T"]);
+});
+
+test("a game says how many can play, and who is next", () => {
+  for (const { name, practice, drill, state: { game } } of ALL) {
+    const party = "phase" in practice.attributes;
+    assert.equal(game.maxPlayers, drill?.attributes.drill ? 1 : party ? 8 : 4, name);
+    assert.ok(game.sides.length <= game.maxPlayers, name);
+    assert.equal(game.next?.seat ?? null, practice.attributes.next_player, name);
+  }
+  // Sam goes out with the darts in the board, so Kim is next.
+  const { game } = state("killer", "eight players, and one of them goes out");
+  assert.deepEqual([game.players[1].out, game.next.name, game.next], [true, "Kim", game.players[2]]);
+  assert.equal(state("golf", "the last but one of 18 holes").game.players[0].scorecard.length, 16);
+});
+
+test("a best of the board says who held it", () => {
+  const item = recorded("501", "a visit under way");
+  const fact = { id: 9, visit: item.practice.attributes.visit_id, seat: 1, type: "personal_best", dart: null, record: "highest_checkout", value: 100, previous: 80 };
+  const told = (more) => made(changed(item, { moments: [{ ...fact, ...more }] })).state.visit.events[0];
+  assert.deepEqual(pick(told({ previous_name: "Sam" }), "previous", "previousName", "previous_name"), [80, "Sam", undefined]);
+  assert.equal(told({ previous_name: null }).previousName, null);
+  assert.equal(told({}).previousName, null);
 });
 
 test("the note where no recorded moment has one", () => {
   const item = recorded("101", "a finish with the darts left");
   const far = { ...item, practice: { ...item.practice, state: "159" } };
-  assert.equal(made(changed(far, { checkout: null })).state.game.note, t("no_checkout"));
+  const { game } = made(changed(far, { checkout: null })).state;
+  assert.deepEqual([game.note, game.noteKind, game.shortNote], [t("no_checkout"), "info", "No checkout"]);
   // Hidden Cricket has nothing to aim at while only hidden numbers are left.
   const hidden = made(changed(recorded("hidden_cricket", "two numbers found"), { target: null })).state.game;
   assert.deepEqual([hidden.note, hidden.aimRow, hidden.aim], ["", null, []]);

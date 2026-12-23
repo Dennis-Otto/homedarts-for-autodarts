@@ -8,7 +8,7 @@ import { frozen } from "./state.js";
 
 // The texts of the card that a skin can count on. The card has more, which can change.
 export const TEXTS =
-  `bot score_player score_legs score_sets score_turn score_draw winner out bust game_shot no_checkout status_takeout
+  `bot score_player score_legs score_sets score_turn score_draw winner out bust bust_short game_shot no_checkout status_takeout
   leg_darts average playoff cricket_points cricket_mpr golf_hole baseball_inning drill_round drill_visit drill_points
   drill_hits drill_checked drill_best drill_part next_player`.split(/\s+/);
 // The targets that read other than their beds.

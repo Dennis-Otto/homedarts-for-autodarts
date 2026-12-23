@@ -37,7 +37,7 @@ test("what a skin says wrong is told to its author, with the word that was meant
     [{ issues: "me" }, /issues needs the page where people report/],
     [{ issues: undefined }, /issues needs the page where people report/],
     [{ file: "x.js" }, /file needs from: import\.meta\.url beside it/],
-    [{ colors: () => null }, /colors is a function and never asked without scenes\.game/],
+    [{ colors: () => null }, null],
     [{ styles: "@font-face {}" }, /@font-face in styles does nothing: use fonts/],
     [{ fonts: [{ family: "Rye", file: "rye.woff2" }] }, /the font Rye can't be used: a file of a skin needs from/],
     [{ settings: [{ id: "Aim" }] }, /the setting Aim needs an id of lower-case letters/],
@@ -87,6 +87,8 @@ test("the card loads the parts of a skin that somebody chose, with the tag and t
         { family: "Plain", file: "p.woff2" },
       ],
       extra: 1,
+      // For the tests of the skin.
+      _draw: 1,
     };
   });
   const id = register({ from: FROM, file: "arcade-parts.js" });

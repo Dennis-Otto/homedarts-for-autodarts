@@ -10,7 +10,7 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 <img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white handwriting on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
 
-**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Choose a look
 
@@ -113,6 +113,11 @@ Everything else is there when you want it. A few of the fields:
 - **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
 
+- **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
+- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
+
+**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them. A keypad stands beside the scene or below it.
+
 What a scene returns:
 
 - **`` ui.html`…` ``** makes HTML and makes every value safe that you put in. A name such as `<b>` stays a name. Lists go in as they are, and `null`, `undefined` and `false` are nothing. The card brings what shows up to date with it: elements that are the same stay, so transitions run. `data-key` ties an element to a player wherever it moves.
@@ -122,6 +127,17 @@ What a scene returns:
 `ui` has the words of the card as well: `ui.bed("BULL")`, `ui.target("any_double")`, `ui.number(57.3, 1)` and `ui.t("score_legs")` in the language and the number format of the user.
 
 A scene is **sealed**: it has your styles and none of the page, and your styles reach nothing else. It fills a room that is a size container, so `cqw` and `cqh` are a hundredth of its width and height, on a phone as on a TV. It is a picture: it takes no taps, and screen readers get the game from the card in words.
+
+These are real rooms, in pixels. Killer with eight players in the smallest one is the hardest picture of all:
+
+| Screen | The scene alone | With the keypad |
+| --- | --- | --- |
+| Phone upright, in a dashboard | 344 × 430 | 344 × 430 |
+| Phone upright, `full_height` | 360 × 580 | 360 × 270 |
+| Phone on its side, `full_height` | 810 × 190 | 400 × 190 |
+| Tablet upright, `full_height` | 780 × 880 | 780 × 650 |
+| Tablet on its side, `full_height` | 1120 × 420 | 660 × 440 |
+| TV, 1280 × 720 | 1220 × 350 | 720 × 380 |
 
 ## Colors
 
@@ -135,7 +151,9 @@ A scene is **sealed**: it has your styles and none of the page, and your styles 
 | `accent` | What is chosen, and the player at the board |
 | `tile`, `tileText` | The dart tiles, the keys and the buttons, and the text on them |
 
-On a pattern, give `tile` as well: the card then lays it under its texts, so that they stay readable. `colors` can also be a function of the state, `(state, ui) => ({ … })`, for a color of each game. The colors of the board status stay as they are.
+On a pattern, give `tile` as well: the card then lays it under its texts, so that they stay readable. The colors of the board status stay as they are.
+
+`colors` can also be a function, `(state, ui) => ({ … })`: for colors that follow a setting of your skin, or the game. It holds for the whole card as well, so `state` is `null` wherever your scene draws no game, such as on the new game screen: write `state?.game.kind`.
 
 ## Scenes that live
 
@@ -171,6 +189,26 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **A large skin** pushes a few lines and names the file with the rest: `from: import.meta.url, file: "arcade-parts.js"`. The card loads it once somebody has chosen the skin. That file exports its parts by their names, such as `export const scenes = { … }`.
 - **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
 - **All files lie side by side,** without folders: the Marketplace brings only the files directly in `dist/`.
+- **You write in many modules?** Join them with a bundler, such as esbuild or Rollup, into the one file that `file` names. So an update brings all of them at once.
+
+## Test it
+
+[homedarts-fake-ui.mjs](skins/homedarts-fake-ui.mjs) is a stand-in for `ui`, so that a scene draws in Node, without a browser:
+
+```js
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fakeUi } from "./homedarts-fake-ui.mjs";
+import { scenes } from "../dist/arcade-parts.js";
+
+test("a name stays a name", () => {
+  const sides = [{ key: "1", name: "<b>", up: true, score: 501 }];
+  const { html } = scenes.game({ game: { kind: "x01", sides, note: "" } }, fakeUi());
+  assert.match(html, /&lt;b&gt;/);
+});
+```
+
+The states of all games, also with eight players, are in [homedarts-skins.txt](skins/homedarts-skins.txt). What you export for your tests alone, call `_draw` or so: with `_` in front, the card says nothing about it.
 
 ## Publish it
 

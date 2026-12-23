@@ -71,12 +71,12 @@ function laidOut(value, indent = "") {
 function text() {
   const page = read("skins.md");
   const rules = page.slice(page.indexOf("## Make your own")).replace(/\]\((?!https)[^)]*\)/g, "]");
-  // The moment of each game that tells most.
+  // The moment of each game that tells most: with the most players, then with the most events.
   const kinds = new Map();
+  const weight = (state) => (state ? 100 * state.game.sides.length + state.visit.events.length : -1);
   for (const item of STATES) {
     const state = made(item)?.state;
-    const known = kinds.get(state?.game.kind);
-    if (state && (known?.state.visit.events.length ?? -1) < state.visit.events.length) kinds.set(state.game.kind, { ...item, state });
+    if (state && weight(kinds.get(state.game.kind)?.state) < weight(state)) kinds.set(state.game.kind, { ...item, state });
   }
   const games = [...kinds.values()].map(
     ({ moment, state }) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state)}\n`

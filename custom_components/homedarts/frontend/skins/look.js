@@ -62,6 +62,8 @@ export class Look {
     this.size = null;
     // What the card says of the middle; null while it shows no game.
     this.middle = null;
+    // The colors where no scene shows a game, see colorless().
+    this.plain = null;
     // The state for which the scene had nothing, or failed.
     this.refused = null;
     // The drawing that is due, with the next frame or after a while.
@@ -168,17 +170,49 @@ export class Look {
 
   // Around the scene ------------------------------------------------------------------------
 
-  // The colors that hold for the whole card; those of a function wait for a game.
+  // The colors that hold for the whole card. Those of a function follow the game that the
+  // scene draws, see scene(); everywhere else, it is asked without one.
   dress(skin) {
     const colors = skin?.parts?.colors;
     if (typeof colors !== "function") this.wear(skin, colors);
-    else if (!this.middle) this.wear(skin, null);
+    else if (!this.middle || !skin.parts.scenes?.game) this.wear(skin, this.colorless(skin));
+    else if (!this.scheme) this.wear(skin, null);
+  }
+
+  // The colors of a function where no scene shows a game, such as on the new game screen. One
+  // that can't do without a game leaves the colors of the dashboard.
+  colorless(skin) {
+    const ui = this.helpers(skin);
+    // Asked once for all that they can follow: a clock draws the card every second.
+    const text = JSON.stringify([ui.language, ui.motion, this.dark]);
+    if (this.plain?.skin === skin && this.plain.text === text) return this.plain.colors;
+    this.plain = { skin, text, colors: null };
+    try {
+      this.plain.colors = this.registry.guarded(skin, () => this.asked(skin.parts.colors, null, ui));
+    } catch (error) {
+      this.registry.hint(skin, `colors failed without a game, where state is null (${error?.message ?? error})`);
+    }
+    return this.plain.colors;
+  }
+
+  // While a skin says its colors, light or dark is what the dashboard is.
+  asked(colors, state, ui) {
+    this.asking = true;
+    try {
+      return colors(state, ui);
+    } finally {
+      this.asking = false;
+    }
+  }
+
+  get dark() {
+    return this.host._hass.themes?.darkMode ?? window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
 
   wear(skin, colors) {
     const read = readColors(colors, this.color, (text) => this.registry.hint(skin, text));
+    const { dark } = this;
     const { themes } = this.host._hass;
-    const dark = themes?.darkMode ?? window.matchMedia("(prefers-color-scheme: dark)").matches;
     const worn = JSON.stringify([read, dark]);
     if (worn === this.worn && themes === this.themes) return;
     Object.assign(this, { worn, themes, scheme: schemeOf(this.host, read, dark) });
@@ -268,7 +302,10 @@ export class Look {
     this.sources = this.now();
     const ui = this.helpers(skin);
     const made = this.make(skin, ui);
-    if (!made) return this.standard();
+    if (!made) {
+      if (typeof skin.parts.colors === "function") this.wear(skin, this.colorless(skin));
+      return this.standard();
+    }
     const text = JSON.stringify([made.state, ui.language, ui.motion, this.scheme, this.host._hass.locale]);
     if (text === this.refused) return middle.standard();
     if (text === this.shown?.text) return;
@@ -329,7 +366,7 @@ export class Look {
   // Draws a state, or says that this game looks standard.
   scene(skin, scene, { state, told }, ui, text) {
     const { colors } = skin.parts;
-    if (typeof colors === "function") this.wear(skin, colors(state, ui));
+    if (typeof colors === "function") this.wear(skin, this.asked(colors, state, ui));
     const drawing = scene(state, ui);
     if (drawing === null) return false;
     if (!(drawing instanceof Html) && typeof drawing?.mount !== "function") throw new TypeError(nonsense(drawing));
@@ -404,7 +441,7 @@ export class Look {
     if (this.helped?.skin !== skin) {
       const about = () => ({
         hass: this.host._hass,
-        scheme: this.scheme,
+        scheme: this.asking ? (this.dark ? "dark" : "light") : this.scheme,
         motion: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full",
       });
       const settings = settingsOf(skin.settings, this.host._config[`skin_${skin.id}`], this.color);

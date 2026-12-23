@@ -26,6 +26,7 @@ const at = (game, moment) => statesOf(recorded(game, moment));
 const X01 = at("501", "a visit under way");
 const BUST = at("101", "a bust");
 const CRICKET = at("cricket", "a visit under way");
+const KILLER_ALONE = at("killer", "alone, waiting for a second player");
 const NOTHING = { "sensor.practice_remaining": { state: "unknown", attributes: {} }, "sensor.practice_target": "unknown" };
 
 const play = (skin, states = X01, config = {}) =>
@@ -558,7 +559,39 @@ test("a scene knows whether it lies on light or dark, however a color is written
   read.mock.restore();
 });
 
-test("colors as a function follow the game, and only the game", async () => {
+test("colors as a function hold for every surface, without a game as without a scene", async () => {
+  const asked = [];
+  const colors = (state, ui) => {
+    asked.push(`${state?.game.kind ?? null} ${ui.scheme}`);
+    return { text: "gold", accent: state ? "red" : ui.settings.led };
+  };
+  const settings = [{ id: "led", type: "color", label: "LED", default: "#00ff00" }];
+  const scenes = { game: ({ game }, ui) => (game.kind === "cricket" ? null : ui.html`<i></i>`) };
+  const accent = (card) => card.style.getPropertyValue("--ad-own-accent");
+  const card = play(register({ colors, settings, scenes }));
+  await settle();
+  // Gold is a light text: what the skin makes of the card is dark, but it hears of the dashboard.
+  assert.deepEqual([accent(card), asked.splice(0)], ["red", ["x01 light"]]);
+  next(card, CRICKET);
+  assert.deepEqual([accent(card), standard(card), asked.splice(0)], ["red", true, ["cricket light"]]);
+  next(card, NOTHING);
+  assert.deepEqual([accent(card), asked.splice(0)], ["#00ff00", ["null light"]]);
+  // A clock that draws the card asks nothing again, another theme does.
+  card._update();
+  assert.deepEqual(asked, []);
+  wishes.dark = true;
+  card._update();
+  wishes.dark = false;
+  assert.deepEqual(asked.splice(0), ["null dark"]);
+  // A game that waits for another player has no state, and colors alone never have one.
+  next(card, { ...X01, ...KILLER_ALONE });
+  assert.equal(accent(card), "#00ff00");
+  const plain = play(register({ colors, settings }));
+  await settle();
+  assert.deepEqual([accent(plain), standard(plain)], ["#00ff00", true]);
+});
+
+test("colors as a function follow the game, and one that needs it leaves the rest", async () => {
   const id = register({
     colors: ({ game }) => (game.kind === "cricket" ? null : { accent: game.sides[0].score > 200 ? "gold" : "red" }),
     scenes: { game: (_, ui) => ui.html`<i></i>` },
@@ -573,8 +606,13 @@ test("colors as a function follow the game, and only the game", async () => {
   assert.equal(accent(), "");
   next(card, BUST);
   assert.equal(accent(), "red");
+  assert.deepEqual(said, []);
   next(card, NOTHING);
   assert.equal(accent(), "");
+  assert.match(said.join(), /colors failed without a game, where state is null \(Cannot destructure property 'game'/);
+  play(register({ colors: () => { throw "odd"; } }));
+  await settle();
+  assert.match(said.at(-1), /colors failed without a game, where state is null \(odd\)/);
 });
 
 // Faults -----------------------------------------------------------------------------------

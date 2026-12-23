@@ -25,7 +25,7 @@ export default [
     },
   },
   {
-    files: ["custom_components/homedarts/frontend/**/*.js", "docs/demo/*.js", "docs/skins/*.js"],
+    files: ["custom_components/homedarts/frontend/**/*.js", "docs/demo/*.js", "docs/skins/*.{js,mjs}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",

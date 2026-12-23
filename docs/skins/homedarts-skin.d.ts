@@ -68,12 +68,13 @@ export interface Skin extends Partial<SkinParts> {
 /** What a skin draws. Every part is optional: without it, that part looks standard. */
 export interface SkinParts {
   /**
-   * The colors of the card around the scene. As data, they hold for the whole card, whatever it shows:
-   * colors alone are a skin. As a function, they follow the game, and the card asks for them only where
-   * `scenes` has a scene.
+   * The colors of the whole card, whatever it shows: colors alone are a skin. As a function, they can
+   * follow a setting of the skin, light or dark (`ui.scheme` is that of the dashboard here), and the
+   * game: `state` is that of `scenes.game`, and `null` wherever your scene draws no game, such as on the
+   * new game screen and in the summary of a match. `null` as the answer: the colors of the dashboard.
    * @preview
    */
-  colors: Colors | ((state: GameState, ui: Ui) => Colors | null);
+  colors: Colors | ((state: GameState | null, ui: Ui) => Colors | null);
   /** CSS for the scenes of the skin, and for nothing else on the page. No `@font-face`: see `fonts`. */
   styles: string;
   /** Fonts that lie beside the skin. The card loads them; use them by their `family`. */
@@ -313,6 +314,7 @@ export type TextKey =
   | "winner"
   | "out"
   | "bust"
+  | "bust_short"
   | "game_shot"
   | "no_checkout"
   | "status_takeout"
@@ -361,14 +363,33 @@ interface GameBase {
   id: string;
   /** The name of the game in the language of the card: `501`, `Killer`, `Bob's 27`. */
   name: string;
-  /** What a scoreboard has a column for, in the order of throwing: each player, or each of the two teams. Always at least one. */
+  /** What a scoreboard has a column for, in the order of throwing: each player, or each of the two teams. At least one, and at most `maxPlayers`. */
   sides: Side[];
   /** Every player, in the order of the seats. */
   players: Player[];
+  /** The most that this game takes: 4 in X01 and Cricket, 8 in the party games, 1 in training. A layout for that many always fits. */
+  maxPlayers: number;
   /** Who throws; `null` once the game is over. */
   up: Player | null;
+  /**
+   * Who throws once the darts are pulled, as it stands: a dart that decides the leg changes it. In
+   * Killer, whoever is out is passed over. `null` where nobody does, alone and in training, and while it
+   * isn't decided: in the bull-off, and in the last visit of a leg with a limit of rounds.
+   */
+  next: Player | null;
   /** The words that the card has for the moment, in its language: the way to finish, the target, `Bust`, `Game shot`. They belong to the side that is `up`, or once a training game is over, say how it went. `""` where there are none. */
   note: string;
+  /**
+   * What the note is about; `null` where there is none.
+   *
+   * - `aim`: what to do now, such as `T20 T19 D12`, `Any double`, `Throw for your number`
+   * - `bust`, `won`: the visit went too far, or won the leg
+   * - `info`: anything else, such as `No checkout possible` or how a training game went
+   * @open Treat a value that you don't know as `info`.
+   */
+  noteKind: "aim" | "bust" | "won" | "info" | null;
+  /** The note in few letters, for little room: `Bust` for `Bust – the score stays`. The same as `note` where that is short already. A route stays whole. */
+  shortNote: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];
   /** Nothing more is thrown: the match is over, or the training game is finished. The darts that decided it are pulled. */
@@ -568,6 +589,7 @@ export interface X01Game extends GameBase {
   sides: X01Side[];
   players: X01Player[];
   up: X01Player | null;
+  next: X01Player | null;
   /** What the player at the board had before this visit. */
   from: number;
   /**
@@ -621,6 +643,7 @@ export interface CricketGame extends GameBase {
   sides: CricketSide[];
   players: CricketPlayer[];
   up: CricketPlayer | null;
+  next: CricketPlayer | null;
   /** What the game closes, in the order of the chalkboard. */
   rows: CricketRow[];
   /** The row to aim at next, as its place in `rows`; `null` where there is none, and in Hidden Cricket while only hidden numbers are left. */
@@ -656,6 +679,7 @@ interface PartyBase extends GameBase {
   sides: PartySide[];
   players: PartyPlayer[];
   up: PartyPlayer | null;
+  next: PartyPlayer | null;
   /** What the player at the board aims at; `null` where the game has no target, for a killer, who hunts all others (see `aim`), and once the leg is decided. */
   target: Target | null;
   /** The fewest points win: Golf. */
@@ -701,6 +725,7 @@ export interface KillerGame extends PartyBase {
   sides: KillerSide[];
   players: KillerPlayer[];
   up: KillerPlayer | null;
+  next: KillerPlayer | null;
   /** `choose` while every player throws for a number, then `play`. */
   phase: "choose" | "play";
   /** While the numbers are chosen: the number of the dart in the board, when somebody else has it and it picks nothing. */
@@ -724,6 +749,7 @@ export interface ScorecardGame extends RoundsBase {
   sides: ScorecardSide[];
   players: ScorecardPlayer[];
   up: ScorecardPlayer | null;
+  next: ScorecardPlayer | null;
   /** Extra rounds after a tie: `round` goes beyond `rounds`, and those who don't play are `out`. */
   playoff: boolean;
 }
@@ -750,6 +776,7 @@ export interface RoundTheWorldGame extends PartyBase {
   sides: RoundTheWorldSide[];
   players: RoundTheWorldPlayer[];
   up: RoundTheWorldPlayer | null;
+  next: RoundTheWorldPlayer | null;
   /** How many targets there are: 21. */
   targets: number;
 }
@@ -771,6 +798,7 @@ export interface GotchaGame extends PartyBase {
   sides: GotchaSide[];
   players: GotchaPlayer[];
   up: GotchaPlayer | null;
+  next: GotchaPlayer | null;
   /** 101 to 1001. */
   goal: number;
   out: "straight" | "double" | "master";
@@ -1117,10 +1145,17 @@ export interface DrillFinishedEvent extends EventBase {
   darts: number;
 }
 
-/** The player beat the own best. `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. @open */
+/**
+ * The player beat the best of this board so far. The board keeps one best for each record, whoever
+ * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
+ * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
+ * record `highest_visit` comes from 100 points on. @open
+ */
 export interface PersonalBestEvent extends EventBase {
   type: "personal_best";
   record: string;
   value: number;
   previous: number | null;
+  /** Who held it until now, where the board knows: for a leg, not for a visit or a training game. */
+  previousName: string | null;
 }

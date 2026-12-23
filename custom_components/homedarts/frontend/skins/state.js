@@ -125,47 +125,57 @@ function sidesOf(view, players, teams) {
 // Words -----------------------------------------------------------------------------------
 
 const beds = (route, ui) => route.map((bed) => ui.label(bed)).join(" ");
-const setupNote = (setup, ui) => `${beds(setup.route, ui)} ${ui.fill(ui.t("setup_leave"), { leave: setup.leave })}`;
+// What a note is about, its words and the same in short, where the card has them.
+const say = (kind, words, short = words) => ({ kind, words, short });
+const SILENCE = say(null, "");
+const setupNote = ({ route, leave }, ui) =>
+  say("aim", `${beds(route, ui)} ${ui.fill(ui.t("setup_leave"), { leave })}`, beds(route, ui));
+const bustNote = (ui) => say("bust", ui.t("bust"), ui.t("bust_short"));
 
 // What the card says to the player at the board: the words that it has in the tile of the
 // player, of a training game in its middle. tests/frontend/skin-state.test.mjs compares both.
 const NOTES = {
   x01(game, ui, { highestCheckout }) {
-    if (game.won) return ui.t("game_shot");
-    if (game.bust) return ui.t("bust");
-    if (game.route.length) return beds(game.route, ui);
-    if (!game.opened) return ui.t(game.inMode === "master" ? "master_in_needed" : "double_in_needed");
+    if (game.won) return say("won", ui.t("game_shot"));
+    if (game.bust) return bustNote(ui);
+    if (game.route.length) return say("aim", beds(game.route, ui));
+    if (!game.opened) {
+      return game.inMode === "master" ? say("aim", ui.t("master_in_needed"), "D/T") : say("aim", ui.t("double_in_needed"), ui.t("any_double"));
+    }
     if (game.setup) return setupNote(game.setup, ui);
-    return game.remaining <= highestCheckout(game) ? ui.t("no_checkout") : "";
+    return game.remaining <= highestCheckout(game) ? say("info", ui.t("no_checkout"), ui.t("no_checkout_short")) : SILENCE;
   },
   cricket(game, ui, { targetText }) {
-    if (game.won) return ui.t("game_shot");
-    return game.target === null ? "" : targetText(ui, game.target);
+    if (game.won) return say("won", ui.t("game_shot"));
+    return game.target === null ? SILENCE : say("aim", targetText(ui, game.target));
   },
   party(game, ui, { targetText }) {
     const { kind, phase, taken, target } = game;
-    if (game.won) return ui.t("game_shot");
+    if (game.won) return say("won", ui.t("game_shot"));
     if (phase === "choose" && kind === "killer") {
-      return taken ? ui.fill(ui.t("killer_taken"), { number: taken }) : ui.t("killer_choose");
+      if (!taken) return say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
+      const words = (key) => ui.fill(ui.t(key), { number: taken });
+      return say("aim", words("killer_taken"), words("killer_taken_short"));
     }
-    if (target) return targetText(ui, target);
+    if (target) return say("aim", targetText(ui, target));
     const current = game.scores.find((score) => score.player === game.player);
     if (current?.left !== null && current?.left !== undefined) {
-      return ui.fill(ui.t("gotcha_left"), { points: current.left });
+      return say("aim", ui.fill(ui.t("gotcha_left"), { points: current.left }));
     }
-    return current?.killer ? ui.t("killer_hunt") : "";
+    return current?.killer ? say("aim", ui.t("killer_hunt"), ui.t("party_killer")) : SILENCE;
   },
   drill(drill, ui) {
-    if (drill.kind === "bobs_27" && drill.finished && !drill.completed) return ui.t("drill_bobs_lost");
-    if (drill.finished) {
-      return drill.score === null
-        ? ui.fill(ui.t("drill_done"), { darts: drill.darts })
-        : ui.fill(ui.t("drill_bobs_done"), { points: drill.score });
+    if (drill.kind === "bobs_27" && drill.finished && !drill.completed) {
+      return say("info", ui.t("drill_bobs_lost"), ui.t("drill_bobs_lost_short"));
     }
-    if (drill.won) return ui.t("game_shot");
-    if (drill.bust) return ui.t("bust");
-    if (drill.route.length) return beds(drill.route, ui);
-    return drill.setup ? setupNote(drill.setup, ui) : "";
+    if (drill.finished) {
+      const [key, unit, value] = drill.score === null ? ["drill_done", "darts", drill.darts] : ["drill_bobs_done", "points", drill.score];
+      return say("info", ui.fill(ui.t(key), { [unit]: value }), ui.fill(ui.t(`unit_${unit}`), { value }));
+    }
+    if (drill.won) return say("won", ui.t("game_shot"));
+    if (drill.bust) return bustNote(ui);
+    if (drill.route.length) return say("aim", beds(drill.route, ui));
+    return drill.setup ? setupNote(drill.setup, ui) : SILENCE;
   },
 };
 
@@ -300,12 +310,13 @@ const aimOf = (view, { aimBeds }) => [
 // their seats. One that names somebody who is gone is history.
 export function eventsOf(facts, players) {
   const at = (seat) => players.find((player) => player.seat === seat);
-  return list(facts).flatMap(({ seat, corrected, ...fact }) => {
+  return list(facts).flatMap(({ seat, corrected, previous_name: held, ...fact }) => {
     const named = { player: at(seat) };
     for (const key of ["by", "owner"]) if (key in fact) named[key] = at(fact[key]);
     if (fact.winners) named.winners = fact.winners.map(at);
     if (Object.values(named).flat().includes(undefined)) return [];
-    return [{ corrected: corrected === true, event: { ...fact, ...named } }];
+    const before = fact.type === "personal_best" ? { previousName: text(held) } : {};
+    return [{ corrected: corrected === true, event: { ...fact, ...before, ...named } }];
   });
 }
 
@@ -335,6 +346,9 @@ function dartsOf(throws, events, dead, { dartKey, dartPoints }) {
 
 // The state -------------------------------------------------------------------------------
 
+// How many can play: in the party games more than in X01 and Cricket (practice.py).
+const [MOST_IN_MATCH, MOST_IN_PARTY] = [4, 8];
+
 // `card` holds the functions of the cards, `input` what the scoreboard knows. Null where
 // there is no game that can be played.
 export function skinState(card, input) {
@@ -358,6 +372,7 @@ export function skinState(card, input) {
   const bust = Boolean((game ?? drill)?.bust);
   const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" ? null : game.scored) }[view.mode];
   const leaders = bullOff ? card.bullOffLeaders(bullOff) : [];
+  const note = bullOff || (over && !drill) ? SILENCE : NOTES[view.mode](drill ?? game, ui, card);
   const state = {
     scene: "game",
     game: {
@@ -367,8 +382,12 @@ export function skinState(card, input) {
       name: bullOff ? ui.t("bull_off") : card.gameName(ui.t, drill?.kind ?? game.kind ?? game.game),
       sides: sidesOf(view, players, list(game?.teams)),
       players,
+      maxPlayers: drill ? 1 : view.party ? MOST_IN_PARTY : MOST_IN_MATCH,
       up: players.find((player) => player.up) ?? null,
-      note: bullOff || (over && !drill) ? "" : NOTES[view.mode](drill ?? game, ui, card),
+      next: at(whole(attributes.next_player)),
+      note: note.words,
+      noteKind: note.kind,
+      shortNote: note.short,
       aim: aimOf(view, card),
       over,
       ...(bullOff

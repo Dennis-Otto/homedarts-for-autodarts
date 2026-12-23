@@ -9,6 +9,7 @@ import type {
   Scene,
   Side,
   Skin,
+  X01Game,
   X01Side,
 } from "../../docs/skins/homedarts-skin.js";
 
@@ -38,11 +39,16 @@ const scenes: Partial<Record<Kind, Scene<GameState>>> = {
 export const night: Skin = {
   ...base,
   settings: [{ id: "speed", type: "number", label: "Speed", min: 0, max: 1, step: 0.1, default: 0.5 }],
-  colors: ({ game }) => (game.kind === "killer" ? { background: "red" } : null),
+  colors: (state, ui) => (state?.game.kind === "killer" ? { background: "red" } : { accent: String(ui.settings.speed) }),
   shape: ({ game }) => (game.sides.length > 4 ? { narrow: 0.5 } : null),
   scenes: { game: (state, ui) => (state.game.mode === "x01" ? canvas : (scenes[state.game.kind]?.(state, ui) ?? null)) },
 };
 window.homedartsSkins?.push(night);
+
+// What to show for one who waits, and a note where there is little room for it.
+export const waits: Scene<GameState> = ({ game }, ui) =>
+  ui.html`${game.next?.name} ${game.sides.length < game.maxPlayers && game.noteKind === "bust" ? game.shortNote : ui.t("bust_short")}`;
+export const rest = (game: X01Game): number | undefined => game.next?.remaining;
 
 // A side of one game is a side of any, and an event says by its type what it has.
 export const left = (sides: X01Side[]): number => sides.reduce((sum, side) => sum + side.remaining, 0);
@@ -51,6 +57,8 @@ export function words(event: GameEvent): string {
   switch (event.type) {
     case "leg_won":
       return `${event.winners.map((player) => player.name)} ${event.how} ${event.checkout}`;
+    case "personal_best":
+      return `${event.player.name} ${event.previousName}`;
     case "number_taken":
       return event.owner.name;
     case "target_done":
