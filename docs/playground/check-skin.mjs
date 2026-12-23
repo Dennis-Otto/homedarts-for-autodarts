@@ -81,14 +81,22 @@ export async function skinAt(place) {
   return { folder, names, texts, main };
 }
 
-// A file of the website: from a folder, or from its address.
-async function fromSite(site, name) {
-  if (/^https?:/.test(site)) {
-    const answer = await fetch(new URL(name, site));
-    return answer.ok ? Buffer.from(await answer.arrayBuffer()) : null;
+// A file of the website: from a folder, or from its address. Only what the stage is made of: a
+// skin that is checked could ask for anything else here, such as an address of this network.
+export async function fromSite(site, name) {
+  if (!/^(?:branding|demo|playground|skins)(?:\/[\w-][\w.-]*)+$/.test(name)) return null;
+  if (!/^https?:/.test(site)) return readFile(path.join(site, name)).catch(() => null);
+  const answer = await fetch(`${site.replace(/\/$/, "")}/${name.split("/").map(encodeURIComponent).join("/")}`);
+  return answer.ok ? Buffer.from(await answer.arrayBuffer()) : null;
+}
+
+// The file that a request asks for; a request that is no name of one asks for none.
+function nameIn(address) {
+  try {
+    return decodeURIComponent(address.split("?")[0]).slice(1);
+  } catch {
+    return "";
   }
-  const file = path.resolve(site, name);
-  return file.startsWith(path.resolve(site)) ? readFile(file).catch(() => null) : null;
 }
 
 // A server for this computer alone, with the website and the skin below one address: so the
@@ -96,7 +104,7 @@ async function fromSite(site, name) {
 export async function serve(site, skin) {
   const missing = new Set();
   const server = createServer(async (request, response) => {
-    const name = decodeURIComponent(new URL(request.url, "http://localhost").pathname).slice(1);
+    const name = nameIn(request.url);
     const own = name.startsWith("skin/") ? name.slice(5) : null;
     let body;
     if (own === null) body = await fromSite(site, name).catch(() => null);

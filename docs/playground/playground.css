@@ -59,7 +59,9 @@ button.round { width: 40px; padding: 0; display: grid; place-items: center; }
 button.round svg { width: 24px; height: 24px; fill: currentColor; }
 input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
 input[type="range"] { accent-color: var(--brand); min-height: 24px; }
-label { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
+label { display: inline-flex; gap: 8px; align-items: center; max-width: 100%; color: var(--muted); }
+/* A long name of a game makes no phone scroll sideways. */
+label > select { min-width: 0; }
 label > :is(select, input) { color: var(--text); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 10px; }
 .write > .bar:last-child { margin: 16px 0 0; }

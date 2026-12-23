@@ -77,7 +77,7 @@ async function open({ search = "", kept = null, running = false, answers, cors =
     status: missing ? 404 : 200,
     headers: { get: () => cors },
     json: async () => RECORDED,
-    text: async () => read(path.replace("../", "")),
+    text: async () => read(path.replace(/^\.\.\//, "")),
     blob: async () => new window.Blob(["font"]),
   });
   window.MessageChannel = class {

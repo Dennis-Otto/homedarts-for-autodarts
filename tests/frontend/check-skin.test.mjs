@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -66,6 +67,30 @@ test("the website and the skin have one address, and nothing else is there", asy
   far.close();
   assert.deepEqual([...both, (await fetch(new URL("playground/check.js", near.address))).status], [200, 404, 404]);
   near.close();
+});
+
+test("a skin under check gets nothing through the server but the files of the stage", async () => {
+  const skin = await skinAt(folder("nosy", { "a.js": SKIN }));
+  // Something of this network that no website may read, and that says whether it was asked.
+  const asked = [];
+  const device = createServer((request, response) => {
+    asked.push(request.url);
+    response.end("private");
+  });
+  await new Promise((resolve) => device.listen(0, "127.0.0.1", resolve));
+  const secret = `http://127.0.0.1:${device.address().port}/state`;
+  const far = await serve(site, skin);
+  for (const place of [site, far.address]) {
+    const server = await serve(place, skin);
+    for (const path of [secret, encodeURIComponent(secret), `//${secret.slice(7)}`, `/${encodeURIComponent(`/${secret.slice(7)}`)}`, `playground/${encodeURIComponent(`../../${secret}`)}`, "playground/..%2F..%2Fsecret.txt", "playground/..%2Fx", "playground/%E0%A4%A"]) {
+      const answer = await fetch(`${server.address}${path}`);
+      assert.deepEqual([answer.status, await answer.text()], [404, ""], path);
+    }
+    server.close();
+  }
+  far.close();
+  device.close();
+  assert.deepEqual(asked, []);
 });
 
 test("an installed browser is found on every system, or named", () => {
