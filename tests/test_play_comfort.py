@@ -353,7 +353,9 @@ async def test_a_new_game_ends_a_visit_entered_by_hand(hass, aioclient_mock):
     assert coordinator.games.training.snapshot()["darts"] == 1
 
 
-async def test_no_undo_of_a_visit_a_tournament_took(hass, aioclient_mock):
+async def test_the_undo_of_a_visit_a_tournament_took_reopens_its_match(
+    hass, aioclient_mock
+):
     entry = await setup_local(hass, aioclient_mock, state=board())
     coordinator = entry.runtime_data.local
     await act(
@@ -362,8 +364,14 @@ async def test_no_undo_of_a_visit_a_tournament_took(hass, aioclient_mock):
     checkout = (T20, ("S1", 1, 1), ("D20", 20, 2))
     receive(coordinator, *(board(*checkout[:count]) for count in (1, 2, 3)), board())
     await hass.async_block_till_done()
-    matches = coordinator.games.tournament.tournament.matches
-    assert any(match.winner is not None for match in matches)
+    tournament = coordinator.games.tournament
+    assert any(match.played for match in tournament.tournament.matches)
+    assert undoable(hass) is True
+    await act(hass, "undo_visit")
+    assert not any(match.played for match in tournament.tournament.matches)
+    # With a player gone meanwhile, the result stays.
+    await act(hass, "next_player")
+    await act(hass, "withdraw_player", player="Alex")
     assert undoable(hass) is False
     with pytest.raises(ServiceValidationError):
         await act(hass, "undo_visit")

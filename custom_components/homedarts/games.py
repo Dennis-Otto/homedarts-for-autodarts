@@ -464,7 +464,7 @@ class BoardGames:
         undo = self._undoable() is not None
         practice = self.practice.snapshot()
         drill = practice["drill"]
-        if drill and "best" in drill:
+        if drill:
             drill["best"] = self.records.best_of(drill["drill"], drill["best"])
         return {
             **practice,

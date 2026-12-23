@@ -300,7 +300,7 @@ class TrainingSession:
         """Everything that survives a restart, including settings and history.
 
         The visit on the board counts with its score, as in the releases up to
-        2.8, which know no more of it; stored_visit has the visit itself.
+        2.9, which know no more of it; stored_visit has the visit itself.
         """
         return {
             **self.snapshot(scores=True),

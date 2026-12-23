@@ -239,7 +239,7 @@ def test_a_visit_that_does_not_fit_the_store_is_left_out(broken):
     saved["practice"]["visit"] |= broken
     games = BoardGames(Reports(), NOW)
     games.restore(saved, NOW)
-    # As up to version 2.8: the training counts the dart, the game does not.
+    # As up to version 2.9: the training counts the dart, the game does not.
     assert games.training.snapshot()["darts"] == 1
     assert games.practice.snapshot()["remaining"] == 501
     assert follow(games, board(T20), "poll") == []

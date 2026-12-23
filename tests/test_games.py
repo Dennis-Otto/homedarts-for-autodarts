@@ -185,9 +185,15 @@ def test_a_training_game_keeps_showing_its_best_beyond_its_last_results():
     drill = games.practice_snapshot()["drill"]
     assert [result["success"] for result in drill["results"]] == [False] * 10
     assert drill["best"] == 121
-    # The checkout training draws its scores by chance and has no best.
+    # The checkout training has the highest score checked out as well.
     games.start_game("checkout")
-    assert "best" not in games.practice_snapshot()["drill"]
+    assert games.practice_snapshot()["drill"]["best"] is None
+    games.practice.drills["checkout"].target = 40
+    games.practice.drills["checkout"].start = 40
+    visit(games, D20)
+    for _ in range(10 * 3):
+        visit(games, MISS)
+    assert games.practice_snapshot()["drill"]["best"] == 40
 
 
 def test_a_state_that_changes_nothing_keeps_the_revision():

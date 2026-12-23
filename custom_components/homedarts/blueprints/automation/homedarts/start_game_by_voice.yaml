@@ -17,8 +17,9 @@ blueprint:
     list shows it, in any language of the integration, such as "Around the
     Clock" or "Doppeltraining". Players are named one word each, separated by
     "and", "und", "y", "et", "en" or a pause; a player who has a profile already
-    can have a name of several words, such as "Anna Lena". Without players, the
-    players stay as they are. A sentence that ends in "bot", such as "… for Alex and the
+    can have a name of several words, such as "Anna Lena", which needs version
+    2.10.0 or later of the integration, as this blueprint does. Without players,
+    the players stay as they are. A sentence that ends in "bot", such as "… for Alex and the
     bot", "… gegen den Bot", "… contra el bot", "… contre le bot" or "… tegen de
     bot", plays against the bot, which is never taken for a player.
 

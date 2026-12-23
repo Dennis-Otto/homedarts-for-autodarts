@@ -1190,7 +1190,7 @@ class Tournament:
             ):
                 setattr(match, key, list(values))
         match.winner, match.draw, match.ended = winner, draw, ended
-        # Up to version 2.8, every match was played.
+        # Up to version 2.9, every match was played.
         match.walkover = saved.get("walkover") is True and not draw
         self._timed(match, saved)
         self._advance(index)
