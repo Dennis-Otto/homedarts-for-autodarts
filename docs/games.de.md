@@ -295,7 +295,7 @@ Jemand muss nach Hause, bevor das Turnier vorbei ist: Die Aktion [`homedarts.wit
 
 ### Best of und Unentschieden
 
-Viele Vereinsligen spielen jedes Match als Best of einer Zahl von Legs. *Turnier Best of Legs* oder `best_of` macht jedes Match des Turniers zum Best of 2 bis 21 Legs, nur in Legs, ohne Sätze; 0, die Voreinstellung, spielt die Legs und Sätze zum Sieg. Ein Best of 5 geht auf 3 gewonnene Legs: Ein Match endet, sobald ein Spieler nicht mehr einzuholen ist, oder nach allen seinen Legs.
+Viele Vereinsligen spielen jedes Match als Best of einer Zahl von Legs. *Turnier Best of Legs* oder `best_of` macht jedes Match des Turniers zum Best of 2 bis 21 Legs, nur in Legs, ohne Sätze; 0, der Standard, spielt die Legs und Sätze zum Sieg. Ein Best of 5 geht auf 3 gewonnene Legs: Ein Match endet, sobald ein Spieler nicht mehr einzuholen ist, oder nach allen seinen Legs.
 
 - **Unentschieden:** Im Jeder gegen jeden und in den Gruppen von *Gruppen und K.-o.-System* endet ein Match über eine gerade Zahl von Legs unentschieden, wenn es nach allen Legs ausgeglichen steht, etwa 2:2 in einem Best of 4. Beide Spieler bekommen die Punkte eines Unentschiedens, 1, wenn das Turnier keine anderen vorgibt.
 - **Das K.-o.-System braucht einen Sieger:** Ein K.-o.-Match, auch im K.-o.-System nach den Gruppen und im Doppel-K.-o.-System, spielt ein Entscheidungsleg, wenn es nach allen Legs ausgeglichen steht; ein Best of 4 geht dort also auf 3 gewonnene Legs.
@@ -491,7 +491,7 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 
 <img src="images/de/round-the-world.webp" alt="Animation: Round the World für Alex und Sam auf der Anzeigetafel. Alex trifft 1, 2 und 3 in einer Aufnahme, Sam 1 und 2, und jede Kachel zeigt, wie viele der 21 Ziele der Spieler geschafft hat" width="760">
 
-- Jeder Spieler geht für sich einmal ums Board: die Zahlen 1 bis 20, dann das Bull. *Übungsspiel Round-the-World-Reihenfolge* spielt 1 bis 20 (`ascending`, die Vorgabe), 20 bis 1 (`descending`) oder die Zahlen in jedem Leg in einer neuen zufälligen Reihenfolge (`random`); das Bull kommt immer zuletzt. Eine Änderung startet ein Round-the-World-Spiel neu.
+- Jeder Spieler geht für sich einmal ums Board: die Zahlen 1 bis 20, dann das Bull. *Übungsspiel Round-the-World-Reihenfolge* spielt 1 bis 20 (`ascending`, der Standard), 20 bis 1 (`descending`) oder die Zahlen in jedem Leg in einer neuen zufälligen Reihenfolge (`random`); das Bull kommt immer zuletzt. Eine Änderung startet ein Round-the-World-Spiel neu.
 - Jedes Feld des Ziels erledigt es, und der nächste Dart zielt auf das nächste Ziel, auch innerhalb einer Aufnahme. Single-Bull und Bullseye erledigen beide das Bull.
 - Jeder Treffer bringt seine Punkte, ein Triple 3 also neun. Die Kacheln zeigen die Punkte und wie viele der 21 Ziele jeder Spieler geschafft hat.
 - Wer zuerst das Bull erledigt, gewinnt sofort; spätere Darts der Aufnahme zählen nicht.
@@ -566,9 +566,9 @@ Acht klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen 
 
 ## Trainingspläne
 
-Ein Trainingsplan spielt mehrere [Trainingsspiele](#trainingsspiele) nacheinander. Auf der [Anzeigetafel](cards.de.md#anzeigetafel) und der [Live-Karte](cards.de.md#live-karte) sagt die Kopfzeile, wo du stehst, etwa *Schritt 2 von 4: Bob's 27*, und das nächste Spiel startet, sobald eines endet. *Überspringen* geht zum nächsten Schritt und *Stoppen* beendet den Plan und sein Spiel, beides mit einem zweiten Tippen.
+Ein Trainingsplan spielt mehrere [Trainingsspiele](#trainingsspiele) nacheinander. Auf der [Anzeigetafel](cards.de.md#anzeigetafel) und der [Live-Karte](cards.de.md#live-karte) sagt die Kopfzeile, wo du stehst, etwa *Schritt 2 von 4: Bob's 27*, und das nächste Spiel startet, sobald eines endet. *Überspringen* geht zum nächsten Schritt und *Stoppen* beendet den Plan und sein Spiel, beides mit einem zweiten Tipp.
 
-<img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel den Plan des Tages an, den Doppel-Tag. Ein Tippen startet ihn, und die Kopfzeile zeigt Schritt 1 von 3: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 3: Bob's 27" width="760">
+<img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel den Plan des Tages an, den Doppel-Tag. Ein Tipp startet ihn, und die Kopfzeile zeigt Schritt 1 von 3: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 3: Bob's 27" width="760">
 
 Vier Pläne gehören zur Integration:
 
@@ -579,7 +579,7 @@ Vier Pläne gehören zur Integration:
 | Checkout-Tag | `checkout_day` | Das Checkout-Training für 12 Aufnahmen auf die Finishes von 41 bis 100, Catch 40 für 20 Aufnahmen, das 121-Checkout für 12 Aufnahmen |
 | JDC-Woche | `jdc_week` | Around the Clock für 30 Darts, die JDC Challenge, Catch 40 für 10 Aufnahmen |
 
-**Der Plan des Tages:** Liegt kein Spiel auf dem Board, bietet die Anzeigetafel den heutigen Plan mit einem Tippen an: montags und donnerstags *Aufwärmen 15 Minuten*, dienstags und freitags den *Doppel-Tag*, mittwochs und sonntags den *Checkout-Tag* und samstags die *JDC-Woche*. Hast du ihn geschafft, sagt das Angebot das, und du kannst ihn noch einmal starten. Ein eigener Plan mit `weekdays` tritt an diesen Tagen an seine Stelle.
+**Der Plan des Tages:** Liegt kein Spiel auf dem Board, bietet die Anzeigetafel den heutigen Plan mit einem Tipp an: montags und donnerstags *Aufwärmen 15 Minuten*, dienstags und freitags den *Doppel-Tag*, mittwochs und sonntags den *Checkout-Tag* und samstags die *JDC-Woche*. Hast du ihn geschafft, sagt das Angebot das, und du kannst ihn noch einmal starten. Ein eigener Plan mit `weekdays` tritt an diesen Tagen an seine Stelle.
 
 **Deine eigenen Pläne** entstehen im Editor der [Trainingskarte](cards.de.md#trainingskarte): Ein Administrator tippt in ihrem Kopf auf *Trainingspläne* und bekommt jeden eigenen Plan des Boards, jeden mit seinem Namen, den Wochentagen, an denen er der Plan des Tages ist, als Chips, und seinen Schritten als Zeilen aus einem Trainingsspiel, einer Anzahl und dem, was sie zählt (Darts, Aufnahmen oder das Ende seines Spiels). *Plan hinzufügen* und *Schritt hinzufügen* legen einen weiteren an, das × entfernt einen Schritt, und *Speichern* übernimmt die Pläne sofort für das Board, ohne es neu zu laden, sodass ein Spiel oder ein Plan auf dem Board weiterläuft. Der Editor nennt einen Plan ohne Namen, einen Namen, den es zweimal gibt, oder eine Anzahl außerhalb der Grenzen, bevor er speichert, und die Integration prüft den Rest und sagt in deiner Sprache, was falsch ist. Benutzer ohne Administratorrechte bekommen den Knopf nicht, denn die Pläne gehören zum Board.
 
@@ -603,7 +603,7 @@ Ein Plan hat einen Namen und bis zu 12 Schritte, ein Board bis zu 20 eigene Plä
 
 - `darts`: mit der Aufnahme, die so viele Darts erreicht;
 - `rounds`: nach so vielen Aufnahmen;
-- `until: finished`: mit dem Ende des Spiels, die Vorgabe. Das Checkout-Training und das 121-Checkout enden nie von selbst und brauchen deshalb `darts` oder `rounds`.
+- `until: finished`: mit dem Ende des Spiels, der Standard. Das Checkout-Training und das 121-Checkout enden nie von selbst und brauchen deshalb `darts` oder `rounds`.
 
 Mit `options` bleibt das Checkout-Training bei den Finishes von `low` bis `high`. Der Editor behält sie, solange der Schritt ein Checkout-Training bleibt; setze sie in YAML.
 

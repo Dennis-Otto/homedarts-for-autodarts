@@ -110,7 +110,7 @@ Die Blueprints gehören zur Integration und passen deshalb immer zu ihr: Nach ei
 - **Von dir gelöscht:** bleibt gelöscht. Sein Button oben importiert ihn wieder.
 - **Deine Automationen** behalten ihre Einstellungen, und die aus einem aktualisierten Blueprint werden sofort neu geladen.
 - **Blueprint erneut importieren** im Menü eines Blueprints brauchst du nicht mehr. Es holt den Blueprint aus dem Hauptzweig auf GitHub, der deinem Release voraus sein kann; die Integration behandelt ihn dann als geändert und bietet die Version an, die zu deinem Release gehört.
-- **Ein eigener Blueprint:** Um einen Blueprint zu ändern und trotzdem die neuen Versionen des Originals zu bekommen, speichere deine Kopie unter einem anderen Namen, etwa `/config/blueprints/automation/Dennis-Otto/mein_light_show.yaml`. Die Integration kümmert sich nur um die Dateien mit den Namen ihrer Blueprints.
+- **Ein eigener Blueprint:** Um einen Blueprint zu ändern und trotzdem die neuen Versionen des Originals zu bekommen, speichere deine Kopie unter einem anderen Namen, etwa `/config/blueprints/automation/Dennis-Otto/meine_light_show.yaml`. Die Integration kümmert sich nur um die Dateien mit den Namen ihrer Blueprints.
 
 Die Integration vergleicht, was ein Blueprint tut, nicht seine Kommentare oder sein Layout: Ein Update ersetzt einen unveränderten Blueprint samt Kommentaren, die du ergänzt hast. Ein Update ersetzt auch eine frühere Version, in der du nur die Optionen einer Einstellung geändert hast, etwa einen Bereich oder einen Filter; bis zum nächsten Update, das den Blueprint ändert, bleibt eine solche Änderung und bekommt die Reparatur.
 
@@ -133,9 +133,13 @@ Jeder Blueprint zeigt diese Einstellungen, wenn du eine Automation daraus anlegs
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
 | Board events | | Die Entität *Ereignisse* deines Boards. |
-| Minimum score | 180 | Die niedrigste Punktzahl einer Aufnahme, die die Aktionen auslöst. Eine Aufnahme aus drei Darts zählt, sobald ihr dritter Dart landet, eine kürzere beim Ziehen der Darts. In einem X01-Spiel zählt eine Aufnahme, was vom Rest abgeht; eine überworfene löst also nichts aus. |
+| Minimum score | 180 | Die niedrigste Punktzahl einer Aufnahme, die die Aktionen auslöst. Eine Aufnahme aus drei Darts zählt, sobald ihr dritter Dart landet, eine kürzere beim Ziehen der Darts. |
 | Actions | | Was nach einer solchen Aufnahme passiert. Nutzbar sind `score`, `darts`, `segments` und `game` (das Übungsspiel oder leer). |
 | Also for the bot | aus | Führt die Aktionen auch für die Aufnahmen des [Bots](entities.de.md#bot) im Übungsspiel aus. Seine Darts stecken nicht im Board, deshalb bleiben seine Aufnahmen standardmäßig außen vor. |
+
+Im Einzelnen:
+
+- **Minimum score:** In einem X01-Spiel zählt eine Aufnahme, was vom Rest abgeht; eine überworfene löst also nichts aus.
 
 ### Dart caller
 
@@ -169,7 +173,7 @@ Fülle mindestens eines der beiden Felder aus.
 
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
-| Presence | | Eine beliebige Ein/Aus-Entität, die an ist, solange jemand am Board ist: ein Präsenzmelder, das Raumlicht oder ein Input Boolean. |
+| Presence | | Eine beliebige Ein/Aus-Entität, die an ist, solange jemand am Board ist: ein Präsenzmelder, das Raumlicht oder ein Helfer zum Ein- und Ausschalten. |
 | Detection switch | | Der Schalter *Erkennung* deines Boards. |
 | Stop after | 10 Minuten | Wie lange die Präsenz aus sein muss, bevor die Erkennung stoppt. |
 
@@ -185,10 +189,14 @@ Eine Erkennung, die du von Hand startest, während die Präsenz aus ist, läuft 
 | --- | --- | --- |
 | Board connection | | Der Sensor *Lokale Verbindung* deines Boards. |
 | Camera problem | | Der Sensor *Kamerastörung* deines Boards. |
-| Calibration problem | keiner | Optional. Der Sensor *Kalibrierungsproblem* eines Boards mit Board Manager 2: Er geht an, wenn das Board meldet, dass es nicht kalibriert ist oder seine letzte Kalibrierung fehlgeschlagen ist, für alle Kameras oder für eine. Braucht Version 2.3.0 oder neuer der Integration. |
+| Calibration problem | keiner | Optional. Der Sensor *Kalibrierungsproblem* eines Boards mit Board Manager 2. Braucht Version 2.3.0 oder neuer der Integration. |
 | Grace period | 2 Minuten | Wie lange ein Problem dauern muss, bevor gewarnt wird, damit ein Neustart des Board Managers oder eine kurze Kalibrierung ruhig bleibt. |
 | Alert actions | | Zum Beispiel eine Benachrichtigung aufs Handy. `problem` ist `offline`, `cameras` oder `calibration`. |
 | Recovery actions | keine | Laufen, wenn ein Problem vorbei ist, vor dem gewarnt wurde; `recovered` ist dann `true`. |
+
+Im Einzelnen:
+
+- **Calibration problem:** Er geht an, wenn das Board meldet, dass es nicht kalibriert ist oder seine letzte Kalibrierung fehlgeschlagen ist, für alle Kameras oder für eine.
 
 Der Blueprint beobachtet nur diese Sensoren. Für jeden anderen Fehler des Boards nimm eine eigene Automation mit *Erkennungsstatus* im Zustand `error` als Auslöser.
 
@@ -213,11 +221,15 @@ Was dieser Blueprint und die [automatische Erkennung](#start-and-stop-detection-
 | Training 3-dart average | | Der Sensor *Training 3-Dart-Average* deines Boards. |
 | Training highest visit | | Der Sensor *Training höchste Aufnahme* deines Boards. |
 | Training 180s | | Der Sensor *Training 180er* deines Boards. |
-| Actions | | Zum Beispiel eine Benachrichtigung mit `summary`, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“ in der Sprache von Home Assistant. Nutzbar sind auch `darts`, `average`, `highest`, `scores_180` und `darts_today`. |
+| Actions | | Zum Beispiel eine Benachrichtigung mit `summary`, etwa „30 Darts, 3-Dart-Average 57,3, höchste Aufnahme 140, 1 × 180.“ in der Sprache von Home Assistant. |
+
+Im Einzelnen:
+
+- **Actions:** Nutzbar sind auch `darts`, `average`, `highest`, `scores_180` und `darts_today`.
 
 Eine beendete Session behält ihre Summen bis zur nächsten. Deshalb prüft der Bericht den Sensor *Darts heute* desselben Boards und überspringt Tage ohne Darts. Ist dieser Sensor deaktiviert, entscheiden die Darts der Session. Für jeden Tag eine neue Session füge *Neue Trainingssession* deines Boards als letzte Aktion hinzu.
 
-Kein Ereignis des Boards startet den Bericht. Deshalb nimmt er `summary` aus dem Attribut `summary` des Sensors *Training Darts*: Der Satz beschreibt die Sitzung dieses Sensors, auch wenn die anderen Sensoren des Berichts von einem anderen Board kommen, und steht in der Sprache von Home Assistant (siehe [Ansagen in der Sprache von Home Assistant](#ansagen-in-der-sprache-von-home-assistant)). Ohne das Attribut, etwa mit einer Version der Integration vor der, die es eingeführt hat, schreibt er den Satz auf Englisch.
+Kein Ereignis des Boards startet den Bericht. Deshalb nimmt er `summary` aus dem Attribut `summary` des Sensors *Training Darts*: Der Satz beschreibt die Session dieses Sensors, auch wenn die anderen Sensoren des Berichts von einem anderen Board kommen, und steht in der Sprache von Home Assistant (siehe [Ansagen in der Sprache von Home Assistant](#ansagen-in-der-sprache-von-home-assistant)). Ohne das Attribut, etwa mit einer Version der Integration vor der, die es eingeführt hat, schreibt er den Satz auf Englisch.
 
 ### Training reminder
 
@@ -227,7 +239,11 @@ Kein Ereignis des Boards startet den Bericht. Deshalb nimmt er `summary` aus dem
 | Time | 19:00 | Wann die Erinnerung kommt. Lass Zeit zum Trainieren: Darts zählen für den Tag, an dem sie geworfen werden. |
 | Weekdays | jeden Tag | Die Tage, an denen du eine Erinnerung willst. |
 | Minimum streak | 2 Tage | Erinnert an einem Tag ohne Darts erst ab so vielen Tagen in Folge an die Serie. An das offene Tagesziel erinnert sie in jedem Fall. |
-| Actions | | Zum Beispiel eine Benachrichtigung mit `reminder`, etwa „Noch 10 Darts bis zu deinem Tagesziel von 10. Wirf heute einen Dart, um deine Serie von 2 Tagen zu halten.“ in der Sprache von Home Assistant. Nutzbar sind auch `left` (die Darts, die noch zum Ziel fehlen), `goal`, `darts_today` und `streak`. |
+| Actions | | Zum Beispiel eine Benachrichtigung mit `reminder`, einem Satz, der dich erinnert, in der Sprache von Home Assistant. |
+
+Im Einzelnen:
+
+- **Actions:** `reminder` heißt etwa „Noch 10 Darts bis zu deinem Tagesziel von 10. Wirf heute einen Dart, um deine Serie von 2 Tagen zu halten.“ Nutzbar sind auch `left` (die Darts, die noch zum Ziel fehlen), `goal`, `darts_today` und `streak`.
 
 An einem Tag mit erreichtem Ziel bleibt die Erinnerung still, ebenso an einem Tag mit Darts und ohne Ziel: Ein einziger Dart hält die Serie, die erst ein [ganzer Tag ohne Darts](statistics.de.md#bestleistungen-serie-und-tagesziel) beendet. Ohne *Tagesziel* erinnert sie nur an die Serie.
 
@@ -243,7 +259,11 @@ Kein Ereignis des Boards startet die Erinnerung. Deshalb nimmt sie `reminder` au
 | Wait before calibrating | 5 Sekunden | Gibt den Kameras Zeit zum Öffnen. |
 | When a session starts | keine | Läuft zuerst, zum Beispiel um das Boardlicht einzuschalten. Das Board wird auch vorbereitet, wenn eine dieser Aktionen fehlschlägt. |
 | When a session ends | keine | Läuft, nachdem die Erkennung gestoppt ist, mit `reason`, `darts`, `average` und `duration_minutes`. |
-| Run for a new training session | aus | *Neue Trainingssession* beendet eine Session und startet sofort die nächste, etwa jeden Morgen per Automation. Standardmäßig läuft das Board dann einfach weiter; schalte das ein, damit auch dann der ganze Ablauf läuft. |
+| Run for a new training session | aus | *Neue Trainingssession* beendet eine Session und startet sofort die nächste, etwa jeden Morgen per Automation. |
+
+Im Einzelnen:
+
+- **Run for a new training session:** Standardmäßig läuft das Board dann einfach weiter; schalte das ein, damit auch dann der ganze Ablauf läuft.
 
 Lass die Kalibrierungstaste leer, wenn die Board-Einstellung *Beim Start kalibrieren* an ist: Das Board kalibriert dann beim Start der Erkennung von selbst. Kombiniere einen Erkennungsschalter hier nicht mit dem Blueprint, der die Erkennung automatisch startet und stoppt.
 
@@ -254,20 +274,28 @@ Lass die Kalibrierungstaste leer, wenn die Board-Einstellung *Beim Start kalibri
 | Board events | | Die Entität *Ereignisse* deines Boards. |
 | Text-to-speech engine, Speakers, Language, Voice options | | Wie beim Dart caller. |
 | Voice pack | leer | Ein [Voice-Pack](#voice-packs-der-caller): Seine Sounds sagen die Punkte der Aufnahmen, Überworfen, Game shots, das Match und, wenn du allein spielst, was du brauchst, an; jede andere Ansage spricht die Sprachausgabe. |
-| Score of a visit | leer | Wird bei jeder Aufnahme eines X01-Spiels gesagt: `{{ score }}` sagt, was vom Rest abgeht, `{{ visit_call }}` dasselbe mit „Keine Punkte“ für 0 und „Einhundertachtzig!“. Eine Aufnahme aus drei Darts wird angesagt, sobald ihr dritter Dart landet, eine kürzere oder eine als Punktzahl eingegebene zusammen mit dem nächsten Spieler. Überwerfen und Game shot haben eigene Ansagen. Leer bleibt stumm. Braucht Version 2.9.0 oder neuer der Integration. |
+| Score of a visit | leer | Wird bei jeder Aufnahme eines X01-Spiels gesagt; `{{ score }}` sagt, was vom Rest abgeht, `{{ visit_call }}` dasselbe in den Worten eines Callers. Leer bleibt stumm. |
 | Checkout possible | `{{ call }}` | Wird gesagt, wenn die nächste Aufnahme das Leg beenden kann: „Sam, du brauchst 81“, allein „Du brauchst 81“. |
-| No checkout, a setup | leer | Wird gesagt, wenn die nächste Aufnahme das Leg nicht beenden, aber ein Finish stellen kann, mit `leave` und `setup`; `{{ call }}` sagt „Sam, stell dir die 32“. Leer nutzt den Text von *Next player*. |
+| No checkout, a setup | leer | Wird gesagt, wenn die nächste Aufnahme das Leg nicht beenden, aber ein Finish stellen kann, mit `leave` und `setup`; `{{ call }}` sagt „Sam, stell dir die 32“. |
 | Next player | leer | Wird gesagt, wenn die nächste Aufnahme das Leg nicht beenden kann; `{{ call }}` sagt im Match „Sam ist dran.“. Leer bleibt stumm. |
 | Bust | `{{ call }}` | Wird gesagt, wenn ein Dart die Aufnahme überwirft: „Überworfen“. |
 | Leg won | `{{ call }}` | Wird gesagt, wenn ein Dart ein Leg gewinnt, das nicht das Match entscheidet: „Game shot, und das Leg, Sam!“, im Team-Match mit dem Namen des Teams. |
 | Match won | `{{ call }}` | Wird gesagt, wenn ein Dart das Match entscheidet: „Game shot, und das Match, Sam!“, im Team-Match mit dem Namen des Teams. |
-| Match drawn | `{{ call }}` | Wird gesagt, wenn das letzte Leg eines [Turniermatches](games.de.md#best-of-und-unentschieden) über eine gerade Zahl von Legs es ausgeglichen lässt, mit `who` für den Spieler, der dieses Leg gewonnen hat: „Game shot, und das Leg, Sam! Das Match endet unentschieden.“ |
-| Leg won on the round limit | `{{ call }}` | Wird gesagt, wenn die letzte Runde eines X01-Legs mit [Rundengrenze](games.de.md#x01) ohne Checkout endet und die niedrigste Restpunktzahl ein Leg gewinnt, das nicht das Match entscheidet, mit `rounds` und dem Rest des Gewinners in `remaining`: „Rundenlimit, und das Leg, Sam!“. |
+| Match drawn | `{{ call }}` | Wird gesagt, wenn das letzte Leg eines [Turniermatches](games.de.md#best-of-und-unentschieden) über eine gerade Zahl von Legs es ausgeglichen lässt. |
+| Leg won on the round limit | `{{ call }}` | Wird gesagt, wenn die niedrigste Restpunktzahl ein X01-Leg an der [Rundengrenze](games.de.md#x01) gewinnt, außer es entscheidet das Match: „Rundenlimit, und das Leg, Sam!“. |
 | Match won on the round limit | `{{ call }}` | Wird gesagt, wenn die Rundengrenze das Match entscheidet: „Rundenlimit, und das Match, Sam!“. |
-| Bull-off throw | leer | Wird gesagt, wenn der nächste Spieler zum Ausbullen wirft; `{{ call }}` sagt „Sam, dein Wurf aufs Bull“. Der erste Spieler des Ausbullens wird nicht aufgerufen. Leer nutzt den Text von *Next player*. |
+| Bull-off throw | leer | Wird gesagt, wenn der nächste Spieler zum Ausbullen wirft; `{{ call }}` sagt „Sam, dein Wurf aufs Bull“. Der erste Spieler des Ausbullens wird nicht aufgerufen. |
 | Bull-off won | leer | Wird gesagt, wenn das Ausbullen entscheidet, wer beginnt, zusammen mit der ersten Ansage des Matches; `{{ bull_off_call }}` sagt „Sam beginnt. Game on!“. Leer bleibt stumm. |
 | Word for a player without a name | `Player` | Ergibt „Player 2“ in `who` deiner eigenen Texte, in einem Match ohne Namen. |
 | Word for the bot | `Bot` | Der Name des [Bots](entities.de.md#bot) im Übungsspiel in `who` deiner eigenen Texte, so wie die Anzeigetafel ihn zeigt, etwa „Bot, you require 40“. |
+
+Im Einzelnen:
+
+- **Score of a visit:** `visit_call` sagt „Keine Punkte“ für 0 und „Einhundertachtzig!“. Eine Aufnahme aus drei Darts wird angesagt, sobald ihr dritter Dart landet, eine kürzere oder eine als Punktzahl eingegebene zusammen mit dem nächsten Spieler. Überwerfen und Game shot haben eigene Ansagen. Braucht Version 2.9.0 oder neuer der Integration.
+- **No checkout, a setup:** Leer nutzt den Text von *Next player*.
+- **Match drawn:** `who` ist der Spieler, der dieses Leg gewonnen hat: „Game shot, und das Leg, Sam! Das Match endet unentschieden.“
+- **Leg won on the round limit:** Die letzte Runde endete ohne Checkout. `rounds` ist die Zahl der Runden und `remaining` der Rest des Gewinners.
+- **Bull-off throw:** Leer nutzt den Text von *Next player*.
 
 `call` und `bull_off_call` sind die [Worte der Integration](#ansagen-in-der-sprache-von-home-assistant): die Beispiele oben mit Home Assistant auf Deutsch, in jeder anderen Sprache in dieser.
 
@@ -294,14 +322,20 @@ Die Nachricht kann `darts`, `visits`, `sessions`, `training_minutes`, `average`,
 | Visits from | 180 | Eine Aufnahme mit mindestens diesen Punkten bekommt ein Foto, sobald ihr dritter Dart landet. In einem X01-Spiel zählt eine Aufnahme, was vom Rest abgeht; eine überworfene bekommt also keines. |
 | Checkouts | an | Auch ein Foto, wenn ein Übungsleg mit einem Checkout gewonnen wird. Beendet derselbe Dart eine Aufnahme und ein Leg, bekommst du ein Foto, mit dem Checkout-Text. |
 | Save to the gallery | an | Speichert jedes Foto mit [`homedarts.save_highlight`](entities.de.md#highlight-foto-speichern-homedartssave_highlight), standardmäßig in der [Highlight-Galerie](#highlight-galerie) der Medienansicht. |
-| Folder | leer | Leer für die Highlight-Galerie: `homedarts/highlights` im Medienordner, `/media/homedarts/highlights` unter Home Assistant OS und im Container, `/config/media/homedarts/highlights` in anderen Installationen. Ein anderer Ordner muss einer sein, in den Home Assistant schreiben darf, etwa `/media/darts` unter Home Assistant OS oder ein Ordner aus `allowlist_external_dirs`; außerhalb des Medienordners und von `www` hat ein Foto keine `photo_url`. Dateien in `www` sind ohne Anmeldung unter `/local/` erreichbar, deshalb bekommt ein Foto dort einen zufälligen Teil im Namen ([Datenschutz](entities.de.md#highlight-foto-speichern-homedartssave_highlight)). |
-| Highlights kept | 1000 | Wie viele der neuesten Fotos die [Highlight-Galerie](#highlight-galerie) behält, jedes mit seinem Clip: Nach dem Speichern eines Fotos dort werden ältere gelöscht. `0` behält jedes Foto. Ein eigener Ordner wird nie aufgeräumt. |
+| Folder | leer | Leer für die Highlight-Galerie: `homedarts/highlights` im Medienordner, `/media/homedarts/highlights` unter Home Assistant OS und im Container, `/config/media/homedarts/highlights` in anderen Installationen. |
+| Highlights kept | 1000 | Wie viele der neuesten Fotos die [Highlight-Galerie](#highlight-galerie) behält, jedes mit seinem Clip: Nach dem Speichern eines Fotos dort werden ältere gelöscht. `0` behält jedes Foto. |
 | Actions | keine | Zum Beispiel eine Benachrichtigung, siehe [unten](#highlight-foto-aufs-handy). Optional, solange die Fotos in die Galerie gehen. |
 | Message for a visit | `{{ score }}!` | Die `message` eines Aufnahme-Fotos. |
 | Message for a checkout | `Checkout {{ checkout }}{{ ' by ' ~ who if who }}!` | Die `message` eines Checkout-Fotos. |
-| Clip camera | leer | Optional, im eingeklappten Abschnitt *Clip*: eine Kamera mit Videostream, die das Board filmt, etwa eine Kamera im Raum oder die deines Streams. Sie nimmt jeden Moment als [Clip](#highlight-clips) neben dem Foto auf und braucht deshalb *Save to the gallery*. Die Board-Kameras von Autodarts liefern Bilder, keinen Videostream; die Liste bietet nur Kameras mit einem an. |
+| Clip camera | leer | Optional, im eingeklappten Abschnitt *Clip*: eine Kamera mit Videostream, die das Board filmt, etwa eine Kamera im Raum oder die deines Streams. |
 | Seconds before | 5 | Wie viel des Clips vor dem Moment des Fotos liegt. Dafür muss der Stream der Kamera vorher laufen: Schalte *Kamera-Stream vorladen* in den Einstellungen der Kamera-Entität ein. |
 | Seconds after | 8 | Wie viel des Clips auf den Moment des Fotos folgt. |
+
+Im Einzelnen:
+
+- **Folder:** Ein anderer Ordner muss einer sein, in den Home Assistant schreiben darf, etwa `/media/darts` unter Home Assistant OS oder ein Ordner aus `allowlist_external_dirs`; außerhalb des Medienordners und von `www` hat ein Foto keine `photo_url`. Dateien in `www` sind ohne Anmeldung unter `/local/` erreichbar, deshalb bekommt ein Foto dort einen zufälligen Teil im Namen ([Datenschutz](entities.de.md#highlight-foto-speichern-homedartssave_highlight)).
+- **Highlights kept:** Ein eigener Ordner wird nie aufgeräumt.
+- **Clip camera:** Sie nimmt jeden Moment als [Clip](#highlight-clips) neben dem Foto auf und braucht deshalb *Save to the gallery*. Die Board-Kameras von Autodarts liefern Bilder, keinen Videostream; die Liste bietet nur Kameras mit einem an.
 
 Deine Aktionen können nutzen:
 
@@ -311,11 +345,11 @@ Deine Aktionen können nutzen:
 - `message`, `score`, `checkout` und `who` (der Spieler am Board, wenn das Übungsspiel ihn nennt).
 - `clip` und `clip_url`: die Datei und die Adresse des [Clips](#highlight-clips), der aufgenommen wird, leer ohne Clip-Kamera oder ohne gespeichertes Foto. Die Aufnahme läuft im Hintergrund, die Aktionen bekommen also beides sofort und warten nicht auf sie; die Datei entsteht, wenn die Aufnahme endet, *Seconds after* später. Eine Benachrichtigung, die den Clip verlinkt, wartet erst so lange, etwa mit einem `delay`.
 
-`photo` und `photo_url` sind leer, wenn kein Foto gespeichert wurde: *Save to the gallery* ist aus, die Kamera-Entität ist deaktiviert oder nicht verfügbar, die Kamera liefert kein Bild, oder Home Assistant darf nicht in den Ordner schreiben. Das Log von Home Assistant sagt dann, was davon es war. In `www` ist `photo_url` die `/local/`-Adresse des Fotos. `photo_url` ist außerdem leer für einen Ordner außerhalb des Medienordners und von `www`, aus dem die App nicht laden kann. So ist `photo_url or image` immer ein Bild: das gespeicherte Foto oder das Live-Bild der Kamera.
+`photo` und `photo_url` sind leer, wenn kein Foto gespeichert wurde: *Save to the gallery* ist aus, die Kamera-Entität ist deaktiviert oder nicht verfügbar, die Kamera liefert kein Bild, oder Home Assistant darf nicht in den Ordner schreiben. Das Protokoll von Home Assistant sagt dann, was davon es war. In `www` ist `photo_url` die `/local/`-Adresse des Fotos. `photo_url` ist außerdem leer für einen Ordner außerhalb des Medienordners und von `www`, aus dem die App nicht laden kann. So ist `photo_url or image` immer ein Bild: das gespeicherte Foto oder das Live-Bild der Kamera.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/highlight-photo-dark.png">
-  <img src="images/de/highlight-photo-light.png" alt="Wie das Highlight-Foto ein Foto speichert und was deine Aktionen bekommen: Nach einer hohen Aufnahme oder einem Checkout speichert homedarts.save_highlight mit Save to the gallery das Foto nur, wenn die Kamera-Entität aktiviert und verfügbar ist, die Kamera ein Bild liefert und Home Assistant in den Ordner schreiben darf; dann ist photo die gespeicherte Datei und photo_url ihre Adresse. Sonst wird nichts gespeichert, das Log sagt warum, und photo und photo_url bleiben leer. Deine Aktionen laufen in jedem Fall, und photo_url or image ist das gespeicherte Foto oder das Live-Bild" width="480">
+  <img src="images/de/highlight-photo-light.png" alt="Wie das Highlight-Foto ein Foto speichert und was deine Aktionen bekommen: Nach einer hohen Aufnahme oder einem Checkout speichert homedarts.save_highlight mit Save to the gallery das Foto nur, wenn die Kamera-Entität aktiviert und verfügbar ist, die Kamera ein Bild liefert und Home Assistant in den Ordner schreiben darf; dann ist photo die gespeicherte Datei und photo_url ihre Adresse. Sonst wird nichts gespeichert, das Protokoll sagt warum, und photo und photo_url bleiben leer. Deine Aktionen laufen in jedem Fall, und photo_url or image ist das gespeicherte Foto oder das Live-Bild" width="480">
 </picture>
 
 Der Blueprint braucht Version 1.12.4 oder neuer der Integration, die `homedarts.save_highlight` mitbringt. Frühere Versionen des Blueprints speicherten mit `camera.snapshot`, das auch ein Foto meldete, das nie geschrieben wurde. Den neuen bringt das Update der Integration mit; deine Automation behält ihre Einstellungen. Eine *Clip camera* braucht eine Version der Integration nach 1.16.0, deren `homedarts.save_highlight` den Clip aufnimmt.
@@ -325,7 +359,7 @@ Der Blueprint braucht Version 1.12.4 oder neuer der Integration, die `homedarts.
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
 | Board events | | Die Entität *Ereignisse* deines Boards. |
-| Actions when a game starts | keine | Laufen, wenn ein [Spiel beginnt](entities.de.md#spiele-die-beginnen-und-enden), wie auch immer es eingerichtet wurde, etwa die Szene zum Spielen; auch wenn ein Spiel nach dem Leerlauf-Ende der Trainingssession oder nach einer zurückgenommenen Siegaufnahme weitergeht. `who` ist leer. |
+| Actions when a game starts | keine | Laufen, wenn ein [Spiel beginnt](entities.de.md#spiele-die-beginnen-und-enden), wie auch immer es eingerichtet wurde, etwa die Szene zum Spielen. `who` ist leer. |
 | Actions for a 180 | keine | Laufen, sobald der dritte Dart einer 180 landet. |
 | High finish from | 100 | Ein Übungsleg, das mit einem Checkout ab diesen Punkten gewonnen wird, ist ein High Finish. |
 | Actions for a high finish | keine | Laufen bei einem High Finish, statt der Aktionen für ein gewonnenes Leg. |
@@ -340,15 +374,21 @@ Der Blueprint braucht Version 1.12.4 oder neuer der Integration, die `homedarts.
 | React to the takeout | aus | Führt die beiden folgenden Aktionen aus, während du die Darts ziehst. Lass die Einstellung ohne solche Aktionen aus, damit eine Entnahme nie hinter einem Effekt wartet. |
 | When the takeout starts | keine | Läuft, wenn eine Hand zum Board greift. Wird nicht wiederhergestellt. |
 | When the board is clear | keine | Läuft, wenn alle Darts aus dem Board sind. Wird nicht wiederhergestellt. |
-| Also for the bot | aus | Spielt auch die Momente des [Bots](entities.de.md#bot) im Übungsspiel: seine 180, sein Überwerfen, sein gewonnenes Leg oder Match und sein gewonnenes Ausbullen. Ein Leg oder Match, das der Bot im Team-Match gewinnt, spielt immer, weil sein Partner am Board es mitgewinnt. |
+| Also for the bot | aus | Spielt auch die Momente des [Bots](entities.de.md#bot) im Übungsspiel: seine 180, sein Überwerfen, sein gewonnenes Leg oder Match und sein gewonnenes Ausbullen. |
 | Word for the bot | `Bot` | Der Name des Bots in `who`. |
 | Word for a player without a name | `Player` | Ergibt „Player 2“ in `who`. |
 | Moments with an effect | keine | Die Momente, deren Aktionen einen Effekt starten. Nur für sie wird das Licht wiederhergestellt und die Erkennung pausiert. |
 | Restore these lights | keine | Ihr Zustand wird vor einem Effekt gespeichert und danach wiederhergestellt. |
 | Effect duration | 10 Sekunden | Wie lange ein Effekt spielt, bevor das Licht wiederhergestellt wird und die Erkennung wieder startet. Eine Trainingssession, die währenddessen endet, beendet den Effekt sofort und lässt die Erkennung aus. |
-| Pause the detection during effects | aus | Schaltet die Erkennung während eines Effekts aus und danach wieder ein, wenn sie an war. Das Tagesziel pausiert sie nie, weil es mitten in einer Aufnahme erreicht wird, und ebenso wenig ein neuer bester Schnitt einer Session, der kommt, wenn eine Trainingssession endet. |
+| Pause the detection during effects | aus | Schaltet die Erkennung während eines Effekts aus und danach wieder ein, wenn sie an war. |
 | Detection switch | keiner | Der Schalter *Erkennung* deines Boards, zum Pausieren. |
 | Also react to online matches | aus | Spielt auch die Aktionen für Überwerfen, ein gewonnenes Leg und ein gewonnenes Match eines [Online-Matches](online-matches.de.md). Eine 180 und die Entnahme deiner eigenen Darts kommen sowieso von deinem Board. |
+
+Im Einzelnen:
+
+- **Actions when a game starts:** Sie laufen auch, wenn ein Spiel nach dem Leerlauf-Ende der Trainingssession oder nach einer zurückgenommenen Siegaufnahme weitergeht.
+- **Also for the bot:** Ein Leg oder Match, das der Bot im Team-Match gewinnt, spielt immer, weil sein Partner am Board es mitgewinnt.
+- **Pause the detection during effects:** Das Tagesziel pausiert sie nie, weil es mitten in einer Aufnahme erreicht wird, und ebenso wenig ein neuer bester Schnitt einer Session, der kommt, wenn eine Trainingssession endet.
 
 Die Aktionen können `moment` (`game_start`, `maximum`, `high_finish`, `bust`, `leg`, `match`, `personal_best`, `daily_goal`, `bull_off`, `achievement`, `tournament`, `takeout` oder `board_clear`), `who` (der Name des Spielers, das Wort für den Bot oder „Player 2“; leer beim Start eines Spiels), `player`, `score` (einer 180), `checkout` (eines gewonnenen Legs) und `trigger.to_state.attributes` für alle Details des [Board-Ereignisses](entities.de.md#board-ereignisse) nutzen. Siehe [Lichtshow mit WLED und anderem Licht](#lichtshow-mit-wled-und-anderem-licht).
 
@@ -383,13 +423,13 @@ Die Walk-ons folgen den [Ereignissen `game_started` und `game_ended`](entities.d
 | --- | --- | --- |
 | Board events | | Die Entität *Ereignisse* deines Boards. |
 | Practice remaining score | | Die Entität *Übungsspiel Restpunkte* deines Boards, die jedem Dart des [Übungsspiels](entities.de.md#übungsspiel) folgt. |
-| Display | AWTRIX 3, over MQTT | Die Anzeige und wie Home Assistant sie erreicht: eine AWTRIX 3 über MQTT, ein PixelIt über MQTT oder ein PixelIt über HTTP mit einem REST-Befehl; siehe [Spielstand auf einer AWTRIX oder einem PixelIt](#spielstand-auf-einer-awtrix-oder-einem-pixelit). |
+| Display | AWTRIX 3, over MQTT | Die Anzeige und ihr Weg: eine AWTRIX 3 über MQTT oder ein PixelIt über MQTT oder HTTP; siehe [Spielstand auf einer AWTRIX oder einem PixelIt](#spielstand-auf-einer-awtrix-oder-einem-pixelit). |
 | MQTT prefix | leer | Für MQTT: das Präfix der Topics der Anzeige, wie es ihre MQTT-Einstellungen zeigen, etwa `awtrix_1a2b3c`. Leer nimmt `awtrix` oder `pixelit`. |
 | PixelIt REST command | `rest_command.pixelit_screen` | Für PixelIt über HTTP: der REST-Befehl, der `screen` an die Anzeige schickt. |
 | AWTRIX icon | leer | Ein Icon der AWTRIX 3 neben dem Text, mit seinem Dateinamen auf der Anzeige oder seiner LaMetric-Nummer. |
 | Flash duration | 5 Sekunden | Wie lange eine 180, ein Überwerfen, ein gewonnenes Leg oder der Sieger stehen bleibt, bevor der Punktestand zurückkommt. |
 | Back to the clock after | 5 Minuten | Wie lange die Anzeige den Punktestand oder das Ergebnis eines beendeten Spiels ohne einen Dart behält. |
-| Score | `{{ remaining if remaining != '' else points }}{{ ' ' ~ checkout if checkout }}` | Was die Anzeige für den Spieler am Board zeigt: bei X01 die Restpunkte und den Weg eines Checkouts, etwa `81 T15 D18`, bei Cricket und den Partyspielen die Punkte. Leer lässt die Anzeige während des Spiels in Ruhe; nach einem Moment kommt die Uhr sofort zurück. |
+| Score | `{{ remaining if remaining != '' else points }}{{ ' ' ~ checkout if checkout }}` | Was die Anzeige für den Spieler am Board zeigt: bei X01 die Restpunkte und den Weg eines Checkouts, etwa `81 T15 D18`, sonst die Punkte. |
 | Color of the score, Color when a checkout is possible | weiß, grün | Die Farbe des Punktestands und seine Farbe, solange die Aufnahme das Leg beenden kann. |
 | Minimum score of a visit | 180 | Die niedrigste Punktzahl einer Aufnahme, die aufleuchtet. In einem X01-Spiel zählt eine Aufnahme, was vom Rest abgeht. |
 | Visit | `{{ score }}!` | Leuchtet bei einer solchen Aufnahme auf, sobald ihr dritter Dart landet. |
@@ -399,6 +439,10 @@ Die Walk-ons folgen den [Ereignissen `game_started` und `game_ended`](entities.d
 | Color of a visit, Color of a bust, Color of a won leg, Color of the winner | gold, rot, grün, gold | Die Farben der Momente. |
 | Word for a player without a name | `Player` | Macht „Player 2“ in `who`, mit `Spieler` etwa „Spieler 2“. |
 | Word for the bot | `Bot` | Der Name des Bots in `who`. |
+
+Im Einzelnen:
+
+- **Score:** Leer lässt die Anzeige während des Spiels in Ruhe; nach einem Moment kommt die Uhr sofort zurück.
 
 Eine leere Meldung bleibt stumm. Der Punktestand kann `remaining`, `checkout` (den Weg), `leave` und `setup` (wohin ohne Checkout zielen), `points`, `target`, `who`, `player`, `players` und `game` nutzen, die Momente `who`, `team`, `score`, `remaining`, `checkout` (die ausgecheckte Punktzahl), `darts` und `average`.
 
@@ -456,7 +500,7 @@ Assist antwortet in den Worten des Callers der Anzeigetafel, in der Sprache von 
 
 - **Manuelle Eingabe:** Die Darts brauchen *Übungsspiel manuelle Eingabe*, die eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) immer an hat. An einem Board mit Autodarts schaltest du sie ein für einen Spieler ohne Kameras oder für Darts, die das Board übersehen hat.
 - **Der Spieler:** Ein Satz mit Namen gibt die Aufnahme nur ein, solange dieser Spieler am Board ist. „Sam wirft 100“, während Alex wirft, wird mit „Alex ist dran, nicht Sam.“ abgelehnt, damit eine falsch verstandene Aufnahme nie für den falschen Spieler zählt. Ohne Namen ist die Aufnahme für den Spieler am Board.
-- **Der Checkout** wirft den Rest des Spielers, mit drei Darts, wenn der Satz nicht weniger sagt, einer davon auf ein Doppel. Was sich nicht checken lässt, etwa 169, wird erklärt.
+- **Der Checkout** wirft den Rest des Spielers, mit drei Darts, wenn der Satz nicht weniger sagt, einer davon aufs Double. Was sich nicht checken lässt, etwa 169, wird erklärt.
 - **Ein Dart:** Die Darts einer Aufnahme enden mit „Nächster Spieler“, wie im Tastenfeld. Ein Dart, der checkt, sagt „Game shot!“, und der nächste Spieler sagt dann das Leg oder das Match an.
 - **Eine Zahl allein** sind die Punkte einer Aufnahme, kein Dart: „zwanzig“ gibt eine Aufnahme mit 20 ein; für einen Dart sag „Single 20“.
 - **Andere Befehle:** Jeder Satz ist eine Zahl oder hat Wörter des Darts, damit Assists eigene Befehle wie „Wie spät ist es“ seine eigenen bleiben.
@@ -542,18 +586,23 @@ Die Texte des Übungs-Callers sind Vorlagen mit diesen Variablen:
 | --- | --- |
 | `call` | Was der Caller sagt, in der Sprache von Home Assistant, wie die Standardtexte es sagen: „Sam, du brauchst 81“, „Überworfen“ oder „Game shot, und das Leg, Sam!“ |
 | `bull_off_call` | Was der Caller sagt, wenn das Ausbullen gewonnen ist, bei *Bull-off won*: „Sam beginnt. Game on!“ |
-| `score`, `visit_call`, `thrower` | Bei *Score of a visit*: was die Aufnahme vom Rest abzieht, dasselbe in den Worten eines Callers, etwa „Keine Punkte“, und der Spieler, der sie geworfen hat, leer ohne Namen. `who` ist dann schon der nächste Spieler, wo eine Ansage beides sagt |
+| `score`, `visit_call`, `thrower` | Bei *Score of a visit*: was die Aufnahme vom Rest abzieht, dasselbe in den Worten eines Callers, etwa „Keine Punkte“, und wer sie geworfen hat, leer ohne Namen |
 | `who` | Der Name des Spielers, „Bot“ für den [Bot](entities.de.md#bot) (siehe *Word for the bot*), „Spieler 2“ in einem Match ohne Namen, leer, wenn du allein spielst |
 | `team` | Das Team des Spielers im [Team-Match](entities.de.md#teams-und-startpunkte), etwa `Alex & Kim`, wenn beide Partner einen Namen haben; sonst leer |
 | `remaining` | Der Rest |
 | `checkout` | Der Weg, wenn ein Checkout möglich ist, etwa `T20 T20 BULL`; bei *Leg won* die ausgecheckten Punkte, etwa `121` |
 | `darts`, `average` | Darts und 3-Dart-Average des Legs, bei *Leg won* |
-| `rounds` | Die Runden eines Legs, das die [Rundengrenze](games.de.md#x01) entschieden hat, bei *Leg won on the round limit* und *Match won on the round limit*, mit dem Rest des Gewinners in `remaining`; `0` bei einem Checkout |
-| `points` | Punkte bei den Cricket- und Partyspielen; Schläge beim Golf, Runs beim Baseball. Killer zählt keine Punkte: Seine Ereignisse bringen die `lives` des Spielers mit und ob er `killer` ist, etwa `trigger.to_state.attributes.lives` |
+| `rounds` | Die Runden eines Legs, das die [Rundengrenze](games.de.md#x01) entschieden hat, bei beiden Texten dazu, mit dem Rest des Gewinners in `remaining`; `0` bei einem Checkout |
+| `points` | Punkte bei den Cricket- und Partyspielen; Schläge beim Golf, Runs beim Baseball. |
 | `target` | Das nächste Ziel eines Partyspiels, etwa `20`, `D` oder `D16`; das Loch beim Golf und das Inning beim Baseball |
 | `leave`, `setup` | Wo kein Checkout möglich ist: der Rest, den ein [Stellwurf](entities.de.md#stellwürfe) stellt, etwa `32`, und seine Darts, etwa `T20 T20 S17`; sonst leer |
 | `hit` | Das Feld des siegreichen Darts beim Ausbullen, bei *Bull-off won*: `BULL`, `25` oder etwa `S20` |
 | `distance` | Wie weit der siegreiche Dart beim Ausbullen von der Mitte entfernt landete, in Millimetern, bei *Bull-off won*; leer, wenn das Board für ihn keine Position gemeldet hat, nie `None` |
+
+Im Einzelnen:
+
+- **`score`, `visit_call`, `thrower`:** `who` ist dann schon der nächste Spieler, wo eine Ansage beides sagt.
+- **`points`:** Killer zählt keine Punkte: Seine Ereignisse bringen die `lives` des Spielers mit und ob er `killer` ist, etwa `trigger.to_state.attributes.lives`.
 
 Mit Home Assistant auf Deutsch sagt der Übungs-Caller seine Ansagen ohne eigene Texte auf Deutsch. Eigene Worte zum Beispiel:
 
@@ -625,7 +674,11 @@ Mit *Voice pack* spielen Dart caller und Practice caller aufgenommene Sounds auf
 | Blueprint | Ansagen mit einem Sound des Packs |
 | --- | --- |
 | Dart caller | Die Punkte einer Aufnahme, `0` bis `180`; jeder Dart: `t20`, `d16`, `s5` oder `5`, `bull` für die 25, `bullseye`, und `outside` für einen Fehlwurf |
-| Practice caller | Die Punkte einer Aufnahme, `0` bis `180`, `busted`, `gameshot` und `matchshot`, auch im Match; was du brauchst, wenn du allein spielst, `yr_40`. Eine Ansage, die den Spieler am Board nennt, und ein Leg oder Match, das das Rundenlimit entscheidet, bleiben bei der Sprachausgabe |
+| Practice caller | Die Punkte einer Aufnahme, `0` bis `180`, `busted`, `gameshot` und `matchshot`, auch im Match; was du brauchst, wenn du allein spielst, `yr_40`. |
+
+Im Einzelnen:
+
+- **Practice caller:** Eine Ansage, die den Spieler am Board nennt, und ein Leg oder Match, das das Rundenlimit entscheidet, bleiben bei der Sprachausgabe.
 
 Auf einem Mediaplayer ersetzt ein neuer Sound den laufenden, deshalb ist jede Ansage der Blueprints ein einziger Sound; die [Anzeigetafel](scoreboard.de.md#voice-packs) spielt auch Ansagen aus mehreren Sounds nacheinander, etwa einen Namen, `you_require` und `40`. Eine leere Nachricht bleibt still, auch mit einem Voice-Pack. Voice-Packs brauchen Version 1.15.0 oder neuer der Integration.
 
@@ -652,7 +705,7 @@ Das Highlight-Foto speichert jedes Bild als Datei, benannt nach Zeitpunkt, Spiel
 - Die Galerie zeigt den Ordner `homedarts/highlights` im Medienordner von Home Assistant, also `/media/homedarts/highlights` unter Home Assistant OS und im Container. [So funktioniert die Galerie](how-it-works.de.md#highlight-galerie).
 - Fotos, die du selbst dorthin kopierst, erscheinen auch; ohne einen solchen Namen mit ihrem Dateinamen und der Zeit, zu der sie gespeichert wurden.
 - Die Galerie behält die neuesten 1000 Fotos, jedes mit seinem Clip, und löscht ältere, nachdem sie ein Foto gespeichert hat; *Highlights kept* des Highlight-Fotos oder `keep` von [`homedarts.save_highlight`](entities.de.md#highlight-foto-speichern-homedartssave_highlight) ändert die Zahl, und `0` behält jedes Foto. Es gehen nur Fotos und Clips, die HomeDarts benannt hat, nie eine Datei, die du selbst dorthin kopiert hast, und ein eigener Ordner wird nie aufgeräumt. Höchstens 120 Fotos werden pro Stunde gespeichert, damit eine Automation in einer Schleife die Festplatte nicht füllen kann.
-- Um ein Foto selbst zu löschen, öffne **Medien → Meine Medien → homedarts → highlights**.
+- Um ein Foto selbst zu löschen, öffne **Medien → My media → homedarts → highlights**.
 - Die Galerie braucht die Medienansicht, die zur Standardkonfiguration von Home Assistant gehört.
 
 ### Highlight-Clips

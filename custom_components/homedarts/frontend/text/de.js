@@ -298,7 +298,7 @@ export default {
   "score_erase": "Letzte Ziffer löschen",
   "score_enter": "OK",
   "score_darts": "Darts für den Checkout",
-  "score_doubles": "Darts auf ein Doppel",
+  "score_doubles": "Darts aufs Double",
   "score_impossible": "Keine Aufnahme ergibt {score}",
   "pad_single": "Single",
   "pad_double": "Double",

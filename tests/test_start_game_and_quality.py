@@ -77,6 +77,21 @@ def test_a_correction_of_a_dart_beyond_the_last_hundred_is_ignored():
     assert quality.snapshot()["corrected"] == 1
 
 
+@pytest.mark.parametrize("thrown", ["manual", "bot"])
+def test_only_darts_the_board_detected_count_for_the_correction_rate(thrown):
+    quality = DetectionQuality()
+    quality.record("dart_detected", {"dart_index": 1})
+    # A dart entered by hand or thrown by the bot says nothing about the cameras, and
+    # neither does its correction.
+    quality.record("dart_detected", {"dart_index": 2, thrown: True})
+    quality.record("dart_corrected", {"dart_index": 2, thrown: True})
+    assert quality.snapshot() == {"rate": 0.0, "darts": 1, "corrected": 0}
+    # A dart that the board saw wrong counts as corrected, also when somebody corrects
+    # it by hand.
+    quality.record("dart_corrected", {"dart_index": 1, "manual": True})
+    assert quality.snapshot() == {"rate": 100.0, "darts": 1, "corrected": 1}
+
+
 async def test_start_game_sets_up_a_match_in_one_call(hass, aioclient_mock):
     entry = await setup_local(hass, aioclient_mock, state=board())
     await hass.services.async_call(

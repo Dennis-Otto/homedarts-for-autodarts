@@ -5,9 +5,9 @@ config:
 ---
 flowchart TB
   accTitle: Wie die Mutationstests laufen
-  accDescr: Jeden Samstag und auf Abruf kopiert mutmut das Repository nach mutants/ und ändert die Spielregeln auf Tausende kleine Arten. Es führt jeden Test einmal aus und merkt sich, welche Funktionen jeder Test aufruft; die mit mutation_unsafe markierten Tests werden übersprungen, weil sie den Code als Text lesen oder Git fragen. Die Tests der Mutanten müssen dann ohne jeden Mutanten bestehen. Jeder Mutant führt die Tests aus, die seine Funktion aufrufen, in einem Prozess, der vom ersten Lauf abzweigt, und jeder Test beginnt mit leeren Caches der Integration. Ein Mutant, der einen Test scheitern lässt, ist erledigt; einer, den jeder Test durchlässt, überlebt und zeigt auf eine Zeile, die die Tests ausführen, aber nicht prüfen.
+  accDescr: Jede Woche und auf Abruf kopiert mutmut das Repository nach mutants/ und ändert die Spielregeln auf Tausende kleine Arten. Es führt jeden Test einmal aus und merkt sich, welche Funktionen jeder Test aufruft; die mit mutation_unsafe markierten Tests werden übersprungen, weil sie den Code als Text lesen oder Git fragen. Die Tests der Mutanten müssen dann ohne jeden Mutanten bestehen. Jeder Mutant führt die Tests aus, die seine Funktion aufrufen, in einem Prozess, der vom ersten Lauf abzweigt, und jeder Test beginnt mit leeren Caches der Integration. Ein Mutant, der einen Test scheitern lässt, ist erledigt; einer, den jeder Test durchlässt, überlebt und zeigt auf eine Zeile, die die Tests ausführen, aber nicht prüfen.
 
-  START["Jeden Samstag, auf Abruf"] --> COPY["mutmut kopiert das Repository nach mutants/<br/>und ändert die Spielregeln<br/>auf Tausende kleine Arten"]
+  START["Jede Woche, auf Abruf"] --> COPY["mutmut kopiert das Repository nach mutants/<br/>und ändert die Spielregeln<br/>auf Tausende kleine Arten"]
   COPY --> STATS["Jeder Test läuft einmal; mutmut merkt sich<br/>die Funktionen, die er aufruft"]
   STATS --> CLEAN["Die Tests der Mutanten bestehen<br/>ohne jeden Mutanten"]
   CLEAN --> MUTANT["Jeder Mutant: die Tests, die seine Funktion<br/>aufrufen, in einem Prozess,<br/>der vom ersten Lauf abzweigt"]

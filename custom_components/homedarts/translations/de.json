@@ -1053,7 +1053,7 @@
       "message": "Keine Aufnahme checkt {remaining} mit diesen Regeln und Darts aus."
     },
     "visit_at_double": {
-      "message": "Die Darts auf ein Doppel dürfen höchstens die {darts} Darts der Aufnahme sein, und beim Checkout mindestens einer."
+      "message": "Die Darts aufs Double dürfen höchstens die {darts} Darts der Aufnahme sein, und beim Checkout mindestens einer."
     },
     "visit_on_board": {
       "message": "Das Board hat Darts dieser Aufnahme. Korrigiere sie, oder ziehe sie, bevor du die Punkte der Aufnahme eingibst."
@@ -2040,8 +2040,8 @@
           "description": "Die Darts der Aufnahme, 1 bis 3; weniger als 3 nur beim Checkout. Standard: 3."
         },
         "darts_at_double": {
-          "name": "Darts auf ein Doppel",
-          "description": "Wie viele davon auf ein Doppel gingen, für die Checkout-Quote. Standard: 1 beim Checkout, sonst 0."
+          "name": "Darts aufs Double",
+          "description": "Wie viele davon aufs Double gingen, für die Checkout-Quote. Standard: 1 beim Checkout, sonst 0."
         },
         "player": {
           "name": "Spieler",
