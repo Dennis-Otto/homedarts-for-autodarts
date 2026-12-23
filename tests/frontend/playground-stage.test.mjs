@@ -130,6 +130,17 @@ test("the settings of the skin reach it", async () => {
   assert.equal(made.scene().textContent, "there");
 });
 
+test("a picture of the skin has no confetti of the card", async () => {
+  const { stage: made } = stage();
+  const view = { name: "501", move: 2, skin: "standard", settings: {}, full: true, dark: true, language: "en" };
+  made.show(view);
+  const [card] = made.cards;
+  made.show({ ...view, quiet: true, move: 3 });
+  // A card anew, as what the one before celebrates goes on.
+  assert.ok(!made.cards.includes(card) && !card.isConnected);
+  assert.deepEqual([JSON.parse(card.said).celebrations, JSON.parse(made.cards[0].said).celebrations], [undefined, false]);
+});
+
 test("the keypad and less motion show as on a device that has them", async () => {
   const { stage: made } = stage();
   await made.run({ files: { "x.js": push("scenes: { game: ({ room }, ui) => ui.html`<i>${ui.motion} ${room.keypad}</i>` }") }, main: "x.js" });

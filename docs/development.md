@@ -647,6 +647,7 @@ The [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playgroun
 
 - `tests/test_playground.py` plays the games with the engine, by chance and with one seed for each, and `docs/playground/games.json` keeps what the two sensors of a game say after each move. After a change on purpose, write it anew: `PLAYGROUND=write pytest tests/test_playground.py`.
 - The skin runs on a stage (`stage.html`), in a frame that shares nothing with the page around it (`screen.js`), and both only send each other messages (`wire.js`). So a skin can neither read the page nor stop it, and a loop without an end costs nobody the code (`loops.js`). `mkdocs serve` lets no other origin load its files, so its stage belongs to the page.
+- `repo.js` brings a skin from GitHub by the address of the page ([decision 1023](decisions/1023-a-link-shows-the-skin-of-somebody-else.md)). `trust.js` reads what comes from the stage by its shape, as a skin can speak in its name: everything new that the stage tells goes through it. `draft.js` keeps what somebody changed in such a skin.
 - `check.js` is *Check my skin*. The page and `check-skin.mjs`, the command for authors, run the same parts on the same stage.
 - `tests/frontend/playground-*.test.mjs` and `check-skin.test.mjs` test all of it in happy-dom, the command in an installed Chrome, and the job *live demo* opens the page in Chromium, WebKit and Firefox. The picture of the documentation comes from the section *playground* of the [screenshot tool](#screenshot-bot).
 

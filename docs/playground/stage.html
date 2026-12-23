@@ -6,6 +6,16 @@
     <!-- The frame of the playground in which the skin runs, no page to look for. -->
     <meta name="robots" content="noindex">
     <title>The stage of the playground – HomeDarts for Autodarts</title>
+    <script>
+      // The code of somebody else, from a link: it loads nothing from the internet and sends
+      // nothing there, not even that somebody looks at it.
+      if (location.search === "?guest") {
+        const policy = document.createElement("meta");
+        policy.httpEquiv = "Content-Security-Policy";
+        policy.content = `default-src ${location.origin} blob: data: 'unsafe-inline'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'`;
+        document.head.append(policy);
+      }
+    </script>
     <style>
       /* The colors of Home Assistant's default theme, light and dark. */
       :root {

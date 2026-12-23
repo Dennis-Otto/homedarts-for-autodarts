@@ -7,12 +7,13 @@
  * module names every file of skins/.
  */
 
-import "./skins/html.js";
+import { blanks } from "./skins/html.js";
 import "./skins/state.js";
 import "./skins/change.js";
 import "./skins/settings.js";
 import "./skins/helpers.js";
 import "./skins/colors.js";
+import "./skins/live.js";
 import "./skins/moment.js";
 import { Registry } from "./skins/registry.js";
 import { Look } from "./skins/look.js";
@@ -23,6 +24,8 @@ export function looks(card) {
   const registry = new Registry();
   return {
     registry,
+    // For the playground, which says where a skin has nothing to show in any game.
+    blanks,
     // The look of a card, which may leave its middle empty until then.
     wear: (host, id, until) => new Look(host, id, until, { card, registry }),
     // Puts the looks into the form of an editor.

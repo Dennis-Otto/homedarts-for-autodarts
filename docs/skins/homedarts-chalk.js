@@ -2,7 +2,7 @@
 // https://dennis-otto.github.io/homedarts-for-autodarts/skins.html
 // Licence of this file: MIT-0. Its handwriting is the font Kalam, with a licence of its own:
 // kalam-OFL.txt. Put kalam.woff2 beside this file; without it, the skin has a plain font.
-// @ts-check
+/// <reference path="homedarts-skin.d.ts" />
 
 // `cqw` and `cqh` are a hundredth of the scene, whatever its size, and --size is the room that
 // each side has.
@@ -24,7 +24,7 @@ const styles = `
   .score { font-size: calc(var(--size) * .34); line-height: 1; }
   .cricket .score { font-size: calc(var(--size) * .14); }
   .note { font-size: calc(var(--size) * .075); line-height: 1.2; min-height: 1.2em; color: var(--chalk); }
-  .more { font-size: calc(var(--size) * .055); line-height: 1.2; min-height: 1.2em; opacity: .8; }
+  .more { font-size: calc(var(--size) * .065); line-height: 1.2; min-height: 1.2em; opacity: .8; }
   .marks {
     display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--lines), auto); column-gap: 1em;
     font-size: min(calc(var(--size) * .3 / var(--lines)), calc(85cqw / var(--columns) / var(--letters))); line-height: 1.25;

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Make a skin for the scoreboard of HomeDarts right in your browser: change the code of one that runs already, and see it at once in every game, on a TV, a tablet and a phone.">
     <meta name="color-scheme" content="light dark">
+    <!-- A skin in the frame of the stage can't lead it to another website. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self'; object-src 'none'; base-uri 'none'">
     <!-- The canonical address and the previews of a shared link come with the build of
          the website (share_page of scripts/mkdocs_hooks.py). -->
     <title>Playground for skins – HomeDarts for Autodarts</title>
@@ -24,6 +26,15 @@
       <main>
         <h1 data-text="title">Make a skin</h1>
         <p class="lead" data-text="lead">Give the scoreboard your own look. A game is running already: change something in the code, and you see it at once. Nothing to install, and nothing leaves this page.</p>
+        <section id="repo" aria-labelledby="whose" hidden>
+          <p id="whose"></p>
+          <button id="visit" class="main" type="button"></button>
+          <button id="goon" class="main" type="button" hidden></button>
+          <button id="forget" type="button" data-text="draft_forget" hidden>Forget my changes</button>
+          <a id="source" href="https://github.com" data-text="repo_source">Its repository on GitHub</a>
+          <p id="since"></p>
+          <p id="trouble" role="alert"></p>
+        </section>
         <div class="bench">
           <section class="show" aria-labelledby="stage-title">
             <h2 id="stage-title" class="hidden" data-text="stage">The scoreboard with your skin</h2>
@@ -81,6 +92,8 @@
               <div id="idealist" class="chips"></div>
             </div>
             <div class="bar">
+              <button id="copycode" type="button" data-text="copy_code">Copy the code</button>
+              <a id="there" href="https://github.com" data-text="there" hidden>Open this file on GitHub</a>
               <button id="download" type="button" data-text="download">Download</button>
               <button id="copyai" type="button" data-text="copy_ai">Copy for an AI</button>
               <button id="undo" type="button" data-text="undo" hidden>Undo my last start</button>

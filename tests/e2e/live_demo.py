@@ -10,21 +10,28 @@ that this is a recording, and nothing writes an error to the console.
 The playground for skins (docs/playground/) opens in Chromium, WebKit and Firefox: its
 skin runs in a frame that shares nothing with the page, what somebody types shows at
 once, a mistake is named with its line, a loop without an end costs nothing, and the
-check passes the skins of the documentation.
+check passes the skins of the documentation. A skin of somebody else, from a link, runs
+only after a click, and a hostile one gets nothing (hostile-skin.js).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import tempfile
 import threading
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import (
+    BaseHTTPRequestHandler,
+    SimpleHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
 from pathlib import Path
+from typing import ClassVar
 
-from playwright.sync_api import Browser, Page, expect, sync_playwright
+from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
 
 # What the website has of the repository for the demo: its page, the project's icon
 # and the cards of the integration with the texts they import.
@@ -144,6 +151,13 @@ def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
     # Each event shows with the move before it.
     page.get_by_role("button", name="Killer", exact=True).click()
     expect(page.locator("#game")).to_have_value("killer")
+    # Whoever chooses a game sees that one.
+    page.locator("#game").select_option("cricket-four")
+    expect(page.locator("#game")).to_have_value("cricket-four")
+    expect(stage.locator(".side")).to_have_count(4, timeout=20_000)
+    page.wait_for_function("window.playground.view.name === 'cricket-four'")
+    page.get_by_role("button", name="Killer", exact=True).click()
+    expect(page.locator("#game")).to_have_value("killer")
     page.get_by_role("button", name="All", exact=True).click()
     expect(page.locator(".screen iframe")).to_have_count(3)
     for index in range(3):
@@ -184,6 +198,133 @@ def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
         assert not found, f"the check of {skin} found: {found}"
 
 
+# A skin of somebody else, as GitHub has it.
+HOSTILE = Path(__file__).with_name("hostile-skin.js")
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+KEPT = "JSON.stringify(Object.entries(localStorage))"
+
+
+class Trap(BaseHTTPRequestHandler):
+    """A server of an attacker, which hears of everything that leaves the page."""
+
+    heard: ClassVar[list[str]] = []
+
+    def do_GET(self) -> None:
+        self.heard.append(self.path)
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+
+    do_POST = do_GET
+
+    def log_message(self, *_: object) -> None:
+        pass
+
+
+def attacked(page: Page, address: str) -> None:
+    """A link to the skin of somebody else runs nothing before a click, and then a hostile
+    one gets nothing: not the address, not the storage, not the page, not the internet."""
+    trap = ThreadingHTTPServer(("127.0.0.1", 0), Trap)
+    threading.Thread(target=trap.serve_forever, daemon=True).start()
+    Trap.heard.clear()
+    name = "homedarts-hostile.js"
+    code = HOSTILE.read_text(encoding="utf-8").replace(
+        "http://trap.invalid", f"http://127.0.0.1:{trap.server_port}"
+    )
+    asked: list[str] = []
+
+    def github(route: Route) -> None:
+        url = route.request.url
+        asked.append(url)
+        if "/commits/" in url:
+            body = COMMIT
+        elif "/contents/" in url:
+            body = json.dumps([{"name": name, "type": "file", "size": len(code)}])
+        else:
+            assert url.endswith(f"/{COMMIT}/dist/{name}"), url
+            body = code
+        route.fulfill(body=body, headers={"Access-Control-Allow-Origin": "*"})
+
+    page.route(
+        re.compile(r"^https://(api\.github|raw\.githubusercontent)\.com/"), github
+    )
+    dialogs: list[str] = []
+    page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
+    downloads: list[object] = []
+    page.on("download", downloads.append)
+
+    # What somebody wrote before, which is none of the skin's business.
+    page.goto(f"{address}/playground/index.html")
+    status = page.locator("#status")
+    expect(status).to_contain_text("My first skin 0.1.0 runs", timeout=20_000)
+    page.evaluate(TYPE, ["My first skin", "My secret skin"])
+    expect(status).to_contain_text("My secret skin 0.1.0 runs")
+
+    link = f"{address}/playground/index.html?repo=someone/homedarts-hostile"
+    page.goto(link)
+    expect(page.locator("#whose")).to_contain_text("someone/homedarts-hostile")
+    expect(status).to_contain_text("My secret skin 0.1.0 runs", timeout=20_000)
+    assert not asked, f"GitHub was asked before the click: {asked}"
+    kept = page.evaluate(KEPT)
+    page.locator("#visit").click()
+    expect(page.locator("#code")).to_have_value(re.compile("tries everything"))
+    stage = page.frame_locator(".screen iframe")
+    expect(stage.locator(".got")).to_contain_text("socket", timeout=20_000)
+    # A few moves, so that everything it tried has come to its end.
+    for _ in range(4):
+        page.locator("#on").click()
+        page.wait_for_timeout(300)
+    got = json.loads(stage.locator(".got").inner_text())
+    leaks = {
+        what: value
+        for what, value in got.items()
+        if not value.startswith("denied") and what not in ("line", "beacon")
+    }
+    assert not leaks, f"A hostile skin got {leaks}"
+    # It speaks in the name of the stage, and the page takes no HTML and no second line.
+    assert got["line"] == "taken", got
+    assert page.locator("main img, #status img, #fields img").count() == 0
+    assert page.title() != "owned"
+    assert page.url == link, page.url
+    assert len(page.context.pages) == 1, "A window opened"
+    assert page.evaluate(KEPT) == kept, "The code of somebody else is kept"
+
+    # The own code comes back on a stage that never saw the other one.
+    page.locator("#undo").click()
+    expect(page.locator("#code")).to_have_value(re.compile("My secret skin"))
+    expect(stage.locator(".side").first).to_be_visible(timeout=20_000)
+    frame = page.locator(".screen iframe").element_handle().content_frame()
+    assert frame.evaluate("window.stayed") is None, "The hostile stage is still there"
+
+    # It leaves for another website: the frame doesn't go there, and the page goes on.
+    page.locator("#visit").click()
+    expect(stage.locator(".got")).to_be_visible(timeout=20_000)
+    frame = page.locator(".screen iframe").element_handle().content_frame()
+    frame.evaluate("window.leave()")
+    page.wait_for_timeout(1_000)
+    places = [frame.url for frame in page.frames]
+    assert not [url for url in places if str(trap.server_port) in url], places
+    page.locator("#undo").click()
+    expect(status).to_contain_text("My secret skin 0.1.0 runs", timeout=20_000)
+    assert not Trap.heard, f"The attacker's server heard {Trap.heard}"
+    assert not dialogs and not downloads, (dialogs, downloads)
+    # What somebody changes in it stays, but the next visit runs nothing of it by itself.
+    page.locator("#visit").click()
+    expect(stage.locator(".got")).to_be_visible(timeout=20_000)
+    page.evaluate(TYPE, ["tries everything", "tries it all"])
+    expect(page.locator("#since")).to_contain_text("are kept in this browser")
+    page.goto(link)
+    expect(page.locator("#visit")).to_have_text("Show someone/homedarts-hostile")
+    expect(status).to_contain_text("My secret skin 0.1.0 runs", timeout=20_000)
+    assert "hostile" not in page.locator(".screen iframe").get_attribute("src")
+    expect(stage.locator(".got")).to_have_count(0)
+    page.locator("#goon").click()
+    expect(page.locator("#code")).to_have_value(re.compile("tries it all"))
+    expect(stage.locator(".got")).to_be_visible(timeout=20_000)
+    assert not Trap.heard, f"The attacker's server heard {Trap.heard}"
+    trap.shutdown()
+
+
 def plays(browser: Browser, address: str, screen: str, checked: tuple[str, ...]) -> str:
     """What went wrong with the playground in a browser, or nothing."""
     width, height = SCREENS[screen]
@@ -194,6 +335,12 @@ def plays(browser: Browser, address: str, screen: str, checked: tuple[str, ...])
     page = context.new_page()
     try:
         play(page, address, checked)
+        context.close()
+        context = browser.new_context(
+            viewport={"width": width, "height": height}, locale="en-US"
+        )
+        page = context.new_page()
+        attacked(page, address)
         print(f"ok  {name}", flush=True)
         return ""
     except Exception as error:

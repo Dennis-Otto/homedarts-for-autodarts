@@ -86,6 +86,8 @@ export function colorsOf(code) {
   return [...found.values()];
 }
 
+const LARGE = 200_000;
+
 export class Editor {
   constructor(document, { area, shade, changed }) {
     Object.assign(this, { document, area, shade, changed });
@@ -156,11 +158,12 @@ export class Editor {
     this.changed();
   }
 
-  // The copy with the colors, line by line, so that each has its number.
+  // The copy with the colors, line by line, so that each has its number. A library in one file
+  // is no code that somebody reads, and its colors would take a second with each key.
   paint(line = null) {
     this.line = line;
     const lines = [[]];
-    for (const { kind, text } of tokensOf(this.text)) {
+    for (const { kind, text } of this.text.length > LARGE ? [{ kind: "name", text: this.text }] : tokensOf(this.text)) {
       text.split("\n").forEach((part, index) => {
         if (index) lines.push([]);
         if (part) lines.at(-1).push({ kind, part });

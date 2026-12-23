@@ -9,7 +9,10 @@ export function line(port, answers, told = () => {}) {
   const waiting = new Map();
   let last = 0;
   port.onmessage = async ({ data }) => {
+    // The other end can be a skin that speaks for the stage.
+    if (data === null || typeof data !== "object") return;
     if ("answer" in data) {
+      if (!waiting.has(data.answer)) return;
       const { resolve, reject } = waiting.get(data.answer);
       waiting.delete(data.answer);
       if (data.error === undefined) resolve(data.value);

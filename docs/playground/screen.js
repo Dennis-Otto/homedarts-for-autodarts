@@ -5,6 +5,7 @@
  */
 
 import { SIZES } from "./check.js";
+import { findingsFrom, messageFrom, skinsFrom } from "./trust.js";
 import { line } from "./wire.js";
 
 // A stage that says nothing for so long doesn't come back by itself.
@@ -16,18 +17,22 @@ export class Screen {
     const { document } = window;
     Object.assign(this, { window, opened, hear, hung });
     this.frame = document.createElement("iframe");
-    // The full-screen button of the card shows the skin on the whole screen.
-    this.frame.allow = "fullscreen";
+    // The address of the page is nothing for the skin.
+    this.frame.referrerPolicy = "no-referrer";
     this.box = document.createElement("div");
     this.box.className = "screen";
     this.box.append(this.frame);
     this.wire = null;
     this.asked = null;
     this.greet = ({ source, data }) => {
-      if (source !== this.frame.contentWindow || data !== "ready") return;
+      // Once for each time that the stage loads: a skin could say it as well.
+      if (source !== this.frame.contentWindow || data !== "ready" || this.wire) return;
       const { port1, port2 } = new window.MessageChannel();
       source.postMessage("port", "*", [port2]);
-      this.wire = line(port1, {}, (_, message) => this.hear(message));
+      this.wire = line(port1, {}, (_, message) => {
+        const said = messageFrom(message);
+        if (said) this.hear(said);
+      });
       this.opened(this);
     };
     window.addEventListener("message", this.greet);
@@ -35,15 +40,30 @@ export class Screen {
 
   // Loads the stage, or loads it anew. A server that lets no other origin load its files, such
   // as the one of mkdocs serve, gets a stage that belongs to the page.
-  load(apart) {
+  //
+  // `guest` is the code of somebody else, from a link: it has no internet (stage.html) and no
+  // full screen, where it could look like another page. A sandbox that only runs scripts opens
+  // no window, sends no form, saves no file and leads the page nowhere.
+  load(apart, guest = false) {
     this.wire = this.asked = null;
-    this.frame.setAttribute("sandbox", apart ? "allow-scripts" : "allow-scripts allow-same-origin");
-    this.frame.src = "stage.html";
+    this.frame.setAttribute("sandbox", apart || guest ? "allow-scripts" : "allow-scripts allow-same-origin");
+    // The full-screen button of the card shows a skin on the whole screen.
+    this.frame.allow = guest ? "" : "fullscreen";
+    this.frame.src = guest ? "stage.html?guest" : "stage.html";
   }
 
   // Nothing while the stage is still loading: it gets everything once it is there.
   async ask(name, value) {
     return this.wire?.ask(name, value);
+  }
+
+  // The skins of these files, once they run.
+  async run(skin) {
+    return skinsFrom(await this.ask("run", skin));
+  }
+
+  async check(part) {
+    return findingsFrom(await this.ask("check", part));
   }
 
   show(view) {

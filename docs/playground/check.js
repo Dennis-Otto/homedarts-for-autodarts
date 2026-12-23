@@ -15,8 +15,9 @@ export const SIZES = {
 
 // A drawing that takes longer is felt between the dart and the scoreboard.
 const SLOW = 100;
-// A text on a phone that is lower than this can't be read.
-const SMALL = 8;
+// A text that is lower than this can't be read: on a phone in the hand, and on a TV from three
+// metres.
+const SMALL = { tv: 14, tablet: 10, phone: 8, column: 8 };
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
 const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
 const LARGE_TEXT = 24;
@@ -143,6 +144,20 @@ async function draw(stage, view) {
 
 const soon = (stage) => new Promise((resolve) => stage.window.requestAnimationFrame(() => resolve()));
 
+// Whether the scene says what to throw at in a game that has one target after the other, such as
+// Bob's 27: without it, nobody can play. It counts how often it could and how often it does, as
+// the number of a target can also be a score. What a canvas shows, nobody can read here.
+function aimed(stage, move, aims) {
+  const room = stage.scene();
+  const { target, note, shortNote, noteKind, mode } = room ? stage.cards[0]._look.shown.state.game : {};
+  if (noteKind !== "aim" || (!target && mode !== "bull_off")) return;
+  const texts = [...textsOf(room, stage.window)].map(({ text }) => text);
+  const words = [note, shortNote, ...(/\d+/.exec(target) ?? [])].map((one) => new RegExp(`(?<!\\w)${one.replace(/[^\w ]/g, "\\$&")}(?!\\w)`));
+  aims.first ??= { value: note, move };
+  aims.wanted += 1;
+  if (room.querySelector("canvas") || texts.some((text) => words.some((word) => word.test(text)))) aims.shown += 1;
+}
+
 // The moves of a game that differ most: its start, its middle, its last darts and its end.
 export function keyMoves(count) {
   return [...new Set([0, 2, Math.floor(count / 2), count - 2, count - 1])].filter((move) => move >= 0 && move < count);
@@ -167,14 +182,14 @@ function look(stage, at, { size, contrast = false }) {
   if (!room) return [];
   arrive(room);
   const found = [];
-  const { small, ...where } = { small: size === "phone" || size === "column", ...at, size };
+  const where = { ...at, size };
   for (const text of textsOf(room, window)) {
     const said = { value: text.text.slice(0, 40) };
     const broken = BROKEN.exec(text.text);
     if (broken) found.push(finding("error", "broken", { value: broken[0], around: said.value }, where));
     const side = cutOff(text, room, window);
     if (side) found.push(finding("warning", "cut_off", { ...said, side }, where));
-    else if (small && text.box.height < SMALL) found.push(finding("warning", "small", { ...said, pixels: Math.round(text.box.height) }, where));
+    else if (text.box.height < SMALL[size]) found.push(finding("warning", "small", { ...said, pixels: Math.round(text.box.height) }, where));
     const weak = contrast ? contrastIn(text, room, window) : null;
     if (weak) found.push(finding("hint", "contrast", { ...said, contrast: weak }, where));
   }
@@ -209,15 +224,18 @@ export const CHECKS = {
     const found = [];
     const moves = stage.games.moves(name);
     let [scenes, slowest] = [0, 0];
+    const aims = { first: null, wanted: 0, shown: 0 };
     for (const move of moves.keys()) {
       const took = await draw(stage, { name, move, full: SIZES[size].full });
       if (stage.scene()) scenes += 1;
       // The first drawing also makes the card.
       if (move) slowest = Math.max(slowest, took);
       found.push(...look(stage, { name, move }, { size, contrast: move === 4 }));
+      aimed(stage, move, aims);
       // Something that moves gets a frame now and then.
       if (move % 8 === 1) await soon(stage);
     }
+    if (aims.shown < aims.wanted / 2) found.push(finding("warning", "no_target", aims.first, { name }));
     if (slowest > SLOW) found.push(finding("warning", "slow", { ms: Math.round(slowest) }, { name }));
     if (!scenes && !stage.heard.some(({ level }) => level === "error")) found.push(finding("hint", "standard", {}, { name }));
     return found;
@@ -310,9 +328,13 @@ export const CHECKS = {
     await soon(stage);
     const { view } = stage;
     stage.show({ ...view, second: null, skin: "standard" });
+    // A frame that was asked for before is no fault: only one that asks for the next goes on.
+    for (let frames = 0; frames < 3; frames += 1) await soon(stage);
     const home = new URL(stage.window.document.baseURI).origin;
+    const never = stage.blanks.list().map((tag) => finding("warning", "never_filled", { value: "undefined", tag }));
     const away = stage.window.performance.getEntriesByType("resource").filter(({ name }) => /^https?:/.test(name) && new URL(name).origin !== home);
     return [
+      ...never,
       ...stage.leaks.left().map((what) => finding("warning", "left", { what })),
       ...[...new Set(away.map(({ name }) => name))].map((value) => finding("warning", "loaded", { value })),
     ];
@@ -333,14 +355,12 @@ export function planOf(names) {
   ];
 }
 
-// What the card says about `undefined` or `NaN` in the HTML of a scene, as a finding. It names
-// what stands before by its tag alone: with the names and the scores of the players in it, one
-// wrong name of a field would be a finding for each of them.
+// What the card says about `undefined` or `NaN` in the HTML of a scene, as a finding. The first
+// can be a field that only other games have; the check knows at its end which one never is there.
 export function emptyField(text) {
-  const [, value, before] = /^(undefined|NaN) was put into HTML, after: (.*)$/s.exec(text) ?? [];
+  const [, value, tag] = /^(undefined|NaN) was put into HTML, after: (.*)$/s.exec(text) ?? [];
   if (!value) return null;
-  const [tag] = /<[^<]*$/.exec(before) ?? /[\w-]+="[^"]*(?:"[^"]*)?$/.exec(before) ?? ["…"];
-  return finding("warning", "empty_field", { value, tag: tag.replaceAll(/="[^"]*("|$)/g, '="…$1').replace(/>.*$/s, ">") });
+  return value === "NaN" ? finding("warning", "no_number", { value, tag }) : finding("hint", "empty_field", { value, tag });
 }
 
 const LEVELS = ["error", "warning", "hint"];

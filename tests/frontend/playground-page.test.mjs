@@ -124,9 +124,14 @@ const choose = async (id, value, kind = "change") => {
   $(id).dispatchEvent(new window.Event(kind));
   await flush();
 };
-// happy-dom finds no option in a group.
+// happy-dom finds no option in a group, so the list of the games is a stand-in: it shows what
+// somebody chooses in it, until the page sets something else.
 const play = (name) => {
-  Object.defineProperty($("game"), "value", { configurable: true, get: () => name, set() {} });
+  let value;
+  const set = (next) => {
+    value = next;
+  };
+  Object.defineProperty($("game"), "value", { configurable: true, get: () => value, set });
   return choose("game", name);
 };
 const type = async (text) => {
@@ -380,6 +385,205 @@ test("files of the disk take the place of the code, and what was there comes bac
   assert.equal($("code").value, FIRST);
 });
 
+// A page whose address asks for this repository, with what GitHub answers.
+async function visited(code, options = {}) {
+  const opened = await open({ search: "?repo=someone/homedarts-neon", ...options });
+  const own = window.fetch;
+  const github = { code, status: 200, asked: [] };
+  window.fetch = async (path, ...more) => {
+    if (!path.startsWith("https://")) return own(path, ...more);
+    github.asked.push(path);
+    if (github.status instanceof Error) throw github.status;
+    return {
+      ok: github.status < 400,
+      status: github.status,
+      text: async () => "abc",
+      json: async () => [{ name: "homedarts-neon.js", type: "file", size: 9 }],
+      blob: async () => new window.Blob([github.code]),
+    };
+  };
+  return { ...opened, github };
+}
+// Whether the browser asks before it leaves the page.
+function leaving() {
+  const event = new window.Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+const NEON = "window.homedartsSkins.push({ id: 'neon' })";
+const frameOf = () => page.stage.frame;
+
+test("the skin of a repository runs only after a click, on a stage of its own", async () => {
+  const { stages, github } = await visited(NEON);
+  assert.equal($("repo").hidden, false);
+  assert.match($("whose").textContent, /^This link shows someone\/homedarts-neon, a skin from GitHub\. It is the code of its author/);
+  assert.equal($("source").href, "https://github.com/someone/homedarts-neon");
+  assert.deepEqual([$("visit").textContent, $("goon").hidden, $("forget").hidden, $("there").hidden], ["Show someone/homedarts-neon", true, true, true]);
+  assert.deepEqual([github.asked, page.main], [[], "homedarts-first.js"]);
+  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "fullscreen", "stage.html"]);
+  const kept = window.localStorage.getItem("homedarts-playground");
+
+  await press($("visit"));
+  await ready();
+  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "", "stage.html?guest"]);
+  assert.deepEqual(last(stages.at(-1), "run").files, { "homedarts-neon.js": NEON });
+  assert.ok(!stages[0].asked.some(([, value]) => value?.main === "homedarts-neon.js"));
+  assert.match($("whose").textContent, /^This is someone\/homedarts-neon, a skin from GitHub\. The next visit asks again\./);
+  assert.equal($("visit").textContent, "Load it again");
+  // The way back: the code of this file, and its page on GitHub.
+  assert.equal($("there").href, "https://github.com/someone/homedarts-neon/blob/HEAD/dist/homedarts-neon.js");
+  await press($("copycode"));
+  assert.equal(copied.at(-1), NEON);
+  await press($("copyai"));
+  assert.match(copied.at(-1), /The code is from https:\/\/github\.com\/someone\/homedarts-neon, by somebody else/);
+
+  // Its author saved: the same stage runs what is there now.
+  const count = stages.length;
+  github.code = `${NEON} // 2`;
+  await press($("visit"));
+  assert.equal(stages.length, count);
+  assert.match($("code").value, /\/\/ 2$/);
+  // A stage that hangs comes back as one for a repository.
+  page.hung(page.stage);
+  assert.equal(frameOf().getAttribute("src"), "stage.html?guest");
+  await ready();
+  // Nothing of it is there after a reload, neither its code nor that it was running.
+  assert.deepEqual([window.localStorage.length, window.localStorage.getItem("homedarts-playground")], [1, kept]);
+
+  // The own code runs on a stage that never saw the other one.
+  await press($("undo"));
+  await ready();
+  assert.deepEqual([frameOf().allow, frameOf().getAttribute("src")], ["fullscreen", "stage.html"]);
+  assert.equal(last(stages.at(-1), "run").main, "homedarts-first.js");
+  assert.deepEqual([$("visit").textContent, $("there").hidden], ["Show someone/homedarts-neon", true]);
+
+  // A check of the one ends with the other.
+  stages.at(-1).given.check = () => undefined;
+  await press($("run"));
+  assert.equal(page.checking, true);
+  await press($("visit"));
+  await ready();
+  assert.equal(page.checking, false);
+});
+
+test("what somebody changes in it stays until they forget it, and never runs by itself", async () => {
+  const { github } = await visited(NEON);
+  await press($("visit"));
+  await ready();
+  await type(`${NEON};`);
+  await pass(300);
+  assert.match($("since").textContent, /^Your changes are kept in this browser, the last from .*1970/);
+  assert.deepEqual([leaving(), $("goon").hidden, $("forget").hidden], [false, true, false]);
+
+  // The next visit shows the own skin, and offers them beside the one of GitHub.
+  const { stages } = await visited(NEON);
+  assert.equal(page.main, "homedarts-first.js");
+  assert.ok(stages.every(({ asked }) => !JSON.stringify(asked).includes("neon")));
+  assert.deepEqual([$("visit").textContent, $("goon").textContent], ["Show someone/homedarts-neon", "Go on with my changes to someone/homedarts-neon"]);
+  assert.match($("since").textContent, /^Your changes in this browser are from .*1970/);
+  await press($("goon"));
+  await ready();
+  assert.equal($("code").value, `${NEON};`);
+  assert.equal(frameOf().getAttribute("src"), "stage.html?guest");
+  assert.doesNotMatch($("since").textContent, /On GitHub/);
+
+  // The one of GitHub in its place can be taken back, and so can the changes.
+  await press($("visit"));
+  assert.deepEqual([$("code").value, $("goon").hidden], [NEON, false]);
+  await press($("undo"));
+  assert.deepEqual([$("code").value, $("goon").hidden, $("trouble").textContent], [`${NEON};`, true, ""]);
+
+  // What is typed over the one of GitHub waits for a decision, and the browser asks.
+  await press($("visit"));
+  await type(`${NEON} // other`);
+  await pass(300);
+  assert.match($("trouble").textContent, /^What you change now isn't kept: your changes of an earlier visit are still here/);
+  assert.equal(leaving(), true);
+  await press($("forget"));
+  assert.deepEqual([$("trouble").textContent, leaving(), $("code").value], ["", false, `${NEON} // other`]);
+  // Without them, the skin is the one of GitHub again.
+  await press($("forget"));
+  assert.deepEqual([$("code").value, $("forget").hidden, $("since").textContent], [NEON, true, ""]);
+  assert.equal(window.localStorage.length, 1);
+  await press($("undo"));
+  assert.deepEqual([$("code").value, $("forget").hidden], [`${NEON} // other`, false]);
+
+  // On GitHub, somebody was quicker.
+  const later = await visited(`${NEON} // theirs`);
+  assert.equal(later.github.asked.length, 0);
+  await press($("goon"));
+  await ready();
+  assert.match($("since").textContent, /On GitHub, homedarts-neon\.js has changed since\. What you see is your version/);
+  // Saved there, they are needed here no more.
+  later.github.code = `${NEON} // other`;
+  await press($("visit"));
+  assert.deepEqual([$("since").textContent, window.localStorage.length], ["", 1]);
+  assert.ok(github);
+
+  // Forgotten before anything is shown.
+  await type("neon");
+  await pass(300);
+  await visited(NEON);
+  await press($("forget"));
+  assert.deepEqual([$("goon").hidden, $("since").textContent, page.main], [true, "", "homedarts-first.js"]);
+});
+
+test("a browser that keeps nothing says so before the work is gone", async () => {
+  await visited(NEON);
+  await press($("visit"));
+  await ready();
+  const real = Object.getOwnPropertyDescriptor(window, "localStorage");
+  Object.defineProperty(window, "localStorage", { configurable: true, get: () => ({ getItem: () => null, removeItem() {}, setItem: () => assert.fail("QuotaExceededError") }) });
+  await type(`${NEON};`);
+  await pass(300);
+  Object.defineProperty(window, "localStorage", real);
+  assert.match($("trouble").textContent, /^This browser keeps nothing for the page, or has no more room\. Copy the code/);
+  assert.equal(leaving(), true);
+  // The own code is another matter: the page has kept it as it could.
+  await choose("start", "first");
+  await ready();
+  assert.equal(leaving(), false);
+});
+
+test("a repository that GitHub doesn't give says why, and can be asked again", async () => {
+  const { github } = await visited(NEON);
+  github.status = 404;
+  await press($("visit"));
+  assert.match($("trouble").textContent, /^GitHub has no public repository of this name/);
+  assert.equal($("visit").disabled, false);
+  github.status = 403;
+  await press($("visit"));
+  assert.match($("trouble").textContent, /Try again in an hour/);
+  await choose("pagelanguage", "de");
+  assert.match($("trouble").textContent, /in einer Stunde/);
+  assert.equal(page.main, "homedarts-first.js");
+  // A fault of the page itself is none of GitHub's.
+  github.status = 200;
+  page.take = async () => assert.fail("odd");
+  await assert.rejects(page.visit(), /odd/);
+  delete page.take;
+});
+
+test("where the stage belongs to the page, the skin of somebody else doesn't run", async () => {
+  await visited(NEON, { cors: null });
+  assert.equal($("visit").disabled, true);
+  assert.match($("trouble").textContent, /^This server can't keep the skin apart from the page/);
+  // Without a repository in the address, there is nothing to ask.
+  await open({ search: "?repo=nonsense" });
+  assert.equal($("repo").hidden, true);
+});
+
+test("a stage says once that it is there, and too much of a skin is enough", async () => {
+  const { stage, stages } = await open();
+  greet(page.stage);
+  await flush();
+  assert.equal(stages.length, 1);
+  for (let index = 0; index < 60; index += 1) stage.says({ level: "hint", text: `hint ${index}` });
+  stage.says({ level: "nonsense", text: "x" });
+  await flush();
+  assert.equal(page.said.length, 50);
+});
+
 test("files can be dropped onto the page", async () => {
   await open();
   const drag = (kind, more) => document.dispatchEvent(Object.assign(new window.Event(kind, { cancelable: true }), more));
@@ -458,6 +662,15 @@ test("the file can be loaded down, and copied with the rules for an AI", async (
   };
   await press($("download"));
   assert.deepEqual([clicked, await saved.at(-1).text()], [["homedarts-first.js"], FIRST]);
+  // One file has the name that its repository gets, and one of many keeps its own.
+  page.skins = [skinOf({ id: "neon" })];
+  await press($("download"));
+  page.files = { ...page.files, "parts.js": "" };
+  await press($("download"));
+  delete page.files["parts.js"];
+  page.skins = [];
+  await press($("download"));
+  assert.deepEqual(clicked, ["homedarts-first.js", "homedarts-neon.js", "homedarts-first.js", "homedarts-first.js"]);
   await press($("copyai"));
   assert.match(copied.at(-1), /^I am making a skin[^]*skins\/homedarts-skins\.txt[^]*This is homedarts-first\.js:[^]*```js\n\/\/ The smallest skin/);
   assert.doesNotMatch(copied.at(-1), /This is wrong with it/);

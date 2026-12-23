@@ -149,6 +149,14 @@ input[type="color"]::-moz-color-swatch { border: 1px solid var(--line); border-r
 #status .warning { color: var(--look); }
 #status .hint { color: var(--muted); }
 
+#repo { margin: 18px 0; padding: 16px 20px; border: 2px solid var(--brand); border-radius: 14px; background: var(--control); }
+#repo p { max-width: 80ch; margin: 0; }
+#repo { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+#repo p { flex-basis: 100%; }
+#repo .main { max-width: 100%; }
+#repo #trouble { color: var(--bad); }
+#repo #since { margin: 0; color: var(--muted); }
+#repo p:empty { display: none; }
 .check { margin: 28px 0; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--control); }
 .check p { max-width: 80ch; margin: 6px 0 14px; color: var(--muted); }
 .check .good { color: var(--good); }

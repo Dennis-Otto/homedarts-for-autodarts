@@ -133,7 +133,7 @@ const setupNote = ({ route, leave }, ui) =>
 const bustNote = (ui) => say("bust", ui.t("bust"), ui.t("bust_short"));
 
 // What the card says to the player at the board: the words that it has in the tile of the
-// player, of a training game in its middle. tests/frontend/skin-state.test.mjs compares both.
+// player, of a training game in its middle, where the target is the big number. tests/frontend/skin-state.test.mjs compares both.
 const NOTES = {
   x01(game, ui, { highestCheckout }) {
     if (game.won) return say("won", ui.t("game_shot"));
@@ -164,7 +164,7 @@ const NOTES = {
     }
     return current?.killer ? say("aim", ui.t("killer_hunt"), ui.t("party_killer")) : SILENCE;
   },
-  drill(drill, ui) {
+  drill(drill, ui, { targetText }) {
     if (drill.kind === "bobs_27" && drill.finished && !drill.completed) {
       return say("info", ui.t("drill_bobs_lost"), ui.t("drill_bobs_lost_short"));
     }
@@ -175,8 +175,12 @@ const NOTES = {
     if (drill.won) return say("won", ui.t("game_shot"));
     if (drill.bust) return bustNote(ui);
     if (drill.route.length) return say("aim", beds(drill.route, ui));
-    return drill.setup ? setupNote(drill.setup, ui) : SILENCE;
+    if (drill.setup) return setupNote(drill.setup, ui);
+    // The target of a checkout is a score, which is the big number already.
+    return drill.target && drill.remaining === null ? say("aim", targetText(ui, drill.target)) : SILENCE;
   },
+  // The line above the scene says that the closest dart starts, or that it was a tie.
+  bulloff: (_, ui) => say("aim", ui.label("BULL")),
 };
 
 // Games -----------------------------------------------------------------------------------
@@ -372,7 +376,7 @@ export function skinState(card, input) {
   const bust = Boolean((game ?? drill)?.bust);
   const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" ? null : game.scored) }[view.mode];
   const leaders = bullOff ? card.bullOffLeaders(bullOff) : [];
-  const note = bullOff || (over && !drill) ? SILENCE : NOTES[view.mode](drill ?? game, ui, card);
+  const note = over && !drill ? SILENCE : NOTES[view.mode](bullOff ?? drill ?? game, ui, card);
   const state = {
     scene: "game",
     game: {
