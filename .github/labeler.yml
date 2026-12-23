@@ -53,6 +53,7 @@
           - custom_components/homedarts/cricket.py
           - custom_components/homedarts/doubles.py
           - custom_components/homedarts/drills.py
+          - custom_components/homedarts/facts.py
           - custom_components/homedarts/games.py
           - custom_components/homedarts/games_coordinator.py
           - custom_components/homedarts/lifecycle.py
@@ -71,6 +72,7 @@
           - tests/test_cricket*.py
           - tests/test_doubles.py
           - tests/test_*drills.py
+          - tests/test_facts*.py
           - tests/test_games.py
           - tests/test_manual_board.py
           - tests/test_manual_darts.py

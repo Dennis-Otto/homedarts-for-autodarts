@@ -180,6 +180,18 @@ async def test_a_leg_that_the_round_limit_decides_goes_to_its_winner(hass):
     assert answer["message"] == "Game shot, and the match, Alex!"
 
 
+async def test_the_next_player_after_a_tie_hears_that_the_leg_is_played_again(hass):
+    await setup_manual(hass)
+    await act(hass, "start_game", game="shanghai", players=["Alex", "Sam"], legs=2)
+    for _ in range(13):
+        await act(hass, "next_player")
+    answer = await say(hass, "next_player")
+    assert answer["message"] == ("The leg is a tie. It is played again. Sam to throw.")
+    # The next leg goes on without a word of it.
+    answer = await say(hass, "next_player")
+    assert answer["message"] == "Alex to throw."
+
+
 async def test_a_team_wins_with_the_player_at_the_board(hass):
     entry = await setup_manual(hass)
     await act(hass, "start_game", game="101", players=["Alex", "Sam", "Kim", "Lea"])

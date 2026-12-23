@@ -135,6 +135,17 @@ for _mode, _beds in _SCORE_BEDS.items():
         _BEDS_BY_SCORE.setdefault(_mode, {}).setdefault(score(_dart), []).append(_dart)
 
 
+def finishing(
+    remaining: int, out_mode: str, bull_mode: str = BULL_25_50, opening: str = STRAIGHT
+) -> bool:
+    """Whether one dart can score exactly what is left, in a bed that the Out mode takes
+    and that opens the leg, where `opening` is the In mode it still waits for."""
+    return any(
+        fits(dart, out_mode) and fits(dart, opening)
+        for dart in _BEDS_BY_SCORE[bull_mode].get(remaining, ())
+    )
+
+
 def visit_darts(
     start: int,
     points: int,

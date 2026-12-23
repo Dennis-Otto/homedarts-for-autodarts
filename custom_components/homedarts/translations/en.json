@@ -740,6 +740,7 @@
               "leg_won": "Leg won",
               "match_won": "Match won",
               "match_drawn": "Match drawn",
+              "leg_tied": "Leg tied",
               "turn_changed": "Turn changed",
               "game_started": "Game started",
               "game_ended": "Game ended",
@@ -1268,6 +1269,9 @@
     },
     "caller_bull_off_turn": {
       "message": "{name}, throw for the bull"
+    },
+    "caller_leg_tied": {
+      "message": "The leg is a tie. It is played again."
     },
     "caller_bull_off": {
       "message": "{name} to throw first. Game on!"

@@ -72,7 +72,7 @@ Player names cannot contain curly brackets, the percent sign, the number sign (#
 - **Corrections count.** When you correct a dart in Autodarts or on the scoreboard before the takeout, the game follows the correction; see [corrections and darts entered by hand](#corrections-and-darts-entered-by-hand).
 - **The turn passes with the takeout,** also after a bust. The live card and the scoreboard outline the player at the board.
 - **What the cards show:** the remaining score and the checkout route, the Cricket chalkboard, the round and the target of a party game or the target of a training game. The board outlines the bed to aim at. [Live card](cards.md#live-card), [scoreboard](scoreboard.md).
-- **Events for your automations:** `bust`, `leg_won`, `match_won`, `match_drawn`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` and the tournament events arrive the moment they happen, for callers and [light shows](automations.md#light-show).
+- **Events for your automations:** `bust`, `leg_won`, `match_won`, `match_drawn`, `leg_tied`, `turn_changed`, `bull_off_won`, `drill_finished`, `checkout_attempt`, `achievement_unlocked` and the tournament events arrive the moment they happen, for callers and [light shows](automations.md#light-show).
 - **Training sessions keep counting.** The practice game and the [training session](statistics.md#training-sessions) are independent; a dart counts in both.
 
 ## Corrections and darts entered by hand
@@ -449,7 +449,7 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 - Seven rounds at the numbers 1 to 7; the traditional pub game plays 1 to 20 or nine rounds.
 - Every dart in any bed of the round's number scores its value. A miss next to the number counts nothing.
 - A single, a double and a triple of the number in one visit, a *Shanghai*, win the leg at once; later darts of the visit do not count.
-- After seven rounds, the most points win. A tie in points goes to the player with more hits; with equal hits, the leg is played again and the next player starts it.
+- After seven rounds, the most points win. A tie in points goes to the player with more hits; with equal hits, the leg is played again and the next player starts it: the scoreboard and its caller say so, and the event `leg_tied` tells your automations.
 
 ### Halve-It
 

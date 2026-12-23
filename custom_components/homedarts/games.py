@@ -33,7 +33,7 @@ from .profiles import clean_name, valid_name
 from .progress import Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
-from .records import PersonalRecords
+from .records import LEG_RECORDS, PersonalRecords
 from .scoring import BULL_25_50, points
 from .tournament import (
     FINISHED,
@@ -328,6 +328,9 @@ class BoardGames:
                 attributes.update(self.practice.visit_result())
             elif kind == "visit_thrown":
                 thrown = attributes
+            elif kind == "personal_best":
+                # The visit was booked just before, so its best belongs to it.
+                self.practice.facts.best(attributes, False, now)
             announced.append((kind, attributes, source))
             if kind == "visit_completed":
                 self._checkpoint(attributes, reports, records)
@@ -377,9 +380,13 @@ class BoardGames:
             ]
         else:
             events += fixture
+        recorded = self._recorded(events, now, booked)
+        for kind, details in recorded:
+            if kind == "personal_best":
+                leg = details["record"] in LEG_RECORDS
+                self.practice.facts.best(details, leg, now)
         self._announced += [
-            (kind, details, source)
-            for kind, details in [*self._recorded(events, now, booked), *ended]
+            (kind, details, source) for kind, details in [*recorded, *ended]
         ]
 
     def _recorded(
