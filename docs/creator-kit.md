@@ -23,7 +23,7 @@ Make your Autodarts board part of your smart home: a scoreboard on any tablet, a
 A short description:
 
 ```text
-HomeDarts for Autodarts is a free, open-source integration that connects an Autodarts board to Home Assistant in real time, locally and without an account. It brings a scoreboard for the tablet at the board, X01, Cricket, party and training games, a bot, tournaments, player statistics with heatmaps, and events for your own automations, such as lights that flash on a 180.
+HomeDarts for Autodarts is a free, open-source integration that connects an Autodarts board to Home Assistant, locally and in real time. HomeDarts itself needs no Autodarts account. It brings a scoreboard for the tablet at the board, X01, Cricket, party and training games, a bot, tournaments, player statistics with heatmaps, and events for your own automations, such as lights that flash on a 180.
 ```
 
 ## Facts
@@ -33,7 +33,7 @@ HomeDarts for Autodarts is a free, open-source integration that connects an Auto
 | Name | HomeDarts for Autodarts, HomeDarts for short (`homedarts-for-autodarts`) |
 | Former name | Autodarts, up to version 1.18; Autodarts asked for a name of its own ([From Autodarts to HomeDarts](new-name.md)) |
 | Price | Free, open source under the AGPL-3.0-or-later license |
-| Connection | Local and in real time with the Board Manager on the board PC; no Autodarts account, no cloud |
+| Connection | Local and in real time with the Board Manager on the board PC; HomeDarts itself needs no Autodarts account and no cloud, the software of the board [needs an account](faq.md#do-i-need-an-autodarts-account-or-a-subscription) |
 | Games | X01 from 101 to 1001, six Cricket games, nine party games and eight training games |
 | Play | Up to four players or two teams of two, up to eight in the party games, handicap start scores, a bot from level 20 to 120, tournaments of three to 32 players |
 | Scoreboard | A full-screen view for a tablet or TV, with the new game screen, dart corrections, a caller and idle mode |
@@ -148,7 +148,7 @@ HomeDarts for Autodarts: your dartboard in your smart home, with a scoreboard, a
 
 I play on an Autodarts board, and I wanted the whole game in Home Assistant, not just the last score. I couldn't find a complete solution, so I built one in my spare time: **HomeDarts for Autodarts**, free and open source under the AGPL-3.0-or-later license.
 
-- **Local and in real time.** It talks to the Board Manager on the board PC in your network: no Autodarts account, no cloud, nothing leaves your home.
+- **Local and in real time.** It talks to the Board Manager on the board PC in your network. HomeDarts itself needs no Autodarts account and no cloud.
 - **A dart machine at home.** X01, six Cricket games, nine party and eight training games, a bot from level 20 to 120 and tournaments, on a full-screen scoreboard for a tablet or TV, with a caller.
 - **Every dart for your automations.** Events for every dart, visit, bust, leg and match, seven dashboard cards and seventeen blueprints, from a light show on a 180 to a weekly report. Statistics with heatmaps stay in your Home Assistant.
 
@@ -172,7 +172,7 @@ I made my Autodarts dartboard part of Home Assistant: a scoreboard on any tablet
 ```markdown title="Post"
 I play darts on an Autodarts board, whose cameras score every dart, and I wanted the whole game in Home Assistant. So I built an integration for it, HomeDarts for Autodarts: free, open source and local.
 
-- **Local push, no cloud.** It connects to the Board Manager on the board PC in your network; no Autodarts account needed.
+- **Local push, no cloud.** It connects to the Board Manager on the board PC in your network. HomeDarts itself needs no Autodarts account.
 - **Your own dart machine.** X01, Cricket, party and training games, a bot and tournaments, with a full-screen scoreboard and a caller for a tablet or TV at the board.
 - **An event for every dart.** Visits, busts, legs and matches as events, seven dashboard cards and seventeen blueprints: a light show on a 180, a photo of the board after a checkout, a weekly report, games started by voice.
 
@@ -195,7 +195,7 @@ I built a free scoreboard, bot and stats for Autodarts boards that run at home, 
 ```
 
 ```markdown title="Post"
-I play on an Autodarts board, and in my spare time I built HomeDarts for Autodarts, a free, open-source add-on that turns it into a dart machine at home. It runs in Home Assistant, free smart home software for a Raspberry Pi or a mini PC, and talks to the board PC in your network, without an Autodarts account.
+I play on an Autodarts board, and in my spare time I built HomeDarts for Autodarts, a free, open-source add-on that turns it into a dart machine at home. It runs in Home Assistant, free smart home software for a Raspberry Pi or a mini PC, and talks to the board PC in your network. HomeDarts itself needs no Autodarts account.
 
 - **Play:** X01 from 101 to 1001 with double or master out, six Cricket games, party games such as Shanghai and Killer, training games such as Bob's 27, a bot from level 20 to 120 and tournaments of three to 32 players.
 - **At the board:** a full-screen scoreboard for a tablet or TV with checkout routes, a caller and confetti on a 180.
@@ -215,7 +215,7 @@ An unofficial community project, not affiliated with Autodarts. Feedback from pl
 In the channel of the Autodarts Discord where members share their own projects, with the [video](media/hero-en.mp4) uploaded along with it. The angle brackets keep Discord from adding a preview to every link. The German message is on the [German page](creator-kit.de.md#autodarts-discord).
 
 ```markdown title="Message"
-**HomeDarts for Autodarts**: I built a free, open-source integration that brings the board into Home Assistant, locally and in real time, without an Autodarts account.
+**HomeDarts for Autodarts**: I built a free, open-source integration that brings the board into Home Assistant, locally and in real time. HomeDarts itself needs no Autodarts account.
 
 - A full-screen scoreboard for a tablet or TV with a caller: X01, Cricket, party and training games, a bot and tournaments
 - An event for every dart, bust, leg and match: a light show on a 180, a photo after a checkout, games started by voice

@@ -23,7 +23,7 @@ Dein Autodarts-Board wird Teil deines Smart Homes: Anzeigetafel auf jedem Tablet
 Eine kurze Beschreibung:
 
 ```text
-HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Autodarts-Board in Echtzeit mit Home Assistant verbindet, lokal und ohne Konto. Sie bringt eine Anzeigetafel für das Tablet am Board, X01, Cricket, Party- und Trainingsspiele, einen Bot, Turniere, Spielerstatistik mit Trefferbildern und Ereignisse für eigene Automationen, etwa Licht, das beim 180er aufblitzt.
+HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Autodarts-Board lokal und in Echtzeit mit Home Assistant verbindet. HomeDarts selbst braucht kein Autodarts-Konto. Die Integration bringt eine Anzeigetafel für das Tablet am Board, X01, Cricket, Party- und Trainingsspiele, einen Bot, Turniere, Spielerstatistik mit Trefferbildern und Ereignisse für eigene Automationen, etwa Licht, das beim 180er aufblitzt.
 ```
 
 ## Fakten
@@ -33,7 +33,7 @@ HomeDarts for Autodarts ist eine kostenlose Open-Source-Integration, die ein Aut
 | Name | HomeDarts for Autodarts, kurz HomeDarts (`homedarts-for-autodarts`) |
 | Früherer Name | Autodarts, bis Version 1.18; Autodarts hat um einen eigenen Namen gebeten ([Von Autodarts zu HomeDarts](new-name.de.md)) |
 | Preis | Kostenlos, Open Source unter der Lizenz AGPL-3.0-or-later |
-| Verbindung | Lokal und in Echtzeit mit dem Board Manager auf dem Board-PC; kein Autodarts-Konto, keine Cloud |
+| Verbindung | Lokal und in Echtzeit mit dem Board Manager auf dem Board-PC; HomeDarts selbst braucht kein Autodarts-Konto und keine Cloud, die Software des Boards [braucht ein Konto](faq.de.md#brauche-ich-ein-autodarts-konto-oder-ein-abo) |
 | Spiele | X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele |
 | Spielen | Bis zu vier Spieler oder zwei Teams zu zweit, bei den Partyspielen bis zu acht, Handicap-Startpunkte, ein Bot mit Stärke 20 bis 120, Turniere für drei bis 32 Spieler |
 | Anzeigetafel | Eine Vollbild-Ansicht für Tablet oder Fernseher, mit Spielauswahl, Korrekturen, Caller und Ruhemodus |
@@ -150,7 +150,7 @@ HomeDarts for Autodarts: dein Dartboard im Smart Home, mit Anzeigetafel, Bot und
 
 Ich spiele an einem Autodarts-Board und wollte das ganze Spiel in Home Assistant haben, nicht nur die letzte Punktzahl. Eine vollständige Lösung habe ich nicht gefunden, also habe ich in meiner Freizeit eine gebaut: **HomeDarts for Autodarts**, kostenlos und Open Source unter der Lizenz AGPL-3.0-or-later.
 
-- **Lokal und in Echtzeit.** Die Integration spricht mit dem Board Manager auf dem Board-PC in deinem Netzwerk: kein Autodarts-Konto, keine Cloud, nichts verlässt dein Zuhause.
+- **Lokal und in Echtzeit.** Die Integration spricht mit dem Board Manager auf dem Board-PC in deinem Netzwerk. HomeDarts selbst braucht kein Autodarts-Konto und keine Cloud.
 - **Ein Dartautomat für zu Hause.** X01, sechs Cricket-Spiele, neun Party- und acht Trainingsspiele, ein Bot mit Stärke 20 bis 120 und Turniere, auf einer Anzeigetafel im Vollbild für Tablet oder Fernseher, mit Caller.
 - **Jeder Dart für deine Automationen.** Ereignisse für jeden Dart, jede Aufnahme, jedes Überwerfen, Leg und Match, sieben Dashboard-Karten und siebzehn Blueprints, von der Licht-Show beim 180er bis zum Wochenbericht. Die Statistik mit Trefferbildern bleibt in deinem Home Assistant.
 
@@ -168,7 +168,7 @@ Rückmeldungen von echten Boards entscheiden, was als Nächstes kommt. Und wenn 
 Im Kanal des Autodarts-Discords, in dem Mitglieder ihre eigenen Projekte zeigen, zusammen mit dem hochgeladenen [Video](media/hero-de.mp4). Die spitzen Klammern halten Discord davon ab, unter jeden Link eine Vorschau zu setzen. Die englische Nachricht steht auf der [englischen Seite](creator-kit.md#autodarts-discord).
 
 ```markdown title="Nachricht"
-**HomeDarts for Autodarts**: Ich habe eine kostenlose Open-Source-Integration gebaut, die das Board in Home Assistant bringt, lokal und in Echtzeit, ohne Autodarts-Konto.
+**HomeDarts for Autodarts**: Ich habe eine kostenlose Open-Source-Integration gebaut, die das Board in Home Assistant bringt, lokal und in Echtzeit. HomeDarts selbst braucht kein Autodarts-Konto.
 
 - Eine Anzeigetafel im Vollbild für Tablet oder Fernseher mit Caller: X01, Cricket, Party- und Trainingsspiele, ein Bot und Turniere
 - Ein Ereignis für jeden Dart, jedes Überwerfen, Leg und Match: Licht-Show beim 180er, ein Foto nach dem Checkout, Spiele per Sprache starten

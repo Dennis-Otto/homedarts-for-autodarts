@@ -44,7 +44,7 @@ Avec Board Manager 2, Home Assistant trouve en général la cible tout seul : *
 
 <img src="images/en/setup.webp" alt="Animation : la configuration en cinq étapes légendées, en anglais, sur l'écran d'un téléphone. 1 : Home Assistant affiche la cible trouvée sous Découvertes. 2 : ajouter et confirmer dans la fenêtre Cible Autodarts détectée ; la cible est configurée et sa page d'appareil s'ouvre. 3 : paramètres, tableaux de bord, ajouter un tableau de bord. 4 : la recherche trouve HomeDarts, le titre HomeDarts, créer. 5 : le nouveau tableau de bord s'ouvre sur la vue en direct, puis sur le tableau des scores, qui compte trois triples 20 jusqu'à 180" width="100%">
 
-Sinon, sélectionnez le bouton ci-dessus, puis choisissez **Rechercher des cibles sur ce réseau**, ou **Saisir l'adresse de la cible** avec l'adresse IP du PC de la cible. Aucun compte Autodarts n'est nécessaire.
+Sinon, sélectionnez le bouton ci-dessus, puis choisissez **Rechercher des cibles sur ce réseau**, ou **Saisir l'adresse de la cible** avec l'adresse IP du PC de la cible. HomeDarts lui-même n'a besoin d'aucun compte Autodarts.
 
 <img src="images/en/setup-menu.png" alt="Le menu de configuration de HomeDarts : rechercher des cibles sur ce réseau, saisir l'adresse d'une cible, une cible via Bluetooth ou une cible sans Autodarts" width="580">
 

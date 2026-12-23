@@ -6,7 +6,7 @@ description: "X01, Cricket, party and training games in Home Assistant: matches,
 
 [← Documentation](README.md) · [Deutsch](games.de.md)
 
-Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001, six Cricket games, nine party games and eight training games, alone, as a match of up to four players, a party game of up to eight or a tournament of up to 32. Home Assistant counts every dart the board detects, recognizes busts, shows the checkout route and keeps the game through restarts. No Autodarts account, no cloud and no browser tab are needed.
+Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001, six Cricket games, nine party games and eight training games, alone, as a match of up to four players, a party game of up to eight or a tournament of up to 32. Home Assistant counts every dart the board detects, recognizes busts, shows the checkout route and keeps the game through restarts. The games themselves need no Autodarts account, no cloud and no browser tab.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet at the board, New game opens the game screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
