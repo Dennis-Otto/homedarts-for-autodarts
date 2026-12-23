@@ -1873,7 +1873,8 @@ export function scoreboardCard(PadCard) {
       const score = current ? (usable(visit) ? visit.state : "–") : last ? String(last.score) : "–";
       const name = current ? "visit_short" : "last_short";
       const style = current ? "sum" : "sum last";
-      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span><span class="value">${escapeHtml(score)}</span>`;
+      // The space keeps the word and the score apart for screen readers and voice control.
+      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span> <span class="value">${escapeHtml(score)}</span>`;
       if (!undo) return `<div class="${style}">${content(name)}</div>`;
       const confirm = this._confirm === "undo";
       const shown = confirm ? "undo_short" : name;

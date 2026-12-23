@@ -641,7 +641,7 @@ test("the keypad enters darts while manual entry is on", () => {
   card.hass = update(hass, { ...entering, ...practice({ undo: true }) });
   assert.equal($(card, '.pad [data-pad="undo"]'), null);
   $(card, '.visit [data-pad="undo"]').click();
-  assert.equal(text(card, ".visit .sum"), "Undo?–");
+  assert.equal(text(card, ".visit .sum"), "Undo? –");
   $(card, '.visit [data-pad="undo"]').click();
   assert.deepEqual(actions(hass).at(-1), ["undo_visit", { config_entry_id: ENTRY }]);
   card.hass = update(hass, { ...entering, ...practice({ undo: false }), ...visit(dart(20, 1, { dart: 1 })) });
@@ -712,10 +712,10 @@ test("without the keypad, a tap on the last visit beside the darts undoes it", (
   const shown = () => [tile().className, text(card, ".visit .sum"), tile().getAttribute("aria-label")];
   // It takes the place of a button of its own, so nothing below the darts appears.
   assert.equal($(card, ".pad-area").hidden, true);
-  assert.deepEqual(shown(), ["sum last tappable", "Last85", "Last 85 – Undo last visit"]);
+  assert.deepEqual(shown(), ["sum last tappable", "Last 85", "Last 85 – Undo last visit"]);
   assert.equal(tile().querySelectorAll(".cue.undo").length, 1);
   tile().click();
-  assert.deepEqual(shown(), ["sum last tappable confirm", "Undo?85", "Undo? 85 – Confirm?"]);
+  assert.deepEqual(shown(), ["sum last tappable confirm", "Undo? 85", "Undo? 85 – Confirm?"]);
   assert.deepEqual(actions(hass), []);
   tile().click();
   assert.deepEqual(actions(hass), [["undo_visit", { config_entry_id: ENTRY }]]);
@@ -725,14 +725,14 @@ test("without the keypad, a tap on the last visit beside the darts undoes it", (
   const off = mount("homedarts-scoreboard-card", hass, { corrections: false });
   off.hass = update(hass, { ...practice({ undo: true }), ...last });
   assert.equal($(off, '[data-pad="undo"]'), null);
-  assert.equal(text(off, ".visit .sum"), "Last85");
+  assert.equal(text(off, ".visit .sum"), "Last 85");
   // A board without a config entry sends the actions without one; an unknown last
   // visit still undoes.
   const alone = mount(
     "homedarts-scoreboard-card",
     makeHass({ states: { ...READY, ...practice({ undo: true }), ...visit() } }),
   );
-  assert.equal(text(alone, ".visit .sum"), "Last–");
+  assert.equal(text(alone, ".visit .sum"), "Last –");
   $(alone, '[data-pad="undo"]').click();
   $(alone, '[data-pad="undo"]').click();
   assert.deepEqual(alone._hass.calls.at(-1), ["homedarts", "undo_visit", {}]);
