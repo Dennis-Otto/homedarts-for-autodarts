@@ -6,8 +6,8 @@ name: Docker E2E
 # steps). They all run side by side. Every night and every manual run test everything.
 # A pull request runs the tests only when it changes what they run or mount; one that
 # changes only the documentation or other workflows skips them. A push to main skips
-# what ran and passed for the very same files in its pull request. Either way
-# the job "e2e" reports the result, and it is the check that main requires.
+# them when the check e2e passed for the very same files in its pull request. Either
+# way the job "e2e" reports the result, and it is the check that main requires.
 
 on:
   push:
@@ -182,14 +182,13 @@ jobs:
           number="" head=""
           if [[ "$EVENT" == push ]]; then read -r number head <<<"$(same_files "$COMMIT")" || true; fi
           if [[ -n "$head" ]] && passed "$head" e2e; then
-            # Only what ran for the pull request: a push still runs the tests that it
-            # skipped, which find a change that breaks them from outside their list
-            # (docs/decisions/0967-a-push-to-main-repeats-no-end-to-end-test.md).
-            if passed "$head" scenario; then run=false; fi
-            if passed "$head" live%20demo; then demo_run=false; fi
-          fi
-          if [[ "$run$demo_run" != truetrue ]]; then
-            reason="The pull request #$number tested the very files of this commit, and what passed there isn't repeated. The Home Assistant tests run: $run. The live demo runs: $demo_run."
+            # The check e2e passes once every test passed that had to run. One that the
+            # pull request skipped changes nothing that the test uses, and the night
+            # finds what breaks it from outside the list
+            # (docs/decisions/0979-a-merge-that-changes-no-test-runs-none.md).
+            run=false
+            demo_run=false
+            reason="The check e2e of the pull request #$number passed for the very files of this commit, so no test runs again."
           elif [[ "$EVENT" != pull_request ]]; then
             reason="A run of $EVENT tests everything."
           elif ((${CHANGED:-0} >= 3000)); then

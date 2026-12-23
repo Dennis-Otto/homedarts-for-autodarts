@@ -659,9 +659,10 @@ changes more files than the API lists (3000), the tests run.
 A push to `main` repeats no test that just passed. `main` takes only a pull request that
 is up to date with it, so the commit of the merge has the same tree of files, byte for
 byte, as the head that the pull request tested. *changes* compares the two trees and
-reads the checks of that head: the test jobs that ran and passed there are skipped. Those
-that the pull request skipped run, so that a change from outside the table that still
-breaks a test shows on `main`. Every other push, such as one without a pull request, and
+reads the check `e2e` of that head: once it passed, the push runs no test, neither those
+that passed there nor those that the pull request skipped, because it changes nothing that
+they use. A change from outside the table that still breaks a test shows in the night.
+Every other push, such as one without a pull request, and
 one for which the API doesn't answer, tests everything, and so do every night and every
 manual run. Every night they
 also run against the beta of
@@ -670,7 +671,7 @@ next release stops ([Home Assistant's warnings about the integration](#home-assi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/e2e-gate-dark.png">
-  <img src="images/en/e2e-gate-light.png" alt="When the end-to-end tests run: a push to main repeats no test that passed for the very same files in its pull request, and runs every other; the nightly run and a manual run always run the test jobs. For a pull request, the job changes asks the API for its files; when the tests use one of them, or the files are unknown, the test jobs run, otherwise they are skipped in seconds. The required check e2e passes when every test job passed or none had to run, and fails when a job failed or was cancelled." width="560">
+  <img src="images/en/e2e-gate-light.png" alt="When the end-to-end tests run: a push to main runs no test when the check e2e passed for the very same files in its pull request; every other push, the nightly run and a manual run always run the test jobs. For a pull request, the job changes asks the API for its files; when the tests use one of them, or the files are unknown, the test jobs run, otherwise they are skipped in seconds. The required check e2e passes when every test job passed or none had to run, and fails when a job failed or was cancelled." width="560">
 </picture>
 
 `main` requires one check of the end-to-end tests, `e2e`, from the job *gate*. A
