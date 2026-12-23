@@ -461,10 +461,10 @@ test("full screen fills the screen from edge to edge, with a button the size of 
   const style = $(setup(), "style").textContent;
   const has = (pattern) => assert.match(style, pattern);
   has(/:host\(:fullscreen\) \{ overflow-y: auto; background: var\(--primary-background-color, #111\); \}/);
-  has(/:host\(:fullscreen\) ha-card \{ height: auto; min-height: 100%; border: none; border-radius: 0; \}/);
+  has(/:host\(:fullscreen\) ha-card \{ height: auto; min-height: 100%; border: 0; border-radius: 0; \}/);
   // Where the card fills the page instead, it does so as a popover, without the look of one.
   has(/:host\(\[data-filled\]\) \{\s*position: fixed; inset: 0;[^}]*height: 100dvh; max-width: none; max-height: none;/);
-  has(/:host\(\[data-filled\]\) ha-card \{ height: auto; min-height: 100%; border: none; border-radius: 0; \}/);
+  has(/:host\(\[data-filled\]\) ha-card \{ height: auto; min-height: 100%; border: 0; border-radius: 0; \}/);
   // Without Home Assistant's header, only the safe areas take room from the height.
   has(/\.scoreboard\.fullscreen \{\s*--ad-taken: calc\(\s*var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\) \+/);
   has(/touch-action: manipulation;\s*\}/);
