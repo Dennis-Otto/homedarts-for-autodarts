@@ -128,7 +128,10 @@ const choose = async (id, value, kind = "change") => {
 // somebody chooses in it, until the page sets something else.
 const play = (name) => {
   let value;
-  Object.defineProperty($("game"), "value", { configurable: true, get: () => value, set: (next) => (value = next) });
+  const set = (next) => {
+    value = next;
+  };
+  Object.defineProperty($("game"), "value", { configurable: true, get: () => value, set });
   return choose("game", name);
 };
 const type = async (text) => {
