@@ -1,0 +1,13 @@
+flowchart TB
+  accTitle: How a skin gets from the playground to other people
+  accDescr: In the playground, you change a skin and check it. From there it goes one of two ways. Download gives you the file for the folder www of your own Home Assistant, and your scoreboard wears it. The template for skins makes a repository of your own on GitHub. There, every change is checked, and Publish makes a release. The Marketplace brings it to other people, and to you.
+  PLAY["Playground:<br/>change it, check it"] -- "Download" --> WWW["Folder www of<br/>your Home Assistant"]
+  WWW --> OWN["Your scoreboard"]
+  PLAY -- "Template for skins" --> REPO["Your repository on GitHub:<br/>every change is checked"]
+  REPO -- "Publish" --> RELEASE["Release"]
+  RELEASE --> MARKET["Marketplace"]
+  MARKET --> OTHERS["Everybody's scoreboard"]
+  classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+  classDef begin fill:#0075c92e,stroke:#0075c9,stroke-width:2px
+  class OWN,OTHERS done
+  class PLAY begin

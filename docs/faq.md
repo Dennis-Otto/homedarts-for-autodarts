@@ -52,7 +52,7 @@ Yes. Set up a dartboard without Autodarts and enter every dart on the keypad of 
 
 ### My Autodarts board has no cameras yet. Can I score by hand?
 
-Yes, on the board itself: no second dartboard is needed. Switch on *Practice manual entry* in the *Game settings* view of the automatic dashboard, and *Keypad for darts entered by hand* in the dashboard's editor, its menu (⋮) → **Edit dashboard**, section *Scoreboard view*. The *Scoreboard* view then shows the keypad, and the detection need not run. Its darts count for the board's games, its training and its statistics, which stay with the board when the cameras come; switch *Practice manual entry* off then, and the cameras take over. A dartboard without Autodarts is the way for a board without Autodarts at all, and it keeps statistics of its own. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Yes, on the board itself: no second dartboard is needed. Switch on *Practice manual entry* in the *Game settings* view of the automatic dashboard, and *Keypad for darts entered by hand* in the dashboard's editor, by the pencil at the top right, on a phone by the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. The *Scoreboard* view then shows the keypad, and the detection need not run. Its darts count for the board's games, its training and its statistics, which stay with the board when the cameras come; switch *Practice manual entry* off then, and the cameras take over. A dartboard without Autodarts is the way for a board without Autodarts at all, and it keeps statistics of its own. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### Can I play online matches?
 

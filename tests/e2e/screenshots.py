@@ -44,6 +44,7 @@ from playwright.sync_api import (
     BrowserContext,
     Locator,
     Page,
+    expect,
     sync_playwright,
 )
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -3184,6 +3185,20 @@ def scoreboard_portrait(page: Page) -> None:
     end_match(page)
 
 
+# A module that every dashboard loads, as somebody adds one, and gone again.
+ADD_RESOURCE = """
+async (url) => {
+  const hass = document.querySelector('home-assistant').hass;
+  const made = await hass.callWS({ type: 'lovelace/resources/create', res_type: 'module', url });
+  return made.id;
+}
+"""
+REMOVE_RESOURCE = """
+async (id) => {
+  const hass = document.querySelector('home-assistant').hass;
+  await hass.callWS({ type: 'lovelace/resources/delete', resource_id: id });
+}
+"""
 # The scoreboard as its editor would set it, with another look.
 WEAR = f"""
 (skin) => {{
@@ -4557,9 +4572,228 @@ async () => {
 """
 
 
+FIRST_SKIN_CAPTIONS = {
+    "en": (
+        "A skin is running already, beside its code",
+        "Choose another color",
+        "Take an idea, and see how it is done",
+        "Look at it on every screen",
+        "Check my skin finds what nobody sees",
+    ),
+    "de": (
+        "Ein Skin läuft schon, neben seinem Code",
+        "Wähle eine andere Farbe",
+        "Nimm eine Idee, und sieh, wie es geht",
+        "Sieh ihn dir auf jedem Bildschirm an",
+        "Prüfe meinen Skin findet, was niemand sieht",
+    ),
+}
+# The accent color of the guide, as somebody chooses it in its field.
+PINK = """
+() => {
+  const field = [...document.querySelectorAll('#swatches label')]
+    .find((label) => label.textContent.trim() === 'accent').querySelector('input');
+  field.value = '#ff4fa3';
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+"""
+# Changes in the code, each as what was there and what comes in its place.
+CODE = """
+(changes) => {
+  const area = document.getElementById('code');
+  for (const [from, to] of changes) {
+    if (!area.value.includes(from)) throw new Error(`not in the code: ${from}`);
+    area.value = area.value.replace(from, to);
+  }
+  area.dispatchEvent(new Event('input'));
+}
+"""
+IDEAS_IN_SIGHT = """
+() => document.getElementById('ideas').scrollIntoView({ block: 'end' })
+"""
+
+
+def first_skin(page: Page, address: str) -> str:
+    """The way of the guide through the playground, as an animation and as the pictures
+    of its steps; returns the code of the skin that comes out."""
+    page.set_viewport_size({"width": 1180, "height": 800})
+    page.goto(address)
+    good = page.locator("#status .good")
+    good.wait_for()
+    page.evaluate("async () => { await window.playground.show({ move: 56 }); }")
+    # The page as it opens, down to the end of the code.
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.frame_locator(".screen iframe").locator(".side.up").wait_for()
+    settle(page)
+    path = OUTPUT / "first-skin-start.png"
+    code = page.locator(".editor").bounding_box()
+    clip = {"x": 0, "y": 0, "width": 1440, "height": code["y"] + code["height"] + 20}
+    page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
+    saved(path)
+    page.set_viewport_size({"width": 1180, "height": 800})
+    page.evaluate("() => document.querySelector('.bench').scrollIntoView()")
+    recorder = CaptionRecorder(page, FIRST_SKIN_CAPTIONS[LANGUAGE])
+
+    def shot(hold: int) -> None:
+        rest_pointer(page)
+        page.wait_for_timeout(500)
+        recorder.shot(hold)
+
+    def press(target: Locator, hold: int, act: str | None = None) -> None:
+        """The finger on a control, and what it does."""
+        box = target.bounding_box()
+        center = [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2]
+        page.evaluate(TAP, center)
+        recorder.shot(700)
+        page.evaluate(UNTAP)
+        if act:
+            page.evaluate(act)
+        else:
+            target.click()
+        shot(hold)
+
+    shot(2600)
+    recorder.step = 2
+    accent = page.locator("#swatches label", has_text="accent")
+    press(accent, 2000, PINK)
+    recorder.step = 3
+    for _ in range(2):
+        page.evaluate(IDEAS_IN_SIGHT)
+        press(page.locator("#idealist button").nth(0), 2000)
+    page.evaluate("() => document.querySelector('.bench').scrollIntoView()")
+    page.evaluate(CODE, [["${side.name}", "🎯 ${side.name}"]])
+    recorder.step = 4
+    press(page.locator("#sizes button").last, 2600)
+    page.evaluate("() => window.playground.resize('tv')")
+    recorder.step = 5
+    page.locator(".check").scroll_into_view_if_needed()
+    page.locator("#run").click()
+    page.locator("#result").wait_for(timeout=120_000)
+    page.locator(".check").scroll_into_view_if_needed()
+    shot(3400)
+    recorder.save("first-skin", width=SETUP_WIDTH)
+
+    page.evaluate(
+        CODE,
+        [
+            ['name: "My first skin"', 'name: "Neon"'],
+            ['id: "first"', 'id: "neon"'],
+        ],
+    )
+    expect(good).to_contain_text("Neon 0.1.0")
+    page.evaluate("() => document.querySelector('.editor').scrollTo(0, 0)")
+    settle(page)
+    path = OUTPUT / "first-skin-name.png"
+    page.locator(".editor").scroll_into_view_if_needed()
+    top, end = (
+        page.locator(place).bounding_box()
+        for place in ("#status", ".write > :last-child")
+    )
+    offset = page.evaluate("scrollY")
+    # Nothing of the colors above the code.
+    clip = {
+        "x": top["x"] - 8,
+        "y": top["y"] + offset - 8,
+        "width": top["width"] + 16,
+        "height": end["y"] + end["height"] - top["y"] + 16,
+    }
+    page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
+    saved(path)
+    code = page.evaluate("() => window.playground.files[window.playground.main]")
+    # A mistake that nobody sees at the own board: with four players, the scores are too wide.
+    page.evaluate(CODE, [["min(3.6em, 50cqw / var(--columns))", "3.6em"]])
+    expect(good).to_be_visible()
+    page.wait_for_timeout(500)
+    page.locator("#run").click()
+    page.locator("#findings li").first.wait_for(timeout=120_000)
+    settle(page)
+    path = OUTPUT / "first-skin-check.png"
+    page.locator(".check").screenshot(path=str(path), animations="allow")
+    saved(path)
+    return code
+
+
+# The words of Home Assistant on the page of the resources.
+RESOURCE_BUTTON = {"en": "Add resource", "de": "Ressource hinzufügen"}
+# The section with the scoreboard, open, with the skin under Look.
+LOOK_CHOSEN = """
+(editor) => {
+  editor.setConfig({ ...editor._config, scoreboard: { skin: 'neon' } });
+  const panels = [...editor.querySelectorAll('ha-form')]
+    .flatMap((form) => [...form.shadowRoot.querySelectorAll('ha-form-expandable')]);
+  for (const panel of panels) {
+    const open = panel.shadowRoot.querySelector('ha-expansion-panel');
+    open.expanded = panel.schema.name === 'scoreboard';
+  }
+}
+"""
+
+
+def skin_at_home(browser: Browser, code: str) -> None:
+    """The skin of the guide on the own board: its file under the resources of the
+    dashboards, chosen under Look, and shown anew by the page that follows it."""
+    context = new_context(
+        browser,
+        viewport={"width": 1280, "height": 900},
+        device_scale_factor=2,
+        locale=LOCALE,
+        color_scheme="dark",
+    )
+    # As the folder www serves it; the demo has none.
+    context.route(
+        "**/local/homedarts-neon.js*",
+        lambda route: route.fulfill(
+            body=code, content_type="text/javascript", headers={"ETag": '"neon"'}
+        ),
+    )
+    page = context.new_page()
+    page.goto(f"{HA}/config/lovelace/resources")
+    page.get_by_role("button", name=RESOURCE_BUTTON[LANGUAGE]).first.click()
+    dialog = page.locator("dialog-lovelace-resource-detail")
+    dialog.locator("input").first.fill("/local/homedarts-neon.js")
+    page.wait_for_timeout(500)
+    dialog_shot(page, dialog, "first-skin-resource")
+    page.keyboard.press("Escape")
+    resource = page.evaluate(ADD_RESOURCE, "/local/homedarts-neon.js")
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
+        timeout=60000,
+    )
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    dialog = page.locator("dialog-dashboard-strategy-editor")
+    editor = dialog.locator("homedarts-strategy-editor")
+    editor.locator("> ha-form").wait_for(timeout=15000)
+    editor.evaluate(LOOK_CHOSEN)
+    page.wait_for_timeout(1500)
+    dialog_shot(page, dialog, "first-skin-look")
+    # As far as the look, the first field of the section.
+    path = OUTPUT / "first-skin-look.png"
+    with Image.open(path) as image:
+        image.load()
+    image.crop((0, 0, image.width, round(image.height * 0.54))).save(path)
+    saved(path)
+    page.keyboard.press("Escape")
+
+    board = match_of(page, ["Alex", "Sam"], "501")
+    board.goto(f"{HA}/homedarts-auto/scoreboard?homedarts_skin=live")
+    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
+    board.evaluate(WEAR, "neon")
+    wait_card(board, "!!r.querySelector('.main > .scene')", SCOREBOARD)
+    control({"event": "Throw detected", "throws": [at("T20"), at("T19")]})
+    wait_card(
+        board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 2", SCOREBOARD
+    )
+    board.locator("body > output").wait_for()
+    page_shot(board, "first-skin-live")
+    page.evaluate(REMOVE_RESOURCE, resource)
+    end_match(page)
+    context.close()
+
+
 def playground(browser: Browser) -> None:
     """The playground for skins of the website: the code of a skin beside the scoreboard
-    that wears it. It needs no Home Assistant."""
+    that wears it, and the way of the guide from there to the own board."""
     # A small server of its own, as for its test.
     from live_demo import Quiet, website
 
@@ -4577,7 +4811,8 @@ def playground(browser: Browser) -> None:
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         page = context.new_page()
-        page.goto(f"http://127.0.0.1:{server.server_port}/playground/index.html")
+        address = f"http://127.0.0.1:{server.server_port}/playground/index.html"
+        page.goto(address)
         page.locator("#status .good").wait_for()
         page.evaluate(PLAYGROUND)
         stage = page.frame_locator(".screen iframe")
@@ -4589,9 +4824,12 @@ def playground(browser: Browser) -> None:
         clip = {"x": 0, "y": 0, "width": 1440, "height": bench["y"] + bench["height"]}
         page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
         saved(path)
+        page.evaluate("() => localStorage.clear()")
+        code = first_skin(page, address)
         page.close()
         server.shutdown()
     context.close()
+    skin_at_home(browser, code)
 
 
 def setup(browser: Browser) -> None:

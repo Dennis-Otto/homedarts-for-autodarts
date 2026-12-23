@@ -1,0 +1,13 @@
+flowchart TB
+  accTitle: Wie ein Skin von der Spielwiese zu anderen kommt
+  accDescr: Auf der Spielwiese änderst du einen Skin und prüfst ihn. Von dort geht es auf zwei Wegen weiter. Herunterladen gibt dir die Datei für den Ordner www deines eigenen Home Assistant, und deine Anzeigetafel trägt ihn. Die Vorlage für Skins macht dir ein eigenes Repository auf GitHub. Dort wird jede Änderung geprüft, und Publish macht ein Release. Der Marketplace bringt ihn zu anderen, und zu dir.
+  PLAY["Spielwiese:<br/>ändern, prüfen"] -- "Herunterladen" --> WWW["Ordner www<br/>deines Home Assistant"]
+  WWW --> OWN["Deine Anzeigetafel"]
+  PLAY -- "Vorlage für Skins" --> REPO["Dein Repository auf GitHub:<br/>jede Änderung wird geprüft"]
+  REPO -- "Publish" --> RELEASE["Release"]
+  RELEASE --> MARKET["Marketplace"]
+  MARKET --> OTHERS["Die Anzeigetafeln<br/>der anderen"]
+  classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+  classDef begin fill:#0075c92e,stroke:#0075c9,stroke-width:2px
+  class OWN,OTHERS done
+  class PLAY begin
