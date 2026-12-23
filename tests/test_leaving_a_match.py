@@ -303,6 +303,28 @@ def test_killer_still_choosing_goes_on_without_the_seat():
     assert (up(games), games.practice_snapshot()["phase"]) == ("Alex", "play")
 
 
+def test_cricket_goes_on_with_the_marks_of_the_others():
+    games = games_of("cricket", FRIENDS[:3])
+    visit(games, T20, S20)
+    visit(games, ("T19", 19, 3))
+    visit(games, MISS)
+    leave(games, "Alex")
+    # The marks of 20, 19, 18 and so on; the 20 that Alex closed is open again.
+    assert scores(games, "marks") == {"Sam": [0, 3, *[0] * 5], "Kim": [0] * 7}
+    assert up(games) == "Sam"
+
+
+def test_round_the_world_goes_on_from_the_numbers_of_the_others():
+    games = games_of("round_the_world", FRIENDS[:3])
+    visit(games, ("S1", 1, 1), ("S2", 2, 1))
+    visit(games, ("S1", 1, 1))
+    visit(games, MISS)
+    leave(games, "Alex")
+    assert scores(games, "progress") == {"Sam": 1, "Kim": 0}
+    visit(games, ("S2", 2, 1))
+    assert scores(games, "progress") == {"Sam": 2, "Kim": 0}
+
+
 @given(data=st.data())
 def test_every_game_goes_on_in_turn(data):
     """Whoever leaves whenever: the others keep their scores and their order, and

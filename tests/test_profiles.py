@@ -401,6 +401,18 @@ def test_a_renamed_profile_keeps_its_numbers_matches_and_head_to_head():
     assert [entry["name"] for entry in summary["players"]] == ["Sam", "Lea"]
 
 
+def test_a_match_without_a_summary_gets_the_new_name_too():
+    """The history holds matches from before each kept its summary."""
+    practice = named(501, "Sammy", "Lea")
+    win_leg(practice)
+    profiles = practice.profiles
+    del profiles.matches[0]["summary"]
+    assert profiles.rename("Sammy", "Sam") is False
+    (match,) = profiles.matches
+    assert [entry["name"] for entry in match["players"]] == ["Sam", "Lea"]
+    assert "summary" not in match
+
+
 def test_a_rename_leaves_a_stored_history_as_it_was():
     """The copy of the games to undo a visit shares the matches of the history:
     a rename after it gives them new players instead of changing the old ones."""
