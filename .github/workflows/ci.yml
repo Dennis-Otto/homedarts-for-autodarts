@@ -36,8 +36,24 @@ env:
   NPM_CONFIG_FETCH_TIMEOUT: "30000"
 
 jobs:
+  # After a merge, whether its pull request passed the check for the very same files: then
+  # nothing repeats it on main (decision 1472). In any doubt the check runs.
+  same-files:
+    name: same files
+    if: github.event_name == 'push'
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: ./.github/workflows/same-files.yml
+    with:
+      check: "check (home-assistant)"
+      artifacts: coverage
   check:
     name: check (home-assistant)
+    needs: same-files
+    if: ${{ !cancelled() && needs.same-files.outputs.passed != 'true' }}
     runs-on: ubuntu-24.04
     # A few times its longest run, so that a run that hangs ends early; a step that
     # installs, builds or downloads ends after five minutes.
@@ -226,6 +242,10 @@ jobs:
   # reports all of them, and the PR coach explains each one that failed.
   home-assistant:
     name: home-assistant
+    # Not after a merge, whose tree its pull request was checked with: main runs only
+    # what keeps a baseline, such as the coverage of the job check (decision 0009), and
+    # this job each week.
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     # The sum of the timeouts of its steps (HACS, hassfest, the oldest Home Assistant)
     # and room for the PR coach, so that a slow pull still gets its explanation.
