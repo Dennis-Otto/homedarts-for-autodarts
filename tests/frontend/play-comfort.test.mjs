@@ -980,3 +980,22 @@ test("the button that ends the visit says what comes next, and goes with the end
   assert.equal(said("cricket", "a match that ended level"), null);
   assert.equal(said("around_the_clock", "played to its end"), null);
 });
+
+test("after three darts, the keypad takes no fourth and points to the next player", () => {
+  const three = visit(dart(20, 3, { dart: 1 }), dart(20, 1, { dart: 2 }), dart(5, 1, { dart: 3 }));
+  const { hass, card } = setup({ ...visit(dart(20, 3, { dart: 1 })), "switch.practice_manual_entry": "on" }, { keypad: true });
+  const off = (selector) => $(card, selector).disabled;
+  const next = () => $(card, '[data-pad="next"]').classList.contains("go");
+  assert.deepEqual([off(".pad-number"), off('[data-pad="multiplier"]'), next()], [false, false, false]);
+  card.hass = update(hass, three);
+  assert.deepEqual([off(".pad-number"), off('[data-value="MISS"]'), off('[data-pad="multiplier"]'), off('[data-pad="next"]'), next()], [true, true, true, false, true]);
+  $(card, '[data-pad="board"]').click();
+  assert.equal($(card, ".pad-board").classList.contains("disabled"), true);
+  // A tap that was on its way when the third dart came sends nothing.
+  card._padAction("bed", "T20");
+  assert.deepEqual(actions(hass), []);
+  // Correcting one of the three still works.
+  card._pickDart(3);
+  card._padAction("bed", "T20");
+  assert.deepEqual(actions(hass).map(([service]) => service), ["correct_dart"]);
+});

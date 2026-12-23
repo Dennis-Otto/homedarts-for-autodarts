@@ -84,8 +84,9 @@ function padBoardHtml(pad, ui) {
         : `<circle class="spot" ${at} r="${fmt(8 * size)}"/>`;
     })
     .join("");
+  const off = pad.disabled || pad.full;
   return (
-    `<svg class="pad-board${pad.disabled ? " disabled" : ""}"${pad.disabled ? "" : ` data-pad="spot"`}` +
+    `<svg class="pad-board${off ? " disabled" : ""}"${off ? "" : ` data-pad="spot"`}` +
     ` viewBox="${viewBoxText(view)}" role="img" aria-label="${escapeHtml(t("pad_spot"))}">` +
     `<g class="face">${boardSvg("classic")}</g><g class="numbers">${numbersSvg("classic")}</g>${pins}</svg>` +
     `<div class="pad-hint" aria-hidden="true">${escapeHtml(t("pad_spot_hint"))}</div>`
@@ -306,7 +307,7 @@ export function padHtml(pad, ui) {
   const button = (action, value, content, extra = "", off = false) =>
     `<button type="button" data-pad="${action}"${value === undefined ? "" : ` data-value="${escapeHtml(value)}"`}` +
     ` data-focus="${escapeHtml(`${action}:${value ?? ""}`)}"` +
-    `${(pad.disabled && action !== "cancel") || off ? " disabled" : ""}${extra}>${content}</button>`;
+    `${(pad.disabled && action !== "cancel") || off || (pad.full && ["bed", "multiplier"].includes(action)) ? " disabled" : ""}${extra}>${content}</button>`;
   const title = pad.dart ? fill(t("correct_title"), { dart: pad.dart }) : pad.score ? t("score_title") : t("enter_title");
   const multipliers = [
     [1, "pad_single"],
@@ -334,7 +335,7 @@ export function padHtml(pad, ui) {
   const confirming = (action) => (pad.confirm === action ? " confirm" : "");
   const actions = pad.dart
     ? button("cancel", undefined, escapeHtml(t("pad_cancel")), ` class="secondary"`)
-    : (pad.next === null ? "" : button("next", undefined, confirm("next", pad.next ?? "next_player"), ` class="secondary${confirming("next")}"`)) +
+    : (pad.next === null ? "" : button("next", undefined, confirm("next", pad.next ?? "next_player"), ` class="secondary${pad.full ? " go" : ""}${confirming("next")}"`)) +
       (pad.undo === undefined
         ? ""
         : button(
