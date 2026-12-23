@@ -40,7 +40,8 @@ GitHub. The hooks lead them to the pages of the website where MkDocs alone can't
   nothing but the file edits that file.
 - The live demo in demo/ plays the cards of the integration, which the website
   takes from the integration as they are, so that it always shows the cards of its
-  version: after the build, they join the page of the demo.
+  version: after the build, they join the page of the demo. The playground for skins in
+  playground/ takes them from there.
 
 They also give search engines and the previews of shared links what they need:
 
@@ -55,9 +56,10 @@ They also give search engines and the previews of shared links what they need:
   so does the search of the website.
 - A page that asks search engines to leave it out, with <meta name="robots"
   content="noindex">, leaves the sitemap too, which lists the pages to index.
-- The live demo is no page of MkDocs, so it gets after the build what Material
-  gives each of its pages: its canonical address, the previews of a shared link,
-  with the preview card of the start page, and its entry in the sitemap.
+- The live demo and the playground for skins are no pages of MkDocs, so they get after
+  the build what Material gives each of its pages: their canonical address, the previews
+  of a shared link, with the preview card of the start page, and their entry in the
+  sitemap.
 
 A link to a page that doesn't exist fails the build, as it does in the Markdown.
 """
@@ -107,13 +109,13 @@ CARDS = (
     Path(__file__).resolve().parents[1] / "custom_components" / "homedarts" / "frontend"
 )
 DEMO = "demo"
-# The page of the live demo, from the root of the website.
-DEMO_PAGE = f"{DEMO}/index.html"
-# The title and the description of the live demo, in its head.
-DEMO_TITLE = re.compile(r"<title>([^<]*)</title>")
-DEMO_DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)">')
+# The live demo and the playground for skins, from the root of the website.
+OWN_PAGES = (f"{DEMO}/index.html", "playground/index.html")
+# The title and the description of such a page, in its head.
+OWN_TITLE = re.compile(r"<title>([^<]*)</title>")
+OWN_DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)">')
 # The preview card of the start page, 1200 x 630, which the social plugin of Material
-# draws with the name and the icon of the project: a shared link to the demo shows it.
+# draws with the name and the icon of the project: a shared link to such a page shows it.
 SOCIAL_CARD = "assets/images/social/index.png"
 # The canonical address and the previews of a shared link, as Material writes them in
 # the head of each of its pages.
@@ -471,26 +473,26 @@ def in_head(pattern: re.Pattern[str], head: str) -> str:
     return escape(unescape(found[1])) if found else ""
 
 
-def share_demo(site: Path, site_url: str) -> None:
-    """Give the live demo its canonical address, the previews of a shared link and
+def share_page(site: Path, site_url: str, page: str) -> None:
+    """Give a page of our own its canonical address, the previews of a shared link and
     its entry in the sitemap, as Material gives them to each page of MkDocs.
 
-    mkdocs serve builds the website again into the same folder, where the demo may
+    mkdocs serve builds the website again into the same folder, where the page may
     have them already.
     """
-    demo = site / DEMO_PAGE
-    url = urljoin(site_url, DEMO_PAGE)
-    text = demo.read_text("utf-8")
+    path = site / page
+    url = urljoin(site_url, page)
+    text = path.read_text("utf-8")
     head = text.partition("</head>")[0]
     if 'property="og:url"' not in head:
         shared = SHARED_HEAD.format(
             url=url,
-            title=in_head(DEMO_TITLE, head),
-            description=in_head(DEMO_DESCRIPTION, head),
+            title=in_head(OWN_TITLE, head),
+            description=in_head(OWN_DESCRIPTION, head),
             image=urljoin(site_url, SOCIAL_CARD),
         )
         shown = END_OF_HEAD.sub(lambda _: shared, text, count=1)
-        demo.write_bytes(shown.encode("utf-8"))
+        path.write_bytes(shown.encode("utf-8"))
     sitemap = site / "sitemap.xml"
     if not sitemap.is_file():
         return
@@ -522,9 +524,9 @@ def unlist(site: Path, site_url: str) -> None:
 
 
 def on_post_build(config: Any) -> None:
-    """The cards of the integration next to the page of the live demo, with its
-    previews of a shared link and its entry in the sitemap, and the sitemap without
-    the pages that search engines are to leave out.
+    """The cards of the integration next to the page of the live demo, the pages of our
+    own with their previews of a shared link and their entry in the sitemap, and the
+    sitemap without the pages that search engines are to leave out.
 
     The hooks of the blueprint, listed after these in mkdocs.yml, copy the sitemap
     into every folder of pages afterwards.
@@ -534,6 +536,7 @@ def on_post_build(config: Any) -> None:
     # The German website has no demo of its own; it links to the one in English.
     if (demo / "index.html").is_file():
         shutil.copytree(CARDS, demo, dirs_exist_ok=True)
-        if config.site_url:
-            share_demo(site, config.site_url)
+    for page in OWN_PAGES:
+        if config.site_url and (site / page).is_file():
+            share_page(site, config.site_url, page)
     unlist(site, config.site_url or "")

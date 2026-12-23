@@ -10,6 +10,8 @@ const MOVES = ["dart", "visit", "other"];
 
 export const lastTold = (told) => told.reduce((last, { event }) => Math.max(last, event.id), 0);
 
+const sameSize = ({ room: before }, { room }) => before.width === room.width && before.height === room.height;
+
 function causeOf(before, now, news, settings) {
   if (!before || before.game.id !== now.game.id) return "first";
   if (now.visit.id < before.visit.id) return "undo";
@@ -20,8 +22,7 @@ function causeOf(before, now, news, settings) {
   if (news.some(({ corrected }) => corrected)) return "correction";
   if (!same) return "visit";
   if (settings) return "settings";
-  const { width, height } = before.room;
-  return width !== now.room.width || height !== now.room.height ? "size" : "other";
+  return sameSize(before, now) ? "other" : "size";
 }
 
 // `seen` is the last event that the scene knew, `settings` whether what `ui` says has
@@ -43,4 +44,15 @@ export function changeOf(before, now, { told, seen, settings, still }) {
     before: cause === "first" ? null : before,
     animate: MOVES.includes(cause) && !still,
   });
+}
+
+// The steps from one state to the next, each with its state. Another size is always a step of
+// its own, before whatever came with it: a scene that fits its canvas to the room then never
+// misses one, such as with the dart that was thrown while a tablet was turned.
+export function changesTo(before, now, given) {
+  if (!before || sameSize(before, now)) return [{ state: now, change: changeOf(before, now, given) }];
+  const fitted = Object.freeze({ ...before, room: now.room });
+  const size = changeOf(before, fitted, { ...given, told: [], settings: false });
+  if (!given.settings && JSON.stringify(fitted) === JSON.stringify(now)) return [{ state: now, change: size }];
+  return [{ state: fitted, change: size }, { state: now, change: changeOf(fitted, now, given) }];
 }

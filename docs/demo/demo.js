@@ -334,12 +334,20 @@ const CARD_STYLE = `
 const ICON_STYLE = `
   :host { display: inline-flex; width: var(--mdc-icon-size, 24px); height: var(--mdc-icon-size, 24px); }
   svg { width: 100%; height: 100%; fill: currentColor; }`;
-// A medal, the only icon the cards ask Home Assistant for, by their badges.
-const MEDAL =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8M8 2h8l-2 5h-4z"/></svg>';
+// The icons that the cards ask Home Assistant for: full screen, the keypad, and a medal for the
+// badges, whichever they are.
+const ICONS = {
+  "mdi:fullscreen": "M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z",
+  "mdi:dialpad": "M5 3h3v3H5zM10.5 3h3v3h-3zM16 3h3v3h-3zM5 8h3v3H5zM10.5 8h3v3h-3zM16 8h3v3h-3zM5 13h3v3H5zM10.5 13h3v3h-3zM16 13h3v3h-3zM10.5 18h3v3h-3z",
+};
+const MEDAL = "M12 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8M8 2h8l-2 5h-4z";
 
 export function defineHomeElements(window) {
-  const elements = { "ha-card": `<style>${CARD_STYLE}</style><slot></slot>`, "ha-icon": `<style>${ICON_STYLE}</style>${MEDAL}` };
+  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] ?? MEDAL}"/></svg>`;
+  const elements = {
+    "ha-card": () => `<style>${CARD_STYLE}</style><slot></slot>`,
+    "ha-icon": (element) => `<style>${ICON_STYLE}</style>${icon(element.getAttribute("icon"))}`,
+  };
   for (const [name, html] of Object.entries(elements)) {
     if (window.customElements.get(name)) continue;
     window.customElements.define(
@@ -347,7 +355,7 @@ export function defineHomeElements(window) {
       class extends window.HTMLElement {
         connectedCallback() {
           if (this.shadowRoot) return;
-          this.attachShadow({ mode: "open" }).innerHTML = html;
+          this.attachShadow({ mode: "open" }).innerHTML = html(this);
         }
       }
     );

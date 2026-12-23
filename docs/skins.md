@@ -10,7 +10,7 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 <img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white handwriting on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
 
-**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Choose a look
 
@@ -51,7 +51,16 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 
 ## Make your own
 
-You need a text editor and some HTML and CSS. A skin is one file of JavaScript, and this is a whole one:
+**Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
+
+<img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
+
+- **33 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
+- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages.
+- **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
+- **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
+
+You need some HTML and CSS. A skin is one file of JavaScript, and this is a whole one:
 
 ```js
 // The smallest skin: a name and a number for each side, in every game.
@@ -181,7 +190,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 ```
 
 - **Return the same object** as long as the scene goes on. Keep nothing in it: `mount` runs once for each card, and again whenever the card comes back to the page.
-- **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once.
+- **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once. Another `size` always comes by itself, before anything else that is new with it, so fit your canvas there.
 - **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
 
 **HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
@@ -210,6 +219,20 @@ const styles = `
 - **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
 - **All files lie side by side,** without folders: the Marketplace brings only the files directly in `dist/`.
 - **You write in many modules?** Join them with a bundler, such as esbuild or Rollup, into the one file that `file` names. So an update brings all of them at once.
+
+## Check it
+
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a timer that goes on when the scoreboard is gone.
+
+The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
+
+```sh
+curl -O https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
+node check-skin.mjs dist
+node check-skin.mjs dist --pictures pictures
+```
+
+`--pictures` also takes pictures of seven games, for your readme or for an AI that wants to see what it made. `--json` gives the findings to a program. The exit code is 1 when something is to be repaired.
 
 ## Test it
 

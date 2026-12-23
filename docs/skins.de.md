@@ -10,7 +10,7 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 <img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in weißer Handschrift auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
 
-**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Aussehen wählen
 
@@ -51,7 +51,16 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 
 ## Einen eigenen machen
 
-Du brauchst einen Texteditor und etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das hier ist ein ganzer:
+**Fang auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) an:** Dort läuft schon ein Skin in einem Spiel, neben seinem Code. Ändere etwas, und du siehst es sofort. Nichts zu installieren, und nichts verlässt die Seite.
+
+<img src="images/de/playground.png" alt="Die Spielwiese: links die Anzeigetafel auf einem Fernseher während eines 501, die Punkte des Spielers am Board groß und leuchtend, darunter Schaltflächen, um das Spiel abzuspielen und zu einer 180, zum Überwerfen oder zu einem gewonnenen Leg zu springen; rechts der Code des Skins mit einem Feld für jede seiner Farben und Schaltflächen mit Ideen zum Ausprobieren" width="760">
+
+- **33 aufgezeichnete Spiele** laufen von selbst oder Zug um Zug, und eine Schaltfläche führt zu jedem Ereignis: zu einer 180, zum Überwerfen, zu einem verlorenen Leben bei Killer.
+- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen.
+- **Auch deine eigenen Dateien:** Zieh sie auf die Seite, oder lass sie einem Ordner folgen, während du in deinem eigenen Editor schreibst.
+- **Für eine KI:** *Für eine KI kopieren* nimmt den Code, die Regeln und alles mit, was nicht stimmt.
+
+Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das hier ist ein ganzer:
 
 ```js
 // The smallest skin: a name and a number for each side, in every game.
@@ -181,7 +190,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 ```
 
 - **Gib dasselbe Objekt zurück,** solange die Szene weitergeht. Behalte nichts darin: `mount` läuft einmal für jede Karte und wieder, sobald die Karte auf die Seite zurückkommt.
-- **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort.
+- **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort. Eine andere Größe (`size`) kommt immer für sich, vor allem anderen, was mit ihr neu ist: Pass dein Canvas dort an.
 - **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
 
 **Auch HTML kann sich bewegen.** Ein gleiches Element bleibt, seine CSS-Animation läuft also einmal. Gib ihm einen `data-key`, der sich mit dem Dart ändert: Dann bringt jeder Dart ein neues, das sie wieder abspielt:
@@ -210,6 +219,20 @@ const styles = `
 - **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
 - **Alle Dateien liegen nebeneinander,** ohne Ordner: Der Marketplace bringt nur die Dateien direkt in `dist/`.
 - **Du schreibst in vielen Modulen?** Füge sie mit einem Bundler wie esbuild oder Rollup zu der einen Datei zusammen, die `file` nennt. So bringt ein Update alle auf einmal.
+
+## Prüfen
+
+**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
+
+Dieselbe Prüfung läuft im Terminal, für dich und für deine KI. Sie braucht Node.js 22 und ein installiertes Chrome, Edge oder Chromium, und deine Dateien bleiben auf deinem Rechner:
+
+```sh
+curl -O https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
+node check-skin.mjs dist
+node check-skin.mjs dist --pictures pictures
+```
+
+`--pictures` macht außerdem Bilder von sieben Spielen, für deine Readme oder für eine KI, die sehen will, was sie gemacht hat. `--json` gibt das Gefundene einem Programm. Der Exit-Code ist 1, wenn etwas zu beheben ist.
 
 ## Testen
 

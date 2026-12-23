@@ -49,3 +49,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [0989](0989-the-visual-check-shows-what-a-pull-request-changes.md) | The visual check shows what a pull request changes, and what one sees of it | accepted |
 | [1010](1010-the-integration-tells-what-happened.md) | The integration tells what happened in a game, once for everybody | accepted |
 | [1014](1014-skins-draw-from-a-state-of-their-own.md) | Skins draw the scoreboard from a state of their own, in a sealed scene | accepted |
+| [1018](1018-skins-are-made-in-a-playground.md) | Skins are made and checked in a playground on the website | accepted |
