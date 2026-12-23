@@ -201,6 +201,23 @@ def test_a_late_player_takes_a_bye():
     assert names(host) == [max_, lea]
 
 
+def test_a_late_player_takes_the_place_of_one_who_left():
+    """The walkover that the next opponent had is open again: the newcomer has it."""
+    host = alone(players=PLAYERS[:5], format=KNOCKOUT)
+    _, sam, kim, *_ = PLAYERS[:5]
+    leave(host, kim)
+    ((semi,),) = (
+        [match for match in stage["matches"] if kim in match["players"]]
+        for stage in shown(host)["bracket"]
+        if stage["stage"] == "semi_final"
+    )
+    assert (semi["winner"], semi["walkover"]) == (sam, True)
+    join(host, "Robin")
+    assert bracket(host)["quarter_final"][3] == [kim, "Robin"]
+    assert bracket(host)["semi_final"][1] == [sam, "Robin"]
+    assert shown(host)["bracket"][1]["matches"][1]["winner"] is None
+
+
 def test_a_full_bracket_takes_a_late_player_by_a_round_before_it():
     host = alone(format=KNOCKOUT)
     assert bracket(host)["semi_final"] == [["Alex", "Lea"], ["Sam", "Kim"]]
