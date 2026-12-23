@@ -523,8 +523,8 @@ export function liveCard(PadCard) {
       if (pick) {
         pad = { dart: pick.dart, multiplier: pick.multiplier, disabled, ...base };
       } else if (this._keypad() && !this.preview) {
-        // The last visit can be undone while no dart of the next one is in.
-        const undo = this._state("practice")?.attributes?.undo === true && !known.length;
+        // The last visits can be undone while no dart of the next one is in.
+        const undo = this._state("practice")?.attributes?.undo === true;
         const confirm = ["next", "undo"].includes(this._confirm) ? this._confirm : null;
         pad = this._keypadPad(view, disabled, base, { undo, confirm });
       }

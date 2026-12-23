@@ -115,7 +115,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Das Board ist eingerichtet. Für ein fertiges Dashboard mit Anzeigetafel, Training und Statistik öffne **Einstellungen → Dashboards → Dashboard hinzufügen** und wähle **HomeDarts**."
+      "default": "Das Board ist eingerichtet. Für ein fertiges Dashboard mit Anzeigetafel, Training und Statistik öffne [Einstellungen → Dashboards](/config/lovelace/dashboards), wähle **Dashboard hinzufügen** und dann **HomeDarts**."
     }
   },
   "options": {
@@ -1015,11 +1015,11 @@
     "tournament_went_on": {
       "message": "{name} kann nicht zurückkommen: Das Turnier ist mit den Gegnern weitergegangen."
     },
-    "late_round_robin": {
-      "message": "{name} ist nicht in diesem Turnier. Nur ein Turnier jeder gegen jeden nimmt Spieler auf, die später kommen."
+    "too_late_for_tournament": {
+      "message": "{name} kommt zu spät: Im Turnierbaum ist kein Platz mehr frei."
     },
     "tournament_full": {
-      "message": "Ein Turnier jeder gegen jeden hat höchstens {max} Spieler."
+      "message": "Dieses Turnier hat höchstens {max} Spieler."
     },
     "no_rematch": {
       "message": "Es gibt kein beendetes Match für eine Revanche."
@@ -2001,7 +2001,7 @@
     },
     "join_tournament": {
       "name": "Turnier beitreten",
-      "description": "Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt mit den Matches zurück, die an die Gegner gegangen waren, solange keines dieser Ergebnisse zu einem Match geführt hat, das schon begonnen hat; jeder andere steigt später in ein Turnier jeder gegen jeden ein und trifft auf alle Spieler.",
+      "description": "Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt mit den Matches zurück, die an die Gegner gegangen waren, solange keines dieser Ergebnisse zu einem Match geführt hat, das schon begonnen hat; jeder andere steigt später ein und trifft auf alle oder auf alle seiner Gruppe; in einem Turnierbaum übernimmt er ein Freilos oder trifft auf jemanden, der noch nicht angefangen hat.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

@@ -115,7 +115,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La cible est configurée. Pour un tableau de bord prêt à l'emploi avec le tableau des scores, l'entraînement et les statistiques, ouvrez **Paramètres → Tableaux de bord → Ajouter un tableau de bord** et choisissez **HomeDarts**."
+      "default": "La cible est configurée. Pour un tableau de bord prêt à l'emploi avec le tableau des scores, l'entraînement et les statistiques, ouvrez [Paramètres → Tableaux de bord](/config/lovelace/dashboards), sélectionnez **Ajouter un tableau de bord** et choisissez **HomeDarts**."
     }
   },
   "options": {
@@ -1015,11 +1015,11 @@
     "tournament_went_on": {
       "message": "{name} ne peut pas revenir\u00a0: le tournoi a continué avec ses adversaires."
     },
-    "late_round_robin": {
-      "message": "{name} n'est pas dans ce tournoi. Seul un tournoi toutes rondes accepte les joueurs qui arrivent en retard."
+    "too_late_for_tournament": {
+      "message": "{name} arrive trop tard\u00a0: il n'y a plus de place libre dans le tableau."
     },
     "tournament_full": {
-      "message": "Un tournoi toutes rondes accueille {max} joueurs au maximum."
+      "message": "Ce tournoi accueille {max} joueurs au maximum."
     },
     "no_rematch": {
       "message": "Il n'y a pas de match terminé à rejouer."
@@ -2001,7 +2001,7 @@
     },
     "join_tournament": {
       "name": "Rejoindre le tournoi",
-      "description": "Fait entrer un joueur dans le tournoi en cours\u00a0: celui qui l'avait quitté revient, avec les matchs attribués à ses adversaires, tant qu'aucun de ces résultats n'a mené à un match déjà commencé\u00a0; tout autre joueur rejoint en retard un tournoi toutes rondes et rencontre tous les autres.",
+      "description": "Fait entrer un joueur dans le tournoi en cours\u00a0: celui qui l'avait quitté revient, avec les matchs attribués à ses adversaires, tant qu'aucun de ces résultats n'a mené à un match déjà commencé\u00a0; tout autre joueur arrive en retard et rencontre tous les joueurs de la poule\u00a0; dans un tableau, il affronte un joueur exempt ou quelqu'un qui n'a pas encore commencé.",
       "fields": {
         "config_entry_id": {
           "name": "Cible",

@@ -112,7 +112,7 @@ test("the live card of a dartboard without Autodarts enters darts and has no foo
   // The last visit can be undone while no dart of the next one is in; the key keeps its
   // place meanwhile, and says why it waits.
   assert.equal($(card, '[data-pad="undo"]').disabled, true);
-  assert.equal($(card, '[data-pad="undo"]').title, "Takes back the last visit until a dart of the next one is entered");
+  assert.equal($(card, '[data-pad="undo"]').title, "Takes back the last visit until a dart of the next one is entered; again, the visit before it");
   const undoable = {
     ...visit(),
     "sensor.practice_remaining": {
@@ -124,7 +124,11 @@ test("the live card of a dartboard without Autodarts enters darts and has no foo
   $(card, '.pad [data-pad="undo"]').click();
   $(card, '.pad [data-pad="undo"]').click();
   assert.deepEqual(actions(hass).at(-1), ["undo_visit", { config_entry_id: ENTRY }]);
+  // With the darts of the visit that came back, the key takes back the one before it.
   card.hass = update(hass, { ...undoable, ...visit(dart(20, 1, { dart: 1 })) });
+  assert.equal($(card, '[data-pad="undo"]').disabled, false);
+  // A dart of the next visit ends the way back.
+  card.hass = update(hass, { ...MANUAL, ...visit(dart(20, 1, { dart: 1 })) });
   assert.equal($(card, '[data-pad="undo"]').disabled, true);
   // Switched off in the card's settings, and in the preview of the card editor, it stays away.
   assert.equal($(mount("homedarts-card", hass, { keypad: false }), ".pad-area").hidden, true);

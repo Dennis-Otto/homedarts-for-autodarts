@@ -99,11 +99,19 @@ def test_the_last_visit_comes_back_and_leaves_the_session():
     reference.observe(board(S20, T20, T20), now=NOW)
     assert totals(session) == totals(reference)
     assert [len(item["segments"]) for item in session.recent_visits] == [2]
-    # Only once.
-    assert session.undo_visit() is None
     # Booked again, it counts once.
     assert session.observe(board(), now=NOW)[0][0] == "visit_completed"
     assert session.snapshot()["darts"] == 5
+    # Undone once more, the visit before it comes back instead, and nothing after that.
+    session.undo_visit()
+    darts = session.undo_visit()
+    assert darts is not None and [dart["name"] for dart in darts] == ["T20", "T20"]
+    reference = TrainingSession(NOW)
+    reference.observe(board(), now=NOW)
+    reference.observe(board(T20, T20), now=NOW)
+    assert totals(session) == totals(reference)
+    assert session.recent_visits == []
+    assert session.undo_visit() is None
 
 
 def test_undoing_takes_back_the_highest_visit_and_the_hits():

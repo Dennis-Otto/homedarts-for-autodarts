@@ -156,7 +156,7 @@ def test_a_round_robin_avoids_back_to_back_matches_where_it_can():
     ],
 )
 def test_a_knockout_bracket_gives_the_top_seeds_the_byes(count, stages, byes):
-    matches = knockout(count, third_place=False)
+    matches = knockout(range(count), third_place=False)
     assert [match.stage for match in matches] == stages
     assert sum(match.bye for match in matches) == byes
     first = [match for match in matches if match.round == 1]
@@ -169,9 +169,9 @@ def test_a_knockout_bracket_gives_the_top_seeds_the_byes(count, stages, byes):
 
 
 def test_the_seeding_of_eight_players():
-    first = [match.players for match in knockout(8, third_place=True)[:4]]
+    first = [match.players for match in knockout(range(8), third_place=True)[:4]]
     assert first == [[0, 7], [3, 4], [1, 6], [2, 5]]
-    stages = [match.stage for match in knockout(8, third_place=True)]
+    stages = [match.stage for match in knockout(range(8), third_place=True)]
     assert stages[-2:] == ["third_place", "final"]
 
 
@@ -787,8 +787,8 @@ def test_byes_in_the_stored_matches_are_kept():
 def test_the_sensor_states_cover_every_stage():
     stages = {"no_tournament", FINISHED}
     for count in range(MIN_ENTRANTS, MAX_ENTRANTS + 1):
-        stages |= {match.stage for match in knockout(count, third_place=True)}
-        stages |= {match.stage for match in double_knockout(count)}
+        stages |= {match.stage for match in knockout(range(count), third_place=True)}
+        stages |= {match.stage for match in double_knockout(range(count))}
     for count in range(MIN_ENTRANTS, MAX_ROUND_ROBIN + 1):
         stages |= {match.stage for match in round_robin(count)}
     assert stages == set(STATES)

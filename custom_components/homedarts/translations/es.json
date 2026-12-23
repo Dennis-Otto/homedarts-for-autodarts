@@ -115,7 +115,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La diana está configurada. Para un panel listo con el marcador, el entrenamiento y las estadísticas, abre **Configuración → Paneles de control → Añadir panel de control** y elige **HomeDarts**."
+      "default": "La diana está configurada. Para un panel listo con el marcador, el entrenamiento y las estadísticas, abre [Configuración → Paneles de control](/config/lovelace/dashboards), selecciona **Añadir panel de control** y elige **HomeDarts**."
     }
   },
   "options": {
@@ -1015,11 +1015,11 @@
     "tournament_went_on": {
       "message": "{name} no puede volver: el torneo ha seguido con sus rivales."
     },
-    "late_round_robin": {
-      "message": "{name} no está en este torneo. Solo un torneo de todos contra todos admite jugadores que llegan tarde."
+    "too_late_for_tournament": {
+      "message": "{name} llega demasiado tarde: en el cuadro ya no queda ningún sitio libre."
     },
     "tournament_full": {
-      "message": "Un torneo de todos contra todos admite hasta {max} jugadores."
+      "message": "Este torneo admite hasta {max} jugadores."
     },
     "no_rematch": {
       "message": "No hay ningún partido terminado que repetir."
@@ -2001,7 +2001,7 @@
     },
     "join_tournament": {
       "name": "Unirse al torneo",
-      "description": "Mete a un jugador en el torneo en curso: quien lo había dejado vuelve, con los partidos que se habían dado a los rivales, siempre que ninguno de esos resultados haya llevado a un partido ya empezado; cualquier otro se une tarde a un torneo de todos contra todos y juega contra todos.",
+      "description": "Mete a un jugador en el torneo en curso: quien lo había dejado vuelve, con los partidos que se habían dado a los rivales, siempre que ninguno de esos resultados haya llevado a un partido ya empezado; cualquier otro se une tarde y juega contra todos, o contra los de su grupo; en un cuadro ocupa el hueco de un exento o se enfrenta a alguien que aún no ha empezado.",
       "fields": {
         "config_entry_id": {
           "name": "Diana",

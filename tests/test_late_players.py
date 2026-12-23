@@ -144,9 +144,12 @@ def test_who_cannot_come_late():
     full = alone(players=[f"P{number}" for number in range(8)])
     with pytest.raises(ActionRefused, match="tournament_full"):
         join(full, "Robin")
-    knockout = alone(format=KNOCKOUT)
-    with pytest.raises(ActionRefused, match="late_round_robin"):
-        join(knockout, "Robin")
+    # Everybody in the bracket is out or in the final, which is being played.
+    begun = alone(players=["Alex", "Sam", "Kim"], format=KNOCKOUT)
+    checkout(begun)
+    next_match(begun)
+    with pytest.raises(ActionRefused, match="too_late_for_tournament"):
+        join(begun, "Robin")
     (idle,) = boards(1)
     with pytest.raises(ActionRefused, match="no_tournament"):
         join(idle, "Robin")
@@ -156,6 +159,149 @@ def test_who_cannot_come_late():
     checkout(over)
     with pytest.raises(ActionRefused, match="tournament_finished"):
         join(over, "Robin")
+
+
+# -- late into a bracket or a group --------------------------------------------------
+
+
+def bracket(host: BoardGames) -> dict[str, list[list[str | None]]]:
+    """The players of the matches of every round."""
+    return {
+        stage["stage"]: [match["players"] for match in stage["matches"]]
+        for stage in shown(host)["bracket"]
+    }
+
+
+def test_a_late_player_takes_a_bye():
+    """Five players in a bracket of eight: the third in the draw loses the bye."""
+    host = alone(players=PLAYERS[:5], format=KNOCKOUT)
+    alex, sam, kim, max_, lea = PLAYERS[:5]
+    before = bracket(host)
+    assert before["quarter_final"] == [
+        [alex, None],
+        [max_, lea],
+        [sam, None],
+        [kim, None],
+    ]
+    join(host, "Robin")
+    assert bracket(host)["quarter_final"] == [
+        *before["quarter_final"][:3],
+        [kim, "Robin"],
+    ]
+    assert bracket(host)["semi_final"] == [[alex, None], [sam, None]]
+    # The match on the board goes on, and a restart finds the same bracket.
+    assert names(host) == [max_, lea]
+    again = restarted(host)
+    assert again.tournament_snapshot() == shown(host)
+    # Two more find a bye each, the next one doubles the bracket.
+    for name in ("Toni", "Uli", "Vera"):
+        join(host, name)
+    assert bracket(host)["round_of_16"][1] == ["Uli", "Vera"]
+    assert bracket(host)["quarter_final"][0] == [alex, None]
+    assert names(host) == [max_, lea]
+
+
+def test_a_full_bracket_takes_a_late_player_by_a_round_before_it():
+    host = alone(format=KNOCKOUT)
+    assert bracket(host)["semi_final"] == [["Alex", "Lea"], ["Sam", "Kim"]]
+    checkout(host)
+    join(host, "Robin")
+    # Lea has played: Kim, the last before in the draw, meets Robin for a place in it.
+    assert bracket(host) == {
+        "quarter_final": [
+            ["Alex", None],
+            ["Lea", None],
+            ["Sam", None],
+            ["Kim", "Robin"],
+        ],
+        "semi_final": [["Alex", "Lea"], ["Sam", None]],
+        "final": [["Alex", None]],
+    }
+
+
+def test_a_late_player_joins_a_group_until_the_knockout_begins():
+    host = alone(players=PLAYERS[:6], format=GROUPS_KNOCKOUT, groups=2, advance=1)
+    checkout(host)
+    join(host, "Robin")
+    sizes = [len(group["standings"]) for group in shown(host)["groups"]]
+    assert sorted(sizes) == [3, 4]
+    assert (
+        sum(
+            row["played"]
+            for group in shown(host)["groups"]
+            for row in group["standings"]
+        )
+        == 2
+    )
+    while shown(host)["current"] is None or shown(host)["current"]["stage"] != "final":
+        next_match(host)
+        if shown(host)["current"]["stage"] != "final":
+            checkout(host)
+    with pytest.raises(ActionRefused, match="too_late_for_tournament"):
+        join(host, "Toni")
+    # Two groups take 16 players.
+    full = alone(players=[f"P{n}" for n in range(16)], format=GROUPS_KNOCKOUT, groups=2)
+    with pytest.raises(ActionRefused, match="tournament_full") as refused:
+        join(full, "Robin")
+    assert refused.value.placeholders == {"max": "16"}
+
+
+@given(data=st.data())
+def test_a_tournament_with_late_players_comes_to_its_end(data):
+    """In every format, with players who come and go at any time: no result changes,
+    the match on the board goes on, a restart changes nothing, and nobody is out of a
+    bracket before losing as often as its format says."""
+    fmt = data.draw(st.sampled_from(FORMATS))
+    count = data.draw(st.integers(6 if fmt == GROUPS_KNOCKOUT else 3, 7))
+    options = {"groups": 2, "advance": 2} if fmt == GROUPS_KNOCKOUT else {}
+    games = drawn(fmt, count, started=ENDED, **options)
+    games.seats[0].match = None
+    steps = st.sampled_from(("play", "play", "play", "come", "leave", "restart"))
+    while (index := games.upcoming()) is not None:
+        step = data.draw(steps) if len(games.players) < 14 else "play"
+        if step in ("play", "come"):
+            games.begin(index, 0, ENDED)
+            playing = games.names(games.matches[index])
+            if step == "come" and len(games.players) < games.most:
+                name = f"Late {len(games.players)}"
+                late = games.joined(name, None, ENDED)
+                if late is not None:
+                    results = {pair: won for pair, won in pairs(games).items() if won}
+                    if fmt in (ROUND_ROBIN, GROUPS_KNOCKOUT):
+                        assert results.items() <= pairs(late).items()
+                    assert late.remaining(len(games.players))
+                    games, index = late, late.seats[0].match
+                    assert games.names(games.matches[index]) == playing
+            games.record(index, result(data.draw(st.integers(0, 1))), ENDED)
+            games.seats[0].match = None
+        elif step == "leave":
+            here = [seat for seat in range(len(games.players)) if games.remaining(seat)]
+            if len(here) > 2:
+                games.withdraw(data.draw(st.sampled_from(here)), ENDED)
+        else:
+            games.refresh()
+            stored = games.stored()
+            again = Tournament.restored(json.loads(json.dumps(stored)))
+            assert again.stored()["matches"] == stored["matches"]
+            games = again
+            games.seats[0].match = None
+    champion = games.podium()[0]
+    lost = [match.loser for match in games.matches]
+    if fmt in (KNOCKOUT, DOUBLE_KNOCKOUT):
+        assert {
+            lost.count(player)
+            for player, name in enumerate(games.players)
+            if name != champion
+        } == {1 if fmt == KNOCKOUT else 2}
+
+
+def test_seeds_that_make_no_sense_are_drawn_anew():
+    host = alone(format=KNOCKOUT)
+    stored = json.loads(json.dumps(host.tournament.tournament.stored()))
+    for seeds in (None, "0123", [0, 1, 2], [0, 1, 2, 2], [0, 1, 2, 99], [0, 1, 2, "3"]):
+        again = Tournament.restored({**stored, "seeds": seeds})
+        assert again.seeds == [0, 1, 2, 3]
+        assert again.matches == host.tournament.tournament.matches
 
 
 # -- back again ---------------------------------------------------------------------

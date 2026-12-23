@@ -644,8 +644,17 @@ test("the keypad enters darts while manual entry is on", () => {
   assert.equal(text(card, ".visit .sum"), "Undo?–");
   $(card, '.visit [data-pad="undo"]').click();
   assert.deepEqual(actions(hass).at(-1), ["undo_visit", { config_entry_id: ENTRY }]);
-  card.hass = update(hass, { ...entering, ...practice({ undo: true }), ...visit(dart(20, 1, { dart: 1 })) });
+  card.hass = update(hass, { ...entering, ...practice({ undo: false }), ...visit(dart(20, 1, { dart: 1 })) });
   assert.equal($(card, '[data-pad="undo"]'), null);
+  // A visit that came back so has the undo of the one before it, with its own score.
+  card.hass = update(hass, { ...entering, ...practice({ undo: true }), ...visit(dart(20, 1, { dart: 1 })) });
+  const tile = $(card, '.visit [data-pad="undo"]');
+  assert.equal(tile.className, "sum tappable");
+  assert.equal(tile.getAttribute("aria-label"), "Visit 20 – Undo the visit before it, too");
+  tile.click();
+  assert.equal($(card, '.visit [data-pad="undo"]').getAttribute("aria-label"), "Undo? 20 – Confirm?");
+  $(card, '.visit [data-pad="undo"]').click();
+  assert.deepEqual(actions(hass).at(-1), ["undo_visit", { config_entry_id: ENTRY }]);
 });
 
 test("while the bot throws the keypad waits, and it makes room for the other screens", () => {
@@ -711,7 +720,7 @@ test("without the keypad, a tap on the last visit beside the darts undoes it", (
   tile().click();
   assert.deepEqual(actions(hass), [["undo_visit", { config_entry_id: ENTRY }]]);
   // A dart on the board, or corrections switched off, leave the tile as it is.
-  card.hass = update(hass, { ...practice({ undo: true }), ...visit(dart(20, 1, { dart: 1 })) });
+  card.hass = update(hass, { ...practice({ undo: false }), ...visit(dart(20, 1, { dart: 1 })) });
   assert.equal(tile(), null);
   const off = mount("homedarts-scoreboard-card", hass, { corrections: false });
   off.hass = update(hass, { ...practice({ undo: true }), ...last });

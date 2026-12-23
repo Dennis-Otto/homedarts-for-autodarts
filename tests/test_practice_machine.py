@@ -478,7 +478,7 @@ class VisitMachine(RuleBasedStateMachine):
         self.game.play(301)
         self.bot = Bot(random.Random(0))
         self.effective: dict = {}
-        self.undo_point: dict | None = None
+        self.undo_points: list[dict] = []
         self.observe()
 
     def follow(self, state: dict) -> None:
@@ -486,7 +486,7 @@ class VisitMachine(RuleBasedStateMachine):
         for kind, attributes in self.training.observe(self.effective, now=NOW):
             if kind == "visit_completed":
                 if not attributes.get("bot"):
-                    self.undo_point = self.game.checkpoint()
+                    self.undo_points.append(self.game.checkpoint())
                 self.game.finish_visit(now=NOW)
         visit = self.training.visit()
         self.game.track(visit, [None] * len(visit), now=NOW)
@@ -581,12 +581,12 @@ class VisitMachine(RuleBasedStateMachine):
 
     @rule()
     def undo(self) -> None:
-        darts = self.training.undo_visit() if self.undo_point else None
-        if self.undo_point is None or darts is None:
+        """The last visit comes back; once more, the one before it does instead."""
+        darts = self.training.undo_visit()
+        if darts is None:
             return
-        self.game.rewind(self.undo_point, darts, [None] * len(darts), now=NOW)
+        self.game.rewind(self.undo_points.pop(), darts, [None] * len(darts), now=NOW)
         self.manual.replay(darts, [None] * len(darts))
-        self.undo_point = None
         self.observe()
 
     @invariant()
