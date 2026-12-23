@@ -911,7 +911,7 @@ async def test_dart_caller_in_practice_games_with_its_own_voice(hass):
             **VOICE,
             "silent_in_practice_games": False,
             "language": "de-DE",
-            "tts_options": {"voice": "KatjaNeural"},
+            "tts_options": {"voice": "AmalaNeural"},
             "visit_message": "{{ score }} Punkte",
             "maximum_message": "",
         },
@@ -926,7 +926,7 @@ async def test_dart_caller_in_practice_games_with_its_own_voice(hass):
     )
     assert spoken(calls) == ["140 Punkte"]
     assert calls[0].data["language"] == "de-DE"
-    assert calls[0].data["options"] == {"voice": "KatjaNeural"}
+    assert calls[0].data["options"] == {"voice": "AmalaNeural"}
 
 
 async def test_dart_caller_plays_the_sounds_of_a_voice_pack(hass, tmp_path):
