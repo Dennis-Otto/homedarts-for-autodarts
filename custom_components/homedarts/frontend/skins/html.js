@@ -109,6 +109,7 @@ export function templates(hint) {
 // marks of an older browser's containers (older-browsers.js).
 const said = new WeakMap();
 const attributesOf = (element) => new Map([...element.attributes].map((item) => [item.name, item]));
+const saidOf = (element) => said.get(element) ?? attributesOf(element);
 
 function remember(node) {
   if (node.nodeType !== 1) return;
@@ -117,15 +118,23 @@ function remember(node) {
 }
 
 const keyOf = (node) => (node.nodeType === 1 ? node.getAttribute("data-key") : null);
+// Whether an element of an SVG would lose a length or a shape that the skin gave it, such as the
+// `cx` of a circle. Some versions of Safari then write to the console that `cx=""` is no length,
+// with every update, so another element takes its place.
+const SHAPES = /^(?:[cr][xy]?|d[xy]?|[xy][12]?|width|height|points|transform|viewBox|rotate|textLength|pathLength)$/;
+const loses = (live, next) =>
+  live.namespaceURI === "http://www.w3.org/2000/svg" &&
+  [...saidOf(live).keys()].some((name) => SHAPES.test(name) && !next.hasAttribute(name));
 const alike = (live, next) =>
   live.nodeType === next.nodeType &&
   live.nodeName === next.nodeName &&
   live.namespaceURI === next.namespaceURI &&
-  keyOf(live) === keyOf(next);
+  keyOf(live) === keyOf(next) &&
+  !loses(live, next);
 const stands = (node, before) => Boolean(node.compareDocumentPosition(before) & 4);
 
 function setAttributes(live, next) {
-  const known = said.get(live) ?? attributesOf(live);
+  const known = saidOf(live);
   const wanted = attributesOf(next);
   for (const name of known.keys()) if (!wanted.has(name)) live.removeAttribute(name);
   for (const [name, { namespaceURI, value }] of wanted) {

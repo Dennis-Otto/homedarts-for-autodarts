@@ -1164,6 +1164,88 @@ def skins(browser: Browser) -> None:
     page.close()
 
 
+# A skin with a drawing that loses the place of a dart with the next one, in a card that has
+# no height of its own; what the room of the scene and its place measure.
+ROUND_SKIN = f"""
+() => {{
+  (window.homedartsSkins ??= []).push({{
+    id: "round", name: "Round", version: "1.0", api: 1, issues: "https://example.com/issues",
+    scenes: {{
+      game: ({{ darts }}, ui) => ui.html`<svg viewBox="0 0 9 9">${{
+        darts.length ? ui.html`<circle r="1"></circle>` : ui.html`<circle r="1" cx="4"></circle>`
+      }}</svg>`,
+    }},
+  }});
+  const card = ({SCOREBOARD_CARDS})()[0];
+  card.setConfig({{ ...card._ownConfig, full_height: false, skin: "round" }});
+}}
+"""
+ROOM_AND_PLACE = f"""
+() => {{
+  const place = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.main > .scene');
+  const room = place?.shadowRoot.querySelector('.room');
+  return room && {{
+    room: room.getBoundingClientRect().height,
+    place: place.getBoundingClientRect().height,
+    circle: room.querySelector('circle').outerHTML,
+  }};
+}}
+"""
+
+
+def skins_in_safari(playwright: Playwright) -> None:
+    """A scene is as high as its place in WebKit as well, where Safari up to 16 made it
+    two pixels higher, and a drawing that loses a shape writes nothing to the console."""
+    browser = playwright.webkit.launch()
+    try:
+        context = browser.new_context(
+            **playwright.devices["iPhone 13"],
+            locale="en-US",
+            storage_state=signed_in_before(),
+        )
+        page = context.new_page()
+        said: list[str] = []
+        page.on("console", lambda message: said.append(message.text))
+        page.goto(f"{HA}/homedarts-auto/scoreboard")
+        page.wait_for_function(
+            f"() => ({SCOREBOARD_CARDS})().some((card) =>"
+            " card.shadowRoot?.querySelector('.main'))",
+            timeout=60000,
+        )
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": "501"}],
+        )
+        page.evaluate(ROUND_SKIN)
+
+        def drawn(circle: str) -> dict:
+            page.wait_for_function(
+                f"(wanted) => ({ROOM_AND_PLACE})()?.circle.includes('cx') === wanted",
+                arg="cx" in circle,
+                timeout=15000,
+            )
+            return page.evaluate(ROOM_AND_PLACE)
+
+        size = drawn("cx")
+        check(
+            size["place"] > 300 and abs(size["room"] - size["place"]) < 0.5,
+            f"The room of a scene and its place in WebKit {size}",
+        )
+        control({"event": "Throw detected", "throws": [T20]})
+        drawn("")
+        control({"status": "Takeout in progress", "event": "Takeout started"})
+        control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        drawn("cx")
+        noise = [text for text in said if "attribute" in text]
+        check(not noise, f"A drawing that changes writes to the console: {noise}")
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": "off"}],
+        )
+    finally:
+        browser.close()
+
+
 # Calls an action of the integration through the logged-in frontend.
 CALL_ACTION = """
 async ([service, data]) => {
@@ -4178,6 +4260,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("status card", 1, lambda: status(browser)),
         Step("scoreboard", 1, lambda: scoreboard(browser)),
         Step("skins", 1, lambda: skins(browser)),
+        Step("skins in Safari", 1, lambda: skins_in_safari(playwright)),
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),

@@ -23,9 +23,11 @@ const SLOW = 100;
 
 // The room of a scene. It is the container of what is in it, in a card of any height.
 const ROOM_CSS = `
-  :host { all: initial; }
+  :host { all: initial; position: relative; }
+  /* Over its place and not as high as 100% of it: Safari up to 16 makes that two pixels more
+     where the place takes its height from a shape. */
   .room {
-    container-type: size; position: relative; width: 100%; height: 100%; overflow: hidden;
+    container-type: size; position: absolute; inset: 0; overflow: hidden;
     font: 400 16px/1.25 system-ui, sans-serif; color: var(--ad-text);
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
   }

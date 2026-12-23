@@ -133,6 +133,21 @@ test("one large drawing as raw HTML is brought up to date inside, by its keys as
   assert.equal(svg.children[2].namespaceURI, "http://www.w3.org/2000/svg");
 });
 
+test("an element of a drawing that loses its shape gives way to another one", () => {
+  const live = box(`<svg><circle cx="5" class="dart" fill="red"></circle><text x="1" textLength="9">9</text></svg>`);
+  const inside = () => [...live.querySelectorAll("circle, text")];
+  const [circle, text] = inside();
+  // What a script of the skin moves by itself stays, and so does a shape that changes.
+  circle.setAttribute("transform", "scale(2)");
+  show(live, `<svg><circle cx="6"></circle><text x="2" textLength="9">9</text></svg>`);
+  assert.deepEqual(inside(), [circle, text]);
+  assert.equal(live.innerHTML, `<svg><circle cx="6" transform="scale(2)"></circle><text x="2" textLength="9">9</text></svg>`);
+  // Without a cx, Safari would write about it to the console with every update.
+  show(live, `<svg><circle></circle><text x="2">9</text></svg>`);
+  assert.equal(live.innerHTML, `<svg><circle></circle><text x="2">9</text></svg>`);
+  assert.ok(!inside().includes(circle) && !inside().includes(text));
+});
+
 test("a drawing keeps its namespaces, and a template what is in it", () => {
   const svg = (href, box) => `<svg viewBox="0 0 ${box} 1"><use xlink:href="#${href}"></use></svg><template><i>${href}</i></template>`;
   const live = box(svg("a", 1));
