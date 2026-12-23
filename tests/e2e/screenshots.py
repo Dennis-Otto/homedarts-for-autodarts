@@ -3199,6 +3199,13 @@ def skins_scoreboard(page: Page) -> None:
         board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 1", SCOREBOARD
     )
     folder = Path(__file__).resolve().parents[2] / "docs" / "skins"
+    # As the folder www serves them.
+    board.route(
+        "**/local/*",
+        lambda route: route.fulfill(
+            path=folder / route.request.url.partition("?")[0].rpartition("/")[2]
+        ),
+    )
     for skin, shown in (
         (
             "chalk",
@@ -3206,9 +3213,14 @@ def skins_scoreboard(page: Page) -> None:
         ),
         ("midnight", "r.querySelector('.scoreboard.patterned .players')"),
     ):
-        board.evaluate((folder / f"homedarts-{skin}.js").read_text(encoding="utf-8"))
+        board.evaluate("(file) => import(file)", f"/local/homedarts-{skin}.js")
         board.evaluate(WEAR, skin)
         wait_card(board, f"!!{shown}", SCOREBOARD)
+        # The browser loads a font once a text needs it.
+        board.wait_for_function(
+            "() => [...document.fonts].every((font) =>"
+            " font.family !== 'Kalam' || font.status === 'loaded')"
+        )
         card_shot(board, f"skin-{skin}", tag="homedarts-scoreboard-card")
     board.close()
     end_match(page)

@@ -1077,12 +1077,10 @@ def skins(browser: Browser) -> None:
     page.add_init_script(CAPTURE_ERRORS)
     # The files as /local serves them: the demo has no folder www.
     page.route(
-        "**/local/homedarts-*.js*",
+        "**/local/*",
         lambda route: route.fulfill(
-            content_type="text/javascript",
-            body=(
-                SKINS / urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
-            ).read_text(encoding="utf-8"),
+            path=SKINS
+            / urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
         ),
     )
     view = f"{HA}/homedarts-auto/scoreboard"
@@ -1125,6 +1123,12 @@ def skins(browser: Browser) -> None:
         and state["room"][1] > 300
         and state["background"] == "rgb(34, 49, 43)",
         f"Scoreboard with a skin {state}",
+    )
+    # The handwriting comes from the file beside the skin.
+    page.wait_for_function(
+        "() => [...document.fonts].some((font) =>"
+        " font.family === 'Kalam' && font.status === 'loaded')",
+        timeout=15000,
     )
     # A dart reaches the scene, and its tile stays the card's.
     control({"event": "Throw detected", "throws": [T20]})

@@ -41,6 +41,21 @@ test("the examples register without a word of complaint", () => {
   assert.equal(browser.hidden, false);
 });
 
+test("the fonts of the examples lie beside them, each with its licence", () => {
+  const files = readdirSync(FOLDER);
+  const fonts = [...registry.known.values()].flatMap((skin) => skin.parts.fonts ?? []);
+  assert.deepEqual(fonts.map(({ file }) => file), files.filter((name) => name.endsWith(".woff2")));
+  for (const { file } of fonts) {
+    // The first four letters of every WOFF2 file.
+    assert.equal(readFileSync(new URL(file, FOLDER)).toString("latin1", 0, 4), "wOF2");
+    const licence = readFileSync(new URL(file.replace(".woff2", "-OFL.txt"), FOLDER), "utf8");
+    const [copyright] = licence.split("SIL Open Font License, Version 1.1");
+    assert.match(copyright, /^Copyright \(c\)/);
+    // A reserved name would forbid it to the part of the font that we ship.
+    assert.doesNotMatch(copyright, /reserved font name/i);
+  }
+});
+
 test("the page of the skins shows the first example as it is", () => {
   const read = (path) => readFileSync(new URL(path, FOLDER), "utf8").replaceAll("\r\n", "\n");
   const example = read("homedarts-first.js");

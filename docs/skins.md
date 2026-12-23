@@ -8,7 +8,7 @@ description: "Give the scoreboard at the board another look: install a skin from
 
 A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a whole picture of its own for the running game, such as a chalkboard, a neon sign or a dartboard that the darts fly into. The game itself stays the same. HomeDarts counts, the caller calls, the keypad and the corrections work as ever.
 
-<img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
+<img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white handwriting on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
 
 **On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Settings, fonts and files](#settings-fonts-and-files) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
@@ -36,9 +36,9 @@ skin_chalk:
 2. Select **Install**, and reload the page when Home Assistant asks for it.
 3. Choose the skin under [**Look**](#choose-a-look).
 
-A skin that is a single file needs no Marketplace: put it into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Two files to begin with, both free to use:
+A small skin needs no Marketplace: put its files into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Two skins to begin with, both free to use:
 
-- [homedarts-chalk.js](skins/homedarts-chalk.js): *Chalk*, the picture above, for every game
+- [homedarts-chalk.js](skins/homedarts-chalk.js) and its font [kalam.woff2](skins/kalam.woff2), side by side in `www`: *Chalk*, the picture above, for every game. Without the font, it writes in plain letters.
 - [homedarts-midnight.js](skins/homedarts-midnight.js): *Midnight*, the standard look in the colors of the night
 
 <img src="images/en/skin-midnight.png" alt="The scoreboard with the skin Midnight during a 301 match: the standard look in white on a dark violet gradient, with a violet frame around Alex, who throws" width="760">
@@ -89,7 +89,7 @@ You need a text editor and some HTML and CSS. A skin is one file of JavaScript, 
 - **`issues`** is the page where people report what is wrong with the skin.
 - **`api: 1`** is the interface that the skin is made for.
 
-[homedarts-chalk.js](skins/homedarts-chalk.js) is a skin to go on from: some eighty lines that draw every game on every screen, with the marks of Cricket and the numbers of Killer. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts). Visual Studio Code reads it: put it beside your file, and the editor completes the fields as you type and marks what doesn't exist.
+[homedarts-chalk.js](skins/homedarts-chalk.js) is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts). Visual Studio Code reads it: put it beside your file, and the editor completes the fields as you type and marks what doesn't exist.
 
 **You work with an AI?** Give it [homedarts-skins.txt](skins/homedarts-skins.txt): the rules, the types, the examples and the state of every game in one file. Then say what you have in mind.
 
@@ -166,7 +166,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 ## Settings, fonts and files
 
 - **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
-- **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it. `@font-face` in `styles` does nothing.
+- **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
 - **`shape`** is the width of a scene divided by its height, where the card has no height of its own.
 - **A large skin** pushes a few lines and names the file with the rest: `from: import.meta.url, file: "arcade-parts.js"`. The card loads it once somebody has chosen the skin. That file exports its parts by their names, such as `export const scenes = { … }`.
 - **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
@@ -177,7 +177,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 1. Create a repository on GitHub, such as `homedarts-arcade`, with a readme that has a picture.
 2. Put the files into a folder `dist/`, the first one with the name of the repository: `dist/homedarts-arcade.js`.
 3. Add `hacs.json` with `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }`.
-4. Choose a licence that lets others use it, such as MIT, Apache-2.0, GPL-3.0 or AGPL-3.0. The examples here are MIT-0: take what you like, without a word about it.
+4. Choose a licence that lets others use it, such as MIT, Apache-2.0, GPL-3.0 or AGPL-3.0. The examples here are MIT-0: take what you like, without a word about it. Only the font of *Chalk*, Kalam by the Indian Type Foundry, has a licence of its own, the [SIL Open Font License](skins/kalam-OFL.txt): pass it on with the font.
 5. Create a release. People then install the skin [with its address](#install-a-skin).
 
 Only take pictures, fonts and logos that you may pass on.

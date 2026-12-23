@@ -8,7 +8,7 @@ description: "Gib der Anzeigetafel am Board ein anderes Aussehen: Installiere ei
 
 Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere Farben oder ein ganzes eigenes Bild für das laufende Spiel, etwa eine Kreidetafel, eine Leuchtreklame oder eine Dartscheibe, in die die Darts fliegen. Das Spiel selbst bleibt gleich. HomeDarts zählt, der Caller ruft, und Tastenfeld und Korrekturen funktionieren wie immer.
 
-<img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in Weiß auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
+<img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in weißer Handschrift auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
 
 **Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
@@ -36,9 +36,9 @@ skin_chalk:
 2. Wähle **Installieren**, und lade die Seite neu, wenn Home Assistant danach fragt.
 3. Wähle den Skin unter [**Aussehen**](#aussehen-wählen).
 
-Ein Skin aus einer einzigen Datei braucht keinen Marketplace: Leg sie in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei Dateien für den Anfang, beide frei zu benutzen:
+Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei Skins für den Anfang, beide frei zu benutzen:
 
-- [homedarts-chalk.js](skins/homedarts-chalk.js): *Kreide*, das Bild oben, für jedes Spiel
+- [homedarts-chalk.js](skins/homedarts-chalk.js) und seine Schrift [kalam.woff2](skins/kalam.woff2), nebeneinander in `www`: *Kreide*, das Bild oben, für jedes Spiel. Ohne die Schrift schreibt er in schlichten Buchstaben.
 - [homedarts-midnight.js](skins/homedarts-midnight.js): *Mitternacht*, das gewohnte Aussehen in den Farben der Nacht
 
 <img src="images/de/skin-midnight.png" alt="Die Anzeigetafel mit dem Skin Mitternacht während eines 301-Matches: das gewohnte Aussehen in Weiß auf einem dunklen violetten Verlauf, mit einem violetten Rahmen um Alex, der wirft" width="760">
@@ -89,7 +89,7 @@ Du brauchst einen Texteditor und etwas HTML und CSS. Ein Skin ist eine Datei in 
 - **`issues`** ist die Seite, auf der Leute melden, was am Skin nicht stimmt.
 - **`api: 1`** ist die Schnittstelle, für die der Skin gemacht ist.
 
-[homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund achtzig Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket und den Zahlen von Killer. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, und der Editor ergänzt die Felder beim Tippen und markiert, was es nicht gibt.
+[homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund hundert Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket, den Zahlen von Killer und einer eigenen Schrift. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, und der Editor ergänzt die Felder beim Tippen und markiert, was es nicht gibt.
 
 **Du arbeitest mit einer KI?** Gib ihr [homedarts-skins.txt](skins/homedarts-skins.txt): die Regeln, die Typen, die Beispiele und den Stand jedes Spiels in einer Datei. Dann sag ihr, was dir vorschwebt.
 
@@ -166,7 +166,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 ## Einstellungen, Schriften und Dateien
 
 - **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und `ui.settings` hat ihre Werte.
-- **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat. `@font-face` in `styles` bewirkt nichts.
+- **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat, wie bei *Kreide*. Eine Schrift hat eine Lizenz: Leg ihren Text daneben. `@font-face` in `styles` bewirkt nichts.
 - **`shape`** ist die Breite einer Szene geteilt durch ihre Höhe, wo die Karte keine eigene Höhe hat.
 - **Ein großer Skin** meldet sich mit ein paar Zeilen an und nennt die Datei mit dem Rest: `from: import.meta.url, file: "arcade-parts.js"`. Die Karte lädt sie, sobald jemand den Skin gewählt hat. Diese Datei exportiert ihre Teile mit deren Namen, etwa `export const scenes = { … }`.
 - **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
@@ -177,7 +177,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 1. Lege ein Repository bei GitHub an, etwa `homedarts-arcade`, mit einer Readme, die ein Bild hat.
 2. Leg die Dateien in einen Ordner `dist/`, die erste mit dem Namen des Repositorys: `dist/homedarts-arcade.js`.
 3. Füge `hacs.json` mit `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }` hinzu.
-4. Wähle eine Lizenz, mit der andere ihn benutzen dürfen, etwa MIT, Apache-2.0, GPL-3.0 oder AGPL-3.0. Die Beispiele hier sind MIT-0: Nimm, was du magst, ohne ein Wort darüber.
+4. Wähle eine Lizenz, mit der andere ihn benutzen dürfen, etwa MIT, Apache-2.0, GPL-3.0 oder AGPL-3.0. Die Beispiele hier sind MIT-0: Nimm, was du magst, ohne ein Wort darüber. Nur die Schrift von *Kreide*, Kalam von der Indian Type Foundry, hat eine eigene Lizenz, die [SIL Open Font License](skins/kalam-OFL.txt): Gib sie mit der Schrift weiter.
 5. Erstelle ein Release. Danach installieren andere den Skin [über seine Adresse](#skin-installieren).
 
 Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
