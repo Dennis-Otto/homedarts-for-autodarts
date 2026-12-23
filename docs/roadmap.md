@@ -43,7 +43,7 @@ In detail:
 
 ## Reach
 
-How many people find the integration and install it, counted once a month: from the numbers GitHub keeps for the repository, and from the [analytics of Home Assistant](https://analytics.home-assistant.io/), which list a custom integration once an installation that shares its usage has it. The integration itself counts nothing (see [Not planned](#not-planned)). `bash scripts/reach.sh` prints the row of the month. The analytics list the integration by its domain, `homedarts` since 2.0; other integrations for Autodarts keep the domain `autodarts`, which this one had up to 1.18 (see [Coming from another tool](coming-from.md)), and the script counts the analytics only for a version that is a release of this one.
+How many people find the integration and install it, counted once a month: from the numbers GitHub keeps for the repository, and from the [analytics of Home Assistant](https://analytics.home-assistant.io/), which list a custom integration once an installation that shares its usage has it. The integration itself counts nothing (see [Not planned](#not-planned)). The badge *active installations* in the README shows how many the analytics know right now; as only those who share their usage are in them, there are more in truth. `bash scripts/reach.sh` prints the row of the month. The analytics list the integration by its domain, `homedarts` since 2.0; other integrations for Autodarts keep the domain `autodarts`, which this one had up to 1.18 (see [Coming from another tool](coming-from.md)), and the script counts the analytics only for a version that is a release of this one.
 
 | Month | Downloads of the releases | Visitors in 14 days | From Google | In the analytics | Stars |
 | --- | --- | --- | --- | --- | --- |
