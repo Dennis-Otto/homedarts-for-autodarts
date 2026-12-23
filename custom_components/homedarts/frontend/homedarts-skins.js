@@ -13,6 +13,7 @@ import "./skins/change.js";
 import "./skins/settings.js";
 import "./skins/helpers.js";
 import "./skins/colors.js";
+import "./skins/live.js";
 import { Registry } from "./skins/registry.js";
 import { Look } from "./skins/look.js";
 import { addLookFields } from "./skins/fields.js";

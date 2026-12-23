@@ -42,6 +42,7 @@ from playwright.sync_api import (
     Request,
     Response,
     Route,
+    expect,
     sync_playwright,
 )
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
@@ -1075,14 +1076,22 @@ def skins(browser: Browser) -> None:
     leaves the standard look."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
     page.add_init_script(CAPTURE_ERRORS)
-    # The files as /local serves them: the demo has no folder www.
-    page.route(
-        "**/local/*",
-        lambda route: route.fulfill(
-            path=SKINS
-            / urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
-        ),
-    )
+    # The files as /local serves them: the demo has no folder www. `saved` are those that
+    # the author of a skin has changed since.
+    saved: dict[str, str] = {}
+
+    def local(route: Route) -> None:
+        name = urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
+        if name in saved:
+            route.fulfill(
+                body=saved[name],
+                content_type="text/javascript",
+                headers={"ETag": f'"{len(saved[name])}"'},
+            )
+        else:
+            route.fulfill(path=SKINS / name, headers={"ETag": '"first"'})
+
+    page.route("**/local/*", local)
     view = f"{HA}/homedarts-auto/scoreboard"
     loaded = (
         f"() => ({SCOREBOARD_CARDS})().some((card) =>"
@@ -1154,6 +1163,22 @@ def skins(browser: Browser) -> None:
         and "Report it at https://example.com/issues" in told.value.text,
         f"A broken skin says {told.value.text!r}",
     )
+
+    # Whoever makes a skin sees each change at once, and nobody else's page looks for one.
+    check(page.locator("body > output").count() == 0, "A page looks for changes")
+    page.goto(f"{view}?homedarts_skin=live")
+    page.wait_for_function(loaded, timeout=30000)
+    page.evaluate(WEAR, "chalk")
+    wait("state.scene?.includes('Bull')")
+    sign = page.locator("body > output")
+    expect(sign).to_contain_text("Chalk 1.0.0 is there")
+    chalk = (SKINS / "homedarts-chalk.js").read_text(encoding="utf-8")
+    saved["homedarts-chalk.js"] = chalk.replace("1.0.0", "1.0.10").replace(
+        "#22312b", "#2b2231"
+    )
+    expect(sign).to_contain_text("Chalk 1.0.10 is there")
+    wait("state.background === 'rgb(43, 34, 49)' && state.scene?.includes('Bull')")
+
     page.evaluate(REMOVE_RESOURCE, resource)
     page.evaluate(
         CALL_SERVICE, ["number", "set_value", "practice_players", {"value": 1}]

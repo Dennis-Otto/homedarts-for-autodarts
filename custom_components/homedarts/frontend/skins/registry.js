@@ -3,6 +3,7 @@
  * parts that the card loads once somebody has chosen one, and what is wrong with them.
  */
 
+import { Live } from "./live.js";
 import { settingFault, wordsOf } from "./settings.js";
 
 const PARTS = ["colors", "styles", "fonts", "scenes", "shape"];
@@ -86,8 +87,11 @@ export class Registry {
     // The looks of the cards on the page.
     this.looks = new Set();
     this.load = load;
-    // ?homedarts_skin=standard starts a page without skins, for a wall that shows none any more.
-    this.off = new URLSearchParams(window.location.search).get("homedarts_skin") === "standard";
+    // ?homedarts_skin=standard starts a page without skins, for a wall that shows none any more,
+    // and ?homedarts_skin=live one that runs a skin anew whenever its author saves it.
+    const asked = new URLSearchParams(window.location.search).get("homedarts_skin");
+    this.off = asked === "standard";
+    this.live = asked === "live" ? new Live(this) : null;
     this.readHung();
     // The array stays the one that the files push into, with a push of its own from now on: so
     // it doesn't matter which of them loads first.
@@ -107,6 +111,7 @@ export class Registry {
     if (skin.hinted.has(text)) return;
     skin.hinted.add(text);
     console.info(`HomeDarts: the skin ${skin.title}: ${text}`);
+    this.live?.tell(`· ${text}`);
   }
 
   // What a user should know: that a skin doesn't show, why, and whom to tell.
@@ -115,6 +120,7 @@ export class Registry {
     skin.hinted.add(text);
     const where = skin.issues ? ` Report it at ${skin.issues}` : "";
     console.warn(`HomeDarts: the skin ${skin.title} ${text}.${where}`, ...(error ? [error] : []));
+    this.live?.tell(`✕ ${text}`);
   }
 
   // Registering ----------------------------------------------------------------------------
@@ -132,11 +138,13 @@ export class Registry {
       before.fonts.forEach((font) => document.fonts.delete(font));
     }
     this.known.set(id, skin);
+    this.live?.tell(`${skin.title} is there`);
     if (Number(skin.said.api) !== API) {
       skin.trouble = "newer";
       this.complain(skin, `is made for the interface ${skin.said.api}, and this HomeDarts has ${API}`);
     } else this.check(skin, said);
-    if (this.isHung(skin)) {
+    // Whoever makes a skin has mended it by now.
+    if (this.isHung(skin) && !this.live?.running) {
       skin.trouble = "hung";
       this.complain(skin, "stopped the page twice, so it stays off until it has another version");
     }
@@ -188,6 +196,7 @@ export class Registry {
     for (const [key, value] of new URL(skin.from).searchParams) url.searchParams.set(key, value);
     if (skin.version) url.searchParams.set("v", skin.version);
     if (skin.tries) url.searchParams.set("try", skin.tries);
+    this.live?.asked(url.href);
     return url.href;
   }
 
