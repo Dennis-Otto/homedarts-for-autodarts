@@ -22,6 +22,16 @@ export const TEXT = {
     following: "Follows the folder {name}: change the files in your own editor, and save.",
     unfollow: "Stop following",
     drop: "Drop the files of your skin here",
+    repo_asks: "This link shows {name}, a skin that somebody else made. It is their code, not that of HomeDarts. It runs in a frame that can't reach this page or the internet, and only when you say so.",
+    repo_shows: "This is {name}, a skin that somebody else made. The next visit asks again.",
+    repo_run: "Show this skin",
+    repo_again: "Load it again",
+    repo_source: "Its repository on GitHub",
+    repo_none: "GitHub has no public repository of this name with a skin in it. The files belong into the folder dist/.",
+    repo_busy: "GitHub answers no more questions for now. Try again in an hour, or download the files and open them here.",
+    repo_large: "This repository has too many files, or too large ones, to show them here.",
+    repo_away: "GitHub can't be reached.",
+    repo_here: "This server can't keep the skin apart from the page, so it doesn't run here. The playground on the website can.",
     file: "File",
     download: "Download",
     undo: "Undo my last start",
@@ -104,6 +114,16 @@ export const TEXT = {
     following: "Folgt dem Ordner {name}: Ändere die Dateien in deinem eigenen Editor und speichere.",
     unfollow: "Nicht mehr folgen",
     drop: "Leg die Dateien deines Skins hier ab",
+    repo_asks: "Dieser Link zeigt {name}, einen Skin von jemand anderem. Es ist deren Code, nicht der von HomeDarts. Er läuft in einem Rahmen, der weder diese Seite noch das Internet erreicht, und nur, wenn du es willst.",
+    repo_shows: "Das ist {name}, ein Skin von jemand anderem. Beim nächsten Besuch fragt die Seite wieder.",
+    repo_run: "Diesen Skin zeigen",
+    repo_again: "Neu laden",
+    repo_source: "Sein Repository auf GitHub",
+    repo_none: "GitHub hat kein öffentliches Repository dieses Namens mit einem Skin darin. Die Dateien gehören in den Ordner dist/.",
+    repo_busy: "GitHub beantwortet gerade keine Fragen mehr. Versuch es in einer Stunde wieder, oder lade die Dateien herunter und öffne sie hier.",
+    repo_large: "Dieses Repository hat zu viele oder zu große Dateien, um sie hier zu zeigen.",
+    repo_away: "GitHub ist nicht zu erreichen.",
+    repo_here: "Dieser Server kann den Skin nicht von der Seite trennen, darum läuft er hier nicht. Die Spielwiese auf der Website kann es.",
     file: "Datei",
     download: "Herunterladen",
     undo: "Letzten Anfang rückgängig",
@@ -304,7 +324,7 @@ export const EVENTS = {
   },
 };
 
-const SIDES = {
+export const SIDES = {
   en: { left: "on the left", right: "on the right", top: "at the top", bottom: "at the bottom" },
   de: { left: "links", right: "rechts", top: "oben", bottom: "unten" },
 };

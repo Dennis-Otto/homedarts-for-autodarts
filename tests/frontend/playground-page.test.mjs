@@ -380,6 +380,109 @@ test("files of the disk take the place of the code, and what was there comes bac
   assert.equal($("code").value, FIRST);
 });
 
+// A page whose address asks for this repository, with what GitHub answers.
+async function visited(code, options = {}) {
+  const opened = await open({ search: "?repo=someone/homedarts-neon", ...options });
+  const own = window.fetch;
+  const github = { code, status: 200, asked: [] };
+  window.fetch = async (path, ...more) => {
+    if (!path.startsWith("https://")) return own(path, ...more);
+    github.asked.push(path);
+    if (github.status instanceof Error) throw github.status;
+    return {
+      ok: github.status < 400,
+      status: github.status,
+      text: async () => "abc",
+      json: async () => [{ name: "homedarts-neon.js", type: "file", size: 9 }],
+      blob: async () => new window.Blob([github.code]),
+    };
+  };
+  return { ...opened, github };
+}
+const NEON = "window.homedartsSkins.push({ id: 'neon' })";
+const frameOf = () => page.stage.frame;
+
+test("the skin of somebody else runs only after a click, on a stage of its own, and isn't kept", async () => {
+  const { stages, github } = await visited(NEON);
+  assert.equal($("repo").hidden, false);
+  assert.match($("whose").textContent, /^This link shows someone\/homedarts-neon, a skin that somebody else made/);
+  assert.equal($("source").href, "https://github.com/someone/homedarts-neon");
+  assert.deepEqual([github.asked, page.main], [[], "homedarts-first.js"]);
+  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "fullscreen", "stage.html"]);
+  const kept = window.localStorage.getItem("homedarts-playground");
+
+  await press($("visit"));
+  await ready();
+  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "", "stage.html?guest"]);
+  assert.deepEqual(last(stages.at(-1), "run").files, { "homedarts-neon.js": NEON });
+  assert.ok(!stages[0].asked.some(([, value]) => value?.main === "homedarts-neon.js"));
+  assert.match($("whose").textContent, /The next visit asks again\.$/);
+  assert.equal($("visit").textContent, "Load it again");
+  // Neither what it is nor what somebody changes in it is there after a reload.
+  await type(`${NEON};`);
+  await pass(300);
+  assert.equal(window.localStorage.getItem("homedarts-playground"), kept);
+  assert.equal(window.localStorage.getItem("homedarts-playground-running"), null);
+  await press($("copyai"));
+  assert.match(copied.at(-1), /The code is from https:\/\/github\.com\/someone\/homedarts-neon, by somebody else/);
+
+  // Its author saved: the same stage runs what is there now, and what was there before stays.
+  const count = stages.length;
+  github.code = `${NEON} // 2`;
+  await press($("visit"));
+  assert.equal(stages.length, count);
+  assert.match($("code").value, /\/\/ 2$/);
+  // A stage that hangs comes back as one for somebody else.
+  page.hung(page.stage);
+  assert.equal(frameOf().getAttribute("src"), "stage.html?guest");
+
+  // The own code runs on a stage that never saw the other one.
+  await press($("undo"));
+  await ready();
+  assert.deepEqual([frameOf().allow, frameOf().getAttribute("src")], ["fullscreen", "stage.html"]);
+  assert.equal(last(stages.at(-1), "run").main, "homedarts-first.js");
+  assert.equal($("visit").textContent, "Show this skin");
+});
+
+test("a repository that GitHub doesn't give says why, and can be asked again", async () => {
+  const { github } = await visited(NEON);
+  github.status = 404;
+  await press($("visit"));
+  assert.match($("trouble").textContent, /^GitHub has no public repository of this name/);
+  assert.equal($("visit").disabled, false);
+  github.status = 403;
+  await press($("visit"));
+  assert.match($("trouble").textContent, /Try again in an hour/);
+  await choose("pagelanguage", "de");
+  assert.match($("trouble").textContent, /in einer Stunde/);
+  assert.equal(page.main, "homedarts-first.js");
+  // A fault of the page itself is none of GitHub's.
+  github.status = 200;
+  page.take = async () => assert.fail("odd");
+  await assert.rejects(page.visit(), /odd/);
+  delete page.take;
+});
+
+test("where the stage belongs to the page, the skin of somebody else doesn't run", async () => {
+  await visited(NEON, { cors: null });
+  assert.equal($("visit").disabled, true);
+  assert.match($("trouble").textContent, /^This server can't keep the skin apart from the page/);
+  // Without a repository in the address, there is nothing to ask.
+  await open({ search: "?repo=nonsense" });
+  assert.equal($("repo").hidden, true);
+});
+
+test("a stage says once that it is there, and too much of a skin is enough", async () => {
+  const { stage, stages } = await open();
+  greet(page.stage);
+  await flush();
+  assert.equal(stages.length, 1);
+  for (let index = 0; index < 60; index += 1) stage.says({ level: "hint", text: `hint ${index}` });
+  stage.says({ level: "nonsense", text: "x" });
+  await flush();
+  assert.equal(page.said.length, 50);
+});
+
 test("files can be dropped onto the page", async () => {
   await open();
   const drag = (kind, more) => document.dispatchEvent(Object.assign(new window.Event(kind, { cancelable: true }), more));

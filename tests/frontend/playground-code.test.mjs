@@ -213,3 +213,13 @@ test("the editor goes to a line", () => {
   made.go(9);
   assert.deepEqual(where(), [8, 8]);
 });
+
+test("a library in one file is shown without its colors", () => {
+  const [area, shade] = [document.createElement("textarea"), document.createElement("pre")];
+  const editor = new Editor(document, { area, shade, changed() {} });
+  editor.set("const a = 1;\nconst b = 2;");
+  assert.ok(shade.querySelector(".keyword"));
+  editor.set(`const a = "${"x".repeat(200_000)}";\nconst b = 2;`);
+  assert.equal(shade.querySelector(".keyword"), null);
+  assert.equal(shade.children.length, 2);
+});
