@@ -341,9 +341,9 @@ test("a balanced grid keeps a tile from standing alone in the last row", () => {
   rule("(min-width: 466px)", ".profiles.balanced.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }");
   // The grids of the cards say how many tiles they have.
   const players = card("homedarts-players-card", {
-    "sensor.player_profiles": { state: "3", attributes: { players: [{ name: "A" }, { name: "B" }, { name: "C" }] } },
+    "sensor.player_profiles": { state: "3", attributes: { players: ["A", "B", "C", "D", "E"].map((name) => ({ name })) } },
   });
-  assert.equal($(players, ".profiles").className, "profiles balanced n3");
+  assert.equal($(players, ".profiles").className, "profiles balanced n5");
   const status = card("homedarts-status-card", {}, {}, { cameras: [camera(1), camera(2), camera(3)] });
   assert.equal($(status, ".camera-grid").className, "camera-grid balanced n3");
   assert.match($(status, ".info").className, /^info balanced n\d$/);

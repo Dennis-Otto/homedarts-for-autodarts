@@ -72,7 +72,7 @@ from .tournament import (
     RULES,
     TOURNAMENT_GAMES,
 )
-from .voice import Turn, passed, plain, refusal, spoken, undone
+from .voice import Turn, gone, heard, passed, plain, refusal, spoken, undone, up_next
 from .voice import dart as dart_said
 from .voice import name as voice_name
 from .voice import names as voice_names
@@ -99,6 +99,8 @@ SERVICE_START_TOURNAMENT = "start_tournament"
 SERVICE_STOP_TOURNAMENT = "stop_tournament"
 SERVICE_NEXT_TOURNAMENT_MATCH = "next_tournament_match"
 SERVICE_WITHDRAW_PLAYER = "withdraw_player"
+SERVICE_JOIN_TOURNAMENT = "join_tournament"
+SERVICE_REMATCH = "rematch"
 SERVICE_CORRECT_DART = "correct_dart"
 SERVICE_THROW_DART = "throw_dart"
 SERVICE_ENTER_VISIT = "enter_visit"
@@ -959,10 +961,6 @@ def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
         await coordinator.async_next_tournament_match()
 
-    async def withdraw_player(call: ServiceCall) -> None:
-        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
-        await coordinator.async_withdraw_player(call.data["player"])
-
     hass.services.async_register(
         DOMAIN,
         SERVICE_START_TOURNAMENT,
@@ -977,12 +975,6 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_NEXT_TOURNAMENT_MATCH,
         next_tournament_match,
         schema=BOARD_SCHEMA,
-    )
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_WITHDRAW_PLAYER,
-        withdraw_player,
-        schema=WITHDRAW_PLAYER_SCHEMA,
     )
 
     async def correct_dart(call: ServiceCall) -> None:
@@ -1003,6 +995,42 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 raise
             return {done: False, "message": await refusal(hass, error)}
         return {done: True, "message": message} if call.return_response else None
+
+    async def withdraw_player(call: ServiceCall) -> ServiceResponse:
+        async def act(answer: bool) -> str | None:
+            coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+            games, practice = coordinator.games, coordinator.games.practice
+            match = games.match_on
+            playing = practice.names[: practice.humans] if match else games.entrants
+            name = heard(call.data["player"], playing)
+            await coordinator.async_withdraw_player(name)
+            return await gone(hass, practice, name, match) if answer else None
+
+        return await answered(call, "withdrawn", act)
+
+    async def join_tournament(call: ServiceCall) -> ServiceResponse:
+        async def act(answer: bool) -> str | None:
+            coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+            games = coordinator.games
+            _check_length(call.data["player"])
+            known = [player.name for player in games.practice.profiles.players.values()]
+            name = heard(call.data["player"], [*games.entrants, *known])
+            await coordinator.async_join_tournament(name)
+            return await spoken(hass, "voice_joined", name=name) if answer else None
+
+        return await answered(call, "joined", act)
+
+    async def rematch(call: ServiceCall) -> ServiceResponse:
+        async def act(answer: bool) -> str | None:
+            coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+            await coordinator.async_rematch()
+            if not answer:
+                return None
+            practice = coordinator.games.practice
+            game_on = await _game_on(hass, str(practice.kind), practice)
+            return f"{game_on} {await up_next(hass, practice)}"
+
+        return await answered(call, "started", act)
 
     async def throw_dart(call: ServiceCall) -> ServiceResponse:
         async def act(answer: bool) -> str | None:
@@ -1121,6 +1149,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         (SERVICE_ENTER_VISIT, enter_visit, ENTER_VISIT_SCHEMA),
         (SERVICE_NEXT_PLAYER, next_player, BOARD_SCHEMA),
         (SERVICE_UNDO_VISIT, undo_visit, BOARD_SCHEMA),
+        (SERVICE_WITHDRAW_PLAYER, withdraw_player, WITHDRAW_PLAYER_SCHEMA),
+        (SERVICE_JOIN_TOURNAMENT, join_tournament, WITHDRAW_PLAYER_SCHEMA),
+        (SERVICE_REMATCH, rematch, BOARD_SCHEMA),
     ):
         hass.services.async_register(
             DOMAIN,

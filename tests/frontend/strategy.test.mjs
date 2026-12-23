@@ -231,6 +231,15 @@ test("the training view offers the daily goal, the streak and personal bests", (
   });
 });
 
+// The rows of a group of the game settings, by its heading; a row that shows only with some
+// players or some formats as it is then.
+const group = (config, heading) =>
+  config.views
+    .find((view) => view.path === "games")
+    ?.sections.find((section) => section.cards[0].heading === heading)
+    ?.cards.at(-1)
+    .entities.map((row) => row.row ?? row);
+
 test("rows leave out the board and the section they sit in", () => {
   const entities = [
     entity("select.b_game", "practice_game", "dev1"),
@@ -263,15 +272,14 @@ test("rows leave out the board and the section they sit in", () => {
       Object.entries(names).map(([id, name]) => [id, { entity_id: id, state: "on", attributes: { friendly_name: name } }])
     ),
   });
-  const [, , training, games, maintenance] = config.views;
-  const [, practice, players] = games.sections[0].cards;
-  assert.deepEqual(practice.entities, [
+  const [, , training, , maintenance] = config.views;
+  assert.deepEqual(group(config, "Spiel und Spieler"), [
     { entity: "select.b_game", name: "Spiel" },
     { entity: "number.b_players", name: "Spieler" },
-    { entity: "switch.b_routes", name: "Persönliche Checkout-Wege" },
     { entity: "button.b_leg", name: "Neues Übungsleg" },
+    { entity: "text.b_player_1", name: "Spieler 1" },
   ]);
-  assert.deepEqual(players.entities, [{ entity: "text.b_player_1", name: "Spieler 1" }]);
+  assert.deepEqual(group(config, "Regeln für X01"), [{ entity: "switch.b_routes", name: "Persönliche Checkout-Wege" }]);
   const [goals, darts] = training.sections[1].cards;
   assert.deepEqual(goals.entities, [{ entity: "number.b_goal", name: "Tagesziel" }]);
   assert.deepEqual(darts.entities, [{ entity: "sensor.b_darts", name: "Training: Darts" }]);
@@ -287,7 +295,7 @@ test("a renamed board is left out of the row names too", () => {
     devices: { dev1: { name: "Autodarts Board", name_by_user: "Garage" } },
     states: { "number.b_players": { state: "2", attributes: { friendly_name: "Garage Practice players" } } },
   });
-  assert.deepEqual(config.views.find((view) => view.path === "games").sections[0].cards[1].entities, [{ entity: "number.b_players", name: "Players" }]);
+  assert.deepEqual(group(config, "Game and players"), [{ entity: "number.b_players", name: "Players" }]);
 });
 
 test("the names and start scores of the players are listed by seat, whatever their entity IDs", () => {
@@ -308,14 +316,35 @@ test("the names and start scores of the players are listed by seat, whatever the
       fields.map(([id, , seat]) => [id, { entity_id: id, state: "0", attributes: seat ? { seat } : {} }])
     ),
   });
-  const [, , names, starts] = config.views.find((view) => view.path === "games").sections[0].cards;
+  assert.deepEqual(group(config, "Game and players"), ["number.b_players", { entity: "text.b_spieler_eins" }, { entity: "text.b_player_2" }]);
   assert.deepEqual(
-    [names.entities, starts.entities],
-    [
-      ["text.b_spieler_eins", "text.b_player_2"],
-      ["number.b_start_eins", "number.b_start_2", "number.b_start_3"],
-    ]
+    group(config, "Rules of X01").map((row) => row.entity),
+    ["number.b_start_eins", "number.b_start_2", "number.b_start_3"]
   );
+  // Only the seats of the next game show: the second from two players on.
+  const second = config.views.find((view) => view.path === "games").sections[0].cards.at(-1).entities[2];
+  assert.deepEqual(second, {
+    type: "conditional",
+    conditions: [{ condition: "numeric_state", above: 1, entity: "number.b_players" }],
+    row: { entity: "text.b_player_2" },
+  });
+});
+
+test("the game settings begin with the way to a new game on the scoreboard of the board", () => {
+  const boards = dashboardStrategy(
+    hass([entity("select.a_game", "practice_game", "dev1"), entity("select.b_game", "practice_game", "dev2")])
+  ).views.filter((view) => view.path.startsWith("games"));
+  for (const [view, path] of [
+    [boards[0], "scoreboard-1"],
+    [boards[1], "scoreboard-2"],
+  ]) {
+    const [heading, intro, start] = view.sections[0].cards;
+    assert.deepEqual([heading.type, heading.heading], ["heading", "Game and players"]);
+    assert.equal(intro.type, "markdown");
+    assert.match(intro.content, /^\*\*New game\*\* on the scoreboard/);
+    assert.deepEqual(start.tap_action, { action: "navigate", navigation_path: path });
+    assert.equal(view.dense_section_placement, true);
+  }
 });
 
 test("the game settings set up and start tournaments, with the tournament's stage as a tile", () => {
@@ -337,9 +366,8 @@ test("the game settings set up and start tournaments, with the tournament's stag
   const [tournament] = withEntities(keys);
   assert.deepEqual(tournament, {
     type: "grid",
-    column_span: 2,
     cards: [
-      { type: "heading", heading: "Tournament" },
+      { type: "heading", heading: "Next tournament", icon: "mdi:tournament" },
       { type: "tile", grid_options: { columns: "full" }, entity: "sensor.b_tournament" },
       {
         type: "entities",
@@ -376,7 +404,7 @@ test("rows leave out the section at the end of French and Spanish names, too", (
         "Format du tournoi",
         "Démarrer le tournoi",
       ],
-      ["Jeu", "Nombre de joueurs", "Combinaisons de finish personnelles", "Nouvelle manche"],
+      ["Jeu", "Nombre de joueurs", "Nouvelle manche", "Combinaisons de finish personnelles"],
       ["Format", "Démarrer le tournoi"],
     ],
     [
@@ -390,7 +418,7 @@ test("rows leave out the section at the end of French and Spanish names, too", (
         "Formato del torneo",
         "Iniciar torneo",
       ],
-      ["Juego", "Jugadores", "Rutas de cierre personales", "Nuevo leg"],
+      ["Juego", "Jugadores", "Nuevo leg", "Rutas de cierre personales"],
       ["Formato", "Iniciar torneo"],
     ],
   ]) {
@@ -405,14 +433,14 @@ test("rows leave out the section at the end of French and Spanish names, too", (
         ])
       ),
     });
-    const [practice, tournament] = config.views.find((view) => view.path === "games").sections;
+    const [practice, x01, tournament] = config.views.find((view) => view.path === "games").sections;
     assert.deepEqual(
-      practice.cards[1].entities.map((row) => row.name),
+      [...practice.cards.at(-1).entities, ...x01.cards.at(-1).entities].map((row) => row.name),
       rows,
       language
     );
     assert.deepEqual(
-      tournament.cards[1].entities.map((row) => row.name),
+      tournament.cards.at(-1).entities.map((row) => row.name),
       tournamentRows,
       language
     );
@@ -502,15 +530,38 @@ test("the game settings have every rule of the practice game and every setting o
     ["number.b_groups", "tournament_groups"],
   ];
   const config = dashboardStrategy(hass(keys.map(([id, key]) => entity(id, key, "dev1"))));
-  const [practice, tournament] = config.views.find((view) => view.path === "games").sections;
-  assert.deepEqual(practice.cards[1].entities, ["select.b_game", "switch.b_bull_off", "switch.b_distance", "switch.b_teams"]);
-  assert.deepEqual(tournament.cards[1].entities, [
+  assert.deepEqual(group(config, "Game and players"), ["select.b_game", "switch.b_bull_off", "switch.b_distance", "switch.b_teams"]);
+  // Without the format, every setting shows.
+  assert.deepEqual(group(config, "Next tournament"), [
     "number.b_groups",
     "number.b_advance",
+    "switch.b_third",
     "number.b_pause",
     "number.b_summary",
-    "switch.b_third",
   ]);
+  // With it, those of the groups show for groups with knockout alone.
+  const formats = dashboardStrategy(hass([...keys, ["select.b_format", "tournament_format"]].map(([id, key]) => entity(id, key, "dev1"))));
+  const rows = formats.views.find((view) => view.path === "games").sections[1].cards.at(-1).entities;
+  assert.deepEqual(rows[1], {
+    type: "conditional",
+    conditions: [{ condition: "state", state: ["groups_knockout"], entity: "select.b_format" }],
+    row: { entity: "number.b_groups" },
+  });
+  assert.deepEqual(rows.at(-1), "number.b_summary");
+});
+
+test("the rarely changed rules and the bot have groups of their own", () => {
+  const config = dashboardStrategy(
+    hass(
+      [
+        ["select.b_holes", "practice_golf_holes"],
+        ["number.b_level", "practice_bot_level"],
+        ["switch.b_manual", "practice_manual_entry"],
+      ].map(([id, key]) => entity(id, key, "dev1"))
+    )
+  );
+  assert.deepEqual(group(config, "Rules of single games"), ["select.b_holes"]);
+  assert.deepEqual(group(config, "Bot and keypad"), ["number.b_level", "switch.b_manual"]);
 });
 
 test("an entity named like its board alone keeps its own row", () => {
@@ -520,7 +571,7 @@ test("an entity named like its board alone keeps its own row", () => {
     devices: { dev1: { name: "Garage" } },
     states: { "number.b_players": { state: "2", attributes: { friendly_name: "Garage " } } },
   });
-  assert.deepEqual(config.views.find((view) => view.path === "games").sections[0].cards[1].entities, ["number.b_players"]);
+  assert.deepEqual(group(config, "Game and players"), ["number.b_players"]);
 });
 
 // The states of a power and a light that exist in Home Assistant.

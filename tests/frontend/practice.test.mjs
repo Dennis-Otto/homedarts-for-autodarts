@@ -158,22 +158,21 @@ test("the game settings offer the practice controls and player names, the live v
   assert.deepEqual(views[0].sections, [
     { type: "grid", column_span: 2, cards: [LIVE] },
   ]);
-  assert.deepEqual(views[3].sections[0].cards, [
-    { type: "heading", heading: "Übungsspiel" },
-    {
-      type: "entities",
-      entities: [
-        "select.board_practice_game",
-        "number.board_players",
-        "number.board_legs",
-        "number.board_sets",
-        "select.board_out_mode",
-        "button.board_new_leg",
-        "button.board_new_match",
-      ],
-    },
-    { type: "entities", title: "Spielernamen", entities: ["text.board_player_1", "text.board_player_2"] },
-  ]);
+  const [game, x01] = views[3].sections.map((section) => section.cards.at(-1).entities);
+  assert.deepEqual(
+    game.map((row) => row.row?.entity ?? row),
+    [
+      "select.board_practice_game",
+      "number.board_players",
+      "number.board_legs",
+      "number.board_sets",
+      "button.board_new_leg",
+      "button.board_new_match",
+      "text.board_player_1",
+      "text.board_player_2",
+    ]
+  );
+  assert.deepEqual(x01, ["select.board_out_mode"]);
 });
 
 test("training games show their target, progress and beds to aim at", async () => {

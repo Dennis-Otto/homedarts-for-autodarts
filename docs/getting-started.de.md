@@ -34,13 +34,13 @@ Der Marketplace ist der Store für Integrationen und Karten aus der Community, w
 
 1. Wähle die Schaltfläche oben und bestätige die Adresse deines Home Assistant. Der Marketplace öffnet diese Integration. Ohne die Schaltfläche: Öffne **Einstellungen → Marketplace**, suche nach **HomeDarts** und öffne es.
 2. Wähle **Installieren** und im Dialog noch einmal **Installieren**.
-3. Fragt Home Assistant nach einem Neustart, starte es neu: **Einstellungen → System**, oben rechts die Ein-/Aus-Taste, **Home Assistant neu starten**.
+3. Die Einrichtung des nächsten Schritts kann sich von selbst öffnen. Fragt Home Assistant nach einem Neustart, starte es neu: **Einstellungen → System**, oben rechts die Ein-/Aus-Taste, **Home Assistant neu starten**.
 
 ## 4. Board hinzufügen
 
 [![Home Assistant öffnen und HomeDarts for Autodarts einrichten.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-Mit Board Manager 2 findet Home Assistant das Board meist von selbst: **Einstellungen → Geräte & Dienste** zeigt unter *Entdeckt* **Autodarts-Board gefunden**. Wähle **Hinzufügen** und bestätige. Die Animation zeigt den Weg von hier bis zur Anzeigetafel, in unter einer Minute.
+Mit Board Manager 2 findet Home Assistant das Board meist von selbst: **Einstellungen → Geräte & Dienste** zeigt unter *Entdeckt* **Autodarts Board** mit seiner Adresse. Wähle **Hinzufügen** und bestätige *Autodarts-Board gefunden*. Die Animation zeigt den Weg von hier bis zur Anzeigetafel, in unter einer Minute.
 
 <img src="images/de/setup.webp" alt="Animation: die Einrichtung in fünf Schritten mit Untertiteln, auf dem Bildschirm eines Telefons. 1: Home Assistant zeigt das gefundene Board unter Entdeckt in Geräte & Dienste. 2: Hinzufügen, und OK im Dialog Autodarts-Board gefunden; das Board ist eingerichtet und seine Geräteseite öffnet sich. 3: Einstellungen, Dashboards, Dashboard hinzufügen. 4: Die Suche findet HomeDarts, der Titel HomeDarts, Erstellen. 5: Das neue Dashboard öffnet sich mit seiner Live-Ansicht, dann mit seiner Anzeigetafel, die drei Triple 20 bis 180 zählt" width="100%">
 

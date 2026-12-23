@@ -1775,7 +1775,6 @@ test("a table marks the player who left, and a bracket a match nobody had to pla
 
 const LEAVING = tournament({ status: "playing", current: SECOND, next_at: null, active_players: ["Alex", "Sam", "Kim"] });
 const leavers = (card) => $$(card, '[data-lobby="leave"]').map((button) => button.textContent);
-const ABLE = { homedarts: { withdraw_player: {} } };
 
 test("the new game screen takes a player out of the tournament with a second tap", async (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] });
@@ -1784,15 +1783,18 @@ test("the new game screen takes a player out of the tournament with a second tap
     {},
     { device: { primary_config_entry: "entry-1" } }
   );
-  // An integration that can't take a player out offers nobody.
-  $(card, ".lobby-toggle").click();
-  assert.deepEqual(leavers(card), []);
   answering(hass, () => null);
-  card.hass = { ...hass, services: ABLE };
-  lobbyTap(card, "close");
   $(card, ".lobby-toggle").click();
+  assert.equal(text(card, ".now-title"), "Tournament 1 of 3 matches played");
+  // The question opens with its button and closes with it.
+  assert.deepEqual(leavers(card), []);
+  lobbyTap(card, "now", "leave");
+  assert.equal($(card, '[data-lobby="now"]').getAttribute("aria-expanded"), "true");
+  lobbyTap(card, "now", "leave");
+  assert.deepEqual(leavers(card), []);
+  lobbyTap(card, "now", "leave");
   assert.deepEqual(leavers(card), ["Alex", "Sam", "Kim"]);
-  assert.match(text(card, ".leaving"), /^A player has to go home/);
+  assert.match(text(card, ".now-opened"), /^Tap the player\. The matches still to come go to the opponents/);
   lobbyTap(card, "leave", "Sam");
   assert.deepEqual(leavers(card), ["Alex", "Sam leaves?", "Kim"]);
   assert.equal($(card, '[data-lobby="leave"].confirm').dataset.value, "Sam");
@@ -1807,23 +1809,17 @@ test("the new game screen takes a player out of the tournament with a second tap
   assert.deepEqual(started(hass), [["homedarts", "withdraw_player", { config_entry_id: "entry-1", player: "Sam" }]]);
   await settle();
   assert.equal(text(card, ".said"), "Sam has left the tournament.");
-  // The screen stays, for the next one to leave.
-  assert.notEqual($(card, ".lobby"), null);
+  // That was all the screen was opened for: the tournament shows again.
+  assert.equal($(card, ".lobby"), null);
+  $(card, ".lobby-toggle").click();
+  lobbyTap(card, "now", "leave");
   // Why the integration refused it shows like the refusal of a start.
   const refused = refusal("tournament_player_out", "Alex has no match left in the tournament.", { name: "Alex" });
   answering(hass, () => refused);
-  card.hass = { ...hass, services: ABLE };
   lobbyTap(card, "leave", "Alex");
   lobbyTap(card, "leave", "Alex");
   await settle();
   assert.equal(text(card, ".lobby-error"), "Alex has no match left in the tournament.");
-});
-
-test("without a tournament being played, nobody can leave one", () => {
-  const { hass, card } = setup({ ...practice(["Alex", "Kim"]) });
-  card.hass = { ...hass, services: ABLE };
-  $(card, ".lobby-toggle").click();
-  assert.deepEqual(leavers(card), []);
 });
 
 // A wrong result ------------------------------------------------------------------

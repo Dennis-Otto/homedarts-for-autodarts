@@ -740,6 +740,7 @@
               "tournament_started": "Toernooi gestart",
               "tournament_match_finished": "Toernooiwedstrijd afgerond",
               "tournament_player_withdrawn": "Speler heeft het toernooi verlaten",
+              "tournament_player_joined": "Speler doet mee aan het toernooi",
               "tournament_finished": "Toernooi afgerond",
               "online_game_on": "Online: game on",
               "online_visit": "Online: beurt",
@@ -753,6 +754,7 @@
               "weekly_report": "Weekrapport",
               "achievement_unlocked": "Prestatie ontgrendeld",
               "visit_undone": "Beurt ongedaan gemaakt",
+              "player_left": "Speler heeft de wedstrijd verlaten",
               "player_renamed": "Speler hernoemd"
             }
           },
@@ -1007,6 +1009,30 @@
     "tournament_player_out": {
       "message": "{name} heeft geen wedstrijd meer in het toernooi."
     },
+    "already_in_tournament": {
+      "message": "{name} doet al mee aan het toernooi."
+    },
+    "tournament_went_on": {
+      "message": "{name} kan niet terugkomen: het toernooi is met de tegenstanders verdergegaan."
+    },
+    "late_round_robin": {
+      "message": "{name} doet niet mee aan dit toernooi. Alleen in een toernooi ieder tegen ieder kunnen spelers later instappen."
+    },
+    "tournament_full": {
+      "message": "Een toernooi ieder tegen ieder heeft hoogstens {max} spelers."
+    },
+    "no_rematch": {
+      "message": "Er is geen afgelopen wedstrijd om opnieuw te spelen."
+    },
+    "not_in_match": {
+      "message": "{name} speelt niet mee in deze wedstrijd."
+    },
+    "team_player_leaves": {
+      "message": "Een teamwedstrijd heeft alle vier de spelers nodig. Beëindig in plaats daarvan het spel."
+    },
+    "last_two_players": {
+      "message": "Zonder {name} is er geen tegenstander meer. Beëindig in plaats daarvan het spel."
+    },
     "board_in_tournament": {
       "message": "{board} speelt al in een toernooi. Stop dat toernooi eerst."
     },
@@ -1174,6 +1200,12 @@
     },
     "voice_undone": {
       "message": "Teruggenomen: {score} van {name}."
+    },
+    "voice_left": {
+      "message": "{name} is weg."
+    },
+    "voice_joined": {
+      "message": "{name} doet mee aan het toernooi."
     },
     "voice_player": {
       "message": "Speler {number}"
@@ -1954,8 +1986,22 @@
       }
     },
     "withdraw_player": {
-      "name": "Speler uit het toernooi halen",
-      "description": "Haalt een speler die naar huis moet uit het toernooi. De wedstrijden die de speler nog had, tellen als gewonnen voor de tegenstanders, zonder legs of darts, en geen statistiek telt ze mee. Een wedstrijd die de speler speelt, stopt. Dit kan niet ongedaan worden gemaakt.",
+      "name": "Speler afmelden",
+      "description": "Haalt een speler die naar huis moet uit het spel. In een toernooi tellen de wedstrijden die de speler nog had als gewonnen voor de tegenstanders, zonder legs of darts, en geen statistiek telt ze mee; een wedstrijd die de speler speelt, stopt. In een wedstrijd met drie of meer spelers spelen de anderen verder vanaf hun stand.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "player": {
+          "name": "Speler",
+          "description": "De spelersnaam; hoofdletters en kleine letters maken niet uit. Voor een speler zonder naam geldt het nummer van de plaats, zoals 3."
+        }
+      }
+    },
+    "join_tournament": {
+      "name": "Aan toernooi meedoen",
+      "description": "Haalt een speler in het lopende toernooi: wie het had verlaten, komt terug met de wedstrijden die naar de tegenstanders waren gegaan, zolang geen van die uitslagen tot een begonnen wedstrijd heeft geleid; ieder ander stapt later in een toernooi ieder tegen ieder in en speelt tegen alle spelers.",
       "fields": {
         "config_entry_id": {
           "name": "Bord",
@@ -1964,6 +2010,16 @@
         "player": {
           "name": "Speler",
           "description": "De spelersnaam; hoofdletters en kleine letters maken niet uit."
+        }
+      }
+    },
+    "rematch": {
+      "name": "Revanche",
+      "description": "Speelt de zojuist afgelopen wedstrijd nog een keer, met dezelfde spelers en regels. De volgende speler in de volgorde begint, en de bot houdt zijn plaats na de spelers.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
         }
       }
     },

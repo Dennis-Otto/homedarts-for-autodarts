@@ -65,7 +65,7 @@ Welcher Weg zu deinem Board passt:
 
 ### 1. Automatische Erkennung (Board Manager 2)
 
-Board Manager 2 meldet sich selbst im Netzwerk (mDNS, `_autodarts-board._tcp`). Home Assistant zeigt dann **Autodarts-Board gefunden** unter **Einstellungen → Geräte & Dienste → Entdeckt**. Wähle **Hinzufügen** und bestätige. Der Dialog nennt Adresse, Board-Manager-Version und Anzahl der Kameras.
+Board Manager 2 meldet sich selbst im Netzwerk (mDNS, `_autodarts-board._tcp`). Home Assistant zeigt dann **Autodarts Board** mit seiner Adresse unter **Einstellungen → Geräte & Dienste → Entdeckt**. Wähle **Hinzufügen** und bestätige *Autodarts-Board gefunden*. Der Dialog nennt Adresse, Board-Manager-Version und Anzahl der Kameras.
 
 Bekommt das Board später eine neue IP-Adresse, bietet eine Reparatur sie an, *Autodarts-Board unter neuer Adresse gefunden*: Bestätige sie, und das Board verbindet sich dort. Home Assistant fragt vorher, weil jedes Gerät in deinem Netzwerk ein Board ankündigen kann.
 

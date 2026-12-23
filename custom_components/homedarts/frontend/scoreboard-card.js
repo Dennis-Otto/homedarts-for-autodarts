@@ -19,6 +19,7 @@ import {
 } from "./entities.js";
 import {
   AWAKE_HINT,
+  chooseKeypad,
   DOUBLE_TAP,
   focusable,
   FULLSCREEN_CONTROLS,
@@ -26,6 +27,7 @@ import {
   holdPage,
   leaveOverlay,
   newGameAsked,
+  onCast,
   overlayConfig,
   overlayOf,
   withFocus,
@@ -47,6 +49,7 @@ import {
   tournamentCountdown,
   tournamentHtml,
   tournamentLabel,
+  tournamentPlayers,
   tournamentStartData,
   tournamentView,
 } from "./tournament.js";
@@ -56,6 +59,7 @@ import {
   lobbyChange,
   lobbyChoice,
   lobbyGames,
+  lobbyHas,
   lobbyHints,
   lobbyHtml,
   lobbySuggestions,
@@ -492,9 +496,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
-  .leaving p { margin: 0 0 10px; font-size: 13px; }
   .name-entry { display: flex; gap: 8px; }
-  .lobby-name {
+  .lobby-name, .lobby-late {
     flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px;
     font: inherit; font-size: max(16px, 1em); color: var(--primary-text-color); background: none;
     border: 2px solid var(--divider-color, rgba(127,127,127,.3));
@@ -531,8 +534,41 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   /* On a screen higher than the choice, as a large monitor, the start bar stays at the
      bottom of the card instead of right below the choice. */
   .scoreboard.full.choosing .lobby { flex: 1 0 auto; grid-template-rows: auto minmax(0, 1fr); }
+  .scoreboard.full.choosing .lobby:has(.lobby-now) { grid-template-rows: auto auto minmax(0, 1fr); }
   .scoreboard.full.choosing .lobby-actions { align-self: end; }
-  @container (max-width: 880px) { .scoreboard.full.choosing .lobby { grid-template-rows: auto auto minmax(0, 1fr); } }
+  @container (max-width: 880px) {
+    .scoreboard.full.choosing .lobby { grid-template-rows: auto auto minmax(0, 1fr); }
+    .scoreboard.full.choosing .lobby:has(.lobby-now) { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  }
+  /* From the start bar to the players, where they are below the games. */
+  .lobby .lobby-who {
+    display: none; flex: 1 1 100%; align-items: center; gap: 6px; min-width: 0; padding: 0 12px; text-align: start;
+    background: none; font-weight: 500;
+  }
+  .lobby-who .who-label { font-weight: 700; }
+  .lobby-who .who-names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 880px) { .lobby .lobby-who { display: flex; } }
+  @media (orientation: landscape) {
+    @container (min-width: 640px) { .lobby .lobby-who { display: none; } }
+  }
+  /* The game on the board, above the choice of the next one. */
+  .lobby-now {
+    grid-column: 1 / -1; display: grid; gap: 8px; padding: 12px; border-radius: 16px;
+    background: color-mix(in srgb, var(--ad-accent) 12%, transparent);
+  }
+  .lobby-now p { margin: 0; }
+  .lobby .lobby-now .section-label { margin: 0; }
+  .now-title { font-size: clamp(16px, 2cqi, 24px); }
+  .now-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .now-opened { display: grid; gap: 8px; }
+  .now-opened .muted { font-size: 13px; }
+  .now-opened .suggestions { margin: 0; }
+  .lobby-now [aria-expanded="true"] { border-color: var(--ad-accent); }
+  .format-about { margin: 0 0 10px; line-height: 1.4; max-width: 60ch; }
+  /* The board is away: the game waits, or goes on by hand. */
+  .by-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; }
+  .by-hand p { flex: 1 1 16em; margin: 0; color: var(--ad-error-text); font-weight: 600; }
+  .by-hand .action { min-height: 44px; }
   .lobby-hint { flex: 1 1 100%; font-weight: 700; color: var(--ad-warn-text); }
   .lobby-hint.lobby-error { color: var(--ad-error-text); }
   .lobby-hint:empty { display: none; }
@@ -636,7 +672,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .standings .points { font-weight: 800; }
   .standings tr.next { background: color-mix(in srgb, var(--ad-accent) 10%, transparent); }
   .standings tr.champion { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
-  .standings tr.champion .player-name span::after { content: " 🏆"; }
+  /* Beside the name, not in it: a long name ends in an ellipsis, and the trophy stays. */
+  .standings tr.champion .player-name::after { content: "🏆"; flex: none; margin-inline-start: .3em; }
   /* The places of a group that go on into the knockout. */
   .standings tr.through .rank { box-shadow: inset 4px 0 0 var(--ad-accent); }
   .groups {
@@ -652,8 +689,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .bracket .duels { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
   .bracket .section-label { font-size: clamp(11px, 1.4cqi, 15px); }
   .bracket .section-label.third { margin-top: 6px; }
-  /* Brackets of 16 and 32 places keep their boxes small enough for a screen. */
-  .bracket.big .slot { font-size: clamp(11px, 1.4cqi, 18px); min-height: 1.5em; }
+  /* Brackets of more than four or eight matches one above the other keep their boxes small enough for a screen. */
+  .bracket.big .slot { font-size: clamp(11px, 1.4cqi, 18px); min-height: 1.5em; padding: .15em .6em; }
   .bracket.huge .slot { font-size: clamp(10px, 1cqi, 14px); min-height: 1.4em; padding: .15em .45em; }
   .bracket.big .duels, .bracket.huge .duels { gap: 4px; }
   .duel {
@@ -674,7 +711,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .slot .score abbr { font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--ad-muted-text); }
   .slot.won { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
   .slot.lost { color: var(--ad-muted-text); }
-  .duel.crowned .slot.won .who::after { content: " 🏆"; }
+  .duel.crowned .slot.won .score::before { content: "🏆 "; }
   /* A player who goes on slides into the next round, outlined for a moment. */
   .slot.fresh { animation: ad-advance 1.6s ease-out backwards; }
   @keyframes ad-advance {
@@ -761,6 +798,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
   .scoreboard.full .main:is(:has(.lobby-cta), :has(.plan-offer), :has(.plan-buttons)) .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi - 80px), 420px); }
+  /* A phone with the keypad below: the way to a new game goes before the figures of the session. */
+  @container (max-height: 340px) { .scoreboard.full.with-pad .main:has(.idle-actions) .facts-box { display: none; } }
   .scoreboard.full .cricket td { font-size: clamp(13px, min(5cqi, 6.6cqh), 88px); }
   .scoreboard.full .cricket tbody th { font-size: clamp(12px, min(3.6cqi, 5.8cqh), 68px); line-height: 1.1; }
   .scoreboard.full .cricket thead th { font-size: clamp(12px, min(2.8cqi, 5.4cqh), 54px); }
@@ -781,6 +820,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .scoreboard.full .summary.n2 thead th { font-size: clamp(12px, min(3.6cqi, 5cqh), 48px); }
   .scoreboard.full .summary tr.result td { font-size: clamp(16px, min(5.6cqi, 7.5cqh), 96px); }
   .scoreboard.full .slot { font-size: clamp(12px, min(2cqi, 3.3cqh), 26px); }
+  /* What the header, the next match and the labels leave of the height, shared by the matches one above the other. */
+  .scoreboard.full .bracket:is(.big, .huge) .slot {
+    font-size: clamp(11px, min(2cqi, 3.3cqh, 56cqh / var(--rows) / 3.6 - 2.5px), 26px);
+  }
   .scoreboard.full .pairing { font-size: clamp(18px, min(3.6cqi, 6cqh), 48px); }
   .scoreboard.full .standings { font-size: clamp(12px, min(2.2cqi, 3.7cqh), 30px); }
   .scoreboard.full .banner { font-size: clamp(16px, min(3.4cqi, 5.5vh), 56px); padding: .3em .6em; }
@@ -1426,9 +1469,13 @@ export function scoreboardCard(PadCard) {
         if (this._lobby && event.target.classList.contains("lobby-name")) this._lobby.draft = event.target.value;
       });
       this._el.main.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" || !event.target.classList.contains("lobby-name")) return;
+        const late = event.target.classList.contains("lobby-late");
+        if (event.key !== "Enter" || !(late || event.target.classList.contains("lobby-name"))) return;
         event.preventDefault();
-        this._lobbyAction("add-name");
+        this._lobbyAction(late ? "join-name" : "add-name");
+      });
+      this._el.pad.addEventListener("click", (event) => {
+        if (event.target.closest("[data-by-hand]")) this._goByHand();
       });
       // Every tap and key at the screen ends idle mode and starts the idle time again.
       for (const kind of ["click", "keydown"]) this._el.board.addEventListener(kind, () => this._touch());
@@ -1631,6 +1678,11 @@ export function scoreboardCard(PadCard) {
       if (action === "start") {
         // A new tournament stops the one being played, which needs a second tap.
         if (!choice.tournament || !this._tournamentRunning() || this._confirmed("start")) this._startGame(choice);
+      } else if (action === "who") {
+        // From the start bar to the players, which a phone has below all the games.
+        this._el.main.querySelector(".players-block").scrollIntoView({ block: "center" });
+        if (this._keyboard()) this._el.main.querySelector(".lobby-name").focus({ preventScroll: true });
+        return;
       } else if (action === "end") {
         // Ending the game needs a second tap; the screen stays for the next game.
         // A tournament ends with its game.
@@ -1640,6 +1692,11 @@ export function scoreboardCard(PadCard) {
         }
       } else if (action === "leave") {
         if (this._confirmed(`leave:${value}`)) this._withdraw(value);
+      } else if (action === "join") {
+        if (this._confirmed(`join:${value}`)) this._joinTournament(value);
+      } else if (action === "join-name") {
+        const name = this._el.main.querySelector(".lobby-late").value.trim();
+        if (name) this._joinTournament(name);
       } else if (action === "mode") {
         const next = lobbyChange(choice, action, value);
         const games = (next.tournament ? this._tournamentGames() : this._lobbyGames()).flatMap((group) => group.games);
@@ -1647,7 +1704,10 @@ export function scoreboardCard(PadCard) {
       } else if (action === "add-name") {
         const field = this._el.main.querySelector(".lobby-name");
         this._lobby = lobbyChange(choice, "add", field.value);
-        // An added name leaves the field; one that cannot be added stays in it.
+        // An added name leaves the field; one that is there already stays in it, with the reason.
+        if (choice.draft && lobbyHas(choice, field.value)) {
+          this._lobbyError = fill(this._t("lobby_twice"), { name: field.value.trim() });
+        }
         field.value = this._lobby.draft;
       } else {
         this._lobby = lobbyChange(choice, action, value);
@@ -1785,6 +1845,14 @@ export function scoreboardCard(PadCard) {
       return null;
     }
 
+    // The game goes on by hand: with the keypad on this screen, which works while Practice
+    // manual entry is on.
+    _goByHand() {
+      if (!this._manualEntry()) this._call("switch", "turn_on", { entity_id: this._ids.manualEntry });
+      chooseKeypad(this._deviceId, true);
+      this._update();
+    }
+
     // The last visit can be undone while the board is empty.
     _undoable(darts) {
       return this._state("practice")?.attributes?.undo === true && !darts.length;
@@ -1795,7 +1863,9 @@ export function scoreboardCard(PadCard) {
     // takes the place of a button of its own, so nothing moves when the darts are pulled.
     _visitTile(view, visit, darts, undo) {
       const t = (key) => this._t(key);
-      const last = recentVisits(visit?.attributes?.recent_visits, 1)[0];
+      // Before the first dart of a match, the last visit belongs to the game before.
+      const fresh = gameState(view) === "running" && this._state("practice")?.attributes?.fresh === true;
+      const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
       if (view.mode !== "idle" && darts.length) {
         return (
           `<div class="sum"><span class="muted">${escapeHtml(t("visit_short"))}</span>` +
@@ -1825,21 +1895,68 @@ export function scoreboardCard(PadCard) {
       this._update();
     }
 
-    // The players who may leave the tournament; none where the integration is too old to
-    // take one out.
-    _leavers() {
-      if (!this._tournamentRunning() || !this._hass.services?.homedarts?.withdraw_player) return [];
-      return tournamentView(this._state("tournament")).active;
+    // The game on the board as the new game screen shows it above the next one: its title,
+    // who may leave it, and who may join its tournament; null without a game. A game that is
+    // over stays on the board until the next one, and can only be put away.
+    _now(view, title, meta, links) {
+      const tournament = this._tournamentRunning() ? tournamentView(this._state("tournament")) : null;
+      const choices = (names) => names.map((name) => ({ value: name, label: name }));
+      if (!tournament) {
+        if ([undefined, "off", "unknown", "unavailable"].includes(this._state("game")?.state)) return null;
+        const on = gameState(view) === "running";
+        return { title, meta, tournament: false, on, leavers: on ? this._leavers(view) : [], back: [], known: [], late: false };
+      }
+      const players = this._state("tournament").attributes.players ?? [];
+      const late = tournament.format === "round_robin" && players.length < tournamentPlayers("round_robin")[1];
+      const known = late ? lobbySuggestions(this._state("profiles"), this._board().names, links, players) : [];
+      return {
+        title: this._t("tournament"),
+        meta: fill(this._t("tournament_progress"), { played: tournament.played, total: tournament.total }),
+        tournament: true,
+        on: false,
+        leavers: choices(tournament.active),
+        back: choices(tournament.withdrawn),
+        known: choices(known.map((person) => person.name)),
+        late,
+      };
     }
 
-    async _withdraw(player) {
+    // The players who may leave the match on the board, one without a name by the number of
+    // the seat: those of a team stay, and so does the last opponent.
+    _leavers(view) {
+      if (view.mode === "drill") return [];
+      const { teams, bot, game, phase, scores } = this._state("practice").attributes;
+      if (teams || !Array.isArray(scores)) return [];
+      const killer = game === "killer" && phase !== "choose";
+      const players = scores.filter((score) => score.player !== bot?.player && !(killer && score.lives === 0));
+      if (killer ? players.length < 2 : scores.length < 3) return [];
+      return players.map(({ name, player }) => ({
+        value: name || String(player),
+        label: name || `${this._t("score_player")} ${player}`,
+      }));
+    }
+
+    // Takes a player out of the game on the board, or brings one into its tournament. That is
+    // what the screen was opened for, so the game shows again, with who is in it now.
+    async _changePlayers(service, player, said) {
       try {
-        await this._action("withdraw_player", { ...this._entryData(), player });
-        this._say(fill(this._t("tournament_has_left"), { name: player }));
+        await this._action(service, { ...this._entryData(), player });
+        this._say(fill(this._t(said), { name: player }));
+        this._lobby = null;
       } catch (failure) {
         this._lobbyError = await this._refusal(failure);
       }
       this._update();
+      this._lobbyFocus();
+    }
+
+    _withdraw(player) {
+      const said = this._tournamentRunning() ? "tournament_has_left" : "match_has_left";
+      return this._changePlayers("withdraw_player", player, said);
+    }
+
+    _joinTournament(player) {
+      return this._changePlayers("join_tournament", player, "tournament_has_joined");
     }
 
     _tournamentRunning() {
@@ -1898,17 +2015,19 @@ export function scoreboardCard(PadCard) {
     // What happened since the last update: darts, and a game that started or ended.
     _follow(visit, view, summary = null) {
       const state = gameState(view);
+      const match = this._state("practice")?.attributes?.match;
       const darts = visitThrows(visit);
       const signature = `${darts.map(dartKey).join(" ")}|${view.mode}|${state}`;
       const previous = this._followed;
-      this._followed = { signature, state, darts: darts.length };
+      this._followed = { signature, state, darts: darts.length, match };
       if (!previous || signature !== previous.signature) {
         this._activity = Date.now();
         this._idleOff();
       }
       // Players who throw after a game do not need the screen that opened by itself, and a
       // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
-      const started = previous && previous.state !== "running" && state === "running" && !darts.length;
+      const another = previous && (previous.state !== "running" || (match !== undefined && match !== previous.match));
+      const started = another && state === "running" && !darts.length;
       if (previous && darts.length > previous.darts && this._lobby?.auto) this._lobby = null;
       if (started) this._lobby = null;
       // The summary of a match comes first: the screen opens by itself only after it.
@@ -2060,16 +2179,14 @@ export function scoreboardCard(PadCard) {
           games,
           tournamentGames: this._tournamentGames(),
           tournamentRunning: this._tournamentRunning(),
-          leavers: this._leavers(),
-          confirmLeave: this._confirm?.startsWith("leave:") ? this._confirm.slice(6) : null,
+          now: this._now(view, title, meta, ui.links),
+          // The action that waits for its second tap, such as "end" or "leave:Sam".
+          confirm: this._confirm,
           name: (game) => this._gameName(game),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
           distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),
           bed: Boolean(this._ids.threeInABed),
-          running: ![undefined, "off", "unknown", "unavailable"].includes(this._state("game")?.state),
-          confirmEnd: this._confirm === "end",
-          confirmStart: this._confirm === "start",
           detectionOff: this._detectionOff(),
           boardError: ERROR_STATUSES.includes(statusText),
           starting: Boolean(this._starting),
@@ -2154,10 +2271,16 @@ export function scoreboardCard(PadCard) {
       // Darts of the current visit correct with a tap; the bot's darts do not.
       const tappable = c.corrections && !this.preview && !away;
       const pad = this.preview || away ? null : this._pad(view, darts);
-      el.pad.hidden = !pad;
+      // Without the board, players may go on by hand, which nobody finds in the settings then.
+      const byHand = !pad && !away && !this.preview && status === "offline" && gameState(view) === "running" && !onCast() && Boolean(this._ids.manualEntry);
+      el.pad.hidden = !pad && !byHand;
       el.board.classList.toggle("with-pad", Boolean(pad));
       this._showKeypadToggle();
-      if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
+      const waits = byHand
+        ? `<div class="by-hand" role="status"><p>${escapeHtml(t("offline_waits"))}</p>` +
+          `<button type="button" class="action" data-by-hand data-focus="by-hand">${escapeHtml(t("offline_by_hand"))}</button></div>`
+        : "";
+      if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
       if (!el.visit) return;
       el.visit.hidden = away;
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable(darts));

@@ -754,6 +754,13 @@ class BoardGames:
             director.release(self.practice)
         return events, others
 
+    def join_tournament(self, name: str, now: datetime) -> list[Event]:
+        """A player comes back into the tournament this board holds, or joins it
+        late, see TournamentDirector.admit."""
+        events = self.tournament.admit(name, now.astimezone(UTC), self.practice)
+        self.fixtures += 1
+        return events
+
     def next_tournament_match(self, now: datetime) -> None:
         """Start the next match at this board now, see TournamentDirector.next_match."""
         _, board = self._seat()
@@ -989,6 +996,62 @@ class BoardGames:
         if bot_level is not None:
             practice.bot_level = bot_level
         practice.play(game, len(names) if names else humans)
+
+    @property
+    def match_on(self) -> bool:
+        """A match is being played on the board, and no tournament."""
+        practice, (director, _) = self.practice, self._seat()
+        return bool(practice.kind) and not practice.over and not director.running
+
+    @property
+    def entrants(self) -> list[str]:
+        """The players of the tournament that the board plays, also those who left."""
+        director, _ = self._seat()
+        return list(director.tournament.players) if director.tournament else []
+
+    def leave_match(self, name: str, now: datetime) -> list[Announcement]:
+        """A player who has to go home leaves the match being played, which goes on
+        without them, see PracticeGame.leave. The visit before cannot be undone
+        any more, as that would bring the player back."""
+        practice = self.practice
+        seat = practice.seat_of(name)
+        if seat is None:
+            raise ActionRefused("not_in_match", name=name.strip())
+        if practice._teamed():
+            raise ActionRefused("team_player_leaves")
+        if not practice.leaves_enough(seat):
+            raise ActionRefused("last_two_players", name=name.strip())
+        events = practice.leave(seat)
+        self._undo = None
+        self.revision += 1
+        self.life.lineup_changed(practice)
+        self._announced += [
+            (kind, details, "training") for kind, details in self._recorded(events, now)
+        ]
+        if practice.last_one and not self.training.visit():
+            # Whoever is left of Killer has won, without another dart.
+            self._book_visit("training", now, empty=True)
+        return self.drain()
+
+    def rematch(self) -> None:
+        """The match that has just ended once more, with its players and rules. As
+        between friends at a board, the next player in the order begins; the bot
+        keeps its seat after the players."""
+        practice = self.practice
+        if not practice.over or practice.hold or practice.resume is not None:
+            # The last match of a tournament is no match of its own.
+            raise ActionRefused("no_rematch")
+        practice.rematch()
+
+    def leaves_last(self, name: str) -> bool:
+        """Whether the player who leaves is up with the visit that decides the leg:
+        it ends the leg, which nobody has to play anew."""
+        practice = self.practice
+        return (
+            practice.bulling is None
+            and practice.seat_of(name) == practice.current
+            and practice.decides
+        )
 
     def _fair_starts(self, game: int, humans: int, bot_level: int) -> list[int]:
         """The fair start score of each seat, or of each team: the players by

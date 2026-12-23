@@ -12,6 +12,7 @@ import { spreadHtml } from "./training.js";
 import {
   badgesHtml,
   badgesView,
+  compared,
   historySummary,
   MANAGE_ACTIONS,
   matchKey,
@@ -60,6 +61,29 @@ ${balancedCss(".profiles", 210, 10, 36)}
   .profile dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 4px 0 0; }
   .profile dt { font-size: 12px; color: var(--ad-muted-text); }
   .profile dd { margin: 0; font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Up to four players side by side, from a phone to a monitor. */
+  .profiles.side-by-side { display: block; }
+  .compare { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .compare thead td { width: 26%; }
+  .compare :is(th, td) { padding: 7px 4px; text-align: center; vertical-align: middle; }
+  .compare tbody tr { border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); }
+  .compare tbody th { padding-left: 0; text-align: start; font-size: 12px; font-weight: 400; color: var(--ad-muted-text); overflow-wrap: break-word; hyphens: auto; }
+  .compare td { font-weight: 700; }
+  .compare .best { color: var(--ad-ok-text); background: color-mix(in srgb, var(--ad-ok-text) 10%, transparent); }
+  .compare .profile { display: table-cell; padding: 0 4px 8px; border-radius: 0; background: none; vertical-align: bottom; }
+  .compare .profile-name { flex-direction: column; font-size: 15px; line-height: 1.15; }
+  .compare .profile-name > span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  .compare .profile-name .avatar { margin: 0 0 4px; }
+  .compare .profile-name .manage { order: 1; margin: -6px 0 -6px; }
+  .compare .manage-menu { top: 100%; }
+  .compare .profile:nth-child(-n + 3) .manage-menu { right: auto; left: 0; }
+  @container (max-width: 420px) {
+    .compare { font-size: 12.5px; }
+    .compare .profile { padding: 0 1px 8px; }
+    .compare .profile-name { font-size: 11.5px; }
+    .compare thead td { width: 23%; }
+    .compare :is(th, td) { padding: 7px 2px; }
+  }
   .versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 10px; padding: 6px 0; }
   .versus .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .versus .right { text-align: right; }
@@ -412,6 +436,14 @@ export function playersCard(CardBase) {
       }
     }
 
+    // The format of the options, or the CSV that a spreadsheet of the user opens in columns:
+    // with semicolons where the user's numbers have a decimal comma.
+    _exportFormat() {
+      const chosen = this._config.export_format;
+      if (chosen !== "auto" && EXPORT_FORMATS.includes(chosen)) return chosen;
+      return this._format(1.5, 1).includes(",") ? "csv_semicolon" : "csv";
+    }
+
     // The action writes the file; it downloads through Home Assistant with the
     // user's login, also while Home Assistant does not serve the www folder.
     async _export() {
@@ -425,7 +457,7 @@ export function playersCard(CardBase) {
           domain: "homedarts",
           service: "export",
           service_data: {
-            format: EXPORT_FORMATS.includes(this._config.export_format) ? this._config.export_format : EXPORT_FORMATS[0],
+            format: this._exportFormat(),
             what: "all",
             ...this._entryData(),
           },
@@ -474,7 +506,7 @@ export function playersCard(CardBase) {
         menu: this._menu,
         matches: this._matches,
       });
-      el.profiles.className = `profiles balanced n${view.players.length}`;
+      el.profiles.className = compared(view) ? "profiles side-by-side" : `profiles balanced n${view.players.length}`;
       this._setHtml(el.profiles, html.players);
       // Unless the keyboard went on meanwhile.
       if (!this.shadowRoot.activeElement) this._focusMenuButton();

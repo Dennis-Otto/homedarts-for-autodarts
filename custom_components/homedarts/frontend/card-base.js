@@ -343,19 +343,27 @@ export function cardBases(Base) {
 
     // The button of the keypad, on a dartboard without Autodarts, whose darts are all
     // entered on it or come over Bluetooth, unless the card's own settings switch the keypad
-    // off. On a board with Autodarts, Practice manual entry switches it.
+    // off. On a board with Autodarts, Practice manual entry switches it, and the button shows
+    // on a screen where players went on by hand while the board was away.
     _keypadSwitch() {
-      return this._manualBoard() && this._ownConfig?.keypad !== false;
+      if (!this._manualBoard()) return !this._config.keypad && this._manualEntry() && keypadChoice(this._deviceId) === true;
+      return this._ownConfig?.keypad !== false;
+    }
+
+    _manualEntry() {
+      return this._state("manualEntry")?.state === "on";
     }
 
     // The keypad for darts entered by hand. On a board with Autodarts: with the keypad
-    // option while Practice manual entry is on. On a dartboard without Autodarts: as the
+    // option, or once this screen went on by hand, while Practice manual entry is on. On a dartboard without Autodarts: as the
     // button of this screen last chose; until it does, shown, but on a dartboard with
     // Bluetooth only when the card's settings switch it on. Never on the TV of Home
     // Assistant Cast, where nobody taps and the scores take its room.
     _keypad() {
       if (onCast()) return false;
-      if (!this._manualBoard()) return Boolean(this._config.keypad) && this._state("manualEntry")?.state === "on";
+      if (!this._manualBoard()) {
+        return this._manualEntry() && Boolean(this._config.keypad || keypadChoice(this._deviceId));
+      }
       if (!this._keypadSwitch()) return false;
       return keypadChoice(this._deviceId) ?? (!this._bluetoothBoard() || this._ownConfig?.keypad === true);
     }

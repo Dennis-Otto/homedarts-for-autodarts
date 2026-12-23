@@ -89,7 +89,7 @@ test("the players card shows every player's badges, earned and locked", () => {
       ["hat_trick", false],
     ]
   );
-  assert.match(alex.querySelector(".badge").textContent, /180 · Bronze180s in X01: 103 of 10/);
+  assert.match(alex.querySelector(".badge").textContent, /180 · BronzeNext: 180s in X01: 103 of 10/);
   assert.equal(sam.querySelectorAll(".badge.locked").length, 2);
   assert.equal(alex.querySelector("ha-icon").getAttribute("icon"), "mdi:crown");
 });
@@ -226,7 +226,7 @@ test("the players card's progress speaks German", () => {
   assert.equal(text(card, ".badges-section .section-label"), "Abzeichen");
   assert.equal(text(card, ".trends-meta"), "letzte 8 Wochen");
   assert.equal(text(card, ".group-text"), "Streuung 38 mm · 80 % innerhalb 61 mm · 6 mm links der Mitte");
-  assert.match(text(card, ".badge"), /180 · Bronze180er in X01: 103 von 10/);
+  assert.match(text(card, ".badge"), /180 · BronzeAls Nächstes: 180er in X01: 103 von 10/);
 });
 
 const leaderboard = (config = {}, extra = {}, language = "en") => {

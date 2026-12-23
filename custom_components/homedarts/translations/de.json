@@ -740,6 +740,7 @@
               "tournament_started": "Turnier gestartet",
               "tournament_match_finished": "Turniermatch beendet",
               "tournament_player_withdrawn": "Spieler hat das Turnier verlassen",
+              "tournament_player_joined": "Spieler ist ins Turnier gekommen",
               "tournament_finished": "Turnier beendet",
               "online_game_on": "Online: Game on",
               "online_visit": "Online: Aufnahme",
@@ -753,6 +754,7 @@
               "weekly_report": "Wochenbericht",
               "achievement_unlocked": "Erfolg freigeschaltet",
               "visit_undone": "Aufnahme zurückgenommen",
+              "player_left": "Spieler hat das Match verlassen",
               "player_renamed": "Spieler umbenannt"
             }
           },
@@ -1007,6 +1009,30 @@
     "tournament_player_out": {
       "message": "{name} hat im Turnier kein Match mehr vor sich."
     },
+    "already_in_tournament": {
+      "message": "{name} ist schon im Turnier."
+    },
+    "tournament_went_on": {
+      "message": "{name} kann nicht zurückkommen: Das Turnier ist mit den Gegnern weitergegangen."
+    },
+    "late_round_robin": {
+      "message": "{name} ist nicht in diesem Turnier. Nur ein Turnier jeder gegen jeden nimmt Spieler auf, die später kommen."
+    },
+    "tournament_full": {
+      "message": "Ein Turnier jeder gegen jeden hat höchstens {max} Spieler."
+    },
+    "no_rematch": {
+      "message": "Es gibt kein beendetes Match für eine Revanche."
+    },
+    "not_in_match": {
+      "message": "{name} spielt in diesem Match nicht mit."
+    },
+    "team_player_leaves": {
+      "message": "Ein Teammatch braucht alle vier Spieler. Beende stattdessen das Spiel."
+    },
+    "last_two_players": {
+      "message": "Ohne {name} gibt es keinen Gegner mehr. Beende stattdessen das Spiel."
+    },
     "board_in_tournament": {
       "message": "{board} spielt schon in einem Turnier. Beende zuerst dieses Turnier."
     },
@@ -1174,6 +1200,12 @@
     },
     "voice_undone": {
       "message": "Zurückgenommen: {score} von {name}."
+    },
+    "voice_left": {
+      "message": "{name} ist raus."
+    },
+    "voice_joined": {
+      "message": "{name} ist im Turnier."
     },
     "voice_player": {
       "message": "Spieler {number}"
@@ -1954,8 +1986,22 @@
       }
     },
     "withdraw_player": {
-      "name": "Turnierspieler abmelden",
-      "description": "Nimmt einen Spieler, der nach Hause muss, aus dem Turnier. Die Matches, die er noch vor sich hatte, zählen für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie. Ein Match, das er gerade spielt, endet. Das lässt sich nicht zurücknehmen.",
+      "name": "Spieler abmelden",
+      "description": "Nimmt einen Spieler, der nach Hause muss, aus dem Spiel. In einem Turnier zählen die Matches, die er noch vor sich hatte, für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "player": {
+          "name": "Spieler",
+          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung. Für einen Spieler ohne Namen steht die Nummer seines Platzes, zum Beispiel 3."
+        }
+      }
+    },
+    "join_tournament": {
+      "name": "Turnier beitreten",
+      "description": "Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt mit den Matches zurück, die an die Gegner gegangen waren, solange keines dieser Ergebnisse zu einem Match geführt hat, das schon begonnen hat; jeder andere steigt später in ein Turnier jeder gegen jeden ein und trifft auf alle Spieler.",
       "fields": {
         "config_entry_id": {
           "name": "Board",
@@ -1964,6 +2010,16 @@
         "player": {
           "name": "Spieler",
           "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung."
+        }
+      }
+    },
+    "rematch": {
+      "name": "Revanche",
+      "description": "Spielt das gerade beendete Match noch einmal, mit denselben Spielern und Regeln. Der nächste Spieler in der Reihenfolge beginnt, und der Bot behält seinen Platz nach den Spielern.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
         }
       }
     },
