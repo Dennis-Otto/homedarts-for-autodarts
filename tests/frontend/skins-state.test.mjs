@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
 import { changed, label, made, MOMENTS, recorded, state, STATES, t, thrown } from "./skins.mjs";
-import { gameView, KNOWN_GAMES, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
+import { gameView, KNOWN_GAMES, livePanel, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
 import { eventsOf } from "../../custom_components/homedarts/frontend/skins/state.js";
 
 await loadCards();
@@ -96,6 +96,9 @@ test("the note says what the card says to the player at the board", () => {
     tile.innerHTML = scoreboardHtml({ ...view, summary: null }, ui).main;
     const lines = tile.querySelectorAll(".player.active .route-line, .n1 .route-line, .single .route-line, th.aim");
     const words = [...lines].flatMap((line) => [...line.querySelectorAll(".bed, .leave, .note")].map((item) => item.textContent));
+    if (game.mode === "bull_off") words.push(livePanel({ ...view, summary: null }, ui).big);
+    // A training game has its target as the big number, unless that is a score to finish.
+    if (!words.length && game.mode === "training" && game.target !== undefined) words.push(tile.querySelector(".big").textContent);
     assert.equal(game.note, words.join(" "), name);
     seen.add(game.note.replace(/\d+/g, "1"));
     // It has a kind and a short form, which is never longer.
@@ -159,6 +162,10 @@ test("the note where no recorded moment has one", () => {
   // Hidden Cricket has nothing to aim at while only hidden numbers are left.
   const hidden = made(changed(recorded("hidden_cricket", "two numbers found"), { target: null })).state.game;
   assert.deepEqual([hidden.note, hidden.aimRow, hidden.aim], ["", null, []]);
+  // A training game of checkouts has a score to finish and no target of its own.
+  const drill = (kind, more) => made(changed(ALL.find(({ state: { game } }) => game.kind === kind && !game.over), {}, more)).state.game;
+  assert.deepEqual(pick(drill("checkout", { checkout: null, setup: null }), "note", "noteKind"), ["", null]);
+  assert.deepEqual(pick(drill("bobs_27", { target: null }), "note", "noteKind"), ["", null]);
 });
 
 test("a match says its legs and sets, who began it and how it ends", () => {
@@ -329,7 +336,7 @@ test("the training games: the target or the score to check out, and how it goes"
 
 test("the bull-off has no score, and says who leads", () => {
   const { game, match, visit, darts } = state("501", "bull-off, the second dart measured");
-  assert.deepEqual(pick(game, "mode", "kind", "name", "again", "note"), ["bull_off", "bull_off", "Bull-off", false, ""]);
+  assert.deepEqual(pick(game, "mode", "kind", "name", "again", "note"), ["bull_off", "bull_off", "Bull-off", false, "Bull"]);
   assert.deepEqual(game.sides.map((side) => side.score), [null, null]);
   assert.deepEqual(game.throws.map((item) => [item.player.name, item.bed, item.distance, item.leads]), [
     ["Alex", "S20", null, false],

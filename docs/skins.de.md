@@ -91,14 +91,16 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
 });
 ```
 
-[Speichere sie](skins/homedarts-first.js), installiere sie als [einzelne Datei](#skin-installieren), wähle den Skin und ändere etwas. Browser behalten eine Datei aus dem Ordner `www` einen Monat, lade die Seite nach einer Änderung also mit **Strg+F5**, am Mac mit **⌘+Umschalt+R**. Auf einem Tablet ändere stattdessen die Adresse der Ressource, etwa in `/local/homedarts-first.js?v=2`.
+[Speichere ihn](skins/homedarts-first.js), installiere ihn als [einzelne Datei](#skin-installieren) und wähle ihn aus.
+
+**Sieh jede Änderung an deinem eigenen Board:** Öffne das Dashboard mit `?homedarts_skin=live` am Ende seiner Adresse, etwa `http://homeassistant.local:8123/dashboard-darts/0?homedarts_skin=live`. Diese Seite sieht jede Sekunde nach, ob sich eine Datei eines Skins in `www` geändert hat, zeigt sie sofort und sagt in einer Ecke, was daraus geworden ist. Jede andere Seite bleibt, wie sie ist, und Browser behalten eine Datei aus dem Ordner `www` einen Monat lang: Lade so eine Seite einmal mit **Strg+F5** neu, auf einem Mac mit **⌘+Umschalt+R**, oder ändere die Adresse der Ressource, etwa `/local/homedarts-first.js?v=2`.
 
 - **`id`** ist der Name, unter dem Dashboards den Skin kennen. Er ändert sich nie: Kleinbuchstaben, Ziffern und Bindestriche.
 - **`version`** steht in der Konsole neben einem Fehler und in der Adresse der Dateien; so erreicht eine neue Version jeden Browser sofort.
 - **`issues`** ist die Seite, auf der Leute melden, was am Skin nicht stimmt.
 - **`api: 1`** ist die Schnittstelle, für die der Skin gemacht ist.
 
-[homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund hundert Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket, den Zahlen von Killer und einer eigenen Schrift. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, und der Editor ergänzt die Felder beim Tippen und markiert, was es nicht gibt.
+[homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund hundert Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket, den Zahlen von Killer und einer eigenen Schrift. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, beginne die Datei mit `/// <reference path="homedarts-skin.d.ts" />`, und der Editor ergänzt die Felder innerhalb von `push({ … })`, während du schreibst.
 
 **Du arbeitest mit einer KI?** Gib ihr [homedarts-skins.txt](skins/homedarts-skins.txt): die Regeln, die Typen, die Beispiele und den Stand jedes Spiels in einer Datei. Dann sag ihr, was dir vorschwebt.
 
@@ -112,7 +114,7 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
 | --- | --- |
 | `game.sides` | Wofür eine Anzeigetafel eine Spalte hat: jeder Spieler oder jedes der zwei Teams, mit `name`, `up` (wirft gerade), `won`, `out`, `legs` und `sets` |
 | `side.score` | Die eine große Zahl: der Rest bei X01, Punkte, Leben bei Killer. `null`, wo es keine gibt, etwa beim Ausbullen |
-| `game.note` | Die Worte für den Moment in der Sprache des Nutzers: `T20 T19 D12`, `Beliebiges Double`, `Überworfen`. Sie gehören der Seite, die `up` ist; ist ein Trainingsspiel vorbei, sagen sie, wie es lief |
+| `game.note` | Die Worte für den Moment in der Sprache des Nutzers: `T20 T19 D12`, das Ziel `D16`, `Beliebiges Double`, `Überworfen`. Sie gehören der Seite, die `up` ist; ist ein Trainingsspiel vorbei, sagen sie, wie es lief |
 
 Alles andere ist da, wenn du es willst. Einige der Felder:
 
@@ -232,7 +234,16 @@ node check-skin.mjs dist
 node check-skin.mjs dist --pictures pictures
 ```
 
-`--pictures` macht außerdem Bilder von sieben Spielen, für deine Readme oder für eine KI, die sehen will, was sie gemacht hat. `--json` gibt das Gefundene einem Programm. Der Exit-Code ist 1, wenn etwas zu beheben ist.
+- **`--pictures`** macht außerdem sieben Bilder, für deine Readme oder für eine KI, die sehen will, was sie gemacht hat. Ihre Namen bleiben: `501-tv.png`, `cricket-tv.png`, `killer-tv.png`, `count-up-eight-tv.png`, `501-phone.png`, `cricket-tablet.png` und `around-the-clock-column.png`.
+- **`--json`** gibt das Gefundene einem Programm. Der Exit-Code ist 1, wenn etwas zu beheben ist.
+- **Auf GitHub prüfen zwei Schritte eines Workflows jede Änderung.** Was sie finden, steht in der Zusammenfassung des Laufs und in einem Pull Request an der Zeile:
+
+```yaml
+- run: curl -fsSO https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
+- run: node check-skin.mjs . --pictures pictures
+```
+
+**Andere Geräte haben andere Schriften.** Was unter Windows gerade noch passt, kann unter Linux oder auf einem Tablet abgeschnitten sein, weil die Buchstaben dort breiter sind. Lass ein Zehntel der Breite frei, oder bring [eine Schrift](#einstellungen-schriften-und-dateien) mit.
 
 ## Testen
 
@@ -256,10 +267,12 @@ Der Stand aller Spiele, auch mit acht Spielern, steht in [homedarts-skins.txt](s
 ## Veröffentlichen
 
 1. Lege ein Repository bei GitHub an, etwa `homedarts-arcade`, mit einer Readme, die ein Bild hat.
-2. Leg die Dateien in einen Ordner `dist/`, die erste mit dem Namen des Repositorys: `dist/homedarts-arcade.js`.
+2. Leg die Dateien in einen Ordner `dist/`, die erste mit dem Namen des Repositorys: `dist/homedarts-arcade.js`. Dort sucht der Marketplace sie; ein anderer Name braucht `"filename"` in `hacs.json`. Benennst du das Repository später um, benenne die Datei mit um, sonst bekommt niemand mehr ein Update.
 3. Füge `hacs.json` mit `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }` hinzu.
 4. Wähle eine Lizenz, mit der andere ihn benutzen dürfen, etwa MIT, Apache-2.0, GPL-3.0 oder AGPL-3.0. Die Beispiele hier sind MIT-0: Nimm, was du magst, ohne ein Wort darüber. Nur die Schrift von *Kreide*, Kalam von der Indian Type Foundry, hat eine eigene Lizenz, die [SIL Open Font License](skins/kalam-OFL.txt): Gib sie mit der Schrift weiter.
 5. Erstelle ein Release. Danach installieren andere den Skin [über seine Adresse](#skin-installieren).
+
+**Lass andere ihn ausprobieren, bevor sie ihn installieren,** mit einem Link zur Spielwiese und dem Namen deines Repositorys, etwa `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=dein-name/homedarts-arcade`. Es ist der Code von jemand anderem, darum fragt die Seite, bevor er läuft, hält ihn von allem anderen und vom Internet fern und vergisst ihn danach. Für dich ist es auch der kürzeste Weg: auf GitHub speichern, dann *Neu laden*.
 
 Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 

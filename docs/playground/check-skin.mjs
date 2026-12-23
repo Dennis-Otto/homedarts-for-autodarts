@@ -8,6 +8,8 @@
  *   node check-skin.mjs dist --pictures pictures   and pictures of it in seven games
  *   node check-skin.mjs dist --json                the findings for a program
  *
+ * On GitHub Actions, it also writes a summary of the run and marks the lines of the files.
+ *
  * It needs Node.js 22 or newer and an installed Chrome, Edge or Chromium (CHROME names another
  * one), and nothing from npm. The scoreboard comes from the website, so it is always the newest
  * one; --site takes another address or a folder with the website. The files of the skin stay
@@ -18,7 +20,7 @@
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -48,13 +50,14 @@ const typeOf = (name) => TYPES[name.split(".").pop()] ?? "application/octet-stre
 const isText = (name) => /\.(?:m?js|css|svg|json|txt)$/.test(name);
 // A part of the check that takes longer hangs in the skin.
 const LONGEST = 60;
-// The pictures: a game, one of its moves and the screen.
-const PICTURES = [
-  ["501", 20, "tv"],
+// The pictures: a game, one of its moves and the screen. Their names, such as 501-tv.png, stay:
+// the readmes of the skins show them.
+export const PICTURES = [
+  ["501", 56, "tv"],
   ["cricket", 30, "tv"],
   ["killer", 40, "tv"],
   ["count-up-eight", 60, "tv"],
-  ["501", 20, "phone"],
+  ["501", 56, "phone"],
   ["cricket", 30, "tablet"],
   ["around-the-clock", 12, "column"],
 ];
@@ -158,11 +161,12 @@ async function within(seconds, asked) {
   }
 }
 
-// A browser without a window, with a profile of its own that goes with it.
+// A browser without a window, with a profile of its own that goes with it. A computer without a
+// graphics card, such as a runner of GitHub, draws WebGL with its processor.
 export async function openBrowser(program) {
   const profile = await mkdtemp(path.join(tmpdir(), "check-skin-"));
   const root = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-  const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--mute-audio", ...root, "about:blank"];
+  const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--mute-audio", "--enable-unsafe-swiftshader", ...root, "about:blank"];
   const child = spawn(program, args, { stdio: "ignore" });
   const ended = new Promise((resolve) => child.once("exit", resolve));
   let failed = null;
@@ -241,8 +245,9 @@ const inPage = {
   },
   check: (step) => homedartsStage.check(step),
   words: (found) => homedartsCheck.summed(found).map((one) => ({ ...one, words: homedartsCheck.wordsFor(one, "en") })),
+  // Without the glow and the confetti of the card: a picture shows the skin.
   show: async (view) => {
-    homedartsStage.show({ ...homedartsStage.view, ...view });
+    homedartsStage.show({ ...homedartsStage.view, ...view, quiet: true });
     await document.fonts.ready;
     await new Promise((resolve) => setTimeout(resolve, 600));
   },
@@ -269,7 +274,7 @@ export async function check({ place, site = SITE, pictures = null, program = bro
     await browser.size(sizes.tv);
     const start = { folder: `${server.address}skin/`, main: skin.main, served: skin.names };
     const started = await within(longest, browser.run(inPage.start, start));
-    if (!started) return { about: null, found: [stuck({ part: "the first game" }, longest)] };
+    if (!started) return { about: null, folder: skin.folder, found: [stuck({ part: "the first game" }, longest)] };
     const { about } = started;
     const found = [];
     let size = "tv";
@@ -279,10 +284,11 @@ export async function check({ place, site = SITE, pictures = null, program = bro
       ({ size } = step);
       const part = await within(longest, browser.run(inPage.check, { ...step, texts: skin.texts }));
       // Nothing in this page answers any more, so the words for it are here.
-      if (!part) return { about, found: [stuck(step, longest)] };
+      if (!part) return { about, folder: skin.folder, found: [stuck(step, longest)] };
       found.push(...part);
     }
     for (const file of server.missing) found.push({ level: "error", code: "missing", file });
+    if (await isOld(skin, site)) found.push({ level: "hint", code: "types_old", file: TYPES_FILE });
     if (pictures) {
       await mkdir(pictures, { recursive: true });
       for (const [name, move, screen] of PICTURES) {
@@ -292,31 +298,85 @@ export async function check({ place, site = SITE, pictures = null, program = bro
         await writeFile(path.join(pictures, `${name}-${screen}.png`), Buffer.from(data, "base64"));
       }
     }
-    return { about, found: await browser.run(inPage.words, found) };
+    return { about, folder: skin.folder, found: await browser.run(inPage.words, found) };
   } finally {
     await browser?.close();
     server.close();
   }
 }
 
+const TYPES_FILE = "homedarts-skin.d.ts";
+
+// Whether the skin has a copy of the types, in its folder or in the one around it, that isn't
+// the one of today: an editor completes the fields from there.
+async function isOld({ folder }, site) {
+  const copies = await Promise.all([folder, path.dirname(folder)].map((place) => readFile(path.join(place, TYPES_FILE), "utf8").catch(() => null)));
+  const own = copies.find((text) => text !== null);
+  const today = own === undefined ? null : await fromSite(site, `skins/${TYPES_FILE}`).catch(() => null);
+  const plain = (text) => String(text).replaceAll("\r\n", "\n").trim();
+  return Boolean(today) && plain(own) !== plain(today);
+}
+
+// What was checked, what somebody has to do, and where a finding shows. A text of a skin has no
+// line of its own here, where a line could be a command for GitHub.
+const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
+const titleOf = (about) => (about ? oneLine(`${typeof about.name === "string" ? about.name : about.name?.en} ${about.version}`) : "");
+const sumOf = (found) => {
+  const count = (level) => found.filter((one) => one.level === level).length;
+  return found.length
+    ? `${count("error")} to repair, ${count("warning")} to look at, ${count("hint")} to consider`
+    : "Nothing to complain about: every game, on every screen.";
+};
+function placeOf({ names, name: game, move, size, times }) {
+  const more = names.length > 1 ? ` and ${names.length - 1} more` : "";
+  return [game && `${game}${more}, move ${(move ?? 0) + 1}`, size, times > 1 && `${times} times`].filter(Boolean).join(", ");
+}
+
 // The findings as text.
 export function report({ about, found }) {
   const levels = { error: "REPAIR", warning: "LOOK AT", hint: "CONSIDER" };
-  const name = typeof about?.name === "string" ? about.name : about?.name?.en;
-  const lines = found.map(({ level, words, names, name: game, move, size, times }) => {
-    const more = names.length > 1 ? ` and ${names.length - 1} more` : "";
-    const place = [game && `${game}${more}, move ${(move ?? 0) + 1}`, size, times > 1 && `${times} times`].filter(Boolean).join(", ");
-    return `${levels[level]}  ${words}${place ? ` (${place})` : ""}`;
+  const lines = found.map((one) => `${levels[one.level]}  ${oneLine(one.words)}${placeOf(one) ? ` (${placeOf(one)})` : ""}`);
+  return [...(about ? [titleOf(about)] : []), ...lines, sumOf(found)].join("\n");
+}
+
+// The findings as the summary of a run on GitHub, in Markdown. `tried` is the address at which
+// everybody can see the skin.
+export function summaryOf({ about, found }, tried = null) {
+  const safe = (text) => oneLine(text).replace(/[\\`*_{}[\]<>()#|~!@&]/g, (char) => `&#${char.charCodeAt(0)};`);
+  const parts = [["error", "Repair"], ["warning", "Look at"], ["hint", "Consider"]].flatMap(([level, title]) => {
+    const list = found.filter((one) => one.level === level);
+    return list.length ? ["", `**${title}**`, "", ...list.map((one) => `- ${safe(one.words)}${placeOf(one) ? ` <sub>${safe(placeOf(one))}</sub>` : ""}`)] : [];
   });
-  const count = (level) => found.filter((one) => one.level === level).length;
   return [
-    ...(about ? [`${name} ${about.version}`] : []),
-    ...lines,
-    found.length ? `${count("error")} to repair, ${count("warning")} to look at, ${count("hint")} to consider` : "Nothing to complain about: every game, on every screen.",
+    `### Check my skin${about ? `: ${safe(titleOf(about))}` : ""}`,
+    "",
+    sumOf(found),
+    ...parts,
+    ...(tried ? ["", `[See it in the playground](${tried})`] : []),
+    "",
   ].join("\n");
 }
 
-export async function main(argv, { out = console.log, note = (text) => process.stderr.write(text) } = {}) {
+// The findings with a line of a file, as commands that mark it in the files of a pull request.
+export function marksOf({ found }, folder) {
+  const safe = (text) => oneLine(text).replaceAll("%", "%25");
+  const value = (text) => safe(text).replaceAll(":", "%3A").replaceAll(",", "%2C");
+  return found
+    .filter(({ file, line }) => file && Number.isInteger(line))
+    .map(({ level, file, line, words }) => {
+      const kind = { error: "error", warning: "warning", hint: "notice" }[level];
+      return `::${kind} file=${value(path.posix.join(folder.split(path.sep).join("/"), file))},line=${line}::${safe(words)}`;
+    });
+}
+
+// What GitHub Actions gets besides the text: marks in the output, and the summary in its file.
+async function tellGitHub(result, { GITHUB_STEP_SUMMARY: file, GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, GITHUB_WORKSPACE: root = "." }, out) {
+  if (!file) return;
+  marksOf(result, path.relative(root, result.folder)).forEach(out);
+  await appendFile(file, summaryOf(result, `${SITE}playground/index.html?repo=${repo}@${sha}`));
+}
+
+export async function main(argv, { out = console.log, note = (text) => process.stderr.write(text), env = process.env } = {}) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -331,7 +391,9 @@ export async function main(argv, { out = console.log, note = (text) => process.s
   const progress = shown ? (index, count, { name, part, size }) => note(`\r\x1b[K${index + 1}/${count} ${name ?? part}, ${size}`) : undefined;
   const result = await check({ place: positionals[0], site: values.site, pictures: values.pictures, progress });
   if (shown) note("\r\x1b[K");
-  out(values.json ? JSON.stringify(result, null, 2) : report(result));
+  const { about, found } = result;
+  out(values.json ? JSON.stringify({ about, found }, null, 2) : report(result));
+  await tellGitHub(result, env, (mark) => values.json || out(mark));
   return result.found.some(({ level }) => level === "error") ? 1 : 0;
 }
 

@@ -32,12 +32,13 @@ export class Stage {
   constructor(window, { cards, looks, recorded, tell }) {
     this.window = window;
     this.registry = looks.registry;
+    this.blanks = looks.blanks;
     this.games = new Games(recorded);
     this.tell = tell;
     this.boards = [new Board("board", "Dartboard"), new Board("second", "Second board")];
     this.cards = [];
     this.view = null;
-    this.still = false;
+    this.still = this.quiet = false;
     this.addresses = new Map();
     // The skins that the file being run pushes, and what was said since it runs.
     this.pushed = [];
@@ -129,6 +130,7 @@ export class Stage {
     }
     this.pushed = [];
     this.heard = [];
+    this.blanks.clear();
     await this.execute(main);
     return this.skins();
   }
@@ -157,10 +159,10 @@ export class Stage {
   // Shows a move of a game; `view` has everything that the page can choose.
   show(view) {
     const { document } = this.window;
-    const { skin, settings, full, second, dark, language, keypad = false, still = false } = view;
+    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false } = view;
     this.view = view;
-    if (still !== this.still) for (const card of this.cards.splice(0)) card.remove();
-    this.still = still;
+    if (still !== this.still || quiet !== this.quiet) for (const card of this.cards.splice(0)) card.remove();
+    Object.assign(this, { still, quiet });
     document.documentElement.lang = language;
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.classList.toggle("full", full);
@@ -170,6 +172,8 @@ export class Stage {
     shown.forEach((_, place) => {
       const config = { type: `custom:${TAG}`, device_id: this.boards[place].id, full_height: full && !second, keypad, skin };
       if (settings) config[`skin_${skin}`] = settings;
+      // Without what the card itself celebrates, for a picture of the skin.
+      if (quiet) config.celebrations = false;
       const card = this.cards[place] ?? document.createElement(TAG);
       const text = JSON.stringify(config);
       if (card.said !== text) card.setConfig(config);
@@ -203,7 +207,7 @@ export class Stage {
     for (const skin of this.registry.known.values()) skin.failures.clear();
     const found = await CHECKS[part](this, rest);
     // The registry says of each slow drawing how long it took; the check says it once a game.
-    const heard = this.heard.filter(({ text }) => !/^a drawing of /.test(text));
+    const heard = this.heard.filter(({ code, text }) => code !== "empty_field" && !/^a drawing of /.test(text));
     this.heard = [];
     this.show(before);
     return [...heard.map((message) => ({ ...rest.name && { name: rest.name }, ...message })), ...found];

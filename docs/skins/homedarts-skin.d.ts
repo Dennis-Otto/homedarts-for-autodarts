@@ -382,7 +382,7 @@ interface GameBase {
   /**
    * What the note is about; `null` where there is none.
    *
-   * - `aim`: what to do now, such as `T20 T19 D12`, `Any double`, `Throw for your number`
+   * - `aim`: what to do now, such as `T20 T19 D12`, `D16` in a training game, `Any double`, `Throw for your number`
    * - `bust`, `won`: the visit went too far, or won the leg
    * - `info`: anything else, such as `No checkout possible` or how a training game went
    * @open Treat a value that you don't know as `info`.

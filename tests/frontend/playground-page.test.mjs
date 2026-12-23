@@ -442,6 +442,14 @@ test("the skin of somebody else runs only after a click, on a stage of its own, 
   assert.deepEqual([frameOf().allow, frameOf().getAttribute("src")], ["fullscreen", "stage.html"]);
   assert.equal(last(stages.at(-1), "run").main, "homedarts-first.js");
   assert.equal($("visit").textContent, "Show this skin");
+
+  // A check of the one ends with the other.
+  stages.at(-1).given.check = () => undefined;
+  await press($("run"));
+  assert.equal(page.checking, true);
+  await press($("visit"));
+  await ready();
+  assert.equal(page.checking, false);
 });
 
 test("a repository that GitHub doesn't give says why, and can be asked again", async () => {
@@ -561,6 +569,15 @@ test("the file can be loaded down, and copied with the rules for an AI", async (
   };
   await press($("download"));
   assert.deepEqual([clicked, await saved.at(-1).text()], [["homedarts-first.js"], FIRST]);
+  // One file has the name that its repository gets, and one of many keeps its own.
+  page.skins = [skinOf({ id: "neon" })];
+  await press($("download"));
+  page.files = { ...page.files, "parts.js": "" };
+  await press($("download"));
+  delete page.files["parts.js"];
+  page.skins = [];
+  await press($("download"));
+  assert.deepEqual(clicked, ["homedarts-first.js", "homedarts-neon.js", "homedarts-first.js", "homedarts-first.js"]);
   await press($("copyai"));
   assert.match(copied.at(-1), /^I am making a skin[^]*skins\/homedarts-skins\.txt[^]*This is homedarts-first\.js:[^]*```js\n\/\/ The smallest skin/);
   assert.doesNotMatch(copied.at(-1), /This is wrong with it/);

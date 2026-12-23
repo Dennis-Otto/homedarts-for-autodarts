@@ -91,14 +91,16 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
 });
 ```
 
-[Save it](skins/homedarts-first.js), install it as [a single file](#install-a-skin), choose it, and change something. Browsers keep a file of the folder `www` for a month, so after a change load the page with **Ctrl+F5**, on a Mac **⌘+Shift+R**. On a tablet, change the address of the resource instead, such as `/local/homedarts-first.js?v=2`.
+[Save it](skins/homedarts-first.js), install it as [a single file](#install-a-skin) and choose it.
+
+**See each change on your own board:** open the dashboard with `?homedarts_skin=live` at the end of its address, such as `http://homeassistant.local:8123/dashboard-darts/0?homedarts_skin=live`. This page looks every second whether a file of a skin in `www` has changed, shows it at once and says in a corner what became of it. Every other page stays as it is, and browsers keep a file of the folder `www` for a month: load such a page once with **Ctrl+F5**, on a Mac **⌘+Shift+R**, or change the address of the resource, such as `/local/homedarts-first.js?v=2`.
 
 - **`id`** is the name by which dashboards know the skin. It never changes: lower-case letters, digits and hyphens.
 - **`version`** stands in the console beside an error and in the address of the files, so a new version reaches every browser at once.
 - **`issues`** is the page where people report what is wrong with the skin.
 - **`api: 1`** is the interface that the skin is made for.
 
-[homedarts-chalk.js](skins/homedarts-chalk.js) is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts). Visual Studio Code reads it: put it beside your file, and the editor completes the fields as you type and marks what doesn't exist.
+[homedarts-chalk.js](skins/homedarts-chalk.js) is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts). Visual Studio Code reads it: put it beside your file, begin the file with `/// <reference path="homedarts-skin.d.ts" />`, and the editor completes the fields inside of `push({ … })` as you type.
 
 **You work with an AI?** Give it [homedarts-skins.txt](skins/homedarts-skins.txt): the rules, the types, the examples and the state of every game in one file. Then say what you have in mind.
 
@@ -112,7 +114,7 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
 | --- | --- |
 | `game.sides` | What a scoreboard has a column for: each player, or each of the two teams, with `name`, `up` (throws now), `won`, `out`, `legs` and `sets` |
 | `side.score` | The one big number: what is left in X01, points, lives in Killer. `null` where there is none, as in the bull-off |
-| `game.note` | The words for the moment, in the language of the user: `T20 T19 D12`, `Any double`, `Bust`. They belong to the side that is `up`, or once a training game is over, say how it went |
+| `game.note` | The words for the moment, in the language of the user: `T20 T19 D12`, the target `D16`, `Any double`, `Bust`. They belong to the side that is `up`, or once a training game is over, say how it went |
 
 Everything else is there when you want it. A few of the fields:
 
@@ -232,7 +234,16 @@ node check-skin.mjs dist
 node check-skin.mjs dist --pictures pictures
 ```
 
-`--pictures` also takes pictures of seven games, for your readme or for an AI that wants to see what it made. `--json` gives the findings to a program. The exit code is 1 when something is to be repaired.
+- **`--pictures`** also takes seven pictures, for your readme or for an AI that wants to see what it made. Their names stay: `501-tv.png`, `cricket-tv.png`, `killer-tv.png`, `count-up-eight-tv.png`, `501-phone.png`, `cricket-tablet.png` and `around-the-clock-column.png`.
+- **`--json`** gives the findings to a program. The exit code is 1 when something is to be repaired.
+- **On GitHub, two steps of a workflow check every change.** The findings stand in the summary of the run and at their lines in a pull request:
+
+```yaml
+- run: curl -fsSO https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
+- run: node check-skin.mjs . --pictures pictures
+```
+
+**Other devices have other fonts.** What just fits on Windows can be cut off on Linux or on a tablet, as its letters are wider. Leave a tenth of the width free, or bring [a font](#settings-fonts-and-files) along.
 
 ## Test it
 
@@ -256,10 +267,12 @@ The states of all games, also with eight players, are in [homedarts-skins.txt](s
 ## Publish it
 
 1. Create a repository on GitHub, such as `homedarts-arcade`, with a readme that has a picture.
-2. Put the files into a folder `dist/`, the first one with the name of the repository: `dist/homedarts-arcade.js`.
+2. Put the files into a folder `dist/`, the first one with the name of the repository: `dist/homedarts-arcade.js`. That is where the Marketplace looks for it; another name needs `"filename"` in `hacs.json`. If you rename the repository later, rename the file with it, or nobody gets an update any more.
 3. Add `hacs.json` with `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }`.
 4. Choose a licence that lets others use it, such as MIT, Apache-2.0, GPL-3.0 or AGPL-3.0. The examples here are MIT-0: take what you like, without a word about it. Only the font of *Chalk*, Kalam by the Indian Type Foundry, has a licence of its own, the [SIL Open Font License](skins/kalam-OFL.txt): pass it on with the font.
 5. Create a release. People then install the skin [with its address](#install-a-skin).
+
+**Let people try it before they install it,** with a link to the playground and the name of your repository, such as `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=your-name/homedarts-arcade`. It is the code of somebody else, so the page asks before it runs, keeps it away from everything else and from the internet, and forgets it afterwards. For you, it is the shortest way as well: save on GitHub, then *Load it again*.
 
 Only take pictures, fonts and logos that you may pass on.
 

@@ -50,3 +50,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1010](1010-the-integration-tells-what-happened.md) | The integration tells what happened in a game, once for everybody | accepted |
 | [1014](1014-skins-draw-from-a-state-of-their-own.md) | Skins draw the scoreboard from a state of their own, in a sealed scene | accepted |
 | [1018](1018-skins-are-made-in-a-playground.md) | Skins are made and checked in a playground on the website | accepted |
+| [1020](1020-a-link-shows-the-skin-of-somebody-else.md) | A link to the playground shows the skin of somebody else, after a click | accepted |

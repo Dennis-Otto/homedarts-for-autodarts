@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { browserAt, check, main, report, serve, skinAt } from "../../docs/playground/check-skin.mjs";
+import { browserAt, check, main, marksOf, PICTURES, report, serve, skinAt, summaryOf } from "../../docs/playground/check-skin.mjs";
 import { SIZES } from "../../docs/playground/check.js";
 import { wordsFor } from "../../docs/playground/texts.js";
 
@@ -22,6 +22,7 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 const site = join(scratch, "site");
 cpSync(join(ROOT, "docs/playground"), join(site, "playground"), { recursive: true });
 cpSync(join(ROOT, "docs/demo"), join(site, "demo"), { recursive: true });
+cpSync(join(ROOT, "docs/skins"), join(site, "skins"), { recursive: true });
 cpSync(join(ROOT, "custom_components/homedarts/frontend"), join(site, "demo"), { recursive: true });
 
 function folder(name, files) {
@@ -118,6 +119,48 @@ test("the report says the worst first, with the place of each finding", () => {
   assert.match(report({ about: null, found: [{ level: "error", words: "Nothing.", names: [], times: 1 }] }), /^REPAIR {2}Nothing\.\n1 to repair/);
 });
 
+test("on GitHub, the findings are a summary of the run and marks at their lines", () => {
+  const found = [
+    { level: "error", words: "failed in x01 (odd)\n::error::owned", names: ["501"], name: "501", move: 4, size: "tv", times: 1, file: "a, b.js", line: 12 },
+    { level: "warning", words: "“<img src=x> [a](b) @someone *100%*” is cut off.", names: [], times: 1, file: "a.js" },
+    { level: "hint", words: "Odd.", names: [], times: 1, file: "a.js", line: 3 },
+  ];
+  assert.deepEqual(marksOf({ found }, `skins${process.platform === "win32" ? "\\" : "/"}dist`), [
+    "::error file=skins/dist/a%2C b.js,line=12::failed in x01 (odd) ::error::owned",
+    "::notice file=skins/dist/a.js,line=3::Odd.",
+  ]);
+  const about = { name: "Arc*de", version: "1.0" };
+  assert.equal(
+    summaryOf({ about, found }, "https://example.org/?repo=a/b"),
+    [
+      "### Check my skin: Arc&#42;de 1.0",
+      "",
+      "1 to repair, 1 to look at, 1 to consider",
+      "",
+      "**Repair**",
+      "",
+      "- failed in x01 &#40;odd&#41; ::error::owned <sub>501, move 5, tv</sub>",
+      "",
+      "**Look at**",
+      "",
+      "- “&#60;img src=x&#62; &#91;a&#93;&#40;b&#41; &#64;someone &#42;100%&#42;” is cut off.",
+      "",
+      "**Consider**",
+      "",
+      "- Odd.",
+      "",
+      "[See it in the playground](https://example.org/?repo=a/b)",
+      "",
+    ].join("\n")
+  );
+  assert.equal(summaryOf({ about: null, found: [] }), "### Check my skin\n\nNothing to complain about: every game, on every screen.\n");
+});
+
+test("the pictures have the names that the readmes of the skins show", () => {
+  const names = ["501-tv", "cricket-tv", "killer-tv", "count-up-eight-tv", "501-phone", "cricket-tablet", "around-the-clock-column"];
+  assert.deepEqual(PICTURES.map(([game, , screen]) => `${game}-${screen}`), names);
+});
+
 test("without a folder it says how it is used", async () => {
   const said = [];
   const out = (text) => said.push(text);
@@ -141,19 +184,27 @@ test("a skin is checked in the installed browser, with pictures", { skip: instal
     id: "bad", name: "Bad", version: "1.0", api: 1, issues: "https://example.org", from: import.meta.url,
     scenes: { game: ({ game }, ui) => game.kind === "x01" ? ui.html\`<b>\${String(game.nothing)}</b><img src="\${ui.file("gone.png")}">\` : null },
   });`;
-  const place = folder("bad", { "homedarts-bad.js": text });
+  // Its repository has a copy of the types, which is an old one.
+  const place = folder("bad", { "dist/homedarts-bad.js": text, "homedarts-skin.d.ts": "// of last year" });
   const pictures = join(scratch, "pictures");
   const said = [];
-  const code = await main([place, "--site", site, "--pictures", pictures, "--json"], { out: (words) => said.push(words) });
+  const env = { GITHUB_STEP_SUMMARY: join(scratch, "summary.md"), GITHUB_REPOSITORY: "a/b", GITHUB_SHA: "abc", GITHUB_WORKSPACE: place };
+  const code = await main([place, "--site", site, "--pictures", pictures, "--json"], { out: (words) => said.push(words), env });
+  assert.equal(said.length, 1);
+  assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, "utf8"), /^### Check my skin: Bad 1\.0\n[^]*\*\*Repair\*\*[^]*\?repo=a\/b@abc\)\n$/);
   const { about, found } = JSON.parse(said[0]);
   assert.deepEqual([code, about.name], [1, "Bad"]);
   const kinds = found.map(({ code: kind }) => kind);
   for (const kind of ["broken", "missing", "standard"]) assert.ok(kinds.includes(kind), kind);
   assert.equal(found[0].words, wordsFor(found[0], "en"));
+  assert.deepEqual(found.filter(({ code: kind }) => kind === "types_old").map(({ level, file }) => [level, file]), [["hint", "homedarts-skin.d.ts"]]);
   assert.equal(readdirSync(pictures).length, 7);
   // One that never comes to an end ends the check.
   const loop = folder("loop", { "homedarts-loop.js": text.replace("game: ({ game }, ui) =>", "game: ({ game }, ui) => { for (;;) {} }, gone: ({ game }, ui) =>") });
-  const { found: hung } = await check({ place: loop, site, longest: 3 });
+  // The types of today are no finding, whatever the ends of their lines are.
+  writeFileSync(join(loop, "homedarts-skin.d.ts"), readFileSync(join(ROOT, "docs/skins/homedarts-skin.d.ts"), "utf8").replaceAll("\n", "\r\n"));
+  const { found: hung, folder: where } = await check({ place: loop, site, longest: 3 });
+  assert.equal(where, loop);
   assert.match(hung[0].words, /^Drawing the first game didn't come to an end in 3 seconds/);
   // The width of a PNG stands behind its first sixteen bytes.
   assert.equal(readFileSync(join(pictures, "501-phone.png")).readUInt32BE(16), SIZES.phone.width);

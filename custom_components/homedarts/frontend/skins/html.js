@@ -67,18 +67,44 @@ function placesOf(parts) {
     places.push(["text", "tag", "comment"].includes(at) ? at : "value");
     return text;
   });
-  const made = { texts, places };
+  // Which of the places had something in it, and which had `undefined`.
+  const made = { texts, places, filled: new Set(), blank: new Set() };
   read.set(parts, made);
   return made;
 }
 
+// The end of a template before one of its values, as its author wrote it: what else was put in,
+// such as the name of a player, is left out.
+function before({ texts }, index) {
+  const text = texts.slice(0, index + 1).join("…").replace(/\s+/g, " ");
+  return text.slice(Math.max(text.lastIndexOf("<"), text.length - 60, 0));
+}
+
+const nothing = (value) => value === undefined || (Array.isArray(value) && value.length > 0 && value.every(nothing));
+
+// The places of the templates that had `undefined` in them. A field that only some games have is
+// something in those; one that is nothing in every game has a wrong name.
+const blank = [];
+export const blanks = {
+  list: () => blank.filter(({ made, index }) => !made.filled.has(index)).map(({ made, index }) => before(made, index)),
+  clear: () => blank.splice(0),
+};
+
 // ui.html and ui.raw. `hint` tells the author of the skin what is no error and yet not meant.
 export function templates(hint) {
-  const put = (value, place, before) => {
-    if (value === undefined) hint(`undefined was put into HTML, after: ${before.slice(-40).replace(/\s+/g, " ")}`);
-    if (typeof value === "number" && Number.isNaN(value)) hint(`NaN was put into HTML, after: ${before.slice(-40).replace(/\s+/g, " ")}`);
+  const look = (made, index, value) => {
+    if (!nothing(value)) {
+      made.filled.add(index);
+      if (Number.isNaN(value)) hint(`NaN was put into HTML, after: ${before(made, index)}`);
+    } else if (!made.blank.has(index)) {
+      made.blank.add(index);
+      blank.push({ made, index });
+      hint(`undefined was put into HTML, after: ${before(made, index)}`);
+    }
+  };
+  const put = (value, place) => {
     if (value === null || value === undefined || value === false) return "";
-    if (Array.isArray(value)) return value.map((item) => put(item, place, before)).join("");
+    if (Array.isArray(value)) return value.map((item) => put(item, place)).join("");
     if (value instanceof Html) return place === "value" ? escapeText(value.html) : value.html;
     if (typeof value === "string" && place === "text" && /^\s*<[a-z][^>]*>/i.test(value)) {
       hint(`a text with tags shows as text, unless ui.html is before it: ${value.trim().slice(0, 40)}`);
@@ -90,10 +116,10 @@ export function templates(hint) {
       if (!Array.isArray(parts?.raw)) {
         throw new TypeError("ui.html is a tag: write ui.html`<b>${text}</b>` and not ui.html(text)");
       }
-      const { texts, places } = placesOf(parts);
-      return new Html(
-        values.reduce((text, value, index) => text + put(value, places[index], text) + texts[index + 1], texts[0])
-      );
+      const made = placesOf(parts);
+      const { texts, places } = made;
+      values.forEach((value, index) => look(made, index, value));
+      return new Html(values.reduce((text, value, index) => text + put(value, places[index]) + texts[index + 1], texts[0]));
     },
     raw: (html) => new Html(String(html ?? "")),
   };
