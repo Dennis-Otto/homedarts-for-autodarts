@@ -1515,6 +1515,10 @@
           "name": "Joueurs",
           "description": "Noms d'un à quatre joueurs, dans l'ordre de lancer. Si aucun nom n'est indiqué, le nombre de joueurs reste inchangé."
         },
+        "spoken_players": {
+          "name": "Joueurs prononcés",
+          "description": "Les joueurs dans un seul texte, comme un assistant vocal les entend, par exemple «\u00a0Alex et Anne Marie\u00a0», à la place de la liste. Les mots comme «\u00a0et\u00a0» et les virgules ne font que relier les noms. Un joueur qui a un profil est aussi reconnu à un nom de plusieurs mots\u00a0; tout autre mot est un nom à lui seul."
+        },
         "legs": {
           "name": "Manches pour gagner un set",
           "description": "Manches à gagner pour remporter un set dans un match."
@@ -2123,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV avec points-virgules et virgule décimale, pour Excel en français",
         "json": "JSON"
       }
     },

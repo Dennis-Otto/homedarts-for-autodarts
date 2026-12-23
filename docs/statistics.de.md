@@ -55,7 +55,8 @@ Home Assistant behält den besten Wert jeder Bestleistung und meldet `personal_b
 | Beste Marks pro Runde im Cricket | Gewonnenen Cricket-Legs, nicht im Team-Match |
 | Bester Session-Average | Beendeten Sessions mit mindestens 30 Darts |
 | Around the Clock, Doppeltraining | Den wenigsten Darts eines beendeten Spiels |
-| Bob's 27, 121-Checkout, Catch 40, JDC Challenge, Singles-Training | Der höchsten Punktzahl |
+| Bob's 27, Catch 40, JDC Challenge, Singles-Training | Der höchsten Punktzahl |
+| Checkout-Training, 121-Checkout | Dem höchsten gecheckten Rest |
 | Längste Serie | Tagen in Folge mit mindestens einem Dart |
 
 - **Trainingsserie:** die Tage in Folge mit mindestens einem Dart. Der heutige Tag unterbricht sie nicht; ein ganzer Tag ohne Darts schon. Der Blueprint [Training reminder](automations.de.md#training-reminder) erinnert dich am Abend eines Tages ohne Darts.
@@ -251,6 +252,8 @@ data:
   what: sessions
 response_variable: export
 ```
+
+Excel auf Deutsch legt eine solche Datei in eine einzige Spalte: Nimm `format: csv_semicolon`, das es in Spalten öffnet, mit Zahlen und Daten.
 
 Exporte enthalten Spielernamen. Standardmäßig landen sie in `homedarts/exports` im Medienordner, der eine Anmeldung braucht; herunterladen dürfen sie nur Administratoren. Ein eigener Ordner muss einer sein, in den Home Assistant schreiben darf (`www`, ein Medienordner oder ein Ordner aus `allowlist_external_dirs`), und darf nicht versteckt sein. Höchstens 20 Exporte werden pro Stunde geschrieben. Dateien in `www` liefert Home Assistant unter `/local/` ohne Anmeldung an jeden aus, der Home Assistant erreicht und den Dateinamen kennt; lösche Exporte dort also, wenn du sie nicht mehr brauchst.
 

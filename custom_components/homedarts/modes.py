@@ -25,6 +25,7 @@ from .cricket import (
     CRICKET_NUMBERS,
     DRAWN_GAMES,
     HIDDEN_CRICKET,
+    MARKS_TO_CLOSE,
     WILD_MOUSE,
     WILD_MOUSE_TARGETS,
     CricketVisit,
@@ -41,7 +42,7 @@ from .cricket import (
 from .doubles import aimed_at, hits
 from .drills import CatchDrill, CheckoutDrill, Drill
 from .party import Gotcha, PartyGame, Shanghai, Visit, inner_single
-from .positions import x01_aims
+from .positions import cricket_aims, x01_aims
 from .scoring import (
     DOUBLE,
     STRAIGHT,
@@ -1115,9 +1116,25 @@ class CricketMode(MatchMode):
         }
 
     def booking(self, booking: Booking, thrown: list[dict[str, Any]]) -> None:
-        """The numbers of the game, which the darts count for."""
+        """The numbers of the game, which the darts count for, and what the darts
+        were aimed at. Nobody knows the numbers of Hidden Cricket, and Wild Mouse
+        counts a treble of any number."""
         super().booking(booking, thrown)
-        booking.cricket = self.numbers()
+        booking.cricket = numbers = self.numbers()
+        if self.cricket in (HIDDEN_CRICKET, WILD_MOUSE):
+            return
+        match = self.match
+        others = [match.players[index].marks for index in self._opponents()]
+        booking.aims[booking.start : booking.end] = cricket_aims(
+            booking.darts,
+            booking.booked_positions,
+            dict(zip(numbers, match.players[match.current].marks, strict=True)),
+            [
+                number
+                for index, number in enumerate(numbers)
+                if any(marks[index] < MARKS_TO_CLOSE for marks in others)
+            ],
+        )
 
 
 class PartyMode(MatchMode):

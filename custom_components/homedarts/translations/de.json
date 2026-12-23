@@ -1515,6 +1515,10 @@
           "name": "Spieler",
           "description": "Namen von einem bis vier Spielern in Wurfreihenfolge. Ohne Namen bleibt die Spielerzahl, wie sie ist."
         },
+        "spoken_players": {
+          "name": "Gesprochene Spieler",
+          "description": "Die Spieler in einem Text, wie ein Sprachassistent sie hört, etwa „Alex und Anna Lena“, anstelle der Liste. Wörter wie „und“ und Kommas verbinden die Namen nur. Einen Spieler mit Profil erkennt die Aktion auch an einem Namen aus mehreren Wörtern; jedes andere Wort ist ein eigener Name."
+        },
         "legs": {
           "name": "Legs zum Satzgewinn",
           "description": "Legs, die im Match einen Satz gewinnen."
@@ -2123,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV mit Semikolon und Dezimalkomma, für Excel auf Deutsch",
         "json": "JSON"
       }
     },

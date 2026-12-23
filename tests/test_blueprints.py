@@ -41,6 +41,7 @@ from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.highlights import photo_stem
 from custom_components.homedarts.local_coordinator import EVENT_TYPES
 from custom_components.homedarts.services import _game_key, async_setup_services
+from custom_components.homedarts.voice import names as voice_names
 
 from .local_helpers import (
     BASE,
@@ -771,8 +772,8 @@ async def test_a_visit_that_busts_scores_nothing_in_any_blueprint(
     await settle(hass)
     await pass_time(hass, freezer, 1)
     assert not celebrate and not light and not photos and not publish
-    # The dart caller, alone in a practice game, says what the visit scored.
-    assert spoken(speak) == ["0", "0"]
+    # The dart caller, alone in a practice game, says that the visit scored nothing.
+    assert spoken(speak) == ["No score", "No score"]
     # Darts before the opening double score nothing, either.
     fire(hass, "visit_thrown", score=160, scored=100, **three)
     await settle(hass)
@@ -4249,8 +4250,8 @@ async def test_the_voice_example_starts_every_game(hass, document, language):
             run, parse_result=False
         )
         assert await _game_key(hass, game) == option, name
-    players = Template(start["data"]["players"], hass).async_render(run)
-    assert players == ["Dennis", "Lea"]
+    players = Template(start["data"]["spoken_players"], hass).async_render(run)
+    assert voice_names(players, []) == ["Dennis", "Lea"]
 
 
 @pytest.mark.parametrize(

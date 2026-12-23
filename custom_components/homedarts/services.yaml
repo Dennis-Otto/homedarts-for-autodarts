@@ -116,6 +116,11 @@ start_game:
       selector:
         text:
           multiple: true
+    spoken_players:
+      required: false
+      example: "Alex and Anna Lena"
+      selector:
+        text:
     legs:
       required: false
       selector:
@@ -257,6 +262,7 @@ export:
           translation_key: export_format
           options:
             - csv
+            - csv_semicolon
             - json
     what:
       required: false

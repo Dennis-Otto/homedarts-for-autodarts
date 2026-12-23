@@ -576,6 +576,45 @@ async def test_export_everything_as_json(hass, played):
     assert result["url"] == f"/local/homedarts/{path.name}"
 
 
+def test_a_csv_for_a_spreadsheet_program_with_a_decimal_comma():
+    """Excel in German puts a CSV with commas into one column, takes 54.2 for the
+    54th of February and no time with a zone for a time."""
+    rows = [
+        {
+            "name": "Alex; Kim",
+            "average": 54.2,
+            "darts": 120,
+            "delta": -1.5,
+            "last_played": "2026-09-27T18:15:00+00:00",
+            "note": "Tom",
+            "formula": "=1+1",
+            "none": None,
+            "zoneless": "2026-09-27T18:15:00",
+        }
+    ]
+    local = dt_util.as_local(dt_util.parse_datetime("2026-09-27T18:15:00+00:00"))
+    head, line, end = csv_text("profiles", rows, "csv_semicolon").split("\n")
+    assert head.split(";") == list(rows[0]) and end == ""
+    assert line == (
+        f'"Alex; Kim";54,2;120;-1,5;{local:%Y-%m-%d %H:%M:%S};Tom;\'=1+1;;'
+        "2026-09-27T18:15:00"
+    )
+    # The usual CSV stays as it was.
+    assert (
+        csv_text("profiles", rows)
+        .splitlines()[1]
+        .startswith("Alex; Kim,54.2,120,-1.5,2026-09-27T18:15:00+00:00,")
+    )
+
+
+async def test_export_as_csv_with_semicolons(hass, played):
+    result = await export(hass, what="sessions", format="csv_semicolon")
+    assert result["format"] == "csv_semicolon" and result["path"].endswith(".csv")
+    assert (await exported(hass, result)).startswith("started;ended;duration_minutes;")
+    result = await export(hass, format="csv_semicolon")
+    assert result["path"].endswith(".zip")
+
+
 async def test_export_tables_as_csv(hass, played):
     result = await export(hass, what="sessions")
     path = Path(result["path"])

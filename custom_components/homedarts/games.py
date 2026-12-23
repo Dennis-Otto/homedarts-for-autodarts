@@ -564,8 +564,7 @@ class BoardGames:
             raise ActionRefused("invalid_player_name")
         events = self.plans.start(chosen, self.practice, now)
         if player is not None:
-            # The others rest now, so a seat with this name gives it up.
-            self.practice.rename(0, self.practice.profiles.spelled(player))
+            self.practice.seat_first(self.practice.profiles.spelled(player))
         return events
 
     def next_plan_step(self, now: datetime) -> list[Event]:

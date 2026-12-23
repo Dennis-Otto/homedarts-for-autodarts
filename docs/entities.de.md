@@ -151,7 +151,7 @@ Home Assistant merkt sich deine besten Werte, die Tage, an denen du trainiert ha
 | `best_cricket_mpr` | höchster | den Marks pro Runde eines gewonnenen Cricket-Legs, allein gespielt |
 | `around_the_clock`, `doubles` | wenigste | Darts eines beendeten Trainingsspiels |
 | `bobs_27` | höchster | den Punkten eines geschafften Bob's 27 |
-| `checkout_121` | höchster | dem höchsten Rest, der im 121-Checkout gecheckt wurde |
+| `checkout`, `checkout_121` | höchster | dem höchsten Rest, der im Checkout-Training oder im 121-Checkout gecheckt wurde |
 | `catch_40`, `jdc_challenge`, `singles` | höchster | den Punkten eines beendeten Spiels Catch 40, JDC Challenge oder Singles-Training |
 | `best_session_average` | höchster | einer beendeten Trainingssession mit mindestens 30 Darts |
 
@@ -229,7 +229,7 @@ Spiele X01, [Cricket](#cricket) oder ein [Partyspiel](#partyspiele) am lokalen B
 | Übungsspiel | Auswahl | `off` (*Aus*), `101`, `301`, `501`, `701`, `901`, `1001`, ein Cricket-Spiel (`cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`), ein Partyspiel (`shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`) oder ein Trainingsspiel: `around_the_clock`, `doubles` (*Doppeltraining*), `checkout` (*Checkout-Training*), `bobs_27`, `checkout_121` (*121-Checkout*), `catch_40`, `jdc_challenge`, `singles` (*Singles-Training*). Die Wahl startet ein neues Match oder Spiel. |
 | Übungsspiel Restpunkte | Sensor | Restpunkte des Spielers am Board; ohne Spiel *unbekannt*. Seine Attribute beschreiben das ganze Spiel, siehe [unten](#attribute-von-übungsspiel-restpunkte). |
 | Übungsspiel Checkout-Weg | Sensor | Der Checkout-Weg, etwa `T20 25 D18`; *unbekannt*, wenn es keinen gibt. |
-| Übungsspiel Ziel | Sensor | Das Ziel des [Trainingsspiels](#trainingsspiele), etwa `7`, `D16`, `BULL` oder der Checkout-Rest `81`, oder bei [Cricket](#cricket) die nächste offene Zahl, etwa `T19`, bei Wild Mouse auch `D` oder `T` für jedes Double oder Triple; ohne Ziel *unbekannt*. Attribute: `drill`, `finished`, `visit`, `progress` und `targets`, `darts`, `hits`, `hit_rate`, die [Bestleistung](#bestleistungen-serie-und-tagesziel) des Spiels als `best`, außer beim Checkout-Training, und `results` mit den letzten 10 Ergebnissen, die der Recorder nicht speichert. Bob's 27 ergänzt `score`; Checkout-Training und 121-Checkout ergänzen `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` und `rate`; Catch 40 ergänzt `score`, `checkouts` und dieselben Werte des Rests, der gerade gecheckt wird; die JDC Challenge ergänzt `part`, `score` und `parts`, das Singles-Training `score`. |
+| Übungsspiel Ziel | Sensor | Das Ziel des [Trainingsspiels](#trainingsspiele), etwa `7`, `D16`, `BULL` oder der Checkout-Rest `81`, oder bei [Cricket](#cricket) die nächste offene Zahl, etwa `T19`, bei Wild Mouse auch `D` oder `T` für jedes Double oder Triple; ohne Ziel *unbekannt*. Attribute: `drill`, `finished`, `visit`, `progress` und `targets`, `darts`, `hits`, `hit_rate`, die [Bestleistung](#bestleistungen-serie-und-tagesziel) des Spiels als `best`, und `results` mit den letzten 10 Ergebnissen, die der Recorder nicht speichert. Bob's 27 ergänzt `score`; Checkout-Training und 121-Checkout ergänzen `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` und `rate`; Catch 40 ergänzt `score`, `checkouts` und dieselben Werte des Rests, der gerade gecheckt wird; die JDC Challenge ergänzt `part`, `score` und `parts`, das Singles-Training `score`. |
 | Übungsspiel neues Leg | Taste | Beginnt das Leg wieder beim vollen Rest; Legs und Sätze bleiben. Nach einem beendeten Match beginnt es das nächste Match. |
 | Übungsspiel neues Match | Taste | Beginnt das Match wieder bei null Legs und Sätzen. |
 | Übungsspiel First-9-Average | Sensor, Punkte | 3-Dart-Average der ersten neun Darts jedes Legs, über die letzten 10 Legs aller Spieler am Board. |
@@ -455,7 +455,7 @@ Acht klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der a
 | --- | --- |
 | **Around the Clock** (`around_the_clock`) | Triff der Reihe nach 1, 2, … 20 und dann das Bull, mit jedem Feld der Zahl. Das Bull-Ziel heißt `25`: Single-Bull und Bullseye zählen beide. Weniger Darts sind besser. |
 | **Doppeltraining** (`doubles`) | Dasselbe nur mit den Doubles: D1 bis D20, dann das Bullseye (`BULL`). |
-| **Checkout-Training** (`checkout`) | Ein zufälliger Rest von 2 bis 170, der mit drei Darts checkbar ist, auf einem Double in höchstens drei Aufnahmen ausgecheckt. Überwerfen macht wie bei X01 nur seine Aufnahme ungültig; der Weg steht nur, solange der Versuch läuft. Die Checkout-Quote zählt erfolgreiche Versuche. |
+| **Checkout-Training** (`checkout`) | Ein zufälliger Rest von 2 bis 170, der mit drei Darts checkbar ist, auf einem Double in höchstens drei Aufnahmen ausgecheckt. Überwerfen macht wie bei X01 nur seine Aufnahme ungültig; der Weg steht nur, solange der Versuch läuft. Die Checkout-Quote zählt erfolgreiche Versuche, und der höchste gecheckte Rest ist die Bestleistung. |
 | **Bob's 27** (`bobs_27`) | Start mit 27 Punkten, je eine Aufnahme auf jedes Double von D1 bis D20 und dann aufs Bullseye. Jeder Treffer bringt den Wert des Doubles; eine Aufnahme ohne Treffer zieht ihn ab. Das Spiel ist verloren, sobald die Punkte null oder weniger erreichen, und geschafft nach dem Bullseye. |
 | **121-Checkout** (`checkout_121`) | Checke 121 mit höchstens neun Darts. Ein Checkout hebt das Ziel auf den nächsten Rest bis 170, ein Fehlversuch senkt es um eins, nie unter 121; Überwerfen macht nur seine Aufnahme ungültig. Der höchste gecheckte Rest ist die Bestleistung. |
 | **Catch 40** (`catch_40`) | Checke 61 bis 100 der Reihe nach, mit je zwei Aufnahmen: 3 Punkte für einen Checkout mit zwei Darts (bei 99 mit drei), 2 mit drei Darts, 1 mit vier bis sechs Darts; Überwerfen macht nur seine Aufnahme ungültig. Höchstens 120 Punkte. |
@@ -466,7 +466,7 @@ Acht klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der a
 
 [Alle Regeln der Trainingsspiele](games.de.md#trainingsspiele).
 
-Trainingsspiele sind für einen Spieler; *Übungsspiel Spielerzahl* gilt für X01, die Cricket-Spiele und die Partyspiele.
+Trainingsspiele sind für einen Spieler; *Übungsspiel Spielerzahl* gilt für X01, die Cricket-Spiele und die Partyspiele und bleibt nach einem Trainingsspiel oder einem [Trainingsplan](games.de.md#trainingspläne) für das nächste Match.
 
 ## Turniere
 
@@ -638,6 +638,7 @@ Richtet ein Spiel mit einem Aufruf ein und startet es, für Automationen, Skript
 | --- | --- | --- |
 | `game` | `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` oder der Name eines Spiels | Das Spiel; Pflichtfeld. Auch ein Name, wie ihn die Spielauswahl zeigt, in jeder Sprache der Integration, unabhängig von Groß- und Kleinschreibung, Leer- und Satzzeichen: `Around the Clock`, `Bobs 27`, `Doppeltraining`. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa `Cut Throat` |
 | `players` | 1–4 Namen, 1–8 bei einem Partyspiel, je bis zu 20 Zeichen | Spieler in Wurfreihenfolge; die Zahl der Namen legt die Spielerzahl fest, und ohne Namen bleiben die Spieler, wie sie sind. Ein Name, den ein Spielerprofil schon hat, behält dessen Schreibweise, `alex` spielt also als Alex |
+| `spoken_players` | Text | Anstelle von `players`: die Spieler, wie ein Sprachassistent sie hört, etwa `Alex und Anna Lena`. „und“, „and“, „y“, „et“, „en“ und Kommas verbinden die Namen nur. Ein Spieler mit Profil wird auch an einem Namen aus mehreren Wörtern erkannt, selbst wenn der Assistent ihn zusammenschreibt; jedes andere Wort ist ein eigener Name |
 | `legs` | 1–11 | Legs, die einen Satz gewinnen |
 | `sets` | 1–7 | Sätze, die das Match gewinnen |
 | `in_mode` | `straight`, `double`, `master` | Wie X01-Legs beginnen: mit jedem Dart, einem Double oder dem Bullseye, oder auch einem Triple |
@@ -866,7 +867,7 @@ Schreibt deine Trainingssessions, Übungsmatches oder Spielerprofile in eine Dat
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |
-| `format` | `csv` (Standard), `json` | CSV für Tabellenkalkulationen, in UTF-8 mit Byte-Order-Mark; mit `what: all` eine ZIP-Datei mit `sessions.csv`, `matches.csv` und `profiles.csv`. JSON ist eine Datei mit einer Liste pro Tabelle. |
+| `format` | `csv` (Standard), `csv_semicolon`, `json` | CSV für Tabellenkalkulationen, in UTF-8 mit Byte-Order-Mark. `csv_semicolon` hat Semikolons zwischen den Spalten, Dezimalkommas und Ortszeiten ohne Zeitzone, wie Excel auf Deutsch, Französisch, Spanisch und Niederländisch sie als Spalten, Zahlen und Daten liest; mit `what: all` eine ZIP-Datei mit `sessions.csv`, `matches.csv` und `profiles.csv`. JSON ist eine Datei mit einer Liste pro Tabelle. |
 | `what` | `sessions`, `matches`, `profiles`, `all` (Standard) | Die Sessions und Matches der letzten 365 Tage (die des [Trainingskalenders](#trainingskalender)), die [Spielerprofile](#spielerprofile) oder alles |
 | `folder` | Ordner | Ein Ordner, in den Home Assistant schreiben lässt: `www`, ein Medienordner oder ein Ordner aus [`allowlist_external_dirs`](https://www.home-assistant.io/integrations/homeassistant/#allowlist_external_dirs), relativ zum Konfigurationsordner oder als absoluter Pfad. Ohne Angabe `homedarts/exports` im Medienordner, unter Home Assistant OS `/media/homedarts/exports`. Versteckte Ordner wie `.storage`, Steuerzeichen und Ordner, zu denen `..` oder ein symbolischer Link woandershin führt, werden abgelehnt. |
 | `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |

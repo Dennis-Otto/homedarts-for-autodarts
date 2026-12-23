@@ -879,6 +879,17 @@ class PracticeGame:
         self.set_name(index, name)
         return True
 
+    def seat_first(self, name: str) -> None:
+        """Give the first seat to a player, for a training game: whoever sat there
+        takes the seat that the player had, if any, so that both play the next
+        match."""
+        key = clean_name(name).casefold()
+        first = self.names[0]
+        for seat, other in enumerate(self.names[1:], 1):
+            if key and other.casefold() == key:
+                self.names[seat] = first
+        self.names[0] = clean_name(name)
+
     def forget(self, name: str) -> None:
         """Clear the player slots with this name, in any upper and lower case,
         also in the settings a tournament left to come back to."""

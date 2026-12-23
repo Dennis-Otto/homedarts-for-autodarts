@@ -1515,6 +1515,10 @@
           "name": "Players",
           "description": "Names of one to four players, in throwing order. Without names, the number of players stays as it is."
         },
+        "spoken_players": {
+          "name": "Spoken players",
+          "description": "The players in one text, as a voice assistant hears them, such as \"Alex and Anna Lena\", in place of the list. Words such as \"and\" and commas only join the names. A player with a profile is found by a name of several words, too; every other word is a name of its own."
+        },
         "legs": {
           "name": "Legs to win a set",
           "description": "Legs that win a set in a match."
@@ -2123,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV with semicolons and decimal commas, for Excel in many languages",
         "json": "JSON"
       }
     },

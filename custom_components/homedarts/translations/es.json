@@ -1515,6 +1515,10 @@
           "name": "Jugadores",
           "description": "Nombres de uno a cuatro jugadores, en orden de lanzamiento. Sin nombres, el número de jugadores no cambia."
         },
+        "spoken_players": {
+          "name": "Jugadores hablados",
+          "description": "Los jugadores en un solo texto, como los oye un asistente de voz, por ejemplo «Alex y Ana Belén», en lugar de la lista. Palabras como «y» y las comas solo unen los nombres. A un jugador con perfil se le reconoce también por un nombre de varias palabras; cualquier otra palabra es un nombre propio."
+        },
         "legs": {
           "name": "Legs para ganar un set",
           "description": "Legs necesarios para ganar un set en un partido."
@@ -2123,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV con punto y coma y coma decimal, para Excel en español",
         "json": "JSON"
       }
     },

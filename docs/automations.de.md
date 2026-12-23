@@ -149,7 +149,7 @@ Jeder Blueprint zeigt diese Einstellungen, wenn du eine Automation daraus anlegs
 | Voice pack | leer | Ein [Voice-Pack](#voice-packs-der-caller) in `homedarts/voices` des Medienordners, etwa ein Pack von darts-caller. Seine Sounds sagen die Aufnahmen und Darts an, die es hat; den Rest spricht die Sprachausgabe. |
 | Call every dart | aus | Sagt zusätzlich jeden Dart an, sobald er landet. Der dritte Dart wird nicht einzeln angesagt, weil gleich die Aufnahme folgt. |
 | Stay silent in practice games | an | Überlässt die Ansagen dem Übungs-Caller, solange ein X01-, Cricket- oder Partyspiel der Integration läuft. |
-| Visit message | `{{ score }}` | Wird nach einer Aufnahme gesagt. Nutzbar sind `score` (in einem X01-Spiel, was vom Rest abgeht, also `0` nach dem Überwerfen), `darts` und `segments`. |
+| Visit message | `{{ call }}` | Wird nach einer Aufnahme gesagt: ihre Punkte oder „Keine Punkte“ für eine Aufnahme ohne, in der Sprache von Home Assistant. Nutzbar sind auch `score` (in einem X01-Spiel, was vom Rest abgeht, also `0` nach dem Überwerfen), `darts` und `segments`. |
 | Message for 180 | `{{ call }}` | Wird nach einer 180 statt der normalen Ansage gesagt: „Einhundertachtzig!“ in der Sprache von Home Assistant. |
 | Dart message | `{{ dart_name }}` | Wird für jeden Dart gesagt. Nutzbar sind `dart_name` (etwa `Triple 20`, `5`, `Bull` oder `Fehlwurf`, in der Sprache von Home Assistant), `segment` (etwa `T20`), `dart_score` und `dart_index`. |
 
@@ -423,7 +423,7 @@ Sag zum Beispiel:
 Assist antwortet „Game on: 501 mit Alex und Sam.“ in der Sprache von Home Assistant oder sagt, was nicht gepasst hat, etwa ein Spiel, das es nicht kennt, Killer mit einem Spieler, mehr Spieler, als das Spiel nimmt, oder ein Name mit mehr als 20 Zeichen.
 
 - **Das Spiel:** X01 ist 101, 301, 501, 701, 901 oder 1001, als Ziffern oder als Wörter in der Sprache von Home Assistant (siehe [Zahlen](#zahlen-per-sprache)). Jedes andere Spiel folgt auf das Wort „Spiel“, „game“, „partida“, „partie“ oder „spel“ und heißt so, wie die Spielauswahl es zeigt, in jeder Sprache der Integration: „Around the Clock“, „Bob's 27“, „Doppeltraining“, „Doubles training“. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa „Cut Throat“.
-- **Die Spieler:** je ein Wort, verbunden mit „und“, „and“, „y“, „et“, „en“ oder einem Komma. Ein Spieler, der schon ein Profil hat, behält dessen Schreibweise, auch wenn der Sprachassistent den Namen kleinschreibt. Ohne Spieler bleiben die Spieler, wie sie sind.
+- **Die Spieler:** je ein Wort, verbunden mit „und“, „and“, „y“, „et“, „en“ oder einem Komma. Ein Spieler, der schon ein Profil hat, behält dessen Schreibweise, auch wenn der Sprachassistent den Namen kleinschreibt, und kann einen Namen aus mehreren Wörtern haben: Mit einem Profil *Anna Lena* ist „Starte 501 für Alex und Anna Lena“ ein Spiel zu zweit. Ein neuer Name aus mehreren Wörtern, einmal in der Spielauswahl oder in *Übungsspiel Spieler 1* eingegeben, geht ab dem ersten Spiel. Ohne Spieler bleiben die Spieler, wie sie sind.
 - **Der Bot:** Ein Satz, der auf „Bot“ endet, spielt gegen den Bot, der nach den Spielern einen Platz bekommt; jeder andere Satz startet das Spiel ohne Bot. Der Bot ist nie ein Spieler, auch nicht in „Spiele 501 für Alex und den Bot“, „Play 501 for Alex and the bot“, „Juega 501 para Alex y el bot“, „Joue 501 pour Alex et le bot“ oder „Speel 501 voor Alex en de bot“.
 - **Warum eine Zahl oder das Wort „Spiel“:** Assist hört die Sätze einer Automation vor seinen eigenen Befehlen. Ein Satz wie „Starte {game} für {players}“ würde auch „Starte einen Timer für 5 Minuten“ abfangen, und der Timer liefe nie los. Mit einer Zahl oder dem Wort für ein Spiel bleiben deine anderen Befehle, wie sie sind, in jeder Sprache.
 - **Neue Sätze:** Eine Automation behält die Sätze, die du in ihr gespeichert hast. Nach dem Update der Integration und dem Neustart ist die neue Version des Blueprints da; für ihre Sätze lass *Sentences* beim Standard. Eigene Sätze bleiben, wie sie sind.
@@ -1158,7 +1158,7 @@ actions:
   - action: homedarts.start_game
     data:
       game: "{{ trigger.slots.game }}"
-      players: "{{ trigger.slots.names | regex_replace(' und ', ' ') | regex_findall('[^ ]+') }}"
+      spoken_players: "{{ trigger.slots.names }}"
     response_variable: result
   - set_conversation_response: "{{ result.message }}"
 mode: single

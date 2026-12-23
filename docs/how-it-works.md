@@ -183,7 +183,7 @@ When a match of several players ends, the practice game sums it up for every pla
 - **Start scores and teams:** the fewest darts count for the score a leg really started from: a leg from a start score of 301 counts for `fewest_darts_301`, a leg from 401 for no record, because 401 is no X01 game. A team leg sets no fewest darts and no best marks per round; its checkout and highest checkout count for the partner who threw it.
 - **Booked legs:** the records of a leg and the legs and matches of the weekly report count when the practice game books the leg, as the darts are pulled. `leg_won` and `match_won` are announced with the winning dart already; a correction that takes the win back before the darts are pulled leaves no record behind.
 - **Cricket games:** the marks per round of the profiles and `best_cricket_mpr` come from Cricket; Cut-Throat, Tactics, Wild Mouse, Random and Hidden Cricket count their legs and matches.
-- **Training games:** `checkout_121` keeps the highest score checked out in the 121 checkout; `catch_40`, `jdc_challenge` and `singles` keep the highest score of a finished game.
+- **Training games:** `checkout` and `checkout_121` keep the highest score checked out in the checkout training and the 121 checkout; `catch_40`, `jdc_challenge` and `singles` keep the highest score of a finished game.
 - **Darts at a double:** with double out, a dart counts as thrown at a double when one double could finish the score: 2 to 40 when even, or 50. So every dart at 50 counts as an attempt at the bullseye, also when a player sets up with a single 10 instead.
 
 ## Weekly report
@@ -237,7 +237,8 @@ The Board Manager reports where each dart landed, relative to the outer edge of 
 
 - **X01:** the double when one dart can finish the score, that is 2 to 40 when even or the bullseye at 50. Otherwise the bed the cards show next: the first one of the checkout route when a route exists with the darts left, or of the [setup](#setup-hints) when none does, such as T16 for 80 with one dart. Where neither exists, the dart is one of a scoring visit at the treble 20, unless fewer than 60 points are left. Darts at a single or the outer bull, darts up to the opening double with double in, and darts after a bust or the finish have no aim.
 - **Doubles training and Bob's 27:** the double of the round. **Checkout training:** the route, as in X01. **Bull-off:** the bullseye.
-- **Around the Clock, Cricket and the party games:** no aim, because any bed of a number counts there.
+- **Cricket, Cut-Throat, Tactics and Random Cricket:** the treble of the number a visit was thrown at, or the bullseye. Players close the numbers in an order of their own, so the visit tells the number: the one whose treble or bullseye most of its darts landed closest to, two of them at least. The other darts of the visit missed it, and count with how far. A visit at several numbers has no aim, nor has a dart at a number that is closed and scores no more.
+- **Around the Clock, Hidden Cricket, Wild Mouse and the party games:** no aim, because any bed of a number counts there, or nobody knows the number yet.
 
 Positions are stored to a tenth of a millimeter with the training. They say where darts land and nothing else, and they never leave Home Assistant; diagnostics only count them. The cards read them on demand with the WebSocket command `homedarts/positions` (`device_id`, optional `player` and `aim`), because thousands of positions are too many for entity attributes. A visit is logged when it is booked, as you pull the darts; until then, the training card draws the darts of the current visit from the visit sensor.
 

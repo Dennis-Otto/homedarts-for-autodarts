@@ -5,7 +5,6 @@ record a voice pack for the caller, and more."""
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -73,9 +72,10 @@ from .tournament import (
     RULES,
     TOURNAMENT_GAMES,
 )
-from .voice import Turn, passed, refusal, spoken, undone
+from .voice import Turn, passed, plain, refusal, spoken, undone
 from .voice import dart as dart_said
 from .voice import name as voice_name
+from .voice import names as voice_names
 from .voice import visit as visit_said
 from .voices import PACK_LENGTH, async_generate_voice_pack, async_voice_sound
 
@@ -129,7 +129,8 @@ START_GAME_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
         vol.Required("game"): vol.All(vol.Coerce(str), vol.Length(min=1)),
-        vol.Optional("players"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Exclusive("players", "players"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Exclusive("spoken_players", "players"): cv.string,
         vol.Optional("legs"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_LEGS)),
         vol.Optional("sets"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SETS)),
         vol.Exclusive("in_mode", "in_mode"): vol.In(MODES),
@@ -509,11 +510,6 @@ def _dart_at(
     return found, position
 
 
-def _plain(text: str) -> str:
-    """A name as it is spoken: without case, spaces and punctuation."""
-    return re.sub(r"[\W_]+", "", text.casefold())
-
-
 async def _game_key(hass: HomeAssistant, game: str) -> str:
     """The game an action names: its key, such as 501 or around_the_clock, or its
     name in a language of the integration as a voice assistant hears it, such as
@@ -523,14 +519,14 @@ async def _game_key(hass: HomeAssistant, game: str) -> str:
         return game
     if len(game) > GAME_TEXT:
         raise _invalid("unknown_game", game=_echo(game, GAME_TEXT))
-    names = {key: {_plain(key)} for key in GAME_OPTIONS}
+    names = {key: {plain(key)} for key in GAME_OPTIONS}
     for language in LANGUAGES:
         texts = await async_get_translations(hass, language, "entity", {DOMAIN})
         for key in GAME_OPTIONS:
             # Home Assistant fills a missing translation with the English one.
             name = texts[f"component.{DOMAIN}.entity.select.practice_game.state.{key}"]
-            names[key].add(_plain(name))
-    wanted = _plain(game)
+            names[key].add(plain(name))
+    wanted = plain(game)
     same = {key for key, spoken in names.items() if wanted in spoken}
     begun = {
         key
@@ -573,7 +569,7 @@ async def _check_turn(
     if practice.kind is None or practice.bot_up:
         return
     who = practice.thrower
-    if who is None or _plain(who) != _plain(player):
+    if who is None or plain(who) != plain(player):
         raise _invalid(
             "not_their_turn",
             player=player,
@@ -747,6 +743,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         game = await _game_key(hass, call.data["game"])
         practice = coordinator.games.practice
         said: list[str] = call.data.get("players", [])
+        if spoken_players := call.data.get("spoken_players"):
+            known = [player.name for player in practice.profiles.players.values()]
+            said = voice_names(spoken_players, [*known, *practice.names])
         _check_names(said)
         # A name a player already has keeps its spelling, as a voice may lower it.
         names = [practice.profiles.spelled(name) for name in said] or None

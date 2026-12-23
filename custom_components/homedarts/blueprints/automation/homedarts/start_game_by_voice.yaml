@@ -16,8 +16,9 @@ blueprint:
     "game", "Spiel", "partida", "partie" or "spel" and is named as the game
     list shows it, in any language of the integration, such as "Around the
     Clock" or "Doppeltraining". Players are named one word each, separated by
-    "and", "und", "y", "et", "en" or a pause. Without players, the players stay
-    as they are. A sentence that ends in "bot", such as "… for Alex and the
+    "and", "und", "y", "et", "en" or a pause; a player who has a profile already
+    can have a name of several words, such as "Anna Lena". Without players, the
+    players stay as they are. A sentence that ends in "bot", such as "… for Alex and the
     bot", "… gegen den Bot", "… contra el bot", "… contre le bot" or "… tegen de
     bot", plays against the bot, which is never taken for a player.
 
@@ -108,20 +109,19 @@ variables:
   game: >-
     {% set spoken = trigger.slots.game %}
     {{ (spoken | int) if spoken is number else spoken }}
-  # One name per word: the bot at the end, as in "Alex and the bot", is the bot,
-  # and "und", "and" and the like only join the names.
+  # The integration finds the names in the text, those of several words by its
+  # player profiles. The bot at the end, as in "Alex and the bot", is the bot.
   players: >-
     {{ (trigger.slots.players | default('', true))
        | regex_replace('(?i)(^| )((und|and|y|et|en|&) )?((the|a|an|der|den|dem|ein|einen|el|un|le|de|een|het) )?bot$', '')
-       | regex_replace('(?i)(^| )(und|and|y|et|en|&)(?= |$)', ' ')
-       | regex_findall('[^ ]+') }}
+       | trim }}
   bot: "{{ trigger.sentence is search('(^|[^a-z])bot[^a-z]*$', ignorecase=True) }}"
 
 actions:
   - action: homedarts.start_game
     data: >-
       {{ dict(game=game, bot_level=(bot_level | int if bot else 0))
-         | combine(dict(players=players) if players else {})
+         | combine(dict(spoken_players=players | string) if players else {})
          | combine(dict(config_entry_id=board) if board else {}) }}
     response_variable: result
   - set_conversation_response: "{{ result.message }}"
