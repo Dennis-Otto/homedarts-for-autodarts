@@ -80,6 +80,7 @@ def test_no_game_counts_nothing():
     assert mode.stored() == {"drawn": None, "party": None}
     assert mode.checkpoint() == {}
     assert mode.count(False) is None and mode.aimed(0) is None
+    assert not mode.decisive()
     with pytest.raises(VisitRefused) as refused:
         mode.score_visit(60, None, None, False)
     assert refused.value.key == "visit_not_x01"

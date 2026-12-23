@@ -28,6 +28,7 @@ async def test_a_visit_entered_as_its_score_is_in_the_moments(hass):
     assert told["visit"] < state.attributes["visit_id"]
     assert state.attributes["leg"] == 1 and state.attributes["starter"] == 1
     assert state.attributes["result"] is None and state.attributes["last_leg"] is None
+    assert state.attributes["stakes"] is None
 
 
 async def test_the_recorder_keeps_none_of_the_moments(hass):
@@ -42,7 +43,7 @@ async def test_the_recorder_keeps_none_of_the_moments(hass):
     state = practice(hass)
     assert len(state.attributes["moments"]) == KEPT_FACTS
     left_out = state.state_info["unrecorded_attributes"]
-    assert {"moments", "visit_id", "result", "last_leg", "scores"} <= left_out
+    assert {"moments", "visit_id", "result", "stakes", "last_leg"} <= left_out
     recorded = {
         key: value for key, value in state.attributes.items() if key not in left_out
     }

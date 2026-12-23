@@ -118,6 +118,7 @@ def test_darts_already_thrown_do_not_count_for_a_new_leg():
         "leg": None,
         "starter": None,
         "result": None,
+        "stakes": None,
         "last_leg": None,
         "moments": [],
         "legs": [],

@@ -34,13 +34,16 @@ Option 3. *Practice remaining score* carries `moments`, the last 20 facts of the
 - **The facts of the current visit are always complete,** also beyond the twenty, since a scoreboard shows what the visit has done until the darts are pulled.
 - **A fact stands for itself.** It names seats, beds and targets in words that need no look at the game, as the board can play another one by the time somebody reads it. `25` and `BULL` mean different things in the attributes of the games; in a fact, `any_bull` is either bed and `BULL` the bullseye.
 - **A fact comes with the state that shows it, and with the event of the same name.** So a leg that the last round decides is won at the takeout, not with the last dart.
-- **The rest that two states can't tell** is an attribute beside the journal: `result`, `leg`, `visit_id`, `starter`, `last_leg` and `key` for each player. Every attribute from before keeps its name and its meaning.
+- **The rest that two states can't tell** is an attribute beside the journal: `result`, `leg`, `visit_id`, `starter`, `last_leg`, `stakes` and `key` for each player. Every attribute from before keeps its name and its meaning.
+
+- **What the next dart can decide,** in `stakes`, comes from the rules as well: they play the beds that can win the leg after the darts of the visit. Each game names those few, and only once the leg is that far, since trying all 63 beds after every dart would cost more than ten times as much. The test does try them all.
 
 The scoreboard's own caller and its celebrations read the journal, and compare states only between games and where there is no journal.
 
 ## Consequences
 
+- A new game says in `decisive`, or a party game in `deciding` and `best`, which beds can win a leg, and the test tries every bed against it.
 - A new rule of a game that does something besides scoring says so in `effects` of its game, with a test in `tests/test_facts.py`, where a second, simple way works out the facts of every game played by chance.
-- The state grows by about 2 KB, and what a card gets with a dart from some 150 bytes to 1.4 KB, of which about 50 bytes go over the connection where it is compressed. Working it out takes a tenth of a millisecond on a PC.
+- The state grows by about 2 KB, and what a card gets with a dart from some 150 bytes to 1.4 KB, of which about 50 bytes go over the connection where it is compressed. Working it out takes about 0.15 ms on a PC, and `stakes` less than 0.05 ms, at most half a millisecond at the end of a leg of Wild Mouse.
 - The match is celebrated and called with the dart that decides it, no longer a second time at the takeout.
 - Another fact or another field can be added at any time. A name or a meaning that changes breaks whoever reads it, so that is a decision of its own.

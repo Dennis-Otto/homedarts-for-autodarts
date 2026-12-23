@@ -50,11 +50,13 @@ from .positions import SCORING_AIM, cricket_aims, x01_aims
 from .scoring import (
     BULL,
     DOUBLE,
+    SCORE_BEDS,
     STRAIGHT,
     UNWINNABLE_START,
     VISIT_DARTS,
     bounded_count,
     evaluate_visit,
+    finishing,
     fits,
     rate,
     score,
@@ -94,6 +96,11 @@ ROW_TARGETS = {
     TRIPLES: "any_treble",
     BED: "three_in_a_bed",
 }
+
+# The highest double and treble of Wild Mouse that are in none of its numbers.
+OTHER_RINGS = tuple(
+    {"number": min(CRICKET_NUMBERS) - 1, "multiplier": ring} for ring in (2, 3)
+)
 
 
 def full(darts: list[dict[str, Any]]) -> int | None:
@@ -192,6 +199,13 @@ class GameMode:
     def aimed(self, index: int) -> str | None:
         """What the dart at this index of the visit was to hit before it landed."""
         return None
+
+    def decisive(self) -> bool:
+        """Whether the next dart can win the leg for the player at the board, see
+        PracticeGame.stakes: at once, or as the last dart of the last round. Asked with
+        every state of the game, so it looks at the few beds that can do it, and only
+        where the leg is that far."""
+        return False
 
     def passes(self) -> bool:
         """Whether a visit without darts can end, so the next player throws."""
@@ -546,6 +560,41 @@ class X01Mode(MatchMode):
         if outcome:
             return None
         return next(iter(self._way(remaining, VISIT_DARTS - index)), None)
+
+    def decisive(self) -> bool:
+        match = self.match
+        remaining, outcome, _ = self._evaluate()
+        if outcome:
+            return False
+        opened = (
+            match.in_mode == STRAIGHT
+            or match.players[match.current].opened
+            or self._opening() < len(match._scoring())
+        )
+        opening = STRAIGHT if opened else match.in_mode
+        if finishing(remaining, match.out_mode, match.bull_mode, opening):
+            return True
+        if match.darts_left > 1 or not self.last_visit():
+            return False
+        # The last dart before the round limit: the lowest score wins.
+        side = match._side(match.current)
+        others = [
+            player.remaining
+            for index, player in enumerate(match.players)
+            if index not in side
+        ]
+        return self._lowest(remaining, opening) < min(others, default=remaining + 1)
+
+    def _lowest(self, remaining: int, opening: str) -> int:
+        """The least that one dart can leave of `remaining` without a bust."""
+        match = self.match
+        # With double or master out, 1 left is a bust, too.
+        least = 1 if match.out_mode == STRAIGHT else 2
+        scores = (
+            score(dart, match.bull_mode) if fits(dart, opening) else 0
+            for dart in SCORE_BEDS
+        )
+        return min(left for scored in scores if (left := remaining - scored) >= least)
 
     def score_visit(
         self, points: int, darts: int | None, at_double: int | None, checkout: bool
@@ -1006,12 +1055,16 @@ class CricketMode(MatchMode):
         side = match._side(match.current)
         return [index for index in range(len(match.players)) if index not in side]
 
-    def _play(self, darts: int = VISIT_DARTS) -> CricketVisit:
+    def _play(
+        self, darts: int = VISIT_DARTS, following: dict[str, Any] | None = None
+    ) -> CricketVisit:
         """What the darts of the visit do, or the first ones of them, without booking
-        them."""
+        them; with `following`, also one that could land next."""
         match = self.match
         player = match.players[match.current]
         thrown = match._scoring()[:darts]
+        if following is not None:
+            thrown = [*thrown, following]
         opponents = [match.players[index] for index in self._opponents()]
         if self.cricket == WILD_MOUSE:
             return play_wild_mouse_visit(
@@ -1080,6 +1133,23 @@ class CricketMode(MatchMode):
                 if had < MARKS_TO_CLOSE <= has:
                     dead = all(other[row] >= MARKS_TO_CLOSE for other in others)
                     yield Fact("number_closed", {**told, "dead": dead}, at)
+
+    def decisive(self) -> bool:
+        """A dart closes one row, and the third one in the same bed that row besides:
+        with more of them open, no dart wins the leg."""
+        visit = self._play()
+        if self._winner(visit) is not None:
+            return False
+        still_open = sum(mark < MARKS_TO_CLOSE for mark in visit.marks)
+        if still_open > 1 + (BED in self.targets() and self.match.darts_left == 1):
+            return False
+        numbers = self.numbers()
+        beds = [dart for dart in SCORE_BEDS if dart["number"] in numbers]
+        if self.cricket == WILD_MOUSE:
+            # Every other double and every other treble marks the same row, so the
+            # highest ones are enough. And a third dart in any bed can score all three.
+            beds += [*OTHER_RINGS, *self.match._scoring()[-1:]]
+        return any(self._play(following=dart).won for dart in beds)
 
     def _row_target(self, row: int) -> str:
         """A row of the chalkboard as a target: any bed of its number, any_bull,
@@ -1416,6 +1486,24 @@ class PartyMode(MatchMode):
         if result.won is not None or result.bust:
             return None
         return aim(party.live_target(current, result))
+
+    def decisive(self) -> bool:
+        party, current = self.party, self.match.current
+        if not self.ready or party.choosing:
+            return False
+        darts = self._darts()
+        result = party.visit(current, darts)
+        if result.won is not None or result.bust:
+            return False
+        if any(
+            party.visit(current, [*darts, dart]).won == current
+            for dart in party.deciding(current, darts)
+        ):
+            return True
+        if self.match.darts_left > 1 or not party.last_visit(current):
+            return False
+        # The last dart of the last round: what its best bed makes of the leg.
+        return party.leads(current, [*darts, party.best()])
 
     def _won(self, winner: int, darts: int, result: Visit) -> Events:
         match = self.match

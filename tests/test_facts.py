@@ -19,10 +19,13 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from custom_components.homedarts.doubles import DoubleHits, DoubleStats
+from custom_components.homedarts.drills import DRILLS
 from custom_components.homedarts.facts import KEPT_FACTS, Moments
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.practice import GAME_OPTIONS, PracticeGame
-from custom_components.homedarts.scoring import score
+from custom_components.homedarts.profiles import Profiles
+from custom_components.homedarts.scoring import SCORE_BEDS, score
 
 from .local_helpers import (
     BULL,
@@ -462,6 +465,117 @@ def test_every_game_tells_what_two_states_with_a_dart_between_them_show(game):
             if player.practice.over and not player.beds:
                 break
     assert {"dart", "visit"} <= seen
+
+
+# -- what the next dart can decide ---------------------------------------------------
+
+
+def tried(practice) -> str | None:
+    """What the next dart can decide for the player at the board, by throwing it into
+    every bed of the board in a copy of the game."""
+    visit_, state = practice._visit, practice.snapshot()
+    if len(visit_) == 3 or state.get("bust"):
+        # The visit is complete: the takeout decides what is left to decide.
+        return None
+    up = (state["bull_off"] or state)["player"]
+    for bed in SCORE_BEDS:
+        copied = copy.deepcopy(
+            practice,
+            {
+                # What a match doesn't need of it, and what a dart must not change.
+                id(practice.profiles): Profiles(),
+                id(practice.doubles): DoubleStats(),
+                id(practice.double_hits): DoubleHits(),
+                id(practice.drills): practice.drills,
+                id(practice.rng): practice.rng,
+            },
+        )
+        copied.track([*visit_, bed], now=NOW)
+        if len(visit_) == 2:
+            # The last dart also decides what is known only at the takeout.
+            copied.finish_visit(now=NOW)
+        for fact in copied.facts.told:
+            if fact["visit"] == state["visit_id"] and fact["type"] == "leg_won":
+                decided = {item["id"] for item in state["moments"]}
+                if fact["id"] not in decided and up in fact["winners"]:
+                    return fact["decides"]
+    return None
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("game", [game for game in GAME_OPTIONS if game not in DRILLS])
+def test_the_stakes_are_what_a_dart_in_any_bed_could_decide(game):
+    """Played by chance until the legs are decided: where the state names stakes, and
+    now and then where it doesn't, every bed is tried."""
+    found = set()
+    for seed, (rules, players) in enumerate(RULES):
+        rng = random.Random(f"stakes {game}{seed}")
+        player = Player(rng, game, players, **rules)
+        checked = 0
+        for _ in range(400):
+            stakes = player.practice.snapshot()["stakes"]
+            if (stakes and checked < 6) or rng.random() < 0.01:
+                assert tried(player.practice) == stakes
+                checked += bool(stakes)
+                found.add(stakes)
+            player.step()
+            if player.practice.over and not player.beds:
+                break
+    assert found >= {None, "leg", "match"}
+
+
+def finish(legs=0, sets=0, *hits) -> str | None:
+    """What is at stake for Alex on 40 in the best of three sets of three legs, with the
+    legs and sets won so far and these darts on the board."""
+    games = new("101", legs=2, sets=2)
+    player = games.practice.players[0]
+    player.remaining, player.legs, player.sets = 40, legs, sets
+    play(games, board(*hits))
+    return games.practice_snapshot()["stakes"]
+
+
+def test_a_dart_at_stake_decides_the_leg_the_set_or_the_match():
+    assert finish() == "leg"
+    assert finish(1) == "set"
+    assert finish(1, 1) == "match"
+    # 39 needs two darts, 20 one.
+    assert finish(1, 1, S1) is None
+    assert finish(1, 1, S1, S19) == "match"
+
+
+@pytest.mark.parametrize("hits", [(T20,), (D20,), (MISS, MISS, MISS)])
+def test_nothing_is_at_stake_once_the_visit_is_complete(hits):
+    assert finish(1, 1, *hits) is None
+
+
+def test_three_in_any_bed_can_win_a_leg_of_wild_mouse():
+    """With everything closed and fewer points, the third dart in one bed scores all
+    three of them, also on a number that the game doesn't play."""
+    practice = new("wild_mouse").practice
+    practice.players[0].marks = [3] * 10
+    practice.players[1].marks, practice.players[1].points = [3] * 9 + [0], 30
+    practice.track([dart("S13")], now=NOW)
+    assert practice.snapshot()["stakes"] is None
+    practice.track([dart("S13"), dart("S13")], now=NOW)
+    assert practice.snapshot()["stakes"] == tried(practice) == "match"
+
+
+def test_nothing_is_at_stake_in_a_training_a_bull_off_or_for_the_last_life_of_ones_own():
+    checkout = new("checkout", ["Alex"])
+    checkout.practice.drills["checkout"].start = 40
+    assert checkout.practice_snapshot()["stakes"] is None
+    bulls = new("101", bull_off=True, start_scores=[40, 40])
+    assert bulls.practice_snapshot()["stakes"] is None
+    games = new("killer")
+    visit(games, S20)
+    visit(games, S19)
+    party = games.practice.party
+    party.lives[:] = [1, 2]
+    party.killers[0] = True
+    # The double of the own number would make Sam win.
+    assert games.practice_snapshot()["stakes"] is None
+    party.lives[:] = [1, 1]
+    assert games.practice_snapshot()["stakes"] == "match"
 
 
 # -- the same darts, however they come -----------------------------------------------

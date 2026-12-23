@@ -1445,6 +1445,20 @@ class PracticeGame:
             "final": False,
         }
 
+    def stakes(self) -> str | None:
+        """The most that the next dart can decide for the player at the board, or for
+        their team: the leg, the set or the match. None while it can decide nothing for
+        them, as in a visit that is complete, a bull-off and a training game."""
+        if not self.mode.playing or self.over or self.bulling or not self.darts_left:
+            return None
+        return self.decision(self.current)[0] if self.mode.decisive() else None
+
+    @property
+    def darts_left(self) -> int:
+        """The darts that can still land in the visit, with those that were on the board
+        before it."""
+        return max(0, VISIT_DARTS - len(self._visit))
+
     def decision(self, winner: int) -> tuple[str, bool]:
         """The most that the leg decides if the seat wins it, the leg, the set or the
         match, and whether the match ends in a draw with it."""
@@ -1929,6 +1943,7 @@ class PracticeGame:
             if self.mode.playing and self.bulling is None
             else None,
             "result": self.result(None),
+            "stakes": self.stakes(),
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
             # Copies: Home Assistant keeps the attributes of every state it wrote.
