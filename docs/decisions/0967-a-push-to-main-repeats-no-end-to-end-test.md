@@ -4,7 +4,7 @@ description: "Why a push to main skips the end-to-end tests that its pull reques
 
 # Repeat no end-to-end test after the merge that its pull request passed for the same files
 
-- Status: accepted
+- Status: accepted; since [0979](0979-a-merge-that-changes-no-test-runs-none.md), a push runs none of them once the check `e2e` of its pull request passed
 - Date: 2026-12-22
 
 ## Context

@@ -5,7 +5,7 @@ config:
 ---
 flowchart TB
   accTitle: When the end-to-end tests run
-  accDescr: A push to main repeats no test that passed for the very same files in its pull request, and runs every other; the nightly run and a manual run always run the test jobs. For a pull request, the job changes asks the API for its files; when the tests use one of them, or the files are unknown, the test jobs run, otherwise they are skipped in seconds. The required check e2e passes when every test job passed or none had to run, and fails when a job failed or was cancelled.
+  accDescr: A push to main runs no test when the check e2e passed for the very same files in its pull request; every other push, the nightly run and a manual run always run the test jobs. For a pull request, the job changes asks the API for its files; when the tests use one of them, or the files are unknown, the test jobs run, otherwise they are skipped in seconds. The required check e2e passes when every test job passed or none had to run, and fails when a job failed or was cancelled.
 
   PR["Pull request"] --> CHANGES{{"changes: does it change what the tests<br/>use, and no pull request<br/>has tested these files yet?"}}
   PUSH["Push to main"] --> CHANGES

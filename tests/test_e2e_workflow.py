@@ -163,12 +163,8 @@ def test_the_night_and_a_manual_run_test_everything(tmp_path, event):
     assert calls == ""
 
 
-# The checks of a pull request that ran every test, and passed.
-PASSED = {
-    "e2e": [("github-actions", "success")],
-    "scenario": [("github-actions", "success")],
-    "live%20demo": [("github-actions", "success")],
-}
+# The checks of a pull request whose tests passed, as far as it had to run any.
+PASSED = {"e2e": [("github-actions", "success")]}
 
 
 def pushed(
@@ -210,29 +206,12 @@ def test_a_push_of_the_files_that_its_pull_request_tested_skips_the_tests(tmp_pa
 
     assert run == "false"
     assert demo_decision(tmp_path) == "false"
-    assert "The pull request #7 tested the very files of this commit" in summary
+    assert "The check e2e of the pull request #7 passed for the very files" in summary
     assert calls.splitlines()[0].startswith("api repos/o/r/git/commits/merged ")
-
-
-@needs_jq
-@pytest.mark.parametrize(
-    ("skipped", "run", "demo"),
-    [
-        # Only the live demo had to run for the pull request, or everything but it.
-        ("scenario", "true", "false"),
-        ("live%20demo", "false", "true"),
-    ],
-)
-def test_a_push_runs_what_its_pull_request_skipped(tmp_path, skipped, run, demo):
-    # A change outside the list of what the tests use may still break them: the push
-    # finds it, as the decision 0967 says.
-    checks = {skipped: [("github-actions", "skipped")]}
-    decided, summary, _ = pushed(tmp_path, checks=checks)
-
-    assert (decided, demo_decision(tmp_path)) == (run, demo)
-    assert f"The Home Assistant tests run: {run}. The live demo runs: {demo}." in (
-        summary
-    )
+    # The check e2e says it all, also for a pull request of the documentation alone,
+    # which had to run no test: nobody asks for the test jobs.
+    asked = [line for line in calls.splitlines() if "check-runs" in line]
+    assert len(asked) == 1 and "check_name=e2e" in asked[0]
 
 
 @needs_jq
@@ -253,13 +232,6 @@ def test_a_push_runs_what_its_pull_request_skipped(tmp_path, skipped, run, demo)
         },
         # A check of the same name from another app says nothing about these tests.
         {"checks": {"e2e": [("another-app", "success")]}},
-        # A pull request of the documentation alone, which ran no test.
-        {
-            "checks": {
-                "scenario": [("github-actions", "skipped")],
-                "live%20demo": [("github-actions", "skipped")],
-            }
-        },
         {"GH_FAILS": "1"},
         {"GH_FAILS": "/pulls"},
         {"GH_FAILS": "git/commits/head"},
@@ -275,12 +247,12 @@ def test_any_other_push_tests_everything(tmp_path, difference):
     assert "A run of push tests everything." in summary
 
 
-def test_the_push_asks_for_the_names_of_the_jobs():
-    # A job under another name would never count as passed, and every push would run it.
+def test_the_push_asks_for_the_name_of_the_gate():
+    # A gate under another name would never count as passed, and every push would test
+    # everything.
     (step,) = [step for step in JOBS["changes"]["steps"] if step.get("id") == "files"]
     asked = re.findall(r'passed "\$head" ([\w%-]+)', step["run"])
-    names = {JOBS[job]["name"] for job in ("gate", "scenario", "live-demo")}
-    assert {name.replace("%20", " ") for name in asked} == names
+    assert asked == [JOBS["gate"]["name"]]
 
 
 @needs_jq
