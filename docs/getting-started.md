@@ -44,7 +44,7 @@ With Board Manager 2, Home Assistant usually finds the board by itself: **Settin
 
 <img src="images/en/setup.webp" alt="Animation: the setup in five steps with captions, at the screen of a phone. 1: Home Assistant shows the board that it found under Discovered in Devices & services. 2: Add, and Submit in the dialog Autodarts board found; the board is set up and its device page opens. 3: Settings, Dashboards, Add dashboard. 4: the search finds HomeDarts, the title HomeDarts, Create. 5: the new dashboard opens on its live view, then on its scoreboard, which counts three triple 20s up to 180" width="100%">
 
-Otherwise, select the button above and choose **Search for boards on this network**, or **Enter board address** with the IP address of the board PC. You need no Autodarts account.
+Otherwise, select the button above and choose **Search for boards on this network**, or **Enter board address** with the IP address of the board PC. HomeDarts itself needs no Autodarts account.
 
 <img src="images/en/setup-menu.png" alt="The setup menu of HomeDarts: search for boards on this network, enter a board address, a dartboard over Bluetooth, or a dartboard without Autodarts" width="580">
 
@@ -68,7 +68,7 @@ The [scoreboard guide](scoreboard.md#set-up-the-screen) has the details and the 
 
 ## 7. Play your first game
 
-Tap **New game** on the scoreboard. Choose 501, add yourself, add the **bot** with **+ Bot** if you play alone, and tap **Start 501**. Throw your darts: the scoreboard counts, shows your checkout route and passes the turn after every visit.
+Tap **New game** on the *Live* view or on the scoreboard. Choose 501, add yourself, add the **bot** with **+ Bot** if you play alone, and tap **Start 501**. Throw your darts: the scoreboard counts, shows your checkout route and passes the turn after every visit.
 
 If the board misreads a dart, tap it in the visit and correct it. The [games guide](games.md#start-a-game) shows every game and the other ways to start one.
 

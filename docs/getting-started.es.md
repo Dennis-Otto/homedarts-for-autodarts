@@ -44,7 +44,7 @@ Con Board Manager 2, Home Assistant suele encontrar la diana por sí solo: **Con
 
 <img src="images/en/setup.webp" alt="Animación: la configuración en cinco pasos con leyendas, en inglés, en la pantalla de un teléfono. 1: Home Assistant muestra la diana encontrada en Descubierto. 2: añadir y confirmar en la ventana Diana Autodarts encontrada; la diana queda configurada y se abre su página de dispositivo. 3: configuración, paneles de control, añadir panel de control. 4: la búsqueda encuentra HomeDarts, el título HomeDarts, crear. 5: el panel nuevo se abre en la vista en directo y después en el marcador, que cuenta tres triples 20 hasta 180" width="100%">
 
-Si no, selecciona el botón de arriba y elige **Buscar dianas en esta red**, o **Introducir la dirección de la diana** con la dirección IP del PC de la diana. No necesitas una cuenta de Autodarts.
+Si no, selecciona el botón de arriba y elige **Buscar dianas en esta red**, o **Introducir la dirección de la diana** con la dirección IP del PC de la diana. HomeDarts en sí no necesita una cuenta de Autodarts.
 
 <img src="images/en/setup-menu.png" alt="El menú de configuración de HomeDarts: buscar dianas en esta red, introducir la dirección de una diana, una diana por Bluetooth o una diana sin Autodarts" width="580">
 
@@ -68,7 +68,7 @@ La [guía del marcador](scoreboard.md#set-up-the-screen) tiene los detalles y la
 
 ## 7. Jugar tu primera partida
 
-Toca **Nueva partida** en el marcador. Elige 501, añádete, añade el **bot** con **+ Bot** si juegas solo y toca **Empezar 501**. Lanza tus dardos: el marcador cuenta, muestra tu ruta de cierre y pasa el turno después de cada tirada.
+Toca **Nueva partida** en la vista *En directo* o en el marcador. Elige 501, añádete, añade el **bot** con **+ Bot** si juegas solo y toca **Empezar 501**. Lanza tus dardos: el marcador cuenta, muestra tu ruta de cierre y pasa el turno después de cada tirada.
 
 Si la diana lee mal un dardo, tócalo en la tirada y corrígelo. La [guía de los juegos](games.md#start-a-game) muestra cada juego y las otras formas de empezar uno.
 

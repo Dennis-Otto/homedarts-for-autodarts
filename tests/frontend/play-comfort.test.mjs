@@ -703,10 +703,10 @@ test("without the keypad, a tap on the last visit beside the darts undoes it", (
   const shown = () => [tile().className, text(card, ".visit .sum"), tile().getAttribute("aria-label")];
   // It takes the place of a button of its own, so nothing below the darts appears.
   assert.equal($(card, ".pad-area").hidden, true);
-  assert.deepEqual(shown(), ["sum last tappable", "Last85", "Undo last visit: 85"]);
+  assert.deepEqual(shown(), ["sum last tappable", "Last85", "Last 85 – Undo last visit"]);
   assert.equal(tile().querySelectorAll(".cue.undo").length, 1);
   tile().click();
-  assert.deepEqual(shown(), ["sum last tappable confirm", "Undo?85", "Confirm?"]);
+  assert.deepEqual(shown(), ["sum last tappable confirm", "Undo?85", "Undo? 85 – Confirm?"]);
   assert.deepEqual(actions(hass), []);
   tile().click();
   assert.deepEqual(actions(hass), [["undo_visit", { config_entry_id: ENTRY }]]);

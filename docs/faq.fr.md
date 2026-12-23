@@ -52,7 +52,7 @@ Oui. Configurez une cible sans Autodarts et saisissez chaque fléchette sur le p
 
 ### Ma cible Autodarts n'a pas encore de caméras. Puis-je compter à la main ?
 
-Oui, sur la cible elle-même : pas besoin d'une seconde cible. Activez *Saisie manuelle de la partie* dans la vue *Réglages des parties* du tableau de bord automatique, et *Pavé pour les fléchettes saisies à la main* dans l'éditeur du tableau de bord, depuis son menu (⋮) → **Modifier le tableau de bord**, section *Vue du tableau des scores*. La vue *Tableau des scores* affiche alors le pavé numérique, et la détection n'a pas besoin de tourner. Ses fléchettes comptent pour les parties, l'entraînement et les statistiques de la cible, qui lui restent quand les caméras arrivent ; désactivez alors *Saisie manuelle de la partie*, et les caméras prennent le relais. Une cible sans Autodarts est la solution pour une cible sans aucun Autodarts, et elle tient ses propres statistiques. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Oui, sur la cible elle-même : pas besoin d'une seconde cible. Activez *Saisie manuelle de la partie* dans la vue *Réglages des parties* du tableau de bord automatique, et *Pavé pour les fléchettes saisies à la main* dans l'éditeur du tableau de bord, depuis son menu (⋮) → **Modifier le tableau de bord**, section *Vue du tableau des scores*. La vue *Tableau des scores* affiche alors le pavé numérique, et la détection n'a pas besoin de tourner. Ses fléchettes comptent pour les parties, l'entraînement et les statistiques de la cible, qui lui restent quand les caméras arrivent ; désactivez alors *Saisie manuelle de la partie*, et les caméras prennent le relais. *Cible sans Autodarts* ne convient qu'à une cible qui n'a rien d'Autodarts ; elle tient ses propres statistiques. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### Puis-je jouer des matchs en ligne ?
 
@@ -96,7 +96,7 @@ La pastille *Cloud de la cible* de la carte d'état de la cible est la liaison p
 
 ### Où sont gardées mes statistiques ?
 
-Dans le stockage propre de Home Assistant, jamais dans le cloud : les sessions d'entraînement, la partie, les records personnels, les profils des joueurs avec leurs matchs, et le calendrier d'entraînement avec un an de sessions et de matchs. Supprimer la cible les supprime, après une [sauvegarde](statistics.md#backups), et [`homedarts.export`](entities.md#export-training-data-homedartsexport) les exporte pour un tableur. [Stored data](how-it-works.md#stored-data)
+Dans le stockage propre de Home Assistant, jamais dans le cloud : les sessions d'entraînement, la partie en cours, les records personnels, les profils des joueurs avec leurs matchs, et le calendrier d'entraînement avec un an de sessions et de matchs. Supprimer la cible les supprime, après une [sauvegarde](statistics.md#backups), et [`homedarts.export`](entities.md#export-training-data-homedartsexport) les exporte pour un tableur. [Stored data](how-it-works.md#stored-data)
 
 ### J'ai supprimé ma cible. Mes statistiques ont-elles disparu ?
 

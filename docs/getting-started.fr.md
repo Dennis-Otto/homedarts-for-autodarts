@@ -44,7 +44,7 @@ Avec Board Manager 2, Home Assistant trouve en général la cible tout seul : *
 
 <img src="images/en/setup.webp" alt="Animation : la configuration en cinq étapes légendées, en anglais, sur l'écran d'un téléphone. 1 : Home Assistant affiche la cible trouvée sous Découvertes. 2 : ajouter et confirmer dans la fenêtre Cible Autodarts détectée ; la cible est configurée et sa page d'appareil s'ouvre. 3 : paramètres, tableaux de bord, ajouter un tableau de bord. 4 : la recherche trouve HomeDarts, le titre HomeDarts, créer. 5 : le nouveau tableau de bord s'ouvre sur la vue en direct, puis sur le tableau des scores, qui compte trois triples 20 jusqu'à 180" width="100%">
 
-Sinon, sélectionnez le bouton ci-dessus, puis choisissez **Rechercher des cibles sur ce réseau**, ou **Saisir l'adresse de la cible** avec l'adresse IP du PC de la cible. Aucun compte Autodarts n'est nécessaire.
+Sinon, sélectionnez le bouton ci-dessus, puis choisissez **Rechercher des cibles sur ce réseau**, ou **Saisir l'adresse de la cible** avec l'adresse IP du PC de la cible. HomeDarts lui-même n'a besoin d'aucun compte Autodarts.
 
 <img src="images/en/setup-menu.png" alt="Le menu de configuration de HomeDarts : rechercher des cibles sur ce réseau, saisir l'adresse d'une cible, une cible via Bluetooth ou une cible sans Autodarts" width="580">
 
@@ -68,7 +68,7 @@ Le [guide du tableau des scores](scoreboard.md#set-up-the-screen) donne les dét
 
 ## 7. Jouer votre première partie
 
-Touchez **Nouvelle partie** sur le tableau des scores. Choisissez 501, ajoutez-vous, ajoutez le **bot** avec **+ Bot** si vous jouez seul, puis touchez **Démarrer 501**. Lancez vos fléchettes : le tableau des scores compte, affiche votre combinaison de finish et passe la main après chaque volée.
+Touchez **Nouvelle partie** dans la vue *En direct* ou sur le tableau des scores. Choisissez 501, ajoutez-vous, ajoutez le **bot** avec **+ Bot** si vous jouez seul, puis touchez **Démarrer 501**. Lancez vos fléchettes : le tableau des scores compte, affiche votre combinaison de finish et passe la main après chaque volée.
 
 Si la cible lit mal une fléchette, touchez-la dans la volée et corrigez-la. Le [guide des jeux](games.md#start-a-game) présente chaque jeu et les autres façons d'en lancer un.
 

@@ -1,6 +1,7 @@
 """Golf, Baseball and Count-Up: rounds for everybody, extra rounds after a tie."""
 
 import json
+from itertools import cycle, islice
 
 import pytest
 from hypothesis import given, settings
@@ -343,16 +344,28 @@ def test_count_up_rounds_are_an_option_and_restart_the_game():
     players=st.integers(1, 4),
     visits=st.lists(
         st.lists(st.sampled_from(["T1", "D2", "S3", "S20", "T20", "MISS"]), max_size=3),
-        max_size=120,
+        min_size=1,
+        max_size=40,
     ),
 )
 def test_rounds_games_always_end_with_one_winner(kind, players, visits):
     practice = rounds_game(kind, players)
-    for visit in visits:
+    played = 1
+    # As many visits as it takes to come to the end of the longest leg, however few
+    # were drawn.
+    for visit in islice(cycle(visits), 120):
         before = practice.legs_total
         events = throw(practice, *visit) if visit else []
         won = [event for event in events if event[0] == "leg_won"]
         assert len(won) == practice.legs_total - before <= 1
         snapshot = practice.snapshot()
         assert all(score["points"] >= 0 for score in snapshot["scores"])
-        assert snapshot["round"] >= 1
+        # Only a tie goes on after the last round: whoever plays an extra round
+        # starts it level.
+        extra = snapshot["round"] > snapshot["rounds"]
+        assert bool(snapshot["playoff"]) == extra
+        if extra and snapshot["round"] > played:
+            assert len(snapshot["playoff"]) > 1
+            points = [score["points"] for score in snapshot["scores"]]
+            assert len({points[seat - 1] for seat in snapshot["playoff"]}) == 1
+        played = snapshot["round"]

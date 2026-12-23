@@ -116,6 +116,11 @@ start_game:
       selector:
         text:
           multiple: true
+    spoken_players:
+      required: false
+      example: "Alex and Anna Lena"
+      selector:
+        text:
     legs:
       required: false
       selector:
@@ -257,6 +262,7 @@ export:
           translation_key: export_format
           options:
             - csv
+            - csv_semicolon
             - json
     what:
       required: false
@@ -633,6 +639,19 @@ next_tournament_match:
       selector:
         config_entry:
           integration: homedarts
+
+withdraw_player:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    player:
+      required: true
+      example: "Sam"
+      selector:
+        text:
 
 correct_dart:
   fields:

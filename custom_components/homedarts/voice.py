@@ -4,6 +4,8 @@ of the scoreboard's caller, or why the action was refused."""
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass
 
@@ -22,6 +24,40 @@ OTHER_BEDS = {
     "BULL": "voice_bed_bull",
     "MISS": "voice_bed_miss",
 }
+
+
+# What joins the names of players in a sentence, in the languages of the
+# integration: "Alex and Sam", "Ana e Inés", or a comma.
+JOINTS = re.compile(r"(?:^|(?<=\s))(?:and|und|y|e|et|en|&)(?=\s|$)|[,;]", re.IGNORECASE)
+
+
+def plain(text: str) -> str:
+    """A name as it is spoken: without case, spaces and punctuation."""
+    return re.sub(r"[\W_]+", "", text.casefold())
+
+
+def names(text: str, known: Iterable[str]) -> list[str]:
+    """The players that a voice assistant heard in one text, such as "Alex and Anna
+    Lena". A known player is found by all the words of the name, also where the
+    assistant writes it in another way, such as "Annalena"; every other word is a
+    name of its own, as nothing tells how many words a new name has."""
+    spellings = {plain(name): name for name in known if plain(name)}
+    found = []
+    for phrase in JOINTS.split(text):
+        words = phrase.split()
+        while words:
+            count = next(
+                (
+                    count
+                    for count in range(len(words), 1, -1)
+                    if plain("".join(words[:count])) in spellings
+                ),
+                1,
+            )
+            said = " ".join(words[:count])
+            found.append(spellings.get(plain(said), said))
+            del words[:count]
+    return found
 
 
 async def _message(hass: HomeAssistant, domain: str, key: str) -> str | None:

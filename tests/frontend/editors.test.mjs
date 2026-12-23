@@ -49,6 +49,7 @@ test("the live card form offers layout, board style, highlight, every switch and
       "keypad",
     ],
     "summary_seconds",
+    "scoreboard_path",
     ["accent_color", "highlight_color"],
   ]);
   const [layout, style] = form.schema[2].schema;
@@ -59,7 +60,11 @@ test("the live card form offers layout, board style, highlight, every switch and
   assert.deepEqual(labels(form.schema[3]), ["All darts of the visit", "Last dart only", "Off"]);
   // Switches show their default until the configuration sets them.
   assert.deepEqual(form.schema[4].schema[0], { name: "blink", selector: { boolean: {} }, default: true });
-  assert.deepEqual(form.schema[6].schema, [ACCENT_FIELD, { name: "highlight_color", selector: { ui_color: {} } }]);
+  // The scoreboard's view, chosen as Home Assistant's own cards choose a page.
+  assert.deepEqual(form.schema[6], { name: "scoreboard_path", selector: { navigation: {} } });
+  assert.equal(form.computeLabel(form.schema[6]), "Scoreboard view");
+  assert.match(form.computeHelper(form.schema[6]), /opens the new game screen there/);
+  assert.deepEqual(form.schema[7].schema, [ACCENT_FIELD, { name: "highlight_color", selector: { ui_color: {} } }]);
   // The summary of a finished match shows until the next game, unless seconds are set.
   assert.deepEqual(form.schema[5], {
     name: "summary_seconds",
@@ -149,7 +154,11 @@ test("every card has the form of its own options", () => {
   // The export writes player names into a file: off unless asked for.
   assert.equal(players.schema[2].schema[6].default, false);
   assert.deepEqual(players.schema[3].selector, { number: { min: 4, max: 12, step: 1, mode: "slider" } });
-  assert.deepEqual(labels(players.schema[4]), ["CSV (a ZIP file with one table each)", "JSON"]);
+  assert.deepEqual(labels(players.schema[4]), [
+    "CSV (a ZIP file with one table each)",
+    "CSV for Excel with a decimal comma",
+    "JSON",
+  ]);
   assert.equal(players.computeHelper({ name: "export_format" }), "Default: CSV (a ZIP file with one table each)");
   const leaderboard = formOf("homedarts-leaderboard-card");
   assert.deepEqual(names(leaderboard.schema), [

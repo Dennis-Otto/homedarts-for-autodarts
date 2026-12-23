@@ -25,11 +25,12 @@ import {
   fullscreenOffered,
   holdPage,
   leaveOverlay,
+  newGameAsked,
   overlayConfig,
   overlayOf,
   withFocus,
 } from "./page.js";
-import { BASE_CSS, compactPlayers, EDIT_ICON, PAD_CSS, UNDO_CUE } from "./styles.js";
+import { BASE_CSS, EDIT_ICON, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
 import { deadDarts, gameName, gameState, gameView, planOffer } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
@@ -59,6 +60,8 @@ import {
   lobbyHtml,
   lobbySuggestions,
   LONGEST_TIMER,
+  rematchChoice,
+  rematchHtml,
   startGameData,
 } from "./lobby.js";
 import { botAtBoard, padHtml } from "./keypad.js";
@@ -81,6 +84,11 @@ import {
   voicePack,
   voicePackName,
 } from "./caller.js";
+
+// Two tiles beside each other on a narrow screen, an odd last one in the middle.
+const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
+    .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
 const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
@@ -163,13 +171,25 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .scoreboard > header.keypad-switch > .heading { margin-inline-end: auto; }
   .scoreboard > header.keypad-switch > .keypad-toggle { margin-inline-start: auto; }
   .scoreboard > header.keypad-switch > .header-actions { flex-grow: 0; }
-  .scoreboard .meta { font-size: clamp(12px, 1.7cqi, 20px); }
-  .scoreboard .pill { font-size: clamp(12px, 1.5cqi, 18px); }
+  .scoreboard .meta { font-size: clamp(12px, 1.7cqi, 28px); }
+  .scoreboard .pill { font-size: clamp(12px, 1.5cqi, 24px); }
+  /* How the game ended, and beside it, or below it on a phone, the same game once more. */
+  .outcome { display: flex; flex-wrap: wrap; align-items: stretch; gap: clamp(8px, 1.2cqi, 16px); }
+  .banner { flex: 100 1 14em; display: grid; align-content: center; }
+  .again { flex: 1 0 auto; display: grid; }
+  .rematch {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 56px; min-width: 11em; padding: 6px clamp(20px, 3cqi, 48px); border: none; border-radius: 16px;
+    font: inherit; line-height: 1.15; cursor: pointer; touch-action: manipulation; color: #fff; background: var(--ad-accent-fill);
+  }
+  .rematch-name { font-size: clamp(17px, 2.4cqi, 34px); font-weight: 800; }
+  .rematch-first { font-size: clamp(12px, 1.5cqi, 20px); font-weight: 600; }
   .banner {
     padding: .5em 1em; border-radius: 16px; text-align: center; font-weight: 800;
     font-size: clamp(18px, 3.4cqi, 44px); color: var(--ad-ok-text);
     background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent);
   }
+  .outcome.offers .banner { font-size: clamp(17px, 2.8cqi, 44px); }
   .banner.rethrow { color: var(--ad-warn-text); background: color-mix(in srgb, ${STATUS_COLORS.takeout} 18%, transparent); }
   .main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; }
   /* At full height the scores are a container of the room left: what is in it sizes by
@@ -185,9 +205,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .players.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .players.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .players.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  /* A party of five to eight in two rows of four, on tiles with less room around the
-     score, so that all of them fit a screen. */
-  .players:is(.n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.2cqi, 16px); }
+  /* A party of five to eight in two rows as even as they can be, a shorter one in the
+     middle, on tiles with less room around the score, so that all of them fit a screen. */
+  .players:is(.n5, .n6, .n7, .n8) { gap: clamp(6px, 1.2cqi, 16px); }
+  .players:is(.n5, .n6) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .players:is(.n7, .n8) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .players:is(.n5, .n6, .n7, .n8) > .player { grid-column-end: span 2; }
+  .players.n5 > .player:nth-child(4), .players.n7 > .player:nth-child(5) { grid-column-start: 2; }
   :is(.n5, .n6, .n7, .n8) > .player { padding: clamp(6px, 1.2cqi, 18px) 8px; gap: clamp(2px, .5cqi, 8px); }
   :is(.n5, .n6, .n7, .n8) > .player .name { font-size: clamp(14px, 2cqi, 30px); }
   :is(.n5, .n6, .n7, .n8) > .player .route { font-size: clamp(12px, 1.6cqi, 22px); }
@@ -197,6 +221,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     padding: clamp(12px, 2.2cqi, 32px) 12px; border-radius: 20px; border: 2px solid transparent;
     background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); transition: border-color .3s, background .3s;
   }
+  .player .sheet { display: contents; }
   .player.active { border-color: var(--ad-accent); background: color-mix(in srgb, var(--ad-accent) 12%, transparent); }
   .player.winner {
     border-color: ${STATUS_COLORS.ready}; background: color-mix(in srgb, ${STATUS_COLORS.ready} 14%, transparent);
@@ -210,6 +235,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     font-size: .55em; font-weight: 700; color: var(--ad-muted-text);
     border: 1px solid var(--divider-color, rgba(127,127,127,.4));
   }
+  /* The number of a player in Killer, whose double the others aim at. */
+  .badge.number { font-size: .75em; line-height: 1.15; color: var(--primary-text-color); }
   .members { font-size: clamp(13px, 2.1cqi, 28px); color: var(--ad-muted-text); text-align: center; }
   .members b { color: var(--ad-accent-text); }
   .cricket.many tbody th, .cricket.many tbody td { padding-top: .05em; padding-bottom: .05em; line-height: 1.05; }
@@ -222,6 +249,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .scorecard tbody th {
     text-align: left; max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: var(--primary-text-color);
+  }
+  /* Eighteen holes on a phone: every one of them and the total in sight. */
+  @container (max-width: 560px) {
+    .scorecard.many th, .scorecard.many td { padding-inline: 0; }
+    .scorecard.many tbody th { max-width: 5.5em; }
   }
   .scorecard .now { background: color-mix(in srgb, var(--ad-accent) 14%, transparent); }
   .scorecard .total { font-weight: 800; color: var(--primary-text-color); }
@@ -246,14 +278,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .n4 .big { font-size: clamp(44px, min(8cqi, 20vh), 140px); }
   :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(36px, min(7cqi, 13vh), 120px); }
   @container (max-width: 640px) {
-    .players.n3, .players.n4, .players:is(.n5, .n6, .n7, .n8) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    ${PAIRS}
     .n3 .big, .n4 .big { font-size: clamp(44px, min(15cqi, 14vh), 120px); }
     :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(32px, min(12cqi, 9vh), 96px); }
   }
   /* The route, a note and the details keep their lines while empty, so a tile stays as
      high from the first dart to the game shot. A tile too narrow for a route with what it
      leaves, or for a long note, keeps two lines for them from the start. */
-  .route { align-self: stretch; container-type: inline-size; font-size: clamp(14px, 2.6cqi, 34px); line-height: 1.2; }
+  .route { align-self: stretch; container-type: inline-size; text-align: center; font-size: clamp(14px, 2.6cqi, 34px); line-height: 1.2; }
   /* Three beds always fit one line: a narrow tile takes smaller type for them. */
   .route-line {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4em; min-height: 1.8em;
@@ -311,9 +343,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     font-size: clamp(12px, min(2.6cqi, 3.4vh), 34px); font-weight: 700; line-height: 1.1; color: var(--primary-text-color);
     overflow-wrap: anywhere; hyphens: auto;
   }
-  .summary thead th.caption {
-    font-size: clamp(11px, min(1.5cqi, 2vh), 18px); letter-spacing: .12em; text-transform: uppercase; color: var(--ad-accent-text);
-  }
   .summary tbody th { font-size: clamp(12px, min(1.8cqi, 2.5vh), 24px); font-weight: 600; color: var(--ad-muted-text); }
   /* Sized by width and height, so every row fits a landscape screen. */
   .summary td { font-size: clamp(16px, min(2.8cqi, 2.9vh), 38px); font-weight: 800; color: var(--primary-text-color); }
@@ -322,12 +351,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .summary .winner { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
   .single { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2cqi, 16px); text-align: center; }
   .single .label {
-    font-size: clamp(12px, 1.9cqi, 24px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    font-size: clamp(12px, 1.9cqi, 34px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     color: var(--ad-accent-text);
   }
   /* The facts keep their lines while their numbers grow: a narrow box lays them out in
      columns, whose rows stay as many as the facts are. */
-  .facts-box { align-self: stretch; container-type: inline-size; font-size: clamp(14px, 2.4cqi, 32px); }
+  .facts-box { align-self: stretch; container-type: inline-size; font-size: clamp(14px, 2.4cqi, 42px); }
   .facts {
     display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.2em;
     color: var(--ad-muted-text); font-variant-numeric: tabular-nums;
@@ -349,10 +378,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   }
   /* A dart's bed and points grow with its own tile, which is narrow beside a pad. */
   .visit .dart { container-type: inline-size; }
-  .dart .segment { font-size: clamp(16px, 24cqi, 48px); font-weight: 800; color: var(--primary-text-color); }
+  .dart .segment { font-size: clamp(16px, 24cqi, 72px); font-weight: 800; color: var(--primary-text-color); }
   .dart.empty .segment { color: var(--ad-muted-text); }
-  .dart .points { font-size: clamp(11px, 7cqi, 20px); line-height: 1.2; min-height: 1.2em; }
-  .sum .muted { font-size: clamp(11px, 1.6cqi, 20px); min-height: 1.2em; }
+  .dart .points { font-size: clamp(11px, 8cqi, 28px); line-height: 1.2; min-height: 1.2em; }
+  .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); min-height: 1.2em; }
   .dart .points { color: var(--ad-muted-text); }
   .sum { min-width: 0; border: 1px solid transparent; color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 14%, transparent); }
   /* The last visit, which a tap undoes; the second tap that confirms is red. */
@@ -378,7 +407,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .dart.dead .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
   .lobby-player.bot .bot-icon { font-size: 1.3em; }
   .sum .muted { color: inherit; }
-  .sum .value { font-size: clamp(22px, 4.2cqi, 56px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .sum .value { font-size: clamp(22px, 4.2cqi, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   /* The new game screen: large targets for a finger, readable from the oche. */
   .lobby-toggle, .lobby-cta, .lobby button { font: inherit; cursor: pointer; touch-action: manipulation; }
   .lobby-toggle {
@@ -463,6 +492,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
+  .leaving p { margin: 0 0 10px; font-size: 13px; }
   .name-entry { display: flex; gap: 8px; }
   .lobby-name {
     flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px;
@@ -556,11 +586,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   }
   .pairing .vs { font-size: .5em; font-weight: 600; color: var(--ad-muted-text); }
   .countdown { font-size: clamp(13px, 1.8cqi, 22px); font-weight: 600; color: var(--ad-muted-text); }
-  .start-next {
+  .start-next, .undo-result {
     min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
     font: inherit; font-size: clamp(13px, 1.7cqi, 20px); font-weight: 700;
     color: #fff; background: var(--ad-accent-fill); border: none;
   }
+  .undo-result {
+    display: inline-grid; align-content: center; justify-items: center; align-self: center; font-weight: 600; color: var(--primary-text-color); background: none;
+    border: 1px solid var(--ad-line, var(--divider-color, rgba(127,127,127,.4)));
+  }
+  .undo-result::after { content: attr(data-room); height: 0; overflow: hidden; visibility: hidden; }
   /* When a tournament is expected to end, and on several boards a box per board above it, the card's own marked. */
   .forecast { margin: 0; text-align: center; font-size: clamp(12px, 1.6cqi, 18px); color: var(--ad-muted-text); }
   .boards { width: min(100%, 1100px); margin: 0 auto; }
@@ -594,6 +629,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .standings .who { width: 40%; max-width: 0; text-align: left; font-weight: 700; }
   .standings .player-name { display: flex; align-items: center; min-width: 0; }
   .standings .player-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A player who left the tournament, whose name gives way first. */
+  .standings .left { flex: none; margin-inline-start: .7em; font-size: max(.6em, 11px); font-weight: 600; color: var(--ad-muted-text); }
   .standings tbody tr { border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); }
   .standings .rank { width: 2em; font-weight: 800; color: var(--ad-accent-text); }
   .standings .points { font-weight: 800; }
@@ -634,6 +671,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .slot .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .slot.open .who { font-weight: 500; font-style: italic; color: var(--ad-muted-text); }
   .slot .score { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .slot .score abbr { font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--ad-muted-text); }
   .slot.won { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
   .slot.lost { color: var(--ad-muted-text); }
   .duel.crowned .slot.won .who::after { content: " 🏆"; }
@@ -672,37 +710,81 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
 
   /* Full height: numbers and tables take the width (cqi) and the height (cqh) of the
      scores, less what the names, routes and details below them need. */
-  .scoreboard.full .main > .players { flex: 1 1 auto; }
-  .scoreboard.full .player { justify-content: center; }
-  .scoreboard.full .n1 .big { font-size: clamp(40px, min(24cqi, 100cqh - 19cqi), 320px); }
-  .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 320px); }
-  .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 150px); }
-  .scoreboard.full .main:is(:has(.lobby-cta), :has(.plan-offer), :has(.plan-buttons)) .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi - 80px), 320px); }
-  .scoreboard.full .n2 .big { font-size: clamp(40px, min(15cqi, 100cqh - 19cqi), 240px); }
-  .scoreboard.full .n3 .big { font-size: clamp(36px, min(10cqi, 100cqh - 19cqi), 170px); }
-  .scoreboard.full .n4 .big { font-size: clamp(36px, min(8cqi, 100cqh - 19cqi), 140px); }
-  .scoreboard.full :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(24px, min(6cqi, 50cqh - 14cqi), 110px); }
-  .scoreboard.full .players.teams .big { font-size: clamp(36px, min(15cqi, 100cqh - 23cqi), 240px); }
-  @container (max-width: 640px) {
-    .scoreboard.full :is(.n3, .n4) .big { font-size: clamp(32px, min(15cqi, 50cqh - 21cqi), 120px); }
-    .scoreboard.full :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(24px, min(12cqi, 25cqh - 20cqi), 96px); }
+  .scoreboard.full .main > .players { flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); }
+  /* Each player's tile is a container of its own, so what is on it takes the room that this
+     tile has: on a TV, on a phone and beside a pad alike, and readable from the oche. From
+     the top: the name, the score in the middle of the room left, the route, the partners and
+     the details. A part without words keeps its room, so nothing moves with a dart. */
+  .scoreboard.full .player {
+    container-type: size; display: block; min-height: 32px; padding: clamp(4px, 1.2cqi, 22px) clamp(6px, 1.2cqi, 24px);
   }
-  .scoreboard.full .cricket td { font-size: clamp(13px, min(4.4cqi, 6.2cqh), 60px); }
-  .scoreboard.full .cricket tbody th { font-size: clamp(12px, min(3cqi, 5.4cqh), 42px); }
-  .scoreboard.full .cricket thead th { font-size: clamp(12px, min(2.6cqi, 5.4cqh), 34px); }
-  .scoreboard.full .cricket tr.total td { font-size: clamp(16px, min(5cqi, 7.2cqh), 68px); }
-  .scoreboard.full .cricket tr.detail > * { font-size: clamp(11px, min(1.9cqi, 4cqh), 24px); }
+  .scoreboard.full .player .sheet {
+    display: grid; height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto;
+    justify-items: center; align-items: center; row-gap: 1.4cqh;
+  }
+  /* The type of a score fits the longest one of the game (--chars), and that of a name the
+     longest name (--letters), so all tiles read alike and keep their size. */
+  .scoreboard.full .player .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 57cqh, 100cqh - 58px), 460px); }
+  .scoreboard.full .player .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 50cqh, 100cqh - 58px), 260px); }
+  .scoreboard.full .player .name {
+    font-size: clamp(14px, min(170cqi / var(--letters, 12), 11cqh), 72px); line-height: 1.15; min-height: 1.15em;
+  }
+  .scoreboard.full .player .route { font-size: clamp(13px, min(9cqi, 10cqh), 72px); }
+  .scoreboard.full .player .route-line { min-height: 1.6em; }
+  .scoreboard.full .player .members { font-size: clamp(12px, min(4.4cqi, 7cqh), 44px); }
+  .scoreboard.full .player :is(.route, .members, .details) { align-self: end; justify-self: stretch; }
+  .scoreboard.full .player .details { font-size: clamp(11px, min(6.4cqi, 7cqh), 44px); line-height: 1.3; }
+  .scoreboard.full .player .details-line { min-height: 1.3em; }
+  .scoreboard.full .players.teams .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 47cqh, 100cqh - 74px), 460px); }
+  /* A long name takes two lines on the narrow tiles of three and more: then every name has
+     the room of two, so that the scores stay side by side. */
+  .scoreboard.full .players.long-names .name { font-size: clamp(14px, min(10cqi, 9cqh), 60px); min-height: 2.3em; }
+  .scoreboard.full .players.long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 49cqh, 100cqh - 74px), 460px); }
+  .scoreboard.full .players.long-names .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 42cqh, 100cqh - 74px), 260px); }
+  /* A party in two and more rows has no more to say of a player than the score. */
+  .scoreboard.full :is(.n5, .n6, .n7, .n8) .player .name { font-size: clamp(14px, min(10cqi, 13cqh), 60px); }
+  .scoreboard.full :is(.n5, .n6, .n7, .n8).long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 42cqh, 100cqh - 74px), 460px); }
+  /* A low tile, as beside a pad on a phone: the name beside the score on one line, so that
+     every score stays in sight. */
+  @container (max-height: 110px) {
+    .scoreboard.full .player .sheet {
+      grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); column-gap: 6px;
+    }
+    .scoreboard.full :is(.players, .players.long-names) .player .name {
+      font-size: clamp(12px, min(112cqi / var(--letters, 12), 36cqh), 28px); min-height: 0; justify-self: start; text-align: left;
+    }
+    .scoreboard.full :is(.players, .players.long-names, .players.teams) .player :is(.big, .big.lives) {
+      font-size: clamp(18px, min(24cqi, 72cqh), 64px);
+    }
+    .scoreboard.full .player :is(.route, .members, .details) { display: none; }
+  }
+  .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
+  .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
+  .scoreboard.full .main:is(:has(.lobby-cta), :has(.plan-offer), :has(.plan-buttons)) .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi - 80px), 420px); }
+  .scoreboard.full .cricket td { font-size: clamp(13px, min(5cqi, 6.6cqh), 88px); }
+  .scoreboard.full .cricket tbody th { font-size: clamp(12px, min(3.6cqi, 5.8cqh), 68px); line-height: 1.1; }
+  .scoreboard.full .cricket thead th { font-size: clamp(12px, min(2.8cqi, 5.4cqh), 54px); }
+  .scoreboard.full .cricket tr.total td { font-size: clamp(16px, min(5.4cqi, 7.4cqh), 96px); }
+  .scoreboard.full .cricket tr.detail > * { font-size: clamp(11px, min(2.2cqi, 4cqh), 40px); line-height: 1.2; }
   .scoreboard.full .cricket.many td { font-size: clamp(12px, min(3.2cqi, 4.4cqh), 42px); }
   .scoreboard.full .cricket.many tbody th { font-size: clamp(11px, min(2.4cqi, 4cqh), 32px); }
   .scoreboard.full .cricket.many tr.total td { font-size: clamp(14px, min(4.2cqi, 5.6cqh), 56px); }
-  .scoreboard.full .summary td { font-size: clamp(12px, min(2.8cqi, 4.7cqh), 38px); }
-  .scoreboard.full .summary tbody th { font-size: clamp(11px, min(1.8cqi, 4.1cqh), 24px); }
-  .scoreboard.full .summary thead th { font-size: clamp(12px, min(2.6cqi, 5cqh), 34px); }
-  .scoreboard.full .summary tr.result td { font-size: clamp(16px, min(5cqi, 7.5cqh), 72px); }
+  /* The summary fills the height as well, in type for the oche; two players have room for more. */
+  .scoreboard.full .main > .summary { flex: 1 1 auto; max-height: 100cqh; }
+  .scoreboard.full .summary td { font-size: clamp(12px, min(2.8cqi, 4.7cqh), 56px); }
+  .scoreboard.full .summary tbody th { font-size: clamp(11px, min(2.1cqi, 4.1cqh), 40px); }
+  .scoreboard.full .summary.n2 td { font-size: clamp(12px, min(4cqi, 4.7cqh), 56px); }
+  .scoreboard.full .summary.n2 tbody th { font-size: clamp(11px, min(3.2cqi, 4.1cqh), 40px); }
+  .summary.n2 tr > :first-child { width: 36%; }
+  .scoreboard.full .summary thead th { font-size: clamp(12px, min(2.6cqi, 5cqh), 48px); }
+  .scoreboard.full .summary:is(.n3, .n4) thead th { padding-inline: 1px; }
+  .scoreboard.full .summary.n2 thead th { font-size: clamp(12px, min(3.6cqi, 5cqh), 48px); }
+  .scoreboard.full .summary tr.result td { font-size: clamp(16px, min(5.6cqi, 7.5cqh), 96px); }
   .scoreboard.full .slot { font-size: clamp(12px, min(2cqi, 3.3cqh), 26px); }
   .scoreboard.full .pairing { font-size: clamp(18px, min(3.6cqi, 6cqh), 48px); }
   .scoreboard.full .standings { font-size: clamp(12px, min(2.2cqi, 3.7cqh), 30px); }
-  .scoreboard.full .banner { font-size: clamp(16px, min(3.4cqi, 5.5vh), 44px); padding: .3em 1em; }
+  .scoreboard.full .banner { font-size: clamp(16px, min(3.4cqi, 5.5vh), 56px); padding: .3em .6em; }
+  .scoreboard.full .outcome.offers .banner { font-size: clamp(16px, min(2.8cqi, 5.5vh), 56px); }
   /* A small landscape screen, such as 800 × 480 or 1024 × 600: less room around the parts. */
   @media (max-height: 640px) {
     .scoreboard.full { --ad-pad: 16px; padding: 10px var(--ad-pad); gap: 8px; }
@@ -713,7 +795,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     /* The words and the score of the tile beside the darts side by side need its room. */
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
-    .scoreboard.full .player { padding-block: 8px; }
+    .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
   }
   /* Darts entered or corrected on a landscape screen: the pad beside the scores, where
      it is in reach without scrolling. */
@@ -723,13 +805,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
       grid-template-areas: "header header" "banner banner" "main pad" "visit pad"; align-items: stretch;
     }
     .scoreboard.full.with-pad > header { grid-area: header; }
-    .scoreboard.full.with-pad > .banner { grid-area: banner; }
+    .scoreboard.full.with-pad > .outcome { grid-area: banner; }
     .scoreboard.full.with-pad > .main { grid-area: main; }
     .scoreboard.full.with-pad > .visit { grid-area: visit; }
     .scoreboard.full.with-pad > .pad-area { grid-area: pad; align-self: end; min-height: 0; }
     .scoreboard.full.with-pad .pad-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .scoreboard.full.with-pad .pad-score { --digit-span: 4; --answer-rows: 3; }
+    /* Bulls, miss and the next player share a row, so that the keys end below the header. */
     @media (max-height: 640px) {
+      .scoreboard.full.with-pad .pad-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr)); }
+      .scoreboard.full.with-pad .pad-extra button { padding: 0 4px; line-height: 1.1; }
       .scoreboard.full.with-pad .pad button { min-height: 40px; }
       .scoreboard.full.with-pad :is(.pad, .pad-numbers, .pad-score, .pad-extra) { gap: 4px; }
     }
@@ -737,15 +822,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   /* A portrait tablet: the tiles fill the height, two players one above the other. */
   @media (orientation: portrait) {
     .scoreboard.full .players.n2 { grid-template-columns: minmax(0, 1fr); }
-    .scoreboard.full .players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .scoreboard.full .n1 .big { font-size: clamp(80px, min(36cqi, 100cqh - 19cqi), 420px); }
-    .scoreboard.full .n2 .big { font-size: clamp(64px, min(30cqi, 50cqh - 21cqi), 360px); }
-    .scoreboard.full :is(.n3, .n4) .big { font-size: clamp(48px, min(17cqi, 50cqh - 21cqi), 220px); }
-    .scoreboard.full :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(28px, min(12cqi, 25cqh - 20cqi), 140px); }
-    .scoreboard.full :is(.n5, .n6, .n7, .n8) > .player .name { font-size: clamp(14px, 3.4cqi, 34px); }
-    .scoreboard.full :is(.n5, .n6, .n7, .n8) > .player .route { font-size: clamp(12px, 2.6cqi, 26px); }
-    .scoreboard.full :is(.n5, .n6, .n7, .n8) > .player .details { font-size: clamp(11px, 2.4cqi, 22px); }
-    .scoreboard.full .players.teams .big { font-size: clamp(48px, min(26cqi, 50cqh - 25cqi), 320px); }
+    ${PAIRS}
     .scoreboard.full .single .big { font-size: clamp(80px, min(36cqi, 100cqh - 13cqi), 420px); }
     .scoreboard.full .cricket td { font-size: clamp(14px, min(6cqi, 6.2cqh), 80px); }
     .scoreboard.full .cricket tr.total td { font-size: clamp(18px, min(7cqi, 7.2cqh), 90px); }
@@ -799,6 +876,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
       grid-template-areas: "header pad" "banner pad" "main pad" "visit pad";
     }
     .scoreboard.full.with-pad > .pad-area { align-self: stretch; overflow-y: auto; container-type: inline-size; }
+    /* The new game keeps its plus and gives its words up, which screen readers still say: the
+       buttons and the status then share one row, and the scores get the other. */
+    .scoreboard.full.with-pad .lobby-toggle { justify-content: center; min-width: 40px; padding: 0; }
+    .scoreboard.full.with-pad .lobby-toggle > span:last-child {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
     .scoreboard.full.with-pad .pad-head .section-label { flex-basis: 100%; }
     .scoreboard.full.with-pad .pad-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     @container (min-width: 298px) {
@@ -820,11 +903,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     }
     .scoreboard.full.with-pad .pad.on-board > .pad-hint { display: none; }
   }
-  /* Little room for the scores, as beside a pad on a phone: each player on one line, the
-     name beside the score, so that every score stays in sight. Three or four players in
-     two rows of tiles need their line sooner. */
-${compactPlayers(".scoreboard.full .players", 200)}
-${compactPlayers(".scoreboard.full .players:is(.n3, .n4)", 280)}
   /* Little room above the visit, as on a phone on its side: the visit without its
      label, the facts smaller, and a smaller start of the next game; with even less
      room, the number and the start alone. */
@@ -888,7 +966,7 @@ ${compactPlayers(".scoreboard.full .players:is(.n3, .n4)", 280)}
   /* Between games the picture belongs to the stream. */
   .stage .overlay.quiet { display: none; }
   .stage .overlay > header { grid-area: header; justify-content: flex-start; }
-  .stage .overlay > .banner { grid-area: banner; }
+  .stage .overlay > .outcome { grid-area: banner; }
   .stage .overlay > .main { grid-area: main; gap: 1.2cqh; min-height: 0; justify-content: flex-start; }
   .stage .overlay > .visit { grid-area: visit; }
   .stage .overlay :is(.header-actions, .keypad-toggle, .pad-area, .loupe) { display: none !important; }
@@ -902,7 +980,7 @@ ${compactPlayers(".scoreboard.full .players:is(.n3, .n4)", 280)}
   .stage .overlay .meta { display: inline; font-size: 2.2cqh; color: var(--ad-muted-text); }
   .stage .overlay .title:not(:empty) + .meta:not(:empty)::before { content: " · "; content: " · " / ""; }
   .stage .overlay .banner {
-    justify-self: start; padding: .8cqh 2.4cqh; border-radius: 1.2cqh; font-size: 3.6cqh;
+    flex: 0 1 auto; padding: .8cqh 2.4cqh; border-radius: 1.2cqh; font-size: 3.6cqh;
     color: #14171d; background: ${GOLD};
   }
   .stage .overlay .banner.rethrow { color: #14171d; background: #ffb74d; }
@@ -972,14 +1050,14 @@ ${compactPlayers(".scoreboard.full .players:is(.n3, .n4)", 280)}
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.6cqh; row-gap: .2cqh;
     grid-template-areas: "name big" "details big" "route route" "members members"; padding: .9cqh 1.6cqh;
   }
-  .stage[data-layout="corner"] .overlay .player > .name {
+  .stage[data-layout="corner"] .overlay .player .name {
     grid-area: name; justify-self: start; text-align: left; font-size: 2.6cqh;
   }
-  .stage[data-layout="corner"] .overlay .player > .big { grid-area: big; font-size: 7cqh; }
-  .stage[data-layout="corner"] .overlay .player > .route { grid-area: route; font-size: 2.2cqh; }
-  .stage[data-layout="corner"] .overlay .player > .route .route-line { justify-content: flex-start; }
-  .stage[data-layout="corner"] .overlay .player > .details { grid-area: details; text-align: left; font-size: 1.8cqh; }
-  .stage[data-layout="corner"] .overlay .player > .members { grid-area: members; text-align: left; font-size: 1.8cqh; }
+  .stage[data-layout="corner"] .overlay .player .big { grid-area: big; font-size: 7cqh; }
+  .stage[data-layout="corner"] .overlay .player .route { grid-area: route; font-size: 2.2cqh; }
+  .stage[data-layout="corner"] .overlay .player .route .route-line { justify-content: flex-start; }
+  .stage[data-layout="corner"] .overlay .player .details { grid-area: details; text-align: left; font-size: 1.8cqh; }
+  .stage[data-layout="corner"] .overlay .player .members { grid-area: members; text-align: left; font-size: 1.8cqh; }
   .stage[data-layout="corner"] .overlay .dart .segment { font-size: 2.8cqh; }
   .stage[data-layout="corner"] .overlay .dart .points { font-size: 1.6cqh; }
   .stage[data-layout="corner"] .overlay .sum .value { font-size: 3.2cqh; }
@@ -990,7 +1068,8 @@ ${compactPlayers(".scoreboard.full .players:is(.n3, .n4)", 280)}
   .stage[data-layout="full"] .overlay > .main { justify-content: center; }
   .stage[data-layout="full"] .overlay .title { font-size: 3.6cqh; }
   .stage[data-layout="full"] .overlay .meta { font-size: 2.8cqh; }
-  .stage[data-layout="full"] .overlay .banner { justify-self: center; font-size: 4.6cqh; }
+  .stage[data-layout="full"] .overlay .outcome { justify-content: center; }
+  .stage[data-layout="full"] .overlay .banner { font-size: 4.6cqh; }
   .stage[data-layout="full"] .overlay .player .name { font-size: 4.4cqh; }
   .stage[data-layout="full"] .overlay :is(.n1, .single) .big { font-size: 30cqh; }
   .stage[data-layout="full"] .overlay .n2 .big { font-size: 22cqh; }
@@ -1281,7 +1360,10 @@ export function scoreboardCard(PadCard) {
                 <p class="awake-hint" role="status" hidden>${t("awake_hint")}
                   <a href="${awake}" target="_blank" rel="noreferrer">${t("awake_hint_link")}</a></p>
               </header>
-              <div class="banner appear" role="status" hidden></div>
+              <div class="outcome" hidden>
+                <div class="banner appear" role="status" hidden></div>
+                <div class="again" hidden></div>
+              </div>
               <div class="main"></div>
               ${c.show_visit ? `<div class="visit"></div>` : ""}
               <div class="pad-area appear" hidden></div>
@@ -1299,7 +1381,9 @@ export function scoreboardCard(PadCard) {
         title: root.querySelector(".title"),
         meta: root.querySelector(".meta"),
         pill: root.querySelector(".pill"),
+        outcome: root.querySelector(".outcome"),
         banner: root.querySelector(".banner"),
+        again: root.querySelector(".again"),
         main: root.querySelector(".main"),
         visit: root.querySelector(".visit"),
         caller: root.querySelector(".caller-toggle"),
@@ -1327,10 +1411,14 @@ export function scoreboardCard(PadCard) {
       this._el.board.addEventListener("click", (event) => this._doubleTap(event));
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
       this._showFullscreen();
+      this._el.again.addEventListener("click", (event) => {
+        if (event.target.closest("[data-lobby]")) this._lobbyAction("again");
+      });
       this._el.main.addEventListener("click", (event) => {
         const target = event.target.closest("[data-lobby]");
         if (target && !target.disabled) this._lobbyAction(target.dataset.lobby, target.dataset.value);
-        if (event.target.closest("[data-tournament]") && !this.preview) this._press(this._ids.tournamentNext);
+        const tournament = event.target.closest("[data-tournament]");
+        if (tournament && !this.preview) this._tournamentAction(tournament.dataset.tournament);
         const plan = event.target.closest("[data-plan]");
         if (plan) this._planAction(plan.dataset.plan, plan.dataset.value);
       });
@@ -1455,6 +1543,12 @@ export function scoreboardCard(PadCard) {
       return lobbyGames(this._state("game")?.attributes?.options, this._config.lobby_games);
     }
 
+    // The game that ended once more, or null while one runs and where the card offers none.
+    _rematch() {
+      const games = this._lobbyGames().flatMap((group) => group.games);
+      return rematchChoice(this._board(), games);
+    }
+
     // The game, the players and the rules as the board has them now.
     _board() {
       const on = (name) => this._state(name)?.state === "on";
@@ -1519,6 +1613,11 @@ export function scoreboardCard(PadCard) {
         this._lobbyFocus();
         return;
       }
+      if (action === "again") {
+        this._startGame(this._rematch());
+        this._update();
+        return;
+      }
       const choice = this._lobby;
       if (!choice) return;
       // A change answers the refusal of the last start.
@@ -1539,6 +1638,8 @@ export function scoreboardCard(PadCard) {
           if (this._tournamentRunning()) this._press(this._ids.tournamentStop);
           this._call("select", "select_option", { entity_id: this._ids.game, option: "off" });
         }
+      } else if (action === "leave") {
+        if (this._confirmed(`leave:${value}`)) this._withdraw(value);
       } else if (action === "mode") {
         const next = lobbyChange(choice, action, value);
         const games = (next.tournament ? this._tournamentGames() : this._lobbyGames()).flatMap((group) => group.games);
@@ -1619,6 +1720,8 @@ export function scoreboardCard(PadCard) {
         if (this._detectionOff()) this._toggleDetection();
       } catch (failure) {
         this._lobbyError = await this._refusal(failure);
+        // A rematch that is refused opens the screen with its players, which says why.
+        this._lobby ??= { ...choice, auto: false, averages: lobbyAverages(this._state("profiles")) };
       } finally {
         this._starting = false;
       }
@@ -1703,14 +1806,41 @@ export function scoreboardCard(PadCard) {
       const content = (name) => `<span class="muted">${escapeHtml(t(name))}</span><span class="value">${escapeHtml(score)}</span>`;
       if (!undo) return `<div class="sum last">${content("last_short")}</div>`;
       const confirm = this._confirm === "undo";
-      const spoken = confirm ? t("confirm") : `${t("undo_visit")}: ${score}`;
+      const shown = confirm ? "undo_short" : "last_short";
+      // The name begins with what the tile says, by which voice control finds it.
+      const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : "undo_visit")}`;
       return (
         `<button type="button" class="sum last tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
-        ` aria-label="${escapeHtml(spoken)}">${content(confirm ? "undo_short" : "last_short")}${UNDO_CUE}</button>`
+        ` aria-label="${escapeHtml(spoken)}">${content(shown)}${UNDO_CUE}</button>`
       );
     }
 
     // Tournament ------------------------------------------------------------------
+
+    // The buttons between the matches: the next match at once, or, with a second tap, the
+    // visit back that decided the last one.
+    _tournamentAction(action) {
+      if (action === "next") this._press(this._ids.tournamentNext);
+      else if (this._confirmed("undo-result")) this._call("homedarts", "undo_visit", this._entryData());
+      this._update();
+    }
+
+    // The players who may leave the tournament; none where the integration is too old to
+    // take one out.
+    _leavers() {
+      if (!this._tournamentRunning() || !this._hass.services?.homedarts?.withdraw_player) return [];
+      return tournamentView(this._state("tournament")).active;
+    }
+
+    async _withdraw(player) {
+      try {
+        await this._action("withdraw_player", { ...this._entryData(), player });
+        this._say(fill(this._t("tournament_has_left"), { name: player }));
+      } catch (failure) {
+        this._lobbyError = await this._refusal(failure);
+      }
+      this._update();
+    }
 
     _tournamentRunning() {
       return ["playing", "waiting"].includes(tournamentView(this._state("tournament"))?.status);
@@ -1912,6 +2042,8 @@ export function scoreboardCard(PadCard) {
       this._follow(visit, view, summary);
       const games = this._lobbyGames();
       if (!games.length) this._lobby = null;
+      // Another view of the dashboard, such as that of the live card, asks for a new game.
+      else if (this.isConnected && !this.preview && !overlay && newGameAsked()) this._openLobby(false);
       const panels = this._idle ? this._idlePanels() : [];
       const panel = panels.length ? panels[this._idle.index % panels.length] : null;
       let { title, meta, banner, main } = board;
@@ -1928,6 +2060,8 @@ export function scoreboardCard(PadCard) {
           games,
           tournamentGames: this._tournamentGames(),
           tournamentRunning: this._tournamentRunning(),
+          leavers: this._leavers(),
+          confirmLeave: this._confirm?.startsWith("leave:") ? this._confirm.slice(6) : null,
           name: (game) => this._gameName(game),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
           distance: Boolean(this._ids.bullOffDistance),
@@ -1957,6 +2091,8 @@ export function scoreboardCard(PadCard) {
           ...ui,
           fresh: this._bracket.fresh,
           startNow: Boolean(this._ids.tournamentNext) && !this.preview,
+          undo: Boolean(c.corrections && !this.preview && this._undoable(visitThrows(visit))),
+          confirmUndo: this._confirm === "undo-result",
         }));
       } else if (tournament.label) {
         meta = [tournament.label, meta].filter(Boolean).join(" · ");
@@ -1977,8 +2113,17 @@ export function scoreboardCard(PadCard) {
       el.board.classList.toggle("quiet", quiet);
       this._text(el.title, title);
       this._text(el.meta, meta);
+      // A game that is over offers itself once more, with one tap; the matches of a
+      // tournament and the steps of a training plan follow each other by themselves.
+      const over = !this._lobby && !panel && !overlay && !this._tournamentOwned && !view.plan && gameState(view) === "over";
+      const again = over && games.length ? this._rematch() : null;
+      el.again.hidden = !again;
+      this._setHtml(el.again, again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
+      el.outcome.hidden = !banner && !again;
+      el.outcome.classList.toggle("offers", Boolean(again));
       el.banner.hidden = !banner;
-      this._text(el.banner, banner);
+      // The result stays on one line: 3 : 1.
+      this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
       el.banner.classList.toggle("rethrow", board.bannerKind === "rethrow");
       // The same idle panel with a new minute or number keeps its element, so it does not fade in again.
       const shown = el.main.firstElementChild;

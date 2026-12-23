@@ -739,6 +739,7 @@
               "bull_off_won": "Bull-off ganado",
               "tournament_started": "Torneo iniciado",
               "tournament_match_finished": "Partido del torneo terminado",
+              "tournament_player_withdrawn": "Un jugador ha dejado el torneo",
               "tournament_finished": "Torneo terminado",
               "online_game_on": "En línea: game on",
               "online_visit": "En línea: tirada",
@@ -999,6 +1000,12 @@
     },
     "tournament_no_match": {
       "message": "Todavía no hay ningún partido del torneo listo para esta diana. Empieza en cuanto otra diana tenga un resultado."
+    },
+    "not_in_tournament": {
+      "message": "{name} no juega en este torneo."
+    },
+    "tournament_player_out": {
+      "message": "A {name} no le queda ningún partido en el torneo."
     },
     "board_in_tournament": {
       "message": "{board} ya juega un torneo. Termina antes ese torneo."
@@ -1508,6 +1515,10 @@
           "name": "Jugadores",
           "description": "Nombres de uno a cuatro jugadores, en orden de lanzamiento. Sin nombres, el número de jugadores no cambia."
         },
+        "spoken_players": {
+          "name": "Jugadores hablados",
+          "description": "Los jugadores en un solo texto, como los oye un asistente de voz, por ejemplo «Alex y Ana Belén», en lugar de la lista. Palabras como «y» y las comas solo unen los nombres. A un jugador con perfil se le reconoce también por un nombre de varias palabras; cualquier otra palabra es un nombre propio."
+        },
         "legs": {
           "name": "Legs para ganar un set",
           "description": "Legs necesarios para ganar un set en un partido."
@@ -1942,6 +1953,20 @@
         }
       }
     },
+    "withdraw_player": {
+      "name": "Retirar a un jugador del torneo",
+      "description": "Saca del torneo a un jugador que tiene que irse a casa. Los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta. Un partido que esté jugando termina. No se puede deshacer.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "player": {
+          "name": "Jugador",
+          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas."
+        }
+      }
+    },
     "correct_dart": {
       "name": "Corregir dardo",
       "description": "Coloca un dardo de la tirada actual en otro segmento para la partida y la sesión de entrenamiento, como si la diana lo hubiera detectado ahí. La diana conserva su propia lectura. La posición que vio la diana se descarta: con x e y, el dardo está donde indican; si no, no tiene posición y queda fuera de las posiciones de los dardos.",
@@ -2102,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV con punto y coma y coma decimal, para Excel en español",
         "json": "JSON"
       }
     },

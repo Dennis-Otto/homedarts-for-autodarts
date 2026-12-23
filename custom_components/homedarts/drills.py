@@ -472,10 +472,17 @@ class CheckoutDrill(Drill):
     def snapshot(self) -> dict[str, Any]:
         remaining, outcome, _ = evaluate_visit(self.start, self._thrown(), DOUBLE)
         thrown = len(self._thrown())
+        finished = [
+            result["target"]
+            for result in self.results
+            if result.get("success") is True and type(result.get("target")) is int
+        ]
         return {
             **super().snapshot(),
             "target": str(self.target),
             **_finish(remaining, outcome, thrown, self.visits, CHECKOUT_VISITS),
+            # The highest finish checked out in the last results, see _values.
+            "best": max(finished, default=None),
             "attempts": self.attempts,
             "successes": self.successes,
             "rate": rate(self.successes, self.attempts),
@@ -529,14 +536,6 @@ class LadderDrill(CheckoutDrill):
 
     def _attempt(self, result: dict[str, Any]) -> dict[str, Any]:
         return {**super()._attempt(result), "next": self.target}
-
-    def snapshot(self) -> dict[str, Any]:
-        reached = [
-            result["target"]
-            for result in self.results
-            if result.get("success") is True and type(result.get("target")) is int
-        ]
-        return {**super().snapshot(), "best": max(reached) if reached else None}
 
 
 def catch_points(darts: int, target: int) -> int:

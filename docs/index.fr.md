@@ -14,18 +14,18 @@ social: { cards_layout_options: { title: "Votre cible Autodarts en direct dans H
 
 **Votre cible Autodarts en direct dans Home Assistant : locale, en temps réel et prête pour les automatisations.**
 
-HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par Bluetooth. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. HomeDarts lui-même n'a besoin ni de compte, ni de cloud, ni d'identifiant client.
-
-**Convient-elle à votre cible ?** Une cible Autodarts avec un Board Manager sur votre réseau, une cible avec Bluetooth comme une Unicorn Smartboard ou une Granboard, ou n'importe quelle autre cible, dont vous saisissez les fléchettes sur un pavé numérique : voir les [appareils pris en charge](#appareils-pris-en-charge).
-
-HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec Autodarts. Jusqu'à la version 1.18, il s'appelait Autodarts : [From Autodarts to HomeDarts](new-name.md) explique le nouveau nom et comment HomeDarts reprend vos cibles.
-
 [:material-download: Installer depuis le Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Premiers pas](getting-started.fr.md){ .md-button } <a href="demo/index.html?lang=fr" class="md-button">:material-play-circle: Essayer en direct</a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
   <img class="off-glb" src="images/en/hero.webp" alt="Animation : un match de 301 sur la carte en direct et le tableau des scores. Alex lance trois triples 20, les segments s'allument et le tableau des scores descend à 121 ; Sam marque 85 ; Alex finit 121 avec T20, bull extérieur et D18 pour le game shot">
 </picture>
+
+HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une fléchette apparaît une fraction de seconde après avoir touché la cible, directement depuis le Board Manager de votre réseau. Toute autre cible fonctionne aussi, avec ses fléchettes saisies à la main ou envoyées par Bluetooth. Jouez et entraînez-vous, placez un tableau des scores à côté de la cible, suivez vos statistiques et faites participer votre maison. HomeDarts lui-même n'a besoin ni de compte, ni de cloud, ni d'identifiant client.
+
+**Convient-elle à votre cible ?** Une cible Autodarts avec un Board Manager sur votre réseau, une cible avec Bluetooth comme une Unicorn Smartboard ou une Granboard, ou n'importe quelle autre cible, dont vous saisissez les fléchettes sur un pavé numérique : voir les [appareils pris en charge](#appareils-pris-en-charge).
+
+HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec Autodarts. Jusqu'à la version 1.18, il s'appelait Autodarts : [From Autodarts to HomeDarts](new-name.md) explique le nouveau nom et comment HomeDarts reprend vos cibles.
 
 ## Ce qu'elle fait
 

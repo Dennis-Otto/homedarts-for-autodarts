@@ -6,6 +6,13 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from custom_components.homedarts.achievements import ACHIEVEMENTS, CATALOGUE
+from custom_components.homedarts.board import (
+    RADIUS_MM,
+    aim_point,
+    bed_name,
+    segment_at,
+)
+from custom_components.homedarts.positions import cricket_aims
 from custom_components.homedarts.practice import PracticeGame
 from custom_components.homedarts.profiles import Profile, Profiles
 from custom_components.homedarts.progress import (
@@ -223,6 +230,96 @@ def test_darts_at_the_trebles_make_the_aim_map():
     session = progress.log()
     assert session.store_aim(session.aim_job()()) is True
     assert session.aim()["best"] == aim["best"]
+
+
+def cricket_visit(aims: list[str], landed: list[tuple[str, float, float]], **setup):
+    """A visit of Cricket whose darts land beside the centre of a bed, by this many
+    millimetres; the beds that the log says they were aimed at."""
+    game = practice(setup.pop("kind", "cricket"), "Alex", "Sam")
+    for seat, marks in setup.pop("marks", {}).items():
+        game.players[seat].marks = marks
+    if drawn := setup.pop("drawn", None):
+        game.drawn = drawn
+    progress = Progress()
+    positions = []
+    for bed, x, y in landed:
+        aim_x, aim_y = aim_point(bed)
+        positions.append(((aim_x + x) / RADIUS_MM, (aim_y + y) / RADIUS_MM))
+    names = [bed_name(*segment_at(x * RADIUS_MM, y * RADIUS_MM)) for x, y in positions]
+    play(game, progress, *names, positions=positions)
+    assert [aim for _, _, aim in progress.log("Alex").darts] == aims
+
+
+OPEN, CLOSED = [0] * 7, [3] * 7
+
+
+def test_cricket_knows_the_number_that_a_visit_was_thrown_at():
+    # Two darts at the 20 and one that went astray to the 18, in the order the
+    # player likes: all three were thrown at the 20.
+    cricket_visit(["T20"] * 3, [("T20", 2, 1), ("T20", 45, -20), ("T20", -8, 6)])
+    cricket_visit(["T17"] * 3, [("T17", 0, 0), ("T17", 9, 9), ("T17", -30, 0)])
+    # The bull has no treble.
+    cricket_visit(["BULL"] * 2, [("BULL", 9, 0), ("BULL", -20, 12)])
+    # Three numbers in one visit: nobody knows which dart went where.
+    cricket_visit([None] * 3, [("T20", 0, 0), ("T19", 0, 0), ("T18", 0, 0)])
+    cricket_visit([None], [("T20", 0, 0)])
+
+
+def test_a_cricket_number_is_aimed_at_until_it_is_closed_and_worth_nothing():
+    two = [("T20", 0, 0), ("T20", 3, 3), ("T20", 40, 0)]
+    # Sam has the 20 open, so it scores on after the first treble closed it.
+    cricket_visit(["T20"] * 3, two)
+    # With the 20 closed by both, the next darts go elsewhere.
+    cricket_visit(["T20", None, None], two, marks={1: CLOSED})
+    cricket_visit([None] * 3, two, marks={0: CLOSED, 1: CLOSED})
+    cricket_visit(["T20"] * 3, two, marks={0: CLOSED, 1: OPEN})
+
+
+def test_the_cricket_games_that_do_not_tell_where_a_dart_was_aimed():
+    two = [("T20", 0, 0), ("T20", 3, 3)]
+    cricket_visit(["T20"] * 2, two, kind="tactics", marks={})
+    cricket_visit(["T20"] * 2, two, kind="cut_throat")
+    cricket_visit([None] * 2, two, kind="wild_mouse")
+    cricket_visit([None] * 2, two, kind="hidden_cricket")
+    low = [("T3", 0, 0), ("T3", 5, 5)]
+    cricket_visit(
+        ["T3"] * 2, low, kind="random_cricket", drawn=(20, 14, 9, 7, 3, 1, 25)
+    )
+
+
+def test_a_cricket_dart_without_a_position_counts_for_the_bed_it_hit():
+    marks = dict.fromkeys((20, 19, 25), 0)
+    darts = [dart("T20"), dart("S20"), dart("S5")]
+    aims = cricket_aims(darts, [None, None, None], marks, [20])
+    assert aims == ["T20"] * 3
+    assert cricket_aims([dart("S5")] * 2, [None, None], marks, []) == [None] * 2
+    assert cricket_aims([], [], marks, []) == []
+
+
+def test_cricket_alone_draws_the_aim_map():
+    """Who plays nothing but Cricket had no aim map so far. The spread comes out as
+    it is, though the game has to find out the number of each visit."""
+    rng = random.Random(3)
+    game, progress = practice("cricket", "Alex", "Sam"), Progress()
+    for _ in range(150):
+        number = rng.choice(["T20", "T19", "T18", "T17"])
+        x, y = aim_point(number)
+        landed = [(rng.gauss(x, 18), rng.gauss(y, 18)) for _ in range(3)]
+        names = [bed_name(*segment_at(*point)) for point in landed]
+        game.players[0].marks = list(OPEN)
+        game.current = 0
+        play(
+            game,
+            progress,
+            *names,
+            positions=[(x / RADIUS_MM, y / RADIUS_MM) for x, y in landed],
+        )
+    log = progress.log("Alex")
+    log.store_aim(log.aim_job()())
+    model = log.aim()
+    assert model["darts"] > 400
+    assert 15 <= model["sd_x"] <= 21 and 15 <= model["sd_y"] <= 21
+    assert abs(model["offset_x"]) <= 3 and abs(model["offset_y"]) <= 3
 
 
 def test_cricket_nine_marks_and_a_hat_trick():

@@ -11,10 +11,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 from importlib.metadata import version
+from itertools import permutations
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from hassil import parse_sentence
+from hassil.sample import sample_sentence
 from homeassistant.components import conversation
 from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.const import __version__ as HA_VERSION
@@ -31,6 +34,7 @@ from pytest_homeassistant.common import (
 
 from custom_components.homedarts.const import LANGUAGES
 from custom_components.homedarts.positions import DartLog
+from custom_components.homedarts.voice import names
 
 from .local_helpers import BLUEPRINTS, automate_all
 from .test_consistency import TRANSLATIONS, card_texts
@@ -805,7 +809,7 @@ FRENCH = [
     ("Simple bull", "throw_dart", {"segment": "25"}, "25, reste 146."),
     ("Raté", "throw_dart", {"segment": "MISS"}, "Raté, reste 146."),
     ("Joueur suivant", "next_player", {}, "Sam, il vous reste 264."),
-    ("Annule la dernière volée", "undo_visit", {}, "Annulé\xa0: 75 de Alex."),
+    ("Annule la dernière volée", "undo_visit", {}, "Annulé\xa0: 75 pour Alex."),
     (
         "Volée 100",
         "enter_visit",
@@ -1033,12 +1037,18 @@ async def listen(hass, language: str):
 
 
 def actions(calls) -> list[tuple[str, dict]]:
-    """The actions of the integration among the calls, with their data."""
-    return [
-        (call.data["service"], call.data["service_data"])
-        for call in calls
-        if call.data["domain"] == "homedarts"
-    ]
+    """The actions of the integration among the calls, with their data; the players
+    as the integration reads them from the text of the blueprint."""
+    found = []
+    for call in calls:
+        if call.data["domain"] != "homedarts":
+            continue
+        data = dict(call.data["service_data"])
+        if spoken := data.pop("spoken_players", None):
+            assert "players" not in data
+            data["players"] = names(spoken, [])
+        found.append((call.data["service"], data))
+    return found
 
 
 def test_the_voice_blueprints_speak_every_language_of_the_integration():
@@ -1064,6 +1074,115 @@ async def test_assist_runs_every_sentence_through_the_blueprints(
         if record.levelno >= logging.ERROR
         and record.name.startswith("homeassistant.components.automation")
     ]
+
+
+# What the slots of the blueprints' sentences stand for, as somebody says it.
+SLOTS = {
+    "game": "Cricket",
+    "101..1001,100": "501",
+    "players": "Alex, Sam",
+    "0..180": "60",
+    "1..3": "2",
+    "1..20": "7",
+    "player": "Alex",
+}
+
+
+def wordings(blueprint: str, key: str) -> Iterator[tuple[str, str]]:
+    """Each sentence that an input of a blueprint has by default, with what somebody
+    says for it: as often as it takes to say every word it offers, and once as short as
+    it can be."""
+    inputs = load_yaml(BLUEPRINTS / f"{blueprint}.yaml")["blueprint"]["input"]
+    for sentence in inputs[key]["default"]:
+        every = list(sample_sentence(parse_sentence(sentence), expand_lists=False))
+        chosen = [min(every, key=len)]
+        said = set(chosen[0].split())
+        for wording in every:
+            if not said.issuperset(wording.split()):
+                said.update(wording.split())
+                chosen.append(wording)
+        for wording in chosen:
+            spoken = re.sub(r"\{([^}]+)\}", lambda slot: SLOTS[slot[1]], wording)
+            yield sentence, spoken.strip()
+
+
+# The bed that each way to name a dart means, by its words.
+BULLS = {
+    "25": "single bull,outer bull,simple bull,bull simple,enkel bull",
+    "BULL": "bull,bullseye,double bull,doppel bull,doble bull,dubbel bull",
+    "MISS": "miss,missed,fehlwurf,daneben,fallo,raté,mis",
+}
+RINGS = {
+    "S": "single,einfach,simple,sencillo,enkel",
+    "D": "double,doppel,doble,dubbel",
+    "T": "triple,treble,dreifach",
+}
+
+
+def bed_of(spoken: str) -> str:
+    """The bed somebody means with these words."""
+    *ring, last = spoken.lower().split()
+    if last.isdigit():
+        ((found,),) = [
+            [key for key, words in RINGS.items() if ring[0] in words.split(",")]
+        ]
+        return f"{found}{last}"
+    ((found,),) = [
+        [key for key, words in BULLS.items() if spoken.lower() in words.split(",")]
+    ]
+    return found
+
+
+def meant(blueprint: str, key: str, sentence: str, spoken: str) -> tuple[str, dict]:
+    """The action that these words ask for, with its data."""
+    if blueprint == "start_game_by_voice":
+        data = {
+            "game": "Cricket" if "{game}" in sentence else 501,
+            "bot_level": 60 if spoken.lower().endswith("bot") else 0,
+        }
+        return "start_game", data | (
+            {"players": ["Alex", "Sam"]} if "Alex" in spoken else {}
+        )
+    who = {"player": "Alex"} if "Alex" in spoken else {}
+    darts = {"darts": 2} if "2" in spoken else {}
+    return {
+        "score_sentences": ("enter_visit", {"score": 60} | who),
+        "checkout_sentences": ("enter_visit", {"checkout": True} | darts | who),
+        "dart_sentences": (
+            "throw_dart",
+            {"segment": bed_of(spoken)} if key == "dart_sentences" else {},
+        ),
+        "next_sentences": ("next_player", {}),
+        "undo_sentences": ("undo_visit", {}),
+    }[key]
+
+
+@pytest.mark.parametrize(
+    ("blueprint", "keys"),
+    [
+        ("start_game_by_voice", ["sentences"]),
+        (
+            "enter_darts_by_voice",
+            [
+                f"{key}_sentences"
+                for key in ("score", "checkout", "dart", "next", "undo")
+            ],
+        ),
+    ],
+)
+async def test_every_wording_a_blueprint_offers_does_what_it_says(
+    hass, blueprint, keys
+):
+    """The guides give a few examples; the default sentences offer many more words, such
+    as "démarrez", "sencillo 7" or "take back the last visit". Each reaches the action
+    that it means, whatever other sentence it could be taken for."""
+    calls = await listen(hass, "en")
+    for key in keys:
+        for sentence, spoken in wordings(blueprint, key):
+            calls.clear()
+            await say(hass, spoken)
+            wanted = [meant(blueprint, key, sentence, spoken)]
+            assert actions(calls) == wanted, (sentence, spoken)
 
 
 # Commands of Assist itself in each language, which the sentences of the blueprints
@@ -1149,6 +1268,48 @@ async def test_the_bot_and_the_names_in_sentences_of_ones_own(hass):
             [("start_game", data)],
             f"Game on: 501 with {players[0]} and {others}.",
         ), text
+
+
+async def test_a_player_with_a_name_of_two_words_plays_by_voice(hass):
+    """Assist hears words, and nothing tells it which of them make one name: a
+    player who has a profile, or a seat, is found by all the words of the name."""
+    await listen(hass, "de")
+    said = await say(hass, "Starte 501 für Alex und Anna Lena")
+    assert said == "Game on: 501 mit Alex, Anna und Lena."
+    await hass.services.async_call(
+        "homedarts",
+        "start_game",
+        {"game": "501", "players": ["Alex", "Anna Lena"]},
+        blocking=True,
+    )
+    for text in (
+        "Starte 501 für Alex und anna lena",
+        "Starte 501 für Alex Anna Lena",
+        "Starte 501 für Alex und Annalena",
+    ):
+        assert await say(hass, text) == "Game on: 501 mit Alex und Anna Lena.", text
+    said = await say(hass, "Starte 501 für Anna Lena gegen den Bot")
+    assert said == "Game on: 501 mit Anna Lena und dem Bot."
+
+
+@pytest.mark.parametrize(
+    ("text", "heard"),
+    [
+        ("Alex and Sam", ["Alex", "Sam"]),
+        ("ana e inés", ["ana", "inés"]),
+        ("Alex, Sam; Kim", ["Alex", "Sam", "Kim"]),
+        ("Alex Mary Jane Sam", ["Alex", "Mary Jane", "Sam"]),
+        ("mary-jane", ["Mary Jane"]),
+        ("Mary and Jane", ["Mary", "Jane"]),
+        ("Mary Jane Watson", ["Mary Jane Watson"]),
+        ("Mary Jane Smith", ["Mary Jane", "Smith"]),
+        ("Andy & Etta", ["Andy", "Etta"]),
+        ("and", []),
+        (" , ", []),
+    ],
+)
+def test_the_players_a_voice_assistant_heard(text, heard):
+    assert names(text, ["Mary Jane", "Mary Jane Watson", "", "!"]) == heard
 
 
 # Where a guide gives sentences that need Home Assistant in another language.
@@ -1656,6 +1817,75 @@ async def test_assist_answers_questions_about_the_darts(hass, freezer, language)
         for text, _, after in ASKED[language]:
             assert await ask(hass, text) == after, text
     assert not actions(calls)
+
+
+# The question of ASKED that every wording of an input of the blueprint asks.
+QUESTIONS = {
+    "average_today": "What is my average today?",
+    "average_week": "What's my average this week?",
+    "scores_180": "How many 180s this week?",
+    "darts_today": "How many darts have I thrown today?",
+    "checkout": "What is my best checkout?",
+    "streak": "How long is my streak?",
+    "leader": "Who leads the leaderboard?",
+    "aim": "Where should I aim?",
+}
+
+
+async def test_every_wording_of_a_question_gets_its_answer(hass, freezer):
+    """Every question the blueprint offers by default, in any of its languages, is
+    answered as its example is, and never as another question."""
+    freezer.move_to(TUESDAY)
+    await listen(hass, "en")
+    await daily_goal(hass, 20)
+    await evening(hass, freezer)
+    answers = {question: after for question, _, after in ASKED["en"]}
+    with best_aims(hass, AIMS):
+        for key, question in QUESTIONS.items():
+            for sentence, spoken in wordings("ask_about_darts", f"{key}_sentences"):
+                said = await ask(hass, spoken)
+                assert said == answers[question], (sentence, spoken)
+    inputs = load_yaml(BLUEPRINTS / "ask_about_darts.yaml")["blueprint"]["input"]
+    assert inputs.keys() - {"board"} == {f"{key}_sentences" for key in QUESTIONS}
+
+
+@pytest.mark.parametrize(
+    ("ranked", "answer"),
+    [
+        # The highest average leads, not the most legs.
+        (
+            [("Alex", 61.2, 9), ("Sam", 60.0, 20), ("Bo", None, 30)],
+            "Alex leads the leaderboard with a 3-dart average of 61.2.",
+        ),
+        # With the same average the most legs won, and then the name.
+        (
+            [("Sam", 60.0, 4), ("Alex", 60.0, 3)],
+            "Sam leads the leaderboard with a 3-dart average of 60.",
+        ),
+        (
+            [("alex", 60.0, 3), ("Sam", 60.0, 3)],
+            "alex leads the leaderboard with a 3-dart average of 60.",
+        ),
+        # Cricket alone gives no average.
+        (
+            [("Sam", None, 2), ("Alex", None, 1)],
+            "Sam leads the leaderboard.",
+        ),
+    ],
+)
+async def test_the_leader_is_the_first_of_the_leaderboard(hass, ranked, answer):
+    """In whatever order the profiles come, and without who has not played a leg."""
+    await listen(hass, "en")
+    profiles = entity(hass, "sensor", "player_profiles")
+    players = [
+        {"name": name, "average": average, "legs_won": won, "legs_played": 30}
+        for name, average, won in ranked
+    ]
+    players.append({"name": "Ada", "average": 99, "legs_won": 0, "legs_played": 0})
+    attributes = hass.states.get(profiles).attributes
+    for order in permutations(players):
+        hass.states.async_set(profiles, "3", {**attributes, "players": list(order)})
+        assert await ask(hass, "Who leads the leaderboard?") == answer, order
 
 
 async def later(hass, freezer, days: int) -> None:

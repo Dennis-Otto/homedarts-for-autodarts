@@ -5,7 +5,7 @@ config:
 ---
 flowchart TB
   accTitle: Wann die End-to-End-Tests laufen
-  accDescr: Ein Push auf main wiederholt keinen Test, der in seinem Pull Request für genau dieselben Dateien bestanden hat, und führt jeden anderen aus; der nächtliche Lauf und ein Lauf auf Abruf führen die Test-Jobs immer aus. Für einen Pull Request fragt der Job changes die API nach seinen Dateien; nutzen die Tests eine davon oder sind die Dateien unbekannt, laufen die Test-Jobs, sonst werden sie in Sekunden übersprungen. Die Pflichtprüfung e2e besteht, wenn jeder Test-Job bestanden hat oder keiner laufen musste, und schlägt fehl, wenn ein Job fehlschlug oder abgebrochen wurde.
+  accDescr: Ein Push auf main führt keinen Test aus, wenn die Prüfung e2e in seinem Pull Request für genau dieselben Dateien bestanden hat; jeder andere Push, der nächtliche Lauf und ein Lauf auf Abruf führen die Test-Jobs immer aus. Für einen Pull Request fragt der Job changes die API nach seinen Dateien; nutzen die Tests eine davon oder sind die Dateien unbekannt, laufen die Test-Jobs, sonst werden sie in Sekunden übersprungen. Die Pflichtprüfung e2e besteht, wenn jeder Test-Job bestanden hat oder keiner laufen musste, und schlägt fehl, wenn ein Job fehlschlug oder abgebrochen wurde.
 
   PR["Pull Request"] --> CHANGES{{"changes: ändert er, was die Tests nutzen,<br/>und hat noch kein Pull Request<br/>diese Dateien getestet?"}}
   PUSH["Push auf main"] --> CHANGES

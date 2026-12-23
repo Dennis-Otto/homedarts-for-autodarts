@@ -98,12 +98,21 @@ def test_matches_count_every_player_and_the_statistics_survive_a_restart():
 
 def test_only_the_last_ten_legs_count():
     game = playing(301, 40)
-    for _ in range(STATS_LEGS + 3):
+    # The three legs before the last ten took a miss at the double more each.
+    for leg in range(STATS_LEGS + 3):
         game.players[0].remaining = 40
-        throw(game, "D20")
+        throw(game, *["MISS", "D20"][leg >= 3 :])
     statistics = game.statistics()
     assert statistics["legs_played"] == STATS_LEGS + 3
     assert statistics["legs_counted"] == STATS_LEGS
+    assert statistics["darts_at_double"] == STATS_LEGS
+    assert statistics["checkout_rate"] == 100.0
+    # More legs than that in the storage, the newest first, count no more either.
+    stored = game.stored()
+    stored["leg_stats"] += [{**stored["leg_stats"][0], "at_double": 2}] * 3
+    restored = PracticeGame()
+    restored.restore(stored)
+    assert restored.statistics() == statistics
 
 
 @given(

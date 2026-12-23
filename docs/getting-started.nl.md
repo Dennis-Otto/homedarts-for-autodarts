@@ -44,7 +44,7 @@ Met Board Manager 2 vindt Home Assistant het bord meestal vanzelf: **Instellinge
 
 <img src="images/en/setup.webp" alt="Animatie: het instellen in vijf stappen met bijschriften, in het Engels, op het scherm van een telefoon. 1: Home Assistant toont het gevonden bord onder Ontdekt. 2: toevoegen en bevestigen in het venster Autodarts-bord gevonden; het bord is ingesteld en de apparaatpagina opent. 3: instellingen, dashboards, dashboard toevoegen. 4: de zoekopdracht vindt HomeDarts, de titel HomeDarts, aanmaken. 5: het nieuwe dashboard opent op de liveweergave en dan op het scorebord, dat drie triple 20's optelt tot 180" width="100%">
 
-Selecteer anders de knop hierboven en kies **Borden zoeken in dit netwerk**, of **Bordadres invoeren** met het IP-adres van de bord-pc. Je hebt geen Autodarts-account nodig.
+Selecteer anders de knop hierboven en kies **Borden zoeken in dit netwerk**, of **Bordadres invoeren** met het IP-adres van de bord-pc. HomeDarts zelf heeft geen Autodarts-account nodig.
 
 <img src="images/en/setup-menu.png" alt="Het menu voor het instellen van HomeDarts: borden zoeken in dit netwerk, een bordadres invoeren, een dartbord via Bluetooth of een dartbord zonder Autodarts" width="580">
 
@@ -68,7 +68,7 @@ De [handleiding van het scorebord](scoreboard.md#set-up-the-screen) bevat de det
 
 ## 7. Je eerste spel spelen
 
-Tik op het scorebord op **Nieuw spel**. Kies 501, voeg jezelf toe, voeg met **+ Bot** de **bot** toe als je alleen speelt, en tik op **501 starten**. Gooi je darts: het scorebord telt, toont je uitgooiroute en laat na elke beurt de volgende speler gooien.
+Tik in de weergave *Live* of op het scorebord op **Nieuw spel**. Kies 501, voeg jezelf toe, voeg met **+ Bot** de **bot** toe als je alleen speelt, en tik op **501 starten**. Gooi je darts: het scorebord telt, toont je uitgooiroute en laat na elke beurt de volgende speler gooien.
 
 Leest het bord een dart verkeerd, tik dan op die dart in de beurt en corrigeer hem. De [handleiding van de spellen](games.md#start-a-game) toont elk spel en de andere manieren om er een te starten.
 

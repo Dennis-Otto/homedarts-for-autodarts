@@ -37,6 +37,7 @@ from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_time_change,
 )
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -185,6 +186,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._language_unsub: CALLBACK_TYPE | None = None
         self._idle_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
+        # What the games announce before the entities of the board and the
+        # automations listen, see _announce_held; None once they do.
+        self._held: list[tuple[str, dict[str, Any], str]] | None = []
+        self._held_unsub: CALLBACK_TYPE | None = None
         self._game_error_logged = False
         # Whether the board itself reports a missing or failed calibration
         # (AutodartsLocalCoordinator).
@@ -208,8 +213,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def async_start(self) -> None:
         self.loaded = True
+        self._announce_held()
         self._join_boards()
-        # Entities exist now, so an overdue idle end is announced, too.
         self._schedule_idle_end()
         self._schedule_fixture()
         self.reports.async_start()
@@ -243,11 +248,12 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._fixture_unsub,
             self._midnight_unsub,
             self._language_unsub,
+            self._held_unsub,
         ):
             if unsub:
                 unsub()
         self._idle_unsub = self._fixture_unsub = self._midnight_unsub = None
-        self._language_unsub = None
+        self._language_unsub = self._held_unsub = None
         self._cancel_bot()
         await self._async_settle()
         await self.store.async_shutdown()
@@ -270,7 +276,30 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # -- events and changes of the games -----------------------------------------
 
+    @callback
+    def _announce_held(self) -> None:
+        """The entities of the board exist now. What happened before, such as a
+        visit whose darts were pulled during a restart of Home Assistant, is
+        announced once the automations listen too, and with it a session that
+        ended after its idle time meanwhile. Whatever follows until then waits
+        behind it, so that the events keep their order; when nothing waits, the
+        events come at once."""
+        due = self._idle_due()
+        if self._held or (due is not None and due <= dt_util.utcnow()):
+            self._held_unsub = async_at_started(self.hass, self._release_held)
+        else:
+            self._held = None
+
+    @callback
+    def _release_held(self, _hass: HomeAssistant) -> None:
+        held, self._held = self._held or [], None
+        for kind, attributes, source in held:
+            self._emit(kind, attributes, source)
+
     def _emit(self, kind: str, attributes: dict[str, Any], source: str) -> None:
+        if self._held is not None:
+            self._held.append((kind, attributes, source))
+            return
         # The words of the callers come with the event, in the language of
         # Home Assistant, which translates no blueprint.
         words = self.caller.words(kind, attributes)
@@ -346,11 +375,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._refresh("manual")
 
     async def _async_changed(
-        self, events: list[Event] | None = None, *, ends_visit: bool = False
+        self,
+        events: list[Event] | None = None,
+        *,
+        ends_visit: bool = False,
+        next_match: bool = False,
     ) -> None:
         """Save a change of the session, the game or a setting at once, then
-        announce it; ends_visit ends a visit as described at _after_change."""
-        announced = self.games.changed(events or [], dt_util.now())
+        announce it; ends_visit ends a visit as described at _after_change, and
+        next_match is that of a tournament, see BoardGames.changed."""
+        announced = self.games.changed(
+            events or [], dt_util.now(), next_match=next_match
+        )
         await self.store.async_save()
         for kind, attributes in announced:
             self._emit(kind, attributes, "training")
@@ -724,11 +760,24 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             board._moved()
         await self._async_tournament()
 
+    async def async_withdraw_player(self, name: str) -> None:
+        """A player leaves the tournament, on whichever of its boards it is asked
+        for, see BoardGames.withdraw_player."""
+        if (host := self._tournament_host()) is not None:
+            await host.async_withdraw_player(name)
+            return
+        with refusals():
+            events, freed = self.games.withdraw_player(name, dt_util.utcnow())
+        for board in _coordinators(self.hass, [games.key for games in freed]):
+            board._moved()
+        await self._async_tournament(events)
+
     async def async_next_tournament_match(self) -> None:
         """Start the next match without waiting for the pause to end."""
         with refusals():
             self.games.next_tournament_match(dt_util.utcnow())
-        await self._async_tournament()
+        await self._async_changed(next_match=True)
+        self._schedule_fixture()
 
     async def async_set_tournament(self, **setup: Any) -> None:
         """A setting of the next tournament; a new pause applies at once."""
@@ -866,6 +915,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         """Put a dart of the current visit into another bed, see
         BoardGames.correct_dart."""
+        self._start_without_board()
         with refusals():
             self.games.correct_dart(dart, segment, position)
         self._refresh("manual")

@@ -41,9 +41,13 @@ from .journal import (
     duration_minutes,
     player_results,
 )
+from .moments import parse_moment
 from .practice import PARTY_PLAYERS
 
-EXPORT_FORMATS = ("csv", "json")
+# A CSV as RFC 4180 has it, and one for spreadsheet programs of languages with a
+# decimal comma, such as Excel in German: those take the semicolon for columns.
+CSV, CSV_SEMICOLON = "csv", "csv_semicolon"
+EXPORT_FORMATS = (CSV, CSV_SEMICOLON, "json")
 EXPORT_TABLES = ("sessions", "matches", "profiles")
 EXPORT_CONTENTS = (*EXPORT_TABLES, "all")
 # Inside the media folder, which Home Assistant serves only with a login.
@@ -221,6 +225,19 @@ def _cell(value: Any) -> Any:
     return value
 
 
+def _local_cell(value: Any) -> Any:
+    """A cell as a spreadsheet program with a decimal comma reads it: 54,2 for a
+    number, and the local date and time without the zone, which no program takes
+    for a date."""
+    if isinstance(value, float):
+        return str(value).replace(".", ",")
+    if isinstance(value, str) and "T" in value:
+        moment = parse_moment(value)
+        if moment is not None and moment.tzinfo is not None:
+            return f"{dt_util.as_local(moment):%Y-%m-%d %H:%M:%S}"
+    return _cell(value)
+
+
 def _flat_match(row: dict[str, Any]) -> dict[str, Any]:
     flat = {key: row[key] for key in MATCH_COLUMNS}
     for index in range(PARTY_PLAYERS):
@@ -246,7 +263,7 @@ def _flat_profile(row: dict[str, Any]) -> dict[str, Any]:
     return flat
 
 
-def csv_text(table: str, rows: list[dict[str, Any]]) -> str:
+def csv_text(table: str, rows: list[dict[str, Any]], file_format: str = CSV) -> str:
     """One table as CSV, with a header row even without rows."""
     if table == "sessions":
         flat, columns = rows, list(SESSION_COLUMNS)
@@ -264,10 +281,14 @@ def csv_text(table: str, rows: list[dict[str, Any]]) -> str:
         flat = [_flat_profile(row) for row in rows]
         columns = list(dict.fromkeys(key for row in flat for key in row)) or ["name"]
     output = io.StringIO()
-    writer = csv.DictWriter(output, columns, lineterminator="\n")
+    local = file_format == CSV_SEMICOLON
+    writer = csv.DictWriter(
+        output, columns, delimiter=";" if local else ",", lineterminator="\n"
+    )
     writer.writeheader()
+    cell = _local_cell if local else _cell
     for row in flat:
-        writer.writerow({key: _cell(row.get(key)) for key in columns})
+        writer.writerow({key: cell(row.get(key)) for key in columns})
     return output.getvalue()
 
 
@@ -281,7 +302,8 @@ def _file(
         return "json", f"{json.dumps(content, indent=2, ensure_ascii=False)}\n".encode()
     # With a byte order mark, spreadsheet programs read names with umlauts.
     tables = {
-        table: csv_text(table, rows).encode("utf-8-sig") for table, rows in data.items()
+        table: csv_text(table, rows, file_format).encode("utf-8-sig")
+        for table, rows in data.items()
     }
     if len(tables) == 1:
         return "csv", next(iter(tables.values()))

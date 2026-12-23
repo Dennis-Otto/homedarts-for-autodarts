@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from .board import bed_name
 from .const import LIFECYCLE_STATUSES
 from .moments import parse_moment, stamp
-from .scoring import BULL_25_50, points, score
+from .scoring import BULL_25_50, BULL_MODES, points, score
 
 # Finished sessions and completed visits kept for the cards.
 HISTORY_SIZE = 20
 RECENT_VISITS = 10
 IDLE_MINUTES_MAX = 240
+# How long after the last dart a restart still counts the darts that landed on an
+# empty board meanwhile; later, they can be of any game.
+RESTART_GAP = timedelta(minutes=10)
 
 # Totals that only grow during a session.
 COUNTERS = (
@@ -158,6 +161,24 @@ def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
 
+def stored_darts(saved: object) -> list[dict[str, Any]] | None:
+    """Darts as a store keeps them, each with its bed and its flags; None for
+    anything else. A dart of the store has its bed at the top level."""
+    if not isinstance(saved, list) or not all(isinstance(dart, dict) for dart in saved):
+        return None
+    throws = [{**dart, "segment": dart} for dart in saved]
+    return segments({"numThrows": len(throws), "throws": throws})
+
+
+def _stored_flags(
+    saved: object, darts: list[dict[str, Any]] | None
+) -> list[bool] | None:
+    """A flag for each of these darts as a store keeps them; None for anything else."""
+    if not isinstance(saved, list) or len(saved) != len(darts or []):
+        return None
+    return saved if all(isinstance(flag, bool) for flag in saved) else None
+
+
 def _summarize(started: str, ended: str, totals: dict[str, Any]) -> dict[str, Any]:
     """Counts, 3-dart average and duration of a finished session."""
     counts = {
@@ -278,8 +299,8 @@ class TrainingSession:
     def stored(self) -> dict[str, Any]:
         """Everything that survives a restart, including settings and history.
 
-        The visit on the board counts with its score: after a restart, its
-        darts belong to no visit.
+        The visit on the board counts with its score, as in the releases up to
+        2.9, which know no more of it; stored_visit has the visit itself.
         """
         return {
             **self.snapshot(scores=True),
@@ -292,6 +313,60 @@ class TrainingSession:
                 for visit in self.recent_visits
             ],
         }
+
+    def stored_visit(self) -> dict[str, Any] | None:
+        """The visit on the board, for resume_visit to go on with after a
+        restart; None before the board answered."""
+        if not self._initialized:
+            return None
+        return {
+            "darts": [dict(dart) for dart in self._active],
+            "tracked": list(self._tracked),
+            "counting": list(self._counting),
+            "full": self._full,
+            # Without this visit, which stored counts already.
+            "highest_visit": self._highest_visit,
+            "bull_mode": self.bull_mode,
+        }
+
+    def resume_visit(self, saved: dict[str, Any], now: datetime) -> bool:
+        """Go on with the visit a store of this session kept, as after a gap in
+        the connection, see suspend: the first state of the board tells whether
+        the visit went on. False for a visit that does not fit the totals, and
+        for one without a dart yet long after the last one, see RESTART_GAP."""
+        darts = stored_darts(saved.get("darts"))
+        tracked = _stored_flags(saved.get("tracked"), darts)
+        counting = _stored_flags(saved.get("counting"), darts)
+        if darts is None or tracked is None or counting is None:
+            return False
+        last = parse_moment(self.last_activity)
+        if not any(tracked) and (last is None or now - last > RESTART_GAP):
+            return False
+        if saved.get("bull_mode") in BULL_MODES:
+            self.bull_mode = saved["bull_mode"]
+        self._active, self._tracked, self._counting = darts, tracked, counting
+        # The totals of the store have the darts of the visit already.
+        current, hits = self._contribution(), self._hit_counts()
+        manual, total = self._manual_darts(), self._total_darts()
+        if (
+            any(current[key] > self._committed[key] for key in COUNTERS)
+            or not hits <= self._hits
+            or manual > self._manual
+            or total > self._total
+        ):
+            self._rest([])
+            return False
+        for key in COUNTERS:
+            self._committed[key] -= current[key]
+        self._hits -= hits
+        self._manual -= manual
+        self._total -= total
+        self._highest_visit = min(
+            self._highest_visit, _count(saved.get("highest_visit"))
+        )
+        self._full = saved.get("full") is True
+        self._initialized = self._resuming = True
+        return True
 
     def _counted(self) -> list[dict[str, Any]]:
         return [

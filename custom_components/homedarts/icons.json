@@ -487,6 +487,9 @@
     "next_tournament_match": {
       "service": "mdi:skip-next-circle-outline"
     },
+    "withdraw_player": {
+      "service": "mdi:account-cancel-outline"
+    },
     "correct_dart": {
       "service": "mdi:pencil-outline"
     },

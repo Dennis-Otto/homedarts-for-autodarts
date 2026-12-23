@@ -2215,9 +2215,9 @@ class Scenario:
         check(darts == ["T20", "T20"], f"Darts that counted: {darts}")
 
     async def restart(self, entry_id: str) -> None:
-        """Home Assistant restarts in the middle of a leg, with a dart on the board: the
-        leg, the training and every entity come back as they were, the dart counts once,
-        nothing of before is announced again, and the leg goes on."""
+        """Home Assistant restarts in the middle of a visit, with a dart on the board:
+        the leg, the training and every entity come back as they were, the dart counts
+        once, nothing of before is announced again, and the visit goes on."""
         await self.start_game(
             game="301", players=["Alex", "Sam"], legs=1, double_out=False
         )
@@ -2258,6 +2258,7 @@ class Scenario:
         await self.expect_states(
             {
                 "practice_game": "301",
+                "practice_remaining": "281",
                 "num_throws": "1",
                 "training_darts": str(darts),
                 "local_connected": "on",
@@ -2294,15 +2295,17 @@ class Scenario:
             registered == entities,
             f"The restart changed the entities: {registered ^ entities}",
         )
-        # The darts go, and the next visit counts.
+        # Sam goes on with the second dart, and then Alex throws from what was left.
+        await self.board("POST", "/control/state", json={"throws": [S20, T20]})
+        await self.expect_states(
+            {"practice_remaining": "221", "training_darts": str(darts + 1)}
+        )
         await self.board("POST", "/control/state", json={"throws": []})
-        await self.expect_states({"num_throws": "0"})
+        await self.expect_states({"num_throws": "0", "practice_remaining": "241"})
         await self.board("POST", "/control/state", json={"throws": [T20]})
         await self.expect_states(
-            {"last_throw": "T20", "training_darts": str(darts + 1)}
+            {"practice_remaining": "181", "training_darts": str(darts + 2)}
         )
-        remaining = int((await self.state("practice_remaining"))["state"])
-        check(remaining in (241, 181), f"The leg doesn't go on, {remaining} left")
         await self.board("POST", "/control/state", json={"throws": []})
         await self.expect_states({"num_throws": "0"})
 

@@ -284,6 +284,36 @@ async def test_two_boards_play_one_tournament_side_by_side(
     assert state(hass, "sensor", "tournament", DARTBOARD) == "no_tournament"
 
 
+async def test_a_player_leaves_from_whichever_board_is_asked(
+    hass, board_and_dartboard, freezer
+):
+    entry, dartboard = board_and_dartboard
+    host, cellar = entry.runtime_data.local, dartboard.runtime_data.local
+    await start_on_both(hass, entry, dartboard)
+    events, cellar_events = record(hass, host), record(hass, cellar)
+    assert players(hass, DARTBOARD) == ["Kim", "Sam"]
+    # Kim plays at the dartboard and leaves there; the other board holds the tournament.
+    await act(hass, "withdraw_player", player="Kim", config_entry_id=dartboard.entry_id)
+    assert [item["name"] for item in fired(events, "tournament_player_withdrawn")] == [
+        "Kim"
+    ]
+    assert not fired(cellar_events, "tournament_player_withdrawn")
+    # The match at the dartboard stops there without a winner; the other one goes on.
+    [ended] = fired(cellar_events, "game_ended")
+    assert ended["reason"] == "stopped" and not ended["winner"]
+    assert not fired(events, "game_ended")
+    assert state(hass, "select", "practice_game", DARTBOARD) == "off"
+    assert tournament(hass, DARTBOARD)["status"] == "waiting"
+    assert tournament(hass, DARTBOARD)["withdrawn"] == ["Kim"]
+    assert players(hass) == ["Alex", "Lea"]
+    # The next one leaves between two matches, asked for at the board of the tournament.
+    await throw(hass, host, *CHECKOUT)
+    await pause(hass, freezer)
+    await act(hass, "withdraw_player", player="Lea", config_entry_id=entry.entry_id)
+    assert tournament(hass)["withdrawn"] == ["Kim", "Lea"]
+    assert tournament(hass, DARTBOARD)["active_players"] == ["Alex", "Sam"]
+
+
 async def test_the_boards_find_each_other_after_a_reload(
     hass, board_and_dartboard, freezer
 ):

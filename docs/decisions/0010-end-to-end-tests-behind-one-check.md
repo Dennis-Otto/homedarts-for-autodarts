@@ -4,7 +4,7 @@ description: "Why the Docker end-to-end tests run only for the changes they test
 
 # Run the end-to-end tests only for the changes they test, behind one required check
 
-- Status: accepted; since [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md), a push to `main` skips the tests that its pull request passed for the same files
+- Status: accepted; since [0967](0967-a-push-to-main-repeats-no-end-to-end-test.md), a push to `main` skips the tests that its pull request passed for the same files, and since [0979](0979-a-merge-that-changes-no-test-runs-none.md) those that it skipped
 - Date: 2026-10-13
 
 ## Context

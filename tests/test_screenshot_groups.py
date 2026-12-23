@@ -1156,9 +1156,11 @@ def test_collect_fails_on_an_image_that_two_groups_rendered(repository):
 # $NAMES in the folder of its language, unless the test sets $FAIL; with $HANG, it
 # waits until a SIGINT ends it, and notes that.
 TOOL_STAND_IN = """#!/usr/bin/env bash
+if [[ -n "${HANG:-}" ]]; then
+  trap 'kill ${sleeper:-}; echo interrupted >> "$CALLS"; exit 130' INT
+fi
 printf 'render %s %s %s\\n' "$LANGUAGES" "$SCREENSHOT_GROUP" "$IMAGES" >> "$CALLS"
 if [[ -n "${HANG:-}" ]]; then
-  trap 'kill "$sleeper"; echo interrupted >> "$CALLS"; exit 130' INT
   sleep 30 >/dev/null 2>&1 &
   sleeper=$!
   wait
@@ -1195,7 +1197,7 @@ if [[ "$1" == venv ]]; then
 fi
 """
 # GNU timeout: notes the limit that the script gives a group, and keeps it, or takes
-# SHORT_LIMIT instead, so that a group that hangs runs out of time in a second.
+# SHORT_LIMIT instead, so that a group that hangs runs out of time in seconds.
 TIMEOUT_STAND_IN = """#!/usr/bin/env bash
 printf '%s\\n' "$3" >> "$LIMITS"
 exec timeout "$1" "$2" "${SHORT_LIMIT:-$3}" "${@:4}"
@@ -1380,8 +1382,9 @@ def limits(project: tuple[Path, dict[str, str]]) -> list[str]:
 
 def test_a_group_that_hangs_gets_a_sigint_and_fails_its_shard(project):
     # The screenshot tool gets the signal itself, ends its demo and prints the state
-    # of its containers, before the step of the bot runs out of time.
-    result, calls = shard(project, SCREENSHOTS_SHARD="de-1", HANG="1", SHORT_LIMIT="1s")
+    # of its containers, before the step of the bot runs out of time. The stand-in has
+    # three seconds to start and to wait for the signal, for a busy machine.
+    result, calls = shard(project, SCREENSHOTS_SHARD="de-1", HANG="1", SHORT_LIMIT="3s")
 
     assert result.returncode == 124
     assert calls == ["render de 1/4 tests/e2e/artifacts/rendered-de-1", "interrupted"]

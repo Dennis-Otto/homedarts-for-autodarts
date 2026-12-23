@@ -14,9 +14,13 @@ Ideen für die kommenden Versionen. Stimmen und Reaktionen auf die [Feature-Wün
 
 | Thema | Was es bringt | Voraussetzung |
 | --- | --- | --- |
-| **Dartscheiben über Bluetooth an echten Boards** | Jedes Feld eines echten Boards jeder Marke prüfen, des Granboards aus 1.17 und des Unicorn Smartboards, des DARTSLIVE Home und der Scheiben von Smartness und SDBplay aus 2.7, und die Kennzeichnung *experimentell* davon nehmen, wie ein echtes Unicorn Smartboard in 2.7; weitere Marken, sobald ihre Frames bekannt sind | Spieler mit einem solchen Board, die [jedes Feld prüfen](bluetooth.de.md#jedes-feld-prüfen) und melden, was falsch zählt, oder die Frames [eines anderen Boards](bluetooth.de.md#ein-anderes-board) |
+| **Dartscheiben über Bluetooth an echten Boards** | Jedes Feld eines echten Boards jeder Marke prüfen und die Kennzeichnung *experimentell* davon nehmen; weitere Marken, sobald ihre Frames bekannt sind | Spieler mit einem solchen Board, die [jedes Feld prüfen](bluetooth.de.md#jedes-feld-prüfen) und melden, was falsch zählt, oder die Frames [eines anderen Boards](bluetooth.de.md#ein-anderes-board) |
 | **Autodarts Desktop** | Boards mit Autodarts Desktop prüfen und dokumentieren, was funktioniert; Spieler haben 2.0.2 unter Linux ([#105](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) und 2.1.1 unter Windows ([#825](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) als funktionierend gemeldet | Testberichte von Spielern, die es auf anderen Systemen nutzen |
 | **Weitere Sprachen** | Integration und Karten in weiteren Sprachen | Beiträge von Muttersprachlern ([so kommt eine Sprache dazu](development.de.md#übersetzungen)) |
+
+Im Einzelnen:
+
+- **Dartscheiben über Bluetooth an echten Boards:** Die Marken sind das Granboard aus 1.17 und das Unicorn Smartboard, das DARTSLIVE Home und die Scheiben von Smartness und SDBplay aus 2.7. Ein echtes Unicorn Smartboard hat in 2.7 bestanden.
 
 ## Später
 
@@ -58,6 +62,24 @@ Die Downloads zählen jede Installation und jedes Update über den Marketplace u
 ## Erschienene Versionen
 
 Was jede Version gebracht hat, die neueste zuerst, ohne ihre Fehlerkorrekturen. Die [Änderungen](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) (auf Englisch) nennen jedes Release vollständig, auch die seit dem letzten Eintrag hier.
+
+### Version 2.10: vom Abwurf aus lesbar, und Turniere, die weitergehen
+
+Erschienen als 2.10.0 im Dezember 2026.
+
+- **Die Anzeigetafel ist vom Abwurf aus lesbar:** Auf dem Fernseher oder Tablet füllen der Rest, der Checkout-Weg und die Namen die Kachel jedes Spielers ([die Anzeigetafel](scoreboard.de.md)).
+- **Revanche und neues Spiel mit einem Tippen:** *Revanche* neben dem Ergebnis und *Neues Spiel* auf der ersten Ansicht des Dashboards ([Spielauswahl](cards.de.md#spielauswahl)).
+- **Ein Spieler, der nach Hause muss,** verlässt das Turnier, und die anderen spielen weiter. Ein falscher letzter Dart nimmt sein Ergebnis wieder mit ([ein Spieler geht](games.de.md#ein-spieler-geht)).
+- **Ein Neustart von Home Assistant** mitten in einer Aufnahme behält ihre Darts.
+- **Wohin zielen, auch aus Cricket:** Die Zielkarte und die Streuung lernen aus jeder Zahl, die du schließt ([wohin zielen](statistics.de.md#wohin-zielen)).
+
+### Version 2.9: Namen in Online-Matches, und jede Punktzahl angesagt
+
+Erschienen als 2.9.0 am 23. Dezember 2026.
+
+- **Online-Matches sagen, wer es war,** und die Auslöser von Tools for Autodarts 3.6 kommen an ([Online-Matches](online-matches.de.md)).
+- **Der Ansager des Übungsspiels sagt die Punkte jeder Aufnahme,** wenn du magst, in eigenen Worten oder mit den Sounds eines Voice-Packs ([Practice caller](automations.de.md#practice-caller)).
+- **Das voraussichtliche Ende eines Turniers** steht auch bei einem einzigen Board auf der Anzeigetafel ([Turniere](scoreboard.de.md#turniere)).
 
 ### Version 2.8: Turniere, wie ein Verein sie spielt
 
@@ -191,7 +213,7 @@ Erschienen als 1.11.0 am 9. Oktober 2026; die Details stehen im [Changelog](http
 
 - **Dartscheibe ohne Autodarts:** Jede Dartscheibe als eigenes Board, jeder Dart auf dem Tastenfeld der Live-Karte und der Anzeigetafel eingegeben, mit allen Spielen, dem Training und den Statistiken ([Anleitung](without-autodarts.de.md)).
 - **Autodarts später:** Eine Dartscheibe ohne Autodarts wird zum Autodarts-Board, wenn eins kommt, und behält ihre Statistiken ([wie](without-autodarts.de.md#autodarts-später)).
-- **Die Punkte einer Aufnahme:** X01-Aufnahmen als Punktzahl eingegeben, etwa 140, mit den Darts auf ein Doppel beim Checkout ([wie](without-autodarts.de.md#darts-eingeben)).
+- **Die Punkte einer Aufnahme:** X01-Aufnahmen als Punktzahl eingegeben, etwa 140, mit den Darts aufs Double beim Checkout ([wie](without-autodarts.de.md#darts-eingeben)).
 - **Das Tastenfeld auf der Live-Karte:** Das Tastenfeld der Anzeigetafel unter den Darts der Live-Karte, mit *Nächster Spieler* und *Letzte Aufnahme zurück*, solange *Übungsspiel manuelle Eingabe* an ist ([Live-Karte](cards.de.md#live-karte)).
 
 ### Version 1.10: wie am Dartautomaten
@@ -221,7 +243,7 @@ Erschienen als 1.8.0 am 28. September 2026 und 1.8.1 am 29. September 2026; die 
 - Jede Karte passt vom 360-Pixel-Handy bis zum 27-Zoll-Touch-Monitor, hoch und quer, mit Bedienelementen von mindestens 40 Pixeln für den Finger.
 - Korrekturen auch auf der Live-Karte, mit Lupe und Zoom auf jedem Touch-Bildschirm.
 - Ein Stift zeigt, was ein Tipp bearbeitet, ein Pfeil, was er öffnet; Zustände wechseln mit ruhigen Animationen.
-- Die Doppel-Karte zählt jeden Doppel-Treffer, in jedem Spiel.
+- Die Doubles-Karte zählt jeden Treffer auf ein Double, in jedem Spiel.
 - Nichts auf den Karten ändert seine Höhe, solange ein Spiel läuft.
 
 ### Version 1.7: Dart-Positionen, auf die du dich verlassen kannst

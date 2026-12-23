@@ -732,7 +732,8 @@ def test_a_name_is_one_player_when_a_plan_starts():
     games = BoardGames(Reports(), NOW)
     games.practice.names[:2] = ["Sam", "Alex"]
     games.start_plan(NOW, "warm_up", player="ALEX")
-    assert games.practice.names[:2] == ["ALEX", ""]
+    # Whoever sat first takes the other seat, for the next match.
+    assert games.practice.names[:2] == ["ALEX", "Sam"]
 
 
 def test_the_checkout_training_of_a_step_stays_among_its_finishes():
@@ -1108,12 +1109,28 @@ def test_the_journal_keeps_its_plans_through_a_restart_and_a_merge():
 # -- the plan as a game of the practice game ----------------------------------------
 
 
-def test_a_plan_is_for_one_player():
+@pytest.mark.parametrize("end", ["stop_plan", "replaced"])
+def test_a_plan_is_for_one_player_and_the_others_play_on_after_it(end):
     games = BoardGames(Reports(), NOW)
-    games.start_game(501, names=["Alex", "Sam"])
-    games.start_plan(NOW, "warm_up")
-    assert len(games.practice.players) == 1
-    assert isinstance(games.practice, PracticeGame)
+    games.start_game(501, names=["Alex", "Sam", "Kim"])
+    games.start_plan(NOW, "warm_up", player="Kim")
+    lineup = games.practice.lineup()
+    assert (lineup["players"], lineup["names"]) == (1, ["Kim"])
+    if end == "stop_plan":
+        games.stop_plan(NOW)
+        assert games.practice.kind is None and games.practice.drill is None
+    games.practice.play(301)
+    lineup = games.practice.lineup()
+    assert (lineup["players"], lineup["names"]) == (3, ["Kim", "Sam", "Alex"])
+
+
+def test_a_new_player_of_a_plan_takes_the_first_seat():
+    practice = PracticeGame()
+    practice.names[:2] = ["Alex", "Sam"]
+    practice.seat_first("Lea")
+    assert practice.names[:3] == ["Lea", "Sam", ""]
+    practice.seat_first("")
+    assert practice.names[:3] == ["", "Sam", ""]
 
 
 # -- in Home Assistant --------------------------------------------------------------

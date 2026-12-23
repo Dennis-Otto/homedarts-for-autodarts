@@ -108,6 +108,8 @@ function tournamentMatch(item) {
     winner: named(item.winner),
     draw: item.draw === true,
     bye: item.bye === true,
+    // Won without a dart, because the other player left the tournament.
+    walkover: item.walkover === true,
     legs: pair(item.legs, (value) => finite(value) ?? 0),
     sets: pair(item.sets, (value) => finite(value) ?? 0),
     ended: named(item.ended),
@@ -167,6 +169,9 @@ export function tournamentView(state) {
     pause: finite(attributes.pause) ?? 0,
     summary: finite(attributes.summary) ?? 8,
     winner: named(attributes.winner),
+    // The players who left the tournament, and those who may still have a match.
+    withdrawn: list(attributes.withdrawn).map(named).filter(Boolean),
+    active: list(attributes.active_players).map(named).filter(Boolean),
     started: named(attributes.started),
     standings: rows(attributes.standings),
     // The tables of the groups, and how many of each go on into the knockout.
@@ -247,10 +252,11 @@ function tournamentTable(view, ui, { standings = view.standings, through = 0 } =
       row.position <= through ? "through" : "",
     ].filter(Boolean);
     const goes = row.position <= through ? ` <span class="visually-hidden">${escapeHtml(t("tournament_through"))}</span>` : "";
+    const left = view.withdrawn.includes(row.name) ? ` <small class="left">${escapeHtml(t("tournament_left"))}</small>` : "";
     return (
       `<tr${kind.length ? ` class="${kind.join(" ")}"` : ""}><td class="rank">${row.position}</td>` +
       `<th scope="row" class="who"><span class="player-name">${avatarHtml(ui.avatar(row.name))}` +
-      `<span>${escapeHtml(row.name)}</span>${goes}</span></th>` +
+      `<span>${escapeHtml(row.name)}</span>${left}${goes}</span></th>` +
       (compact ? "" : `<td>${row.played}</td>`) +
       `<td>${row.won}</td>${view.draws ? `<td>${row.drawn}</td>` : ""}<td>${row.lost}</td>` +
       (compact ? "" : `<td>${row.legsFor}:${row.legsAgainst}</td>`) +
@@ -380,7 +386,10 @@ function tournamentBracket(view, ui, fresh = new Set()) {
         fresh.has(key) ? "fresh" : "",
       ].filter(Boolean);
       const shown = name ?? t(match.bye ? "tournament_bye" : "tournament_open");
-      const score = decided ? String(view.setsToWin > 1 ? match.sets[side] : match.legs[side]) : "";
+      const result = String(view.setsToWin > 1 ? match.sets[side] : match.legs[side]);
+      // Nobody threw for a walkover: the winner has the word for it, the other nothing.
+      const word = `<abbr title="${escapeHtml(t("tournament_walkover_long"))}">${escapeHtml(t("tournament_walkover"))}</abbr>`;
+      const score = !decided ? "" : !match.walkover ? result : name === match.winner ? word : "";
       return (
         `<div class="${classes.join(" ")}">${avatarHtml(name && ui.avatar(name))}` +
         `<span class="who">${escapeHtml(shown)}</span><span class="score">${score}</span></div>`
@@ -389,6 +398,7 @@ function tournamentBracket(view, ui, fresh = new Set()) {
     const kind = [
       "duel",
       match.bye ? "bye" : "",
+      match.walkover ? "walkover" : "",
       match.match !== null && match.match === live ? "live" : "",
       stage === crown ? "crowned" : "",
     ].filter(Boolean);
@@ -410,6 +420,19 @@ function tournamentBracket(view, ui, fresh = new Set()) {
   return `<div class="bracket${size}">${columns.join("")}</div>`;
 }
 
+// The visit that decided the last match, taken back with its result by a second tap. The
+// button has room for either of its texts all the time (data-room), so that on a phone the
+// second one doesn't take it away from under the finger.
+function undoButton(ui) {
+  if (!ui.undo) return "";
+  const texts = ["tournament_undo", "confirm"].map((key) => escapeHtml(ui.t(key)));
+  const [says, other] = ui.confirmUndo ? texts.reverse() : texts;
+  return (
+    `<button type="button" class="undo-result${ui.confirmUndo ? " confirm" : ""}" data-tournament="undo" data-focus="undo-result"` +
+    ` data-room="${other}">${says}</button>`
+  );
+}
+
 // Who plays next, while the tournament waits; the countdown is filled in every second.
 function tournamentNextUp(view, ui) {
   const { t } = ui;
@@ -428,6 +451,7 @@ function tournamentNextUp(view, ui) {
     (ui.startNow && view.nextReady
       ? `<button type="button" class="start-next" data-tournament="next">${escapeHtml(t("tournament_start_now"))}</button>`
       : "") +
+    undoButton(ui) +
     `</div>`
   );
 }
@@ -460,7 +484,9 @@ export function tournamentHtml(view, ui) {
       .filter(Boolean)
       .join(" · "),
     banner: view.winner ? fill(t("tournament_winner"), { name: view.winner }) : "",
-    main: `<div class="tournament ${view.format}">${tournamentNextUp(view, ui)}${body}</div>`,
+    main:
+      `<div class="tournament ${view.format}">${tournamentNextUp(view, ui)}${body}` +
+      `${view.status === "finished" ? undoButton(ui) : ""}</div>`,
   };
 }
 

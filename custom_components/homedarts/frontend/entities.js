@@ -36,6 +36,9 @@ export const DEFAULTS = {
   // The summary of a finished match stays until the next game, or this many seconds.
   show_summary: true,
   summary_seconds: 0,
+  // The view with the scoreboard, such as /homedarts/scoreboard: between games, a button of
+  // the card opens the new game screen there.
+  scoreboard_path: "",
 };
 
 export const TRAINING_DEFAULTS = {
@@ -69,6 +72,9 @@ export const STATUS_DEFAULTS = {
 
 export const DOUBLES_DEFAULTS = { heatmap_palette: "accessible" };
 
+// The formats of the export: csv_semicolon opens in columns in Excel where a comma is
+// the decimal mark.
+export const EXPORT_FORMATS = ["csv", "csv_semicolon", "json"];
 export const PLAYERS_DEFAULTS = {
   show_head_to_head: true,
   show_matches: true,
@@ -175,6 +181,7 @@ export const KEYS = {
   practice: "sensor.practice_remaining",
   drill: "sensor.practice_target",
   manualEntry: "switch.practice_manual_entry",
+  game: "select.practice_game",
   ...BLUETOOTH_KEYS,
 };
 

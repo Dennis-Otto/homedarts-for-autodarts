@@ -955,7 +955,8 @@ def killer_animation(page: Page) -> None:
     ready(board)
     recorder = Recorder(board, tag)
     recorder.shot(1400)
-    detail = "r.querySelectorAll('.player .details')[{0}]?.textContent.includes('{1}')"
+    # The number of a player stands beside the name, "Killer" in the line below.
+    detail = "r.querySelectorAll('.player')[{0}]?.textContent.includes('{1}')"
     lives = "r.querySelectorAll('.player .big')[{0}]?.textContent === '{1}'"
     # Each visit with what the scoreboard shows after the darts are pulled.
     visits = [

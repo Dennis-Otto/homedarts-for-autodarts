@@ -147,6 +147,7 @@ test("the tournament sensor reads as a view, and malformed values as defaults", 
     winner: "Sam",
     draw: false,
     bye: false,
+    walkover: false,
     legs: [1, 2],
     sets: [0, 1],
     ended: at(0),
@@ -192,6 +193,7 @@ test("the tournament sensor reads as a view, and malformed values as defaults", 
     winner: null,
     draw: false,
     bye: false,
+    walkover: false,
     legs: [1, 0],
     sets: [0, 0],
     ended: null,
@@ -1739,4 +1741,126 @@ test("the new game screen starts from the best of and the points of the board", 
     lobbySteppers(card).map(([, value]) => value),
     ["6", "3", "1", "0"]
   );
+});
+
+// A player who left -------------------------------------------------------------
+
+test("a table marks the player who left, and a bracket a match nobody had to play", () => {
+  const left = tournamentView({
+    state: "round_2",
+    attributes: { ...ROUND_ROBIN, withdrawn: ["Kim", 7], active_players: ["Alex", "Sam"] },
+  });
+  assert.deepEqual([left.withdrawn, left.active], [["Kim"], ["Alex", "Sam"]]);
+  const table = new window.DOMParser().parseFromString(tournamentHtml(left, ui()).main, "text/html");
+  assert.deepEqual(
+    [...table.querySelectorAll(".standings tbody .who")].map((cell) => cell.textContent.trim()),
+    ["Sam", "Alex", "Kim tournament_left"]
+  );
+  const given = match(2, "semi_final", ["Alex", "Lea"], { round: 2, winner: "Lea", walkover: true, ended: at(60) });
+  const view = tournamentView({
+    state: "semi_final",
+    attributes: { ...KNOCKOUT, bracket: bracket([given, match(3, "semi_final", ["Sam", "Kim"])]) },
+  });
+  const page = new window.DOMParser().parseFromString(tournamentHtml(view, ui()).main, "text/html");
+  const duel = page.querySelector(".duel.walkover");
+  assert.deepEqual(
+    [...duel.querySelectorAll(".slot")].map((slot) => `${slot.className}:${slot.textContent}`),
+    ["slot lost:Alex", "slot won:Leatournament_walkover"]
+  );
+  assert.equal(duel.querySelector("abbr").getAttribute("title"), "tournament_walkover_long");
+  // An older version of the integration knows nobody who left.
+  const older = tournamentView({ state: "round_2", attributes: ROUND_ROBIN });
+  assert.deepEqual([older.withdrawn, older.active], [[], []]);
+});
+
+const LEAVING = tournament({ status: "playing", current: SECOND, next_at: null, active_players: ["Alex", "Sam", "Kim"] });
+const leavers = (card) => $$(card, '[data-lobby="leave"]').map((button) => button.textContent);
+const ABLE = { homedarts: { withdraw_player: {} } };
+
+test("the new game screen takes a player out of the tournament with a second tap", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const { hass, card } = setup(
+    { ...LEAVING, ...practice(["Alex", "Kim"]) },
+    {},
+    { device: { primary_config_entry: "entry-1" } }
+  );
+  // An integration that can't take a player out offers nobody.
+  $(card, ".lobby-toggle").click();
+  assert.deepEqual(leavers(card), []);
+  answering(hass, () => null);
+  card.hass = { ...hass, services: ABLE };
+  lobbyTap(card, "close");
+  $(card, ".lobby-toggle").click();
+  assert.deepEqual(leavers(card), ["Alex", "Sam", "Kim"]);
+  assert.match(text(card, ".leaving"), /^A player has to go home/);
+  lobbyTap(card, "leave", "Sam");
+  assert.deepEqual(leavers(card), ["Alex", "Sam leaves?", "Kim"]);
+  assert.equal($(card, '[data-lobby="leave"].confirm').dataset.value, "Sam");
+  // Another player needs a second tap of their own, and time takes the question back.
+  lobbyTap(card, "leave", "Kim");
+  assert.deepEqual(leavers(card), ["Alex", "Sam", "Kim leaves?"]);
+  context.mock.timers.tick(4000);
+  assert.deepEqual(leavers(card), ["Alex", "Sam", "Kim"]);
+  assert.deepEqual(started(hass), []);
+  lobbyTap(card, "leave", "Sam");
+  lobbyTap(card, "leave", "Sam");
+  assert.deepEqual(started(hass), [["homedarts", "withdraw_player", { config_entry_id: "entry-1", player: "Sam" }]]);
+  await settle();
+  assert.equal(text(card, ".said"), "Sam has left the tournament.");
+  // The screen stays, for the next one to leave.
+  assert.notEqual($(card, ".lobby"), null);
+  // Why the integration refused it shows like the refusal of a start.
+  const refused = refusal("tournament_player_out", "Alex has no match left in the tournament.", { name: "Alex" });
+  answering(hass, () => refused);
+  card.hass = { ...hass, services: ABLE };
+  lobbyTap(card, "leave", "Alex");
+  lobbyTap(card, "leave", "Alex");
+  await settle();
+  assert.equal(text(card, ".lobby-error"), "Alex has no match left in the tournament.");
+});
+
+test("without a tournament being played, nobody can leave one", () => {
+  const { hass, card } = setup({ ...practice(["Alex", "Kim"]) });
+  card.hass = { ...hass, services: ABLE };
+  $(card, ".lobby-toggle").click();
+  assert.deepEqual(leavers(card), []);
+});
+
+// A wrong result ------------------------------------------------------------------
+
+const undoable = (states, undo = true) => {
+  const state = states["sensor.practice_remaining"];
+  return { "sensor.practice_remaining": { ...state, attributes: { ...state.attributes, undo } } };
+};
+
+test("between matches a second tap takes the last visit back with its result", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const { hass, card } = setup({ ...tournament(), ...undoable(practice(["Kim", "Sam"], 2)) });
+  assert.equal(text(card, ".next-up .undo-result"), "Undo the result");
+  assert.equal($(card, ".undo-result").dataset.room, "Confirm?");
+  $(card, ".undo-result").click();
+  assert.equal(text(card, ".undo-result"), "Confirm?");
+  // It has room for both texts, so the second tap finds it where the first one did.
+  assert.equal($(card, ".undo-result").dataset.room, "Undo the result");
+  assert.deepEqual(started(hass), []);
+  context.mock.timers.tick(4000);
+  assert.equal(text(card, ".undo-result"), "Undo the result");
+  $(card, ".undo-result").click();
+  $(card, ".undo-result").click();
+  assert.deepEqual(started(hass).map(([, service]) => service), ["undo_visit"]);
+  assert.deepEqual(pressed(hass), []);
+  // The button beside it still starts the next match.
+  $(card, ".start-next").click();
+  assert.deepEqual(pressed(hass), [entityId("button.tournament_next_match")]);
+});
+
+test("the result of the final can be taken back too, where there is one to undo", () => {
+  const over = tournament({ status: "finished", winner: "Sam", next: null, next_at: null }, "finished");
+  const { card } = setup({ ...over, ...undoable(practice(["Kim", "Sam"], 2)) });
+  assert.equal($$(card, ".tournament > .undo-result").length, 1);
+  const none = setup({ ...over, ...undoable(practice(["Kim", "Sam"], 2), false) });
+  assert.equal($(none.card, ".undo-result"), null);
+  // A card without corrections has no undo at all, as elsewhere.
+  const fixed = setup({ ...over, ...undoable(practice(["Kim", "Sam"], 2)) }, { corrections: false });
+  assert.equal($(fixed.card, ".undo-result"), null);
 });

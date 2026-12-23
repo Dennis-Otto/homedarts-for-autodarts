@@ -42,14 +42,14 @@ test("an X01 match shows every player, the player at the board and the route", (
     },
   });
   assert.deepEqual([match.title, match.meta, match.banner], ["practice 501", "3 legs_to_win_set", ""]);
-  assert.match(match.main, /<div class="players n2">/);
+  assert.match(match.main, /<div class="players n2" style="--chars:3;--letters:\d+">/);
   assert.match(
     match.main,
-    /<div class="player active" aria-current="true"><div class="name">Alex<\/div><div class="big">81<\/div><div class="route"><div class="route-line"><span class="bed">T15<\/span><span class="bed">D18<\/span><\/div><\/div><div class="details"><span class="details-line">score_legs 1 · Ø 84\.2<\/span><\/div>/
+    /<div class="player active" aria-current="true"><div class="sheet"><div class="name">Alex<\/div><div class="big">81<\/div><div class="route"><div class="route-line"><span class="bed">T15<\/span><span class="bed">D18<\/span><\/div><\/div><div class="details"><span class="details-line">score_legs 1 · Ø 84\.2<\/span><\/div>/
   );
   assert.match(
     match.main,
-    /<div class="player"><div class="name">score_player 2<\/div><div class="big">361<\/div><div class="route"><div class="route-line"><\/div><\/div>/
+    /<div class="player"><div class="sheet"><div class="name">score_player 2<\/div><div class="big">361<\/div><div class="route"><div class="route-line"><\/div><\/div>/
   );
 });
 
@@ -72,14 +72,14 @@ test("the winner gets the banner; alone, busts and missing routes show a note", 
   // The winner's sets come first.
   assert.equal(won.banner, "score_player 2 score_winner_by 2 : 1");
   assert.equal(won.meta, "2 sets_to_win");
-  assert.match(won.main, /<div class="player winner"><div class="name">score_player 2/);
+  assert.match(won.main, /<div class="player winner"><div class="sheet"><div class="name">score_player 2/);
   assert.match(won.main, /&#60;b&#62;/);
   assert.doesNotMatch(won.main, /active/);
 
   const alone = (attributes, state = "32") => board({ practice: { state, attributes } }).main;
   const player = { player: 1, name: null, remaining: 32, legs: 0, sets: 0, average: 50 };
   const bust = alone({ game: 301, bust: true, darts: 9, average: 56.33, scores: [player] });
-  assert.match(bust, /<div class="player"><div class="name"><\/div><div class="big">32<\/div>/);
+  assert.match(bust, /<div class="player"><div class="sheet"><div class="name"><\/div><div class="big">32<\/div>/);
   assert.match(bust, /<span class="note bust">bust<\/span>/);
   assert.match(bust, /<div class="details"><span class="details-line">9 leg_darts · Ø 56\.3<\/span><\/div>/);
   const stuck = alone({ game: 501, scores: [{ ...player, remaining: 169 }] }, "169");
@@ -216,7 +216,7 @@ test("party games and the bull-off have their own boards", () => {
     killer.main,
     /<div class="big lives" role="img" aria-label="killer_lives">♥♥♥<\/div><div class="route"><div class="route-line"><span class="note">killer_hunt<\/span>/
   );
-  assert.match(killer.main, /<div class="player out"><div class="name">Sam<\/div><div class="big lives" role="img" aria-label="killer_lives">✕<\/div>/);
+  assert.match(killer.main, /<div class="player out"><div class="sheet"><div class="name">Sam <span class="badge number">12<\/span><\/div><div class="big lives" role="img" aria-label="killer_lives">✕<\/div>/);
   const halve = board({
     practice: {
       state: "unknown",
@@ -238,9 +238,9 @@ test("party games and the bull-off have their own boards", () => {
   // Every dart shows its bed and how far from the centre it landed.
   assert.match(
     bullOff.main,
-    /<div class="player"><div class="name">Alex<\/div><div class="big">S20<\/div><div class="route"><div class="route-line"><\/div><\/div><div class="details"><span class="details-line">11\.4\u00a0mm<\/span><\/div>/
+    /<div class="player"><div class="sheet"><div class="name">Alex<\/div><div class="big">S20<\/div><div class="route"><div class="route-line"><\/div><\/div><div class="details"><span class="details-line">11\.4\u00a0mm<\/span><\/div>/
   );
-  assert.match(bullOff.main, /<div class="player active" aria-current="true"><div class="name">Sam<\/div><div class="big">–<\/div>/);
+  assert.match(bullOff.main, /<div class="player active" aria-current="true"><div class="sheet"><div class="name">Sam<\/div><div class="big">–<\/div>/);
 });
 
 test("an X01 game names the rules besides double out, and the round of a round limit", () => {

@@ -66,10 +66,10 @@ test("a team match shows two teams with the partner at the board", () => {
   ]);
   assert.deepEqual([view.scores[2].team, view.scores[2].start], [1, 301]);
   const html = board({ practice });
-  assert.match(html.main, /<div class="players n2 teams">/);
+  assert.match(html.main, /<div class="players n2 teams" style="--chars:3;--letters:\d+">/);
   assert.match(
     html.main,
-    /<div class="player active" aria-current="true"><div class="name">Alex &#38; Kim<\/div><div class="big">141<\/div><div class="route"><div class="route-line"><span class="bed">T20<\/span>/
+    /<div class="player active" aria-current="true"><div class="sheet"><div class="name">Alex &#38; Kim<\/div><div class="big">141<\/div><div class="route"><div class="route-line"><span class="bed">T20<\/span>/
   );
   assert.match(html.main, /<div class="members"><span>Alex Ø 60\.5<\/span> · <b>Kim Ø 45\.0<\/b><\/div>/);
   assert.match(html.main, /<div class="name">Sam &#38; score_player 4<\/div><div class="big">201<\/div>/);
@@ -89,7 +89,7 @@ test("the winning team gets the banner, and a team without players is left out",
   };
   const html = board({ practice });
   assert.equal(html.banner, "Alex & Kim score_winners");
-  assert.match(html.main, /<div class="player winner"><div class="name">Alex &#38; Kim/);
+  assert.match(html.main, /<div class="player winner"><div class="sheet"><div class="name">Alex &#38; Kim/);
   const panel = livePanel(gameView((name) => ({ practice })[name]), ui);
   assert.equal(panel.route, '<span class="note won">Alex &#38; Kim score_winners</span>');
   // Teams whose players are missing from the scores show every player instead.
@@ -97,7 +97,7 @@ test("the winning team gets the banner, and a team without players is left out",
     state: "40",
     attributes: { game: 301, teams: [{ team: 1, players: [7] }], scores: teamScores([40, 40]).slice(0, 2) },
   };
-  assert.match(board({ practice: lonely }).main, /<div class="players n2">.*Alex.*Sam/);
+  assert.match(board({ practice: lonely }).main, /<div class="players n2" style="--chars:3;--letters:\d+">.*Alex.*Sam/);
 });
 
 test("start scores of their own show beside the names", () => {
@@ -301,6 +301,9 @@ test("Golf and Baseball keep a scorecard of every hole and inning", () => {
     aimBeds(gameView((name) => ({ practice: golf })[name])),
     ["SI3", "SO3", "T3", "D3"]
   );
+  // Eighteen holes move closer together on a phone, so that the total stays in sight.
+  const long = board({ practice: { ...golf, attributes: { ...golf.attributes, rounds: 18 } } });
+  assert.match(long.main, /<table class="scorecard many">.*<th>18<\/th><th class="total">/);
   // Extra holes after a tie: the others are out.
   const playoff = party("golf", {
     round: 10,
@@ -368,11 +371,12 @@ test("the new training games show their target, points and beds", () => {
   assert.match(html.main, /<div class="big">81<\/div>/);
   assert.match(html.main, /<span>drill_visit <b>2 \/ 3<\/b><\/span><span><b>1 \/ 4<\/b> drill_checked<\/span><span><b>25 %<\/b> <\/span><span>drill_best <b>124<\/b><\/span>/);
   assert.deepEqual(drillBeds(view), ["T19"]);
-  // Until the first finish, a dash keeps the place of the best. The checkout training
-  // draws its scores by chance and has no best, so it shows none.
+  // Until the first finish, a dash keeps the place of the best, also in the checkout
+  // training, whose best is the highest score checked out.
   const first = { remaining: 81, checkout: "T19 D12", attempts: 4, successes: 0 };
   assert.match(board(drill("121", { drill: "checkout_121", ...first })).main, /drill_best <b>–<\/b>/);
-  assert.doesNotMatch(board(drill("81", { drill: "checkout", ...first })).main, /drill_best/);
+  assert.match(board(drill("81", { drill: "checkout", ...first })).main, /drill_best <b>–<\/b>/);
+  assert.match(board(drill("81", { drill: "checkout", ...first, best: 164 })).main, /drill_best <b>164<\/b>/);
 
   const catch40 = drill("63", {
     drill: "catch_40",

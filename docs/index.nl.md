@@ -14,18 +14,18 @@ social: { cards_layout_options: { title: "Je Autodarts-bord live in Home Assista
 
 **Je Autodarts-bord live in Home Assistant: lokaal, in realtime en klaar voor automatiseringen.**
 
-HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die via Bluetooth binnenkomen. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. HomeDarts zelf heeft geen account, geen cloud en geen client-ID nodig.
-
-**Past het bij je bord?** Een Autodarts-bord met een Board Manager in je netwerk, een dartbord met Bluetooth zoals een Unicorn Smartboard of een Granboard, of elk ander dartbord, waarvan je de darts op een toetsenblok invoert: zie [Ondersteunde apparaten](#ondersteunde-apparaten).
-
-HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan Autodarts. Tot versie 1.18 heette het Autodarts: [From Autodarts to HomeDarts](new-name.md) legt de nieuwe naam uit en hoe HomeDarts je borden overneemt.
-
 [:material-download: Installeren via de Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-for-autodarts&category=integration){ .md-button .md-button--primary } [:material-rocket-launch: Aan de slag](getting-started.nl.md){ .md-button } <a href="demo/index.html?lang=nl" class="md-button">:material-play-circle: Live uitproberen</a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="images/en/hero-mobile.webp">
   <img class="off-glb" src="images/en/hero.webp" alt="Animatie: een 301-wedstrijd op de livekaart en het scorebord. Alex gooit drie keer triple 20, de vakken lichten op en het scorebord telt af naar 121; Sam gooit 85; Alex gooit 121 uit met T20, outer bull en D18 voor de game shot">
 </picture>
+
+HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart verschijnt een fractie van een seconde nadat hij in het bord zit, rechtstreeks van de Board Manager in je eigen netwerk. Elk ander dartbord doet ook mee, met darts die je met de hand invoert of die via Bluetooth binnenkomen. Speel en train ermee, zet een scorebord naast het bord, volg je statistieken en laat je huis meedoen. HomeDarts zelf heeft geen account, geen cloud en geen client-ID nodig.
+
+**Past het bij je bord?** Een Autodarts-bord met een Board Manager in je netwerk, een dartbord met Bluetooth zoals een Unicorn Smartboard of een Granboard, of elk ander dartbord, waarvan je de darts op een toetsenblok invoert: zie [Ondersteunde apparaten](#ondersteunde-apparaten).
+
+HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan Autodarts. Tot versie 1.18 heette het Autodarts: [From Autodarts to HomeDarts](new-name.md) legt de nieuwe naam uit en hoe HomeDarts je borden overneemt.
 
 ## Wat het doet
 

@@ -44,7 +44,7 @@ Mit Board Manager 2 findet Home Assistant das Board meist von selbst: **Einstell
 
 <img src="images/de/setup.webp" alt="Animation: die Einrichtung in fünf Schritten mit Untertiteln, auf dem Bildschirm eines Telefons. 1: Home Assistant zeigt das gefundene Board unter Entdeckt in Geräte & Dienste. 2: Hinzufügen, und OK im Dialog Autodarts-Board gefunden; das Board ist eingerichtet und seine Geräteseite öffnet sich. 3: Einstellungen, Dashboards, Dashboard hinzufügen. 4: Die Suche findet HomeDarts, der Titel HomeDarts, Erstellen. 5: Das neue Dashboard öffnet sich mit seiner Live-Ansicht, dann mit seiner Anzeigetafel, die drei Triple 20 bis 180 zählt" width="100%">
 
-Sonst wählst du die Schaltfläche oben und dann **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** mit der IP-Adresse des Board-PCs. Ein Autodarts-Konto brauchst du nicht.
+Sonst wählst du die Schaltfläche oben und dann **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** mit der IP-Adresse des Board-PCs. HomeDarts selbst braucht kein Autodarts-Konto.
 
 <img src="images/de/setup-menu.png" alt="Das Einrichtungsmenü von HomeDarts: Boards im Netzwerk suchen, eine Board-Adresse eingeben, eine Dartscheibe über Bluetooth oder eine ohne Autodarts" width="580">
 
@@ -68,7 +68,7 @@ Die [Anleitung zur Anzeigetafel](scoreboard.de.md#den-bildschirm-einrichten) bes
 
 ## 7. Das erste Spiel
 
-Tippe auf der Anzeigetafel auf **Neues Spiel**. Wähle 501, füge dich hinzu, setze mit **+ Bot** den Bot dazu, wenn du allein spielst, und tippe auf **501 starten**. Wirf deine Darts: Die Anzeigetafel zählt, zeigt deinen Checkout-Weg und gibt nach jeder Aufnahme an den nächsten Spieler ab.
+Tippe in der Ansicht *Live* oder auf der Anzeigetafel auf **Neues Spiel**. Wähle 501, füge dich hinzu, setze mit **+ Bot** den Bot dazu, wenn du allein spielst, und tippe auf **501 starten**. Wirf deine Darts: Die Anzeigetafel zählt, zeigt deinen Checkout-Weg und gibt nach jeder Aufnahme an den nächsten Spieler ab.
 
 Erkennt das Board einen Dart falsch, tippst du ihn in der Aufnahme an und korrigierst ihn. Die [Anleitung zu den Spielen](games.de.md#ein-spiel-starten) zeigt alle Spiele und die anderen Wege, eines zu starten.
 

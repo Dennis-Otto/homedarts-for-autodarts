@@ -739,6 +739,7 @@
               "bull_off_won": "Ausbullen gewonnen",
               "tournament_started": "Turnier gestartet",
               "tournament_match_finished": "Turniermatch beendet",
+              "tournament_player_withdrawn": "Spieler hat das Turnier verlassen",
               "tournament_finished": "Turnier beendet",
               "online_game_on": "Online: Game on",
               "online_visit": "Online: Aufnahme",
@@ -1000,6 +1001,12 @@
     "tournament_no_match": {
       "message": "Für dieses Board ist noch kein Match des Turniers bereit. Es beginnt, sobald ein anderes Board ein Ergebnis hat."
     },
+    "not_in_tournament": {
+      "message": "{name} spielt in diesem Turnier nicht mit."
+    },
+    "tournament_player_out": {
+      "message": "{name} hat im Turnier kein Match mehr vor sich."
+    },
     "board_in_tournament": {
       "message": "{board} spielt schon in einem Turnier. Beende zuerst dieses Turnier."
     },
@@ -1046,7 +1053,7 @@
       "message": "Keine Aufnahme checkt {remaining} mit diesen Regeln und Darts aus."
     },
     "visit_at_double": {
-      "message": "Die Darts auf ein Doppel dürfen höchstens die {darts} Darts der Aufnahme sein, und beim Checkout mindestens einer."
+      "message": "Die Darts aufs Double dürfen höchstens die {darts} Darts der Aufnahme sein, und beim Checkout mindestens einer."
     },
     "visit_on_board": {
       "message": "Das Board hat Darts dieser Aufnahme. Korrigiere sie, oder ziehe sie, bevor du die Punkte der Aufnahme eingibst."
@@ -1508,6 +1515,10 @@
           "name": "Spieler",
           "description": "Namen von einem bis vier Spielern in Wurfreihenfolge. Ohne Namen bleibt die Spielerzahl, wie sie ist."
         },
+        "spoken_players": {
+          "name": "Gesprochene Spieler",
+          "description": "Die Spieler in einem Text, wie ein Sprachassistent sie hört, etwa „Alex und Anna Lena“, anstelle der Liste. Wörter wie „und“ und Kommas verbinden die Namen nur. Einen Spieler mit Profil erkennt die Aktion auch an einem Namen aus mehreren Wörtern; jedes andere Wort ist ein eigener Name."
+        },
         "legs": {
           "name": "Legs zum Satzgewinn",
           "description": "Legs, die im Match einen Satz gewinnen."
@@ -1942,6 +1953,20 @@
         }
       }
     },
+    "withdraw_player": {
+      "name": "Turnierspieler abmelden",
+      "description": "Nimmt einen Spieler, der nach Hause muss, aus dem Turnier. Die Matches, die er noch vor sich hatte, zählen für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie. Ein Match, das er gerade spielt, endet. Das lässt sich nicht zurücknehmen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "player": {
+          "name": "Spieler",
+          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung."
+        }
+      }
+    },
     "correct_dart": {
       "name": "Dart korrigieren",
       "description": "Legt einen Dart der aktuellen Aufnahme für das Übungsspiel und die Trainingssession in ein anderes Feld, als hätte das Board ihn dort erkannt. Das Board behält seine eigene Erkennung. Die Position, die das Board erkannt hat, entfällt: Mit x und y steckt der Dart dort, sonst hat er keine Position und bleibt aus den Dart-Positionen heraus.",
@@ -2015,8 +2040,8 @@
           "description": "Die Darts der Aufnahme, 1 bis 3; weniger als 3 nur beim Checkout. Standard: 3."
         },
         "darts_at_double": {
-          "name": "Darts auf ein Doppel",
-          "description": "Wie viele davon auf ein Doppel gingen, für die Checkout-Quote. Standard: 1 beim Checkout, sonst 0."
+          "name": "Darts aufs Double",
+          "description": "Wie viele davon aufs Double gingen, für die Checkout-Quote. Standard: 1 beim Checkout, sonst 0."
         },
         "player": {
           "name": "Spieler",
@@ -2102,6 +2127,7 @@
     "export_format": {
       "options": {
         "csv": "CSV",
+        "csv_semicolon": "CSV mit Semikolon und Dezimalkomma, für Excel auf Deutsch",
         "json": "JSON"
       }
     },

@@ -1,9 +1,12 @@
 """Corrections, darts entered by hand and the bot's darts on top of the board's."""
 
+from unittest.mock import patch
+
+from custom_components.homedarts.errors import AutodartsConnectionError
 from custom_components.homedarts.manual import ManualDarts, parse_bed
 from custom_components.homedarts.training import TrainingSession, segments
 
-from .local_helpers import MISS, NOW, S20, T20, board
+from .local_helpers import MISS, NOW, S20, T20, board, entity_id, setup_local, state
 
 S1 = ("S1", 1, 1)
 D16 = ("D16", 16, 2)
@@ -263,3 +266,27 @@ def test_the_training_follows_the_flags_of_the_darts():
         )
     ]
     assert session.snapshot()["manual_darts"] == 1
+
+
+async def test_the_visit_shows_while_the_board_is_off(hass, aioclient_mock):
+    """The players go on by hand: the cards read the darts of the visit from its
+    sensor, which was unavailable without the board."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await coordinator.async_start_game(501, names=["Alex"])
+    with patch.object(
+        coordinator.client, "get_state", side_effect=AutodartsConnectionError("off")
+    ):
+        for _ in range(3):
+            await coordinator.async_refresh()
+        assert state(hass, "sensor", "local_visit_score") == "unavailable"
+        await coordinator.async_set_practice_option("manual_entry", True)
+        assert state(hass, "sensor", "local_visit_score") == "0"
+        await coordinator.async_throw_dart(parse_bed("T20"))
+        visit = hass.states.get(entity_id(hass, "sensor", "local_visit_score"))
+        assert visit.state == "60"
+        assert [dart["segment"] for dart in visit.attributes["throws"]] == ["T20"]
+        # What only the board can tell stays unavailable.
+        assert state(hass, "sensor", "local_status") == "unavailable"
+        await coordinator.async_set_practice_option("manual_entry", False)
+        assert state(hass, "sensor", "local_visit_score") == "unavailable"

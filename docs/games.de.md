@@ -6,7 +6,7 @@ description: "X01, Cricket, Party- und Trainingsspiele in Home Assistant: Matche
 
 [← Dokumentation](README.de.md) · [English](games.md)
 
-Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32. Home Assistant zählt jeden Dart, den das Board erkennt, erkennt Überwerfen, zeigt den Checkout-Weg und behält das Spiel über Neustarts hinweg. Du brauchst kein Autodarts-Konto, keine Cloud und keinen Browser-Tab.
+Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 1001, sechs Cricket-Spiele, neun Partyspiele und acht Trainingsspiele, allein, als Match mit bis zu vier Spielern, als Partyspiel mit bis zu acht oder als Turnier mit bis zu 32. Home Assistant zählt jeden Dart, den das Board erkennt, erkennt Überwerfen, zeigt den Checkout-Weg und behält das Spiel über Neustarts hinweg. Die Spiele selbst brauchen kein Autodarts-Konto, keine Cloud und keinen Browser-Tab.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet am Board öffnet Neues Spiel die Spielauswahl, Cricket wird gewählt, Sam kommt zu Alex dazu, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -46,7 +46,7 @@ Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 100
 
 Es gibt vier Wege, ein Spiel zu starten. Alle enden am selben Ort: im *Übungsspiel* deines Boards, dem die [Live-Karte](cards.de.md#live-karte), die [Anzeigetafel](scoreboard.de.md) und die [Board-Ereignisse](entities.de.md#board-ereignisse) folgen.
 
-1. **Am Bildschirm neben dem Board.** Tippe auf der [Anzeigetafel](scoreboard.de.md#das-nächste-spiel-wählen) auf **Neues Spiel**, wähle Spiel, Spieler und Format und tippe auf **Starten**. Einige Sekunden nach dem Ende eines Spiels öffnet sich die Auswahl auch von selbst, bereit für eine Revanche. **Turnier** in derselben Auswahl startet ein [Turnier](#turniere).
+1. **Am Bildschirm neben dem Board.** Tippe auf der [Anzeigetafel](scoreboard.de.md#das-nächste-spiel-wählen) auf **Neues Spiel**, wähle Spiel, Spieler und Format und tippe auf **Starten**. Nach einem Match spielt **Revanche** es noch einmal, und der nächste Spieler beginnt. **Turnier** in derselben Auswahl startet ein [Turnier](#turniere).
 2. **Im Dashboard.** Die Ansicht *Live* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) hat die Steuerung des Übungsspiels: *Übungsspiel*, die Spielerzahl, die Namen und Startpunkte, Legs, Sätze und die Regeln. Die Wahl eines Spiels startet es.
 3. **In einer Automation oder einem Skript** mit der Aktion [`homedarts.start_game`](entities.de.md#übungsspiel-starten-homedartsstart_game), die alles in einem Aufruf einstellt:
 
@@ -272,6 +272,7 @@ data:
 - **Spielplan:** ein Match nach dem anderen, Runde für Runde. Im K.-o.-System spielen die Matches einer Runde von oben nach unten im Turnierbaum, das Spiel um Platz 3 vor dem Finale. Das Doppel-K.-o.-System spielt eine Runde der Gewinnerrunde, dann die Runden der Verliererrunde, die sie füllt: In einer Runde über Kreuz spielt zuerst, wer zuerst gewechselt ist. Die großen Finals kommen zuletzt.
 - **Matches:** Jedes Match ist ein [Match](#matches-legs-und-sätze) zweier Spieler mit den Legs zum Satzgewinn und Sätzen zum Sieg oder dem [Best of einer Zahl von Legs](#best-of-und-unentschieden), Double-Out, Double-In und dem Ausbullen des Turniers. Regeln, die das Turnier nicht festlegt, übernimmt es aus dem Übungsspiel, so wie du sie eingestellt hast, auch einen Out-Modus, der aufs nächste Leg wartet. Ein Turnier spielt Straight oder Double In und Out, Master als Double, das Bull 25/50 und keine Rundengrenze; danach hat das Übungsspiel wieder seine eigenen Regeln. Bei X01 beginnt ein Spieler mit eigenen Startpunkten jedes Leg des Turniers von diesen, als Handicap; der andere von denen des Spiels. Der zuerst genannte Spieler hat den Anwurf, wenn kein Ausbullen entscheidet.
 - **Geänderte Matches:** Ein Match, dessen Legs, Sätze, Startpunkte oder Regeln sich während des Spiels ändern, ist kein Turniermatch mehr, und sein Ergebnis zählt nicht; *Nächstes Turniermatch* stellt das Turniermatch wieder her. Eine in der Pause geänderte Einstellung beginnt das Match der letzten beiden Spieler neu: Bis zu seinem ersten Dart macht es nach der Pause dem nächsten Match Platz.
+- **Ein falsches Ergebnis:** Ein Match ist entschieden, sobald die Darts seiner letzten Aufnahme gezogen sind. Hat das Board einen davon im falschen Feld gesehen, nimmt **Zurücknehmen** diese Aufnahme samt dem Ergebnis zurück, bis zum ersten Dart des nächsten Matches am Board. Korrigiere den Dart und beende die Aufnahme mit **Nächster Spieler**. Auf mehreren Boards bleibt das Ergebnis, sobald ein anderes Board ein Match beendet oder begonnen hat.
 - **Averages:** Der Average eines Spielers zählt Punkte und Darts aller seiner Turniermatches; die Darts einer überworfenen Aufnahme zählen, ihre Punkte nicht.
 - **Sieger:** der Sieger des Finales oder des letzten großen Finales oder der Erste der Tabelle nach dem letzten Match. Danach meldet *Nächstes Turniermatch*, dass das Turnier vorbei ist: Beende es oder starte ein neues.
 
@@ -282,9 +283,19 @@ So geht ein Spieler durch das Doppel-K.-o.-System:
   <img src="images/de/double-elimination-light.png" alt="So läuft das Doppel-K.-o.-System: Jeder Spieler beginnt in der Gewinnerrunde. Wer dort gewinnt, kommt in die nächste Runde, bis ins Finale der Gewinner, dessen Sieger das große Finale spielt. Wer ein Match der Gewinnerrunde verliert, wechselt in die Verliererrunde, und wer dort verliert, scheidet nach der zweiten Niederlage aus. Der Sieger des Finales der Verlierer spielt das große Finale. Gewinnt es der Sieger der Gewinnerrunde, ist er Turniersieger; gewinnt es der Sieger der Verliererrunde, haben beide einmal verloren, und das Entscheidungsfinale macht den Turniersieger." width="560">
 </picture>
 
+### Ein Spieler geht
+
+Jemand muss nach Hause, bevor das Turnier vorbei ist: Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-aus-einem-turnier-nehmen-homedartswithdraw_player) nimmt den Spieler heraus, und die anderen spielen weiter.
+
+- **Die Matches, die noch kommen,** gehen kampflos an die Gegner: ein Sieg mit seinen Punkten in der Tabelle und ein Platz in der nächsten Runde eines Turnierbaums. Sie haben keine Legs, keine Darts und keinen Average, ändern also keine Leg-Differenz, und kein Profil, keine Bestleistung und kein direkter Vergleich zählt sie. Die Ergebnisse davor bleiben.
+- **Ein laufendes Match** endet ohne Sieger in den Profilen; auch das bekommt der Gegner kampflos, und das nächste Match beginnt nach der Pause.
+- **In den Gruppen** kommt ein Spieler, der vor dem letzten Gruppenmatch geht, auf den letzten Platz seiner Gruppe, damit jemand ins K.-o.-System einzieht, der noch da ist.
+- **Zwei Spieler, die gegangen sind,** treffen auf niemanden: Weiter kommt, wer länger geblieben ist, bis zum nächsten Gegner, der noch da ist.
+- **Das Ende:** Ist kein Match mehr zu spielen, ist das Turnier vorbei.
+
 ### Best of und Unentschieden
 
-Viele Vereinsligen spielen jedes Match als Best of einer Zahl von Legs. *Turnier Best of Legs* oder `best_of` macht jedes Match des Turniers zum Best of 2 bis 21 Legs, nur in Legs, ohne Sätze; 0, die Voreinstellung, spielt die Legs und Sätze zum Sieg. Ein Best of 5 geht auf 3 gewonnene Legs: Ein Match endet, sobald ein Spieler nicht mehr einzuholen ist, oder nach allen seinen Legs.
+Viele Vereinsligen spielen jedes Match als Best of einer Zahl von Legs. *Turnier Best of Legs* oder `best_of` macht jedes Match des Turniers zum Best of 2 bis 21 Legs, nur in Legs, ohne Sätze; 0, der Standard, spielt die Legs und Sätze zum Sieg. Ein Best of 5 geht auf 3 gewonnene Legs: Ein Match endet, sobald ein Spieler nicht mehr einzuholen ist, oder nach allen seinen Legs.
 
 - **Unentschieden:** Im Jeder gegen jeden und in den Gruppen von *Gruppen und K.-o.-System* endet ein Match über eine gerade Zahl von Legs unentschieden, wenn es nach allen Legs ausgeglichen steht, etwa 2:2 in einem Best of 4. Beide Spieler bekommen die Punkte eines Unentschiedens, 1, wenn das Turnier keine anderen vorgibt.
 - **Das K.-o.-System braucht einen Sieger:** Ein K.-o.-Match, auch im K.-o.-System nach den Gruppen und im Doppel-K.-o.-System, spielt ein Entscheidungsleg, wenn es nach allen Legs ausgeglichen steht; ein Best of 4 geht dort also auf 3 gewonnene Legs.
@@ -480,7 +491,7 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 
 <img src="images/de/round-the-world.webp" alt="Animation: Round the World für Alex und Sam auf der Anzeigetafel. Alex trifft 1, 2 und 3 in einer Aufnahme, Sam 1 und 2, und jede Kachel zeigt, wie viele der 21 Ziele der Spieler geschafft hat" width="760">
 
-- Jeder Spieler geht für sich einmal ums Board: die Zahlen 1 bis 20, dann das Bull. *Übungsspiel Round-the-World-Reihenfolge* spielt 1 bis 20 (`ascending`, die Vorgabe), 20 bis 1 (`descending`) oder die Zahlen in jedem Leg in einer neuen zufälligen Reihenfolge (`random`); das Bull kommt immer zuletzt. Eine Änderung startet ein Round-the-World-Spiel neu.
+- Jeder Spieler geht für sich einmal ums Board: die Zahlen 1 bis 20, dann das Bull. *Übungsspiel Round-the-World-Reihenfolge* spielt 1 bis 20 (`ascending`, der Standard), 20 bis 1 (`descending`) oder die Zahlen in jedem Leg in einer neuen zufälligen Reihenfolge (`random`); das Bull kommt immer zuletzt. Eine Änderung startet ein Round-the-World-Spiel neu.
 - Jedes Feld des Ziels erledigt es, und der nächste Dart zielt auf das nächste Ziel, auch innerhalb einer Aufnahme. Single-Bull und Bullseye erledigen beide das Bull.
 - Jeder Treffer bringt seine Punkte, ein Triple 3 also neun. Die Kacheln zeigen die Punkte und wie viele der 21 Ziele jeder Spieler geschafft hat.
 - Wer zuerst das Bull erledigt, gewinnt sofort; spätere Darts der Aufnahme zählen nicht.
@@ -555,9 +566,9 @@ Acht klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen 
 
 ## Trainingspläne
 
-Ein Trainingsplan spielt mehrere [Trainingsspiele](#trainingsspiele) nacheinander. Auf der [Anzeigetafel](cards.de.md#anzeigetafel) und der [Live-Karte](cards.de.md#live-karte) sagt die Kopfzeile, wo du stehst, etwa *Schritt 2 von 4: Bob's 27*, und das nächste Spiel startet, sobald eines endet. *Überspringen* geht zum nächsten Schritt und *Stoppen* beendet den Plan und sein Spiel, beides mit einem zweiten Tippen.
+Ein Trainingsplan spielt mehrere [Trainingsspiele](#trainingsspiele) nacheinander. Auf der [Anzeigetafel](cards.de.md#anzeigetafel) und der [Live-Karte](cards.de.md#live-karte) sagt die Kopfzeile, wo du stehst, etwa *Schritt 2 von 4: Bob's 27*, und das nächste Spiel startet, sobald eines endet. *Überspringen* geht zum nächsten Schritt und *Stoppen* beendet den Plan und sein Spiel, beides mit einem zweiten Tipp.
 
-<img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel den Plan des Tages an, den Doppel-Tag. Ein Tippen startet ihn, und die Kopfzeile zeigt Schritt 1 von 3: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 3: Bob's 27" width="760">
+<img src="images/de/training-plan.webp" alt="Animation: die Anzeigetafel bietet ohne Spiel den Plan des Tages an, den Doppel-Tag. Ein Tipp startet ihn, und die Kopfzeile zeigt Schritt 1 von 3: Doppeltraining. Überspringen, zweimal getippt, geht weiter zu Schritt 2 von 3: Bob's 27" width="760">
 
 Vier Pläne gehören zur Integration:
 
@@ -568,7 +579,7 @@ Vier Pläne gehören zur Integration:
 | Checkout-Tag | `checkout_day` | Das Checkout-Training für 12 Aufnahmen auf die Finishes von 41 bis 100, Catch 40 für 20 Aufnahmen, das 121-Checkout für 12 Aufnahmen |
 | JDC-Woche | `jdc_week` | Around the Clock für 30 Darts, die JDC Challenge, Catch 40 für 10 Aufnahmen |
 
-**Der Plan des Tages:** Liegt kein Spiel auf dem Board, bietet die Anzeigetafel den heutigen Plan mit einem Tippen an: montags und donnerstags *Aufwärmen 15 Minuten*, dienstags und freitags den *Doppel-Tag*, mittwochs und sonntags den *Checkout-Tag* und samstags die *JDC-Woche*. Hast du ihn geschafft, sagt das Angebot das, und du kannst ihn noch einmal starten. Ein eigener Plan mit `weekdays` tritt an diesen Tagen an seine Stelle.
+**Der Plan des Tages:** Liegt kein Spiel auf dem Board, bietet die Anzeigetafel den heutigen Plan mit einem Tipp an: montags und donnerstags *Aufwärmen 15 Minuten*, dienstags und freitags den *Doppel-Tag*, mittwochs und sonntags den *Checkout-Tag* und samstags die *JDC-Woche*. Hast du ihn geschafft, sagt das Angebot das, und du kannst ihn noch einmal starten. Ein eigener Plan mit `weekdays` tritt an diesen Tagen an seine Stelle.
 
 **Deine eigenen Pläne** entstehen im Editor der [Trainingskarte](cards.de.md#trainingskarte): Ein Administrator tippt in ihrem Kopf auf *Trainingspläne* und bekommt jeden eigenen Plan des Boards, jeden mit seinem Namen, den Wochentagen, an denen er der Plan des Tages ist, als Chips, und seinen Schritten als Zeilen aus einem Trainingsspiel, einer Anzahl und dem, was sie zählt (Darts, Aufnahmen oder das Ende seines Spiels). *Plan hinzufügen* und *Schritt hinzufügen* legen einen weiteren an, das × entfernt einen Schritt, und *Speichern* übernimmt die Pläne sofort für das Board, ohne es neu zu laden, sodass ein Spiel oder ein Plan auf dem Board weiterläuft. Der Editor nennt einen Plan ohne Namen, einen Namen, den es zweimal gibt, oder eine Anzahl außerhalb der Grenzen, bevor er speichert, und die Integration prüft den Rest und sagt in deiner Sprache, was falsch ist. Benutzer ohne Administratorrechte bekommen den Knopf nicht, denn die Pläne gehören zum Board.
 
@@ -592,7 +603,7 @@ Ein Plan hat einen Namen und bis zu 12 Schritte, ein Board bis zu 20 eigene Plä
 
 - `darts`: mit der Aufnahme, die so viele Darts erreicht;
 - `rounds`: nach so vielen Aufnahmen;
-- `until: finished`: mit dem Ende des Spiels, die Vorgabe. Das Checkout-Training und das 121-Checkout enden nie von selbst und brauchen deshalb `darts` oder `rounds`.
+- `until: finished`: mit dem Ende des Spiels, der Standard. Das Checkout-Training und das 121-Checkout enden nie von selbst und brauchen deshalb `darts` oder `rounds`.
 
 Mit `options` bleibt das Checkout-Training bei den Finishes von `low` bis `high`. Der Editor behält sie, solange der Schritt ein Checkout-Training bleibt; setze sie in YAML.
 

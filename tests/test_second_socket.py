@@ -472,10 +472,12 @@ async def test_thirty_frames_a_second_cost_next_to_nothing(
         patch.object(coordinator, "_process") as processed,
         patch.object(coordinator.topics, "async_publish") as published,
     ):
-        started = time.perf_counter()
+        # The time of the processor for this thread: a busy machine that lets the
+        # test wait adds nothing to it.
+        started = time.thread_time()
         for _ in range(two_minutes):
             coordinator.async_receive(*client._event(message))
-        spent = time.perf_counter() - started
+        spent = time.thread_time() - started
     # Frames that change nothing reach no entity, no log and no diagnostics.
     listeners.assert_not_called()
     processed.assert_not_called()
@@ -507,9 +509,8 @@ async def test_the_frames_are_ignored_while_the_board_is_the_wrong_one(
     coordinator = await following(hass, aioclient_mock)
     coordinator._identity_valid = False
     receive(coordinator, motion(**A_HAND))
-    assert "isHand" not in coordinator.readings["motion"] or (
-        coordinator.readings["motion"]["isHand"] is not True
-    )
+    assert coordinator.readings["motion"].get("isHand") is not True
+    assert state(hass, "binary_sensor", "hand_detected") != "on"
     assert coordinator.diagnostics()["realtime"]["motion_frames"] is False
 
 

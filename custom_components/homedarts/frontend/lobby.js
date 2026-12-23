@@ -333,6 +333,32 @@ export function lobbySuggestions(profiles, names, links, chosen) {
   return [...all.filter((person) => person.home), ...all.filter((person) => !person.home)];
 }
 
+// The game that has just ended once more, with its players and settings as the board still
+// has them. As between friends at a board, the next player in the order begins; the bot keeps
+// its seat after the players. Null where the screen doesn't offer the game any more.
+export function rematchChoice(board, games) {
+  if (!games.includes(board.game)) return null;
+  const choice = lobbyChoice(board, games);
+  // Players of a match who all play without a name are still as many.
+  const count = within(board.players, PARTY_PLAYERS, 1);
+  const players = choice.players.length || count < 2 ? choice.players : Array(count).fill("");
+  const next = (seats) => (seats.length > 1 ? [...seats.slice(1), seats[0]] : seats);
+  return { ...choice, players: next(players), starts: next(choice.starts) };
+}
+
+// "Rematch" for a match, "Play again" for a game of one player; and who begins, where not the
+// bull-off decides it.
+export function rematchHtml(choice, ui, starting = false) {
+  const { t } = ui;
+  const match = choice.players.length + Number(botSeat(choice)) > 1;
+  const first = match && !choice.bull_off ? choice.players[0] : "";
+  return (
+    `<button type="button" class="rematch" data-lobby="again" data-focus="again"${starting ? ' disabled aria-busy="true"' : ""}>` +
+    `<span class="rematch-name">${escapeHtml(t(match ? "rematch" : "play_again"))}</span>` +
+    `${first ? ` <span class="rematch-first">${escapeHtml(fill(t("rematch_first"), { name: first }))}</span>` : ""}</button>`
+  );
+}
+
 // The start_game action for a choice; rules the game or the board does not have stay out.
 export function startGameData(choice, { entry = null, distance = false, bed = false } = {}) {
   const rules = gameRules(choice.game);
@@ -605,6 +631,23 @@ export function lobbyHtml(choice, ui) {
     lobbyHints(choice, ui)
       .map((hint) => `<span class="lobby-hint">${escapeHtml(hint)}</span>`)
       .join("");
+  // Somebody has to go home: a second tap takes the player out of the tournament.
+  const leaving = ui.leavers.length
+    ? block(
+        "tournament_leave",
+        `<p class="muted">${text("tournament_leave_hint")}</p><div class="suggestions">${ui.leavers
+          .map((name) =>
+            button(
+              "leave",
+              name,
+              escapeHtml(ui.confirmLeave === name ? fill(t("tournament_leave_confirm"), { name }) : name),
+              ` class="suggestion${ui.confirmLeave === name ? " confirm" : ""}"`
+            )
+          )
+          .join("")}</div>`,
+        "leaving"
+      )
+    : "";
   const actions =
     `<div class="lobby-actions">${hints}` +
     (ui.running || ui.tournamentRunning
@@ -657,7 +700,7 @@ export function lobbyHtml(choice, ui) {
           "options"
         )
       : "") +
-    `</div>${actions}</section>`
+    `${leaving}</div>${actions}</section>`
   );
 }
 
