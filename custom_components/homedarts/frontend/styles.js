@@ -284,6 +284,14 @@ export const BASE_CSS = `
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
   ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .banner, .waits, .dart, .sum, .pad button, .pad .segmented)";
+// The colours of the text on a part that is such a tile.
+export const tileWords = (selector) => `
+  ${selector} {
+    --ad-own-words: var(--ad-own-tile-text, var(--ad-own-text));
+    --ad-text: var(--ad-own-words, var(--primary-text-color));
+    --ad-secondary: var(--ad-own-tile-text, ${OWN_SECONDARY});${mixedColours("--ad-own-words")}
+  }
+  ${plainOf(selector, "--ad-own-words")}`;
 export const OWN_COLOURS_CSS = `
   :host { --ad-accent: var(--ad-card-accent); }
   /* The overlay of a stream has colours of its own already, on its stage. */
@@ -296,13 +304,8 @@ export const OWN_COLOURS_CSS = `
     --ad-own-fill: color-mix(in srgb, var(--ad-own-accent) 50%, #000);${mixedColours("--ad-own-text")}
     color: var(--ad-own-text, inherit); background: var(--ad-own-background, none);
   }
-  .scoreboard:not(.overlay) ${OWN_TILES} {
-    --ad-own-words: var(--ad-own-tile-text, var(--ad-own-text));
-    --ad-text: var(--ad-own-words, var(--primary-text-color));
-    --ad-secondary: var(--ad-own-tile-text, ${OWN_SECONDARY});${mixedColours("--ad-own-words")}
-  }
   ${plainOf(".scoreboard:not(.overlay)", "--ad-own-text")}
-  ${plainOf(`.scoreboard:not(.overlay) ${OWN_TILES}`, "--ad-own-words")}
+  ${tileWords(`.scoreboard:not(.overlay) ${OWN_TILES}`)}
   /* The words of the status and of a notice lie on a tile a little larger than they are, so
      that nothing moves with it; the dot keeps the colour of the status. */
   .scoreboard :is(.pill > span, .waits) {

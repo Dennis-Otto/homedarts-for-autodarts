@@ -82,9 +82,9 @@ export interface SkinParts {
   scenes: Scenes;
   /**
    * The width of a scene divided by its height, where the card doesn't give it a height: not at full
-   * height and not in full screen. `narrow` is for less than 500 pixels. Default: 16 / 9 and 4 / 5.
+   * height and not in full screen. As a function, it follows the game, such as the number of its sides.
    */
-  shape: { wide?: number; narrow?: number };
+  shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
 }
 
 /* The big moments, such as a 180 or a won match, come as a part of their own, `moment(event, state, ui)`.
@@ -104,9 +104,16 @@ export interface Scenes {
 /** One text for everybody, or one for each language, with `en` for all others. */
 export type LocalText = string | { en: string; [language: string]: string };
 
+export interface Shape {
+  /** From 500 pixels of width on. Default: 16 / 9. */
+  wide?: number;
+  /** Below. Default: 4 / 5. */
+  narrow?: number;
+}
+
 export interface Font {
   family: string;
-  /** `"fonts/rye.woff2"`, beside the skin. */
+  /** `"rye.woff2"`, beside the skin: the Marketplace of Home Assistant brings no folders. The browser loads a font once a scene has text in it. */
   file: string;
   /** As in CSS. Default: `normal`. */
   weight?: string;
@@ -322,7 +329,8 @@ export type TextKey =
   | "drill_hits"
   | "drill_checked"
   | "drill_best"
-  | "drill_part";
+  | "drill_part"
+  | "next_player";
 
 /* ------------------------------------------------------------------------------------------- *
  * The state of the running game

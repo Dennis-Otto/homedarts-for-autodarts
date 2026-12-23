@@ -27,7 +27,7 @@ export function offeredPlan(offers, config) {
   return offers.find((offer) => !wanted || offer.drills.every((drill) => wanted.includes(drill))) ?? null;
 }
 
-const planName = (plan, ui) => (hasOwn(PLAN_PRESETS, plan.key) ? ui.t(PLAN_PRESETS[plan.key]) : plan.name);
+export const planName = (plan, ui) => (hasOwn(PLAN_PRESETS, plan.key) ? ui.t(PLAN_PRESETS[plan.key]) : plan.name);
 
 // "Step 2 of 4: Bob's 27".
 export const planTitle = (plan, ui) =>

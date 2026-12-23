@@ -752,11 +752,11 @@ test("the pad speaks German", () => {
   assert.equal(text(card, ".player.active .route"), "T20T20S17Rest 32");
 });
 
-test("the editor has a section for correcting and entering darts", () => {
+test("the editor has a section for correcting and entering darts", async () => {
   // The form speaks the language of the page.
   mount("homedarts-scoreboard-card", makeHass({ states: READY })).remove();
   const Card = customElements.get("homedarts-scoreboard-card");
-  const form = Card.getConfigForm();
+  const form = await Card.getConfigForm();
   const section = form.schema.find((field) => field.name === "input_section");
   assert.deepEqual([section.type, section.flatten], ["expandable", true]);
   assert.equal(form.computeLabel(section), "Correcting and entering darts");

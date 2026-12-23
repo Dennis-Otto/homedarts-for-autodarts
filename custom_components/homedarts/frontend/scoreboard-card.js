@@ -4,7 +4,17 @@
  */
 
 import { styles } from "./older-browsers.js";
-import { cssColor, documentation, escapeHtml, fill, formatClock, voiceLanguage } from "./texts.js";
+import {
+  cssColor,
+  documentation,
+  escapeHtml,
+  fill,
+  formatClock,
+  language,
+  pageHass,
+  pageText,
+  voiceLanguage,
+} from "./texts.js";
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
   bySeat,
@@ -71,6 +81,7 @@ import {
 } from "./lobby.js";
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
+import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import {
   callerAudio,
   resumeCaller,
@@ -102,9 +113,9 @@ const WAITS = {
 };
 
 // What the middle of the scoreboard can show, one surface at a time, each drawn from its data
-// and the helpers of `ui` alone: its markup, with the title, the line below it and the banner
-// that go with it. _surface() says which one shows and gathers its data, and _draw() is the
-// one way from there onto the screen.
+// and the helpers of `ui` alone: its markup and the buttons below it, with the title, the line
+// below that and the banner that go with it. _surface() says which one shows and gathers its
+// data, and _draw() is the one way from there onto the screen.
 export const SURFACES = {
   // The new game screen, below the banner of the game that it lies over.
   lobby: ({ choice, banner, bannerKind }, ui) => ({
@@ -130,7 +141,7 @@ export const SURFACES = {
   // The game being played or just over, with the buttons of a training plan.
   game: ({ view, plan }, ui) => {
     const board = scoreboardHtml(view, ui);
-    return { ...board, main: board.main + (plan ? planButtons(ui, ui.confirm) : "") };
+    return { ...board, taps: plan ? planButtons(ui, ui.confirm) : "" };
   },
   // The board without a game, with what a tap can start. Side by side, the two take the room
   // of one.
@@ -140,7 +151,7 @@ export const SURFACES = {
       ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(ui.t("lobby_open"))}</button>`
       : "";
     const taps = planOfferHtml(offer, ui) + open;
-    return { ...board, main: board.main + (taps ? `<div class="idle-actions">${taps}</div>` : "") };
+    return { ...board, taps: taps && `<div class="idle-actions">${taps}</div>` };
   },
   // The overlay between games, when the picture belongs to the stream.
   nothing: () => ({ title: "", meta: "", main: "" }),
@@ -1213,6 +1224,14 @@ export function scoreboardCard(PadCard) {
 
     static avatars = true;
 
+    // The looks come in a file of their own, for which the editor waits a moment.
+    static async getConfigForm() {
+      const form = super.getConfigForm();
+      const looks = await looksSoon();
+      looks?.addFields({ form, schema: form.schema, at: 2, t: pageText, lang: language(pageHass) });
+      return form;
+    }
+
     getCardSize() {
       return 8;
     }
@@ -1259,6 +1278,7 @@ export function scoreboardCard(PadCard) {
       super.disconnectedCallback();
       document.removeEventListener("visibilitychange", wakeCaller);
       this._leave();
+      this._look?.off();
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
       clearTimeout(this._tournamentTimer);
@@ -1431,6 +1451,7 @@ export function scoreboardCard(PadCard) {
         this._state("practice")
       );
       this._tournamentCall = tournamentCallState(tournamentView(this._state("tournament")));
+      this._look?.away();
     }
 
     // The player name fields, in the order of their seats.
@@ -1448,6 +1469,8 @@ export function scoreboardCard(PadCard) {
     }
 
     _build() {
+      this._look?.off();
+      this._look = null;
       const c = this._config;
       const t = (key) => escapeHtml(this._t(key));
       // The label stays; the pressed state and the speaker tell whether the caller is on.
@@ -2339,7 +2362,7 @@ export function scoreboardCard(PadCard) {
     // more, and what the middle of the card shows.
     _draw(surface, data, ui) {
       const el = this._el;
-      const { title, meta, banner = "", bannerKind = "", main } = SURFACES[surface](data, ui);
+      const { title, meta, banner = "", bannerKind = "", main, taps = "" } = SURFACES[surface](data, ui);
       el.board.classList.toggle("choosing", surface === "lobby");
       el.board.classList.toggle("idling", surface === "panel");
       el.board.classList.toggle("quiet", surface === "nothing");
@@ -2360,9 +2383,40 @@ export function scoreboardCard(PadCard) {
       if (surface === "panel" && shown?.dataset.panel === data.panel) {
         this._setHtml(shown, data.html);
         el.main._adHtml = main;
+      } else if (this._look && surface === "game") {
+        // A look draws the game once everything around it has its place, see _update().
+        return {
+          data,
+          ui,
+          main,
+          buttons: taps,
+          standard: () => {
+            this._setHtml(el.main, main + taps);
+            this._showTurn(el.board.classList.contains("with-pad"));
+          },
+          empty: () => this._setHtml(el.main, `<div style="aspect-ratio:16/9"></div><div class="visually-hidden">${main}</div>`),
+        };
       } else {
-        this._setHtml(el.main, main);
+        this._look?.end();
+        this._setHtml(el.main, main + taps);
       }
+      return null;
+    }
+
+    // The look that the settings ask for. What draws it is a file of its own, for which a card
+    // without one never asks. An overlay belongs to the picture of a stream and keeps its look.
+    _wear() {
+      const id = this._config.skin;
+      if (this._look || this._overlay || !wears(this._config)) return;
+      const until = Date.now() + LOOK_WAIT;
+      const ahead = lookAhead(this, until);
+      this._look = ahead;
+      loadLooks().then((looks) => {
+        if (this._look !== ahead) return;
+        ahead.off();
+        this._look = looks.wear(this, String(id), until);
+        this._update();
+      });
     }
 
     _update() {
@@ -2389,7 +2443,8 @@ export function scoreboardCard(PadCard) {
       // Another view of the dashboard, such as that of the live card, asks for a new game.
       else if (this.isConnected && !this.preview && !overlay && newGameAsked()) this._openLobby(false);
       const { surface, data, ui } = this._surface({ view, summary, tournament, games });
-      this._draw(surface, data, ui);
+      this._wear();
+      const middle = this._draw(surface, data, ui);
       const lobby = surface === "lobby";
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
@@ -2420,7 +2475,8 @@ export function scoreboardCard(PadCard) {
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
       if (el.visit) this._showVisit(view, visit, darts, away);
-      this._showTurn(Boolean(pad));
+      if (this._look) this._look.draw(middle && { ...middle, pad });
+      else this._showTurn(Boolean(pad));
     }
 
     // The darts of the visit and the tile beside them, which make room for what is away

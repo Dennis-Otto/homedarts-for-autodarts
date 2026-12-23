@@ -70,8 +70,8 @@ SOURCES = "\n".join(
 # from a table of its own.
 CARD = "\n".join(
     path.read_text(encoding="utf-8")
-    for path in sorted((INTEGRATION / "frontend").glob("*.js"))
-    if path.name != "homedarts-strategy.js"
+    for path in sorted((INTEGRATION / "frontend").rglob("*.js"))
+    if path.name != "homedarts-strategy.js" and path.parent.name != "text"
 )
 # The texts of the cards, a module per language, which the card module imports.
 CARD_TEXT_FILES = INTEGRATION / "frontend" / "text"
@@ -376,6 +376,7 @@ CARD_TEXT_FAMILIES = (
     ("layout_", ""),
     ("lobby_", ""),
     ("lobby_group_", ""),
+    ("look_", ""),
     ("mark_", ""),
     ("mode_", ""),
     ("overlay_", ""),

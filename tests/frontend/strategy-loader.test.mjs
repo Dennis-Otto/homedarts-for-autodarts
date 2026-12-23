@@ -214,7 +214,7 @@ test("the stub of the card picker and the form of the editor are those of the ca
   for (const { type } of CARDS) {
     const element = customElements.get(type);
     assert.deepEqual(await element.getStubConfig(hass), { device_id: DEVICE }, type);
-    assert.deepEqual((await element.getConfigForm()).schema, cards[type].getConfigForm().schema, type);
+    assert.deepEqual((await element.getConfigForm()).schema, (await cards[type].getConfigForm()).schema, type);
   }
 });
 

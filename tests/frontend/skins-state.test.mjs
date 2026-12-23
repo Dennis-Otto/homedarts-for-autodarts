@@ -1,0 +1,350 @@
+// The state that a scene of a skin gets, for every game at every moment that differs, as the
+// integration has them (tests/test_game_states.py). homedarts-skin.d.ts says what each field
+// means; skins-types.test.mjs holds the types.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { loadCards } from "./dom.mjs";
+import { changed, made, MOMENTS, recorded, state, STATES, t, thrown } from "./skins.mjs";
+import { gameView, KNOWN_GAMES, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
+import { eventsOf } from "../../custom_components/homedarts/frontend/skins/state.js";
+
+await loadCards();
+
+const ALL = STATES.filter(({ practice }) => !practice.attributes.needs_players).map((item) => ({
+  ...item,
+  name: `${item.game}: ${item.moment}`,
+  state: made(item).state,
+}));
+const pick = (item, ...keys) => keys.map((key) => item[key]);
+
+test("every game has a state that is whole: nothing undefined, nothing that is no number", () => {
+  for (const { name, state: { game, ...rest } } of ALL) {
+    JSON.stringify({ game, ...rest }, (key, value) => {
+      assert.notEqual(value, undefined, `${name}: ${key}`);
+      assert.ok(!Number.isNaN(value), `${name}: ${key}`);
+      return value;
+    });
+    assert.ok(game.sides.length > 0 && game.name && !/_/.test(game.name), name);
+  }
+  // Every game of the cards is among them.
+  const kinds = new Set(ALL.map(({ state: { game } }) => (game.kind === "x01" ? String(game.start) : game.kind)));
+  assert.deepEqual(KNOWN_GAMES.filter((game) => !kinds.has(game)), []);
+});
+
+test("nobody can change a state, not even by accident", () => {
+  "use strict";
+  const { game, darts, visit, match } = state("501", "a visit under way");
+  for (const [object, key] of [
+    [game.sides[0], "score"],
+    [game.players, "length"],
+    [darts[0], "bed"],
+    [visit.events[0], "id"],
+    [match, "leg"],
+  ]) {
+    assert.throws(() => (object[key] = 0), TypeError, key);
+  }
+});
+
+test("a person is the same player wherever the state names them", () => {
+  for (const { name, state: { game, match, visit } } of ALL) {
+    const named = [
+      game.up,
+      match?.starter,
+      ...(match?.result?.winners ?? []),
+      ...(match?.lastLeg?.winners ?? []),
+      ...game.sides.flatMap((side) => side.players),
+      ...(game.throws ?? []).map((item) => item.player),
+      ...visit.events.flatMap((event) => [event.player, event.by, event.owner, ...(event.winners ?? [])]),
+    ].filter(Boolean);
+    for (const player of named) assert.ok(game.players.includes(player), name);
+    // Who throws is up, with their side, and nobody once the game is over.
+    assert.equal(game.up, game.players.find((player) => player.up) ?? null, name);
+    assert.equal(game.sides.filter((side) => side.up).length, game.over ? 0 : 1, name);
+    assert.equal(new Set(game.players.map((player) => player.key)).size, game.players.length, name);
+  }
+});
+
+test("a visit says of itself what the integration tells of it", () => {
+  let visits = 0;
+  const sequences = Object.values(MOMENTS).flat().map((practice) => made({ practice })?.state);
+  for (const { game, visit } of [...ALL.map(({ state }) => state), ...sequences].filter(Boolean)) {
+    const told = visit.events.find((event) => event.type === "visit");
+    if (!told || game.over) continue;
+    visits += 1;
+    const values = ["points", "scored", "marks", "bust"];
+    // The darts of a visit entered as its score aren't in the states here.
+    const known = told.beds.includes(null) ? values.slice(1) : values;
+    assert.deepEqual(pick(visit, ...known), pick(told, ...known), `${game.name} ${game.kind}`);
+  }
+  assert.ok(visits > 15, `${visits} visits`);
+});
+
+test("the note says what the card says to the player at the board", () => {
+  const ui = {
+    t,
+    label: (key) => ({ BULL: "Bull" })[key] ?? key,
+    format: (value, digits) => Number(value).toFixed(digits),
+    percent: (value) => `${value}%`,
+    name: "Board",
+    stats: {},
+  };
+  const seen = new Set();
+  for (const { name, practice, drill, state: { game } } of ALL) {
+    const view = gameView((key) => ({ practice, drill })[key]);
+    const tile = document.createElement("div");
+    tile.innerHTML = scoreboardHtml({ ...view, summary: null }, ui).main;
+    const lines = tile.querySelectorAll(".player.active .route-line, .n1 .route-line, .single .route-line, th.aim");
+    const words = [...lines].flatMap((line) => [...line.querySelectorAll(".bed, .leave, .note")].map((item) => item.textContent));
+    assert.equal(game.note, words.join(" "), name);
+    seen.add(game.note.replace(/\d+/g, "1"));
+  }
+  assert.ok(seen.size > 15, `${seen.size} different notes`);
+});
+
+test("the note where no recorded moment has one", () => {
+  const item = recorded("101", "a finish with the darts left");
+  const far = { ...item, practice: { ...item.practice, state: "159" } };
+  assert.equal(made(changed(far, { checkout: null })).state.game.note, t("no_checkout"));
+  // Hidden Cricket has nothing to aim at while only hidden numbers are left.
+  const hidden = made(changed(recorded("hidden_cricket", "two numbers found"), { target: null })).state.game;
+  assert.deepEqual([hidden.note, hidden.aimRow, hidden.aim], ["", null, []]);
+});
+
+test("a match says its legs and sets, who began it and how it ends", () => {
+  const under = state("501", "a visit under way");
+  assert.deepEqual(pick(under.match, "legsToWin", "setsToWin", "leg", "fresh", "stakes", "result", "lastLeg", "tournament"), [
+    3, 2, 1, false, null, null, null, null,
+  ]);
+  assert.equal(under.match.starter, under.game.players[0]);
+  assert.equal(under.scene, "game");
+
+  // The leg is won with the darts in the board: a correction can still take it back.
+  const won = state("101", "the leg won, the darts still in the board");
+  const { result } = won.match;
+  assert.deepEqual([result.decides, result.final, result.draw, result.winners[0].name], ["leg", false, false, "Alex"]);
+  assert.deepEqual(won.game.sides.map((side) => side.won), [true, false]);
+  assert.deepEqual([won.game.over, won.game.up.name, won.visit.done], [false, "Alex", true]);
+  assert.deepEqual([won.game.route, won.game.leaves, won.game.aim], [[], null, []]);
+
+  const over = state("101", "the match won");
+  assert.deepEqual([over.game.over, over.game.up, over.match.result.final, over.visit.scored], [true, null, true, null]);
+
+  const draw = state("101", "a match that ended level");
+  assert.deepEqual([draw.match.result.draw, draw.match.result.winners], [true, []]);
+  assert.deepEqual(
+    [draw.match.lastLeg.leg, draw.match.lastLeg.winners[0].name, draw.match.lastLeg.checkout],
+    [1, "Alex", 101]
+  );
+  const tie = state("shanghai", "a leg that ended in a tie");
+  assert.deepEqual([tie.match.lastLeg.tied, tie.match.lastLeg.winners, tie.match.leg], [true, [], 2]);
+
+  const cup = state("101", "a finish with the darts left", { tournament: "Tournament · Final" });
+  assert.deepEqual(cup.match.tournament, { name: "Tournament · Final" });
+  // What the next dart can decide comes from the integration, which alone knows the rules.
+  assert.equal(state("101", "the next dart can win the leg").match.stakes, "leg");
+});
+
+test("players have a name to show, a seat, a picture and a key; the bot has its level", () => {
+  const { players } = state("901", "against the bot").game;
+  assert.deepEqual(players.map((player) => pick(player, "name", "named", "seat", "bot", "avatar")), [
+    ["Alex", true, 1, null, "/alex.jpg"],
+    ["Bot", false, 2, 60, null],
+  ]);
+  const guests = state("701", "after the first visit").game.players;
+  assert.deepEqual(pick(guests[1], "name", "named"), ["Player 2", false]);
+  assert.equal(state("around_the_clock", "without a name").game.players[0].name, "Player 1");
+  assert.deepEqual(guests.map((player) => player.key), ["1.1", "1.2"]);
+  // Before the integration says the keys, a seat has to do.
+  const item = recorded("101", "a bust");
+  const scores = item.practice.attributes.scores.map(({ key: _, ...score }) => score);
+  assert.deepEqual(made(changed(item, { scores })).state.game.players.map((player) => player.key), ["1.1", "1.2"]);
+});
+
+test("a side is what a scoreboard has a column for: a player, or both partners", () => {
+  const { sides, players } = state("301", "two teams").game;
+  assert.deepEqual(sides.map((side) => pick(side, "name", "remaining", "score", "up")), [
+    ["Alex & Kim", 159, 159, true],
+    ["Sam & Lea", 241, 241, false],
+  ]);
+  assert.deepEqual(sides[0].players, [players[0], players[2]]);
+  assert.equal(new Set([...sides, ...players].map((item) => item.key)).size, 6);
+  const alone = state("501", "a visit under way").game;
+  assert.deepEqual(alone.sides.map((side) => [side.key, side.name]), alone.players.map((player) => [player.key, player.name]));
+});
+
+test("X01: what is left, the way to finish it or to prepare a finish, and the rules", () => {
+  const { game, visit } = state("501", "a visit under way");
+  assert.deepEqual(pick(game, "mode", "kind", "name", "start", "from", "in", "out", "outerBull", "round", "rounds"), [
+    "x01", "x01", "501", 501, 321, "straight", "double", 25, 2, null,
+  ]);
+  assert.deepEqual(pick(visit, "points", "scored", "marks", "bust", "done"), [61, 61, null, false, false]);
+  const finish = state("101", "a finish with the darts left").game;
+  assert.deepEqual(pick(finish, "route", "leaves", "aim", "note"), [["T17", "BULL"], 0, ["T17"], "T17 Bull"]);
+  const setup = state("301", "a finish out of reach, so darts to set one up").game;
+  assert.ok(setup.leaves > 0 && setup.route.length > 0);
+  const bust = state("101", "a bust");
+  assert.deepEqual([bust.visit.bust, bust.visit.scored, bust.game.sides[0].remaining, bust.game.note], [true, 0, 101, t("bust")]);
+  const master = state("301", "master in and out, bull 50/50 and a round limit").game;
+  assert.deepEqual(pick(master, "in", "out", "outerBull", "rounds"), ["master", "master", 50, 10]);
+  const shut = state("301", "double in, before the double").game;
+  assert.deepEqual([shut.players.map((player) => player.opened), shut.route], [[false, false], []]);
+  assert.ok(shut.aim.includes("D16") && shut.aim.includes("BULL"));
+  assert.deepEqual(state("1001", "with start scores of their own").game.sides.map((side) => side.start), [1001, 501]);
+});
+
+test("Cricket: the rows of the chalkboard, the marks on them and where to aim", () => {
+  const { game, visit } = state("cricket", "a visit under way");
+  assert.deepEqual(game.rows.map((row) => row.target), ["20", "19", "18", "17", "16", "15", "any_bull"]);
+  assert.deepEqual([game.rows[game.aimRow].target, game.lowestWins, visit.marks, visit.scored], ["18", false, 1, null]);
+  assert.deepEqual(game.sides.map((side) => pick(side, "marks", "points", "score")), [
+    [[3, 3, 1, 0, 0, 0, 0], 20, 20],
+    [[0, 0, 3, 1, 0, 0, 0], 0, 0],
+  ]);
+  assert.equal(game.players[0].mpr, 4.8);
+  assert.equal(state("cut_throat", "points for the others").game.lowestWins, true);
+  const wild = state("wild_mouse", "three in a bed").game;
+  assert.deepEqual(wild.rows.slice(-3).map((row) => row.target), ["any_double", "any_treble", "three_in_a_bed"]);
+  assert.equal(wild.rows[wild.aimRow].target, "20");
+  assert.deepEqual(wild.rows.slice(5).map((row) => row.name), ["15", "Bull", "Doubles", "Triples", "3 in a bed"]);
+  const hidden = state("hidden_cricket", "two numbers found").game;
+  assert.deepEqual(hidden.rows.map((row) => row.name), ["18", "14", "?", "?", "?", "?", "Bull"]);
+  assert.equal(hidden.rows.filter((row) => row.target === null).length, 4);
+  assert.equal(state("cricket", "the leg won, the darts still in the board").game.aimRow, null);
+  // A row that everybody has closed is dead, and so is a dart on it.
+  const item = recorded("cricket", "a visit under way");
+  const scores = item.practice.attributes.scores.map((score) => ({ ...score, marks: [3, 0, 0, 0, 0, 0, 0] }));
+  const dead = made(changed(item, { scores })).state;
+  assert.deepEqual(dead.game.rows.map((row) => row.dead), [true, false, false, false, false, false, false]);
+  assert.deepEqual(state("cricket", "a visit under way").darts.map((dart) => dart.dead), [false, true]);
+});
+
+test("the party games: what each has besides points", () => {
+  const killer = state("killer", "a killer who took a life").game;
+  assert.deepEqual(killer.sides.map((side) => pick(side, "score", "lives", "number", "killer", "out")), [
+    [3, 3, 7, true, false],
+    [2, 2, 9, false, false],
+    [3, 3, 11, false, false],
+  ]);
+  assert.deepEqual(pick(killer, "phase", "taken", "target", "aim"), ["play", null, null, ["D9", "D11"]]);
+  assert.deepEqual(pick(state("killer", "a number that somebody has").game, "phase", "taken"), ["choose", 7]);
+  const item = recorded("killer", "a killer who took a life");
+  const scores = item.practice.attributes.scores.map((score) => ({ ...score, killer: true, lives: score.player % 2 }));
+  const last = made(changed(item, { scores })).state.game;
+  assert.deepEqual(last.sides.map((side) => pick(side, "lives", "killer", "out")), [
+    [1, true, false],
+    [0, false, true],
+    [1, true, false],
+  ]);
+  const golf = state("golf", "the second hole");
+  assert.deepEqual(pick(golf.game, "round", "rounds", "playoff", "lowestWins", "target"), [2, 9, false, true, "2"]);
+  assert.deepEqual(golf.game.players[0].scorecard, [1]);
+  const extra = state("count_up", "an extra round after a tie").game;
+  assert.deepEqual([extra.playoff, extra.sides.map((side) => side.out)], [true, [false, false, true]]);
+  assert.deepEqual([state("bermuda", "a miss halves").game.halves, state("bermuda", "played without halving").game.halves], [true, false]);
+  const world = state("round_the_world", "three targets done").game;
+  assert.deepEqual([world.targets, world.sides.map((side) => side.done)], [21, [4, 1]]);
+  const gotcha = state("gotcha", "too far, with double out");
+  assert.deepEqual([gotcha.game.goal, gotcha.game.out, gotcha.game.sides[0].left, gotcha.visit.bust], [101, "double", 20, true]);
+  const baseball = state("baseball", "the second inning");
+  assert.deepEqual([baseball.visit.scored, baseball.game.players[0].scorecard], [2, [6]]);
+});
+
+test("the training games: the target or the score to check out, and how it goes", () => {
+  const clock = state("around_the_clock", "two numbers hit").game;
+  assert.deepEqual(pick(clock, "mode", "target", "done", "steps", "thrown", "plan"), ["training", "3", 2, 21, 3, null]);
+  assert.deepEqual([clock.sides[0].score, clock.up.name], [2, "Alex"]);
+  assert.equal(state("around_the_clock", "two numbers hit").match, null);
+  assert.deepEqual(state("around_the_clock", "the first step of a plan").game.plan, { name: "Warm-up", step: 1, steps: 3 });
+  const finished = state("around_the_clock", "played to its end").game;
+  assert.deepEqual(pick(finished, "over", "up", "target", "note"), [true, null, null, "Done in 21 darts"]);
+  const bobs = state("bobs_27", "the second double").game;
+  assert.deepEqual([...pick(bobs, "points", "hits", "lost", "target"), bobs.sides[0].score], [35, 3, false, "D2", 35]);
+  assert.equal(state("bobs_27", "lost").game.lost, true);
+  const checkout = state("checkout", "a route").game;
+  assert.deepEqual(pick(checkout, "goal", "remaining", "leaves", "attempt", "success"), [141, 81, 0, { visit: 1, visits: 3 }, false]);
+  assert.equal(checkout.sides[0].score, 81);
+  assert.equal(state("checkout", "checked out").game.success, true);
+  assert.equal(state("checkout", "a bust").visit.bust, true);
+  const caught = state("catch_40", "the second target, after a checkout").game;
+  assert.deepEqual(pick(caught, "goal", "done", "checkouts", "points"), [62, 1, 1, 2]);
+  const done = { target: null, finished: true, remaining: null, attempt_visit: undefined, attempt_visits: undefined };
+  const all = made(changed(recorded("catch_40", "the second visit"), {}, done)).state.game;
+  assert.deepEqual(pick(all, "goal", "remaining", "over", "attempt"), [null, null, true, { visit: 1, visits: 1 }]);
+  const jdc = state("jdc_challenge", "the doubles").game;
+  assert.deepEqual([jdc.part, jdc.parts.length, jdc.target], [2, 3, "D2"]);
+  assert.equal(state("singles", "the second number").game.hits, 4);
+  assert.equal(typeof state("treble_20", "the second round").game.average, "number");
+});
+
+test("the bull-off has no score, and says who leads", () => {
+  const { game, match, visit, darts } = state("501", "bull-off, the second dart measured");
+  assert.deepEqual(pick(game, "mode", "kind", "name", "again", "note"), ["bull_off", "bull_off", "Bull-off", false, ""]);
+  assert.deepEqual(game.sides.map((side) => side.score), [null, null]);
+  assert.deepEqual(game.throws.map((item) => [item.player.name, item.bed, item.distance, item.leads]), [
+    ["Alex", "S20", null, false],
+    ["Sam", "25", 7, true],
+  ]);
+  assert.deepEqual([game.aim, match.starter, visit.scored, darts[0].bed], [["BULL", "25"], null, null, "25"]);
+  assert.equal(state("501", "bull-off, thrown again after a tie").game.again, true);
+});
+
+test("the darts are those of the game, with the place where the board saw them", () => {
+  const item = recorded("501", "a visit under way");
+  const { darts } = made(item, { throws: [{ ...thrown("T20"), x: -0.1, y: 0.6 }, thrown("S1", 1)] }).state;
+  assert.deepEqual(darts[0], { bed: "T20", number: 20, multiplier: 3, points: 60, x: -0.1, y: 0.6, dead: false });
+  // The board tells of a dart a moment before or after the game: the game counts.
+  assert.deepEqual(made(item, { throws: [thrown("S5")] }).state.darts.map((dart) => pick(dart, "bed", "x")), [
+    ["T20", null],
+    ["S1", null],
+  ]);
+  // Without a place, as from a dartboard without cameras.
+  assert.deepEqual(pick(made(item, { throws: [{ number: 20, multiplier: 3 }] }).state.darts[0], "x", "y"), [null, null]);
+  // Thrown before the game began, it counts for nothing.
+  const fresh = recorded("101", "a finish with the darts left");
+  assert.deepEqual(made(fresh, { throws: [thrown("MISS"), thrown("BULL", 1)] }).state.darts, [
+    { bed: "MISS", number: 0, multiplier: 0, points: 0, x: 0, y: 0.2, dead: true },
+    { bed: "BULL", number: 25, multiplier: 2, points: 50, x: 0.1, y: 0.2, dead: true },
+  ]);
+});
+
+test("a visit entered as its score has points and no beds", () => {
+  const [, practice] = MOMENTS["a 180 entered as its score"];
+  const darts = [0, 1, 2].map((index) => ({ ...thrown("T20", index), total: true }));
+  const { attributes } = practice;
+  const { state: entered } = made({ practice: { ...practice, attributes: { ...attributes, visit_id: attributes.visit_id - 1 } } }, { throws: darts });
+  assert.deepEqual(entered.darts[0], { bed: null, number: 0, multiplier: 0, points: 60, x: null, y: null, dead: false });
+  assert.deepEqual(entered.visit.events.map((event) => [event.type, event.points, event.beds]), [["visit", 180, [null, null, null]]]);
+});
+
+test("events name players in place of seats, and one of somebody who is gone is history", () => {
+  const players = [{ seat: 1 }, { seat: 2 }];
+  const facts = [
+    { id: 1, visit: 3, seat: 2, type: "life_lost", dart: 1, by: 1, lives: 2, corrected: true },
+    { id: 2, visit: 3, seat: 1, type: "leg_won", dart: 1, winners: [1, 2] },
+    { id: 3, visit: 3, seat: 1, type: "number_taken", dart: 1, owner: 3 },
+    { id: 4, visit: 3, seat: 3, type: "bust", dart: 1 },
+    { id: 5, visit: 3, seat: 1, type: "leg_won", dart: 1, winners: [1, 3] },
+  ];
+  assert.deepEqual(eventsOf(facts, players), [
+    { corrected: true, event: { id: 1, visit: 3, type: "life_lost", dart: 1, by: players[0], lives: 2, player: players[1] } },
+    { corrected: false, event: { id: 2, visit: 3, type: "leg_won", dart: 1, winners: players, player: players[0] } },
+  ]);
+  assert.deepEqual(eventsOf(undefined, players), []);
+  const { visit, game } = state("killer", "a killer who took a life");
+  assert.deepEqual(visit.events.map((event) => event.type), ["dart", "life_lost"]);
+  assert.equal(visit.events[1].by, game.players[0]);
+  assert.equal("seat" in visit.events[1] || "corrected" in visit.events[1], false);
+});
+
+test("without a game that can be played there is no state", () => {
+  assert.equal(made(recorded("killer", "alone, waiting for a second player")), null);
+  assert.equal(made({ practice: { state: "unknown", attributes: {} } }), null);
+  // A game without players is none, and so is one of which the integration says less.
+  const item = recorded("101", "a bust");
+  const { attributes } = item.practice;
+  assert.equal(made(changed(item, { scores: [] })), null);
+  const { moments: _, visit_id: __, leg: ___, ...less } = attributes;
+  const old = made({ ...item, practice: { ...item.practice, attributes: { ...less, legs_to_win: undefined, sets_to_win: undefined } } }).state;
+  assert.deepEqual([old.visit.id, old.visit.events, old.match.leg, old.match.legsToWin, old.match.setsToWin], [0, [], 1, 1, 1]);
+});

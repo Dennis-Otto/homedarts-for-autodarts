@@ -4,7 +4,7 @@
  * strategy, so it brings its own editor element.
  */
 
-import { translate } from "./texts.js";
+import { language, translate } from "./texts.js";
 import {
   bySeat,
   CARD_TYPE,
@@ -22,6 +22,7 @@ import {
 } from "./entities.js";
 import { loadForm } from "./page.js";
 import { STRATEGY_HELPERS, STRATEGY_LABELS, strategyForm } from "./editors.js";
+import { looksSoon } from "./looks.js";
 
 const SETTING_KEYS = [
   "switch.auto_calibrate_on_start",
@@ -252,11 +253,15 @@ const STRATEGY_SCOREBOARD = [
   "keep_awake",
 ];
 
+// The look of the scoreboard, and the settings that each look has under a key of its own.
+const LOOK_OPTION = /^skin(?:_[a-z][a-z0-9-]*)?$/;
+
 // The options set in the dashboard's settings, without the empty ones.
 function scoreboardOptions(config) {
   const chosen = config?.scoreboard && typeof config.scoreboard === "object" ? config.scoreboard : {};
   const set = (value) => value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length);
-  return Object.fromEntries(STRATEGY_SCOREBOARD.filter((key) => set(chosen[key])).map((key) => [key, chosen[key]]));
+  const known = [...STRATEGY_SCOREBOARD, ...Object.keys(chosen).filter((key) => LOOK_OPTION.test(key))];
+  return Object.fromEntries(known.filter((key) => set(chosen[key])).map((key) => [key, chosen[key]]));
 }
 
 // The scoreboard fills the screen of a tablet or TV at the board, with the options of
@@ -476,10 +481,19 @@ export function strategyElements(Base) {
       if (!this._hass || !this._config || !customElements.get("ha-form")) return;
       if (!this._form) {
         const form = document.createElement("ha-form");
-        form.schema = strategyForm(this._hass);
+        const schema = strategyForm(this._hass);
+        form.schema = schema;
         form.computeLabel = (field) => (field.name ? translate(this._hass, STRATEGY_LABELS[field.name] ?? field.name) : undefined);
         form.computeHelper = (field) =>
           STRATEGY_HELPERS[field.name] ? translate(this._hass, STRATEGY_HELPERS[field.name]) : undefined;
+        this.looks?.addFields({
+          form,
+          schema: schema.find((field) => field.name === "scoreboard").schema,
+          at: 0,
+          t: (key) => translate(this._hass, key),
+          lang: language(this._hass),
+          config: this._config.scoreboard,
+        });
         form.addEventListener("value-changed", (event) => {
           event.stopPropagation();
           const config = { ...event.detail.value };
@@ -508,8 +522,8 @@ export function strategyElements(Base) {
     }
 
     static async getConfigElement() {
-      await loadForm();
-      return document.createElement(STRATEGY_EDITOR_TYPE);
+      const [looks] = await Promise.all([looksSoon(), loadForm()]);
+      return Object.assign(document.createElement(STRATEGY_EDITOR_TYPE), { looks });
     }
   }
 

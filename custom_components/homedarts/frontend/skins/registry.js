@@ -1,0 +1,296 @@
+/*
+ * The skins of the page: those that their files push into window.homedartsSkins, with the
+ * parts that the card loads once somebody has chosen one, and what is wrong with them.
+ */
+
+import { settingFault, wordsOf } from "./settings.js";
+
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape"];
+const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
+const SCENES = ["game"];
+const API = 1;
+// A file that doesn't come is asked for again after these milliseconds: a tablet wakes up
+// before its Wi-Fi does.
+const TRIES = [1000, 3000, 10000, 30000];
+// A scene that failed so often stays off until the page loads again.
+const MOST_FAILURES = 3;
+// Where a page keeps what it draws, and which skins ended a page while it drew them.
+const DRAWING = "homedarts-skin-drawing";
+const HUNG = "homedarts-skins-hung";
+const DAY = 86400000;
+// A mark that is younger belongs to another page that draws at this very moment.
+const MOMENT = 2000;
+
+// How many letters two words differ by (Levenshtein).
+function distance(one, other) {
+  let row = Array.from({ length: other.length + 1 }, (_, place) => place);
+  for (const [index, letter] of [...one].entries()) {
+    const next = [index + 1];
+    for (const [place, wanted] of [...other].entries()) {
+      next.push(Math.min(row[place] + (letter === wanted ? 0 : 1), row[place + 1] + 1, next[place] + 1));
+    }
+    row = next;
+  }
+  return row[other.length];
+}
+
+// The name that somebody meant.
+function meant(field, known) {
+  const found = known.find((name) => distance(field.toLowerCase(), name) < 3);
+  return found ? `, did you mean ${found}?` : "";
+}
+
+const store = {
+  read(key) {
+    try {
+      return JSON.parse(window.localStorage.getItem(key));
+    } catch {
+      return null;
+    }
+  },
+  write(key, value) {
+    try {
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // A browser that keeps nothing for this page.
+    }
+  },
+};
+
+// A skin as the page knows it: what its file said, and what became of its parts.
+class Skin {
+  constructor(said) {
+    const { id, version, api, issues, settings, from, file } = said;
+    Object.assign(this, { id, name: said.name ?? id, version: String(version ?? ""), issues, from, file });
+    this.settings = [];
+    this.said = { settings, api };
+    // The parts, once they are there; those of a small skin are at once.
+    this.parts = file ? null : said;
+    // Why the skin can't show: "newer", "loading" failed, or "hung" a page.
+    this.trouble = null;
+    this.tries = 0;
+    this.failures = new Map();
+    this.fonts = [];
+    this.hinted = new Set();
+  }
+
+  get title() {
+    return `${wordsOf(this.name, "en")} ${this.version}`.trim();
+  }
+}
+
+export class Registry {
+  constructor(load = (address) => import(address)) {
+    this.known = new Map();
+    // The looks of the cards on the page.
+    this.looks = new Set();
+    this.load = load;
+    // ?homedarts_skin=standard starts a page without skins, for a wall that shows none any more.
+    this.off = new URLSearchParams(window.location.search).get("homedarts_skin") === "standard";
+    this.readHung();
+    // The array stays the one that the files push into, with a push of its own from now on: so
+    // it doesn't matter which of them loads first.
+    const pushed = Array.isArray(window.homedartsSkins) ? window.homedartsSkins : [];
+    window.homedartsSkins = pushed;
+    pushed.push = (...skins) => {
+      Array.prototype.push.apply(pushed, skins);
+      skins.forEach((skin) => this.add(skin));
+      return pushed.length;
+    };
+    pushed.forEach((skin) => this.add(skin));
+    this.follow();
+  }
+
+  // What the author of a skin should know, once for each page.
+  hint(skin, text) {
+    if (skin.hinted.has(text)) return;
+    skin.hinted.add(text);
+    console.info(`HomeDarts: the skin ${skin.title}: ${text}`);
+  }
+
+  // What a user should know: that a skin doesn't show, why, and whom to tell.
+  complain(skin, text, error) {
+    if (skin.hinted.has(text)) return;
+    skin.hinted.add(text);
+    const where = skin.issues ? ` Report it at ${skin.issues}` : "";
+    console.warn(`HomeDarts: the skin ${skin.title} ${text}.${where}`, ...(error ? [error] : []));
+  }
+
+  // Registering ----------------------------------------------------------------------------
+
+  add(said) {
+    const id = said?.id;
+    if (typeof id !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(id) || id === "standard") {
+      console.warn(`HomeDarts: a skin needs an id of 2 to 32 lower-case letters, digits and hyphens, not ${JSON.stringify(id)}`);
+      return;
+    }
+    const skin = new Skin(said);
+    const before = this.known.get(id);
+    if (before) {
+      console.info(`HomeDarts: the skin ${skin.title} takes the place of ${before.title}`);
+      before.fonts.forEach((font) => document.fonts.delete(font));
+    }
+    this.known.set(id, skin);
+    if (Number(skin.said.api) !== API) {
+      skin.trouble = "newer";
+      this.complain(skin, `is made for the interface ${skin.said.api}, and this HomeDarts has ${API}`);
+    } else this.check(skin, said);
+    if (this.isHung(skin)) {
+      skin.trouble = "hung";
+      this.complain(skin, "stopped the page twice, so it stays off until it has another version");
+    }
+    for (const look of this.looks) look.changed(id);
+  }
+
+  check(skin, said) {
+    for (const field of Object.keys(said)) {
+      if (!FIELDS.includes(field)) this.hint(skin, `${field} is no part of a skin${meant(field, FIELDS)}`);
+    }
+    if (!wordsOf(skin.name, "en")) this.hint(skin, "name needs a text, or one for each language with en");
+    if (!skin.version) this.hint(skin, "version is missing, by which a browser tells new files from old ones");
+    if (!/^https:\/\//.test(skin.issues ?? "")) this.hint(skin, "issues needs the page where people report what is wrong");
+    if (skin.file && !skin.from) this.hint(skin, "file needs from: import.meta.url beside it");
+    for (const setting of Array.isArray(skin.said.settings) ? skin.said.settings : []) {
+      const fault = settingFault(setting);
+      if (fault) this.hint(skin, `the setting ${setting?.id} ${fault}`);
+      else skin.settings.push(setting);
+    }
+    if (skin.parts) this.checkParts(skin);
+  }
+
+  checkParts(skin) {
+    const { parts } = skin;
+    const known = skin.file ? PARTS : FIELDS;
+    if (skin.file && "default" in parts) {
+      this.hint(skin, `${skin.file} exports its parts as default: export each by its name, such as export const scenes = { … }`);
+    } else if (skin.file) {
+      for (const part of Object.keys(parts)) {
+        if (!known.includes(part)) this.hint(skin, `${part} is no part of a skin${meant(part, known)}`);
+      }
+    }
+    for (const scene of Object.keys(parts.scenes ?? {})) {
+      if (!SCENES.includes(scene)) this.hint(skin, `scenes.${scene} is no scene of this HomeDarts${meant(scene, SCENES)}`);
+    }
+    if (typeof parts.colors === "function" && !parts.scenes?.game) this.hint(skin, "colors is a function and never asked without scenes.game");
+    if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");
+    this.addFonts(skin);
+  }
+
+  // Files ----------------------------------------------------------------------------------
+
+  // The address of a file beside the first one of the skin: with what stands behind the name of
+  // that one, such as the tag of the Marketplace, and with the version of the skin, as browsers
+  // keep a file for a month. A file that failed once needs another address to be asked for again.
+  address(skin, name) {
+    if (!skin.from) throw new Error("a file of a skin needs from: import.meta.url beside id");
+    const url = new URL(name, skin.from);
+    for (const [key, value] of new URL(skin.from).searchParams) url.searchParams.set(key, value);
+    if (skin.version) url.searchParams.set("v", skin.version);
+    if (skin.tries) url.searchParams.set("try", skin.tries);
+    return url.href;
+  }
+
+  // Loads the parts of a skin, once somebody has chosen it.
+  async fetch(skin) {
+    if (skin.parts || skin.trouble || skin.loading) return;
+    skin.loading = true;
+    const first = skin.tries;
+    while (!skin.parts && !skin.trouble) {
+      try {
+        const parts = await this.load(this.address(skin, skin.file));
+        skin.parts = parts;
+        this.checkParts(skin);
+      } catch (error) {
+        const wait = error instanceof TypeError ? TRIES[skin.tries - first] : undefined;
+        skin.tries += 1;
+        if (wait === undefined) {
+          skin.trouble = "loading";
+          this.complain(skin, `didn't load ${skin.file}`, error);
+        } else await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
+    skin.loading = false;
+    for (const look of this.looks) look.changed(skin.id);
+  }
+
+  // A file that was missing may be there now that the card is back.
+  again(skin) {
+    if (skin?.trouble !== "loading") return;
+    skin.trouble = null;
+    this.fetch(skin);
+  }
+
+  // A browser takes @font-face only from the page, never from the styles of a scene, and loads
+  // such a font once a text needs it.
+  addFonts(skin) {
+    for (const { family, file, weight = "normal", style = "normal" } of skin.parts.fonts ?? []) {
+      try {
+        const font = new window.FontFace(family, `url("${this.address(skin, file)}")`, { weight, style, display: "swap" });
+        document.fonts.add(font);
+        skin.fonts.push(font);
+      } catch (error) {
+        this.hint(skin, `the font ${family} can't be used: ${error.message}`);
+      }
+    }
+  }
+
+  // Faults ---------------------------------------------------------------------------------
+
+  // A scene or a function of colors failed, in this kind of game.
+  failed(skin, kind, error) {
+    skin.failures.set(kind, (skin.failures.get(kind) ?? 0) + 1);
+    this.complain(skin, `failed in ${kind} (${error?.message ?? error})`, error);
+  }
+
+  gaveUp(skin, kind) {
+    return (skin.failures.get(kind) ?? 0) >= MOST_FAILURES;
+  }
+
+  // Errors that no card can catch, such as in a timer of a skin: the browser says in which
+  // file they happened.
+  follow() {
+    const named = (where, error) => {
+      for (const skin of this.known.values()) {
+        const folder = skin.from && new URL(".", skin.from).href;
+        if (folder && String(where).includes(folder)) this.complain(skin, `has an error (${error?.message ?? error})`, error);
+      }
+    };
+    window.addEventListener("error", (event) => named(event.filename, event.error ?? event.message));
+    window.addEventListener("unhandledrejection", (event) => named(event.reason?.stack, event.reason));
+    for (const query of ["(prefers-reduced-motion: reduce)", "(prefers-color-scheme: dark)"]) {
+      window.matchMedia(query).addEventListener?.("change", () => {
+        for (const look of this.looks) look.later();
+      });
+    }
+  }
+
+  // Nothing can stop a loop without an end in a scene: the page stands still, and so does the
+  // next one. So the card leaves a mark before each drawing and takes it off afterwards. A page
+  // that finds one knows which skin ended the page before it, and the second one of a version
+  // within a day switches that version off.
+  readHung() {
+    const drawn = store.read(DRAWING);
+    this.hung = store.read(HUNG) ?? {};
+    const now = Date.now();
+    if (!drawn || now - drawn.at < MOMENT) return;
+    store.write(DRAWING, null);
+    const before = this.hung[drawn.skin];
+    this.hung[drawn.skin] = { at: now, off: before?.off === true || now - (before?.at ?? 0) < DAY };
+    store.write(HUNG, this.hung);
+  }
+
+  isHung(skin) {
+    return this.hung[`${skin.id} ${skin.version}`]?.off === true;
+  }
+
+  // Runs what a skin does, with the mark around it.
+  guarded(skin, action) {
+    store.write(DRAWING, { skin: `${skin.id} ${skin.version}`, at: Date.now() });
+    try {
+      return action();
+    } finally {
+      store.write(DRAWING, null);
+    }
+  }
+}

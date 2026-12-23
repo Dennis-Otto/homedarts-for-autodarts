@@ -109,7 +109,11 @@ const versions = (feature, browsers) => browsers.map((browser) => `${browser} ${
 
 test("the check reads every file of the cards", () => {
   // A file that the card module needs runs in the same browsers.
-  const needed = [...CARDS.matchAll(/^(?:import|export \*)[^;"]*"\.\/([^"]+)";$/gm)].map((match) => match[1]);
+  const needed = SOURCES.flatMap((source, index) =>
+    [...source.matchAll(/^(?:import|export \*)[^;"]*"(\.\/[^"]+)";$/gm)].map(
+      ([, name]) => new URL(name, `file:///${FILES[index]}`).pathname.slice(1)
+    )
+  );
   assert.ok(new Set(needed).size > 20);
   assert.deepEqual(needed.filter((name) => !FILES.includes(name)), []);
 });
