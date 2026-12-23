@@ -67,7 +67,7 @@ You need a text editor and some HTML and CSS. A skin is one file of JavaScript, 
     .wall { height: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(22cqw, 1fr)); align-content: center; text-align: center; }
     .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
-    b { display: block; font-size: 2.8em; line-height: 1.1; }
+    b { display: block; font-size: 2.5em; line-height: 1.1; }
     small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
   `,
   scenes: {
@@ -110,6 +110,7 @@ Everything else is there when you want it. A few of the fields:
 - **`game.kind`** is the game, such as `"x01"`, `"cricket"` or `"killer"`, and each kind has fields of its own: `route` and `leaves` in X01, `rows` and `marks` in Cricket, `lives` and `number` in Killer, `scorecard` in Golf.
 - **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
 - **`match`** has the format, the leg, who won and what the next dart can decide (`stakes`). It is `null` in a training game.
+- **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.
 - **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
 
@@ -128,16 +129,18 @@ What a scene returns:
 
 A scene is **sealed**: it has your styles and none of the page, and your styles reach nothing else. It fills a room that is a size container, so `cqw` and `cqh` are a hundredth of its width and height, on a phone as on a TV. It is a picture: it takes no taps, and screen readers get the game from the card in words.
 
-These are real rooms, in pixels. Killer with eight players in the smallest one is the hardest picture of all:
+These are real rooms, in pixels, alone and with the *Keys* or the *Board* of the keypad. Killer with eight players in the smallest one is the hardest picture of all:
 
-| Screen | The scene alone | With the keypad |
-| --- | --- | --- |
-| Phone upright, in a dashboard | 344 × 430 | 344 × 430 |
-| Phone upright, `full_height` | 360 × 580 | 360 × 270 |
-| Phone on its side, `full_height` | 810 × 190 | 400 × 190 |
-| Tablet upright, `full_height` | 780 × 880 | 780 × 650 |
-| Tablet on its side, `full_height` | 1120 × 420 | 660 × 440 |
-| TV, 1280 × 720 | 1220 × 350 | 720 × 380 |
+| Screen | The scene alone | With *Keys* | With *Board* |
+| --- | --- | --- | --- |
+| Phone upright, in a dashboard | 344 × 430 | 344 × 430 | 344 × 430 |
+| Phone upright, `full_height` | 360 × 580 | 360 × 270 | 360 × 110 |
+| Phone on its side, `full_height` | 810 × 190 | 400 × 190 | 400 × 190 |
+| Tablet upright, `full_height` | 780 × 880 | 780 × 650 | 780 × 170 |
+| Tablet on its side, `full_height` | 1120 × 420 | 660 × 440 | 660 × 440 |
+| TV, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
+
+A result above it, such as *Alex wins the match*, takes some 50 more: a phone on its side then leaves 810 × 140. A scene never gets less than 96 of height.
 
 ## Colors
 
@@ -180,6 +183,23 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **Return the same object** as long as the scene goes on. Keep nothing in it: `mount` runs once for each card, and again whenever the card comes back to the page.
 - **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once.
 - **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
+
+**HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
+
+```js
+const last = {
+  game({ darts, visit }, ui) {
+    const dart = darts.at(-1) ?? null;
+    return ui.html`<div class="wall">
+      ${dart && ui.html`<b class="hit" data-key="${visit.id}.${darts.length}">${ui.bed(dart.bed)}</b>`}
+    </div>`;
+  },
+};
+const styles = `
+  .hit { animation: hit .4s; }
+  @keyframes hit { from { transform: scale(3); opacity: 0; } }
+`;
+```
 
 ## Settings, fonts and files
 

@@ -369,7 +369,7 @@ interface GameBase {
   players: Player[];
   /** The most that this game takes: 4 in X01 and Cricket, 8 in the party games, 1 in training. A layout for that many always fits. */
   maxPlayers: number;
-  /** Who throws; `null` once the game is over. */
+  /** Who throws; `null` once the game is over: `match.result.winners` says who won then. */
   up: Player | null;
   /**
    * Who throws once the darts are pulled, as it stands: a dart that decides the leg changes it. In
@@ -548,7 +548,7 @@ export interface Board {
   byHand: boolean;
 }
 
-/** The place that the scene has. */
+/** The place that the scene has: from 1850 × 730 on a TV down to 360 × 110 on a phone with the board of the keypad open, and never less than 96 of height. */
 export interface Room {
   /** In CSS pixels. A living scene hears of another size with the cause `size`. */
   width: number;

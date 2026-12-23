@@ -9,7 +9,7 @@ import { browser, look } from "./skins-browser.mjs";
 import { made, MOMENTS, STATES } from "./skins.mjs";
 import * as cards from "../../custom_components/homedarts/frontend/homedarts-card.js";
 import { helpers } from "../../custom_components/homedarts/frontend/skins/helpers.js";
-import { Html } from "../../custom_components/homedarts/frontend/skins/html.js";
+import { Html, render } from "../../custom_components/homedarts/frontend/skins/html.js";
 import { settingsOf } from "../../custom_components/homedarts/frontend/skins/settings.js";
 import { frozen } from "../../custom_components/homedarts/frontend/skins/state.js";
 
@@ -60,6 +60,26 @@ test("the page of the skins shows the first example as it is", () => {
   const read = (path) => readFileSync(new URL(path, FOLDER), "utf8").replaceAll("\r\n", "\n");
   const example = read("homedarts-first.js");
   for (const page of ["../skins.md", "../skins.de.md"]) assert.ok(read(page).includes(`\`\`\`js\n${example}\`\`\`\n`), page);
+});
+
+test("the animation of the documentation plays for each dart, and for nothing else", () => {
+  const pages = ["../skins.md", "../skins.de.md"].map((page) => readFileSync(new URL(page, FOLDER), "utf8").replaceAll("\r\n", "\n"));
+  const [[, code], [, other]] = pages.map((page) => /```js\n(const last = [^]*?)```/.exec(page));
+  assert.equal(other, code);
+  const { last, styles } = new Function(`${code} return { last, styles };`)();
+  assert.match(styles, /\.hit \{ animation: hit/);
+  const ui = helpers(cards, { about: () => ({ hass: { language: "en" } }), settings: {}, file: (name) => name, hint: assert.fail });
+  const box = window.document.createElement("div");
+  const [before, now] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }).state);
+  const draw = (state) => {
+    render(box, last.game(state, ui));
+    return box.querySelector(".hit");
+  };
+  const hit = draw(now);
+  assert.equal(hit.textContent, ui.bed(now.darts.at(-1).bed));
+  assert.equal(draw(now), hit);
+  assert.notEqual(draw({ ...now, darts: [...now.darts, now.darts[0]] }), hit);
+  assert.equal(draw({ ...before, darts: [] }), null);
 });
 
 test("an example draws every game with what is in it, and nothing that shows a mistake", () => {

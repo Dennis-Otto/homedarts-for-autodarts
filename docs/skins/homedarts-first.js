@@ -11,7 +11,7 @@
     .wall { height: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(22cqw, 1fr)); align-content: center; text-align: center; }
     .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
-    b { display: block; font-size: 2.8em; line-height: 1.1; }
+    b { display: block; font-size: 2.5em; line-height: 1.1; }
     small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
   `,
   scenes: {

@@ -67,7 +67,7 @@ Du brauchst einen Texteditor und etwas HTML und CSS. Ein Skin ist eine Datei in 
     .wall { height: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(22cqw, 1fr)); align-content: center; text-align: center; }
     .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
-    b { display: block; font-size: 2.8em; line-height: 1.1; }
+    b { display: block; font-size: 2.5em; line-height: 1.1; }
     small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
   `,
   scenes: {
@@ -110,6 +110,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **`game.kind`** ist das Spiel, etwa `"x01"`, `"cricket"` oder `"killer"`, und jedes hat eigene Felder: `route` und `leaves` bei X01, `rows` und `marks` bei Cricket, `lives` und `number` bei Killer, `scorecard` bei Golf.
 - **`game.aim`** hat die Felder, auf die als Nächstes gezielt wird, für eine Scheibe, die du zeichnest. **`darts`** hat die Darts im Board mit der Stelle, an der sie stecken.
 - **`match`** hat das Format, das Leg, wer gewonnen hat und was der nächste Dart entscheiden kann (`stakes`). In einem Trainingsspiel ist es `null`.
+- **`game.up`** ist, wer wirft, und `null`, sobald das Spiel vorbei ist. Eine Szene, die immer jemanden zeigt, nimmt dann `match?.result?.winners[0]`.
 - **`visit`** hat die Punkte der Aufnahme, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben.
 - **`room`** ist die Größe der Szene in Pixeln, und ob ein Tastenfeld neben ihr steht.
 
@@ -128,16 +129,18 @@ Was eine Szene zurückgibt:
 
 Eine Szene ist **abgeschlossen**: Sie hat deine Styles und keine der Seite, und deine erreichen nichts anderes. Sie füllt einen Raum, der ein Größen-Container ist; `cqw` und `cqh` sind also ein Hundertstel seiner Breite und Höhe, auf dem Handy wie auf dem Fernseher. Sie ist ein Bild: Sie nimmt keine Tipps an, und Screenreader bekommen das Spiel von der Karte in Worten.
 
-Das sind echte Räume, in Pixeln. Killer mit acht Spielern im kleinsten ist das schwerste Bild von allen:
+Das sind echte Räume, in Pixeln, allein und mit den *Tasten* oder der *Scheibe* des Tastenfelds. Killer mit acht Spielern im kleinsten ist das schwerste Bild von allen:
 
-| Bildschirm | Die Szene allein | Mit dem Tastenfeld |
-| --- | --- | --- |
-| Handy hochkant, in einem Dashboard | 344 × 430 | 344 × 430 |
-| Handy hochkant, `full_height` | 360 × 580 | 360 × 270 |
-| Handy quer, `full_height` | 810 × 190 | 400 × 190 |
-| Tablet hochkant, `full_height` | 780 × 880 | 780 × 650 |
-| Tablet quer, `full_height` | 1120 × 420 | 660 × 440 |
-| Fernseher, 1280 × 720 | 1220 × 350 | 720 × 380 |
+| Bildschirm | Die Szene allein | Mit *Tasten* | Mit *Scheibe* |
+| --- | --- | --- | --- |
+| Handy hochkant, in einem Dashboard | 344 × 430 | 344 × 430 | 344 × 430 |
+| Handy hochkant, `full_height` | 360 × 580 | 360 × 270 | 360 × 110 |
+| Handy quer, `full_height` | 810 × 190 | 400 × 190 | 400 × 190 |
+| Tablet hochkant, `full_height` | 780 × 880 | 780 × 650 | 780 × 170 |
+| Tablet quer, `full_height` | 1120 × 420 | 660 × 440 | 660 × 440 |
+| Fernseher, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
+
+Ein Ergebnis darüber, etwa *Alex gewinnt das Match*, nimmt noch einmal rund 50: Ein Handy quer lässt dann 810 × 140. Weniger als 96 in der Höhe bekommt eine Szene nie.
 
 ## Farben
 
@@ -180,6 +183,23 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **Gib dasselbe Objekt zurück,** solange die Szene weitergeht. Behalte nichts darin: `mount` läuft einmal für jede Karte und wieder, sobald die Karte auf die Seite zurückkommt.
 - **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort.
 - **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
+
+**Auch HTML kann sich bewegen.** Ein gleiches Element bleibt, seine CSS-Animation läuft also einmal. Gib ihm einen `data-key`, der sich mit dem Dart ändert: Dann bringt jeder Dart ein neues, das sie wieder abspielt:
+
+```js
+const last = {
+  game({ darts, visit }, ui) {
+    const dart = darts.at(-1) ?? null;
+    return ui.html`<div class="wall">
+      ${dart && ui.html`<b class="hit" data-key="${visit.id}.${darts.length}">${ui.bed(dart.bed)}</b>`}
+    </div>`;
+  },
+};
+const styles = `
+  .hit { animation: hit .4s; }
+  @keyframes hit { from { transform: scale(3); opacity: 0; } }
+`;
+```
 
 ## Einstellungen, Schriften und Dateien
 
