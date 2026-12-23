@@ -409,7 +409,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `full_height` | boolean | `false` | Fill the height of the screen, for a view in panel mode |
 | `show_visit` | boolean | `true` | Show the darts of the current visit |
 | `show_status` | boolean | `true` | Show the board status |
-| `fullscreen_button` | boolean | `true` | Show the [full-screen button](scoreboard.md#full-screen) at the top right, where the browser offers full screen: the scoreboard alone on the screen, without the browser's bars and Home Assistant's header and sidebar |
+| `fullscreen_button` | boolean | `true` | Show the [full-screen button](scoreboard.md#full-screen) at the top right, where the browser offers full screen or can fill the page: the scoreboard alone on the screen, without the browser's bars and Home Assistant's header and sidebar |
 | `keep_awake` | boolean | `true` | Keep the screen on while the scoreboard is in full screen, where the browser allows it: at an `https://` address, in the browser and in the Companion app alike |
 | `caller` | boolean | `false` | Switch the caller on: the screen announces visits, what a player requires, busts and game shots |
 | `call_scores` | boolean | `true` | Call the score of every visit (Cricket: its marks) |
