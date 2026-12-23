@@ -242,6 +242,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
     );
     touch-action: manipulation;
   }
+  /* On an iPad, the button that leaves full screen lies on the top left corner, above the page:
+     the title makes room for it. Only Safari's engine on a touch screen knows the property. */
+  @supports (-webkit-touch-callout: none) {
+    :host(:fullscreen) .scoreboard > header { padding-left: 72px; }
+  }
   .heading { display: grid; gap: 2px; min-width: 0; }
   /* The title keeps its words whole: where the buttons beside it leave too little room,
      as on a phone, they follow in a row below it. That row is never wider than the card;
