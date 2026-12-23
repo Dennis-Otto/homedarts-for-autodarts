@@ -4,6 +4,18 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.11.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.10.0...v2.11.0) (2026-12-23)
+
+
+### Features
+
+* friends come late and go home early, and the first evening explains itself ([#990](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/990)) ([af8e0da](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/af8e0dac391e541b5798c35cb14abad18bd21dec))
+
+
+### Performance
+
+* **cards:** leave the comments out of what a browser loads ([#988](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/988)) ([af8e0da](https://github.com/Dennis-Otto/homedarts-for-autodarts/commit/af8e0dac391e541b5798c35cb14abad18bd21dec))
+
 ## [2.10.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.9.0...v2.10.0) (2026-12-23)
 
 ### Features
