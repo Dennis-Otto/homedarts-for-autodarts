@@ -175,13 +175,13 @@ Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskar
 Der Status bleibt *Darts werden entnommen*, obwohl das Board leer ist, und neue Darts zählen nicht. Board Manager 2.0.2 beginnt manchmal direkt nach einer Entnahme eine neue und bleibt darin hängen, wie ein Spieler berichtet hat. Solange *Hängende Entnahme lösen* an ist, [setzt die Integration das Board](entities.de.md#eine-entnahme-die-das-board-nie-beendet) nach zehn Sekunden zurück, und es geht weiter; das Protokoll nennt jedes Zurücksetzen auf Stufe Info.
 
 - Um das Board sofort zu lösen, drücke **Erkennung zurücksetzen**.
-- Hängt das Board nach drei Versuchen noch, stoppe und starte die Erkennung oder starte den Board Manager neu.
+- Hängt das Board noch, oder zeigt es weiter einen Dart oder eine Hand, die nicht da sind, drücke **Erkennung neu starten**; in einem laufenden Spiel bietet die Anzeigetafel das nach 15 Sekunden an. Hilft auch das nicht, starte den Board Manager neu.
 
 ### Keine Darts, weil das Board eine Hand sieht
 
 *Hand erkannt* bleibt auf Board Manager 2.1 an, obwohl niemand am Board ist, und kein Dart zählt, auch nach einer Kalibrierung. Bei einem echten Board begann das, als sein Lichtring bei laufender Erkennung eingeschaltet wurde; das Licht ist die wahrscheinliche Ursache, aber nicht bewiesen. Siehe [Eine Hand, die das Board ständig sieht](entities.de.md#eine-hand-die-das-board-ständig-sieht).
 
-- Stoppe und starte die Erkennung, mit dem Schalter *Erkennung* oder indem du den Hinweis *Autodarts-Board sieht ständig eine Hand* bestätigst. Solange *Hängende Entnahme lösen* an ist, tut die Integration das nach einer Minute selbst, wenn kein von ihr geführtes Spiel läuft und kein Dart im Board steckt. Ein Match auf play.autodarts.io hält sie nicht auf.
+- Starte die Erkennung neu, mit der Taste *Erkennung neu starten*, in einem laufenden Spiel auf der Anzeigetafel, oder indem du den Hinweis *Autodarts-Board sieht ständig eine Hand* bestätigst. Solange *Hängende Entnahme lösen* an ist, tut die Integration das nach einer Minute selbst, wenn kein von ihr geführtes Spiel läuft und kein Dart im Board steckt. Ein Match auf play.autodarts.io hält sie nicht auf.
 - Schaltet eine Routine das Licht des Boards, schalte es, bevor die Erkennung startet, oder [starte die Erkennung danach neu](automations.de.md#die-erkennung-nach-dem-licht-neu-starten).
 
 ### Das Board meldet einen Fehler

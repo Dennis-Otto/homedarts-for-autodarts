@@ -1,10 +1,10 @@
 // An evening with friends on the scoreboard: who leaves a match or joins a tournament, what the
 // new game screen answers to a name that it can't take, a game started on another screen, and a
-// board that is away in the middle of a leg.
+// board that is away or stands still in the middle of a leg.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, DEVICE, READY, entityId, loadCards, makeHass, mount, settle, text, update, window } from "./dom.mjs";
+import { $, $$, DEVICE, READY, TODAY, entityId, loadCards, makeHass, mount, settle, text, timers, update, window } from "./dom.mjs";
 
 const { lobbyChange, lobbyChoice, partyView, tournamentMatches } = await loadCards();
 
@@ -320,14 +320,14 @@ test("while the board is away, a running game goes on by hand", (t) => {
   t.after(() => window.localStorage.clear());
   const away = { "sensor.local_status": "unavailable", "binary_sensor.local_connected": "off" };
   const { hass, card } = setup({ ...practice(["Alex", "Sam", "Kim"]), ...away });
-  assert.match(text(card, ".by-hand"), /^The board does not answer\. The game waits for it/);
-  $(card, ".by-hand p").click();
+  assert.match(text(card, ".waits"), /^The board does not answer\. The game waits for it/);
+  $(card, ".waits p").click();
   assert.deepEqual(hass.calls, []);
-  $(card, "[data-by-hand]").click();
+  $(card, '[data-waits="board"]').click();
   assert.deepEqual(hass.calls, [["switch", "turn_on", { entity_id: entityId("switch.practice_manual_entry") }]]);
   const entering = update(hass, { "switch.practice_manual_entry": "on" });
   card.hass = entering;
-  assert.equal($(card, ".by-hand"), null);
+  assert.equal($(card, ".waits"), null);
   assert.equal($$(card, ".pad-number").length, 20);
   // The board is back: the keypad stays until its button puts it away.
   card.hass = update(entering, READY);
@@ -336,9 +336,98 @@ test("while the board is away, a running game goes on by hand", (t) => {
   assert.deepEqual([$(card, ".pad-area").hidden, $(card, ".keypad-toggle").hidden], [true, true]);
   // With the entry on already, one tap is only the keypad's.
   const other = setup({ ...practice(["Alex", "Sam", "Kim"]), ...away, "switch.practice_manual_entry": "on" });
-  $(other.card, "[data-by-hand]").click();
+  $(other.card, '[data-waits="board"]').click();
   assert.deepEqual(other.hass.calls, []);
   assert.equal($$(other.card, ".pad-number").length, 20);
   // Between games there is nothing to go on with.
-  assert.equal($(setup(away).card, ".by-hand"), null);
+  assert.equal($(setup(away).card, ".waits"), null);
+});
+
+const clock = (t) => t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: TODAY });
+const RUNNING = { ...practice(["Alex", "Sam", "Kim"]), "button.restart_detection": "unknown" };
+const STOPPED = { "sensor.local_status": "stopped", "switch.detection": "off" };
+const TAKEOUT = { "sensor.local_status": "takeout_in_progress" };
+
+test("a running game says that the detection is stopped, and one tap starts it", (t) => {
+  clock(t);
+  const { hass, card } = setup({ ...RUNNING, ...STOPPED });
+  // A detection that restarts stands still for a moment.
+  t.mock.timers.tick(2999);
+  assert.deepEqual([$(card, ".waits"), $(card, ".pad-area").hidden], [null, true]);
+  t.mock.timers.tick(1);
+  assert.equal(text(card, ".waits p"), "The detection is stopped, so no dart counts.");
+  assert.equal(text(card, "[data-waits]"), "Start detection");
+  assert.equal($(card, ".pad-area").hidden, false);
+  $(card, "[data-waits]").click();
+  assert.deepEqual(hass.calls, [["switch", "turn_on", { entity_id: entityId("switch.detection") }]]);
+  assert.equal($(card, ".waits"), null);
+  // It is still stopped: the notice is back.
+  t.mock.timers.tick(3000);
+  assert.ok($(card, ".waits"));
+  card.hass = update(hass, { "sensor.local_status": "starting", "switch.detection": "on" });
+  assert.equal($(card, ".waits"), null);
+  card.hass = update(hass, READY);
+  t.mock.timers.tick(60000);
+  assert.deepEqual([$(card, ".waits"), $(card, ".pad-area").hidden], [null, true]);
+});
+
+test("a running game offers a restart of the detection once a takeout takes too long", (t) => {
+  clock(t);
+  const { hass, card } = setup({ ...RUNNING, ...TAKEOUT });
+  t.mock.timers.tick(10000);
+  // The hand that the board sees belongs to the same takeout.
+  card.hass = update(hass, { "sensor.local_status": "throw", "binary_sensor.hand_detected": "on" });
+  t.mock.timers.tick(4999);
+  assert.equal($(card, ".waits"), null);
+  t.mock.timers.tick(1);
+  assert.match(text(card, ".waits p"), /^The board is still waiting for the takeout\. Pull all darts and step back/);
+  assert.equal(text(card, "[data-waits]"), "Restart detection");
+  $(card, "[data-waits]").click();
+  assert.deepEqual(hass.calls, [["button", "press", { entity_id: entityId("button.restart_detection") }]]);
+  assert.equal($(card, ".waits"), null);
+  // The next takeout gets its own time.
+  card.hass = update(hass, READY);
+  card.hass = update(hass, TAKEOUT);
+  t.mock.timers.tick(14999);
+  assert.equal($(card, ".waits"), null);
+  t.mock.timers.tick(1);
+  assert.ok($(card, ".waits"));
+});
+
+test("the scoreboard says nothing of a board that nobody waits for or that it can't help", (t) => {
+  clock(t);
+  // The board without some of its entities, such as those that are disabled.
+  const without = (states, ...keys) => {
+    const { hass, card } = setup({ ...RUNNING, ...states });
+    const gone = keys.map(entityId);
+    card.hass = { ...hass, entities: Object.fromEntries(Object.entries(hass.entities).filter(([id]) => !gone.includes(id))) };
+    return { hass, card };
+  };
+  const byHand = { "switch.practice_manual_entry": "on" };
+  const quiet = {
+    "stopped without a game": setup(STOPPED),
+    "a takeout without a game": setup({ ...TAKEOUT, "button.restart_detection": "unknown" }),
+    "stopped, darts by hand": setup({ ...RUNNING, ...STOPPED, ...byHand }),
+    "a takeout, darts by hand": setup({ ...RUNNING, ...TAKEOUT, ...byHand }),
+    "nothing restarts the detection": without(TAKEOUT, "button.restart_detection"),
+    "nothing starts the detection": without(STOPPED, "switch.detection", "button.start"),
+    "away, no darts by hand": without({ "binary_sensor.local_connected": "off" }, "switch.practice_manual_entry"),
+  };
+  const { hass, card } = without(STOPPED, "switch.detection");
+  t.mock.timers.tick(60000);
+  for (const [name, board] of Object.entries(quiet)) assert.equal($(board.card, ".waits"), null, name);
+  // Without its switch, the button starts the detection.
+  assert.equal(text(card, "[data-waits]"), "Start detection");
+  $(card, "[data-waits]").click();
+  assert.deepEqual(hass.calls, [["button", "press", { entity_id: entityId("button.start") }]]);
+});
+
+test("a scoreboard that left the page waits for no board", () => {
+  const before = timers();
+  const { hass, card } = setup({ ...RUNNING, ...TAKEOUT });
+  assert.ok(timers() > before);
+  card.remove();
+  assert.equal(timers(), before);
+  card.hass = update(hass, { "sensor.num_throws": "1" });
+  assert.equal(timers(), before);
 });

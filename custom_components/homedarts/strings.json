@@ -377,6 +377,9 @@
       "reset": {
         "name": "Reset detection"
       },
+      "restart_detection": {
+        "name": "Restart detection"
+      },
       "restart": {
         "name": "Restart Board Manager"
       },

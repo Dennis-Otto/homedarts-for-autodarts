@@ -90,6 +90,15 @@ import {
   voicePackName,
 } from "./caller.js";
 
+// What a running game waits for: the milliseconds until the scoreboard says so, and the texts
+// of the notice and of its button. A detection that restarts stands still for a moment, and a
+// takeout without darts gets a reset from the integration after ten seconds, which often helps.
+const WAITS = {
+  board: { after: 0, text: "offline_waits", button: "offline_by_hand" },
+  detection: { after: 3000, text: "stopped_waits", button: "start" },
+  takeout: { after: 15000, text: "takeout_waits", button: "restart_detection" },
+};
+
 // Two tiles beside each other on a narrow screen, an odd last one in the middle.
 const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
@@ -566,10 +575,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
   .now-opened .suggestions { margin: 0; }
   .lobby-now [aria-expanded="true"] { border-color: var(--ad-accent); }
   .format-about { margin: 0 0 10px; line-height: 1.4; max-width: 60ch; }
-  /* The board is away: the game waits, or goes on by hand. */
-  .by-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; }
-  .by-hand p { flex: 1 1 16em; margin: 0; color: var(--ad-error-text); font-weight: 600; }
-  .by-hand .action { min-height: 44px; }
+  /* The game waits for the board: why, and the button that goes on. */
+  .waits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; font-size: clamp(14px, 1.8cqi, 28px); }
+  .waits p { flex: 1 1 16em; margin: 0; color: var(--ad-error-text); font-weight: 600; line-height: 1.3; }
+  .waits .action { min-height: 44px; font-size: inherit; }
   .lobby-hint { flex: 1 1 100%; font-weight: 700; color: var(--ad-warn-text); }
   .lobby-hint.lobby-error { color: var(--ad-error-text); }
   .lobby-hint:empty { display: none; }
@@ -840,6 +849,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
+    /* On its side, a phone has no room for a row more: the notice takes that of the darts. */
+    @media (orientation: landscape) {
+      .scoreboard.full:has(> .pad-area:not([hidden]) > .waits) > .visit { display: none; }
+      .scoreboard.full .waits { padding: 0; }
+    }
   }
   /* Darts entered or corrected on a landscape screen: the pad beside the scores, where
      it is in reach without scrolling. */
@@ -1186,6 +1200,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
       clearTimeout(this._tournamentTimer);
+      clearTimeout(this._waitsTimer);
       clearInterval(this._tournamentTick);
       this._tournamentTick = null;
       this._idleOff();
@@ -1476,7 +1491,8 @@ export function scoreboardCard(PadCard) {
         this._lobbyAction(late ? "join-name" : "add-name");
       });
       this._el.pad.addEventListener("click", (event) => {
-        if (event.target.closest("[data-by-hand]")) this._goByHand();
+        const waits = event.target.closest("[data-waits]");
+        if (waits) this._goOn(waits.dataset.waits);
       });
       // Every tap and key at the screen ends idle mode and starts the idle time again.
       for (const kind of ["click", "keydown"]) this._el.board.addEventListener(kind, () => this._touch());
@@ -1851,6 +1867,42 @@ export function scoreboardCard(PadCard) {
     _goByHand() {
       if (!this._manualEntry()) this._call("switch", "turn_on", { entity_id: this._ids.manualEntry });
       chooseKeypad(this._deviceId, true);
+    }
+
+    // What a running game waits for: nobody finds the way on in the settings or on another
+    // card then. Who enters the darts by hand needs neither the board nor its detection.
+    _waitsFor([status, statusText]) {
+      if (status === "offline") return this._ids.manualEntry ? "board" : null;
+      if (this._manualEntry()) return null;
+      if (statusText === "status_stopped") return this._ids.detection || this._ids.start ? "detection" : null;
+      return ["status_takeout", "status_hand"].includes(statusText) && this._ids.restartDetection ? "takeout" : null;
+    }
+
+    // The notice of it, once the game has waited long enough; a timer brings it, as a board
+    // that stands still sends nothing.
+    _waitsHtml(running) {
+      const cause = running ? this._waitsFor(this._status()) : null;
+      if (cause !== this._waits?.cause) this._waits = cause && { cause, since: Date.now() };
+      clearTimeout(this._waitsTimer);
+      if (!cause) return "";
+      const { after, text, button } = WAITS[cause];
+      const left = this._waits.since + after - Date.now();
+      if (left > 0) {
+        if (this.isConnected) this._waitsTimer = setTimeout(() => this._update(), left);
+        return "";
+      }
+      return (
+        `<div class="waits" role="status"><p>${escapeHtml(this._t(text))}</p>` +
+        `<button type="button" class="action" data-waits="${cause}" data-focus="waits">${escapeHtml(this._t(button))}</button></div>`
+      );
+    }
+
+    // The board gets its time once more: a notice that comes back says that it didn't help.
+    _goOn(cause) {
+      if (cause === "board") this._goByHand();
+      else if (cause === "detection") this._toggleDetection();
+      else this._press(this._ids.restartDetection);
+      this._waits = null;
       this._update();
     }
 
@@ -2272,15 +2324,10 @@ export function scoreboardCard(PadCard) {
       // Darts of the current visit correct with a tap; the bot's darts do not.
       const tappable = c.corrections && !this.preview && !away;
       const pad = this.preview || away ? null : this._pad(view, darts);
-      // Without the board, players may go on by hand, which nobody finds in the settings then.
-      const byHand = !pad && !away && !this.preview && status === "offline" && gameState(view) === "running" && !onCast() && Boolean(this._ids.manualEntry);
-      el.pad.hidden = !pad && !byHand;
+      const waits = this._waitsHtml(!pad && !away && !this.preview && !onCast() && gameState(view) === "running");
+      el.pad.hidden = !pad && !waits;
       el.board.classList.toggle("with-pad", Boolean(pad));
       this._showKeypadToggle();
-      const waits = byHand
-        ? `<div class="by-hand" role="status"><p>${escapeHtml(t("offline_waits"))}</p>` +
-          `<button type="button" class="action" data-by-hand data-focus="by-hand">${escapeHtml(t("offline_by_hand"))}</button></div>`
-        : "";
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
       if (!el.visit) return;
       el.visit.hidden = away;

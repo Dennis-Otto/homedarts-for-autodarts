@@ -377,6 +377,9 @@
       "reset": {
         "name": "Erkennung zurücksetzen"
       },
+      "restart_detection": {
+        "name": "Erkennung neu starten"
+      },
       "restart": {
         "name": "Board Manager neu starten"
       },
