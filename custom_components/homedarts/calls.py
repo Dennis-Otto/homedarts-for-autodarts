@@ -24,6 +24,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .coach import Form
 from .const import DOMAIN, LANGUAGES
+from .spelling import spelled
 
 # How a language writes the decimals of an average or a rate: 54.2 or 54,2.
 DECIMAL_MARKS = {"en": ".", "de": ",", "es": ",", "fr": ",", "nl": ","}
@@ -94,8 +95,8 @@ class Caller:
         attributes: Mapping[str, Any],
         form: tuple[str, Form] | None = None,
     ) -> dict[str, str]:
-        """The words a board event brings for the blueprints: its `call`, or
-        the `title` and `summary` of the weekly report, which ends with the form of
+        """The words a board event brings for the blueprints: its `call`, with
+        `spoken` where an engine reads the English words in it wrong, or the `title` and `summary` of the weekly report, which ends with the form of
         whoever practised alone in the week; none for the others."""
         if not self.say:
             return {}
@@ -111,7 +112,11 @@ class Caller:
             # without words, and the blueprints say their own.
             self._broken(f"the {kind} event", error)
             return {}
-        return {} if call is None else {"call": call}
+        if call is None:
+            return {}
+        # What an engine has to be given for it, where that isn't the same.
+        spoken = spelled(call, self.language)
+        return {"call": call} if spoken == call else {"call": call, "spoken": spoken}
 
     def _broken(self, what: str, error: Exception) -> None:
         """Log once that a message of the language fails to format."""

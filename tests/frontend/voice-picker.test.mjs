@@ -37,6 +37,9 @@ class FakeAudioContext {
   }
 }
 
+// What Home Assistant answered is chosen in a task of its own.
+const task = () => new Promise((done) => setTimeout(done, 5));
+
 const PACKS = [
   { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57 },
   { pack: "russ-bray", sounds: 600, recorded: false, missing: 0 },
@@ -104,6 +107,7 @@ async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLO
   const press = async (name) => {
     button(name).click();
     for (let turn = 0; turn < 12; turn += 1) await settle();
+    await task();
   };
   return { element, asked, api, told, values, button, press, hass };
 }
@@ -269,9 +273,44 @@ test("a recording that fails says why, and the voice from before comes back", as
   await press("Record this voice");
   told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 476 });
   told.tell({ pack: "Alan en_GB", state: "failed", done: 5, total: 476, error: "Piper is not running" });
-  await settle();
+  await task();
   assert.deepEqual(values, ["Alan en_GB", "russ-bray"]);
   assert.equal($(element, ".error").textContent, "Piper is not running");
+});
+
+test("a voice whose recording failed before the answer came is not chosen", async () => {
+  const { press, told, values, hass } = await picker({ data: "russ-bray" });
+  const { callWS } = hass;
+  hass.callWS = async (message) => {
+    const answer = await callWS(message);
+    if (message.type === "homedarts/record_voice") told.tell({ ...answer, state: "failed", done: 0, total: 0 });
+    return answer;
+  };
+  await press("Record a better voice");
+  await press("Record this voice");
+  assert.deepEqual(values, []);
+});
+
+// The editor of Home Assistant tells its dialog of a new value a moment later. A dialog that draws
+// itself anew in between, for the states that came with the answer, gives the editor the old one.
+test("a voice is chosen also where the settings are drawn anew with the answer", async () => {
+  const { element, press, hass } = await picker({ data: undefined });
+  const { callWS } = hass;
+  let draws = false;
+  hass.callWS = async (message) => {
+    const answer = await callWS(message);
+    if (message.type !== "homedarts/record_voice") return answer;
+    draws = true;
+    (async () => {
+      for (let turn = 0; turn < 20; turn += 1) await null;
+      draws = false;
+    })();
+    return answer;
+  };
+  element.addEventListener("value-changed", ({ detail }) => (element.data = draws ? undefined : detail.value));
+  await press("Record a better voice");
+  await press("Record this voice");
+  assert.equal(element.data, "Alan en_GB");
 });
 
 test("a recording that Home Assistant refuses changes nothing", async () => {

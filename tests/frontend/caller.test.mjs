@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import {
   callerCalls,
+  callerSounds,
   callerState,
   callerText,
   celebrationHtml,
@@ -425,6 +426,26 @@ test("a dart, a route and a target read like a caller in the card's language", (
       "Target: Bullseye",
     ]
   );
+});
+
+test("a way out of one dart that is the number left is said once, in words and in sounds", () => {
+  // As the texts of every language have them.
+  const t = (key) => ({ say_route: "{remaining}: {route}", say_dart_double: "Double {number}" })[key];
+  const route = { ...all, call_route: true };
+  const pulled = callerState(visit(dart(20, 3)), x01({ remaining: 141, visit: ["T20"] }));
+  for (const [remaining, bed] of [[8, "S8"], [25, "25"]]) {
+    const sam = callerState(visit(), x01({ player: 2, name: "Sam", remaining, route: [bed] }), pulled);
+    assert.deepEqual(calls(pulled, sam, route), ["require"]);
+    const [call] = callerCalls(pulled, sam, { ...route, call_checkouts: false });
+    assert.equal(callerText(call, t), String(remaining));
+    assert.deepEqual(callerSounds(call, () => true, t), [{ sound: `c_${remaining}` }]);
+    assert.deepEqual(callerSounds(call, (key) => !key.startsWith("c_"), t), [{ sound: String(remaining) }]);
+  }
+  // Any other bed says something else than the score does.
+  assert.equal(callerText({ kind: "route", route: ["D6"], remaining: 12 }, t), "12: Double 6");
+  assert.equal(callerText({ kind: "route", route: ["S8"], remaining: 16 }, t), "16: 8");
+  const double = callerState(visit(), x01({ player: 2, name: "Sam", remaining: 12, route: ["D6"] }), pulled);
+  assert.deepEqual(calls(pulled, double, route), ["require", "route"]);
 });
 
 test("with the route on, the caller says where the checkout goes, and after each dart what comes next", () => {

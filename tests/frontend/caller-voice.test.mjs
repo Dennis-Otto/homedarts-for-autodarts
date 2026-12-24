@@ -159,7 +159,7 @@ test("the settings name a pack, or the browser's voice", () => {
   // Only addresses of the media folder count.
   assert.deepEqual(
     voicePack({ sounds: { 180: "180.mp3", busted: [1, "/local/busted.mp3", `${BASE}/busted.mp3`], gameshot: [] } }),
-    { sounds: new Map([["busted", [`${BASE}/busted.mp3`]]]), recorded: false }
+    { sounds: new Map([["busted", [`${BASE}/busted.mp3`]]]), recorded: false, names: false }
   );
 });
 

@@ -4240,6 +4240,26 @@ async (pack) => {
 """
 
 
+# States of Home Assistant come at any time, also with an answer: the dialog of the settings then
+# draws itself anew while the answer is worked on (#1064).
+DRAWS_WITH_ANSWER = f"""() => {{
+  const {{ connection }} = document.querySelector('home-assistant').hass;
+  const [dialog] = ({find("dialog-dashboard-strategy-editor")})();
+  const send = connection.sendMessagePromise.bind(connection);
+  const draws = async () => {{
+    for (let turn = 0; turn < 40; turn += 1) {{
+      dialog.requestUpdate();
+      await null;
+    }}
+  }};
+  connection.sendMessagePromise = async (message) => {{
+    const answer = await send(message);
+    if (message.type === 'homedarts/record_voice') draws();
+    return answer;
+  }};
+}}"""
+
+
 def better_voice(browser: Browser) -> None:
     """The settings of the automatic dashboard record a voice with one tap: the engine is a
     stand-in whose sentences are tones between silences, loud and soft in turn. The pack is
@@ -4260,6 +4280,7 @@ def better_voice(browser: Browser) -> None:
         "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
     )
     engine.locator("[data-do=_engine]").click()
+    page.evaluate(DRAWS_WITH_ANSWER)
     engine.locator("[data-do=_record]").click()
     voice.locator("progress").wait_for(timeout=15000)
     chosen = voice.locator(".voice", has=page.locator("input:checked"))

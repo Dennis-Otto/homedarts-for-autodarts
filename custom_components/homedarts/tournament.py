@@ -1459,6 +1459,13 @@ class TournamentDirector:
             number for number, seat in enumerate(tournament.seats) if seat.key == board
         )
 
+    def entrants(self) -> list[str]:
+        """The names of the players of the tournament being played."""
+        tournament = self.tournament
+        if not self.running or tournament is None:
+            return []
+        return list(tournament.players)
+
     def guests(self) -> list[str]:
         """The keys of the other boards of the tournament being played."""
         tournament = self.tournament

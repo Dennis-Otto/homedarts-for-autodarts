@@ -277,9 +277,9 @@ Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Ro
 <img src="images/de/caller-voice.png" alt="Die Stimme des Callers in den Einstellungen des automatischen Dashboards: Die Stimme des Browsers ist ausgewählt, und unter Bessere Stimme aufnehmen steht Piper, das zu Hause spricht, mit der Stimme Thorsten und den Knöpfen Anhören und Diese Stimme aufnehmen" width="520">
 
 - **Noch keine Sprachausgabe?** Die Einstellungen zeigen die zwei Wege zu einer: [Piper](https://www.home-assistant.io/integrations/piper/) ist kostenlos und spricht bei dir zu Hause, [Home Assistant Cloud](https://www.nabucasa.com/) ist ein Abo mit den natürlichsten Stimmen.
-- **Die Namen deiner Spieler** gehören zur Aufnahme, sodass „Alex, du brauchst 40“ eine Stimme ist. Ein neuer Spieler kommt nach dem ersten beendeten Leg dazu, ein umbenannter wird neu aufgenommen, und der Name eines gelöschten verschwindet. Namen sind persönlich: Nur die Sprachausgabe, die du für diese Stimme gewählt hast, bekommt sie je, und die Einstellungen sagen, ob sie zu Hause oder im Internet spricht. Die Hörprobe einer Sprachausgabe im Internet hat einen erfundenen Namen.
+- **Die Namen deiner Spieler** gehören zur Aufnahme, sodass „Alex, du brauchst 40“ eine Stimme ist. Ein neuer Spieler wird aufgenommen, sobald sein erstes Spiel beginnt, und die erste Ansage mit seinem Namen wartet einen Moment darauf; eine Ansage, die vor der Aufnahme kommt, lässt den Namen weg. Ein umbenannter Spieler wird neu aufgenommen, und der Name eines gelöschten verschwindet. Namen sind persönlich: Nur die Sprachausgabe, die du für diese Stimme gewählt hast, bekommt sie je, und die Einstellungen sagen, ob sie zu Hause oder im Internet spricht. Die Hörprobe einer Sprachausgabe im Internet hat einen erfundenen Namen.
 - **Wer aufnehmen darf:** Administratoren. Alle anderen wählen unter den Stimmen, die da sind, und hören sie an.
-- **Neue Ansagen einer späteren Version** kommen mit einem Tipp auf **… neue Ansagen aufnehmen** in eine frühere Aufnahme, nicht von selbst. Ein Pack, das die Aktion aufgenommen hat, hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
 
 ### Voice-Packs
 
@@ -302,9 +302,9 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Das Match | `matchshot`, dann der Name des Siegers |
 | Wer beginnt | Der Name des Spielers, `first_to_throw`, dann `matchon` für ein Match, wenn das Pack es hat, oder `gameon` |
 | Was ein Spieler braucht | `yr_40`, oder `you_require` und dann `c_40` oder `40`; im Match zuerst der Name des Spielers |
-| Der Name eines Spielers | Eine Datei, die wie der Spieler in Kleinbuchstaben heißt, etwa `alex.mp3`; ohne sie sagt die Stimme des Browsers den Namen |
+| Der Name eines Spielers | Eine Datei, die wie der Spieler in Kleinbuchstaben heißt, etwa `alex.mp3`; ohne sie sagt die Stimme des Browsers den Namen, und eine Stimme, die du in den Einstellungen aufgenommen hast, lässt ihn weg |
 | [Jeder Dart](#für-blinde-und-sehbehinderte-spieler) | Mit seinem Feld `t20`, `d16`, `s5` oder `5`, `bull` für die 25 und `bullseye`, mit seinen Punkten `1` bis `60`, und `outside` für einen Fehlwurf |
-| Der Weg eines Checkouts | Die Dateien seiner Felder; mit dem Rest zuerst `c_62` oder `62` |
+| Der Weg eines Checkouts | Die Dateien seiner Felder; mit dem Rest zuerst `c_62` oder `62`, und die allein, wo der Weg die Zahl selbst ist, etwa die einfache 8 bei Rest 8 |
 | Das nächste Ziel | `bs_target_is`, dann das Ziel: `20` oder `s20`, `d16`, `t20`, `bs_any_double` für ein beliebiges Double, `bull` für das Bull und `bullseye` für das Bullseye allein |
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
 | Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen, `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2`; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |

@@ -349,8 +349,8 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     answer = await ask(client, "record_voice", language="en", voice=VOICE)
     assert answer["error"]["message"].startswith("Home Assistant has no media folder")
     assert (await ask(client, "voice_packs"))["result"] == {"packs": []}
-    assert await voices.async_recorded(hass, PACK) is False
-    await voice_recorder.async_keep_names(hass)
+    assert await voices.async_mark(hass, PACK) is None
+    await voice_recorder.async_keep_packs(hass)
     # Nor before the first pack.
     hass.config.media_dirs = {"local": str(board.folder / "nowhere")}
     assert (await ask(client, "voice_packs"))["result"] == {"packs": []}
@@ -405,6 +405,118 @@ async def test_the_names_follow_the_players(hass, hass_ws_client, board, engine)
     assert words(board.folder / "russ-bray").keys() == {"180"}
 
 
+async def test_a_name_comes_as_soon_as_its_player_takes_part(
+    hass, hass_ws_client, board, engine
+):
+    """The first leg of a new player already has calls with the name, in the voice of the
+    pack, and the scoreboard hears of the sound at once."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = board.folder / PACK
+    scoreboard = await hass_ws_client(hass)
+    assert (await ask(scoreboard, "voice_pack_changes"))["success"] is True
+    engine.rendered.clear()
+    await board.local.async_set_player_name(0, "Anatoli")
+    await spoken(hass)
+    assert engine.rendered == []
+    await board.local.async_play(501)
+    await spoken(hass)
+    assert engine.rendered == ["Anatoli"]
+    assert (await scoreboard.receive_json())["event"] == {"pack": PACK}
+    answer = (await ask(client, "voice_pack", pack=PACK))["result"]
+    assert answer["names"] is True and answer["sounds"]["anatoli"]
+    # Whoever has thrown is known from then on, and stays without a finished leg.
+    board.local.games.practice.profiles.visit("Anatoli", 60, dt_util.now())
+    await board.local.async_play(0)
+    await spoken(hass)
+    assert (pack / "anatoli.mp3").is_file()
+    # Somebody who has only looked in goes with the game.
+    await board.local.async_set_player_name(0, "Kim")
+    await board.local.async_play(501)
+    await spoken(hass)
+    assert (pack / "kim.mp3").is_file()
+    await board.local.async_play(0)
+    await spoken(hass)
+    assert not (pack / "kim.mp3").exists()
+    assert names_of(pack).keys() == {"alex", "j. r.", "anatoli"}
+    # The players of a tournament as well, before their first match.
+    await board.local.async_start_tournament([], players=["Robin", "Sam", "Alex"])
+    await spoken(hass)
+    assert sorted(engine.rendered) == ["Anatoli", "Kim", "Robin", "Sam"]
+
+
+GERMAN = {"engine": ENGINE, "language": "de-DE", "name": "Thorsten"}
+OLD = {"gameshot": "Game shot, und das Leg!", "t20": "Triple 20"}
+RENEWED = {"gameshot": "Gehm schott, und das Legg!", "t20": "Trippel 20"}
+
+
+async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
+    hass, hass_ws_client, board, engine
+):
+    """A pack that somebody recorded in the settings gets the calls that are new, and
+    those whose words have changed, without a tap that nobody knows of."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=GERMAN)
+    pack = board.folder / "Thorsten de-DE"
+    # As a release before 2.20 left it, but for a call of the user's own.
+    saved = json.loads((pack / MARK).read_text("utf-8"))
+    said = saved.pop("said")
+    (pack / MARK).write_text(json.dumps(saved), "utf-8")
+    for file, text in OLD.items():
+        (pack / f"{file}.mp3").write_bytes(text.encode())
+    (pack / "draw.mp3").unlink()
+    recorded(pack, "gameshot+2.mp3")
+    before = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert listed["missing"] > len(RENEWED)
+    await board.local.async_play(501)
+    engine.rendered.clear()
+    # The engine speaks another format by now. A game that begins has the engine to itself.
+    engine.extension = "wav"
+    engine.meanwhile = lambda: hass.async_create_task(board.local.async_play(501))
+    await board.local.async_play(0)
+    await spoken(hass)
+    assert len(engine.rendered) == 1
+    engine.meanwhile = None
+    await board.local.async_play(0)
+    await spoken(hass)
+    now = words(pack)
+    assert {file: now[file] for file in RENEWED} == RENEWED and now["draw"]
+    assert not (pack / "gameshot.mp3").exists() and (pack / "gameshot+2.mp3").exists()
+    # Each once, and nothing whose words are the same.
+    assert len(engine.rendered) == len(set(engine.rendered)) == listed["missing"]
+    assert now["yr_40"] == "Du brauchst 40" and "yr_40" in said
+    assert "Du brauchst 40" not in engine.rendered
+    assert json.loads((pack / MARK).read_text("utf-8"))["said"] == said
+    assert (await ask(client, "voice_packs"))["result"]["packs"][0]["missing"] == 0
+    # A browser that keeps the old sound has another address for the new one.
+    after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
+    assert before["t20"][0].endswith("t20.mp3")
+    assert after["t20"][0].split("?")[0].endswith("t20.wav") and "?" in after["t20"][0]
+
+
+async def test_an_update_looks_at_the_packs_once_home_assistant_has_started(
+    hass, hass_ws_client, board, engine, freezer
+):
+    """Also with a game that somebody left standing, unless darts still land in it."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    await board.local.async_play(501)
+    (board.folder / PACK / "gameon.mp3").unlink()
+    engine.rendered.clear()
+    await hass.config_entries.async_reload(board.entry.entry_id)
+    await spoken(hass)
+    freezer.tick(601)
+    training = board.entry.runtime_data.local.games.training
+    training.last_activity = dt_util.utcnow().isoformat()
+    await voice_recorder.async_keep_packs(hass)
+    assert engine.rendered == []
+    freezer.tick(601)
+    await hass.config_entries.async_reload(board.entry.entry_id)
+    await spoken(hass)
+    assert engine.rendered == ["Game on!"]
+
+
 async def test_a_name_that_failed_comes_with_the_next_leg(
     hass, hass_ws_client, board, engine
 ):
@@ -437,8 +549,8 @@ async def test_a_board_that_is_away_keeps_its_players(
     client = await hass_ws_client(hass)
     await record(hass, client, voice=VOICE)
     await hass.config_entries.async_unload(board.entry.entry_id)
-    assert voice_recorder.players(hass) == ([], False)
-    await voice_recorder.async_keep_names(hass)
+    assert voice_recorder.players(hass) == ([], None)
+    await voice_recorder.async_keep_packs(hass)
     assert names_of(board.folder / PACK).keys() == {"alex", "j. r."}
 
 
@@ -538,11 +650,14 @@ def test_the_mark_of_a_pack(tmp_path):
     names = {"alex": "alex", "a": "../../secret", "b": "x/y", "c": 3, "d": "D"}
     names["e"] = "180"
     saved = {"engine": "tts.a", "language": "en", "voice": 7, "names": names}
+    saved["said"] = {"busted": "No score", "0": 0}
     mark.write_text(json.dumps(saved), "utf-8")
     # Without the home that recorded it, the names are nobody's.
-    assert read_mark(tmp_path, "here") == Mark(Voice("tts.a", "en"), None, None)
+    assert read_mark(tmp_path, "here") == Mark(
+        Voice("tts.a", "en"), None, None, {"busted": "No score"}
+    )
     mark.write_text(json.dumps(saved | {"home": "here"}), "utf-8")
-    known = Mark(Voice("tts.a", "en"), {"alex": "alex"}, "here")
+    known = Mark(Voice("tts.a", "en"), {"alex": "alex"}, "here", {"busted": "No score"})
     assert read_mark(tmp_path, "here") == known
     assert read_mark(tmp_path, "elsewhere") is None
 
