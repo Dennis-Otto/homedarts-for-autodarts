@@ -173,7 +173,7 @@ Two skins are ready for your scoreboard, both free. The button opens the skin in
 
 **A TV final for your dartboard:** a hall in 3D, a crowd that holds its breath, and your name in gold when you win.
 
-<a href="https://github.com/user-attachments/assets/419c76a2-85e4-43f7-9206-a337c98e29df"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/big-show-en.webp" alt="The film of Big Show: Alex walks onto the stage of a hall in golden letters, three darts land in the treble 20, and a golden 180 stands between fire and paper. Tap to play it with sound" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/big-show-en.webp" alt="The film of Big Show: Alex walks onto the stage of a hall in golden letters, three darts land in the treble 20, and a golden 180 stands between fire and paper. Tap to play it with sound" width="100%"></a>
 
 [![Open your Home Assistant instance and show Big Show in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
 
@@ -183,7 +183,7 @@ Two skins are ready for your scoreboard, both free. The button opens the skin in
 
 **The LED dart machine of the eighties:** every game on a wall of lamps, and a 180 that rolls in like a jackpot.
 
-<a href="https://github.com/user-attachments/assets/c5a61333-7e0e-49db-a368-22b2df329805"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/pixel-en.webp" alt="The film of Pixel: a 301 match on a wall of LEDs, and a 180 that rolls in like a jackpot, with sparks. Tap to play it with sound" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/d9af5944-a280-4c71-8e0d-be495440e593"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/pixel-en.webp" alt="The film of Pixel: a 301 match on a wall of LEDs, a 180 that rolls in like a jackpot, with sparks, and Killer for eight. Tap to play it with sound" width="100%"></a>
 
 [![Open your Home Assistant instance and show Pixel in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
 

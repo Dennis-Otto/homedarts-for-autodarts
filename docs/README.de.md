@@ -165,7 +165,7 @@ Zwei Skins sind fertig für deine Anzeigetafel, beide kostenlos. Die Schaltfläc
 
 **Ein TV-Finale für dein Dartboard:** eine Halle in 3D, ein Publikum, das den Atem anhält, und dein Name in Gold, wenn du gewinnst.
 
-<a href="https://github.com/user-attachments/assets/9042185c-24a4-4722-8e76-05fd3390e31d"><img src="images/skins/big-show-de.webp" alt="Der Film von Big Show: Alex betritt in goldenen Buchstaben die Bühne einer Halle, drei Darts landen in der Triple 20, und eine goldene 180 steht zwischen Feuer und Papier. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/6413965d-d087-4bca-ac3b-a4057d30f75c"><img src="images/skins/big-show-de.webp" alt="Der Film von Big Show: Alex betritt in goldenen Buchstaben die Bühne einer Halle, drei Darts landen in der Triple 20, und eine goldene 180 steht zwischen Feuer und Papier. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
 
 [![Home Assistant öffnen und Big Show im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
 
@@ -175,7 +175,7 @@ Zwei Skins sind fertig für deine Anzeigetafel, beide kostenlos. Die Schaltfläc
 
 **Der LED-Dartautomat der Achtziger:** jedes Spiel auf einer Wand aus Lampen, und eine 180, die wie ein Jackpot einläuft.
 
-<a href="https://github.com/user-attachments/assets/3b08dd2e-5ab0-447e-9136-33d11f458f19"><img src="images/skins/pixel-de.webp" alt="Der Film von Pixel: ein 301-Match auf einer Wand aus LEDs und eine 180, die wie ein Jackpot einläuft, mit Funken. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/ca4bb228-e4f5-4814-9596-c2bc9c8966b5"><img src="images/skins/pixel-de.webp" alt="Der Film von Pixel: ein 301-Match auf einer Wand aus LEDs, eine 180, die wie ein Jackpot einläuft, mit Funken, und Killer zu acht. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
 
 [![Home Assistant öffnen und Pixel im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
 
