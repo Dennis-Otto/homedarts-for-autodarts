@@ -4,6 +4,27 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.15.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.14.1...v2.15.0) (2026-12-24)
+
+### Features
+
+- **Your first skin in ten minutes:** a [guide](https://dennis-otto.github.io/homedarts-for-autodarts/first-skin.html) leads you step by step from the playground in your browser to your own scoreboard, by yourself or with an AI. From there, a [template](https://github.com/Dennis-Otto/homedarts-skin-template) makes a repository of your own, with a button to publish your skin.
+- **Give the whole answer of an AI to the playground:** *Paste over the code* takes the code out of it, and Ctrl+Z takes back everything, also a color and an idea. *Check my skin* now finds a line that is cut in half, names its element and marks it in the picture.
+- **Skins with 3D stay quick without a graphics card.** The scoreboard tells a skin when the processor has to draw, so that it shows its light version there, also in the check on GitHub.
+- **Party fun for everybody, not only for a 180.** Three doubles, 26 once more, three darts beside the board or your best visit so far: every now and then, a moving picture bursts onto the scoreboard, large and with a title that makes people smile, in every game and on every screen. A beginner gets as many as a strong player. After a second and a half, it flies out of the way of the scores, and the next dart ends it at once. One in twenty comes in gold, and some gags grow with the evening. There are 61 of them; six are for you to find. [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html) shows the others.
+- **You decide how much.** *Party fun* in the settings of the scoreboard and of the automatic dashboard says how often: *Party*, *Normal*, *Rare* or *Off*. *Also tease about darts that went wrong* is a switch of its own, for children for example.
+- **The light joins in:** each one is a board event, `trick`, with its mood, so an automation can turn the light green for a cheer and violet for darts that went wrong.
+- **For your own films:** a file with the name of a trick, such as `breakfast.mp4` for 26, plays in place of the picture.
+- **For skins:** the event `trick` with its name, mood and title. Where a skin has no picture for it, that of the scoreboard shows.
+
+### Bug fixes
+
+- **The scoreboard fills its view to the bottom.** At full height, a strip of 16 pixels stayed below it, pale in a light theme.
+- **Leaving full screen no longer makes the scoreboard jump.** For a third of a second, a border that nobody asked for pushed it down.
+- ***Check my skin* runs to its end** when you select it right after typing.
+- **The check in a terminal waits a minute for a busy computer to start the browser,** and says why when it doesn't start.
+- **The button of the keypad that ends the visit says what comes next:** *Next turn* when you play alone and *Continue* after the dart that wins a leg, instead of *Next player*. Once the match is over, it goes.
+
 ## [2.14.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.14.0...v2.14.1) (2026-12-23)
 
 ### Bug fixes
