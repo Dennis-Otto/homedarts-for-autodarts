@@ -4697,6 +4697,9 @@ def first_skin(page: Page, address: str) -> str:
         press(page.locator("#idealist button").nth(0), 2000)
     page.evaluate("() => document.querySelector('.bench').scrollIntoView()")
     page.evaluate(CODE, [["${side.name}", "🎯 ${side.name}"]])
+    # The finger comes to a scoreboard that wears the change already: without this, its
+    # picture showed the names with the target in one run and without it in the next.
+    drawn(page)
     recorder.step = 4
     press(page.locator("#sizes button").last, 2600)
     page.evaluate("() => window.playground.resize('tv')")
