@@ -28,10 +28,10 @@ HomeDarts for Autodarts is an unofficial community project, not affiliated with 
 
 ## Does it fit my board?
 
-- **An Autodarts board: yes.** Every dart arrives live from the Board Manager on the board PC. **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0, and a player runs it on 3.0.1. The classic **Board Manager 1** works too, and players report that **Autodarts Desktop** does: 2.0.2 on Linux and 2.1.1 on Windows.
+- **An Autodarts board: yes.** Every dart arrives live from the Board Manager on the board PC. **Board Manager 2**, Autodarts 2 without a screen, is recommended and tested up to 2.1.0, and players run it on 3.0.1 and 3.0.2. The classic **Board Manager 1** works too, and players report that **Autodarts Desktop** does: 2.0.2 on Linux and 2.1.1 on Windows.
 - **A dartboard with Bluetooth: many of them.** A real Unicorn Smartboard has passed every bed. A Granboard, a DARTSLIVE Home and the boards of the Smartness and SDBplay apps are *experimental*: nobody has checked them on a real board yet. [Dartboards over Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html)
 - **Any other dartboard: yes.** You enter the darts on a keypad, on a tablet or your phone, or tell them to Assist. [Play without Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/without-autodarts.html)
-- **Winmau Autodarts devices such as Autodarts X** have not been tested yet; a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, whether it works or not. Autodarts Lens has no Board Manager, so its darts are entered on the keypad.
+- **Autodarts X by Winmau: yes, as a player reports.** It is connected over Wi-Fi, and Autodarts 3.0.2 without a screen runs in a virtual machine, so no PC stands beside the board. The other Winmau Autodarts devices have not been tested yet; a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, whether it works or not. Autodarts Lens has no Board Manager, so its darts are entered on the keypad.
 
 You also need **Home Assistant 2026.8 or newer**. HomeDarts itself needs no Autodarts account, but [the software of an Autodarts board does](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#do-i-need-an-autodarts-account-or-a-subscription).
 

@@ -28,7 +28,7 @@ Home Assistant 2026.8 or newer, and a dartboard: an Autodarts board in your netw
 
 ### Does it work with Autodarts Desktop, Autodarts X or Lens?
 
-The integration needs a Board Manager that Home Assistant reaches in your network. Board Manager 2 is tested up to 2.1.0 and runs on 3.0.1 at a player's board, the classic Board Manager 1 works too, and players report that Autodarts Desktop works: 2.0.2 on Linux and 2.1.1 on Windows. Autodarts X has not been tested yet. A [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) tells us how it goes with yours, whether it works or not. [Supported devices](README.md#supported-devices)
+The integration needs a Board Manager that Home Assistant reaches in your network. Board Manager 2 is tested up to 2.1.0 and runs on 3.0.1 and 3.0.2 at the boards of players, the classic Board Manager 1 works too, and players report that Autodarts Desktop works: 2.0.2 on Linux and 2.1.1 on Windows. Autodarts X works as well, as a player reports: over Wi-Fi, with Autodarts 3.0.2 without a screen in a virtual machine. A [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) tells us how it goes with yours, whether it works or not. [Supported devices](README.md#supported-devices)
 
 Lens scores with the camera of a phone or tablet inside the Autodarts app, without a Board Manager in your network, so the integration can't read its darts. Enter them on the keypad instead. A link through the Autodarts cloud won't come either: Autodarts issues no client IDs to third-party integrations ([decision 0025](decisions/0025-no-cloud-link.md)). [Play without Autodarts](without-autodarts.md)
 

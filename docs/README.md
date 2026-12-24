@@ -112,12 +112,13 @@ Start the detection when you enter the darts room, stop it when you leave, and g
 | Setup | Supported | Tested with |
 | --- | --- | --- |
 | Board Manager 2: Autodarts 2 without a screen (headless) | 2.x | 2.0.0, 2.0.2 and 2.1.0 |
-| Board Manager 2 in its version 3 | Works, as reported by a player | 3.0.1 ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)) |
+| Board Manager 2 in its version 3 | Works, as reported by a player | 3.0.1 ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)), and 3.0.2 on Debian 13 in a virtual machine |
 | Board Manager 1 (classic app) | 1.x | 1.0.7 |
 | Autodarts Desktop on Linux | Works, as reported by a player | 2.0.2 on Ubuntu 24.04 ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) |
 | Autodarts Desktop on Windows | Works, as reported by a player | 2.1.1 on Windows 11 with three cameras ([report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
 | Autodarts Desktop on other systems | Not tested yet | – |
-| Winmau Autodarts devices such as Autodarts X | Not tested yet | – |
+| Autodarts X by Winmau | Works, as reported by a player | Connected over Wi-Fi as the camera source *Link* of Autodarts 3.0.2 without a screen, with four cameras at 30 pictures a second |
+| Other Winmau Autodarts devices | Not tested yet | – |
 | Autodarts Lens | No: it has no Board Manager. Its darts are [entered on a keypad](without-autodarts.md) | – |
 | Unicorn Smartboard [over Bluetooth](bluetooth.md) | Yes | A real board: every bed and the button |
 | Granboard, DARTSLIVE Home and the boards of the Smartness and SDBplay apps [over Bluetooth](bluetooth.md) | *Experimental* | The frames that open-source projects document, no real board yet |
@@ -127,7 +128,7 @@ Start the detection when you enter the darts room, stop it when you leave, and g
 
 Any Autodarts board whose hardware runs the Board Manager works, because the integration talks to the Board Manager, not to the cameras. Rows reported by a player were tested by a player on their own board, not by the project.
 
-Since September 2026, the Autodarts documentation describes the Board Manager as the browser interface of Autodarts 0.x that is not supported from version 2 on. The local interface on port 3180 that the integration uses still answers on Autodarts 2.1.0, and on 3.0.1 as a player reports. If an update changes it, the integration shows a repair notice instead of failing silently (see [troubleshooting](troubleshooting.md#repairs)). If your setup is not in the table, a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, even when everything works.
+Since September 2026, the Autodarts documentation describes the Board Manager as the browser interface of Autodarts 0.x that is not supported from version 2 on. The local interface on port 3180 that the integration uses still answers on Autodarts 2.1.0, and on 3.0.1 and 3.0.2 as players report. If an update changes it, the integration shows a repair notice instead of failing silently (see [troubleshooting](troubleshooting.md#repairs)). If your setup is not in the table, a [compatibility report](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) helps, even when everything works.
 
 On **Board Manager 2.1**, the integration works as before, with these differences:
 

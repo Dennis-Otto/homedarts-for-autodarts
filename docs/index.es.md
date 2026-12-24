@@ -205,9 +205,9 @@ Lo que trajo cada versión está en el [registro de cambios](changelog.md), lo q
 
 ## Dispositivos compatibles
 
-- **Board Manager 2:** Autodarts 2 sin pantalla (headless), probado hasta la versión 2.1.0, usado por un jugador con la 3.0.1, y encontrado automáticamente.
+- **Board Manager 2:** Autodarts 2 sin pantalla (headless), probado hasta la versión 2.1.0, usado por jugadores con la 3.0.1 y la 3.0.2, y encontrado automáticamente.
 - **Board Manager 1:** la aplicación clásica, probada con la versión 1.0.7.
-- **Autodarts Desktop** funciona en Linux y en Windows, según los jugadores; los dispositivos de Winmau como Autodarts X aún no se han probado.
+- **Autodarts Desktop** funciona en Linux y en Windows, según los jugadores; Autodarts X de Winmau también, por wifi y con Autodarts sin pantalla en otro ordenador. Los demás dispositivos de Winmau aún no se han probado.
 - **Home Assistant** 2026.8 o posterior.
 - **Por Bluetooth:** una Unicorn Smartboard, cuyos sectores se comprobaron todos en una diana real; una Granboard, una DARTSLIVE Home y las dianas de las aplicaciones Smartness y SDBplay *(experimental)*.
 - **Sin Autodarts:** cualquier otra diana, con los dardos introducidos en un teclado numérico.

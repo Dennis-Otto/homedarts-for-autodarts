@@ -20,10 +20,10 @@ Die [Website der Dokumentation](https://dennis-otto.github.io/homedarts-for-auto
 
 ## Passt es zu meinem Board?
 
-- **Ein Autodarts-Board: ja.** Jeder Dart kommt live vom Board Manager auf dem Board-PC. **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet, und ein Spieler nutzt ihn mit 3.0.1. Der klassische **Board Manager 1** funktioniert auch, laut Berichten von Spielern ebenso **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows.
+- **Ein Autodarts-Board: ja.** Jeder Dart kommt live vom Board Manager auf dem Board-PC. **Board Manager 2**, also Autodarts 2 ohne Bildschirm, ist empfohlen und bis 2.1.0 getestet, und Spieler nutzen ihn mit 3.0.1 und 3.0.2. Der klassische **Board Manager 1** funktioniert auch, laut Berichten von Spielern ebenso **Autodarts Desktop**: 2.0.2 unter Linux und 2.1.1 unter Windows.
 - **Eine Dartscheibe mit Bluetooth: viele davon.** Ein echtes Unicorn Smartboard hat jedes Feld bestanden. Ein Granboard, ein DARTSLIVE Home und die Scheiben der Apps Smartness und SDBplay sind *experimentell*: An einem echten Board hat sie noch niemand geprüft. [Dartscheiben über Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html)
 - **Jede andere Dartscheibe: ja.** Du gibst die Darts auf einem Tastenfeld ein, auf einem Tablet oder deinem Handy, oder sagst sie Assist. [Spielen ohne Autodarts](https://dennis-otto.github.io/homedarts-for-autodarts/de/without-autodarts.html)
-- **Winmau-Autodarts-Geräte wie Autodarts X** sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht. Autodarts Lens hat keinen Board Manager, deshalb gibst du seine Darts auf dem Tastenfeld ein.
+- **Autodarts X von Winmau: ja, laut Spielerbericht.** Es ist über WLAN verbunden, und Autodarts 3.0.2 ohne Bildschirm läuft in einer virtuellen Maschine, neben dem Board steht also kein PC. Die anderen Winmau-Autodarts-Geräte sind noch nicht getestet; ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml) hilft, ob es klappt oder nicht. Autodarts Lens hat keinen Board Manager, deshalb gibst du seine Darts auf dem Tastenfeld ein.
 
 Außerdem brauchst du **Home Assistant ab 2026.8**. HomeDarts selbst braucht kein Autodarts-Konto, [die Software eines Autodarts-Boards aber schon](https://dennis-otto.github.io/homedarts-for-autodarts/de/faq.html#brauche-ich-ein-autodarts-konto-oder-ein-abo).
 
@@ -406,12 +406,13 @@ Die Blueprints sind auf Englisch beschriftet. Die Caller, der Trainings- und der
 | Aufbau | Unterstützt | Getestet mit |
 | --- | --- | --- |
 | Board Manager 2: Autodarts 2 ohne Bildschirm (Headless) | 2.x | 2.0.0, 2.0.2 und 2.1.0 |
-| Board Manager 2 in Version 3 | Funktioniert laut Spielerbericht | 3.0.1 ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)) |
+| Board Manager 2 in Version 3 | Funktioniert laut Spielerbericht | 3.0.1 ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/883)) und 3.0.2 unter Debian 13 in einer virtuellen Maschine |
 | Board Manager 1 (klassische App) | 1.x | 1.0.7 |
 | Autodarts Desktop unter Linux | Funktioniert laut Spielerbericht | 2.0.2 unter Ubuntu 24.04 ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/105)) |
 | Autodarts Desktop unter Windows | Funktioniert laut Spielerbericht | 2.1.1 unter Windows 11 mit drei Kameras ([Bericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/825)) |
 | Autodarts Desktop unter anderen Systemen | Noch nicht getestet | – |
-| Winmau-Autodarts-Geräte wie Autodarts X | Noch nicht getestet | – |
+| Autodarts X von Winmau | Funktioniert laut Spielerbericht | Über WLAN verbunden, als Kameraquelle *Link* von Autodarts 3.0.2 ohne Bildschirm, mit vier Kameras und 30 Bildern pro Sekunde |
+| Andere Winmau-Autodarts-Geräte | Noch nicht getestet | – |
 | Autodarts Lens | Nein: Es hat keinen Board Manager. Seine Darts [gibst du auf einem Tastenfeld ein](without-autodarts.de.md) | – |
 | Unicorn Smartboard [über Bluetooth](bluetooth.de.md) | Ja | Ein echtes Board: jedes Feld und die Taste |
 | Granboard, DARTSLIVE Home und die Scheiben der Apps Smartness und SDBplay [über Bluetooth](bluetooth.de.md) | *Experimentell* | Die Frames, die Open-Source-Projekte beschreiben, noch kein echtes Board |
@@ -421,7 +422,7 @@ Die Blueprints sind auf Englisch beschriftet. Die Caller, der Trainings- und der
 
 Jedes Autodarts-Board, auf dessen Hardware der Board Manager läuft, funktioniert, weil die Integration mit dem Board Manager spricht, nicht mit den Kameras. Einträge „laut Spielerbericht“ hat ein Spieler an seinem eigenen Board getestet, nicht das Projekt.
 
-Seit September 2026 beschreibt die Doku von Autodarts den Board Manager als Browser-Oberfläche von Autodarts 0.x, die ab Version 2 nicht mehr unterstützt wird. Die lokale Schnittstelle auf Port 3180, die die Integration nutzt, antwortet mit Autodarts 2.1.0 weiterhin, laut einem Spieler auch mit 3.0.1. Ändert ein Update sie, zeigt die Integration eine Reparaturmeldung, statt still auszufallen (siehe [Fehlerbehebung](troubleshooting.de.md#reparaturen)). Steht dein Setup nicht in der Tabelle, hilft ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml), auch wenn alles klappt.
+Seit September 2026 beschreibt die Doku von Autodarts den Board Manager als Browser-Oberfläche von Autodarts 0.x, die ab Version 2 nicht mehr unterstützt wird. Die lokale Schnittstelle auf Port 3180, die die Integration nutzt, antwortet mit Autodarts 2.1.0 weiterhin, laut Spielern auch mit 3.0.1 und 3.0.2. Ändert ein Update sie, zeigt die Integration eine Reparaturmeldung, statt still auszufallen (siehe [Fehlerbehebung](troubleshooting.de.md#reparaturen)). Steht dein Setup nicht in der Tabelle, hilft ein [Kompatibilitätsbericht](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new?template=board_compatibility.yml), auch wenn alles klappt.
 
 Mit **Board Manager 2.1** funktioniert die Integration wie bisher, mit diesen Unterschieden:
 
