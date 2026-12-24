@@ -9,7 +9,7 @@ description: "Why the integration tells what every dart, visit and leg did, from
 
 ## Context
 
-The cards worked out what happened by comparing two states of the board: a visit was complete when three darts appeared, a leg was won when `won` turned true. The skins of [#1007](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/1007) need much more of that, such as who lost a life by whom, and each skin would have built a guess of its own.
+The cards worked out what happened by comparing two states of the board: a visit was complete when three darts appeared, a leg was won when `won` turned true. The skins of #1007 need much more of that, such as who lost a life by whom, and each skin would have built a guess of its own.
 
 A review played every game by chance and compared what two states tell with what happened:
 
