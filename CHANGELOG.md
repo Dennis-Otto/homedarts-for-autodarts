@@ -4,6 +4,40 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.19.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.18.0...v2.19.0) (2026-12-24)
+
+### Features
+
+- **The caller frames the match.** "Alex to throw first. Game on!", "Game shot, and the second leg, Alex!" and, between two players, "Alex leads 2 to 1." before the next leg. Switch it off with *Call who throws first, the number of the leg and the score in legs* (`call_match: false`). A recorded voice gets the 27 new calls with a tap beside it; until then, it leaves out what it can't say, and a pack of darts-caller plays the sounds that it has for them ([the caller](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#the-caller)).
+- **A crowd cheers after a 180** in place of four beeps, once the call is over and not over it. A film or a skin with a sound of its own takes its place.
+- **The caller has a volume of its own,** in its settings beside the voice.
+- **A better voice that is on the device already is taken by itself,** such as an *Enhanced* or *Premium* voice of an iPhone, and never one that sends the words to the internet.
+- **Two skins are ready for your scoreboard:** [Big Show](https://github.com/Dennis-Otto/homedarts-big-show), a TV final in a 3D hall, and [Pixel](https://github.com/Dennis-Otto/homedarts-pixel), the LED dart machine of the eighties. The page [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) shows both with a film and the button that installs them, and a link below the field *Look* leads there.
+- **A skin that you install on your phone arrives on the tablet at the wall by itself,** within a second or two after you chose it. Until now, somebody had to load the page there again. If it doesn't come, the scoreboard says so and offers to load again, never in the middle of a visit.
+- **When the board counts nothing, everybody sees it.** Is the detection stopped, the board offline or calibrating, or does it report an error during a game, a large band above the scores says so, readable from the oche and over every look, with the button that starts the detection. It leaves the score in sight and stays away from what belongs to a normal game, such as pulling the darts or a connection that is gone for a second.
+- **What to throw next, larger.** With four players, the way out is half as large again on a TV, and so are the points below the darts. The keys that correct a dart use the room of a large screen.
+- **For skins:** a new best of the board comes with the dart that sets it, in `state.visit.events` beside the 180 or the leg. A moment that says it answers with `best: true`. The check for authors advises where the score of the thrower or the way out can't be read at a glance from three metres.
+
+### Bug fixes
+
+- **The caller keeps up with fast players.** With every dart and the route switched on, as for blind players, it fell half a minute behind within four visits. Now a dart is called as soon as it lands: whatever is over by then is left out or cut short, and what a visit scored and who won a leg is always said. After a dart, the caller names what is left and the next bed alone, and the whole route at the start of a visit.
+- **An undo or a correction is not said to its end any more.**
+- **The sound is back after a reload,** by itself where the browser allows it, otherwise with the first tap anywhere on the scoreboard, which asks for it once. A caller that you muted stays muted.
+- **A device without a voice says so.** In the app of Home Assistant on Android, which can't speak by itself, the button looked as if the caller was on, and nothing was heard. Now it says *No voice*, and the scoreboard says how to record one. A computer that speaks like a robot gets that hint once.
+- **A voice pack no longer waits for the Wi-Fi.** The sounds of a game are loaded while nobody speaks, and one that is late doesn't hold up the next call.
+- **A tablet that wakes up no longer reads out every dart that it missed,** only the scores of the visits and the darts of the last one.
+- **A skin that can't show no longer keeps it to itself.** One quiet line below the title says once why the standard look shows instead: it isn't installed, didn't load, had an error or needs a newer HomeDarts.
+- **The field *Look* says *Standard* where nobody has chosen anything,** instead of staying empty.
+- **A personal best no longer covers the next player.** It used to take the whole scoreboard for seconds after the darts were pulled, with every skin and film that has a moment for it. Now it belongs to the 180 or the checkout that set it, with one small line such as *New record Highest checkout 121 before 96*, also in the standard look.
+- **In Cricket, the numbers that everybody has closed can be read again.** They are struck through and no longer nearly gone, so you see who closed them.
+
+### Performance
+
+- **The new score is there first, then the big moment.** With a skin, a 180 or a leg that is won no longer holds back the score of the dart that brought it. On a slow tablet it came about a tenth of a second late, just with the darts that matter most.
+- **A skin that draws by itself, such as Big Show or Pixel, shows every dart one picture earlier.** Where Home Assistant sends the two halves of a dart apart, it no longer waits for a clock either.
+- **A scoreboard that is scrolled out of sight rests.** A 3D skin went on drawing there, which cost power and slowed down the rest of the dashboard.
+- **The sounds of a skin take memory only once you switch the sound on.** With Big Show, that saves a tablet without sound about 25 MB.
+
 ## [2.18.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.17.0...v2.18.0) (2026-12-24)
 
 ### Features
