@@ -1031,3 +1031,14 @@ test("after three darts, the keypad takes no fourth and points to the next playe
   card._padAction("bed", "T20");
   assert.deepEqual(actions(hass).map(([service]) => service), ["correct_dart"]);
 });
+
+test("the scoreboard makes room for the board of the keypad by a class of its own", () => {
+  const { card } = setup({ "switch.practice_manual_entry": "on" }, { keypad: true, full_height: true });
+  const roomy = () => $(card, ".scoreboard").classList.contains("board-pad");
+  assert.equal(roomy(), false);
+  $(card, '[data-pad="board"]').click();
+  assert.equal(roomy(), true);
+  $(card, '[data-pad="keys"]').click();
+  assert.equal(roomy(), false);
+  assert.doesNotMatch($(card, "style").textContent, /:has\(\.pad\.on-board\)/);
+});

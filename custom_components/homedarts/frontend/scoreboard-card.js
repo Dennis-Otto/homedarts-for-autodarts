@@ -1060,9 +1060,9 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
      scores keep a short line each, beside them the board takes the pad's column from
      the top to the bottom. Its zoom switch sits on the board's corner, as on a map, so
      the head keeps one line. */
-  .scoreboard.full:has(.pad.on-board) > .main { flex: 1 1 0; min-height: 96px; }
-  .scoreboard.full:has(.pad.on-board) > .pad-area { flex: 4 1 0; min-height: 0; display: flex; flex-direction: column; }
-  .scoreboard.full.with-pad:has(.pad.on-board) > .pad-area { align-self: stretch; }
+  .scoreboard.full.board-pad > .main { flex: 1 1 0; min-height: 96px; }
+  .scoreboard.full.board-pad > .pad-area { flex: 4 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .scoreboard.full.with-pad.board-pad > .pad-area { align-self: stretch; }
   .scoreboard.full .pad.on-board {
     flex: 1 1 0; min-height: 0;
     grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(160px, 1fr) auto auto;
@@ -2670,6 +2670,8 @@ export function scoreboardCard(PadCard) {
       this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
       el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));
+      // A class, as Safari can miss a rule with :has() when only the pad inside changes.
+      el.board.classList.toggle("board-pad", pad?.board === true);
       el.board.classList.toggle("manual", this._manualBoard());
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
