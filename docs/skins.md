@@ -230,7 +230,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 
 - **Return the same object** as long as the scene goes on. Keep nothing in it: `mount` runs once for each card, and again whenever the card comes back to the page.
 - **`change`** says what led to the state: its `cause`, such as `dart`, `visit`, `correction` or `undo`, the `events` that are new, and whether to `animate`. After a correction, an undo or a pause, be there at once. Another `size` always comes by itself, before anything else that is new with it, so fit your canvas there.
-- **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
+- **`ui.frame`** draws with every frame while the scene shows, and rests while it is scrolled away: what happens there comes with `animate: false` and one frame, so that it is right when it is back. `update` comes first, so a new score is in the very next picture: draw it at once, and let it move afterwards. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
 - **`ui.after(700, blink)`** calls you once after so many milliseconds. Its clock stands still on a page that nobody sees and ends with the scene, so a scene that rests costs nothing. **`ui.room`** is the size of the place.
 
 **A light that runs around a frame** is a dash of an SVG, as `@property` does nothing inside a scene. `ui.html` takes SVG as it takes HTML:
@@ -281,6 +281,7 @@ const moment = (event, state, ui) => {
 | `null` | Nothing at all |
 | `undefined`, or no `return` | The standard glow and confetti |
 
+- **It comes behind the score.** Your scene draws the new state first, and your moment begins with the picture after it, so building something large costs nobody the score. The state that you get has it already.
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
 - **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.

@@ -273,6 +273,7 @@ export class Show {
     time.wantsSound(Boolean(heard));
     const on = this.card.callerAudio.unlocked;
     this.sound.hidden = !time.taps || time.preview || time.caller || !heard;
+    if (on) this.sounds.awake();
     this.sound.setAttribute("aria-pressed", String(on));
     this.sound.firstElementChild.setAttribute("icon", on ? "mdi:volume-high" : "mdi:volume-off");
     this.panel.draw();

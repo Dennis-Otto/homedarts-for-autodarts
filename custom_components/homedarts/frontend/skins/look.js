@@ -76,8 +76,10 @@ export class Look {
     this.renewed = [];
     // The state for which the scene had nothing, or failed.
     this.refused = null;
-    // The drawing that is due, with the next frame or after a while.
+    // The drawing that is due, with the next frame or after a while, as where half a dart waits for
+    // the other half.
     this.frame = this.timer = null;
+    this.halved = false;
     // The search for a skin that the page doesn't have, and the line about it that shows.
     this.search = null;
     this.line = null;
@@ -173,6 +175,7 @@ export class Look {
     window.cancelAnimationFrame(this.frame);
     clearTimeout(this.timer);
     this.frame = this.timer = null;
+    this.halved = false;
     this.resized?.disconnect();
     this.leave();
     this.stage?.remove();
@@ -216,14 +219,35 @@ export class Look {
       window.cancelAnimationFrame(this.frame);
       this.frame = null;
     }
+    // The other half of a dart is there: nothing to wait for any more.
+    if (this.halved && !this.half()) {
+      clearTimeout(this.timer);
+      this.timer = null;
+      this.halved = false;
+    }
     if (!this.middle || this.frame !== null || this.timer !== null) return;
-    const draw = () => {
-      this.frame = this.timer = null;
-      if (this.half()) this.timer = setTimeout(() => this.settle(), APART);
-      else this.show();
-    };
-    if (document.hidden) this.timer = setTimeout(draw);
-    else this.frame = window.requestAnimationFrame(draw);
+    if (document.hidden) this.timer = setTimeout(() => this.turn());
+    else this.frame = window.requestAnimationFrame(() => this.turn());
+  }
+
+  turn() {
+    this.frame = this.timer = null;
+    this.halved = this.half();
+    if (this.halved) this.timer = setTimeout(() => this.settle(), APART);
+    else this.show();
+  }
+
+  // A scene that draws itself asked for its frame long ago, and so before this drawing did: without
+  // this, each of its pictures would be of the state before.
+  flush() {
+    if (this.frame === null) return;
+    window.cancelAnimationFrame(this.frame);
+    this.turn();
+  }
+
+  // Whether the scene has yet to draw what is new; on a second screen, none is to be seen.
+  get due() {
+    return Boolean(this.stage) && !this.showtime.only && (this.frame !== null || this.timer !== null);
   }
 
   // A dart changes the game and the visit. One of them alone is half a dart, unless the other
@@ -235,6 +259,7 @@ export class Look {
 
   settle() {
     this.timer = null;
+    this.halved = false;
     this.show();
   }
 
@@ -375,7 +400,7 @@ export class Look {
     // A second screen shows no scene to wait for.
     const drawn = this.middle && (this.shown || showtime.only || !skin?.parts?.scenes?.game);
     if (source !== this || !drawn || !show || show.light || show.slow || this.host.preview || !this.registry.graphics) return;
-    this.registry.prepare(skin, this.helpers(skin), (sound) => show.sounds.ahead(sound));
+    this.registry.prepare(skin, this.helpers(skin), (sound) => showtime.sounds && show.sounds.ahead(sound));
   }
 
   // What the skin has for a fact of the game, asked for by the stage, `light` once the full one
@@ -581,11 +606,14 @@ export class Look {
     } else {
       const fresh = this.living?.scene !== drawing;
       if (fresh) this.mount(skin, drawing, state, ui);
-      const still = ui.motion === "reduced" || document.hidden;
+      // Nobody saw what happens while it is scrolled away: it is there at once, as after a pause.
+      const { eye } = this.living;
+      const still = ui.motion === "reduced" || document.hidden || eye.away;
       const known = fresh ? null : before;
       const steps = changesTo(known, state, { told, seen: this.seen, settings: facts !== shown?.facts, still });
       this.living.drawn = false;
       for (const step of steps) this.living.live.update(step.state, step.change, this.living.ui);
+      if (eye.away) eye.once();
     }
     this.seen = lastTold(told);
     return true;
@@ -602,7 +630,9 @@ export class Look {
     this.enter();
     const ended = new AbortController();
     const sounds = new Map();
-    const living = { scene, ended, sounds, live: null };
+    // Whether it is scrolled away, and a way to one picture there, see livingHelpers().
+    const eye = { away: false, flush: () => this.flush() };
+    const living = { scene, ended, sounds, eye, live: null };
     this.living = living;
     const run = (action) => {
       try {
@@ -618,7 +648,7 @@ export class Look {
       }
     };
     const play = (name, options) => this.play(skin, sounds, name, options);
-    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play });
+    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play, scene: eye });
     // A browser has few WebGL contexts and takes the oldest one away for a new one: a scene that
     // lost its own begins anew. One that loses it again and again gives it back itself, or sits on
     // a graphics card that can't: without its picture it makes room for the standard look then, and

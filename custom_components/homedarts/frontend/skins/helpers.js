@@ -119,13 +119,19 @@ function clocksOf(signal, run) {
 
 // The same with what only a living scene or a moment has, which lives in `root`. `run` calls what
 // it asked for, and takes it off the page where that fails; `play` is for its sounds, and `pace`
-// hears how long each picture took.
-export function livingHelpers(ui, root, signal, run, { play, pace = () => {} }) {
+// hears how long each picture took. Only a `scene` has flush(), which brings what is new before it
+// draws, and only a scene rests while it is scrolled away, as a moment is over soon: `scene.away` says
+// so, and `scene.once()` asks for one picture all the same, so that it is right when it is back.
+export function livingHelpers(ui, root, signal, run, { play, pace = () => {}, scene = null }) {
   const loops = new Map();
   let asked = null;
   let before = null;
+  let once = false;
   const step = (time) => {
     asked = null;
+    once = false;
+    scene?.flush();
+    if (signal.aborted) return;
     if (before !== null) pace(time - before);
     before = time;
     for (const [callback, last] of [...loops]) {
@@ -138,9 +144,23 @@ export function livingHelpers(ui, root, signal, run, { play, pace = () => {} }) 
     ask();
   };
   const ask = () => {
-    if (!loops.size) before = null;
+    if (!loops.size || (scene?.away && !once)) before = null;
     else if (asked === null) asked = window.requestAnimationFrame(step);
   };
+  if (scene) {
+    scene.once = () => {
+      once = true;
+      ask();
+    };
+  }
+  if (scene && window.IntersectionObserver) {
+    const eye = new window.IntersectionObserver((seen) => {
+      scene.away = !seen[seen.length - 1].isIntersecting;
+      ask();
+    });
+    eye.observe(root);
+    signal.addEventListener("abort", () => eye.disconnect());
+  }
   signal.addEventListener("abort", () => {
     loops.clear();
     window.cancelAnimationFrame(asked);

@@ -533,27 +533,44 @@ test("a sound that comes again is there at once, and one that failed is asked fo
   for (const played of [...made.playing]) made.stop(played);
 });
 
-test("a hit is decoded ahead of time, also before the tap, and where the browser can", async (t) => {
+test("a hit is decoded ahead of time where the sound is on, and with the tap that switches it on", async (t) => {
   const { made, voice, context } = soundsOf(t);
   const asked = [];
-  const sound = (name) => async () => (asked.push(name), name);
-  const [hit, bad] = [sound("a hit"), sound("no sound")];
-  voice.callerAudio.context = null;
-  made.ahead(hit);
-  assert.deepEqual(asked, []);
-  window.OfflineAudioContext = class {
-    decodeAudioData = async (data) => {
-      if (data === "no sound") throw new Error(data);
-      return { duration: 1, data };
-    };
+  const gates = [];
+  const sound = (name) => async () => {
+    asked.push(name);
+    if (name === "no sound") throw new Error(name);
+    if (name === "slow") await new Promise((done) => gates.push(done));
+    return name;
   };
-  t.after(() => delete window.OfflineAudioContext);
-  made.ahead(hit);
-  made.ahead(bad);
+  const [hit, bad, slow, last] = ["a hit", "no sound", "slow", "the last"].map(sound);
+  // Where nobody wants to hear anything, nothing takes memory.
+  Object.assign(voice.callerAudio, { unlocked: false, context: null });
+  for (const one of [bad, slow, hit]) made.ahead(one);
   await settled();
+  assert.deepEqual(asked, []);
+  // A browser without sounds has nothing to decode them with.
+  voice.callerAudio.unlocked = true;
+  await made.awake();
+  assert.deepEqual(asked, []);
+  // One after the other, and what has to sound at once doesn't wait for all of them.
   voice.callerAudio.context = context;
+  made.awake();
+  made.ahead(last);
+  await settled();
+  assert.deepEqual(asked, ["no sound", "slow"]);
   assert.equal(await made.play(hit, { board: "b", key: "1", owner: made }).heard, true);
-  assert.deepEqual([asked, context.played.map(({ data }) => data)], [["a hit", "no sound"], ["a hit"]]);
+  gates[0]();
+  await settled();
+  assert.deepEqual([asked, context.played.map(({ data }) => data)], [["no sound", "slow", "a hit", "the last"], ["a hit"]]);
+  // The first sound after a tap that nobody told of brings the others.
+  voice.callerAudio.unlocked = false;
+  const [first, second] = ["first", "second"].map(sound);
+  for (const one of [first, second]) made.ahead(one);
+  voice.callerAudio.unlocked = true;
+  assert.equal(await made.play(first, { board: "b", key: "2", owner: made }).heard, true);
+  await settled();
+  assert.deepEqual(asked.slice(4), ["first", "second"]);
   for (const played of [...made.playing]) made.stop(played);
 });
 

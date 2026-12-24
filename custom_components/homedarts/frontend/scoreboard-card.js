@@ -84,7 +84,7 @@ import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import { askDarts, closeDresser, DART_CSS, dressButton, keepDart, openDresser } from "./dresser.js";
-import { callerState, celebrationHtml, celebrationOf } from "./caller.js";
+import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.js";
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
@@ -1246,6 +1246,9 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage[data-layout="full"] .overlay .sum .value { font-size: 5.4cqh; }
 `;
 
+// So long a big moment waits at most for the picture of the score, in milliseconds.
+const SCORE_FIRST = 250;
+
 // The class of the card, on the base with the pad.
 export function scoreboardCard(PadCard) {
   return class AutodartsScoreboardCard extends PadCard {
@@ -1282,6 +1285,9 @@ export function scoreboardCard(PadCard) {
 
     // What it says of the game, and whether it may, see card-caller.js.
     _caller = new CardCaller(this);
+
+    // What happened while the score of it isn't drawn yet, see _thenCelebrate().
+    _waiting = [];
 
     setConfig(config) {
       super.setConfig(showConfig(overlayConfig(config)));
@@ -1335,6 +1341,8 @@ export function scoreboardCard(PadCard) {
       // What it celebrated is over. Home Assistant attaches the card anew when a tablet is
       // turned, and the confetti would fall again.
       if (this._el) this._setHtml(this._el.celebrate, "");
+      this._stopWaiting();
+      this._waiting = [];
       this._showtime.leave();
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._idleTimer);
@@ -2551,8 +2559,40 @@ export function scoreboardCard(PadCard) {
       if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
       else this._showTurn(Boolean(pad));
       // The game shows before anything lies over it.
-      if (this._news) this._celebrate(...this._news);
+      if (this._news) this._thenCelebrate(this._news);
       this._news = null;
+    }
+
+    // A look draws the game with the next frame, and a slow device takes a tenth of a second to
+    // build a big moment: so that one begins with the frame after it, when the score is on the
+    // screen. The clock brings it where no frame comes, such as on a page that nobody sees.
+    _thenCelebrate(news) {
+      const waiting = this._waiting;
+      if (!waiting.length && !(this._look?.due && !document.hidden && factsOf(...news).length)) {
+        this._celebrate(...news);
+        return;
+      }
+      waiting.push(news);
+      this._showtime.yield(...news);
+      if (waiting.length > 1) return;
+      const go = () => {
+        this._stopWaiting();
+        for (const one of this._showtime.left(waiting.splice(0))) this._celebrate(...one);
+      };
+      const look = (drawn) => {
+        this._waitingFrame = window.requestAnimationFrame(() => {
+          const due = Boolean(this._look?.due);
+          if (drawn && !due) go();
+          else look(!due);
+        });
+      };
+      look(false);
+      this._waitingTimer = setTimeout(go, SCORE_FIRST);
+    }
+
+    _stopWaiting() {
+      window.cancelAnimationFrame(this._waitingFrame);
+      clearTimeout(this._waitingTimer);
     }
 
     // The darts of the visit and the tile beside them, which make room for what is away
