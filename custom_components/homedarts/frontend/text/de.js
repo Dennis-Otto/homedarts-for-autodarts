@@ -339,6 +339,8 @@ export default {
   "pad_bot_wait": "Der Bot wirft; das Tastenfeld wartet, bis du dran bist.",
   "pad_seen": "Wo das Board ihn erkannt hat",
   "next_player": "Nächster Spieler",
+  "next_turn": "Nächste Aufnahme",
+  "go_on": "Weiter",
   "undo_visit": "Letzte Aufnahme zurück",
   "undo_before": "Auch die Aufnahme davor zurück",
   "undo_hint": "Nimmt die letzte Aufnahme zurück, bis ein Dart der nächsten eingegeben ist; noch einmal, die Aufnahme davor",

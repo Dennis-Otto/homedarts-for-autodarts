@@ -642,7 +642,18 @@ export function cardBases(Base) {
             ask: this._asking,
           }
         : null;
-      return { dart: null, multiplier: this._multiplier, disabled, scoreable: Boolean(entry), score, ...extra, ...base };
+      const next = this._nextKey(view);
+      return { dart: null, multiplier: this._multiplier, disabled, scoreable: Boolean(entry), score, next, ...extra, ...base };
+    }
+
+    // What the button that ends the visit says: alone, nobody else throws next, and after the
+    // dart that wins a leg, the next leg begins. Once the game is over, there is no button.
+    _nextKey(view) {
+      const game = view.practice ?? view.cricket ?? view.party ?? view.drill;
+      const over = Number.isInteger(game?.winner) || game?.draw === true || game?.finished === true;
+      if (over && !visitThrows(this._state("visit")).length) return null;
+      if (game?.won === true) return "go_on";
+      return view.drill || game?.scores?.length === 1 ? "next_turn" : "next_player";
     }
 
     // A score typed on the keypad goes in with what it takes besides itself.
