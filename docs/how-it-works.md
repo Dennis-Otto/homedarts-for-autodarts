@@ -194,7 +194,7 @@ Every game counts something else, up, down or crosswise. For looks that lean tow
 | Killer | Lives, and one more for a killer | 1 |
 | Round the World | Targets | 2 |
 
-Both take the darts on the board into account and stay as they are when those are pulled. Alone, in a training game and in the bull-off, nobody has a lead; the progress of a training game counts its steps, and one that never ends stays at 0. [Entities](entities.md#practice-game) names the attributes, and [Skins](skins.md#a-scene) the fields.
+Both take the darts on the board into account and stay as they are when those are pulled: only a leg that its last round decides is won with that. Alone, in a training game and in the bull-off, nobody has a lead; the progress of a training game counts its steps, and one that never ends stays at 0. [Entities](entities.md#practice-game) names the attributes, and [Skins](skins.md#a-scene) the fields.
 
 ## Match summary
 

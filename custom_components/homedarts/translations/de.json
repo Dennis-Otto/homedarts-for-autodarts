@@ -1734,7 +1734,7 @@
     },
     "delete_player": {
       "name": "Spielerprofil löschen",
-      "description": "Vergisst Statistik, Bestleistungen und direkte Vergleiche eines Spielers. Auch aus den Bestleistungen des Boards und den Spielernamen des Übungsspiels verschwindet der Name; der Match-Verlauf behält ihn. Einen Spieler des laufenden Turniers kannst du erst löschen, wenn das Turnier beendet ist. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
+      "description": "Vergisst Statistik, Bestleistungen und direkte Vergleiche eines Spielers und was der Abend ihm gebracht hat. Auch aus den Bestleistungen des Boards und den Spielernamen des Übungsspiels verschwindet der Name; der Match-Verlauf behält ihn. Einen Spieler des laufenden Turniers kannst du erst löschen, wenn das Turnier beendet ist. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

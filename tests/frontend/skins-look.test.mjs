@@ -794,7 +794,7 @@ test("in a browser without container queries, a scene is marked again after each
 });
 
 test("the evening of a skin has only the tricks that this scoreboard shows", async () => {
-  const trick = { key: "alex", times: 1, golden: false, at: 1 };
+  const trick = { key: "1", times: 1, golden: false, at: 1 };
   const evening = {
     ...X01["sensor.practice_remaining"].attributes.evening,
     tricks: [

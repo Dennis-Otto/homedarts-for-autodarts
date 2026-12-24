@@ -14,6 +14,7 @@ import pytest
 
 from custom_components.homedarts.board import RADIUS_MM, aim_point
 from custom_components.homedarts.bot import Bot, aim_dart
+from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.facts import ORDER
 from custom_components.homedarts.films import film_moment
 from custom_components.homedarts.games import BoardGames
@@ -246,7 +247,7 @@ def test_the_days_have_tricks_of_their_own():
 
     def past_midnight(**later: int) -> bool:
         match.now += timedelta(**later)
-        before = match.game.tricks.before(match.game.serial, 1, "alex", match.now)
+        before = match.game.tricks.before(match.game.serial, Seat(0, "Alex"), match.now)
         return before["past_midnight"]
 
     assert past_midnight(minutes=2)
@@ -491,11 +492,11 @@ def test_the_bot_gets_none_but_its_points_are_those_of_an_opponent():
     assert len(match.told) == 1
     match.throw("S1 S1 S5", "S20 S5 S20")
     assert [fact["seat"] for fact in match.told] == [1, 1]
-    assert set(match.game.evening.shares) == {"alex", "", "#bot"}
+    assert match.game.evening.share(Seat(1, None, bot=True), match.now).quiet == {}
     match.aim("S15 S15 S15")
     assert match.seen.rival == 45 and "copycat" in found(match.seen)
     # Nothing of the bot counts for the gags that grow for everybody.
-    assert sum(match.game.evening.shares[""].came.values()) == 2
+    assert sum(match.game.evening.together.came.values()) == 2
 
 
 def games() -> BoardGames:
@@ -669,12 +670,12 @@ def test_who_was_teased_more_than_cheered_is_cheered_first():
         (["T5 T3 T11"], (4, 1)),
     ]:
         match.throw(*visits)
-        account = match.game.evening.shares["alex"].account
+        account = match.game.evening.shares["1"].account
         assert (account.get("rare", 0), account["party"]) == accounts, visits
     weak = Match(players=1)
     weak.throw(*["MISS MISS S1"] * 3)
     assert weak.told[-1]["trick"] == COMFORT
-    assert weak.game.evening.shares["alex"].account["party"] <= 0
+    assert weak.game.evening.shares["1"].account["party"] <= 0
 
 
 def test_of_two_tricks_the_rarest_comes_and_then_the_one_seen_least():
@@ -919,18 +920,18 @@ def test_a_gag_grows_over_the_evening_for_its_player_and_for_all():
     assert came(match) == ("breakfast", 2, 3)
     # An undo and the same darts again count once.
     match.game.restore(json.loads(json.dumps(match.game.stored())))
-    assert match.game.evening.shares["alex"].came["breakfast"] == 2
+    assert match.game.evening.shares["1"].came["breakfast"] == 2
     # After six quiet hours, another evening begins.
     match.throw(nothing, nothing)
     match.now += timedelta(hours=20)
     match.aim("S5 S20 S1")
     assert came(match) == ("breakfast", 1, 1)
     match.throw("S5 S20 S1")
-    evenings = match.game.evening.shares
-    assert {who: one.came for who, one in evenings.items()} == {
-        "sam": {"breakfast": 1},
-        "": {"breakfast": 1},
-    }
+    evening = match.game.evening
+    assert [(one.name, one.came) for one in evening.shares.values()] == [
+        ("Sam", {"breakfast": 1})
+    ]
+    assert evening.together.came == {"breakfast": 1}
 
 
 # -- the list ------------------------------------------------------------------------------

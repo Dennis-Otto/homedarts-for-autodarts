@@ -391,26 +391,28 @@ The facts are for cards and templates. An automation starts from a [board event]
 
 ### The evening so far
 
-`evening` of *Practice remaining score* remembers what the games of the board have brought this evening. It begins with the first dart of a game, goes on over all games and a restart, and ends after six hours without a dart: then the next dart begins another one, and until that dart the last evening stays. A correction and an undo take back what they take back.
+`evening` of *Practice remaining score* remembers what the games of the board have brought this evening. It begins with the first dart of a game and goes on over all games and a restart. After six hours without a dart, the next visit begins another one, and until then the last evening stays, also where its darts stay in the board. A correction and an undo take back what they take back.
 
 ```yaml
 evening:
   began: "2026-12-23T19:03:11+00:00"
+  last: "2026-12-23T21:47:30+00:00"
   legs: 7
   matches: 3
-  leaders: [alex]
+  leaders: ["1"]
   players:
-    - {key: alex, name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
-    - {key: "#2", name: null, player: 2, legs: 3, matches: 1, highest_visit: 57}
+    - {key: "1", name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
+    - {key: "2", name: null, guest: 1, player: 2, legs: 3, matches: 1, highest_visit: 57}
   tricks:
-    - {trick: breakfast, mood: fail, level: normal, key: "#2", times: 2, golden: false, at: 1766523600120}
+    - {trick: breakfast, mood: fail, level: normal, key: "2", times: 2, golden: false, at: 1766523600120}
   moments:
-    - {type: visit_140, key: alex, times: 1, value: 140, at: 1766523604310}
+    - {type: visit_140, key: "1", times: 1, value: 140, at: 1766523604310}
 ```
 
-- **`players`** has everybody who took part, with the legs and matches that they have won and the highest visit in the games for points. `key` is the name in small letters. A guest without a name goes by the seat, such as `#2`, and keeps the evening when the seats move, as with a rematch, or when the guest gets a name in the middle of a match. The bot is `#bot`. `player` is the seat in the game being played, or none.
-- **`leaders`** are those who have won the most matches, and of those the most legs: several while they are level, and none where all are.
-- **`tricks`** has the last 40 [surprises](tricks.md), once for each player and `level`, and **`moments`** the last 40 big moments, once for each player: `visit_100`, `visit_140` and `visit_180` for so many points or more, `finish_100` for a finish of 100 or more, `nine_marks` in Cricket, `shanghai`, and `knockout` for whoever puts somebody out in Killer. `at` is the time of the last one in milliseconds, `value` the best of them.
+- **`players`** has everybody who took part, with the legs and matches that they have won against somebody, and the highest visit in X01 and in the training *99 at treble 20*. `key` stays the same for the whole evening, in another seat and with another name, so go by it to find a player in the lists below. `player` is the seat in the game being played, or none. A guest without a name has a number in `guest`, and keeps the evening when the seats move, as with a rematch, or when the guest gets a name in the middle of a match or right after it. The bot has `bot: true`.
+- **`leaders`** has the keys of those who have won the most matches, and of those the most legs: several while they are level, and none where all are.
+- **`last`** is the time of the last visit: six hours after it, the evening is over.
+- **`tricks`** has the last 24 [surprises](tricks.md) of each `level`, once for each player, and **`moments`** the last 32 big moments, once for each player: `visit_100`, `visit_140` and `visit_180` for so many points or more, `finish_100` for a finish of 100 or more, `nine_marks` in Cricket, `shanghai`, and `knockout` for whoever puts somebody out in Killer. `times` counts all of the evening, `at` is the time of the last one in milliseconds, and `value` the best of them.
 - **Forget it** with [`homedarts.new_evening`](#begin-a-new-evening-homedartsnew_evening). *Delete player* takes a player out of the evening as well.
 
 ## Teams and start scores
@@ -1074,7 +1076,7 @@ Takes `config_entry_id` when there is more than one board. **Response:** with `r
 
 ### Begin a new evening: `homedarts.new_evening`
 
-Forgets [what the evening has brought so far](#the-evening-so-far): legs, matches, who leads and the surprises. The game being played and all statistics stay. With more than one board, `config_entry_id` says which one.
+Forgets [what the evening has brought so far](#the-evening-so-far): legs, matches, who leads and the surprises. The next visit begins another evening: darts that are on the board belong to none. The game being played and all statistics stay, but the visit before can't be undone any more. With more than one board, `config_entry_id` says which one.
 
 ```yaml
 action: homedarts.new_evening
@@ -1082,14 +1084,14 @@ action: homedarts.new_evening
 
 ### Delete a player profile: `homedarts.delete_player`
 
-Forgets a player's statistics, personal bests, head-to-head records, progress and badges, and the link to a person. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name. For administrators.
+Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name. For administrators.
 
 | Field | Values | Description |
 | --- | --- | --- |
 | `name` | text | The player name, in any upper and lower case; required |
 | `config_entry_id` | HomeDarts entry | Only needed with more than one board |
 
-The action fails with a clear message when there is no profile by that name, and while the player plays in the tournament being played: stop the tournament first. The player also leaves the players of the next tournament.
+The action fails with a clear message when neither a profile nor the evening knows that name, and while the player plays in the tournament being played: stop the tournament first. The player also leaves the players of the next tournament.
 
 ### Export training data: `homedarts.export`
 

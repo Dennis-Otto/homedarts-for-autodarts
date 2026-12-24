@@ -356,21 +356,25 @@ function dartsOf(throws, events, dead, { dartKey, dartPoints }) {
 // What the evening has brought so far (evening.py), with whoever plays now among its players. The
 // integration tells a trick for each level on its own, so that whoever wants fewer counts only those.
 function eveningOf(evening, players, ui) {
-  const guests = list(evening?.players).map(({ key, name, bot, player, legs, matches, highest_visit: highest }) => {
-    const shown = bot === true ? ui.t("bot") : (text(name) ?? `${ui.t("score_player")} ${key.slice(1)}`);
+  const guests = list(evening?.players).map(({ key, name, bot, guest, player, legs, matches, highest_visit: highest }) => {
+    const seated = players.find(({ seat }) => seat === player) ?? null;
+    // A guest without a name is called as in the game, and has a number once the seat is gone.
+    const unnamed = player === null || player === undefined ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${player}`;
+    const shown = bot === true ? ui.t("bot") : (text(name) ?? unnamed);
     return {
       key,
       name: shown,
       named: text(name) !== null,
       bot: bot === true,
       avatar: ui.avatar(shown),
-      player: players.find(({ seat }) => seat === player) ?? null,
+      player: seated,
       legsWon: whole(legs) ?? 0,
       matchesWon: whole(matches) ?? 0,
       highestVisit: whole(highest),
     };
   });
-  const guest = (key) => guests.find((one) => one.key === key);
+  const who = (key) => guests.find((one) => one.key === key);
+  const time = (at) => (text(at) ? Date.parse(at) : null);
   const tricks = new Map();
   for (const { trick, mood, key, times, golden, at } of list(evening?.tricks)) {
     const what = `${trick} ${key}`;
@@ -378,16 +382,17 @@ function eveningOf(evening, players, ui) {
     // The newest last.
     tricks.delete(what);
     const gold = golden === true || before?.golden === true;
-    tricks.set(what, { trick, mood, player: guest(key), times: times + (before?.times ?? 0), golden: gold, at });
+    tricks.set(what, { trick, mood, player: who(key), times: times + (before?.times ?? 0), golden: gold, at });
   }
-  const moments = list(evening?.moments).map(({ type, key, times, value, at }) => ({ type, player: guest(key), times, value: whole(value), at }));
+  const moments = list(evening?.moments).map(({ type, key, times, value, at }) => ({ type, player: who(key), times, value: whole(value), at }));
   const known = ({ player }) => player !== undefined;
   return {
-    began: text(evening?.began) ? Date.parse(evening.began) : null,
+    began: time(evening?.began),
+    lastVisit: time(evening?.last),
     legs: whole(evening?.legs) ?? 0,
     matches: whole(evening?.matches) ?? 0,
     players: guests,
-    leaders: list(evening?.leaders).map(guest).filter(Boolean),
+    leaders: list(evening?.leaders).map(who).filter(Boolean),
     tricks: [...tricks.values()].filter(known),
     moments: moments.filter(known),
   };

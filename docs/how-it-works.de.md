@@ -194,7 +194,7 @@ Jedes Spiel zählt etwas anderes, hoch, herunter oder über Kreuz. Für Looks, d
 | Killer | Leben, und eines mehr für einen Killer | 1 |
 | Round the World | Ziele | 2 |
 
-Beide rechnen die Darts im Board mit und bleiben, wie sie sind, wenn diese gezogen werden. Allein, in einem Trainingsspiel und beim Ausbullen hat niemand einen Vorsprung; der Fortschritt eines Trainingsspiels zählt seine Schritte, und eines ohne Ende bleibt bei 0. [Entitäten](entities.de.md#übungsspiel) nennt die Attribute und [Skins](skins.de.md#eine-szene) die Felder.
+Beide rechnen die Darts im Board mit und bleiben, wie sie sind, wenn diese gezogen werden: Nur ein Leg, das seine letzte Runde entscheidet, ist erst damit gewonnen. Allein, in einem Trainingsspiel und beim Ausbullen hat niemand einen Vorsprung; der Fortschritt eines Trainingsspiels zählt seine Schritte, und eines ohne Ende bleibt bei 0. [Entitäten](entities.de.md#übungsspiel) nennt die Attribute und [Skins](skins.de.md#eine-szene) die Felder.
 
 ## Match-Zusammenfassung
 

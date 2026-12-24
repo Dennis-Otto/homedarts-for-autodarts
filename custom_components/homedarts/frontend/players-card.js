@@ -88,7 +88,9 @@ ${balancedCss(".profiles", 210, 10, 36)}
   }
   .guests { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   .guests :is(th, td) { padding: 7px 5px; text-align: center; }
-  .guests thead th { font-size: 12px; font-weight: 400; color: var(--ad-muted-text); }
+  .guests thead th { font-size: 12px; font-weight: 400; color: var(--ad-muted-text); vertical-align: bottom; }
+  .guests thead tr + tr th { padding-top: 0; }
+  .guests thead tr:first-child th[colspan] { padding-bottom: 2px; }
   .guests tbody tr { border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); }
   .guests tbody th { width: 99%; max-width: 0; padding-left: 0; font-weight: 600; text-align: start; }
   .guests .leads { font-weight: 700; }
@@ -546,13 +548,26 @@ export function playersCard(CardBase) {
     }
 
     _updateEvening() {
+      clearTimeout(this._eveningTimer);
       const { eveningSection: section, evening } = this._el;
       if (!section) return;
       const view = eveningView(this._state("practice"));
       section.hidden = !view;
       if (!view) return;
-      section.querySelector(".section-label").textContent = this._t(view.over ? "evening_last" : "evening_now");
+      section.querySelector(".section-label").textContent = this._t(view.left ? "evening_now" : "evening_last");
+      // It is the last one as soon as nobody has thrown for so long, also where nothing else changes.
+      if (view.left && this.isConnected) this._eveningTimer = setTimeout(() => this._updateEvening(), view.left);
       this._setHtml(evening, eveningHtml(view, { ...this._ui(), sure: this._confirm === "new_evening" }));
+    }
+
+    connectedCallback() {
+      super.connectedCallback();
+      if (this._built) this._updateEvening();
+    }
+
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      clearTimeout(this._eveningTimer);
     }
 
     // Forgets the evening with the second tap; the statistics stay.

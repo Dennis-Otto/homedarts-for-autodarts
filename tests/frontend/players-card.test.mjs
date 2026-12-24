@@ -233,12 +233,14 @@ test("without profiles the card explains how players get one", () => {
 
 // What the evening has brought, as the practice game says it (evening.py).
 const GUESTS = [
-  { key: "#2", name: null, legs: 2, matches: 1, highest_visit: 57 },
-  { key: "alex", name: "Alex", legs: 4, matches: 2, highest_visit: 140 },
-  { key: "#bot", name: null, bot: true, legs: 1, matches: 1, highest_visit: null },
+  { key: "1", name: null, guest: 1, player: 2, legs: 2, matches: 1, highest_visit: 57 },
+  { key: "2", name: "Alex", player: 1, legs: 4, matches: 2, highest_visit: 140 },
+  { key: "3", name: null, bot: true, player: 3, legs: 1, matches: 1, highest_visit: null },
 ];
+const HOUR = 3600000;
+const ago = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
 const evening = (players, more = {}) => {
-  const said = { began: new Date().toISOString(), legs: 7, matches: 3, players, leaders: ["alex"], ...more };
+  const said = { began: ago(3), last: ago(0), legs: 7, matches: 3, players, leaders: ["2"], ...more };
   return { "sensor.practice_remaining": { state: "501", attributes: { game: 501, evening: said } } };
 };
 const guests = (card) =>
@@ -253,27 +255,50 @@ test("the evening shows who has won what, whoever leads first", () => {
     ["Player 2", "1", "2", "57"],
     ["Bot", "1", "1", "–"],
   ]);
-  assert.equal(text(card, ".evening-foot .muted"), "Played: 3 Matches, 7 Legs");
+  assert.equal(text(card, ".evening-foot .muted"), "Played: Matches 3 · Legs 7");
+  assert.deepEqual($$(card, ".guests thead th").map((head) => head.textContent), ["Won", "Highest visit", "Matches", "Legs"]);
   // A dart of the game draws nothing anew, and what a visit brought does.
   const drawn = $(card, ".guests");
   const said = hass.states["sensor.dartboard_practice_remaining"].attributes;
   card.hass = update(hass, { "sensor.practice_remaining": { state: "441", attributes: { ...said, moments: [] } } });
   assert.equal($(card, ".guests"), drawn);
-  card.hass = update(hass, evening([{ ...GUESTS[0], legs: 9, matches: 9 }], { leaders: [] }));
-  assert.deepEqual(guests(card), [["Player 2", "9", "9", "57"]]);
+  // Whoever has no seat in the game any more goes by a number.
+  card.hass = update(hass, evening([{ ...GUESTS[0], player: null, legs: 9, matches: 9 }], { leaders: [] }));
+  assert.deepEqual(guests(card), [["Guest 1", "9", "9", "57"]]);
 });
 
-test("the evening of yesterday says so, and one without anybody doesn't show", () => {
-  const began = new Date(Date.now() - 20 * 3600000).toISOString();
-  const { card } = setup({ ...profiles(ALEX), ...evening(GUESTS, { began, legs: null, matches: "x", leaders: null }) });
-  assert.equal(text(card, ".evening-section .section-label"), "The last evening");
-  assert.equal(text(card, ".evening-foot .muted"), "Played: 0 Matches, 0 Legs");
-  assert.deepEqual(guests(card)[0], ["Alex", "2", "4", "140"]);
-  for (const nobody of [{}, evening([]), evening("x")]) {
-    assert.equal($(setup({ ...profiles(ALEX), ...nobody }).card, ".evening-section").hidden, true);
-  }
-  const unknown = setup(evening([{ key: "alex", legs: "x" }], { leaders: [] })).card;
-  assert.deepEqual(guests(unknown), [["Player lex", "0", "0", "–"]]);
+test("six hours after the last visit it is the last evening, also where nothing else changes", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const title = (card) => text(card, ".evening-section .section-label");
+  // It began long ago, and somebody still plays.
+  const { card } = setup({ ...profiles(ALEX), ...evening(GUESTS, { began: ago(15), last: ago(5) }) });
+  assert.equal(title(card), "The evening so far");
+  t.mock.timers.tick(HOUR - 1);
+  assert.equal(title(card), "The evening so far");
+  t.mock.timers.tick(1);
+  assert.equal(title(card), "The last evening");
+  // While the card is away, the time goes on, and it says so when it is back.
+  const { card: away } = setup({ ...profiles(ALEX), ...evening(GUESTS, { last: ago(5) }) });
+  const place = away.parentElement;
+  place.replaceChildren();
+  t.mock.timers.tick(2 * HOUR);
+  assert.equal(title(away), "The evening so far");
+  place.append(away);
+  assert.equal(title(away), "The last evening");
+  assert.equal(title(setup(evening(GUESTS, { last: null, legs: null, matches: "x", leaders: null })).card), "The last evening");
+});
+
+test("the evening shows once somebody has played against somebody", () => {
+  const [guest, alex] = GUESTS;
+  const shows = (states) => !$(setup({ ...profiles(ALEX), ...states }).card, ".evening-section").hidden;
+  assert.deepEqual([{}, evening([]), evening("x")].map(shows), [false, false, false]);
+  // Whoever trains alone has nothing to compare.
+  assert.equal(shows(evening([alex], { matches: 0, legs: 3 })), false);
+  assert.equal(shows(evening([alex, guest], { matches: 0, legs: 0 })), true);
+  assert.equal(shows(evening([alex], { matches: 1 })), true);
+  const less = setup(evening([alex, { key: "9", guest: 4, legs: "x" }], { leaders: null, legs: "x" })).card;
+  assert.deepEqual(guests(less), [["Alex", "2", "4", "140"], ["Guest 4", "0", "0", "–"]]);
+  assert.equal(text(less, ".evening-foot .muted"), "Played: Matches 3 · Legs 0");
   assert.equal($(setup(evening(GUESTS), { show_evening: false }).card, ".evening-section"), null);
 });
 

@@ -126,6 +126,7 @@ def test_darts_already_thrown_do_not_count_for_a_new_leg():
         "moments": [],
         "evening": {
             "began": None,
+            "last": None,
             "legs": 0,
             "matches": 0,
             "players": [],

@@ -208,6 +208,7 @@ export default {
   "head_to_head": "Direkter Vergleich",
   "evening_now": "Der Abend bisher",
   "evening_last": "Der letzte Abend",
+  "evening_won": "Gewonnen",
   "evening_leads": "führt",
   "evening_played": "Gespielt",
   "evening_new": "Neuer Abend",

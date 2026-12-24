@@ -149,7 +149,8 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("serial") == 0
     assert stored.pop("draws") is False
     assert stored.pop("tied") is False
-    assert stored.pop("moments") == {"last": 0, "told": []}
+    empty = {"last": 0, "told": [], "landed": [0, 0, 0]}
+    assert stored.pop("moments") == empty
     assert stored.pop("places") == list(range(1, len(stored["players"]) + 1))
     assert stored.pop("last_leg") is None
     assert stored.pop("tricks") == Tricks().stored()

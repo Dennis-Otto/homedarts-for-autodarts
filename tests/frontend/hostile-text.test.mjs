@@ -209,13 +209,14 @@ const TEAM_MATCH = {
       })),
       evening: {
         began: at(-3600),
+        last: at(-60),
         legs: 3,
         matches: 1,
         players: [
-          { key: "alex", name: "Alex", player: 1, legs: 2, matches: 1, highest_visit: 140 },
-          { key: "#2", name: null, player: 2, legs: 1, matches: 0, highest_visit: null },
+          { key: "1", name: "Alex", player: 1, legs: 2, matches: 1, highest_visit: 140 },
+          { key: "2", name: null, guest: 1, player: 2, legs: 1, matches: 0, highest_visit: null },
         ],
-        leaders: ["alex"],
+        leaders: ["1"],
         tricks: [],
         moments: [],
       },

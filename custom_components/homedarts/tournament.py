@@ -1753,7 +1753,7 @@ class TournamentDirector:
         """Take a deleted player off the setup of the next tournament; a player
         of the tournament being played cannot be deleted."""
         self.check(name)
-        key = name.strip().casefold()
+        key = clean_name(name).casefold()
         self.setup.players = [
             player for player in self.setup.players if player.casefold() != key
         ]

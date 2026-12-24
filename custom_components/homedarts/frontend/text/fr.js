@@ -208,6 +208,7 @@ export default {
   "head_to_head": "Face-à-face",
   "evening_now": "La soirée jusqu’ici",
   "evening_last": "La dernière soirée",
+  "evening_won": "Gagnés",
   "evening_leads": "en tête",
   "evening_played": "Joué",
   "evening_new": "Nouvelle soirée",

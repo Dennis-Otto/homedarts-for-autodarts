@@ -25,9 +25,10 @@ The surprises of [party fun](../tricks.md) had a small memory in the integration
 Option 4, with the memory of the surprises moved into it.
 
 - **As a part of the game,** the evening is stored, copied for an undo and brought back with everything else. It is booked once a visit is over; what the darts on the board have brought is added only for whoever looks. So a correction never has to take something back.
-- **An evening ends with the first dart after six quiet hours,** and until then stays to look at. No timer ends it, as nobody can say earlier that it is over.
-- **It is an attribute that the recorder leaves out,** not an entity of its own, and its lists end at 40 entries.
-- **A guest without a name is a seat** and moves with it. The name of a player is the key everywhere else, too.
+- **An evening ends with the first visit after six quiet hours,** and until then stays to look at. No timer ends it, as nobody can say earlier that it is over. What counts is when a dart landed, never when somebody looks at it, takes a visit back or starts Home Assistant again: darts stay in many boards overnight. A single dart that is gone at once is left aside, as it can be a hand; a second visit is somebody who plays.
+- **It is an attribute that the recorder leaves out,** not an entity of its own. The store keeps every surprise, and the attribute the newest of each level, so that a scoreboard with few of them loses none to those that it never showed.
+- **Everybody has a key for the evening,** which is no name and no seat: skins will hang a color or a hat on it. A player is found by the name, and a guest without one by the seat, which moves with the person.
+- **Only what somebody wins against somebody counts** for who leads. Whoever warms up alone has won nothing yet.
 - **What a scoreboard hides stays hidden:** the card leaves the surprises that its user doesn't want out of the evening of a skin.
 - **How a game stands is said in two numbers,** the lead and the progress, from the state that the cards have. The lead counts in good visits, since a share of the leg would call 100 points a small lead in 1001 and a large one in 301, though both take as long to catch up.
 

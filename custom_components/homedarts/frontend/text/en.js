@@ -211,6 +211,7 @@ export default {
   "head_to_head": "Head-to-head",
   "evening_now": "The evening so far",
   "evening_last": "The last evening",
+  "evening_won": "Won",
   "evening_leads": "leads",
   "evening_played": "Played",
   "evening_new": "New evening",

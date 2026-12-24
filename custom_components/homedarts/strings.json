@@ -1734,7 +1734,7 @@
     },
     "delete_player": {
       "name": "Delete player profile",
-      "description": "Forgets a player's statistics, personal bests and head-to-head records. The name also disappears from the personal bests of the board and the practice player names; the match history keeps it. A player of the tournament being played can be deleted once the tournament is stopped. For administrators; automations can use it, too.",
+      "description": "Forgets a player's statistics, personal bests, head-to-head records and what the evening has brought. The name also disappears from the personal bests of the board and the practice player names; the match history keeps it. A player of the tournament being played can be deleted once the tournament is stopped. For administrators; automations can use it, too.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

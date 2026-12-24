@@ -38,7 +38,7 @@ from .board import (
     SECTOR_DEGREES,
     SECTORS,
 )
-from .evening import ALL, Evening, Kept, Share, only_numbers
+from .evening import Evening, Kept, Seat, Share, only_numbers
 from .scoring import BULL, VISIT_DARTS
 
 if TYPE_CHECKING:
@@ -172,8 +172,6 @@ class Seen:
     leg: int
     visit: int
     seat: int
-    # Who threw it, the same over the matches of an evening.
-    who: str
     kind: int | str | None
     now: datetime
     # The beds, None for one that nobody knows, and where the darts are, relative to
@@ -700,15 +698,17 @@ class Tricks:
         known = match == self.match and seat <= len(self.stories)
         return self.stories[seat - 1] if known else Story()
 
-    def before(self, match: int, seat: int, who: str, now: datetime) -> dict[str, Any]:
+    def before(self, match: int, seat: Seat, now: datetime) -> dict[str, Any]:
         """What a visit has to know of those before it, for Seen."""
         going = match == self.match
         last_at = self.evening.last_at
         last = last_at.astimezone(now.tzinfo) if last_at else now
         return {
-            "own": self.story(match, seat),
-            "evening": self.evening.share(who, now),
-            "rival": self.last_points if going and self.last_seat != seat else -1,
+            "own": self.story(match, seat.place + 1),
+            "evening": self.evening.share(seat, now),
+            "rival": self.last_points
+            if going and self.last_seat != seat.place + 1
+            else -1,
             "past_midnight": going and now.hour < MORNING and last.date() < now.date(),
         }
 
@@ -761,7 +761,7 @@ class Tricks:
             "level": level,
             "first": name not in own.told,
             "times": seen.evening.came.get(name, 0) + 1,
-            "times_all": self.evening.share(ALL, seen.now).came.get(name, 0) + 1,
+            "times_all": self.evening.everybody(seen.now).came.get(name, 0) + 1,
             "golden": trick.mood != FAIL and rolls.gold < GOLD,
             # Below 1, also rounded: a skin chooses one of its versions by it.
             "dice": min(round(dice, 3), 0.999),
@@ -770,8 +770,16 @@ class Tricks:
 
     # -- the visits that are booked ------------------------------------------------
 
-    def book(self, seen: Seen, told: dict[str, Any] | None, players: int) -> None:
-        """The visit is over: the next ones know of it."""
+    def book(
+        self,
+        seen: Seen,
+        told: dict[str, Any] | None,
+        players: int,
+        evening: Share,
+        together: Share,
+    ) -> None:
+        """The visit is over: the next ones know of it, and so do the shares of the
+        evening of the player and of everybody."""
         if seen.match != self.match or len(self.stories) != players:
             self.match = seen.match
             self.stories = [Story() for _ in range(players)]
@@ -779,17 +787,14 @@ class Tricks:
         # Asked before the story goes on.
         weak = seen.weak
         self._play(own, seen, weak)
-        self.evening.begin(seen.now)
         if not seen.bot:
-            self._remember(own, seen, told)
+            self._remember(own, told, evening, together)
         self.last_seat, self.last_points = seen.seat, seen.points
-        self.evening.last_at = seen.now
 
-    def _remember(self, own: Story, seen: Seen, told: dict[str, Any] | None) -> None:
-        """What a visit was for the evening of its player."""
-        shares = self.evening.shares
-        evening = shares.setdefault(seen.who, Share())
-        together = shares.setdefault(ALL, Share())
+    def _remember(
+        self, own: Story, told: dict[str, Any] | None, evening: Share, together: Share
+    ) -> None:
+        """What a visit was for its player, in the match and in the evening."""
         for level in LEVELS:
             evening.quiet[level] = evening.quiet.get(level, 2) + 1
         if told:

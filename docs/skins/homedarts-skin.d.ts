@@ -529,8 +529,8 @@ interface GameBase {
   /**
    * How close the leg is to its end, from 0 before its first dart to 1 once somebody has won it: the share that whoever is
    * furthest has done, such as 0.8 for 100 left of 501, or in a game with rounds the share of its visits. For music that
-   * grows, or light that narrows. It changes with a dart and never because the darts are pulled, and it can fall, such as
-   * when Gotcha sends somebody back. In a training game it counts the steps, and is 0 where the game never ends.
+   * grows, or light that narrows. It changes with a dart and never because the darts are pulled, but for a leg that its
+   * last round decides, which is won with that. It can fall, such as when Gotcha sends somebody back. In a training game it counts the steps, and is 0 where the game never ends.
    */
   progress: number;
   /** Nothing more is thrown: the match is over, or the training game is finished. The darts that decided it are pulled. */
@@ -561,7 +561,7 @@ interface Standing {
    * How far ahead in this leg, from 0 to 1, in every game alike: how many good visits the best of the others needs to
    * catch up. 1 is five of them, or the whole leg where that is shorter, and whoever has won the leg. 0 for everybody who is
    * behind or level, alone and in the bull-off. So at most one side leans the picture towards it, and each leg begins level.
-   * It changes with a dart, and never because the darts are pulled.
+   * It changes with a dart, and never because the darts are pulled: only a leg that its last round decides is won with that.
    */
   lead: number;
 }
@@ -641,11 +641,13 @@ export interface LastLeg {
  * The integration remembers it for all screens of the board: nothing to count and nothing to store. An evening begins with
  * the first dart of a game and goes on over all games, also after a restart. After six hours without a dart, the next one
  * begins another, and until then the last one is still here. The visit in the board counts already; a correction and an undo
- * take back what they take back. Users can forget it at any time.
+ * take back what they take back, and darts that stay in the board overnight end nothing. Users can forget it at any time.
  */
 export interface Evening {
   /** When its first dart landed, as `Date.now()` counts; `null` before it. Another time is another evening. */
   began: number | null;
+  /** When the newest dart of the last visit landed. Six hours after it, the evening is over, though it still shows. */
+  lastVisit: number | null;
   /** The legs that were played to their end, also those that ended in a tie, and the matches. */
   legs: number;
   matches: number;
@@ -653,25 +655,32 @@ export interface Evening {
   players: EveningPlayer[];
   /** Who has won the most matches, and of those the most legs: several while they are level, nobody where all are. */
   leaders: EveningPlayer[];
-  /** The tricks that this scoreboard has told, once for each player, the newest last: the figures for a finale. At most the last 40. */
+  /**
+   * The tricks that this scoreboard has told, once for each player, the newest last: the figures for a finale. The last 24 of each
+   * `level`, so that a scoreboard with few of them loses none to those that it never showed.
+   */
   tricks: EveningTrick[];
-  /** The big moments, once for each player, the newest last. At most the last 40. */
+  /** The last 32 big moments, once for each player, the newest last. */
   moments: EveningMoment[];
 }
 
 export interface EveningPlayer {
-  /** The same for the whole evening. The `key` of a player in a game is another one. */
+  /**
+   * The same for the whole evening: over all games, in another seat, with another name, and for a guest without one. Only where
+   * two names turn out to be one player, the second key goes. The `key` of a player in a game is another one.
+   */
   key: string;
-  /** Never empty, as in a game. A guest without a name is `Player 2`, by the seat. */
+  /** Never empty. A guest without a name is `Player 2` as in the game, by the seat of now, and `Guest 1` once that is gone. */
   name: string;
   named: boolean;
   bot: boolean;
   avatar: string | null;
   /** The same person in the game that is played now; `null` for whoever sits it out. */
   player: Player | null;
+  /** Against somebody: whoever plays alone wins against nobody. */
   legsWon: number;
   matchesWon: number;
-  /** The most points that a visit counted, in the games for points; `null` without any. */
+  /** The most points that a visit scored in X01 and in the training *99 at treble 20*; `null` without any. */
   highestVisit: number | null;
 }
 

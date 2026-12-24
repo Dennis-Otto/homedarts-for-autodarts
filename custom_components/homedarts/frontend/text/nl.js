@@ -208,6 +208,7 @@ export default {
   "head_to_head": "Onderlinge duels",
   "evening_now": "De avond tot nu toe",
   "evening_last": "De vorige avond",
+  "evening_won": "Gewonnen",
   "evening_leads": "staat voor",
   "evening_played": "Gespeeld",
   "evening_new": "Nieuwe avond",

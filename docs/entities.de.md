@@ -391,26 +391,28 @@ Die Fakten sind für Karten und Templates. Eine Automation startet mit einem [Bo
 
 ### Der Abend bisher
 
-`evening` von *Übungsspiel Restpunkte* merkt sich, was die Spiele am Board an diesem Abend gebracht haben. Er beginnt mit dem ersten Dart eines Spiels, geht über alle Spiele und einen Neustart hinweg weiter und endet nach sechs Stunden ohne Dart: Dann beginnt der nächste Dart einen neuen, und bis zu diesem Dart bleibt der letzte Abend stehen. Eine Korrektur und ein Rückgängig nehmen zurück, was sie zurücknehmen.
+`evening` von *Übungsspiel Restpunkte* merkt sich, was die Spiele am Board an diesem Abend gebracht haben. Er beginnt mit dem ersten Dart eines Spiels und geht über alle Spiele und einen Neustart hinweg weiter. Nach sechs Stunden ohne Dart beginnt die nächste Aufnahme einen neuen, und bis dahin bleibt der letzte Abend stehen, auch wenn seine Darts im Board bleiben. Eine Korrektur und ein Rückgängig nehmen zurück, was sie zurücknehmen.
 
 ```yaml
 evening:
   began: "2026-12-23T19:03:11+00:00"
+  last: "2026-12-23T21:47:30+00:00"
   legs: 7
   matches: 3
-  leaders: [alex]
+  leaders: ["1"]
   players:
-    - {key: alex, name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
-    - {key: "#2", name: null, player: 2, legs: 3, matches: 1, highest_visit: 57}
+    - {key: "1", name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
+    - {key: "2", name: null, guest: 1, player: 2, legs: 3, matches: 1, highest_visit: 57}
   tricks:
-    - {trick: breakfast, mood: fail, level: normal, key: "#2", times: 2, golden: false, at: 1766523600120}
+    - {trick: breakfast, mood: fail, level: normal, key: "2", times: 2, golden: false, at: 1766523600120}
   moments:
-    - {type: visit_140, key: alex, times: 1, value: 140, at: 1766523604310}
+    - {type: visit_140, key: "1", times: 1, value: 140, at: 1766523604310}
 ```
 
-- **`players`** hat alle, die dabei waren, mit ihren gewonnenen Legs und Matches und ihrer höchsten Aufnahme in den Spielen um Punkte. `key` ist der Name in Kleinbuchstaben. Ein Gast ohne Namen läuft unter seinem Platz, etwa `#2`, und behält seinen Abend, wenn die Plätze wechseln, etwa bei einer Revanche, oder wenn er mitten im Match einen Namen bekommt. Der Bot ist `#bot`. `player` ist der Platz im laufenden Spiel oder leer.
-- **`leaders`** sind die mit den meisten gewonnenen Matches, und unter ihnen die mit den meisten Legs: mehrere, solange sie gleichauf liegen, und niemand, wenn alle gleichauf sind.
-- **`tricks`** hat die letzten 40 [Überraschungen](tricks.de.md), einmal je Spieler und `level`, und **`moments`** die letzten 40 großen Momente, einmal je Spieler: `visit_100`, `visit_140` und `visit_180` für so viele Punkte oder mehr, `finish_100` für ein Finish ab 100, `nine_marks` bei Cricket, `shanghai` und `knockout` für den, der bei Killer jemanden rauswirft. `at` ist die Zeit des letzten in Millisekunden, `value` der beste davon.
+- **`players`** hat alle, die dabei waren, mit den Legs und Matches, die sie gegen jemanden gewonnen haben, und ihrer höchsten Aufnahme in X01 und im Training *99 auf Triple 20*. `key` bleibt den ganzen Abend gleich, auf einem anderen Platz und mit einem anderen Namen: Such einen Spieler in den Listen darunter also mit ihm. `player` ist der Platz im laufenden Spiel oder leer. Ein Gast ohne Namen hat in `guest` eine Nummer und behält seinen Abend, wenn die Plätze wechseln, etwa bei einer Revanche, oder wenn er mitten im Match oder gleich danach einen Namen bekommt. Der Bot hat `bot: true`.
+- **`leaders`** hat die Schlüssel derer mit den meisten gewonnenen Matches, und unter ihnen mit den meisten Legs: mehrere, solange sie gleichauf liegen, und niemanden, wenn alle gleichauf sind.
+- **`last`** ist die Zeit der letzten Aufnahme: Sechs Stunden danach ist der Abend vorbei.
+- **`tricks`** hat die letzten 24 [Überraschungen](tricks.de.md) jeder Stufe (`level`), einmal je Spieler, und **`moments`** die letzten 32 großen Momente, einmal je Spieler: `visit_100`, `visit_140` und `visit_180` für so viele Punkte oder mehr, `finish_100` für ein Finish ab 100, `nine_marks` bei Cricket, `shanghai` und `knockout` für den, der bei Killer jemanden rauswirft. `times` zählt alle des Abends, `at` ist die Zeit des letzten in Millisekunden, und `value` der beste davon.
 - **Vergessen** wird er mit [`homedarts.new_evening`](#neuen-abend-beginnen-homedartsnew_evening). *Spielerprofil löschen* nimmt einen Spieler auch aus dem Abend.
 
 ## Teams und Startpunkte
@@ -1074,7 +1076,7 @@ Nimmt `config_entry_id`, wenn es mehr als ein Board gibt. **Antwort:** Mit `resp
 
 ### Neuen Abend beginnen: `homedarts.new_evening`
 
-Vergisst, [was der Abend bisher gebracht hat](#der-abend-bisher): Legs, Matches, wer führt und die Überraschungen. Das laufende Spiel und alle Statistiken bleiben. Bei mehr als einem Board sagt `config_entry_id`, welches gemeint ist.
+Vergisst, [was der Abend bisher gebracht hat](#der-abend-bisher): Legs, Matches, wer führt und die Überraschungen. Die nächste Aufnahme beginnt einen neuen Abend: Darts, die noch im Board sind, gehören zu keinem. Das laufende Spiel und alle Statistiken bleiben, nur die Aufnahme davor lässt sich nicht mehr rückgängig machen. Bei mehr als einem Board sagt `config_entry_id`, welches gemeint ist.
 
 ```yaml
 action: homedarts.new_evening
@@ -1082,7 +1084,7 @@ action: homedarts.new_evening
 
 ### Spielerprofil löschen: `homedarts.delete_player`
 
-Vergisst Statistik, Bestleistungen, direkte Vergleiche, Fortschritt und Abzeichen eines Spielers und seine Verknüpfung mit einer Person. Der Name verschwindet auch aus den [Bestleistungen](#bestleistungen-serie-und-tagesziel) des Boards, deren Werte bleiben, und aus den Spielernamen des Übungsspiels, damit das nächste Leg das Profil nicht wieder anlegt. Der Match-Verlauf behält den Namen. Nur für Administratoren.
+Vergisst Statistik, Bestleistungen, direkte Vergleiche, Fortschritt und Abzeichen eines Spielers seine Verknüpfung mit einer Person und was ihm [der Abend](#der-abend-bisher) gebracht hat. Der Name verschwindet auch aus den [Bestleistungen](#bestleistungen-serie-und-tagesziel) des Boards, deren Werte bleiben, und aus den Spielernamen des Übungsspiels, damit das nächste Leg das Profil nicht wieder anlegt. Der Match-Verlauf behält den Namen. Nur für Administratoren.
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |

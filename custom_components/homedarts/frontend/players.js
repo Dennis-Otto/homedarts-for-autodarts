@@ -284,25 +284,26 @@ export function playersHtml(view, ui) {
 
 // The evening -----------------------------------------------------------------
 
-// So long after its first dart, an evening is one of before: nobody has begun another yet.
-const EVENING = 14 * 3600000;
+// An evening is over once nobody has thrown for so long, in milliseconds, as evening.py has it.
+const QUIET = 6 * 3600000;
 
-// What the evening at the board has brought so far (evening.py), with whoever leads first; null
-// where nobody has thrown.
+// What the evening at the board has brought so far (evening.py), with whoever has won most first;
+// null as long as nobody has played against anybody. `left` is how long it goes on without a dart.
 export function eveningView(practice) {
-  const { began, legs, matches, players, leaders } = practice?.attributes?.evening ?? {};
-  if (!Array.isArray(players) || !players.length) return null;
+  const { last, legs, matches, players, leaders } = practice?.attributes?.evening ?? {};
+  if (!Array.isArray(players) || !players.length || (players.length < 2 && !matches)) return null;
   const most = (one, other) => other.matches - one.matches || other.legs - one.legs;
   return {
-    over: !(Date.now() - Date.parse(began) < EVENING),
+    left: Math.max(0, Date.parse(last) + QUIET - Date.now()) || 0,
     legs: finite(legs) ?? 0,
     matches: finite(matches) ?? 0,
     players: players
-      .map(({ key, name, bot, legs: won, matches: games, highest_visit: highest }) => ({
+      .map(({ key, name, bot, guest, player, legs: won, matches: games, highest_visit: highest }) => ({
         name: named(name),
         bot: bot === true,
-        // A guest without a name goes by the seat, #2.
-        seat: String(key).slice(1),
+        // A guest without a name is called as on the scoreboard, and has a number once the seat is gone.
+        guest: finite(guest),
+        seat: finite(player),
         legs: finite(won) ?? 0,
         matches: finite(games) ?? 0,
         highest: finite(highest),
@@ -314,7 +315,10 @@ export function eveningView(practice) {
 
 export function eveningHtml(view, ui) {
   const t = (key) => escapeHtml(ui.t(key));
-  const nameOf = ({ name, bot, seat }) => (bot ? ui.t("bot") : (name ?? `${ui.t("score_player")} ${seat}`));
+  const nameOf = ({ name, bot, seat, guest }) => {
+    if (bot) return ui.t("bot");
+    return name ?? (seat === null ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${seat}`);
+  };
   const rows = view.players.map((player) => {
     const name = nameOf(player);
     return (
@@ -323,10 +327,11 @@ export function eveningHtml(view, ui) {
       `<td>${player.matches}</td><td>${player.legs}</td><td>${player.highest ?? "–"}</td></tr>`
     );
   });
-  const heads = ["profile_matches", "profile_legs", "highest"].map((key) => `<th scope="col">${t(key)}</th>`);
+  const played = [["profile_matches", view.matches], ["profile_legs", view.legs]].map(([key, count]) => `${t(key)} ${count}`).join(" · ");
   return (
-    `<table class="guests"><thead><tr><td></td>${heads.join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>` +
-    `<div class="evening-foot"><span class="muted">${t("evening_played")}: ${view.matches} ${t("profile_matches")}, ${view.legs} ${t("profile_legs")}</span>` +
+    `<table class="guests"><thead><tr><td rowspan="2"></td><th scope="colgroup" colspan="2">${t("evening_won")}</th><th scope="col" rowspan="2">${t("highest")}</th></tr>` +
+    `<tr><th scope="col">${t("profile_matches")}</th><th scope="col">${t("profile_legs")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` +
+    `<div class="evening-foot"><span class="muted">${t("evening_played")}: ${played}</span>` +
     `<button type="button" class="action${ui.sure ? " confirm" : ""}" data-new-evening data-focus="new-evening">${t(ui.sure ? "confirm" : "evening_new")}</button></div>`
   );
 }

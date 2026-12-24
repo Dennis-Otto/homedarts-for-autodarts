@@ -3,16 +3,19 @@
 A party remembers more than one match: who has won how often, the second breakfast, the
 180 of an hour ago. So the board keeps it, once for every screen, and no skin has to
 count. An evening begins with the first dart of a game and goes on over all of them,
-over a restart as well, until nobody has thrown for six hours: then the next dart
-begins another one. Until that dart, the last evening stays to look at.
+over a restart as well. Whoever throws after six quiet hours begins another one, and
+until then the last evening stays to look at.
 
 It is fed with the facts of the visits, see facts.py, and only once a visit is over; what
-the visit on the board has brought so far is added for whoever asks. So a correction has
-nothing to take back, and an undo brings the evening back with the rest of the game.
+the visit on the board has brought so far is added for whoever asks, also where it is
+the first one of another evening. So a correction has nothing to take back, an undo
+brings the evening back with the rest of the game, and neither darts that stay in the
+board overnight nor a hand that the board takes for a dart end an evening.
 
-Each of its players has a share of it, by the name in any upper and lower case. A guest
-without a name goes by the seat, and the seats move when the players do. The bot has its
-legs and matches, so that it is true who leads, and nothing else.
+Everybody has a share of it, with a key that stays the same whatever the player is
+called and wherever they sit. A player is found by the name, in any upper and lower
+case, and a guest without one by the seat, which moves along when the players do. The
+bot has its legs and matches, so that it is true who leads, and nothing else.
 """
 
 from __future__ import annotations
@@ -20,41 +23,37 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple, Self
 
 from .moments import parse_moment, stamp
+from .profiles import clean_name
 
 # An evening ends once nobody has thrown for so long.
 QUIET = timedelta(hours=6)
-# Everybody of the evening together, beside the players by their keys.
-ALL = ""
-BOT = "#bot"
-# The surprises and the big moments that are kept, the newest: each once for a player.
-KEPT = 40
+# What the cards get of the surprises, the newest for each level of them, and of the big
+# moments: each of them once for a player. The store keeps them all.
+SHOWN_TRICKS = 24
+SHOWN_MOMENTS = 32
 # The big visits by their points, the greatest first, and the finish that is one.
 VISITS = ((180, "visit_180"), (140, "visit_140"), (100, "visit_100"))
 FINISH = 100
 NINE_MARKS = 9
-# The games whose visits bring no points: strokes, runs and lives.
-POINTLESS = ("golf", "baseball", "killer")
+# The training game that is played for the points of its visits, as X01 is.
+FOR_POINTS = "treble_20"
 
 
 class Seat(NamedTuple):
-    """Who sits in a seat: the key of the share, and the name, None without one."""
+    """Who sits in a seat, counted from 0: the name, None without one, or the bot."""
 
-    key: str
+    place: int
     name: str | None
-
-
-def guest(seat: int) -> str:
-    """The key of a player without a name, by the seat from 1: no name has a #."""
-    return f"#{seat}"
+    bot: bool = False
 
 
 def key_of(name: str) -> str:
     """A name is one player in any upper and lower case."""
-    return name.strip().casefold()
+    return clean_name(name).casefold()
 
 
 def only_numbers(counts: dict[str, Any]) -> None:
@@ -85,11 +84,15 @@ class Kept:
 class Share(Kept):
     """What an evening brought a player so far, over all its games."""
 
-    # As the player is written; nothing for a guest and the bot.
+    # The same for the whole evening.
+    key: str = ""
+    # As the player is written; nothing for a guest, who has a number, and for the bot.
     name: str = ""
+    guest: int = 0
+    bot: bool = False
     # Whether the player has thrown or won: before, there is only an account below.
     here: bool = False
-    # Legs and matches won, and the most points of a visit.
+    # Legs and matches won against somebody, and the most points of a visit.
     legs: int = 0
     matches: int = 0
     highest: int = 0
@@ -113,13 +116,16 @@ class Share(Kept):
         return made
 
     def join(self, other: Share) -> None:
-        """Takes over what another share of the same player has."""
+        """Takes over what another share of the same player has; the accounts of the
+        tricks are those of the other one, who threw last."""
         self.here = self.here or other.here
         self.legs += other.legs
         self.matches += other.matches
         self.highest = max(self.highest, other.highest)
         for trick, times in other.came.items():
             self.came[trick] = self.came.get(trick, 0) + times
+        self.account, self.quiet = other.account, other.quiet
+        self.last, self.kind = other.last, other.kind
 
 
 type Entries = tuple[dict[str, Any], ...]
@@ -137,7 +143,19 @@ def _folded(entries: Iterable[dict[str, Any]]) -> Entries:
                 if best in before:
                     entry[best] = max(before[best], entry[best])
         found[what] = entry
-    return tuple(found.values())[-KEPT:]
+    return tuple(found.values())
+
+
+def _newest_of_each_level(entries: Entries) -> Entries:
+    """The tricks that the cards get: a scoreboard that shows only the rare ones loses
+    none of them to those that it never showed."""
+    shown, levels = [], dict[str, int]()
+    for entry in reversed(entries):
+        level = entry["level"]
+        levels[level] = levels.get(level, 0) + 1
+        if levels[level] <= SHOWN_TRICKS:
+            shown.append(entry)
+    return tuple(reversed(shown))
 
 
 def _entries(saved: object, *names: str) -> Entries:
@@ -160,95 +178,218 @@ class Evening:
     """The evening of a board."""
 
     def __init__(self) -> None:
-        # When its first dart landed, and when its last visit was complete.
+        # When its first dart landed, and when that of its last visit did.
         self.began: datetime | None = None
         self.last_at: datetime | None = None
         # Legs that were played to their end, and matches.
         self.legs = 0
         self.matches = 0
-        # What it brought each player, in the order in which they came, and ALL of them.
+        # What it brought each player, by the key, in the order in which they came, and
+        # everybody together.
         self.shares: dict[str, Share] = {}
+        self.together = Share()
+        # The guests without a name by the seat, from 0, and how many players and guests
+        # there were, for the next key and the next number.
+        self.guests: dict[int, str] = {}
+        self.players = 0
+        self.unnamed = 0
         # The tricks that were told, for each level, and the big moments.
         self.tricks: Entries = ()
         self.moments: Entries = ()
+        # The visit that was on the board when somebody began a new evening by hand, and
+        # when a dart was gone at once after so many quiet hours, see takes.
+        self.left_out: int | None = None
+        self.doubt: datetime | None = None
 
     # -- begin and end ---------------------------------------------------------------
 
-    def over(self, now: datetime) -> bool:
-        """Whether nobody has thrown for so long that the next dart begins another."""
-        signs = [at for at in (self.began, self.last_at) if at is not None]
-        return not signs or now - max(signs) > QUIET
+    def over(self, at: datetime) -> bool:
+        """Whether nobody had thrown for so long that a dart at this time begins another
+        one."""
+        signs = [sign for sign in (self.began, self.last_at) if sign is not None]
+        return self._over(max(signs, default=None), at) is not False
 
-    def clear(self) -> None:
-        """Forgets it. When the last visit was stays, which tells whether a match goes
-        on past midnight."""
+    @staticmethod
+    def _over(sign: datetime | None, at: datetime) -> bool | None:
+        """Whether this sign of somebody is too long ago; None without one. In UTC: the
+        difference of two times of one zone ignores its change of the hour."""
+        if sign is None:
+            return None
+        return at.astimezone(UTC) - sign.astimezone(UTC) > QUIET
+
+    def clear(self, visit: int | None = None) -> None:
+        """Forgets it, with the visit on the board. When the last visit was stays, which
+        tells whether a match goes on past midnight."""
         self.began, self.legs, self.matches = None, 0, 0
-        self.shares, self.tricks, self.moments = {}, (), ()
+        self.shares, self.together, self.guests = {}, Share(), {}
+        self.players = self.unnamed = 0
+        self.tricks, self.moments = (), ()
+        self.left_out, self.doubt = visit, None
 
-    def begin(self, now: datetime) -> None:
-        """A dart of a game landed: the first one of an evening, or one more."""
-        if self.over(now):
+    def takes(self, at: datetime, darts: int, whole: bool) -> bool:
+        """Whether a visit is a part of this evening or begins another. One that is
+        passed is no throw. And a dart that is gone before the visit was complete can be
+        a hand in the morning, for which nobody loses the last evening; a second one is
+        somebody who plays."""
+        if whole or not self.over(at):
+            return True
+        sure = self.began is None or self._over(self.doubt, at) is False
+        if darts:
+            self.doubt = at
+        return sure and darts > 0
+
+    def begin(self, at: datetime) -> None:
+        """A visit whose newest dart landed then: the first one of an evening, or one
+        more."""
+        if self.over(at):
             self.clear()
         if self.began is None:
-            self.began = now
+            self.began = at
 
-    def share(self, key: str, now: datetime) -> Share:
-        """What the evening brought a player, or ALL of them, before a visit."""
-        return Share() if self.over(now) else self.shares.get(key, Share())
+    # -- the players -----------------------------------------------------------------
+
+    def _known(self, seat: Seat) -> Share | None:
+        """The share of who sits there, if they have one."""
+        if seat.name is None and not seat.bot:
+            return self.shares.get(self.guests.get(seat.place, ""))
+        key = key_of(seat.name or "")
+        for share in self.shares.values():
+            if share.bot if seat.bot else share.name and key_of(share.name) == key:
+                return share
+        return None
+
+    def share(self, seat: Seat, at: datetime) -> Share:
+        """What the evening brought a player before a visit at this time."""
+        return Share() if self.over(at) else self._known(seat) or Share()
+
+    def everybody(self, at: datetime) -> Share:
+        """What it brought all of them together before that."""
+        return Share() if self.over(at) else self.together
+
+    def of(self, seat: Seat) -> Share:
+        """The share of who sits there, which begins now where there was none."""
+        share = self._known(seat)
+        if share is None:
+            self.players += 1
+            share = Share(key=str(self.players), name=seat.name or "", bot=seat.bot)
+            self.shares[share.key] = share
+            if seat.name is None and not seat.bot:
+                self.unnamed += 1
+                share.guest = self.unnamed
+                self.guests[seat.place] = share.key
+        return share
+
+    def _here(self, seat: Seat) -> Share:
+        """The share of somebody who takes part."""
+        share = self.of(seat)
+        share.here, share.name = True, seat.name or ""
+        return share
+
+    def move(self, places: dict[int, int]) -> None:
+        """The players sit elsewhere, from these places to others."""
+        self.guests = {
+            places.get(place, place): key for place, key in self.guests.items()
+        }
+
+    def _find(self, name: str) -> Share | None:
+        return self._known(Seat(0, name)) if key_of(name) else None
+
+    def knows(self, name: str) -> bool:
+        """Whether a player with this name was there."""
+        return self._find(name) is not None
+
+    def forget(self, name: str) -> None:
+        """The share of a player who is deleted, whose name nothing keeps."""
+        share = self._find(name)
+        if share is None:
+            return
+        del self.shares[share.key]
+        for entries in ("tricks", "moments"):
+            kept = [one for one in getattr(self, entries) if one["key"] != share.key]
+            setattr(self, entries, tuple(kept))
+
+    def rename(self, name: str, new_name: str) -> None:
+        """The evening of a player goes on under a new name."""
+        self._call(self._find(name), new_name)
+
+    def name(self, place: int, name: str) -> None:
+        """The guest in this seat has a name now, and stays the same person."""
+        self._call(self.shares.get(self.guests.pop(place, "")), name)
+
+    def _call(self, share: Share | None, name: str) -> None:
+        """Another name for somebody; whoever had it before is the same player."""
+        before = self._find(name)
+        if share is None:
+            return
+        if before is None or before is share:
+            share.name, share.guest = name, 0
+            return
+        before.name = name
+        before.join(share)
+        del self.shares[share.key]
+        for entries in ("tricks", "moments"):
+            told = [
+                {**one, "key": before.key} if one["key"] == share.key else one
+                for one in getattr(self, entries)
+            ]
+            told.sort(key=lambda one: one["at"])
+            setattr(self, entries, _folded(told))
 
     # -- what the visits bring -------------------------------------------------------
 
     def book(
-        self, facts: Iterable[dict[str, Any]], seats: Sequence[Seat], game: object
+        self,
+        facts: Iterable[dict[str, Any]],
+        seats: Sequence[Seat],
+        game: object,
+        at: datetime,
     ) -> None:
-        """What a visit brought, once it is over, from its facts."""
+        """What a visit brought, once it is over, from its facts; `at` is when its newest
+        dart landed."""
+        self.begin(at)
         for fact in facts:
             if bring := _BRINGS.get(fact["type"]):
                 bring(self, fact, seats, game)
 
-    def _at(self, seats: Sequence[Seat], seat: int) -> Share:
-        """The share of who sits there, who is at the board now."""
-        key, name = seats[seat - 1]
-        share = self.shares.setdefault(key, Share())
-        share.here, share.name = True, name or ""
-        return share
-
-    def _moment(self, kind: str, key: str, fact: dict[str, Any], **value: int) -> None:
-        if key != BOT:
-            entry = {"type": kind, "key": key, "times": 1, "at": fact["id"], **value}
-            self.moments = _folded([*self.moments, entry])
+    def _moment(
+        self, kind: str, seat: Seat, fact: dict[str, Any], **value: int
+    ) -> None:
+        if not seat.bot:
+            what = {"type": kind, "key": self._here(seat).key, "times": 1}
+            self.moments = _folded([*self.moments, {**what, "at": fact["id"], **value}])
 
     def _dart(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
-        self._at(seats, fact["seat"])
+        self._here(seats[fact["seat"] - 1])
 
     def _visit(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
-        key = seats[fact["seat"] - 1].key
+        seat = seats[fact["seat"] - 1]
         if fact["beds"]:
-            self._at(seats, fact["seat"])
-        if (marks := fact["marks"]) is not None:
-            if marks >= NINE_MARKS:
-                self._moment("nine_marks", key, fact, value=marks)
+            self._here(seat)
+        if (fact["marks"] or 0) >= NINE_MARKS:
+            self._moment("nine_marks", seat, fact, value=fact["marks"])
+        # As in the profile of a player: the points that an X01 visit scored, none for a
+        # bust and in the bull-off.
+        scored = fact["scored"] if isinstance(game, int) else None
+        points = (fact["points"] if game == FOR_POINTS else scored) or 0
+        if not points or seat.bot:
             return
-        if fact["bust"] or game in POINTLESS or key == BOT:
-            return
-        points = fact["points"] if fact["scored"] is None else fact["scored"]
-        if points > 0:
-            share = self._at(seats, fact["seat"])
-            share.highest = max(share.highest, points)
+        share = self._here(seat)
+        share.highest = max(share.highest, points)
         if kind := next((kind for least, kind in VISITS if points >= least), None):
-            self._moment(kind, key, fact, value=points)
+            self._moment(kind, seat, fact, value=points)
 
     def _leg(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.legs += 1
         # Also whoever lost it before the own first dart was there.
-        shares = [self._at(seats, seat) for seat in range(1, len(seats) + 1)]
-        for seat in fact["winners"]:
-            shares[seat - 1].legs += 1
-        key = seats[fact["seat"] - 1].key
+        shares = [self._here(seat) for seat in seats]
+        if len(fact["winners"]) < len(seats):
+            for seat in fact["winners"]:
+                shares[seat - 1].legs += 1
+        winner = seats[fact["seat"] - 1]
         if (fact["checkout"] or 0) >= FINISH:
-            self._moment("finish_100", key, fact, value=fact["checkout"])
+            self._moment("finish_100", winner, fact, value=fact["checkout"])
         if fact["how"] == "shanghai":
-            self._moment("shanghai", key, fact)
+            self._moment("shanghai", winner, fact)
 
     def _tie(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.legs += 1
@@ -256,137 +397,143 @@ class Evening:
     def _match(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.matches += 1
         for seat in fact.get("winners", ()):
-            self._at(seats, seat).matches += 1
+            self._here(seats[seat - 1]).matches += 1
 
     def _out(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         if fact["by"] != fact["seat"]:
-            self._moment("knockout", seats[fact["by"] - 1].key, fact)
+            self._moment("knockout", seats[fact["by"] - 1], fact)
 
     def _trick(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
-        what = {name: fact[name] for name in ("trick", "mood", "level", "golden")}
         # A visit that is passed can be one, too.
-        self._at(seats, fact["seat"])
-        key = seats[fact["seat"] - 1].key
+        key = self._here(seats[fact["seat"] - 1]).key
+        what = {name: fact[name] for name in ("trick", "mood", "level", "golden")}
         entry = {**what, "key": key, "times": 1, "at": fact["id"]}
         self.tricks = _folded([*self.tricks, entry])
-
-    # -- the players -----------------------------------------------------------------
-
-    def _keyed(self, keys: dict[str, str]) -> None:
-        """The players go by other keys from now on; two that become one are joined."""
-        shares, self.shares = self.shares, {}
-        for key, share in shares.items():
-            new = keys.get(key, key)
-            if new in self.shares:
-                share.join(self.shares[new])
-            self.shares[new] = share
-        for name in ("tricks", "moments"):
-            entries = [
-                {**entry, "key": keys.get(entry["key"], entry["key"])}
-                for entry in getattr(self, name)
-            ]
-            setattr(self, name, _folded(sorted(entries, key=lambda one: one["at"])))
-
-    def move(self, seats: dict[int, int]) -> None:
-        """The players sit elsewhere, from the seats to others, counted from 0: those
-        without a name go by their seat."""
-        self._keyed({guest(old + 1): guest(new + 1) for old, new in seats.items()})
-
-    def knows(self, name: str) -> bool:
-        """Whether a player with this name was there."""
-        return key_of(name) != ALL and key_of(name) in self.shares
-
-    def forget(self, name: str) -> None:
-        """The share of a player who is deleted, whose name nothing keeps."""
-        key = key_of(name)
-        for entries in ("tricks", "moments"):
-            kept = tuple(one for one in getattr(self, entries) if one["key"] != key)
-            setattr(self, entries, kept)
-        self.shares.pop(key, None)
-
-    def rename(self, key: str, new_name: str) -> None:
-        """The evening of a player goes on under a new name, with what that one has had
-        of it before."""
-        share = self.shares.get(key)
-        if share is not None:
-            share.name = new_name
-            # Last, so that its account of the tricks is the one that goes on.
-            self.shares[key] = self.shares.pop(key)
-            self._keyed({key: key_of(new_name)})
 
     # -- what it looks like ----------------------------------------------------------
 
     def with_visit(
-        self, facts: Iterable[dict[str, Any]], seats: Sequence[Seat], game: object
+        self,
+        facts: Sequence[dict[str, Any]],
+        seats: Sequence[Seat],
+        game: object,
+        at: datetime,
     ) -> Evening:
-        """The evening with what the visit on the board has brought so far."""
+        """The evening with what the visit on the board has brought so far: another one
+        where it is the first visit after so many quiet hours."""
+        if not facts:
+            return self
         shown = copy.copy(self)
         shown.shares = {key: replace(share) for key, share in self.shares.items()}
-        shown.book(facts, seats, game)
+        shown.guests = dict(self.guests)
+        shown.book(facts, seats, game, at)
         return shown
 
     @property
-    def here(self) -> dict[str, Share]:
-        """Everybody who has thrown, in the order in which they came."""
-        return {key: one for key, one in self.shares.items() if key != ALL and one.here}
+    def here(self) -> list[Share]:
+        """Everybody who took part, in the order in which they came."""
+        return [share for share in self.shares.values() if share.here]
 
     def leaders(self) -> list[str]:
         """Who has won the most matches, and of those the most legs: several while they
         are level, and nobody where all of them are."""
-        won = {key: (one.matches, one.legs) for key, one in self.here.items()}
+        won = {share.key: (share.matches, share.legs) for share in self.here}
         best = max(won.values(), default=(0, 0))
         top = [key for key, has in won.items() if has == best]
         return top if any(best) and len(top) < len(won) else []
 
     def snapshot(self, seats: Sequence[Seat]) -> dict[str, Any]:
         """The evening for the cards; `seats` are those of the game being played."""
-        places = {seat.key: place for place, seat in enumerate(seats, 1)}
+        found = [(self._known(seat), seat.place + 1) for seat in seats]
+        places = {share.key: place for share, place in found if share}
+        last = max(self.last_at or self.began, self.began) if self.began else None
         return {
             "began": stamp(self.began) if self.began else None,
+            "last": stamp(last) if last else None,
             "legs": self.legs,
             "matches": self.matches,
             "players": [
                 {
-                    "key": key,
+                    "key": share.key,
                     "name": share.name or None,
-                    "player": places.get(key),
+                    "player": places.get(share.key),
                     "legs": share.legs,
                     "matches": share.matches,
                     "highest_visit": share.highest or None,
-                    **({"bot": True} if key == BOT else {}),
+                    **({"guest": share.guest} if share.guest else {}),
+                    **({"bot": True} if share.bot else {}),
                 }
-                for key, share in self.here.items()
+                for share in self.here
             ],
             "leaders": self.leaders(),
-            "tricks": list(self.tricks),
-            "moments": list(self.moments),
+            "tricks": list(_newest_of_each_level(self.tricks)),
+            "moments": list(self.moments[-SHOWN_MOMENTS:]),
         }
 
     # -- stored data -----------------------------------------------------------------
 
     def stored(self) -> dict[str, Any]:
+        """What the store keeps. The tricks and the moments never change, so a copy of
+        the lists is enough."""
         return {
             "began": stamp(self.began) if self.began else None,
             "last_at": stamp(self.last_at) if self.last_at else None,
             "legs": self.legs,
             "matches": self.matches,
-            "evenings": {key: asdict(share) for key, share in self.shares.items()},
+            "shares": [asdict(share) for share in self.shares.values()],
+            "together": asdict(self.together),
+            "guests": {str(place): key for place, key in self.guests.items()},
+            "players": self.players,
+            "unnamed": self.unnamed,
             "tricks": list(self.tricks),
             "moments": list(self.moments),
+            "left_out": self.left_out,
+            "doubt": stamp(self.doubt) if self.doubt else None,
         }
 
     def restore(self, saved: object) -> None:
         """As stored; before there was one, nothing was."""
         data = saved if isinstance(saved, dict) else {}
+        self.clear()
         self.began, self.last_at = _moment(data, "began"), _moment(data, "last_at")
         self.legs, self.matches = _count(data.get("legs")), _count(data.get("matches"))
-        shares = data.get("evenings")
-        self.shares = {
-            key: Share.restored(one)
-            for key, one in (shares if isinstance(shares, dict) else {}).items()
+        shares = data.get("shares")
+        for one in shares if isinstance(shares, list) else []:
+            share = Share.restored(one)
+            if share.key:
+                self.shares[share.key] = share
+        self.together = Share.restored(data.get("together"))
+        guests = data.get("guests")
+        self.guests = {
+            int(place): key
+            for place, key in (guests if isinstance(guests, dict) else {}).items()
+            if place.isdecimal() and key in self.shares
         }
+        # No key is ever given twice.
+        numbers = [int(key) for key in self.shares if key.isdecimal()]
+        self.players = max([_count(data.get("players")), *numbers])
+        self.unnamed = _count(data.get("unnamed"))
         self.tricks = _entries(data.get("tricks"), "trick", "mood", "level")
         self.moments = _entries(data.get("moments"), "type")
+        left_out = data.get("left_out")
+        self.left_out = left_out if type(left_out) is int else None
+        self.doubt = _moment(data, "doubt")
+
+    def adopt(self, saved: object) -> None:
+        """The evening as the tricks kept it themselves, up to version 2.15: by the
+        names, a guest by the seat as #2, and everybody together without one."""
+        data = saved if isinstance(saved, dict) else {}
+        self.clear()
+        self.last_at = _moment(data, "last_at")
+        before = data.get("evenings")
+        for name, one in (before if isinstance(before, dict) else {}).items():
+            share = Share.restored(one)
+            if not name:
+                self.together = share
+                continue
+            place = int(name[1:]) - 1 if name[:1] == "#" and name[1:].isdecimal() else 0
+            made = self.of(Seat(place, None if name[:1] == "#" else name))
+            made.join(share)
 
 
 def _moment(data: dict[str, Any], name: str) -> datetime | None:

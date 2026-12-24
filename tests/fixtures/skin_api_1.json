@@ -156,6 +156,7 @@
  "LastLeg.darts": "number | null",
  "LastLeg.checkout": "number | null",
  "Evening.began": "number | null",
+ "Evening.lastVisit": "number | null",
  "Evening.legs": "number",
  "Evening.matches": "number",
  "Evening.players": "EveningPlayer[]",

@@ -11,8 +11,9 @@ two numbers that mean the same in all of them, from 0 to 1:
   game with rounds, it is the share of its visits. It is 1 only once the leg is decided.
 
 Both are worked out from the state of the game as the cards have it, with the darts on
-the board. So they change with a dart, and never because the darts are pulled, and every
-leg begins with 0. Alone, in a training game and in a bull-off, nobody is ahead.
+the board. So they change with a dart, and never because the darts are pulled: only a leg
+that its last round decides is won with that. Every leg begins with 0. Alone, in a
+training game and in a bull-off, nobody is ahead.
 """
 
 from __future__ import annotations
