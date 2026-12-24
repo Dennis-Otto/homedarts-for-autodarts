@@ -47,7 +47,7 @@ import { recentVisits } from "./training.js";
 import { deadDarts, gameName, gameState, gameView, planOffers } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
-import { bestsView, playersView } from "./players.js";
+import { bestsView, newBestHtml, playersView } from "./players.js";
 import {
   bracketSlots,
   freshSlots,
@@ -89,13 +89,32 @@ import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
 
-// What a running game waits for: the milliseconds until the scoreboard says so, and the texts
-// of the notice and of its button. A detection that restarts stands still for a moment, and a
-// takeout without darts gets a reset from the integration after ten seconds, which often helps.
+// What a running game waits for: the milliseconds until the band over the scoreboard says so, and
+// the texts below the status there and on its button. What belongs to a normal game never gets
+// there: a connection that is gone for a second or two, a detection that restarts, and a takeout,
+// which the integration resets after ten seconds without darts.
 const WAITS = {
-  board: { after: 0, text: "offline_waits", button: "offline_by_hand" },
-  detection: { after: 3000, text: "stopped_waits", button: "start" },
-  takeout: { after: 15000, text: "takeout_waits", button: "restart_detection" },
+  board: { after: 4000, text: "offline_waits", button: "offline_by_hand", entities: ["manualEntry"] },
+  detection: { after: 3000, text: "stopped_waits", button: "start", entities: ["detection", "start"] },
+  moving: { after: 10000, text: "stopped_waits" },
+  calibration: { after: 3000, text: "calibrating_waits" },
+  // A board can go on without one of its cameras.
+  cameras: { after: 3000, text: "cameras_waits" },
+  error: { after: 3000, text: "error_waits", button: "restart_detection", entities: ["restartDetection"] },
+  uncalibrated: { after: 3000, text: "error_waits" },
+  takeout: { after: 15000, text: "takeout_waits", button: "restart_detection", entities: ["restartDetection"] },
+};
+// By the words of the status; the board that is away has a rule of its own, see _waitsFor().
+const WAITS_FOR = {
+  status_stopped: "detection",
+  status_starting: "moving",
+  status_stopping: "moving",
+  status_calibrating: "calibration",
+  status_problem: "cameras",
+  status_error: "error",
+  status_calibration_failed: "uncalibrated",
+  status_takeout: "takeout",
+  status_hand: "takeout",
 };
 
 // What the middle of the scoreboard can show, one surface at a time, each drawn from its data
@@ -174,6 +193,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     }
   }
   @media (prefers-reduced-motion: reduce) { .moment { display: none; } }
+  /* A new best of the board, in one line on the edge between the scores and the darts. Nothing
+     moves for it, and what lies below it can be tapped. */
+  .best {
+    position: absolute; z-index: 3; box-sizing: border-box; width: max-content; max-width: 92%; padding: .3em .9em;
+    transform: translate(-50%, -50%); border-radius: 1.2em; font-size: clamp(14px, 2cqi, 38px); line-height: 1.25; text-align: center;
+    color: #1d1500; background: ${GOLD}; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); pointer-events: none;
+  }
+  .best span { opacity: .8; }
   /* The second screen: dark and empty but for the big moments. Its buttons, as for the sound,
      show while somebody points at it, taps it or comes by keyboard. */
   .scoreboard.only { min-height: 56.25cqi; background: #000; color: #fff; border-radius: inherit; }
@@ -411,7 +438,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .cricket td::after { content: "\\200b"; }
   .cricket th.aim { font-size: clamp(14px, min(2.4cqi, 3vh), 30px); }
   .cricket th.aim .bed { display: inline-block; }
-  .cricket tr.closed > * { opacity: .3; }
+  /* A number that everybody has closed steps back and is struck through like a dart that counts
+     nothing: who closed it can still be read. */
+  .cricket tr.closed > * { color: var(--ad-text); opacity: .55; }
+  .cricket tr.closed th { text-decoration: line-through .08em; }
   .cricket tr.target th { color: var(--ad-accent-text); }
   .cricket tr.total > * { border-top: 2px solid var(--ad-line, rgba(127,127,127,.25)); }
   .cricket tr.total td { font-size: clamp(24px, min(5cqi, 4.4vh), 68px); color: var(--ad-text); }
@@ -475,8 +505,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .visit .dart { container-type: inline-size; }
   .dart .segment { font-size: clamp(16px, 24cqi, 72px); font-weight: 800; color: var(--ad-text); }
   .dart.empty .segment { color: var(--ad-muted-text); }
-  .dart .points { font-size: clamp(11px, 8cqi, 28px); line-height: 1.2; min-height: 1.2em; }
-  .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); min-height: 1.2em; }
+  .dart .points { font-size: clamp(11px, 9.5cqi, 44px); line-height: 1.2; min-height: 1.2em; }
+  .sum .muted { font-size: clamp(11px, 2.1cqi, 44px); min-height: 1.2em; }
+  /* Beside a pad, and in one line with the score, the word has less room. */
+  .with-pad .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); }
+  @media (max-height: 640px) { .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); } }
   .dart .points { color: var(--ad-muted-text); }
   .sum { min-width: 0; border: 1px solid transparent; color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-own-tile, transparent)); }
   /* The last visit, which a tap undoes; the second tap that confirms is red. */
@@ -657,10 +690,29 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .now-opened .suggestions { margin: 0; }
   .lobby-now [aria-expanded="true"] { border-color: var(--ad-accent); }
   .format-about { margin: 0 0 10px; line-height: 1.4; max-width: 60ch; }
-  /* The game waits for the board: why, and the button that goes on. */
-  .waits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; font-size: clamp(14px, 1.8cqi, 28px); }
-  .waits p { flex: 1 1 16em; margin: 0; color: var(--ad-error-text); font-weight: 600; line-height: 1.3; }
-  .waits .action { min-height: 44px; font-size: inherit; }
+  /* The game waits for the board, which counts nothing now: a band between the header and the
+     scores, over every look, whose status can be read from the oche, with the button that goes on.
+     Its colours are its own, so that no theme and no skin takes them away. */
+  .waits {
+    --ad-text: #1d1500;
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: clamp(8px, 1cqi, 20px) clamp(12px, 2cqi, 40px);
+    padding: clamp(8px, 1cqi, 18px) clamp(14px, 2cqi, 36px); border-radius: clamp(12px, 1.4cqi, 24px);
+    color: var(--ad-text); background: #ffb300;
+  }
+  .waits:is(.board, .error, .uncalibrated, .cameras) { --ad-text: #fff; background: #b3261e; }
+  .waits-words { flex: 1 1 60%; min-width: 0; }
+  .waits b { display: block; font-size: clamp(21px, min(4.7cqi, 9vh), 96px); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; }
+  /* Upright, a screen is narrow and has the height for it. */
+  @media (orientation: portrait) {
+    .waits-words { flex-basis: 100%; }
+    .waits b { font-size: clamp(21px, 6.8cqi, 96px); }
+  }
+  .waits p { margin: 0; font-size: clamp(14px, min(2cqi, 4vh), 40px); font-weight: 600; line-height: 1.25; }
+  .waits .action {
+    min-height: clamp(44px, 5cqi, 88px); padding: 0 clamp(16px, 2cqi, 40px); font-size: clamp(16px, min(2.2cqi, 5vh), 44px); font-weight: 800;
+    color: #fff; background: #1d1500; border-color: #1d1500;
+  }
+  .waits:is(.board, .error, .uncalibrated, .cameras) .action { color: #1d1500; background: #fff; border-color: #fff; }
   .lobby-hint { flex: 1 1 100%; font-weight: 700; color: var(--ad-warn-text); }
   .lobby-hint.lobby-error { color: var(--ad-error-text); }
   .lobby-hint:empty { display: none; }
@@ -865,8 +917,17 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full .player .name {
     font-size: clamp(14px, min(170cqi / var(--letters, 12), 11cqh), 72px); line-height: 1.15; min-height: 1.15em;
   }
-  .scoreboard.full .player .route { font-size: clamp(13px, min(9cqi, 10cqh), 72px); }
-  .scoreboard.full .player .route-line { min-height: 1.6em; }
+  /* What to throw next is as large as its beds let it be: three of them, or two and what they leave,
+     fill the line of a narrow tile, and fewer leave room for larger type. The line keeps its height;
+     three beds and what they leave take a second one. */
+  .scoreboard.full .player .route { font-size: clamp(13px, min(14cqi, 12cqh), 104px); }
+  .scoreboard.full .player .route-line { column-gap: min(.4em, 3cqi); min-height: 1.6em; font-size: 1em; }
+  .scoreboard.full .player .route-line > * { font-size: min(.85em, 10cqi); }
+  .scoreboard.full .player .route-line > .bed { font-size: min(1em, 14cqi); }
+  .scoreboard.full .player .route-line:has(> .bed:nth-child(3)) > .bed { font-size: min(1em, 10.2cqi - 1.4px); }
+  .scoreboard.full .player .route-line > .setup { font-size: min(1em, 11.6cqi); }
+  .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(2)) { font-size: min(1em, 9cqi); }
+  .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(3)) { font-size: min(1em, 10cqi); }
   .scoreboard.full .player .members { font-size: clamp(12px, min(4.4cqi, 7cqh), 44px); }
   .scoreboard.full .player :is(.route, .members, .details) { align-self: end; justify-self: stretch; }
   .scoreboard.full .player .details { font-size: clamp(11px, min(6.4cqi, 7cqh), 44px); line-height: 1.3; }
@@ -938,10 +999,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
-    /* On its side, a phone has no room for a row more: the notice takes that of the darts. */
+    /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
+       want to correct them only on a phone on its side, whose scores need the rest. */
     @media (orientation: landscape) {
-      .scoreboard.full:has(> .pad-area:not([hidden]) > .waits) > .visit { display: none; }
-      .scoreboard.full .waits { padding: 0; }
+      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras)) > .visit { display: none; }
+    }
+    @media (orientation: landscape) and (max-height: 440px) {
+      .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
     }
   }
   /* Darts entered or corrected on a landscape screen: the pad beside the scores, where
@@ -953,6 +1017,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     }
     .scoreboard.full.with-pad > header { grid-area: header; }
     .scoreboard.full.with-pad > .outcome { grid-area: banner; }
+    /* A row of its own only while it shows: an empty one would take its gap. */
+    .scoreboard.full.with-pad:has(> .waits:not([hidden])) {
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+      grid-template-areas: "header header" "waits waits" "banner banner" "main pad" "visit pad";
+    }
+    .scoreboard.full.with-pad > .waits { grid-area: waits; }
     .scoreboard.full.with-pad > .main { grid-area: main; }
     .scoreboard.full.with-pad > .visit { grid-area: visit; }
     .scoreboard.full.with-pad > .pad-area { grid-area: pad; align-self: end; min-height: 0; }
@@ -1018,6 +1088,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   @media (orientation: landscape) and (min-height: 641px) {
     .scoreboard.full.with-pad .pad { font-size: clamp(14px, min(1.8cqi, 2.6vh), 28px); }
     .scoreboard.full.with-pad .pad button:not(.zoom) { min-height: clamp(48px, 7vh, 88px); }
+    /* The numbers grow into the room beside the scores and the darts. */
+    .scoreboard.full.with-pad > .pad-area { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; }
+    .scoreboard.full.with-pad .pad:not(.on-board) { flex: 0 1 70vh; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .scoreboard.full.with-pad .pad:not(.on-board) > .pad-numbers { grid-auto-rows: 1fr; font-size: 1.3em; }
   }
   /* A phone on its side: the pad takes the right half from the top to the bottom, its
      numbers in rows of ten as on a large screen, or of seven or five where ten keys
@@ -1026,6 +1100,9 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .scoreboard.full.with-pad {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-areas: "header pad" "banner pad" "main pad" "visit pad";
+    }
+    .scoreboard.full.with-pad:has(> .waits:not([hidden])) {
+      grid-template-areas: "header pad" "waits pad" "banner pad" "main pad" "visit pad";
     }
     .scoreboard.full.with-pad > .pad-area { align-self: stretch; overflow-y: auto; container-type: inline-size; }
     .scoreboard.full.with-pad .pad-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -1599,6 +1676,7 @@ export function scoreboardCard(PadCard) {
                 ${this._caller.voiceHint()}
                 <p class="look-hint" role="status" hidden></p>
               </header>
+              <div class="waits" role="status" hidden></div>
               <div class="outcome" hidden>
                 <div class="banner appear" role="status" hidden></div>
                 <div class="again" hidden></div>
@@ -1607,6 +1685,7 @@ export function scoreboardCard(PadCard) {
               ${c.show_visit ? `<div class="visit"></div>` : ""}
               <div class="pad-area appear" hidden></div>
               <div class="loupe" hidden aria-hidden="true"></div>
+              <div class="best" role="status" hidden></div>
               <div class="celebrate" aria-hidden="true"></div>
               ${this._caller.soundHint()}
               <div class="visually-hidden said" role="status"></div>
@@ -1621,6 +1700,7 @@ export function scoreboardCard(PadCard) {
         title: root.querySelector(".title"),
         meta: root.querySelector(".meta"),
         pill: root.querySelector(".pill"),
+        waits: root.querySelector(".waits"),
         outcome: root.querySelector(".outcome"),
         banner: root.querySelector(".banner"),
         again: root.querySelector(".again"),
@@ -1633,6 +1713,7 @@ export function scoreboardCard(PadCard) {
         look: root.querySelector(".look-hint"),
         pad: root.querySelector(".pad-area"),
         loupe: root.querySelector(".loupe"),
+        best: root.querySelector(".best"),
         celebrate: root.querySelector(".celebrate"),
         // A live region outside the markup that is replaced, so what it says is heard.
         said: root.querySelector(".said"),
@@ -1671,7 +1752,7 @@ export function scoreboardCard(PadCard) {
         event.preventDefault();
         this._lobbyAction(late ? "join-name" : "add-name");
       });
-      this._el.pad.addEventListener("click", (event) => {
+      this._el.waits.addEventListener("click", (event) => {
         const waits = event.target.closest("[data-waits]");
         if (waits) this._goOn(waits.dataset.waits);
       });
@@ -1690,6 +1771,11 @@ export function scoreboardCard(PadCard) {
         this._setHtml(this._el.celebrate, celebrationHtml(kind, this._moments));
       };
       if (!this._showtime.follow(previous, current, glow)) glow();
+    }
+
+    // The words of a best that the board has just got, for the show.
+    _newBest(bests) {
+      return newBestHtml(bests, this._ui());
     }
 
     _announce(visit, view, tournament) {
@@ -2047,38 +2133,68 @@ export function scoreboardCard(PadCard) {
       chooseKeypad(this._deviceId, true);
     }
 
-    // What a running game waits for: nobody finds the way on in the settings or on another
-    // card then. Who enters the darts by hand needs neither the board nor its detection.
+    // What a running game waits for, as nobody at the oche looks at the small status in the
+    // header. Who enters the darts by hand needs neither the board nor its detection.
     _waitsFor([status, statusText]) {
-      if (status === "offline") return this._ids.manualEntry ? "board" : null;
-      if (this._manualEntry()) return null;
-      if (statusText === "status_stopped") return this._ids.detection || this._ids.start ? "detection" : null;
-      return ["status_takeout", "status_hand"].includes(statusText) && this._ids.restartDetection ? "takeout" : null;
+      if (status === "offline") return this._keypad() ? null : "board";
+      return (!this._manualEntry() && WAITS_FOR[statusText]) || null;
     }
 
-    // The notice of it, once the game has waited long enough; a timer brings it, as a board
-    // that stands still sends nothing.
-    _waitsHtml(running) {
-      const cause = running ? this._waitsFor(this._status()) : null;
+    // The last dart that a player threw, by its number: the bot throws at a stopped board as well.
+    _landed() {
+      const { moments = [], scores = [] } = this._state("practice")?.attributes ?? {};
+      const thrown = ({ type, corrected, seat }) => type === "dart" && !corrected && !scores[seat - 1]?.bot;
+      return Math.max(0, ...moments.filter(thrown).map((fact) => fact.id));
+    }
+
+    // The band of it, once the game has waited long enough; a timer brings it, as a board that
+    // stands still sends nothing.
+    _showWaits(waiting) {
+      const el = this._el.waits;
+      const [, statusText] = this._status();
+      const wrong = this._waitsFor(this._status());
+      // Once nobody enters the darts by hand any more, the board has to count them again.
+      const [byHand, before] = [this._manualEntry(), this._trouble];
+      if (wrong !== before?.cause || byHand !== before.byHand) this._trouble = wrong && { cause: wrong, byHand, landed: null, counts: false };
+      const cause = waiting ? wrong : null;
       if (cause !== this._waits?.cause) this._waits = cause && { cause, since: Date.now() };
       clearTimeout(this._waitsTimer);
-      if (!cause) return "";
-      const { after, text, button } = WAITS[cause];
-      const left = this._waits.since + after - Date.now();
-      if (left > 0) {
-        if (this.isConnected) this._waitsTimer = setTimeout(() => this._update(), left);
-        return "";
-      }
-      return (
-        `<div class="waits" role="status"><p>${escapeHtml(this._t(text))}</p>` +
-        `<button type="button" class="action" data-waits="${cause}" data-focus="waits">${escapeHtml(this._t(button))}</button></div>`
+      const { after, text, button, entities = [] } = WAITS[cause] ?? {};
+      const left = cause ? this._waits.since + after - Date.now() : 0;
+      if (left > 0 && this.isConnected) this._waitsTimer = setTimeout(() => this._update(), left);
+      const due = Boolean(cause) && left <= 0;
+      if (due) this._countsAllTheSame();
+      const shown = due && !this._trouble.counts;
+      el.hidden = !shown;
+      el.className = `waits ${cause ?? ""}`;
+      // Nobody taps a TV that shows the page by Cast.
+      const taps = !onCast() && entities.some((name) => this._ids[name]);
+      // A screen reader has heard the status from the one in the header, at once.
+      const known = this._el.pill ? ' aria-hidden="true"' : "";
+      this._setHtml(
+        el,
+        shown
+          ? `<div class="waits-words"><b${known}>${escapeHtml(this._t(statusText))}</b><p>${escapeHtml(this._t(text))}</p></div>` +
+              (taps ? `<button type="button" class="action" data-waits="${cause}" data-focus="waits">${escapeHtml(this._t(button))}</button>` : "")
+          : ""
       );
     }
 
-    // The board gets its time once more: a notice that comes back says that it didn't help.
+    // A dart that lands below the band says that they count after all, such as with a camera less, or
+    // that somebody enters them. That holds until something else is wrong, also for the next game.
+    _countsAllTheSame() {
+      const landed = this._landed();
+      const trouble = this._trouble;
+      trouble.landed ??= landed;
+      if (landed > trouble.landed) trouble.counts = true;
+    }
+
+    // The board gets its time once more: a band that comes back says that it didn't help.
     _goOn(cause) {
       if (cause === "board") this._goByHand();
-      else if (cause === "detection") this._toggleDetection();
+      // The switch can still be on while the board says that it has stopped: never the other way round.
+      else if (cause === "detection" && this._ids.detection) this._call("switch", "turn_on", { entity_id: this._ids.detection });
+      else if (cause === "detection") this._press(this._ids.start);
       else this._press(this._ids.restartDetection);
       this._waits = null;
       this._update();
@@ -2549,12 +2665,12 @@ export function scoreboardCard(PadCard) {
       const away = !["game", "board"].includes(surface);
       const darts = visitThrows(visit).slice(-3);
       const pad = this.preview || away ? null : this._pad(view, darts);
-      const waits = this._waitsHtml(!pad && !away && !this.preview && !onCast() && gameState(view) === "running");
-      el.pad.hidden = !pad && !waits;
+      this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
+      el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));
       el.board.classList.toggle("manual", this._manualBoard());
       this._showKeypadToggle();
-      if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : waits);
+      if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
       if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
       else this._showTurn(Boolean(pad));

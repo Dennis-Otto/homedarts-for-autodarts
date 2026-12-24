@@ -381,7 +381,7 @@ moments:
 | `target_done` | Round the World or a training game goes on to its next target | `target`, `hits` |
 | `checkout_attempt` | An attempt at a finish ended in the checkout training, the 121 checkout or Catch 40 | `goal`, `success`, `darts` |
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
-| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on | `record`, `value`, `previous`, `previous_name` |
+| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on. It is told with the dart that sets it, and counts once the darts are pulled | `record`, `value`, `previous`, `previous_name` |
 | `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.

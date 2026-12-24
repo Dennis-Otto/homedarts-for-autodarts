@@ -943,3 +943,66 @@ test("a skin without moments of its own leaves them to the card, and the page lo
   page.next();
   assert.equal(page.glow(), "moment max");
 });
+
+test("a best of the board belongs to the visit or the leg that sets it, and never covers the next player", async (t) => {
+  browser(t);
+  const plays = async (game, answers) => {
+    const heard = [];
+    const page = await play(
+      register({
+        moment(event, state, ui) {
+          heard.push([event.type, state.visit.events.filter(({ type }) => type === "personal_best").map(({ record, previous }) => `${record} ${previous}`).join()]);
+          return answers[event.type]?.(ui);
+        },
+      }),
+      { game: `${game} that is the best of the board` }
+    );
+    for (let step = 1; step < MOMENTS[`${game} that is the best of the board`].length; step += 1) {
+      page.next();
+      if (step === 1) heard.length = 0;
+    }
+    const line = $(page.card, ".best");
+    const seen = { heard: heard.filter(([type]) => type !== "dart"), shows: page.inside(), line: line.hidden ? null : line.textContent };
+    page.card.remove();
+    return seen;
+  };
+  const say = (word, more = {}) => (ui) => ({ html: ui.html`<i>${word}</i>`, ...more });
+  const line = "New record Highest visit 180 before 80";
+  const visit = ["visit", "highest_visit 80"];
+  // The skin hears of the 180 first, with the best in its state, and the card adds its line.
+  assert.deepEqual(await plays("a 180", { visit: say("180"), personal_best: say("best") }), { heard: [visit], shows: "<i>180</i>", line });
+  // One that says it itself needs none.
+  assert.deepEqual(await plays("a 180", { visit: say("180, a best", { best: true }) }), { heard: [visit], shows: "<i>180, a best</i>", line: null });
+  // One that has nothing for the visit is asked for the best alone, while its darts are on the board.
+  assert.deepEqual(await plays("a 180", { personal_best: say("best") }), {
+    heard: [visit, ["personal_best", "highest_visit 80"]],
+    shows: "<i>best</i>",
+    line: null,
+  });
+  // Null is nothing at all of the skin and of the confetti, and says nothing of the best.
+  assert.deepEqual(await plays("a 180", { visit: () => null, personal_best: say("best") }), { heard: [visit], shows: null, line });
+  // The leg comes before both.
+  const leg = await plays("a checkout", { leg_won: say("leg"), personal_best: say("best") });
+  assert.deepEqual([leg.heard, leg.shows], [[["leg_won", "highest_visit 80,highest_checkout 60"]], "<i>leg</i>"]);
+  // Two darts are a visit only once they are pulled: then the next player is up.
+  const late = await plays("two darts", { personal_best: say("best") });
+  assert.deepEqual([late.heard.map(([type]) => type), late.shows, late.line], [["visit"], null, "New record Highest visit 120 before 80"]);
+});
+
+test("the line of a best waits behind a long moment, so that somebody reads it afterwards", async (t) => {
+  browser(t);
+  const page = await play(register({ moment: (event, _, ui) => (event.type === "visit" ? { html: ui.html`<i>180</i>`, ms: 8000 } : undefined) }), {
+    game: "a 180 that is the best of the board",
+  });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (let step = 0; step < 3; step += 1) page.next();
+  const shows = () => [page.layer() !== null, !$(page.card, ".best").hidden];
+  assert.deepEqual(shows(), [true, true]);
+  t.mock.timers.tick(6000);
+  t.mock.timers.tick(1999);
+  assert.deepEqual(shows(), [true, true]);
+  t.mock.timers.tick(1);
+  assert.deepEqual(shows(), [false, true]);
+  t.mock.timers.tick(4000);
+  assert.deepEqual(shows(), [false, false]);
+});

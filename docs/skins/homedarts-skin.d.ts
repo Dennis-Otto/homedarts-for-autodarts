@@ -263,6 +263,9 @@ export interface Living<State> {
  *   frames, sounds, listeners and WebGL contexts. `data-keep` at a canvas keeps its context, if you use it again.
  * - One moment at a time. Without a dart, a greater one takes the place of a smaller one, and a smaller one waits.
  * - The films that a user has put there come first.
+ * - A best of the board belongs to the visit or the leg that set it: `state.visit.events` has it beside them. Say it there
+ *   and answer with `best: true`, or leave it to the small line that the card shows behind your moment. A `personal_best` itself comes only
+ *   where you had nothing for its visit, and never once the next player is at the board.
  * - What fails within three seconds is asked for once more, with `ui.effects` as `light`. So this function only
  *   answers: it can be called twice for one event. Start films and sounds in `mount` or with `sound`.
  * - Below twelve pictures a second (`ui.frame`), a moment ends, and all others stay light until the page loads again.
@@ -284,6 +287,8 @@ export interface ShowOptions {
   ms?: number;
   /** One of `sounds`, which plays from its start. */
   sound?: string;
+  /** Your moment says itself that the visit has set a best of the board ({@link PersonalBestEvent}): the card leaves its line about it away. */
+  best?: boolean;
 }
 
 /** A moment that draws by itself. Keep nothing in this object: two scoreboards of a page can show it at once. */
@@ -800,7 +805,8 @@ export interface Board {
    * - `takeout`: the darts have to be pulled
    * - `calibrating`, `stopped`, `problem`, `offline`: the board counts no darts now
    *
-   * The card says so itself beside the scene. @open Treat a value that you don't know as `unknown`.
+   * The card says so itself, with a large band above the scene once it lasts, so words of yours such as "your throw" should
+   * go then. @open Treat a value that you don't know as `unknown`.
    */
   status: "ready" | "takeout" | "calibrating" | "stopped" | "problem" | "offline" | "unknown";
   /** A dartboard without Autodarts: the players enter their darts themselves. */
@@ -1430,7 +1436,8 @@ export interface DrillFinishedEvent extends EventBase {
  * The player beat the best of this board so far. The board keeps one best for each record, whoever
  * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
  * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
- * record `highest_visit` comes from 100 points on. @open
+ * record `highest_visit` comes from 100 points on. It is told with the dart that sets it, beside the visit or
+ * the leg: say it in one line with them, as a second moment would cover the next player. Several can come with one leg. @open
  */
 export interface PersonalBestEvent extends EventBase {
   type: "personal_best";

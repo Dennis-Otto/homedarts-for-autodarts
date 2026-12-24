@@ -381,7 +381,7 @@ moments:
 | `target_done` | Round the World oder ein Trainingsspiel geht zum nächsten Ziel | `target`, `hits` |
 | `checkout_attempt` | Ein Versuch im Checkout-Training, im 121-Checkout oder in Catch 40 ist vorbei | `goal`, `success`, `darts` |
 | `drill_finished` | Ein Trainingsspiel ist zu Ende | `completed` (`false` bei einem verlorenen Bob's 27), `score`, `darts` |
-| `personal_best` | Die Aufnahme hat eine [Bestleistung](#bestleistungen-serie-und-tagesziel) übertroffen, eine höchste Aufnahme ab 100 Punkten | `record`, `value`, `previous`, `previous_name` |
+| `personal_best` | Die Aufnahme hat eine [Bestleistung](#bestleistungen-serie-und-tagesziel) übertroffen, eine höchste Aufnahme ab 100 Punkten. Gemeldet wird sie mit dem Dart, der sie bringt, und sie zählt, sobald die Darts gezogen sind | `record`, `value`, `previous`, `previous_name` |
 | `trick` | Die Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` wie im [Board-Ereignis](#board-ereignisse), und `dice`, eine Zahl von 0 bis 1, nach der jeder Bildschirm dieselbe Fassung wählt |
 
 - **`beds`** ist leer für jeden Dart einer Aufnahme, die als Punktzahl eingegeben wurde: Ihre Felder kennt niemand, und einen `dart` gibt es von ihr nicht.

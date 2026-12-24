@@ -119,3 +119,16 @@ test("the scoreboard on the TV has no full-screen button: the receiver fills the
   const card = mount("homedarts-scoreboard-card", makeHass({ states: READY }));
   assert.equal(card.shadowRoot.querySelector(".fullscreen-toggle").hidden, true);
 });
+
+test("on the TV, where nobody taps, the band about a stopped board has no button", async (t) => {
+  if (!customElements.get("hc-main")) customElements.define("hc-main", class extends HTMLElement {});
+  await customElements.whenDefined("homedarts-scoreboard-card");
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const scores = [1, 2].map((player) => ({ player, name: `P${player}`, remaining: 301, legs: 0, sets: 0 }));
+  const running = { state: "301", attributes: { game: 301, player: 1, winner: null, legs_to_win: 1, match: 1, scores } };
+  const stopped = { "sensor.local_status": "stopped", "switch.detection": "off", "sensor.practice_remaining": running };
+  const card = mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...stopped } }));
+  t.mock.timers.tick(3000);
+  assert.match(card.shadowRoot.querySelector(".waits").textContent, /^Detection stopped/);
+  assert.equal(card.shadowRoot.querySelector(".waits button"), null);
+});
