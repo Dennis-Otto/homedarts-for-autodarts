@@ -4,6 +4,16 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.14.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.14.0...v2.14.1) (2026-12-23)
+
+### Bug fixes
+
+- **The board of the keypad no longer covers its hint and the button below it** in Safari, as on an iPad, when the scoreboard fills the screen.
+- **A skin shows everything it has on a second screen, too.** Its films, 3D and other large files never loaded there, so the TV beside the tablet got only the light show. A moment that lies over the scene covers the whole card there, in place of a black one.
+- **A skin sounds again after you change a setting.** Sounds that it had played before stayed silent until the page loaded anew, and so did the hit of a dart that landed right behind the last one.
+- **On a phone, the full-screen button stays beside the title.** With the button for the sound, it took a second row from the scores.
+- **The title of the scoreboard stays readable in full screen on an iPad:** it makes room for the ✕ that Safari puts on the top left corner.
+
 ## [2.14.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.13.0...v2.14.0) (2026-12-23)
 
 ### Features
