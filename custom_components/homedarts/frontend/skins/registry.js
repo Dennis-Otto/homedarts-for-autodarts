@@ -28,6 +28,8 @@ const MOST_FAILURES = 3;
 const DRAWING = "homedarts-skin-drawing";
 const HUNG = "homedarts-skins-hung";
 const DAY = 86400000;
+// So often the page looks for a skin that it doesn't have.
+const SEEK_AGAIN = 60000;
 // A mark that is younger belongs to another page that draws at this very moment.
 const MOMENT = 2000;
 
@@ -103,6 +105,10 @@ export class Registry {
     // The looks of the cards on the page.
     this.looks = new Set();
     this.load = load;
+    // The skins that somebody chose and this page doesn't have, by their ids: when it looked for each,
+    // and why it isn't there, "missing" or "unloaded". And what the page told the user of any skin.
+    this.sought = new Map();
+    this.told = new Set();
     // ?homedarts_skin=standard starts a page without skins, for a wall that shows none any more,
     // and ?homedarts_skin=live one that runs a skin anew whenever its author saves it.
     const asked = new URLSearchParams(window.location.search).get("homedarts_skin");
@@ -356,6 +362,47 @@ export class Registry {
         this.hint(skin, `the font ${family} can't be used: ${error.message}`);
       }
     }
+  }
+
+  // Installed somewhere else ----------------------------------------------------------------
+
+  // Home Assistant loads the resources of the dashboards with the page. A skin that somebody installs
+  // on the phone meanwhile is missing on the tablet at the wall until that loads its page again. So the
+  // page asks Home Assistant for the list, as every user may, and imports what is on it: never another
+  // address, and each of them is one that Home Assistant loads itself with the next page. What the page
+  // has already isn't run again, and what is still on its way is waited for.
+  async seek(id, hass) {
+    const now = Date.now();
+    const { again = 0, trouble = null } = this.sought.get(id) ?? {};
+    if (this.known.has(id) || now < again || typeof hass.callWS !== "function") return;
+    const search = { again: now + SEEK_AGAIN, trouble };
+    this.sought.set(id, search);
+    const named = (file) => file.includes(id);
+    let found = "missing";
+    try {
+      const list = await hass.callWS({ type: "lovelace/resources" });
+      const files = list.filter(({ type }) => type === "module").map(({ url }) => new URL(url, hass.auth?.data?.hassUrl ?? window.location.href).href);
+      if (files.some(named)) found = "unloaded";
+      // Something else that was updated since would run a second time beside its older version.
+      const there = new Map([...document.querySelectorAll("script[src]")].map(({ src }) => [src.split("?")[0], src]));
+      const fresh = files.filter((file) => (there.get(file.split("?")[0]) ?? file) === file);
+      for (const file of [...fresh.filter(named), ...fresh.filter((one) => !named(one))]) {
+        if (this.known.has(id)) break;
+        await this.load(file).catch((error) => console.warn(`HomeDarts: ${file} did not load`, error));
+      }
+    } catch (error) {
+      found = "unloaded";
+      console.warn("HomeDarts: Home Assistant did not say which skins are installed", error);
+    }
+    if (this.known.has(id)) return;
+    search.trouble = found;
+    for (const look of this.looks) look.tell();
+  }
+
+  // The name of a look, or what was asked for where nobody knows it.
+  nameOf(id, language) {
+    const skin = this.known.get(id);
+    return skin ? wordsOf(skin.name, language) : id;
   }
 
   // Faults ---------------------------------------------------------------------------------

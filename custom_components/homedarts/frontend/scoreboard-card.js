@@ -906,6 +906,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
     color: var(--ad-warn-text); background: color-mix(in srgb, ${STATUS_COLORS.takeout} 14%, var(--ad-own-tile, transparent));
   }
   .awake-hint a { color: inherit; font-weight: 700; }
+  /* Why the standard look shows in place of the chosen one: a quiet line, once. */
+  .look-hint { flex: 1 0 100%; box-sizing: border-box; min-width: 0; margin: 0; font-size: clamp(12px, 1.4cqi, 18px); color: var(--ad-muted-text); }
+  .look-again {
+    min-height: 40px; margin-inline-start: .5em; padding: 0 1em; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer;
+    touch-action: manipulation; color: var(--ad-accent-text); border: 1px solid var(--ad-accent); background: var(--ad-own-tile, none);
+  }
 
   /* Full height: numbers and tables take the width (cqi) and the height (cqh) of the
      scores, less what the names, routes and details below them need. */
@@ -1675,6 +1681,7 @@ export function scoreboardCard(PadCard) {
                 </div>
                 <p class="awake-hint" role="status" hidden>${t("awake_hint")}
                   <a href="${awake}" target="_blank" rel="noreferrer">${t("awake_hint_link")}</a></p>
+                <p class="look-hint" role="status" hidden></p>
               </header>
               <div class="waits" role="status" hidden></div>
               <div class="outcome" hidden>
@@ -1711,6 +1718,7 @@ export function scoreboardCard(PadCard) {
         fullscreen: root.querySelector(".fullscreen-toggle"),
         keypadToggle: root.querySelector(".keypad-toggle"),
         awake: root.querySelector(".awake-hint"),
+        look: root.querySelector(".look-hint"),
         pad: root.querySelector(".pad-area"),
         loupe: root.querySelector(".loupe"),
         best: root.querySelector(".best"),
