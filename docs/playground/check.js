@@ -52,7 +52,10 @@ export function* textsOf(room, window) {
     if (!text || parent.closest("style, title, desc")) continue;
     const range = window.document.createRange();
     range.selectNodeContents(node);
-    const box = range.getBoundingClientRect();
+    // Chrome and Firefox measure the letters of an SVG as they were before `textLength` pressed
+    // them together: only the element says how wide they are.
+    const pressed = parent.hasAttribute("textLength") && parent.childNodes.length === 1;
+    const box = (pressed ? parent : range).getBoundingClientRect();
     if (box.width && box.height && opacityOf(parent, room, window) > 0.05) yield { text, parent, box };
   }
 }

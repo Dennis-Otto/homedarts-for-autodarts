@@ -166,6 +166,23 @@ test("dots excuse a name that goes on, and never half a line", async () => {
   }
 });
 
+test("a text of an SVG that is pressed into its place isn't cut off", async () => {
+  const named = (more, rest = "") => `<div class="tile"><svg><text class="pressed" ${more}>Alexander${rest}</text></svg></div>`;
+  places.set("tile", box(0, 0, 200, 100));
+  places.set("Alexander", box(20, 20, 300, 30));
+  places.set("pressed", box(20, 20, 150, 30));
+  styles.set("tile", { overflow: "hidden" });
+  for (const [html, expected] of [
+    [named('textLength="150"'), []],
+    [named(""), ["cut_off"]],
+    // With more in it, the element says nothing about this text alone.
+    [named('textLength="150"', "<tspan></tspan>"), ["cut_off"]],
+  ]) {
+    const { check } = await showing(draws(html));
+    assert.deepEqual(codes(summed(await check("size", { name: "501", size: "tablet" }))), expected, html);
+  }
+});
+
 test("a finding can be marked in the picture", async () => {
   const { made } = await showing(draws("<p>${game.name}</p>"));
   places.set("501", box(30, 40, 90, 20));
