@@ -8,7 +8,7 @@ description: "Wie die Integration mit dem Board Manager spricht, ihre Entitäten
 
 Wie HomeDarts mit deinem Board spricht, was es zählt und was es speichert, für alle, die es genau wissen wollen. Zum Spielen brauchst du nichts davon.
 
-**Auf dieser Seite:** [Architektur](#architektur) · [Aktualisierung](#aktualisierung) · [Verbindungsverhalten](#verbindungsverhalten) · [Board-Manager-Generationen](#board-manager-generationen) · [Adresswechsel](#adresswechsel) · [Trainingssession](#trainingssession) · [Übungsspiel](#übungsspiel) · [Regeln](#regeln) · [Match-Zusammenfassung](#match-zusammenfassung) · [Bestleistungen und Statistik](#bestleistungen-und-statistik) · [Wochenbericht](#wochenbericht) · [Trainingskalender und Exporte](#trainingskalender-und-exporte) · [Highlight-Galerie](#highlight-galerie) · [Fortschritt der Spieler](#fortschritt-der-spieler) · [Kamerazustand](#kamerazustand) · [Datenschutz](#datenschutz) · [Sicherheit](#sicherheit)
+**Auf dieser Seite:** [Architektur](#architektur) · [Aktualisierung](#aktualisierung) · [Verbindungsverhalten](#verbindungsverhalten) · [Board-Manager-Generationen](#board-manager-generationen) · [Adresswechsel](#adresswechsel) · [Trainingssession](#trainingssession) · [Übungsspiel](#übungsspiel) · [Regeln](#regeln) · [Wie ein Spiel steht](#wie-ein-spiel-steht) · [Match-Zusammenfassung](#match-zusammenfassung) · [Bestleistungen und Statistik](#bestleistungen-und-statistik) · [Wochenbericht](#wochenbericht) · [Trainingskalender und Exporte](#trainingskalender-und-exporte) · [Highlight-Galerie](#highlight-galerie) · [Fortschritt der Spieler](#fortschritt-der-spieler) · [Kamerazustand](#kamerazustand) · [Datenschutz](#datenschutz) · [Sicherheit](#sicherheit)
 
 ## Architektur
 
@@ -174,6 +174,27 @@ Stellwürfe gehen auf Singles, Triples und das äußere Bull, nie auf ein Double
 ## Regeln
 
 Die Regeln jedes Spiels, von X01 und dem Ausbullen bis zu den Party- und Trainingsspielen, stehen in der [Anleitung zu Spielen und Regeln](games.de.md). Die Grundsätze der Checkout-Wege oben und die Bestleistungen unten zeigen, wie die Integration sie anwendet.
+
+## Wie ein Spiel steht
+
+Jedes Spiel zählt etwas anderes, hoch, herunter oder über Kreuz. Für Looks, die sich zu dem neigen, der vorn liegt, sagt HomeDarts in zwei Zahlen von 0 bis 1, wie ein Leg steht, in jedem Spiel nach derselben Regel:
+
+- **Der Vorsprung** ist, wie viele gute Aufnahmen der Beste der anderen zum Aufholen braucht. 0 ist gleichauf oder hinten, und 1 sind fünf davon oder das ganze Leg, wo das kürzer ist. Wer das Leg gewonnen hat, hat 1.
+- **Der Fortschritt** ist der Anteil des Legs, den der Vorderste geschafft hat. In einem Spiel mit Runden ist es der Anteil der Aufnahmen, und X01 mit Rundenlimit nimmt, was weiter ist. 1 ist er erst, wenn das Leg gewonnen ist, und er kann fallen, etwa wenn Gotcha jemanden zurückschickt.
+
+| Spiel | Was für den Vorsprung zählt | Eine gute Aufnahme |
+| --- | --- | --- |
+| X01 | Die geworfenen Punkte als Anteil am eigenen Startwert, damit ein Leg mit Vorgabe gleichauf beginnt | 60 |
+| Count-Up, Gotcha | Punkte | 60 |
+| Halve-It, Bermuda | Punkte | 40 |
+| Shanghai | Punkte | 12 |
+| Cricket und seine Varianten | Marks bis zum Schließen, und 20 Punkte als eine mehr; bei Cut-Throat als eine weniger | 3 |
+| Baseball | Runs | 2 |
+| Golf | Gesparte Schläge, von fünf je gespieltem Loch | 2 |
+| Killer | Leben, und eines mehr für einen Killer | 1 |
+| Round the World | Ziele | 2 |
+
+Beide rechnen die Darts im Board mit und bleiben, wie sie sind, wenn diese gezogen werden. Allein, in einem Trainingsspiel und beim Ausbullen hat niemand einen Vorsprung; der Fortschritt eines Trainingsspiels zählt seine Schritte, und eines ohne Ende bleibt bei 0. [Entitäten](entities.de.md#übungsspiel) nennt die Attribute und [Skins](skins.de.md#eine-szene) die Felder.
 
 ## Match-Zusammenfassung
 

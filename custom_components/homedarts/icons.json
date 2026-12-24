@@ -460,6 +460,9 @@
     "stop_plan": {
       "service": "mdi:stop-circle-outline"
     },
+    "new_evening": {
+      "service": "mdi:weather-night"
+    },
     "delete_player": {
       "service": "mdi:account-remove"
     },

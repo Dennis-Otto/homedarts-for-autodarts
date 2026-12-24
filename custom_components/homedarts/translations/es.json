@@ -1722,6 +1722,16 @@
         }
       }
     },
+    "new_evening": {
+      "name": "Empezar una nueva velada",
+      "description": "Olvida lo que ha traído la velada en la diana hasta ahora: legs, partidos, quién va en cabeza y la diversión. La partida en curso y todas las estadísticas se quedan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo hace falta con más de una diana."
+        }
+      }
+    },
     "delete_player": {
       "name": "Eliminar perfil de jugador",
       "description": "Borra las estadísticas, los récords personales y los cara a cara de un jugador. El nombre también desaparece de los récords personales de la diana y de los nombres de jugadores de la partida; el historial de partidos lo conserva. Un jugador del torneo en curso solo se puede eliminar cuando el torneo haya terminado. Solo para administradores; las automatizaciones también pueden usarla.",

@@ -448,12 +448,17 @@ export class Look {
     if (took > SLOW) registry.hint(skin, `a drawing of ${kind} took ${took} ms, above ${SLOW} a dart feels late`);
   }
 
-  // What the state is made of.
-  // What the practice game says, without the tricks that nobody wants on this scoreboard.
+  // What the state is made of: what the practice game says, without the tricks that nobody wants
+  // on this scoreboard, also not among those of the evening.
   get attributes() {
     const { attributes } = this.host._state("practice");
-    const facts = attributes.moments ?? [];
-    return { ...attributes, moments: facts.filter((fact) => this.showtime.wants(fact)) };
+    const { moments: facts = [], evening } = attributes;
+    const wanted = (trick) => this.showtime.wants({ ...trick, type: "trick" });
+    return {
+      ...attributes,
+      moments: facts.filter((fact) => this.showtime.wants(fact)),
+      evening: { ...evening, tricks: (evening?.tricks ?? []).filter(wanted) },
+    };
   }
 
   input(said = this.middle) {

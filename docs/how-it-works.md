@@ -8,7 +8,7 @@ description: "How the integration talks to the Board Manager, updates its entiti
 
 How HomeDarts talks to your board, what it counts and what it keeps, for everyone who wants to know exactly. You need none of it to play.
 
-**On this page:** [Architecture](#architecture) · [Data updates](#data-updates) · [Connection behavior](#connection-behavior) · [Board Manager generations](#board-manager-generations) · [Address changes](#address-changes) · [Training session](#training-session) · [Practice game](#practice-game) · [Rules](#rules) · [Match summary](#match-summary) · [Records and statistics](#records-and-statistics) · [Weekly report](#weekly-report) · [Training calendar and exports](#training-calendar-and-exports) · [Highlight gallery](#highlight-gallery) · [Player progress](#player-progress) · [Camera health](#camera-health) · [Privacy](#privacy) · [Security](#security)
+**On this page:** [Architecture](#architecture) · [Data updates](#data-updates) · [Connection behavior](#connection-behavior) · [Board Manager generations](#board-manager-generations) · [Address changes](#address-changes) · [Training session](#training-session) · [Practice game](#practice-game) · [Rules](#rules) · [How a game stands](#how-a-game-stands) · [Match summary](#match-summary) · [Records and statistics](#records-and-statistics) · [Weekly report](#weekly-report) · [Training calendar and exports](#training-calendar-and-exports) · [Highlight gallery](#highlight-gallery) · [Player progress](#player-progress) · [Camera health](#camera-health) · [Privacy](#privacy) · [Security](#security)
 
 ## Architecture
 
@@ -174,6 +174,27 @@ Setup darts go at singles, triples and the outer bull, never at a double; the tr
 ## Rules
 
 The rules of every game, from X01 and the bull-off to the party and training games, are in the [games guide](games.md). The route principles above and the records below are how the integration applies them.
+
+## How a game stands
+
+Every game counts something else, up, down or crosswise. For looks that lean towards whoever is ahead, HomeDarts says in two numbers from 0 to 1 how a leg stands, by the same rule in every game:
+
+- **The lead** is how many good visits the best of the others needs to catch up. 0 is level or behind, and 1 is five of them, or the whole leg where that is shorter. Whoever has won the leg has 1.
+- **The progress** is the share of the leg that whoever is furthest has done. In a game with rounds it is the share of the visits, and X01 with a round limit takes whichever is further. It is 1 only once the leg is won, and it can fall, as when Gotcha sends somebody back.
+
+| Game | What counts for the lead | A good visit |
+| --- | --- | --- |
+| X01 | The points scored, as a share of the own start score, so that a leg with a handicap begins level | 60 |
+| Count-Up, Gotcha | Points | 60 |
+| Halve-It, Bermuda | Points | 40 |
+| Shanghai | Points | 12 |
+| Cricket and its variants | Marks up to closed, and 20 points as one more; in Cut-Throat as one less | 3 |
+| Baseball | Runs | 2 |
+| Golf | Strokes saved, of five for each hole played | 2 |
+| Killer | Lives, and one more for a killer | 1 |
+| Round the World | Targets | 2 |
+
+Both take the darts on the board into account and stay as they are when those are pulled. Alone, in a training game and in the bull-off, nobody has a lead; the progress of a training game counts its steps, and one that never ends stays at 0. [Entities](entities.md#practice-game) names the attributes, and [Skins](skins.md#a-scene) the fields.
 
 ## Match summary
 

@@ -149,13 +149,13 @@ test("every card has the form of its own options", () => {
   assert.deepEqual(names(players.schema), [
     "device_id",
     "title",
-    ["show_head_to_head", "show_matches", "show_badges", "show_locked", "show_trends", "show_spread", "export"],
+    ["show_evening", "show_head_to_head", "show_matches", "show_badges", "show_locked", "show_trends", "show_spread", "export"],
     "trend_weeks",
     "export_format",
     "accent_color",
   ]);
   // The export writes player names into a file: off unless asked for.
-  assert.equal(players.schema[2].schema[6].default, false);
+  assert.equal(players.schema[2].schema[7].default, false);
   assert.deepEqual(players.schema[3].selector, { number: { min: 4, max: 12, step: 1, mode: "slider" } });
   assert.deepEqual(labels(players.schema[4]), [
     "CSV that fits your number format",

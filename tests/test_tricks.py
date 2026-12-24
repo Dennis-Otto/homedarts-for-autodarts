@@ -25,7 +25,6 @@ from custom_components.homedarts.tricks import (
     FUNNY,
     LEVELS,
     TRICKS,
-    Evening,
     Rolls,
     Seen,
     Story,
@@ -492,11 +491,11 @@ def test_the_bot_gets_none_but_its_points_are_those_of_an_opponent():
     assert len(match.told) == 1
     match.throw("S1 S1 S5", "S20 S5 S20")
     assert [fact["seat"] for fact in match.told] == [1, 1]
-    assert set(match.game.tricks.evenings) == {"alex", ""}
+    assert set(match.game.evening.shares) == {"alex", "", "#bot"}
     match.aim("S15 S15 S15")
     assert match.seen.rival == 45 and "copycat" in found(match.seen)
     # Nothing of the bot counts for the gags that grow for everybody.
-    assert sum(match.game.tricks.evenings[""].came.values()) == 2
+    assert sum(match.game.evening.shares[""].came.values()) == 2
 
 
 def games() -> BoardGames:
@@ -670,12 +669,12 @@ def test_who_was_teased_more_than_cheered_is_cheered_first():
         (["T5 T3 T11"], (4, 1)),
     ]:
         match.throw(*visits)
-        account = match.game.tricks.evenings["alex"].account
+        account = match.game.evening.shares["alex"].account
         assert (account.get("rare", 0), account["party"]) == accounts, visits
     weak = Match(players=1)
     weak.throw(*["MISS MISS S1"] * 3)
     assert weak.told[-1]["trick"] == COMFORT
-    assert weak.game.tricks.evenings["alex"].account["party"] <= 0
+    assert weak.game.evening.shares["alex"].account["party"] <= 0
 
 
 def test_of_two_tricks_the_rarest_comes_and_then_the_one_seen_least():
@@ -876,9 +875,7 @@ def test_a_new_match_begins_a_new_story():
     [
         None,
         [],
-        {"seed": "x", "match": "1", "stories": {}, "last_seat": None, "last_at": 7},
-        {"last_at": "2026-10-01T20:00:00", "evenings": [3]},
-        {"evenings": {"alex": 3, "": {"came": {"ton": "x"}, "last": 5}}},
+        {"seed": "x", "match": "1", "stories": {}, "last_seat": None},
         {"stories": [3, {"told": [], "visits": True, "had": 5}]},
     ],
 )
@@ -888,8 +885,7 @@ def test_a_broken_store_begins_anew(saved):
     made.restore(saved)
     assert made.seed == seed and made.match == -1
     assert all(own == Story() for own in made.stories)
-    assert made.last_at is None and made.last_seat == 0 and made.last_points == -1
-    assert all(one == Evening() for one in made.evenings.values())
+    assert made.last_seat == 0 and made.last_points == -1
 
 
 def test_the_store_brings_everything_back():
@@ -901,31 +897,6 @@ def test_the_store_brings_everything_back():
     # A count that is none goes alone.
     kept = Story.restored({"told": {"ton": 2, "echo": "x", "pi": True}, "visits": 4})
     assert kept.told == {"ton": 2} and kept.visits == 4
-    assert Evening.restored({"last": {"rare": 7}}).last == {"rare": "7"}
-
-
-def test_nothing_keeps_the_name_of_a_player_who_is_deleted():
-    match = Match()
-    match.game.names[:2] = ["Annabel", "Sam"]
-    match.throw("S20 S5 S1", "S1 S1 S1")
-    assert "annabel" in json.dumps(match.game.stored()["tricks"])
-    match.game.forget(" ANNABEL ")
-    assert "annabel" not in json.dumps(match.game.stored()["tricks"])
-    match.game.forget("Annabel")
-
-
-def test_a_player_with_a_new_name_goes_on_with_the_evening():
-    match = Match()
-    match.throw("S20 S5 S1", "S1 S1 S1")
-    evening = match.game.tricks.evenings["alex"]
-    match.game.tricks.evenings["bea"] = Evening(came={"breakfast": 2, "ton": 1})
-    assert match.game.rename_player("Alex", "Bea")
-    assert match.game.tricks.evenings["bea"] is evening
-    assert evening.came == {"breakfast": 3, "ton": 1}
-    assert "alex" not in match.game.tricks.evenings
-    # Who had no trick yet, or no evening at all, has nothing to take along.
-    match.game.tricks.rename("Kim", "Lea")
-    assert "lea" not in match.game.tricks.evenings
 
 
 def test_a_gag_grows_over_the_evening_for_its_player_and_for_all():
@@ -947,16 +918,15 @@ def test_a_gag_grows_over_the_evening_for_its_player_and_for_all():
     match.throw(nothing, "S5 S20 S1")
     assert came(match) == ("breakfast", 2, 3)
     # An undo and the same darts again count once.
-    stored = json.loads(json.dumps(match.game.tricks.stored()))
-    match.game.tricks.restore(stored)
-    assert match.game.tricks.evenings["alex"].came["breakfast"] == 2
+    match.game.restore(json.loads(json.dumps(match.game.stored())))
+    assert match.game.evening.shares["alex"].came["breakfast"] == 2
     # After six quiet hours, another evening begins.
     match.throw(nothing, nothing)
     match.now += timedelta(hours=20)
     match.aim("S5 S20 S1")
     assert came(match) == ("breakfast", 1, 1)
     match.throw("S5 S20 S1")
-    evenings = match.game.tricks.evenings
+    evenings = match.game.evening.shares
     assert {who: one.came for who, one in evenings.items()} == {
         "sam": {"breakfast": 1},
         "": {"breakfast": 1},

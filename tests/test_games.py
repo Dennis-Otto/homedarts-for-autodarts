@@ -402,6 +402,9 @@ def test_what_is_undone_and_thrown_again_leaves_no_trace(game, visits, back):
         # What was told anew has other numbers, and tells the same.
         journal = stored["practice"].pop("moments")["told"]
         stored["told"] = [{**fact, "id": None} for fact in journal]
+        evening = stored["practice"]["evening"]
+        for told in ("tricks", "moments"):
+            evening[told] = [{**entry, "at": None} for entry in evening[told]]
     assert kept == known
     known, seen = straight.training.snapshot(), games.training.snapshot()
     assert {key: seen[key] for key in COUNTERS} == {key: known[key] for key in COUNTERS}

@@ -1722,6 +1722,16 @@
         }
       }
     },
+    "new_evening": {
+      "name": "Nieuwe avond beginnen",
+      "description": "Vergeet wat de avond bij het bord tot nu toe bracht: legs, wedstrijden, wie er voorstaat en de verrassingen. Het lopende spel en alle statistieken blijven.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        }
+      }
+    },
     "delete_player": {
       "name": "Spelersprofiel verwijderen",
       "description": "Wist de statistieken, persoonlijke records en onderlinge duels van een speler. De naam verdwijnt ook uit de persoonlijke records van het bord en uit de spelersnamen van het oefenspel; de wedstrijdgeschiedenis behoudt hem. Een speler van het lopende toernooi kun je pas verwijderen als het toernooi is gestopt. Alleen voor beheerders; automatiseringen kunnen de actie ook gebruiken.",

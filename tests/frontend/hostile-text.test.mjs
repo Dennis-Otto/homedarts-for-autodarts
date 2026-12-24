@@ -207,6 +207,18 @@ const TEAM_MATCH = {
         sets: 0,
         average: 50 + index,
       })),
+      evening: {
+        began: at(-3600),
+        legs: 3,
+        matches: 1,
+        players: [
+          { key: "alex", name: "Alex", player: 1, legs: 2, matches: 1, highest_visit: 140 },
+          { key: "#2", name: null, player: 2, legs: 1, matches: 0, highest_visit: null },
+        ],
+        leaders: ["alex"],
+        tricks: [],
+        moments: [],
+      },
     },
   },
   "sensor.local_visit_score": { state: "60", attributes: { throws: [{ segment: { name: "T20" } }] } },

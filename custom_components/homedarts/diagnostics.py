@@ -32,6 +32,9 @@ TO_REDACT = {
     "ip",
     "name",
     "team_name",
+    "previous_name",
+    # Goes by the names of the players.
+    "evening",
     "granboard",
     "bluetooth_address",
     # Says nothing of the board, and changes with the day.

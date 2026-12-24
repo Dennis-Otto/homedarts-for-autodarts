@@ -231,6 +231,72 @@ test("without profiles the card explains how players get one", () => {
   assert.equal(text(card, ".count"), "1");
 });
 
+// What the evening has brought, as the practice game says it (evening.py).
+const GUESTS = [
+  { key: "#2", name: null, legs: 2, matches: 1, highest_visit: 57 },
+  { key: "alex", name: "Alex", legs: 4, matches: 2, highest_visit: 140 },
+  { key: "#bot", name: null, bot: true, legs: 1, matches: 1, highest_visit: null },
+];
+const evening = (players, more = {}) => {
+  const said = { began: new Date().toISOString(), legs: 7, matches: 3, players, leaders: ["alex"], ...more };
+  return { "sensor.practice_remaining": { state: "501", attributes: { game: 501, evening: said } } };
+};
+const guests = (card) =>
+  $$(card, ".guests tbody tr").map((row) => [...row.querySelectorAll(".guest > span, td")].map((part) => part.textContent));
+
+test("the evening shows who has won what, whoever leads first", () => {
+  const { card, hass } = setup({ ...profiles(ALEX), ...lastMatch({}), ...evening(GUESTS) });
+  assert.equal($(card, ".evening-section").hidden, false);
+  assert.equal(text(card, ".evening-section .section-label"), "The evening so far");
+  assert.deepEqual(guests(card), [
+    ["Alex", "leads", "2", "4", "140"],
+    ["Player 2", "1", "2", "57"],
+    ["Bot", "1", "1", "–"],
+  ]);
+  assert.equal(text(card, ".evening-foot .muted"), "Played: 3 Matches, 7 Legs");
+  // A dart of the game draws nothing anew, and what a visit brought does.
+  const drawn = $(card, ".guests");
+  const said = hass.states["sensor.dartboard_practice_remaining"].attributes;
+  card.hass = update(hass, { "sensor.practice_remaining": { state: "441", attributes: { ...said, moments: [] } } });
+  assert.equal($(card, ".guests"), drawn);
+  card.hass = update(hass, evening([{ ...GUESTS[0], legs: 9, matches: 9 }], { leaders: [] }));
+  assert.deepEqual(guests(card), [["Player 2", "9", "9", "57"]]);
+});
+
+test("the evening of yesterday says so, and one without anybody doesn't show", () => {
+  const began = new Date(Date.now() - 20 * 3600000).toISOString();
+  const { card } = setup({ ...profiles(ALEX), ...evening(GUESTS, { began, legs: null, matches: "x", leaders: null }) });
+  assert.equal(text(card, ".evening-section .section-label"), "The last evening");
+  assert.equal(text(card, ".evening-foot .muted"), "Played: 0 Matches, 0 Legs");
+  assert.deepEqual(guests(card)[0], ["Alex", "2", "4", "140"]);
+  for (const nobody of [{}, evening([]), evening("x")]) {
+    assert.equal($(setup({ ...profiles(ALEX), ...nobody }).card, ".evening-section").hidden, true);
+  }
+  const unknown = setup(evening([{ key: "alex", legs: "x" }], { leaders: [] })).card;
+  assert.deepEqual(guests(unknown), [["Player lex", "0", "0", "–"]]);
+  assert.equal($(setup(evening(GUESTS), { show_evening: false }).card, ".evening-section"), null);
+});
+
+test("a new evening asks once and forgets only the evening", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { card, hass } = setup({ ...profiles(ALEX), ...evening(GUESTS) });
+  const says = () => text(card, "[data-new-evening]");
+  const tap = () => $(card, "[data-new-evening]").click();
+  assert.equal(says(), "New evening");
+  tap();
+  assert.equal(says(), "Confirm?");
+  // Nobody taps a second time.
+  t.mock.timers.tick(4000);
+  assert.equal(says(), "New evening");
+  $(card, ".evening-foot .muted").click();
+  assert.equal(says(), "New evening");
+  assert.deepEqual(hass.calls, []);
+  tap();
+  tap();
+  assert.equal(says(), "New evening");
+  assert.deepEqual(hass.calls, [["homedarts", "new_evening", {}]]);
+});
+
 test("head-to-head records and matches can be hidden and the title changed", () => {
   const states = {
     ...profiles(ALEX, LEA),

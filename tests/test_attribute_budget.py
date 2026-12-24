@@ -16,6 +16,7 @@ from custom_components.homedarts.achievements import CATALOGUE
 from custom_components.homedarts.binary_sensor import MOTION_SENSORS
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.doubles import DOUBLES
+from custom_components.homedarts.evening import KEPT
 from custom_components.homedarts.positions import AIMS
 from custom_components.homedarts.practice import GAMES
 from custom_components.homedarts.profiles import MATCH_HISTORY
@@ -184,6 +185,35 @@ def summary() -> dict:
     }
 
 
+def evening() -> dict:
+    """A long evening of eight players, whose lists are full."""
+    keys = [name.casefold() for name in NAMES]
+    share = {"here": True, "legs": 99, "matches": 99, "highest": 180}
+    each = {"times": 99, "at": 1766523600120}
+    tricks = [
+        {"trick": trick, "mood": "cheer", "level": "normal", "golden": True}
+        for trick in ("shanghai_hand", "three_twenties", "first_dart_bust") * 3
+    ]
+    kinds = ("visit_180", "visit_140", "visit_100", "finish_100", "nine_marks")
+    return {
+        "began": iso(0.2),
+        "last_at": iso(),
+        "legs": 99,
+        "matches": 99,
+        "evenings": {
+            key: {"name": name, **share} for key, name in zip(keys, NAMES, strict=True)
+        },
+        "tricks": [{**trick, "key": key, **each} for key in keys for trick in tricks][
+            :KEPT
+        ],
+        "moments": [
+            {"type": kind, "key": key, "value": 180, **each}
+            for key in keys
+            for kind in kinds
+        ],
+    }
+
+
 def sizes(hass, entry) -> dict[str, tuple[int, int]]:
     """Bytes of every state's attributes: in the recorder, and in all."""
     result = {}
@@ -282,11 +312,16 @@ async def test_recorded_attributes_stay_small_in_a_busy_home(hass, aioclient_moc
     )
     coordinator.games.practice.legs = [leg(index) for index in range(10)]
     coordinator.games.practice.summary = summary()
+    coordinator.games.practice.evening.restore(evening())
     await coordinator.async_new_leg()
     await hass.async_block_till_done()
     measured = sizes(hass, entry)
     assert not within_budget(measured), within_budget(measured)
     assert measured["board-1_practice_remaining"][1] > RECORDED_BYTES
+    # The evening is a part of it, and stays one that a tablet hardly notices.
+    shown = coordinator.games.practice_snapshot()["evening"]
+    assert len(shown["tricks"]) == len(shown["moments"]) == KEPT
+    assert len(json_bytes(shown)) < 16 * 1024
 
 
 @pytest.mark.parametrize(

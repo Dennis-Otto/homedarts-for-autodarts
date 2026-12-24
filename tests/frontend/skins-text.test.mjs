@@ -49,10 +49,15 @@ If you write a skin for somebody:
 `;
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
-function shown({ game, ...rest }) {
+// The evening stands with the first game alone, as it is the same in all of them.
+function shown({ game, evening, ...rest }, first) {
   const at = (key, value) => {
     const place = game.players.indexOf(value);
     if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
+    const guest = evening.players.indexOf(value);
+    if (guest >= 0 && key === "player") return `= evening.players[${guest}]`;
+    if (key === "leaders") return value.map((player) => `= evening.players[${evening.players.indexOf(player)}]`);
+    if (value === evening.players) return value;
     if (key === "aim" && value.length > BEDS) return [...value.slice(0, BEDS), `and ${value.length - BEDS} more`];
     // The players of a list that isn't game.players itself.
     if (["winners", "players"].includes(key) && value !== game.players) {
@@ -60,7 +65,7 @@ function shown({ game, ...rest }) {
     }
     return value;
   };
-  return laidOut(JSON.parse(JSON.stringify({ ...rest, game }, at)));
+  return laidOut(JSON.parse(JSON.stringify({ ...rest, game, ...(first ? { evening } : {}) }, at)));
 }
 
 // JSON with one line for everything that has nothing in it but words, numbers and lists of them.
@@ -92,7 +97,7 @@ function text() {
     if (state && weight(kinds.get(state.game.kind)?.state) < weight(state)) kinds.set(state.game.kind, { ...item, state });
   }
   const games = [...kinds.values()].map(
-    ({ moment, state }) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state)}\n`
+    ({ moment, state }, place) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state, !place)}\n`
   );
   const [before, after] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }));
   const change = changeOf(before.state, after.state, { told: after.told, seen: 0, settings: false, still: false });
@@ -107,7 +112,7 @@ function text() {
     "# An example that draws every game: homedarts-chalk.js",
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
-    'Each player stands once, in game.players. "= game.players[0]" means: the same object.',
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening (state.evening) stands with the first game alone.',
     ...games,
     "# What a living scene hears of a change",
     `cause: ${JSON.stringify(change.cause)}, animate: ${change.animate}, events:`,

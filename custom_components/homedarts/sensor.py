@@ -783,6 +783,8 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "stakes_beds",
             "next_player",
             "last_leg",
+            "leg_progress",
+            "evening",
             "plan",
             "plan_of_the_day",
             "weak_spot",

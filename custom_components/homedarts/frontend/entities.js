@@ -78,6 +78,7 @@ export const DOUBLES_DEFAULTS = { heatmap_palette: "accessible" };
 // the decimal mark.
 export const EXPORT_FORMATS = ["auto", "csv", "csv_semicolon", "json"];
 export const PLAYERS_DEFAULTS = {
+  show_evening: true,
   show_head_to_head: true,
   show_matches: true,
   // The export writes a file with player names; the button appears on request.
@@ -256,6 +257,7 @@ export const PLAYERS_KEYS = {
   profiles: "sensor.player_profiles",
   lastMatch: "sensor.last_match",
   achievements: "sensor.achievements",
+  practice: "sensor.practice_remaining",
 };
 
 export const LEADERBOARD_KEYS = {

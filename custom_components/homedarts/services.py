@@ -96,6 +96,7 @@ SERVICE_START_GAME = "start_game"
 SERVICE_START_PLAN = "start_plan"
 SERVICE_NEXT_PLAN_STEP = "next_plan_step"
 SERVICE_STOP_PLAN = "stop_plan"
+SERVICE_NEW_EVENING = "new_evening"
 SERVICE_DELETE_PLAYER = "delete_player"
 SERVICE_RENAME_PLAYER = "rename_player"
 SERVICE_EXPORT = "export"
@@ -825,6 +826,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_STOP_PLAN, stop_plan, schema=BOARD_SCHEMA
+    )
+
+    async def new_evening(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        await coordinator.async_new_evening()
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_NEW_EVENING, new_evening, schema=BOARD_SCHEMA
     )
 
     async def delete_player(call: ServiceCall) -> None:

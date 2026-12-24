@@ -23,6 +23,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from .evening import Evening
 from .scoring import BULL_25_50, score
 from .training import hit_key
 from .tricks import Seen
@@ -298,6 +299,8 @@ class Teller(Moments):
         match = self._match
         last = self.last
         facts, _ = self._facts(now, ended=False)
+        if facts:
+            match.evening.begin(now)
         self.tell(
             match.visit_id,
             match.up + 1,
@@ -364,12 +367,23 @@ class Teller(Moments):
             ),
         ]
         self.tell(ended.visit, ended.seat, facts, ended.darts, now, offset=ended.offset)
+        match = self._match
         if ended.seen:
             trick = next((fact.details for fact in facts if fact.kind == "trick"), None)
-            self._match.tricks.book(ended.seen, trick, len(ended.sets))
+            match.tricks.book(ended.seen, trick, len(ended.sets))
+        match.evening.book(self._of_visit(ended.visit), match.seats_taken, match.kind)
         # A leg that begins with the takeout has the next number already.
-        self._match.visit_id = max(self._match.visit_id, ended.visit + 1)
+        match.visit_id = max(match.visit_id, ended.visit + 1)
         return self._tricks(last)
+
+    def _of_visit(self, visit: int) -> list[dict[str, Any]]:
+        return [entry for entry in self.told if entry["visit"] == visit]
+
+    def evening(self) -> Evening:
+        """The evening with what the visit on the board has brought so far."""
+        match = self._match
+        facts = self._of_visit(match.visit_id)
+        return match.evening.with_visit(facts, match.seats_taken, match.kind)
 
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
         """A best of the board that the visit booked last brought in a game: by the
@@ -429,7 +443,7 @@ class Teller(Moments):
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen:
         """The visit as the tricks see it, see tricks.py."""
         match, seat, beds = self._match, self._match.current, visit.details["beds"]
-        who = (match._name(seat) or f"#{seat + 1}").casefold()
+        who = match.seated(seat).key
         return Seen(
             match=match.serial,
             leg=match.leg_number,

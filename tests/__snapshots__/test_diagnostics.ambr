@@ -83,11 +83,13 @@
         'draw': False,
         'draws': False,
         'drill': None,
+        'evening': '**REDACTED**',
         'fresh': False,
         'game': 501,
         'in_mode': 'straight',
         'last_leg': None,
         'leg': 1,
+        'leg_progress': 0.359,
         'legs': list([
         ]),
         'legs_to_win': 1,
@@ -214,6 +216,7 @@
           dict({
             'average': None,
             'key': '1.1',
+            'lead': 0.0,
             'legs': 0,
             'match_legs': 0,
             'name': '**REDACTED**',
@@ -226,6 +229,7 @@
           dict({
             'average': 180.0,
             'key': '1.2',
+            'lead': 0.6,
             'legs': 0,
             'match_legs': 0,
             'name': '**REDACTED**',
@@ -482,11 +486,13 @@
         'draw': False,
         'draws': False,
         'drill': None,
+        'evening': '**REDACTED**',
         'fresh': False,
         'game': None,
         'in_mode': 'straight',
         'last_leg': None,
         'leg': None,
+        'leg_progress': None,
         'legs': list([
         ]),
         'legs_to_win': 1,

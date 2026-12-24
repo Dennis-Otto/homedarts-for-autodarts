@@ -282,6 +282,55 @@ export function playersHtml(view, ui) {
   return { players: compared(view) ? compareHtml(view, ui) : tiles(), headToHead, matches: matchesHtml(view, ui) };
 }
 
+// The evening -----------------------------------------------------------------
+
+// So long after its first dart, an evening is one of before: nobody has begun another yet.
+const EVENING = 14 * 3600000;
+
+// What the evening at the board has brought so far (evening.py), with whoever leads first; null
+// where nobody has thrown.
+export function eveningView(practice) {
+  const { began, legs, matches, players, leaders } = practice?.attributes?.evening ?? {};
+  if (!Array.isArray(players) || !players.length) return null;
+  const most = (one, other) => other.matches - one.matches || other.legs - one.legs;
+  return {
+    over: !(Date.now() - Date.parse(began) < EVENING),
+    legs: finite(legs) ?? 0,
+    matches: finite(matches) ?? 0,
+    players: players
+      .map(({ key, name, bot, legs: won, matches: games, highest_visit: highest }) => ({
+        name: named(name),
+        bot: bot === true,
+        // A guest without a name goes by the seat, #2.
+        seat: String(key).slice(1),
+        legs: finite(won) ?? 0,
+        matches: finite(games) ?? 0,
+        highest: finite(highest),
+        leads: Array.isArray(leaders) && leaders.includes(key),
+      }))
+      .sort(most),
+  };
+}
+
+export function eveningHtml(view, ui) {
+  const t = (key) => escapeHtml(ui.t(key));
+  const nameOf = ({ name, bot, seat }) => (bot ? ui.t("bot") : (name ?? `${ui.t("score_player")} ${seat}`));
+  const rows = view.players.map((player) => {
+    const name = nameOf(player);
+    return (
+      `<tr${player.leads ? ' class="leads"' : ""}><th scope="row"><span class="guest">${avatarHtml(ui.avatar?.(name))}<span>${escapeHtml(name)}</span>` +
+      `${player.leads ? `<span class="bed">${t("evening_leads")}</span>` : ""}</span></th>` +
+      `<td>${player.matches}</td><td>${player.legs}</td><td>${player.highest ?? "–"}</td></tr>`
+    );
+  });
+  const heads = ["profile_matches", "profile_legs", "highest"].map((key) => `<th scope="col">${t(key)}</th>`);
+  return (
+    `<table class="guests"><thead><tr><td></td>${heads.join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>` +
+    `<div class="evening-foot"><span class="muted">${t("evening_played")}: ${view.matches} ${t("profile_matches")}, ${view.legs} ${t("profile_legs")}</span>` +
+    `<button type="button" class="action${ui.sure ? " confirm" : ""}" data-new-evening data-focus="new-evening">${t(ui.sure ? "confirm" : "evening_new")}</button></div>`
+  );
+}
+
 // The recent matches, the latest first and the rest behind a link. A match whose
 // summary the history keeps opens it below its row, as the integration answers for it.
 function matchesHtml(view, ui) {

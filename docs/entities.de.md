@@ -334,8 +334,10 @@ Im Einzelnen:
 - **Was auf dem Spiel steht,** in `stakes`: das Höchste, was der nächste Dart für den Spieler am Board oder sein Team entscheiden kann, `leg`, `set` oder `match`, und nichts, solange kein einzelner Dart es kann. Das ist ein Dart, der das Leg gewinnt, etwa das offene Double in X01, das letzte Leben bei Killer oder die letzte Zahl bei Cricket, wenn der Spieler nicht nach Punkten zurückliegt, und der letzte Dart der letzten Runde eines Legs. Ein Dart, der jemand anderen gewinnen lässt, zählt nicht, und `match` kann auch das Ende eines [unentschiedenen Matches](games.de.md#best-of-und-unentschieden) sein. Leer ist es beim Ausbullen, nach einer vollständigen Aufnahme und in den Trainingsspielen, auch vor dem letzten Dart eines Checkouts dort. `stakes_beds` nennt jedes Feld, das es schafft, etwa `D20`, oder `S20` und `D10` bei Straight Out, und `MISS`, wo der letzte Dart der letzten Runde überall gewinnt.
 - **Wer als Nächstes wirft,** in `next_player`: der Spieler, der an der Reihe ist, sobald die Darts gezogen sind, so wie es gerade steht; bei Killer wird übergangen, wer raus ist. Niemand steht darin allein und in Trainingsspielen, nach dem gewonnenen Match und solange es nicht entschieden ist: beim Ausbullen und in der letzten Aufnahme eines Legs mit begrenzten Runden.
 - **Das Leg davor,** in `last_leg` bis zum Ende des Matches: `leg` (seine Nummer), `winners`, `tied` (niemand hat es gewonnen, und es wird noch einmal gespielt), `darts` des Gewinners oder seines Teams und in X01 `checkout`.
+- **Wie nah das Leg am Ende ist,** in `leg_progress`, von 0 bis 1: der Anteil davon, den der Vorderste geschafft hat, oder in einem Spiel mit Runden der Anteil seiner Aufnahmen. 1 ist es erst, wenn jemand das Leg gewonnen hat, und ohne Spiel ist es leer.
+- **Was der Abend gebracht hat,** in `evening`: [wer was gewonnen hat, über alle Spiele](#der-abend-bisher).
 - **Was die letzten Aufnahmen bewirkt haben,** in `moments`: [jeder Dart, jede Aufnahme und jedes Leg als Fakt](#was-die-letzten-aufnahmen-bewirkt-haben).
-- **Jeder Spieler,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (im laufenden Satz oder im entscheidenden Satz eines beendeten Matches), `sets`, `match_legs` (Legs des ganzen Matches), der Match-`average`, im Team-Match das `team` und `key`, der für einen Spieler bis zum Ende des Matches gleich bleibt, auch wenn jemand geht und die Spieler dahinter aufrücken oder ein Spieler einen anderen Namen bekommt.
+- **Jeder Spieler,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (im laufenden Satz oder im entscheidenden Satz eines beendeten Matches), `sets`, `match_legs` (Legs des ganzen Matches), der Match-`average`, im Team-Match das `team` und `key`, der für einen Spieler bis zum Ende des Matches gleich bleibt, auch wenn jemand geht und die Spieler dahinter aufrücken oder ein Spieler einen anderen Namen bekommt, und `lead`, das von 0 bis 1 sagt, wie weit der Spieler im Leg vorn liegt: wie viele gute Aufnahmen der Beste der anderen zum Aufholen braucht, wobei 1 fünf davon sind oder das ganze Leg, wo das kürzer ist ([was eine gute Aufnahme ist](how-it-works.de.md#wie-ein-spiel-steht)).
 - **Teams,** in `teams` im [Team-Match](#teams-und-startpunkte), sonst keins: `team`, `name` und `players` beider Teams.
 - **Der [Bot](#bot),** in `bot`: sein `player` und `level`, sonst keins. Seine Einträge in `scores`, in den `throws` des Ausbullens und in den `players` der Zusammenfassung tragen `bot: true`.
 - **Ein Ausbullen,** in `bull_off`: der `player` am Board, `rethrow`, `by_distance` und `throws` mit `player`, `name`, `hit` und `distance`.
@@ -343,7 +345,7 @@ Im Einzelnen:
 - **Das letzte beendete Match mehrerer Spieler,** in `summary`: `game`, `ended`, `winner` (keiner bei einem Unentschieden), `draw`, `legs_to_win`, `sets_to_win`, `double_out` und `players` mit `player`, `name`, `legs` (im ganzen Match gewonnen), `sets` und `darts` aller Spieler. X01 ergänzt `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` und `best_leg` (wenigste Darts eines gewonnenen Legs), Cricket `mpr`, `marks` und `best_leg`.
 - **Ein [Trainingsplan](games.de.md#trainingspläne):** `plan`, der laufende Plan, `plan_of_the_day` und `weak_spot`, das Training, das die Anzeigetafel ohne Spiel vor ihm anbietet: `player`, `skill`, `level`, `best` (das Level der besten Fähigkeit) und `drills`, oder keines, solange keine Fähigkeit hinter den anderen liegt.
 
-Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `next_player`, `legs`, `last_leg`, `moments` noch `summary`.
+Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `next_player`, `legs`, `last_leg`, `leg_progress`, `moments`, `evening` noch `summary`.
 
 ### Was die letzten Aufnahmen bewirkt haben
 
@@ -386,6 +388,30 @@ moments:
 - **`target`** ist eine Zahl für jedes ihrer Felder, `any_double`, `any_treble`, `any_bull`, ein einzelnes Feld wie `D16` oder in der Zeile von Wild Mouse dafür `three_in_a_bed`. `BULL` ist immer das Bullseye. Leer ist es, wo das Spiel nichts Bestimmtes will, etwa für einen Killer, der die anderen jagt.
 
 Die Fakten sind für Karten und Templates. Eine Automation startet mit einem [Board-Ereignis](#board-ereignisse), das genau einmal kommt: Ein Zustand mit denselben Fakten wird mit jeder Änderung des Sensors geschrieben.
+
+### Der Abend bisher
+
+`evening` von *Übungsspiel Restpunkte* merkt sich, was die Spiele am Board an diesem Abend gebracht haben. Er beginnt mit dem ersten Dart eines Spiels, geht über alle Spiele und einen Neustart hinweg weiter und endet nach sechs Stunden ohne Dart: Dann beginnt der nächste Dart einen neuen, und bis zu diesem Dart bleibt der letzte Abend stehen. Eine Korrektur und ein Rückgängig nehmen zurück, was sie zurücknehmen.
+
+```yaml
+evening:
+  began: "2026-12-23T19:03:11+00:00"
+  legs: 7
+  matches: 3
+  leaders: [alex]
+  players:
+    - {key: alex, name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
+    - {key: "#2", name: null, player: 2, legs: 3, matches: 1, highest_visit: 57}
+  tricks:
+    - {trick: breakfast, mood: fail, level: normal, key: "#2", times: 2, golden: false, at: 1766523600120}
+  moments:
+    - {type: visit_140, key: alex, times: 1, value: 140, at: 1766523604310}
+```
+
+- **`players`** hat alle, die dabei waren, mit ihren gewonnenen Legs und Matches und ihrer höchsten Aufnahme in den Spielen um Punkte. `key` ist der Name in Kleinbuchstaben. Ein Gast ohne Namen läuft unter seinem Platz, etwa `#2`, und behält seinen Abend, wenn die Plätze wechseln, etwa bei einer Revanche, oder wenn er mitten im Match einen Namen bekommt. Der Bot ist `#bot`. `player` ist der Platz im laufenden Spiel oder leer.
+- **`leaders`** sind die mit den meisten gewonnenen Matches, und unter ihnen die mit den meisten Legs: mehrere, solange sie gleichauf liegen, und niemand, wenn alle gleichauf sind.
+- **`tricks`** hat die letzten 40 [Überraschungen](tricks.de.md), einmal je Spieler und `level`, und **`moments`** die letzten 40 großen Momente, einmal je Spieler: `visit_100`, `visit_140` und `visit_180` für so viele Punkte oder mehr, `finish_100` für ein Finish ab 100, `nine_marks` bei Cricket, `shanghai` und `knockout` für den, der bei Killer jemanden rauswirft. `at` ist die Zeit des letzten in Millisekunden, `value` der beste davon.
+- **Vergessen** wird er mit [`homedarts.new_evening`](#neuen-abend-beginnen-homedartsnew_evening). *Spielerprofil löschen* nimmt einen Spieler auch aus dem Abend.
 
 ## Teams und Startpunkte
 
@@ -1045,6 +1071,14 @@ action: homedarts.undo_visit
 ```
 
 Nimmt `config_entry_id`, wenn es mehr als ein Board gibt. **Antwort:** Mit `response_variable` sagen `undone` und eine `message`, wessen Aufnahme mit wie vielen Punkten zurückgenommen ist, etwa „Zurückgenommen: 140 von Alex.“
+
+### Neuen Abend beginnen: `homedarts.new_evening`
+
+Vergisst, [was der Abend bisher gebracht hat](#der-abend-bisher): Legs, Matches, wer führt und die Überraschungen. Das laufende Spiel und alle Statistiken bleiben. Bei mehr als einem Board sagt `config_entry_id`, welches gemeint ist.
+
+```yaml
+action: homedarts.new_evening
+```
 
 ### Spielerprofil löschen: `homedarts.delete_player`
 
