@@ -20,6 +20,10 @@ import { skinState } from "./state.js";
 const APART = 60;
 // So often in a minute a scene begins anew that lost its WebGL context.
 const MOST_RENEWED = 3;
+// So long the line stays that says why the standard look shows, in milliseconds.
+const TOLD = 20000;
+// Where a page notes that loading it again didn't bring the skin, so that it doesn't offer it for ever.
+const LOADED_AGAIN = "homedarts-look-loaded-again";
 // A drawing that takes longer is worth a word to the author.
 const SLOW = 100;
 
@@ -76,6 +80,9 @@ export class Look {
     // the other half.
     this.frame = this.timer = null;
     this.halved = false;
+    // The search for a skin that the page doesn't have, and the line about it that shows.
+    this.search = null;
+    this.line = null;
     this.forget();
   }
 
@@ -109,6 +116,57 @@ export class Look {
       this.later();
     } else this.show();
     this.prepare();
+    if (!skin) this.find();
+    this.tell();
+  }
+
+  // The skin may be on its way with the page, or was installed on another device since the page is
+  // open: a moment later the page looks for it.
+  find() {
+    const { host, id, registry, until } = this;
+    if (registry.off || this.search !== null) return;
+    this.search = setTimeout(() => {
+      this.search = null;
+      registry.seek(id, host._hass);
+    }, Math.max(until - Date.now(), 0));
+  }
+
+  // Why the card shows the standard look in place of this one; null where it doesn't, or nobody knows yet.
+  get trouble() {
+    const { id, middle, registry, skin } = this;
+    if (registry.off) return null;
+    if (!skin) return registry.sought.get(id)?.trouble ?? null;
+    if (skin.trouble) return skin.trouble;
+    return middle && !this.stage && skin.failures.has(kindOf(middle.data.view)) ? "failed" : null;
+  }
+
+  // One quiet line below the header says so, once for each page and never in the middle of a visit. A
+  // skin that is there and didn't come may come with a new page: that is offered between the visits, as
+  // long as it holds.
+  tell() {
+    const { card, host, id, registry, trouble } = this;
+    const el = host._el.look;
+    const key = trouble && `${id} ${trouble}`;
+    if (this.line && this.line.key !== key) this.hush();
+    const visit = card.visitThrows(host._state("visit")).length > 0;
+    if (this.line?.offers) el.hidden = visit;
+    if (this.line || !key || visit || host.preview || registry.told.has(key)) return;
+    registry.told.add(key);
+    const t = (name) => host._t(name);
+    const look = card.fill(t(`look_${trouble === "unloaded" ? "loading" : trouble}`), { name: registry.nameOf(id, card.language(host._hass)) });
+    const offers = ["unloaded", "loading"].includes(trouble) && !card.onCast() && !loadedAgain.has(key);
+    this.line = { key, offers, over: offers ? null : setTimeout(() => this.hush(), TOLD) };
+    el.textContent = card.fill(t("look_instead"), { look });
+    if (offers) el.append(" ", againButton(t("look_again"), key));
+    el.hidden = false;
+  }
+
+  // An offer that nobody took comes again with the next scoreboard of the page.
+  hush() {
+    if (this.line?.offers) this.registry.told.delete(this.line.key);
+    clearTimeout(this.line?.over);
+    this.line = null;
+    this.host._el.look.hidden = true;
   }
 
   // The scene goes with the page that the card was on: Home Assistant keeps the cards of a
@@ -132,6 +190,9 @@ export class Look {
   // The card gets another look, or leaves the page.
   off() {
     this.end();
+    clearTimeout(this.search);
+    this.search = null;
+    this.hush();
     this.wear(null, null);
     this.showtime.from(null);
     this.registry.looks.delete(this);
@@ -424,6 +485,7 @@ export class Look {
   standard() {
     this.end();
     this.middle.standard();
+    this.tell();
   }
 
   // The middle stays empty for a skin that is on its way, as the standard look would only
@@ -652,6 +714,33 @@ export class Look {
     }
     return this.helped.ui;
   }
+}
+
+// What this page, or the one before it in this tab, has loaded again for.
+const loadedAgain = {
+  has(key) {
+    try {
+      return window.sessionStorage.getItem(LOADED_AGAIN) === key;
+    } catch {
+      return false;
+    }
+  },
+  add(key) {
+    try {
+      window.sessionStorage.setItem(LOADED_AGAIN, key);
+    } catch {
+      // A browser that keeps nothing for this page offers it again.
+    }
+  },
+};
+
+function againButton(words, key) {
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "look-again", textContent: words });
+  button.addEventListener("click", () => {
+    loadedAgain.add(key);
+    window.location.reload();
+  });
+  return button;
 }
 
 // The clip of a highlight as an event for a skin, where its player is one of this game.

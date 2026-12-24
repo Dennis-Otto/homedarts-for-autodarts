@@ -12,11 +12,39 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 **You want one of your own?** In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), one runs in your browser already: change something, and you see it at once. [Your first skin in ten minutes](first-skin.md) leads you from there to your scoreboard, by yourself or with an AI.
 
-**On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+
+## Two to begin with
+
+Both draw every game, on a TV, a tablet and a phone, and both are free. The button opens the skin in the Marketplace of your Home Assistant, where you select **Install**. Then choose it under [**Look**](#choose-a-look).
+
+### Big Show
+
+**A TV final for your dartboard:** a hall in 3D, a crowd that holds its breath, and your name in gold when you win.
+
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img src="images/skins/big-show-en.webp" alt="The film of Big Show: Alex walks onto the stage of a hall in golden letters, three darts land in the treble 20, and a golden 180 stands between fire and paper. Tap to play it with sound" width="100%"></a>
+
+[![Open your Home Assistant instance and show Big Show in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
+
+[What Big Show can do](https://github.com/Dennis-Otto/homedarts-big-show)
+
+### Pixel
+
+**The LED dart machine of the eighties:** every game on a wall of lamps, and a 180 that rolls in like a jackpot.
+
+<a href="https://github.com/user-attachments/assets/d9af5944-a280-4c71-8e0d-be495440e593"><img src="images/skins/pixel-en.webp" alt="The film of Pixel: a 301 match on a wall of LEDs, a 180 that rolls in like a jackpot, with sparks, and Killer for eight. Tap to play it with sound" width="100%"></a>
+
+[![Open your Home Assistant instance and show Pixel in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
+
+[What Pixel can do](https://github.com/Dennis-Otto/homedarts-pixel)
+
+Home Assistant 2026.10 and older have no Marketplace yet: there, [HACS](#install-a-skin) installs them.
 
 ## Choose a look
 
 Open the editor of the scoreboard card, or in the [automatic dashboard](cards.md#automatic-dashboard) the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. **Look** offers *Standard* and every skin that you have installed. The settings of the skin, if it has any, show right below.
+
+A tablet at the wall that is showing the scoreboard already gets a skin that you have just installed on your phone by itself.
 
 A skin draws the running game, and its colors hold for the whole card. Everything else, such as the new game screen, the summary of a match and the tournament, looks standard in those colors. Where a skin has no picture for a game, that game looks standard too. The [stream overlay](scoreboard.md#stream-overlay) keeps its own look.
 
@@ -38,7 +66,9 @@ skin_chalk:
 2. Select **Install**, and reload the page when Home Assistant asks for it.
 3. Choose the skin under [**Look**](#choose-a-look).
 
-A small skin needs no Marketplace: put its files into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Two skins to begin with, both free to use:
+In HACS, and for a skin that the Marketplace doesn't list, the address is all you need, such as `https://github.com/Dennis-Otto/homedarts-big-show` or `https://github.com/Dennis-Otto/homedarts-pixel`: in HACS, enter it under **⋮ → Custom repositories**, with the type *Dashboard*.
+
+A small skin needs no Marketplace: put its files into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Two small ones, both free to use and to change:
 
 - [homedarts-chalk.js](skins/homedarts-chalk.js) and its font [kalam.woff2](skins/kalam.woff2), side by side in `www`: *Chalk*, the picture above, for every game. Without the font, it writes in plain letters.
 - [homedarts-midnight.js](skins/homedarts-midnight.js): *Midnight*, the standard look in the colors of the night
@@ -47,7 +77,7 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 
 ## If something is off
 
-- **The standard look shows instead of the skin.** The list under *Look* says why, behind the name of the skin: it isn't installed, it needs a newer HomeDarts, its files didn't load, or it had an error. The console of the browser has the details, and the address where you can report them.
+- **The standard look shows instead of the skin.** A quiet line below the title of the scoreboard says why, once, and so does the list under *Look*, behind the name of the skin: it isn't installed, it needs a newer HomeDarts, its files didn't load, or it had an error. The console of the browser has the details, and the address where you can report them.
 - **A skin stops the page.** Load it again: after the second time, HomeDarts leaves that version of the skin off until it gets an update. With `?homedarts_skin=standard` at the end of the address, a page starts without any skin.
 - **Something is wrong, and you don't know whose fault it is.** Choose *Standard* under *Look*. If it is still there, please [report it to HomeDarts](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new/choose); if it is gone, the author of the skin wants to know.
 
