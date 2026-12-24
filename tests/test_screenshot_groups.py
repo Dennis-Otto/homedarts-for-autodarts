@@ -424,6 +424,26 @@ def test_the_pointer_leaves_what_it_clicked_before_every_picture():
     in_order(source("settle"), "page.mouse.move(0, 0)", "page.evaluate(SETTLE")
 
 
+def test_chromium_never_waits_without_a_limit_for_a_part_of_a_frame():
+    # With these options, Chromium's compositor has no deadline: a part of a frame that
+    # never came stopped every picture of the page, and device.png ran into its 30 s
+    # (#1035). The second implies the first and has the client draw each frame, which
+    # Playwright never does, as with the third alone.
+    chosen = set(ast.literal_eval(assigned("STEADY_CHROMIUM")))
+    assert "--disable-threaded-animation" in chosen
+    assert not chosen & {
+        "--run-all-compositor-stages-before-draw",
+        "--deterministic-mode",
+        "--enable-begin-frame-control",
+    }
+
+
+def test_the_finger_of_the_first_skin_waits_for_the_change_of_the_code():
+    # The picture of the finger came right after the change: first-skin.webp showed the
+    # scoreboard with it or without it, and the screenshot bot brought one after the other.
+    in_order(source("first_skin"), "🎯", "drawn(page)", "recorder.step = 4")
+
+
 def test_no_picture_shows_the_empty_place_of_an_icon():
     # An icon of Home Assistant draws nothing until its file has come: on a busy machine,
     # the list of the dashboards in setup.webp showed five of its rows without theirs.
