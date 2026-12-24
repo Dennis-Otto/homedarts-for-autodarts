@@ -337,12 +337,13 @@ export class Showtime {
     if (clear) this.hushBest();
     const off = !bests.length || this.level === "off" || this.overlay || this.rule(bests[0]) === "off";
     if (off || this.show?.toldBest()) return;
+    // A screen reader hears what comes into an element that is there.
+    best.hidden = false;
     this.card._setHtml(best, this.card._newBest(bests));
     const end = main.offsetTop + main.offsetHeight;
     // Without the darts, such as beside a summary, it lies on the edge of the scores.
     best.style.top = `${(end + (visit?.offsetParent ? visit.offsetTop : end)) / 2}px`;
     best.style.left = `${main.offsetLeft + main.offsetWidth / 2}px`;
-    best.hidden = false;
     this.restBest();
   }
 
@@ -354,7 +355,9 @@ export class Showtime {
   hushBest() {
     clearTimeout(this.bestTimer);
     // A card without a board has nothing on it yet.
-    if (this.card._el) this.card._el.best.hidden = true;
+    if (!this.card._el) return;
+    this.card._el.best.hidden = true;
+    this.card._setHtml(this.card._el.best, "");
   }
 
   // Whether this scoreboard tells of a fact: of each one, but for the tricks that nobody wants here.

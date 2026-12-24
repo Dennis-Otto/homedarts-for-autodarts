@@ -1010,9 +1010,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
-    /* On its side, a phone has no room for a row more: the band takes that of the darts. */
+    /* On its side, a phone has no room for a row more: the band takes that of the darts, but not
+       where somebody may want to correct them. */
     @media (orientation: landscape) {
-      .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras)) > .visit { display: none; }
     }
   }
   /* Darts entered or corrected on a landscape screen: the pad beside the scores, where
@@ -2236,10 +2237,11 @@ export function scoreboardCard(PadCard) {
       return (!this._manualEntry() && WAITS_FOR[statusText]) || null;
     }
 
-    // The last dart that landed, by its number.
+    // The last dart that a player threw, by its number: the bot throws at a stopped board as well.
     _landed() {
-      const facts = this._state("practice")?.attributes?.moments ?? [];
-      return Math.max(0, ...facts.filter((fact) => fact.type === "dart" && !fact.corrected).map((fact) => fact.id));
+      const { moments = [], scores = [] } = this._state("practice")?.attributes ?? {};
+      const thrown = ({ type, corrected, seat }) => type === "dart" && !corrected && !scores[seat - 1]?.bot;
+      return Math.max(0, ...moments.filter(thrown).map((fact) => fact.id));
     }
 
     // The band of it, once the game has waited long enough; a timer brings it, as a board that
@@ -2247,34 +2249,47 @@ export function scoreboardCard(PadCard) {
     _showWaits(waiting) {
       const el = this._el.waits;
       const [, statusText] = this._status();
-      const cause = waiting ? this._waitsFor(this._status()) : null;
+      const wrong = this._waitsFor(this._status());
+      if (wrong !== this._trouble?.cause) this._trouble = wrong && { cause: wrong, landed: null, counts: false };
+      const cause = waiting ? wrong : null;
       if (cause !== this._waits?.cause) this._waits = cause && { cause, since: Date.now() };
       clearTimeout(this._waitsTimer);
       const { after, text, button, entities = [] } = WAITS[cause] ?? {};
       const left = cause ? this._waits.since + after - Date.now() : 0;
       if (left > 0 && this.isConnected) this._waitsTimer = setTimeout(() => this._update(), left);
       const due = Boolean(cause) && left <= 0;
-      // A dart that lands below the band says that they count after all, such as with a camera less,
-      // or that somebody enters them.
-      if (due) this._waits.landed ??= this._landed();
-      const shown = due && this._landed() <= this._waits.landed;
+      if (due) this._countsAllTheSame();
+      const shown = due && !this._trouble.counts;
       el.hidden = !shown;
       el.className = `waits ${cause ?? ""}`;
       // Nobody taps a TV that shows the page by Cast.
       const taps = !onCast() && entities.some((name) => this._ids[name]);
+      // A screen reader has heard the status from the one in the header, at once.
+      const known = this._el.pill ? ' aria-hidden="true"' : "";
       this._setHtml(
         el,
         shown
-          ? `<div class="waits-words"><b>${escapeHtml(this._t(statusText))}</b><p>${escapeHtml(this._t(text))}</p></div>` +
+          ? `<div class="waits-words"><b${known}>${escapeHtml(this._t(statusText))}</b><p>${escapeHtml(this._t(text))}</p></div>` +
               (taps ? `<button type="button" class="action" data-waits="${cause}" data-focus="waits">${escapeHtml(this._t(button))}</button>` : "")
           : ""
       );
     }
 
+    // A dart that lands below the band says that they count after all, such as with a camera less, or
+    // that somebody enters them. That holds until something else is wrong, also for the next game.
+    _countsAllTheSame() {
+      const landed = this._landed();
+      const trouble = this._trouble;
+      trouble.landed ??= landed;
+      if (landed > trouble.landed) trouble.counts = true;
+    }
+
     // The board gets its time once more: a band that comes back says that it didn't help.
     _goOn(cause) {
       if (cause === "board") this._goByHand();
-      else if (cause === "detection") this._toggleDetection();
+      // The switch can still be on while the board says that it has stopped: never the other way round.
+      else if (cause === "detection" && this._ids.detection) this._call("switch", "turn_on", { entity_id: this._ids.detection });
+      else if (cause === "detection") this._press(this._ids.start);
       else this._press(this._ids.restartDetection);
       this._waits = null;
       this._update();

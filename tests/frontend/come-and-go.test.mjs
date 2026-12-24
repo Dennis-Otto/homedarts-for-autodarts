@@ -448,14 +448,47 @@ test("a dart that counts all the same takes the band away until something else i
   assert.equal(band(card)[0], "Check cameras");
   card.hass = states = update(states, seen([fact(1), fact(3)]));
   assert.equal(band(card), null);
+  // Neither an undo of that dart nor the next game brings it back.
   card.hass = states = update(states, seen([]));
   t.mock.timers.tick(60000);
-  assert.equal(band(card)[0], "Check cameras");
-  card.hass = states = update(states, seen([fact(4)]));
+  assert.equal(band(card), null);
+  card.hass = states = update(states, { "sensor.practice_remaining": { state: "unknown", attributes: {} } });
+  card.hass = states = update(states, seen([]));
+  t.mock.timers.tick(60000);
   assert.equal(band(card), null);
   card.hass = update(states, { ...STOPPED, "binary_sensor.camera_problem": "off" });
   t.mock.timers.tick(3000);
   assert.equal(band(card)[0], "Detection stopped");
+});
+
+test("the bot throws at a stopped board as well, which says nothing of the board", (t) => {
+  clock(t);
+  const dart = (id, seat) => ({ id, visit: id, seat, type: "dart", dart: 1, bed: "S20", points: 20 });
+  const seen = (moments) => practice(["Alex", null], { moments, visit_id: 1 }, (index) => (index ? { bot: true } : {}));
+  const { hass, card } = setup({ ...STOPPED, ...seen([dart(1, 1)]) });
+  t.mock.timers.tick(3000);
+  card.hass = update(hass, seen([dart(1, 1), dart(2, 2)]));
+  assert.equal(band(card)[0], "Detection stopped");
+  card.hass = update(hass, seen([dart(1, 1), dart(2, 2), dart(3, 1)]));
+  assert.equal(band(card), null);
+});
+
+test("the band only ever starts the detection, also while its switch is behind", (t) => {
+  clock(t);
+  const { hass, card } = setup({ ...RUNNING, "sensor.local_status": "stopped", "switch.detection": "on" });
+  t.mock.timers.tick(3000);
+  $(card, "[data-waits]").click();
+  assert.deepEqual(hass.calls, [["switch", "turn_on", { entity_id: entityId("switch.detection") }]]);
+});
+
+test("a screen reader hears the status once: from the header, or without one from the band", (t) => {
+  clock(t);
+  const silent = (config) => {
+    const { card } = setup({ ...RUNNING, ...STOPPED }, { config });
+    t.mock.timers.tick(3000);
+    return $(card, ".waits b").getAttribute("aria-hidden");
+  };
+  assert.deepEqual([silent({}), silent({ show_status: false })], ["true", null]);
 });
 
 test("the scoreboard says nothing of a board that nobody waits for, and offers only what it can", (t) => {
