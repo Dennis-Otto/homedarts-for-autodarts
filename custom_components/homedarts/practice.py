@@ -1911,9 +1911,8 @@ class PracticeGame:
         entry.update(self.mode.summary_entry(index, player, tally))
         return entry
 
-    def _settled(self, now: datetime) -> list[dict[str, Any]]:
-        """Every player's numbers of the summary once the visit that decides
-        the match is booked: a scratch copy of the game books it."""
+    def _booked_ahead(self, now: datetime) -> PracticeGame:
+        """A scratch copy of the game that has booked the visit on the board."""
         # The copy must not touch the profiles and doubles of the players.
         memo: dict[int, Any] = {
             id(self.profiles): Profiles(),
@@ -1922,9 +1921,19 @@ class PracticeGame:
         }
         scratch = copy.deepcopy(self, memo)
         scratch.finish_visit(now=now)
-        assert scratch.summary is not None
-        players: list[dict[str, Any]] = scratch.summary["players"]
+        return scratch
+
+    def _settled(self, now: datetime) -> list[dict[str, Any]]:
+        """Every player's numbers of the summary once the visit that decides
+        the match is booked."""
+        summary = self._booked_ahead(now).summary
+        assert summary is not None
+        players: list[dict[str, Any]] = summary["players"]
         return players
+
+    def leg_ahead(self, now: datetime) -> dict[str, Any]:
+        """The leg that the darts on the board win, as its booking will note it."""
+        return self._booked_ahead(now).legs[0]
 
     def _summarized(self, events: Events, booked: bool, now: datetime) -> Events:
         """A won or drawn match announces every player's numbers of its summary."""

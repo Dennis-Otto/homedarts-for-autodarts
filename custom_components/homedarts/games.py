@@ -43,7 +43,13 @@ from .tournament import (
     TournamentDirector,
     points_of,
 )
-from .training import UNDO_VISITS, TrainingSession, hit_key, segments
+from .training import (
+    UNDO_VISITS,
+    TrainingSession,
+    hit_key,
+    segments,
+    visit_details,
+)
 
 # What a part of the games reports: the type of a board event and its attributes.
 Event = tuple[str, dict[str, Any]]
@@ -149,6 +155,8 @@ class BoardGames:
         self.practice = PracticeGame()
         self.quality = DetectionQuality()
         self.records = PersonalRecords()
+        # The visit whose bests were looked up last, by its fact, and those.
+        self._ahead: tuple[int, list[tuple[int, dict[str, Any]]]] = (0, [])
         self.progress = Progress()
         self.tournament = TournamentDirector()
         # The training plan on the board, which plays training games in a row.
@@ -348,11 +356,35 @@ class BoardGames:
         for kind, attributes in self._recorded(played, now):
             changed = True
             announced.append((kind, attributes, source))
+        self.practice.facts.ahead(self._bests_ahead(now), now)
         darts = any(kind in DART_EVENTS for kind, _ in observed)
         for kind, attributes in self._game_events(now, darts=darts):
             changed = True
             announced.append((kind, attributes, source))
         self._publish(data, changed)
+
+    def _bests_ahead(self, now: datetime) -> list[tuple[int, dict[str, Any]]]:
+        """The personal bests that the visit on the board sets once its darts are
+        pulled, each with the seat it goes to. Known with its last dart, a card says
+        them with the 180 or the checkout, and not once the next player throws."""
+        practice = self.practice
+        visit = practice.facts.complete()
+        if visit is None or practice.bot_up:
+            return []
+        # Another dart, such as after a correction, makes another fact of the visit.
+        if self._ahead[0] == visit["id"]:
+            return self._ahead[1]
+        thrown = visit_details(self.training.visit(), self.bull_mode)
+        bests = [
+            (visit["seat"], best)
+            for best in self.records.beaten("visit_completed", thrown)
+        ]
+        leg = practice.leg_ahead(now) if practice.facts.wins_leg() else {"bot": True}
+        if not leg.get("bot"):
+            beaten = self.records.beaten("leg_won", leg)
+            bests += [(leg["player"], best) for best in beaten]
+        self._ahead = visit["id"], bests
+        return bests
 
     def _book_visit(
         self, source: str, now: datetime, bot: bool = False, empty: bool = False

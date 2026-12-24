@@ -41,10 +41,11 @@ const known = (answer) => {
 // its sounds, `change(size)` for what changed since, or that only the size did, and `complain(error)`.
 export function momentOf(answer, about) {
   if (answer === null || answer === undefined) return answer;
-  const { html, over, ms, sound } = known(answer);
+  const { html, over, ms, sound, best } = known(answer);
   return {
     over: PLACES.includes(over) ? over : "card",
     ms: ms ?? (html ? undefined : LIVING),
+    best: best === true,
     complain: about.complain,
     mount(place) {
       const sheet = document.createElement("style");

@@ -3046,8 +3046,9 @@ def phone_languages(phones: list[Screen]) -> None:
 
 
 def waits_for_the_takeout(screens: list[Screen]) -> None:
-    """A takeout that doesn't end in the middle of a game: every screen offers a restart
-    of the detection, and one tap brings the board back, with the game as it was."""
+    """A takeout that doesn't end in the middle of a game: a band above the scores of every
+    screen says so and offers a restart of the detection, and one tap brings the board
+    back, with the game as it was."""
     pages = [screen.page for screen in screens]
     card = f"({SCOREBOARD_CARDS})()[0]"
     # With a dart on the board, the integration doesn't reset it by itself.
@@ -3059,19 +3060,19 @@ def waits_for_the_takeout(screens: list[Screen]) -> None:
         }
     )
     wait_for(pages, f"() => {card}._waits?.cause === 'takeout'")
-    # The notice comes after 15 seconds, which have passed here at once.
+    # The band comes after 15 seconds, which have passed here at once.
     for page in pages:
         page.evaluate(
             f"() => {{ const card = {card}; card._waits.since = 0; card._update(); }}"
         )
-    wait_for(pages, f"() => {card}.shadowRoot.querySelector('.waits')")
+    wait_for(pages, f"() => {card}.shadowRoot.querySelector('.waits:not([hidden])')")
     look(screens, "scoreboard-waits-for-the-takeout")
     scores = pages[0].evaluate(SCOREBOARD_STATE)["players"]
     sent = len(board_requests()["commands"])
     pages[0].evaluate(
         f"() => {card}.shadowRoot.querySelector('[data-waits=\"takeout\"]').click()"
     )
-    wait_for(pages, f"() => !{card}.shadowRoot.querySelector('.waits')")
+    wait_for(pages, f"() => {card}.shadowRoot.querySelector('.waits').hidden")
     settle(*pages)
     commands = [item["path"] for item in board_requests()["commands"][sent:]]
     check(

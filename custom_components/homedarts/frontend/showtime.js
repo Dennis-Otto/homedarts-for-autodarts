@@ -103,6 +103,8 @@ export function showLoader(base, load = (address) => import(address), file = "ho
   };
 }
 export const loadShow = showLoader(import.meta.url);
+// How long the line of a new best stays behind what celebrates it, in milliseconds.
+const BEST_STAYS = 6000;
 // How late the picture of the first trick may come, in milliseconds.
 const LATE = 3000;
 // Their titles are texts of the cards from then on, for skins as well.
@@ -151,6 +153,8 @@ export class Showtime {
     this.stickers = null;
     this.surprised = false;
     this.late = null;
+    // The clock of the line that tells a new best.
+    this.bestTimer = null;
   }
 
   // What the show asks of its card -------------------------------------------------------------
@@ -223,6 +227,12 @@ export class Showtime {
     return darts < 3 || told?.visit !== visit;
   }
 
+  // Whether the next player is at the board already, who wants to see the score: a visit of two darts,
+  // whose best is known only now that they are pulled, or anything else that comes late.
+  tooLate({ visit }) {
+    return this.card._callerState.told.visit !== visit && this.card._followed.state === "running";
+  }
+
   // The dart of the player in this seat, for the picture of a trick.
   dartOf(seat) {
     return this.card._state("practice").attributes.darts_worn?.[seat - 1];
@@ -279,6 +289,7 @@ export class Showtime {
   // The card is built anew, with another language, another board or other settings.
   built() {
     this.unhear();
+    clearTimeout(this.bestTimer);
     this.show?.off();
     this.show = null;
     this.match = undefined;
@@ -291,6 +302,12 @@ export class Showtime {
     if (this.preview) return false;
     const facts = factsOf(previous, current).filter((fact) => this.wants(fact));
     const clear = clearsMoments(previous, current);
+    const plays = this.play({ current, otherwise, facts, clear });
+    this.tellBest(facts.filter(({ type }) => type === "personal_best"), clear);
+    return plays;
+  }
+
+  play({ current, otherwise, facts, clear }) {
     const { names, stakes } = current;
     if (clear) this.late = null;
     const ready = this.show && this.stickers;
@@ -310,6 +327,34 @@ export class Showtime {
     Object.assign(this, { late, surprised: true });
     await this.ask();
     if (this.late === late && this.show && this.stickers && Date.now() - began < LATE) this.show.follow(late);
+  }
+
+  // A new best belongs to the 180 or the checkout that set it: one small line says it between the
+  // scores and the darts, for some seconds behind whatever celebrates them, and leaves who throws and
+  // what is left in sight. Not where that has said it already.
+  tellBest(bests, clear) {
+    const { main, best, visit } = this.card._el;
+    if (clear) this.hushBest();
+    const off = !bests.length || this.level === "off" || this.overlay || this.rule(bests[0]) === "off";
+    if (off || this.show?.toldBest()) return;
+    this.card._setHtml(best, this.card._newBest(bests));
+    const end = main.offsetTop + main.offsetHeight;
+    // Without the darts, such as beside a summary, it lies on the edge of the scores.
+    best.style.top = `${(end + (visit?.offsetParent ? visit.offsetTop : end)) / 2}px`;
+    best.style.left = `${main.offsetLeft + main.offsetWidth / 2}px`;
+    best.hidden = false;
+    this.restBest();
+  }
+
+  restBest() {
+    clearTimeout(this.bestTimer);
+    this.bestTimer = setTimeout(() => (this.show?.stage.playing ? this.restBest() : this.hushBest()), BEST_STAYS);
+  }
+
+  hushBest() {
+    clearTimeout(this.bestTimer);
+    // A card without a board has nothing on it yet.
+    if (this.card._el) this.card._el.best.hidden = true;
   }
 
   // Whether this scoreboard tells of a fact: of each one, but for the tricks that nobody wants here.
@@ -368,6 +413,7 @@ export class Showtime {
   leave() {
     onPage.delete(this);
     this.unhear();
+    this.hushBest();
     this.show?.leave();
     this.match = undefined;
   }

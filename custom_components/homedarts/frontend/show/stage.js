@@ -9,9 +9,9 @@
  * - The card has drawn the game before, so what plays never holds up a dart.
  * - Whatever a moment brought goes with it: its element, its sounds and its WebGL contexts.
  *
- * What plays for a fact is an answer: { over, ms, beside, through, complain, mount(place) }.
+ * What plays for a fact is an answer: { over, ms, best, beside, through, complain, mount(place) }.
  * `over` is the "scene", the "card" or the "screen", and a wish; `beside` says that the glow and
- * the confetti of the card come as well, `through` that taps go to what lies below, and
+ * the confetti of the card come as well, `best` that it tells the best that the visit has set, `through` that taps go to what lies below, and
  * `complain(error)` is told of a fault in place of the card. mount() fills `place` and returns { done, update, destroy }, each of them if it has
  * one; `done` is a promise. A place has:
  *
@@ -125,12 +125,13 @@ export class Stage {
 
   // The first answer, for the greatest fact that has one. Null is an answer as well: that this
   // moment shows nothing, not even the glow.
-  choose(facts, light) {
+  // `all` are those that came together, for an answer that depends on them.
+  choose(facts, light, all = facts) {
     for (const fact of [...facts].sort((one, other) => rankOf(one.type) - rankOf(other.type))) {
       for (const source of this.sources) {
-        const answer = source(fact, light, facts);
+        const answer = source(fact, light, all);
         if (answer === null) return null;
-        if (answer) return { fact, answer };
+        if (answer) return { fact, answer, facts: all };
       }
     }
     return undefined;
@@ -145,7 +146,7 @@ export class Stage {
   }
 
   // `above` puts it over the list of films, where somebody tries one.
-  start({ fact, answer, otherwise, again = false, above = false }) {
+  start({ fact, answer, facts, otherwise, again = false, above = false }) {
     const { host } = this;
     const over = this.place(answer.over);
     if (over === "screen") {
@@ -176,7 +177,7 @@ export class Stage {
     const ended = new AbortController();
     const sounds = new Set();
     const complain = answer.complain ?? host.complain;
-    const playing = { fact, otherwise, again, above, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [] };
+    const playing = { fact, facts, best: answer.best === true, otherwise, again, above, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [] };
     this.playing = playing;
     if (answer.through) {
       // A tap ends it and does what it was meant for, wherever on the card that is.
@@ -265,7 +266,7 @@ export class Stage {
       this.next();
       return;
     }
-    const lighter = playing.again ? undefined : this.choose([playing.fact], true);
+    const lighter = playing.again ? undefined : this.choose([playing.fact], true, playing.facts);
     if (lighter) this.start({ ...lighter, otherwise: playing.otherwise, again: true });
     else if (lighter === undefined) playing.otherwise(error);
   }

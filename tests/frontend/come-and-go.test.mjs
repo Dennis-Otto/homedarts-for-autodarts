@@ -316,18 +316,35 @@ test("Killer says that a number is taken", () => {
   assert.equal(text(card, ".note.taken"), "20 is taken: throw again");
 });
 
+const clock = (t) => t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: TODAY });
+// The words of the band over the scores: the status, what it means and the button; null without it.
+const band = (card) => {
+  const shown = $(card, ".waits");
+  return shown.hidden ? null : [text(card, ".waits b"), text(card, ".waits p"), text(card, ".waits button") ?? ""];
+};
+
 test("while the board is away, a running game goes on by hand", (t) => {
+  clock(t);
   t.after(() => window.localStorage.clear());
   const away = { "sensor.local_status": "unavailable", "binary_sensor.local_connected": "off" };
   const { hass, card } = setup({ ...practice(["Alex", "Sam", "Kim"]), ...away });
-  assert.match(text(card, ".waits"), /^The board does not answer\. The game waits for it/);
+  // A connection that is back after a moment says nothing.
+  t.mock.timers.tick(3999);
+  assert.equal(band(card), null);
+  t.mock.timers.tick(1);
+  assert.deepEqual(band(card), [
+    "Board unreachable",
+    "The board does not answer. The game waits for it, or you go on by hand.",
+    "Enter the darts by hand",
+  ]);
   $(card, ".waits p").click();
   assert.deepEqual(hass.calls, []);
   $(card, '[data-waits="board"]').click();
   assert.deepEqual(hass.calls, [["switch", "turn_on", { entity_id: entityId("switch.practice_manual_entry") }]]);
   const entering = update(hass, { "switch.practice_manual_entry": "on" });
   card.hass = entering;
-  assert.equal($(card, ".waits"), null);
+  t.mock.timers.tick(60000);
+  assert.equal(band(card), null);
   assert.equal($$(card, ".pad-number").length, 20);
   // The board is back: the keypad stays until its button puts it away.
   card.hass = update(entering, READY);
@@ -336,14 +353,16 @@ test("while the board is away, a running game goes on by hand", (t) => {
   assert.deepEqual([$(card, ".pad-area").hidden, $(card, ".keypad-toggle").hidden], [true, true]);
   // With the entry on already, one tap is only the keypad's.
   const other = setup({ ...practice(["Alex", "Sam", "Kim"]), ...away, "switch.practice_manual_entry": "on" });
+  t.mock.timers.tick(4000);
   $(other.card, '[data-waits="board"]').click();
   assert.deepEqual(other.hass.calls, []);
   assert.equal($$(other.card, ".pad-number").length, 20);
   // Between games there is nothing to go on with.
-  assert.equal($(setup(away).card, ".waits"), null);
+  const between = setup(away);
+  t.mock.timers.tick(60000);
+  assert.equal(band(between.card), null);
 });
 
-const clock = (t) => t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: TODAY });
 const RUNNING = { ...practice(["Alex", "Sam", "Kim"]), "button.restart_detection": "unknown" };
 const STOPPED = { "sensor.local_status": "stopped", "switch.detection": "off" };
 const TAKEOUT = { "sensor.local_status": "takeout_in_progress" };
@@ -353,22 +372,26 @@ test("a running game says that the detection is stopped, and one tap starts it",
   const { hass, card } = setup({ ...RUNNING, ...STOPPED });
   // A detection that restarts stands still for a moment.
   t.mock.timers.tick(2999);
-  assert.deepEqual([$(card, ".waits"), $(card, ".pad-area").hidden], [null, true]);
+  assert.equal(band(card), null);
   t.mock.timers.tick(1);
-  assert.equal(text(card, ".waits p"), "The detection is stopped, so no dart counts.");
-  assert.equal(text(card, "[data-waits]"), "Start detection");
-  assert.equal($(card, ".pad-area").hidden, false);
+  assert.deepEqual(band(card), ["Detection stopped", "No dart counts until it runs again.", "Start detection"]);
+  // It stands between the header and the scores, for a screen reader as well.
+  assert.equal($(card, ".waits").previousElementSibling.localName, "header");
+  assert.equal($(card, ".waits").getAttribute("role"), "status");
   $(card, "[data-waits]").click();
   assert.deepEqual(hass.calls, [["switch", "turn_on", { entity_id: entityId("switch.detection") }]]);
-  assert.equal($(card, ".waits"), null);
-  // It is still stopped: the notice is back.
+  assert.equal(band(card), null);
+  // It is still stopped: the band is back.
   t.mock.timers.tick(3000);
-  assert.ok($(card, ".waits"));
+  assert.notEqual(band(card), null);
   card.hass = update(hass, { "sensor.local_status": "starting", "switch.detection": "on" });
-  assert.equal($(card, ".waits"), null);
+  assert.equal(band(card), null);
+  // A start that takes too long is told as well.
+  t.mock.timers.tick(10000);
+  assert.deepEqual(band(card), ["Starting detection", "No dart counts until it runs again.", ""]);
   card.hass = update(hass, READY);
   t.mock.timers.tick(60000);
-  assert.deepEqual([$(card, ".waits"), $(card, ".pad-area").hidden], [null, true]);
+  assert.equal(band(card), null);
 });
 
 test("a running game offers a restart of the detection once a takeout takes too long", (t) => {
@@ -378,23 +401,64 @@ test("a running game offers a restart of the detection once a takeout takes too 
   // The hand that the board sees belongs to the same takeout.
   card.hass = update(hass, { "sensor.local_status": "throw", "binary_sensor.hand_detected": "on" });
   t.mock.timers.tick(4999);
-  assert.equal($(card, ".waits"), null);
+  assert.equal(band(card), null);
   t.mock.timers.tick(1);
-  assert.match(text(card, ".waits p"), /^The board is still waiting for the takeout\. Pull all darts and step back/);
-  assert.equal(text(card, "[data-waits]"), "Restart detection");
+  assert.deepEqual(band(card), [
+    "Hand at the board",
+    "The board is still waiting for the takeout. Pull all darts and step back, or restart the detection.",
+    "Restart detection",
+  ]);
   $(card, "[data-waits]").click();
   assert.deepEqual(hass.calls, [["button", "press", { entity_id: entityId("button.restart_detection") }]]);
-  assert.equal($(card, ".waits"), null);
+  assert.equal(band(card), null);
   // The next takeout gets its own time.
   card.hass = update(hass, READY);
   card.hass = update(hass, TAKEOUT);
   t.mock.timers.tick(14999);
-  assert.equal($(card, ".waits"), null);
+  assert.equal(band(card), null);
   t.mock.timers.tick(1);
-  assert.ok($(card, ".waits"));
+  assert.notEqual(band(card), null);
 });
 
-test("the scoreboard says nothing of a board that nobody waits for or that it can't help", (t) => {
+test("the band says every state in which the board counts nothing, in the words of the status", (t) => {
+  clock(t);
+  const says = (states) => {
+    const { card } = setup({ ...RUNNING, ...states });
+    t.mock.timers.tick(3000);
+    return band(card);
+  };
+  const failed = { "sensor.local_status": { state: "error", attributes: { reason: "calibration_failed" } } };
+  assert.deepEqual(says({ "binary_sensor.calibrating": "on" }), ["Calibrating", "No dart counts until it is done.", ""]);
+  assert.deepEqual(says({ "sensor.local_status": "error" }), ["Board reports an error", "No dart counts until the error is fixed.", "Restart detection"]);
+  assert.deepEqual(says(failed), ["Calibration failed", "No dart counts until the error is fixed.", ""]);
+  assert.deepEqual(says({ "binary_sensor.camera_problem": "on" }), ["Check cameras", "The board can miss darts until then.", ""]);
+  assert.equal(says({ "sensor.local_status": "of_tomorrow" }), null);
+});
+
+test("a dart that counts all the same takes the band away until something else is wrong", (t) => {
+  clock(t);
+  const fact = (id, more = {}) => ({ id, visit: 1, seat: 1, type: "dart", dart: 1, bed: "S20", points: 20, ...more });
+  const seen = (moments) => ({ ...practice(["Alex", "Sam", "Kim"], { visit_id: 1, moments }) });
+  const { hass, card } = setup({ ...RUNNING, ...seen([fact(1)]), "binary_sensor.camera_problem": "on" });
+  t.mock.timers.tick(3000);
+  assert.equal(band(card)[0], "Check cameras");
+  // A correction is no dart that landed.
+  let states = update(hass, seen([fact(1), fact(2, { corrected: true })]));
+  card.hass = states;
+  assert.equal(band(card)[0], "Check cameras");
+  card.hass = states = update(states, seen([fact(1), fact(3)]));
+  assert.equal(band(card), null);
+  card.hass = states = update(states, seen([]));
+  t.mock.timers.tick(60000);
+  assert.equal(band(card)[0], "Check cameras");
+  card.hass = states = update(states, seen([fact(4)]));
+  assert.equal(band(card), null);
+  card.hass = update(states, { ...STOPPED, "binary_sensor.camera_problem": "off" });
+  t.mock.timers.tick(3000);
+  assert.equal(band(card)[0], "Detection stopped");
+});
+
+test("the scoreboard says nothing of a board that nobody waits for, and offers only what it can", (t) => {
   clock(t);
   // The board without some of its entities, such as those that are disabled.
   const without = (states, ...keys) => {
@@ -404,18 +468,28 @@ test("the scoreboard says nothing of a board that nobody waits for or that it ca
     return { hass, card };
   };
   const byHand = { "switch.practice_manual_entry": "on" };
+  const preview = setup({ ...RUNNING, ...STOPPED });
+  preview.card.preview = true;
   const quiet = {
     "stopped without a game": setup(STOPPED),
     "a takeout without a game": setup({ ...TAKEOUT, "button.restart_detection": "unknown" }),
     "stopped, darts by hand": setup({ ...RUNNING, ...STOPPED, ...byHand }),
     "a takeout, darts by hand": setup({ ...RUNNING, ...TAKEOUT, ...byHand }),
-    "nothing restarts the detection": without(TAKEOUT, "button.restart_detection"),
-    "nothing starts the detection": without(STOPPED, "switch.detection", "button.start"),
-    "away, no darts by hand": without({ "binary_sensor.local_connected": "off" }, "switch.practice_manual_entry"),
+    "in the card editor": preview,
+    "over a stream": setup({ ...RUNNING, ...STOPPED }, { config: { overlay: "chroma" } }),
+  };
+  const helpless = {
+    "Removing darts": without(TAKEOUT, "button.restart_detection"),
+    "Detection stopped": without(STOPPED, "switch.detection", "button.start"),
+    "Board unreachable": without({ "binary_sensor.local_connected": "off" }, "switch.practice_manual_entry"),
   };
   const { hass, card } = without(STOPPED, "switch.detection");
   t.mock.timers.tick(60000);
-  for (const [name, board] of Object.entries(quiet)) assert.equal($(board.card, ".waits"), null, name);
+  for (const [name, board] of Object.entries(quiet)) assert.equal(band(board.card), null, name);
+  for (const [status, board] of Object.entries(helpless)) {
+    const [said, , button] = band(board.card);
+    assert.deepEqual([said, button], [status, ""]);
+  }
   // Without its switch, the button starts the detection.
   assert.equal(text(card, "[data-waits]"), "Start detection");
   $(card, "[data-waits]").click();

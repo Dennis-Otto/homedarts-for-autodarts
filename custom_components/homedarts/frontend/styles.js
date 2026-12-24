@@ -283,7 +283,7 @@ export const BASE_CSS = `
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
-  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .banner, .waits, .dart, .sum, .pad button, .pad .segmented)";
+  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {
@@ -306,9 +306,9 @@ export const OWN_COLOURS_CSS = `
   }
   ${plainOf(".scoreboard:not(.overlay)", "--ad-own-text")}
   ${tileWords(`.scoreboard:not(.overlay) ${OWN_TILES}`)}
-  /* The words of the status and of a notice lie on a tile a little larger than they are, so
-     that nothing moves with it; the dot keeps the colour of the status. */
-  .scoreboard :is(.pill > span, .waits) {
+  /* The words of the status lie on a tile a little larger than they are, so that nothing moves
+     with it; the dot keeps the colour of the status. */
+  .scoreboard .pill > span {
     border-radius: 6px; background: var(--ad-own-tile, none); box-shadow: 0 0 0 5px var(--ad-own-tile, transparent);
   }
   .scoreboard:not(.overlay) .pill {

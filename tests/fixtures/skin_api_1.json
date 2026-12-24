@@ -61,6 +61,7 @@
  "ShowOptions.over?": "\"scene\" | \"card\" | \"screen\"",
  "ShowOptions.ms?": "number",
  "ShowOptions.sound?": "string",
+ "ShowOptions.best?": "boolean",
  "LivingMoment.mount(root: HTMLElement, state: GameState, ui: LivingUi)": "LiveMoment | void",
  "LiveMoment.done?": "Promise<unknown>",
  "LiveMoment.update?(state: GameState, change: Change, ui: LivingUi)": "void",

@@ -937,3 +937,102 @@ test("an administrator finds the way to the first film on the new game screen, a
   assert.deepEqual(await way({}), [null, null]);
   assert.deepEqual(await way({ admin: true, config: { moments: "light" } }), [null, null]);
 });
+
+const best = (card) => ($(card, ".best").hidden ? null : text(card, ".best"));
+
+test("a best of the board joins the 180 that sets it, as one small line, and goes with the next dart", async (t) => {
+  const page = await scoreboard(t, { game: "a 180 that is the best of the board" });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  page.next();
+  page.next();
+  assert.deepEqual([page.glow(), best(page.card)], [null, null]);
+  // It comes with the third dart, beside the confetti.
+  page.next();
+  assert.deepEqual([page.glow(), best(page.card)], ["moment max", "New record Highest visit 180 before 80"]);
+  assert.equal($(page.card, ".best").getAttribute("role"), "status");
+  // The takeout tells nothing anew, and the line goes by itself.
+  page.next();
+  t.mock.timers.tick(5999);
+  assert.notEqual(best(page.card), null);
+  t.mock.timers.tick(1);
+  assert.equal(best(page.card), null);
+  // A dart that is thrown before takes it away.
+  const quick = await scoreboard(t, { game: "a 180 that is the best of the board" });
+  for (let step = 0; step < 3; step += 1) quick.next();
+  assert.notEqual(best(quick.card), null);
+  const [state] = STATES["a 180 that is the best of the board"].slice(-1);
+  const { moments } = state.attributes;
+  const dart = { id: moments.at(-1).id + 1, visit: 3, seat: 2, type: "dart", dart: 1, bed: "S20", points: 20 };
+  quick.give(board({ ...state, attributes: { ...state.attributes, moments: [...moments, dart] } }));
+  assert.equal(best(quick.card), null);
+  // A card that leaves the page takes it along.
+  quick.card.remove();
+  assert.equal(best(quick.card), null);
+});
+
+test("the line of a best lies between the scores and the darts, or on the edge of the scores without them", async (t) => {
+  const places = async (shown) => {
+    const page = await scoreboard(t, { game: "a 180 that is the best of the board" });
+    const put = (element, place) => {
+      for (const [name, value] of Object.entries(place)) Object.defineProperty(element, name, { value });
+    };
+    const { main, visit, board: parent } = page.card._el;
+    put(main, { offsetTop: 100, offsetHeight: 600, offsetLeft: 30, offsetWidth: 1000 });
+    put(visit, { offsetTop: 724, offsetParent: shown ? parent : null });
+    for (let step = 0; step < 3; step += 1) page.next();
+    const { top, left } = page.card._el.best.style;
+    page.card.remove();
+    return [top, left];
+  };
+  assert.deepEqual([await places(true), await places(false)], [["712px", "530px"], ["700px", "530px"]]);
+  // A scoreboard may have no darts at all.
+  const none = await scoreboard(t, { game: "a 180 that is the best of the board", config: { show_visit: false } });
+  for (let step = 0; step < 3; step += 1) none.next();
+  assert.notEqual(best(none.card), null);
+});
+
+test("a leg that sets several bests names the checkout, and a visit of two darts only its own", async (t) => {
+  const leg = await scoreboard(t, { game: "a checkout that is the best of the board" });
+  for (let step = 0; step < 2; step += 1) leg.next();
+  assert.deepEqual([leg.glow(), best(leg.card)], ["moment leg", "New record Highest checkout 100 before 60"]);
+  // Its darts are pulled and the next player is up: the small line is all that comes.
+  const films = [film("personal_best.mp4", "personal_best")];
+  const two = await scoreboard(t, { game: "two darts that is the best of the board", films });
+  for (let step = 0; step < 3; step += 1) two.next();
+  assert.deepEqual([two.playing(), two.glow(), best(two.card)], [null, null, "New record Highest visit 120 before 80"]);
+  // Where the game is over with it, nobody wants to throw: the film plays.
+  const last = await scoreboard(t, { game: "two darts that is the best of the board", films });
+  for (let step = 0; step < 2; step += 1) last.next();
+  const { attributes } = STATES["two darts that is the best of the board"].at(-1);
+  last.give(board({ state: "0", attributes: { ...attributes, winner: 1 } }));
+  assert.equal(last.card._showtime.show.stage.playing.fact.type, "personal_best");
+});
+
+test("whoever wants no big moments, or has a stream or the card editor, gets no line of a best", async (t) => {
+  const shown = async (config, preview = false) => {
+    const page = await scoreboard(t, { game: "a 180 that is the best of the board", config });
+    page.card.preview = preview;
+    for (let step = 0; step < 3; step += 1) page.next();
+    return best(page.card);
+  };
+  assert.notEqual(await shown({ moments: "light" }), null);
+  assert.deepEqual(
+    [await shown({ moments: "off" }), await shown({ moment_rules: { big: "off" } }), await shown({ overlay: "chroma", overlay_layout: "full" }), await shown({}, true)],
+    [null, null, null, null]
+  );
+});
+
+test("a film for a best plays for the visit or the leg that sets it, where the leg has none of its own", async (t) => {
+  const plays = async (game, steps, ...files) => {
+    const page = await scoreboard(t, { game: `${game} that is the best of the board`, films: files.map((name) => film(`${name}.mp4`, name)) });
+    for (let step = 0; step < steps; step += 1) page.next();
+    const { stage } = page.card._showtime.show;
+    const seen = [stage.playing?.fact.type, stage.playing && page.card._showtime.show.films.all.find(({ kept }) => page.playing() === kept?.address)?.moment, Boolean(best(page.card))];
+    page.card.remove();
+    return seen;
+  };
+  // The line says what the film is for.
+  assert.deepEqual(await plays("a 180", 3, "180", "personal_best"), ["personal_best", "personal_best", true]);
+  assert.deepEqual(await plays("a checkout", 2, "leg_won", "personal_best"), ["leg_won", "leg_won", true]);
+  assert.deepEqual(await plays("a checkout", 2, "personal_best"), ["leg_won", "personal_best", true]);
+});

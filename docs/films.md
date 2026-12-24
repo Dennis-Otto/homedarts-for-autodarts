@@ -50,7 +50,7 @@ The list on the scoreboard offers the usual moments. Every other one comes from 
 | `bust` | A bust |
 | `leg_tied`, `match_drawn` | A leg that is played again, and a drawn match |
 | `bull_off_won` | The bull-off is decided |
-| `personal_best` | A personal best |
+| `personal_best` | A personal best: with the visit that sets it, in place of the film for its points, and with a leg that has no film of its own |
 | `killer_made`, `life_lost`, `player_out` | Killer: somebody becomes a killer, loses a life or is out |
 | `number_claimed`, `number_taken` | Killer: a dart chooses a number, or hits one that somebody else has |
 | `number_closed`, `number_shown` | Cricket: a number is closed, or shows itself in Hidden Cricket |

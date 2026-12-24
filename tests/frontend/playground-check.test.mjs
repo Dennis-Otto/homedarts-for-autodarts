@@ -123,6 +123,27 @@ test("a text that isn't there, is cut off or can't be read is found with its pla
   assert.deepEqual(await check("size", { name: "501", size: "phone" }), []);
 });
 
+test("the score of the thrower and what to throw next should be read at a glance on a TV, which is only advice", async () => {
+  const { check } = await showing(draws('<p class="score">${game.up?.score}</p><p class="again">${game.up?.score}</p><p class="note">${game.note}</p>'));
+  const faint = async (size = "tv") => {
+    const found = await check(size === "tv" ? "game" : "size", { name: "501", size });
+    assert.ok(found.every(({ level, code }) => code !== "faint" || level === "hint"));
+    return new Set(found.filter(({ code }) => code === "faint").map(({ tag }) => tag));
+  };
+  for (const place of ["score", "again", "note"]) places.set(`in ${place}`, box(9, 9, 50, 40));
+  assert.deepEqual(await faint(), new Set());
+  places.set("in note", box(9, 9, 50, 27));
+  // The same score in small letters somewhere else is no fault.
+  places.set("in again", box(9, 9, 50, 20));
+  assert.deepEqual(await faint(), new Set(['<p class="note">']));
+  places.set("in score", box(9, 9, 50, 24));
+  assert.deepEqual(await faint(), new Set(['<p class="note">', '<p class="score">']));
+  assert.deepEqual(await faint("tablet"), new Set());
+  // What nobody can read at all has a finding of its own.
+  places.set("in note", box(9, 9, 50, 13));
+  assert.deepEqual(await faint(), new Set(['<p class="score">']));
+});
+
 test("dots excuse a name that goes on, and never half a line", async () => {
   const { check } = await showing(draws('<div class="tile"><p class="dots up">Alexander</p></div>'));
   styles.set("tile", { overflow: "hidden" });

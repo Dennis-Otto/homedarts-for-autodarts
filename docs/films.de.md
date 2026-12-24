@@ -50,7 +50,7 @@ Die Liste auf der Anzeigetafel bietet die üblichen Momente an. Jeder andere kom
 | `bust` | Überworfen |
 | `leg_tied`, `match_drawn` | Ein Leg, das noch einmal gespielt wird, und ein unentschiedenes Match |
 | `bull_off_won` | Das Ausbullen ist entschieden |
-| `personal_best` | Eine persönliche Bestleistung |
+| `personal_best` | Eine persönliche Bestleistung: mit der Aufnahme, die sie bringt, anstelle des Films für ihre Punkte, und mit einem Leg, das keinen eigenen Film hat |
 | `killer_made`, `life_lost`, `player_out` | Killer: Jemand wird zum Killer, verliert ein Leben oder ist raus |
 | `number_claimed`, `number_taken` | Killer: Ein Dart wählt eine Zahl oder trifft eine, die schon jemand hat |
 | `number_closed`, `number_shown` | Cricket: Eine Zahl ist geschlossen oder zeigt sich bei Hidden Cricket |

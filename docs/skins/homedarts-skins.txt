@@ -57,7 +57,7 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
     .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
     b { display: block; font-size: 2.5em; line-height: 1.1; }
-    small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
+    small { display: block; min-height: 1.3em; font-size: .65em; white-space: normal; }
   `,
   scenes: {
     game: ({ game }, ui) => ui.html`
@@ -235,6 +235,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its name, `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the settings of the user have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
+- **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
 ## Settings, fonts and files
@@ -549,6 +550,9 @@ export interface Living<State> {
  *   frames, sounds, listeners and WebGL contexts. `data-keep` at a canvas keeps its context, if you use it again.
  * - One moment at a time. Without a dart, a greater one takes the place of a smaller one, and a smaller one waits.
  * - The films that a user has put there come first.
+ * - A best of the board belongs to the visit or the leg that set it: `state.visit.events` has it beside them. Say it there
+ *   and answer with `best: true`, or leave it to the small line that the card shows behind your moment. A `personal_best` itself comes only
+ *   where you had nothing for its visit, and never once the next player is at the board.
  * - What fails within three seconds is asked for once more, with `ui.effects` as `light`. So this function only
  *   answers: it can be called twice for one event. Start films and sounds in `mount` or with `sound`.
  * - Below twelve pictures a second (`ui.frame`), a moment ends, and all others stay light until the page loads again.
@@ -570,6 +574,8 @@ export interface ShowOptions {
   ms?: number;
   /** One of `sounds`, which plays from its start. */
   sound?: string;
+  /** Your moment says itself that the visit has set a best of the board ({@link PersonalBestEvent}): the card leaves its line about it away. */
+  best?: boolean;
 }
 
 /** A moment that draws by itself. Keep nothing in this object: two scoreboards of a page can show it at once. */
@@ -1084,7 +1090,8 @@ export interface Board {
    * - `takeout`: the darts have to be pulled
    * - `calibrating`, `stopped`, `problem`, `offline`: the board counts no darts now
    *
-   * The card says so itself beside the scene. @open Treat a value that you don't know as `unknown`.
+   * The card says so itself, with a large band above the scene once it lasts, so words of yours such as "your throw" should
+   * go then. @open Treat a value that you don't know as `unknown`.
    */
   status: "ready" | "takeout" | "calibrating" | "stopped" | "problem" | "offline" | "unknown";
   /** A dartboard without Autodarts: the players enter their darts themselves. */
@@ -1714,7 +1721,8 @@ export interface DrillFinishedEvent extends EventBase {
  * The player beat the best of this board so far. The board keeps one best for each record, whoever
  * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
  * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
- * record `highest_visit` comes from 100 points on. @open
+ * record `highest_visit` comes from 100 points on. It is told with the dart that sets it, beside the visit or
+ * the leg: say it in one line with them, as a second moment would cover the next player. Several can come with one leg. @open
  */
 export interface PersonalBestEvent extends EventBase {
   type: "personal_best";
@@ -1792,13 +1800,15 @@ export type Trick =
 // kalam-OFL.txt. Put kalam.woff2 beside this file; without it, the skin has a plain font.
 /// <reference path="homedarts-skin.d.ts" />
 
-// `cqw` and `cqh` are a hundredth of the scene, whatever its size, and --size is the room that
-// each side has.
+// `cqw` and `cqh` are a hundredth of the scene, whatever its size, --wide and --high are the room
+// that each side has, and --size is the smaller one of them. What is read from three metres takes
+// all of it: the score as wide as its digits let it, and what to throw next below it.
 const styles = `
   .wall {
     box-sizing: border-box; height: 100%; padding: 2cqmin; display: grid; gap: 2cqmin;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
     --size: min(calc(95cqw / var(--columns)), calc(115cqh / var(--rows)));
+    --wide: calc(92cqw / var(--columns)); --high: calc(92cqh / var(--rows));
     font-family: Kalam, sans-serif; text-align: center;
   }
   .side {
@@ -1808,11 +1818,11 @@ const styles = `
   .side.up { border-color: var(--chalk); }
   .side.won { background: #f4f1e622; }
   .side.out { opacity: .4; }
-  .name { font-size: calc(var(--size) * .1); line-height: 1.3; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .score { font-size: calc(var(--size) * .34); line-height: 1; }
+  .name { font-size: min(calc(var(--wide) * .13), calc(var(--high) * .11)); line-height: 1.3; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score { font-size: min(calc(var(--wide) * 1.7 / var(--digits)), calc(var(--high) * .5)); line-height: 1; }
   .cricket .score { font-size: calc(var(--size) * .14); }
-  .note { font-size: calc(var(--size) * .075); line-height: 1.2; min-height: 1.2em; color: var(--chalk); }
-  .more { font-size: calc(var(--size) * .065); line-height: 1.2; min-height: 1.2em; opacity: .8; }
+  .note { font-size: min(calc(var(--wide) * .135), calc(var(--high) * .1)); line-height: 1.2; min-height: 1.2em; color: var(--chalk); }
+  .more { font-size: min(calc(var(--wide) * .08), calc(var(--high) * .08)); line-height: 1.2; min-height: 1.2em; opacity: .8; }
   .marks {
     display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--lines), auto); column-gap: 1em;
     font-size: min(calc(var(--size) * .3 / var(--lines)), calc(85cqw / var(--columns) / var(--letters))); line-height: 1.25;
@@ -1824,7 +1834,7 @@ const styles = `
   }
   .cricket.wide .score { font-size: calc(var(--size) * .24); }
   .row { display: grid; grid-template-columns: calc(var(--word) * 1em) 1.6em; white-space: nowrap; }
-  .row.dead { opacity: .3; }
+  .row.dead { opacity: .5; }
 `;
 
 /** @type {import("./homedarts-skin.js").Scene<import("./homedarts-skin.js").GameState>} */
@@ -1836,6 +1846,8 @@ const game = ({ game, match, room }, ui) => {
   const rows = Math.ceil(count / columns);
   // Cricket has its rows beside the score, where a side is wide enough.
   const shape = room.width / columns > room.height / rows ? "wide" : "";
+  // The longest score of the game says how large all of them can be.
+  const digits = Math.max(3, ...game.sides.map((one) => String(one.score ?? "").length));
   const side = (one) => ui.html`
     <section class="side ${one.up ? "up" : ""} ${one.won ? "won" : ""} ${one.out ? "out" : ""}" data-key=${one.key}>
       <div class="name">${one.name}</div>
@@ -1865,7 +1877,7 @@ const game = ({ game, match, room }, ui) => {
   ];
 
   return ui.html`
-    <div class="wall ${game.mode} ${shape}" style="--columns: ${columns}; --rows: ${rows}; --chalk: ${ui.settings.chalk}">
+    <div class="wall ${game.mode} ${shape}" style="--columns: ${columns}; --rows: ${rows}; --digits: ${digits}; --chalk: ${ui.settings.chalk}">
       ${game.sides.map(side)}
     </div>`;
 };

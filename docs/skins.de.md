@@ -81,7 +81,7 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
     .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
     b { display: block; font-size: 2.5em; line-height: 1.1; }
-    small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
+    small { display: block; min-height: 1.3em; font-size: .65em; white-space: normal; }
   `,
   scenes: {
     game: ({ game }, ui) => ui.html`
@@ -259,6 +259,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. Es hat den `player` und die `points` oder den `checkout`. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
 - **`ui.alone`** ist `true` auf einem [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm), wo keine Szene zu sehen ist. Was deine Szene von selbst zeigt, braucht dort einen Moment.
 - **`trick`** ist eine kleine Überraschung für jeden, etwa drei Doppel oder wieder einmal 26: `event.trick` ist ihr [Name](tricks.de.md#die-kunststücke), `event.mood` sagt, ob sie jubelt, scherzt oder neckt, `event.timesAll`, wie oft sie an diesem Abend schon kam, damit ein Gag wachsen kann, und `` ui.t(`trick_${event.trick}`) `` ist ihr Titel in der Sprache des Benutzers. Zufall und [Einstellungen](tricks.de.md#wie-oft) haben schon entschieden: Was bei dir ankommt, ist erwünscht. Wo du `undefined` zurückgibst, zeigt sich der Sticker der Karte; fang also mit den wenigen an, die in deine Welt passen.
+- **Eine Bestleistung des Boards gehört zu der Aufnahme oder dem Leg, das sie bringt.** `state.visit.events` hat neben der 180 ein `personal_best`: Sag beides in einer Zeile und antworte mit `best: true`. Ohne das zeigt die Karte hinter deinem Moment eine kleine Zeile. Sobald der nächste Spieler am Board ist, wird niemand mehr nach einer Bestleistung gefragt.
 - **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
 
 ## Einstellungen, Schriften und Dateien

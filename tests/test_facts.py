@@ -1304,10 +1304,93 @@ def test_personal_bests_come_with_the_visit_that_set_them():
         (item["record"], item["seat"], item["previous"], item["previous_name"])
         for item in best
     ] == [("highest_checkout", 1, 2, "Sam"), ("fewest_darts_501", 1, 3, "Sam")]
-    # An undone visit takes its bests along.
+    # An undone visit is on the board again, and so are its bests, until a correction
+    # takes them back.
     games.undo_visit(NOW)
     play(games, board())
+    assert len(of(moments(games), "personal_best")) == 3
+    games.correct_dart(1, dart("S19"))
+    play(games, board())
     assert len(of(moments(games), "personal_best")) == 1
+
+
+def test_a_best_is_told_with_the_dart_that_sets_it():
+    games = new("501", legs=3)
+
+    def bests():
+        return [fact for fact in moments(games) if fact["type"] == "personal_best"]
+
+    visit(games, T20, S20)
+    visit(games, MISS)
+    # Two darts are no visit yet, whatever they score.
+    play(games, board(T20, T20))
+    assert bests() == []
+    play(games, board(T20, T20, S20))
+    [best] = bests()
+    assert (best["record"], best["value"], best["previous"]) == (
+        "highest_visit",
+        140,
+        80,
+    )
+    assert moments(games)[-1] == best and "corrected" not in best
+    # Whatever else the board says of the same darts tells nothing new.
+    play(games, board(T20, T20, S20))
+    assert bests() == [best]
+    # A dart that was read wrong: another best comes in its place, as a correction.
+    games.correct_dart(3, dart("T20"))
+    play(games, board(T20, T20, S20))
+    [better] = bests()
+    assert (better["value"], better["corrected"]) == (180, True)
+    assert better["id"] > best["id"]
+    # The takeout books it: it stays the one that was told.
+    play(games, takeout(), board())
+    assert bests() == [better]
+    assert games.records.bests["highest_visit"]["value"] == 180
+    # Neither a visit that went too far nor one that is only as good is a best.
+    visit(games, MISS)
+    games.practice.players[0].remaining = 100
+    play(games, board(T20, T20))
+    assert types(moments(games))[-1] == "visit" and bests() == [better]
+    play(games, takeout(), board())
+    visit(games, MISS)
+    assert bests() == [better]
+
+
+def test_the_bests_of_a_leg_are_told_with_the_dart_that_wins_it():
+    games = new("501", legs=3)
+    games.records.bests = {
+        "highest_checkout": {"value": 60, "date": NOW.isoformat(), "name": "Sam"},
+        "fewest_darts_501": {"value": 9, "date": NOW.isoformat(), "name": None},
+        "highest_visit": {"value": 180, "date": NOW.isoformat(), "name": None},
+    }
+    games.practice.players[0].remaining = 100
+    play(games, board(T20, D20))
+    told = [fact for fact in moments(games) if fact["type"] == "personal_best"]
+    assert [
+        (best["record"], best["seat"], best["value"], best["previous_name"])
+        for best in told
+    ] == [("highest_checkout", 1, 100, "Sam"), ("fewest_darts_501", 1, 2, None)]
+    # They follow the leg, and nothing is booked yet.
+    assert types(moments(games))[-3:] == ["leg_won", "personal_best", "personal_best"]
+    assert games.records.bests["highest_checkout"]["value"] == 60
+    assert games.practice_snapshot()["leg"] == 1
+    play(games, takeout(), board())
+    assert [f for f in moments(games) if f["type"] == "personal_best"] == told
+    assert games.records.bests["highest_checkout"]["value"] == 100
+
+
+def test_the_bot_beats_no_best():
+    games = new("501", ["Alex"], bot_level=60)
+    for record in ("highest_visit", "highest_checkout"):
+        best = {"value": 2, "date": NOW.isoformat(), "name": None}
+        games.records.bests[record] = best
+    visit(games, MISS)
+    assert games.practice.bot_up
+    games.practice.players[1].remaining = 120
+    for bed in ("T20", "S20", "D20"):
+        games.manual.add(dart(bed), None, "bot")
+    play(games, board())
+    assert types(moments(games))[-1] == "match_won"
 
 
 def test_a_best_of_free_darts_belongs_to_no_game():
@@ -1553,6 +1636,18 @@ def card_states() -> dict[str, list[dict]]:
     screen = Screen(games)
     screen.play(board(S1))
     out["a leg of Shanghai ends in a tie"] = [*states, screen.states[1]]
+
+    # The bests of the board: with the third dart, with the leg, and for a visit of two
+    # darts once they are pulled.
+    hits = {"a 180": (T20,) * 3, "a checkout": (T20, D20), "two darts": (T20,) * 2}
+    for name, thrown in hits.items():
+        games = new("501", legs=3)
+        for record, value in (("highest_visit", 80), ("highest_checkout", 60)):
+            best = {"value": value, "date": NOW.isoformat(), "name": None}
+            games.records.bests[record] = best
+        if name == "a checkout":
+            games.practice.players[0].remaining = 100
+        out[f"{name} that is the best of the board"] = ending(games, *thrown)
     return out
 
 
