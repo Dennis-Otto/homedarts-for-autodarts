@@ -577,6 +577,114 @@ test("the sounds of the game come while nobody speaks, and a call takes them fro
   card.remove();
 });
 
+// A pack that Home Assistant records, with the names of the players: `adds` a sound, and says so.
+const recordedAtHome = (keys) => {
+  const sounds = [...keys];
+  let tell;
+  const home = {
+    ...inHome([]),
+    listens: 0,
+    callWS: async ({ type }) => {
+      if (type !== "homedarts/voice_pack") throw { code: "unknown_command" };
+      return { sounds: Object.fromEntries(sounds.map((key) => [key, [`/media/${key}.mp3`]])), recorded: true, names: true };
+    },
+    connection: {
+      subscribeMessage: async (callback, { type }) => {
+        if (type !== "homedarts/voice_pack_changes") return () => {};
+        tell = callback;
+        home.listens += 1;
+        return () => (home.listens -= 1);
+      },
+    },
+    adds: (key, pack = "home") => {
+      sounds.push(key);
+      tell({ pack });
+    },
+  };
+  return home;
+};
+// What was played meanwhile, each call to its end.
+const played = async () => {
+  await turns();
+  const { started } = callerAudio.context;
+  for (const { onended } of [...started]) onended?.();
+  await turns();
+  return started.splice(0).map(({ buffer }) => buffer.file.slice(7, -4));
+};
+const BEGINS = { match: 9, fresh: true, leg: 1, starter: 1, legs_to_win: 3 };
+
+test("the first call with a new name waits for its sound, which Home Assistant tells of", async () => {
+  const home = recordedAtHome(["gameon", "first_to_throw", "caller_on", "you_require", "40"]);
+  const { card, shows, tap } = scoreboard({ caller_voice: "home" }, home);
+  tap();
+  assert.deepEqual(await played(), ["caller_on"]);
+  await shows(x01(501, [], BEGINS));
+  assert.deepEqual(await played(), []);
+  // Another pack, and another player, are no reason to begin.
+  home.adds("kim", "another");
+  home.adds("sam");
+  assert.deepEqual(await played(), []);
+  home.adds("alex");
+  assert.deepEqual(await played(), ["alex", "first_to_throw", "gameon"]);
+  card._caller.say({ kind: "require", name: "Sam", player: 2, players: 2, remaining: 40 });
+  assert.deepEqual([await played(), words()], [["sam", "you_require", "40"], [" "]]);
+  // A card that leaves the page listens no more, and asks for what is new once it is back.
+  assert.equal(home.listens, 1);
+  card.remove();
+  await turns();
+  assert.equal(home.listens, 0);
+  assert.equal(card._caller.lacks, true);
+});
+
+test("a name without a sound is left out of the calls of a pack, and no other voice says it", async (t) => {
+  const home = recordedAtHome(["gameon", "first_to_throw", "caller_on", "you_require", "40", "next_match", "against"]);
+  const { card, shows, tap } = scoreboard({ caller_voice: "home" }, home);
+  tap();
+  assert.deepEqual(await played(), ["caller_on"]);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await shows(x01(501, [], BEGINS));
+  t.mock.timers.tick(1400);
+  assert.deepEqual(await played(), []);
+  t.mock.timers.tick(100);
+  assert.deepEqual(await played(), ["gameon"]);
+  // The next call has no reason to wait again.
+  const alex = { kind: "require", name: "Alex", player: 1, players: 2, remaining: 40 };
+  card._caller.say(alex);
+  assert.deepEqual([await played(), words()], [["you_require", "40"], [" "]]);
+  // A call that says nothing without the names is said in one voice, that of the browser.
+  card._caller.say({ kind: "tournament_next", first: "Alex", second: "Alex" });
+  assert.deepEqual([await played(), words()], [[], ["Next match: Alex against Alex"]]);
+  // A dart that lands meanwhile ends the wait, and a pack that is gone does as well.
+  card._caller.say({ ...alex, name: "Kim" });
+  silenceCaller();
+  t.mock.timers.tick(1500);
+  assert.deepEqual([await played(), words()], [[], ["cancel"]]);
+  card._caller.say({ ...alex, name: "Robin" });
+  card._caller.voice = null;
+  card._caller.waiting();
+  t.mock.timers.tick(1500);
+  await turns();
+  assert.deepEqual(words(), ["Robin, you require 40"]);
+  card.remove();
+});
+
+test("alone, nobody waits for a name, and an integration that tells of no sounds is no reason to be silent", async () => {
+  const home = recordedAtHome(["caller_on", "you_require", "40"]);
+  home.connection.subscribeMessage = () => Promise.reject(new Error("unknown command"));
+  const { card, tap } = scoreboard({ caller_voice: "home" }, home);
+  tap();
+  assert.deepEqual(await played(), ["caller_on"]);
+  card._caller.say({ kind: "require", name: "Alex", player: 1, players: 1, remaining: 40 });
+  assert.deepEqual(await played(), ["you_require", "40"]);
+  card._caller.say({ kind: "require", bot: true, player: 1, players: 2, remaining: 40 });
+  assert.deepEqual([await played(), words()], [["you_require", "40"], [" "]]);
+  // What the pack lacks altogether, the browser says.
+  card._caller.say({ kind: "score", score: 60 });
+  assert.deepEqual([await played(), words()], [[], ["60"]]);
+  card.remove();
+  await turns();
+});
+
 test("a page that is only looked at loads no sound, until a game begins or somebody throws", async () => {
   const home = inHome(["180", "caller_on"]);
   const { card, shows, tap } = scoreboard({ caller_voice: "home" }, home);

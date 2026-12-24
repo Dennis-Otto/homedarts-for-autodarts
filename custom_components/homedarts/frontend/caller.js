@@ -308,6 +308,10 @@ function frameCalls(previous, current) {
   ];
 }
 
+// Whether the one dart that is left to throw is the number that is left, as the 8 of 8: said
+// once, it says both.
+const saysLeft = (route, remaining) => route.length === 1 && [`S${remaining}`, "25"].includes(route[0]) && keyScore(route[0]) === remaining;
+
 // The calls between two states: the darts, a visit, a requirement and its route, a bust,
 // a game shot, the beginning of a match and a leg, or the next target.
 export function callerCalls(previous, current, options, news = previous && newsOf(previous, current)) {
@@ -368,7 +372,8 @@ export function callerCalls(previous, current, options, news = previous && newsO
   const aiming = next || (current.darts > 0 && current.darts < 3 && changed && current.winner === null);
   if (options.call_route === true && route && aiming && !current.voided && !current.bot) {
     const beds = next ? current.route : current.route.slice(0, 1);
-    calls.push({ kind: "route", route: beds, ...(up ? {} : { remaining: current.remaining }) });
+    if (!up) calls.push({ kind: "route", route: beds, remaining: current.remaining });
+    else if (!saysLeft(beds, current.remaining)) calls.push({ kind: "route", route: beds });
   }
   // The target of a training or a party game when it moves on, and for each player whose
   // turn comes, except the bot.
@@ -422,7 +427,7 @@ export function callerText(call, t) {
   }
   if (call.kind === "route") {
     const route = call.route.map((key) => bedWords(key, t)).join(", ");
-    return call.remaining === undefined ? route : fill(t("say_route"), { remaining: call.remaining, route });
+    return call.remaining === undefined || saysLeft(call.route, call.remaining) ? route : fill(t("say_route"), { remaining: call.remaining, route });
   }
   if (call.kind === "target") return fill(t("say_target"), { target: targetWords(call.target, t) });
   if (call.kind === "score") return call.score === 0 ? t("say_no_score") : String(call.score);
@@ -515,15 +520,15 @@ export function voicePackName(value) {
 }
 
 // The sounds of a pack as Home Assistant lists them: key -> the addresses of its files in the
-// media folder, the only ones the card loads, and whether HomeDarts recorded it. Null for a
-// pack without sounds.
+// media folder, the only ones the card loads, whether HomeDarts recorded it, and whether it
+// records the names of the players for it. Null for a pack without sounds.
 export function voicePack(result) {
   const sounds = new Map();
   for (const [key, files] of Object.entries(result?.sounds ?? {})) {
     const urls = Array.isArray(files) ? files.filter((url) => typeof url === "string" && url.startsWith("/media/")) : [];
     if (urls.length) sounds.set(key, urls);
   }
-  return sounds.size ? { sounds, recorded: result.recorded === true } : null;
+  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true } : null;
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,
@@ -560,6 +565,25 @@ const NAMED_SOUNDS = {
   tie: "leg_tied",
 };
 
+// The file of a name is its plain lower case, not the key of a player: Weiß is weiß.
+const soundName = (words) => String(words).trim().toLowerCase();
+
+// The names of players in a call, as the keys of their sounds. Alone, nobody needs one, and the
+// bot has a sound of its own.
+export function callNames(call) {
+  if (call.bot || call.players < 2) return [];
+  return [call.name, call.first, call.second].filter(Boolean).map(soundName);
+}
+
+// A call of a pack that gets the names of the players, as long as it lacks one: without the
+// name, as a word of the browser's voice in the middle of a sentence is worse than none. Null
+// where the call says nothing without it: then the browser's voice says all of it.
+const NEEDS_NAMES = ["tournament_next", "tournament_won"];
+export function inOneVoice(call, parts) {
+  if (!parts || parts.every(({ sound }) => sound)) return parts;
+  return NEEDS_NAMES.includes(call.kind) ? null : parts.filter(({ sound }) => sound);
+}
+
 // The parts of a call as a pack says them: its recorded sounds, and the words of a name it has
 // no sound for, whose file darts-caller names in lower case. Null when the pack cannot say the
 // call, which the browser's voice then says whole. What a player requires is one sound, yr_40,
@@ -569,8 +593,7 @@ const NAMED_SOUNDS = {
 export function callerSounds(call, has, t) {
   const sound = (key) => (has(key) ? { sound: key } : null);
   const one = (key) => (has(key) ? [{ sound: key }] : null);
-  // The file of a name is its plain lower case, not the key of a player: Weiß is weiß.
-  const name = (words) => sound(String(words).trim().toLowerCase()) ?? { text: words };
+  const name = (words) => sound(soundName(words)) ?? { text: words };
   // The player a call is for: the bot and unnamed players are sounds of their own.
   const player = () =>
     (call.bot && sound("bot")) || (!call.name && sound(`player_${call.player}`)) || name(playerName({ t }, call, true));
@@ -589,7 +612,7 @@ export function callerSounds(call, has, t) {
   }
   if (call.kind === "route") {
     const score = call.remaining === undefined ? [] : [[`c_${call.remaining}`, String(call.remaining)]];
-    return parts([...score, ...call.route.map(bedSounds)]);
+    return parts(saysLeft(call.route, call.remaining) ? score : [...score, ...call.route.map(bedSounds)]);
   }
   if (call.kind === "target") return parts([["bs_target_is"], targetSounds(call.target)]);
   if (call.kind === "score") return one(String(call.score));
@@ -654,7 +677,7 @@ export function soundsAhead({ sounds }, { mode, names }, options) {
   const keys = [
     ...Object.values(names)
       .filter(Boolean)
-      .map((name) => name.trim().toLowerCase()),
+      .map(soundName),
     ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
     ...(aims ? beds : []),
     ...counts,

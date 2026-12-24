@@ -141,6 +141,7 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
         },
         # Somebody copied it there, so nothing in it is changed.
         "recorded": False,
+        "names": False,
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
     assert response.status == 200
@@ -319,7 +320,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "180": "180",
         "s20": "20",
         "d20": "Doppel 20",
-        "t20": "Triple 20",
+        "t20": "Trippel 20",
     }
     assert [said[key] for key in ("bull", "bullseye", "outside")] == [
         "25",
@@ -328,8 +329,8 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     ]
     assert [said[key] for key in ("busted", "gameshot", "matchshot")] == [
         "Überworfen",
-        "Game shot, und das Leg!",
-        "Game shot, und das Match!",
+        "Gehm schott, und das Legg!",
+        "Gehm schott, und das Mätsch!",
     ]
     assert (said["you_require"], said["yr_2"], said["yr_170"]) == (
         "Du brauchst",
@@ -348,23 +349,23 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     } == {
         "marks_1": "Ein Mark",
         "marks_9": "9 Marks",
-        "runs_1": "Ein Run",
-        "runs_2": "2 Runs",
+        "runs_1": "Ein Rann",
+        "runs_2": "2 Ranns",
         "shown_17": "Die 17 ist im Spiel",
         "player_4": "Spieler 4",
-        "draw": "Game shot, und das Leg! Das Match endet unentschieden.",
-        "leg_tied": "Das Leg endet unentschieden. Es wird noch einmal gespielt.",
-        "limit_leg": "Rundenlimit, und das Leg!",
-        "limit_match": "Rundenlimit, und das Match!",
+        "draw": "Gehm schott, und das Legg! Das Mätsch endet unentschieden.",
+        "leg_tied": "Das Legg endet unentschieden. Es wird noch einmal gespielt.",
+        "limit_leg": "Rundenlimit, und das Legg!",
+        "limit_match": "Rundenlimit, und das Mätsch!",
         "leave_yourself": "Stell dir die",
         "numbers": "Die Zahlen",
         "and_the_bull": "und das Bull",
-        "bs_any_triple": "Beliebiges Triple",
-        "next_match": "Nächstes Match",
+        "bs_any_triple": "Beliebiges Trippel",
+        "next_match": "Nächstes Mätsch",
         "against": "gegen",
         "wins_tournament": "gewinnt das Turnier!",
-        "caller_on": "Caller an",
-        "bot": "Bot",
+        "caller_on": "Koller an",
+        "bot": "Bott",
     }
     # The frame of a match: who throws first, the number of a leg and the score in legs.
     assert {
@@ -375,17 +376,17 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
             *("gameshot_l1_n", "gameshot_l11_n"),
         )
     } == {
-        "gameon": "Game on!",
+        "gameon": "Gehm onn!",
         "first_to_throw": "beginnt.",
-        "gameshot_set": "Game shot, und der Satz!",
+        "gameshot_set": "Gehm schott, und der Satz!",
         "leg_leads": "führt",
         "leg_to": "zu",
         "leg_zero": "null",
-        "legs_level_1": "Ein Leg für beide.",
-        "legs_level_2": "2 Legs für beide.",
-        "legs_level_10": "10 Legs für beide.",
-        "gameshot_l1_n": "Game shot, und das erste Leg!",
-        "gameshot_l11_n": "Game shot, und das elfte Leg!",
+        "legs_level_1": "Ein Legg für beide.",
+        "legs_level_2": "2 Leggs für beide.",
+        "legs_level_10": "10 Leggs für beide.",
+        "gameshot_l1_n": "Gehm schott, und das erste Legg!",
+        "gameshot_l11_n": "Gehm schott, und das elfte Legg!",
     }
     assert "legs_level_11" not in said and "gameshot_l12_n" not in said
     # An automation may use an engine in the cloud: no names of players without a word.
@@ -403,6 +404,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "language": "de-DE",
         "voice": "de_DE-thorsten-medium",
         "home": await voices.async_home(hass),
+        "said": said,
     }
     # Nothing is left beside the pack.
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]

@@ -143,13 +143,24 @@ export function voiceElements(Base) {
       if (recording?.state === "failed") {
         this._error = recording.error ?? this._t("voice_failed");
         // The voice from before comes back.
-        if (this._former && this._data === recording.pack) this._choose(this._former.voice);
+        if (this._former && this._data === recording.pack) this._chooseSoon(this._former.voice);
       }
       if (before?.state === "recording") {
         this._former = null;
         this._loadPacks();
       }
       this._draw();
+    }
+
+    // What Home Assistant answered chooses a voice in a task of its own. The settings of an
+    // automatic dashboard forget a value for good that comes while they are drawn anew (#1064):
+    // the states that arrive together with the answer do just that.
+    _chooseSoon(voice) {
+      setTimeout(() => {
+        // One whose recording has failed already is none to choose.
+        const { state, pack } = this._recording ?? {};
+        if (state !== "failed" || pack !== voice) this._choose(voice);
+      });
     }
 
     _choose(voice) {
@@ -249,7 +260,7 @@ export function voiceElements(Base) {
         this._opened = false;
         if (answer.pack !== this._data) {
           this._former = former;
-          this._choose(answer.pack);
+          this._chooseSoon(answer.pack);
         }
       }
       this._draw();

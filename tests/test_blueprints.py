@@ -41,6 +41,7 @@ from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.highlights import photo_stem
 from custom_components.homedarts.local_coordinator import EVENT_TYPES
 from custom_components.homedarts.services import _game_key, async_setup_services
+from custom_components.homedarts.spelling import spelled
 from custom_components.homedarts.voice import names as voice_names
 
 from .local_helpers import (
@@ -688,7 +689,8 @@ async def test_blueprints_follow_the_real_board_events(
         if path.stem == "practice_caller":
             kinds.add("visit_completed")
         assert kinds <= payloads.keys(), path.stem
-        available = set().union(*(payloads[kind] for kind in kinds))
+        # The words for an engine come where it reads those of the screen wrong.
+        available = {"spoken"}.union(*(payloads[kind] for kind in kinds))
         assert read_attributes(path) <= available, path.stem
     # The practice caller reads the score to leave and the darts of a setup.
     assert {"leave", "route"} <= setups
@@ -1635,8 +1637,8 @@ async def test_the_callers_and_the_report_speak_german_out_of_the_box(
     await play_a_short_match(hass, coordinator)
     await end_the_week(hass, coordinator)
     assert spoken(speak) == [
-        "Triple 20",
-        "Triple 20",
+        "Trippel 20",
+        "Trippel 20",
         "Einhundertachtzig!",
         "20",
         "Fehlwurf",
@@ -1647,7 +1649,7 @@ async def test_the_callers_and_the_report_speak_german_out_of_the_box(
         # The practice caller has the floor during the practice game.
         "Überworfen",
         "Lea, du brauchst 101",
-        "Game shot, und das Match, Lea!",
+        "Gehm schott, und das Mätsch, Lea!",
     ]
     assert [call.data for call in reports] == [
         {
@@ -1669,8 +1671,8 @@ async def test_the_callers_follow_a_new_language_at_once(hass, aioclient_mock):
         "Treble 20",
         "Treble 20",
         "One hundred and eighty!",
-        "Triple 20",
-        "Triple 20",
+        "Trippel 20",
+        "Trippel 20",
         "Honderdtachtig!",
     ]
 
@@ -1689,7 +1691,8 @@ async def test_a_fresh_caller_and_report_speak_every_language(
     assert spoken(speak) == [
         say["voice_pack_bust"],
         say["caller_require"].format(name="Lea", remaining=101),
-        say["voice_match"].format(name="Lea"),
+        # What the engine gets, see spelling.py.
+        spelled(say["voice_match"].format(name="Lea"), language.split("-")[0]),
     ]
     (report,) = reports
     assert report.data["title"] == say["report_title"]

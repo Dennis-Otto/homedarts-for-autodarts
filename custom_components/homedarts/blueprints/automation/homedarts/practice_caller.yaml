@@ -337,7 +337,8 @@ variables:
   # integration gives the event, without template characters, as the names.
   # An older version of the integration gives none; then it is English.
   call: >-
-    {% set said = (trigger.to_state | default(example)).attributes.get('call') %}
+    {% set event = (trigger.to_state | default(example)).attributes %}
+    {%- set said = event.get('spoken') or event.get('call') %}
     {%- if said is string %}{{ said | regex_replace('[{}%#\x00-\x1f]+', '') }}
     {%- elif kind == 'turn_changed' and checkout %}{{ who ~ ', you' if who else 'You' }} require {{ remaining }}
     {%- elif kind == 'bust' %}No score
@@ -346,7 +347,8 @@ variables:
     {%- endif %}
   # A won bull-off is called with the next turn, so its words are the event before.
   bull_off_call: >-
-    {{ ((trigger.from_state | default(example)).attributes.get('call') or '')
+    {% set event = (trigger.from_state | default(example)).attributes %}
+    {{- (event.get('spoken') or event.get('call') or '')
        | regex_replace('[{}%#\x00-\x1f]+', '') if previous == 'bull_off_won' else '' }}
   # The visit of X01 that this event calls, if any: one of three darts as the
   # third lands. A shorter visit, and one entered as its score, ends with the turn

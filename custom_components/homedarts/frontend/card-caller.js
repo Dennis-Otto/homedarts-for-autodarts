@@ -6,10 +6,12 @@
 import { onCast } from "./page.js";
 import { documentation, escapeHtml, voiceLanguage } from "./texts.js";
 import {
+  callNames,
   callerCalls,
   callerSounds,
   callerText,
   EXTRA_CALLS,
+  inOneVoice,
   newsOf,
   soundsAhead,
   unsaid,
@@ -40,6 +42,9 @@ import { passes } from "./caller-queue.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
 const VOICE_AGAIN = 60_000;
+// How long the first call with the name of a new player waits for its sound, in milliseconds:
+// Home Assistant records it as the game begins. A dart ends the wait as it ends the call.
+const NAME_WAIT = 1500;
 // How long "Tap for sound" stays large, in milliseconds; the button says it from then on.
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
@@ -74,6 +79,10 @@ export class CardCaller {
     this.coming = null;
     this.lacks = false;
     this.asked = 0;
+    // The names whose sounds a call has waited for, who waits, and the news of the packs.
+    this.missed = new Set();
+    this.waiting = null;
+    this.news = null;
     // What the header says of the voice, and whether a tap wants to know.
     this.hint = null;
     this.curious = false;
@@ -160,6 +169,7 @@ export class CardCaller {
     document.removeEventListener("visibilitychange", this.seen);
     clearTimeout(this.tapping);
     if (this.parts) this.parts.tap.hidden = true;
+    this.listen(false);
   }
 
   // Somebody looks at the page again, or for the first time.
@@ -260,14 +270,34 @@ export class CardCaller {
     const pack = this.config.caller ? voicePackName(this.config.caller_voice) : null;
     const again = this.lacks && Date.now() - this.asked >= VOICE_AGAIN;
     if (this.pack === pack && !again) return this.coming;
-    if (this.pack !== pack) this.voice = null;
+    if (this.pack !== pack) {
+      this.voice = null;
+      this.missed.clear();
+    }
     this.pack = pack;
     this.lacks = false;
     this.asked = Date.now();
     const hass = this.card._hass;
     const asks = pack && typeof hass.callWS === "function" && typeof hass.fetchWithAuth === "function";
     this.coming = asks ? this.load(pack) : null;
+    this.listen(asks);
     return this.coming;
+  }
+
+  // Home Assistant tells of new sounds, such as the name of somebody who has just joined.
+  listen(on) {
+    if (Boolean(this.news) === Boolean(on)) return;
+    if (on) {
+      const told = ({ pack }) => pack === this.pack && this.load(pack);
+      const { connection } = this.card._hass;
+      this.news = connection?.subscribeMessage(told, { type: "homedarts/voice_pack_changes" }).catch(() => () => {});
+    } else {
+      this.news.then((stop) => stop());
+      this.news = null;
+      // Whatever changes until somebody listens again.
+      this.lacks = true;
+      this.asked = 0;
+    }
   }
 
   async load(pack) {
@@ -285,6 +315,7 @@ export class CardCaller {
     this.coming = null;
     this.ahead();
     this.look();
+    this.waiting?.();
   }
 
   // Brings the sounds that this game may need before their calls do. Where nobody plays, a page
@@ -328,15 +359,37 @@ export class CardCaller {
     const words = callerText(call, this.t);
     const { context } = callerAudio;
     if (!voice || !context) return sayWords(words, lang, volume);
-    const sounds = callerSounds(call, (key) => voice.sounds.has(key), this.t);
+    const has = (key) => voice.sounds.has(key);
+    const missing = voice.names ? callNames(call).filter((name) => !has(name)) : [];
+    if (missing.some((name) => !this.missed.has(name))) return this.waitFor(missing, call);
+    if (missing.length) this.lacks = true;
+    const said = callerSounds(call, has, this.t);
+    const sounds = voice.names ? inOneVoice(call, said) : said;
     if (!sounds && EXTRA_CALLS.includes(call.kind)) return null;
     const parts = sounds ?? [{ text: words }];
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
     const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
     const wait = callerAudio.voice === false && !passes(call.kind) ? { wait: SOUND_PATIENCE } : {};
     const { fetch } = this;
-    const said = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
-    said.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
-    return said;
+    const playing = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
+    playing.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
+    return playing;
+  }
+
+  // The first call with the name of a new player waits a moment for its sound, once.
+  async waitFor(names, call) {
+    const { round } = callerVoice;
+    const here = () => names.every((name) => this.voice?.sounds.has(name));
+    await new Promise((done) => {
+      const timer = setTimeout(done, NAME_WAIT);
+      this.waiting = () => {
+        if (!here()) return;
+        clearTimeout(timer);
+        done();
+      };
+    });
+    for (const name of names) this.missed.add(name);
+    // The game went on meanwhile, or somebody switched the caller off.
+    return round === callerVoice.round ? this.say(call) : null;
   }
 }

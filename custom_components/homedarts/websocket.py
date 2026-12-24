@@ -49,7 +49,13 @@ from .voice_recorder import (
     async_voice_packs,
     recording_state,
 )
-from .voices import PACK_LENGTH, Voice, async_recorded, async_voice_pack
+from .voices import (
+    PACK_CHANGED,
+    PACK_LENGTH,
+    Voice,
+    async_mark,
+    async_voice_pack,
+)
 
 if TYPE_CHECKING:
     # Home Assistant 2026.10 validates with probatio and makes "voluptuous" an alias
@@ -66,6 +72,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_match_summary)
     websocket_api.async_register_command(hass, ws_voice_pack)
     websocket_api.async_register_command(hass, ws_voice_packs)
+    websocket_api.async_register_command(hass, ws_voice_pack_changes)
     websocket_api.async_register_command(hass, ws_voice_recording)
     websocket_api.async_register_command(hass, ws_voice_engines)
     websocket_api.async_register_command(hass, ws_record_voice)
@@ -178,8 +185,10 @@ async def ws_voice_pack(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every sound of a voice pack by its key, with the addresses the scoreboard
-    loads them from with its login; not found for a pack without sounds."""
-    sounds = await async_voice_pack(hass, msg["pack"])
+    loads them from with its login, whether the integration recorded it, and whether it
+    gets the names of the players; not found for a pack without sounds."""
+    mark = await async_mark(hass, msg["pack"])
+    sounds = await async_voice_pack(hass, msg["pack"], mark)
     if not sounds:
         connection.send_error(
             msg["id"], websocket_api.ERR_NOT_FOUND, "No such voice pack"
@@ -190,9 +199,28 @@ async def ws_voice_pack(
         {
             "pack": msg["pack"],
             "sounds": sounds,
-            "recorded": await async_recorded(hass, msg["pack"]),
+            "recorded": mark is not None,
+            "names": mark is not None and mark.speaks_names,
         },
     )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_pack_changes"})
+@callback
+def ws_voice_pack_changes(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Tell of each voice pack that has new sounds, such as the name of a player who has
+    just begun a game."""
+
+    @callback
+    def changed(pack: str) -> None:
+        connection.send_event(msg["id"], {"pack": pack})
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(
+        hass, PACK_CHANGED, changed
+    )
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_packs"})

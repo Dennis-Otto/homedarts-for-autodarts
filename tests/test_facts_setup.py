@@ -70,6 +70,7 @@ async def test_a_tied_leg_is_an_event_with_the_words_of_the_caller(hass):
             {"player": 2, "name": "Sam", "points": 0},
         ],
         "call": "Das Leg endet unentschieden. Es wird noch einmal gespielt.",
+        "spoken": "Das Legg endet unentschieden. Es wird noch einmal gespielt.",
         "source": "manual",
     }
     # Whoever throws next is called after it.

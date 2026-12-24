@@ -25,23 +25,27 @@ import random
 import re
 import shutil
 from collections import defaultdict
-from collections.abc import Callable, Iterable
-from dataclasses import asdict, dataclass
+from collections.abc import AsyncIterator, Callable, Container, Iterable
+from dataclasses import asdict, dataclass, replace
+from functools import partial
 from pathlib import Path, PurePath
 from typing import Any
 from urllib.parse import quote
+from zlib import crc32
 
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import Config
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import instance_id
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util.hass_dict import HassKey
 
-from .calls import phrases
+from .calls import phrases, speaks
 from .const import DOMAIN
 from .export import ExportFolderError, export_folder
 from .highlights import media_folder
 from .practice import MAX_LEGS, MAX_PLAYERS
+from .spelling import spelled
 
 # The folder of the voice packs inside the media directory.
 VOICES = Path("homedarts", "voices")
@@ -63,6 +67,8 @@ MAX_SOUNDS = 10_000
 # A generated pack has this file, so the generator replaces only its own packs.
 MARK = ".homedarts-voice-pack"
 GENERATING: HassKey[asyncio.Lock] = HassKey(f"{DOMAIN}_voice_pack")
+# Sent with the name of a pack once it has new sounds, for the scoreboards that play it.
+PACK_CHANGED = f"{DOMAIN}_voice_pack_changed"
 # A name of a player that is the name of its file, as in darts-caller's packs.
 NAME_FILE = re.compile(r"\w[\w ,.'&-]{0,99}")
 # Names that Windows keeps for its devices, on a share with the media folder as well.
@@ -116,12 +122,20 @@ class Voice:
 class Mark:
     """What the hidden file of a recorded pack keeps: its voice, None in a file
     that lost it, the file of each name of a player by the key of its sound, None in
-    a pack without names, such as one that the action recorded, and the home that
-    recorded it, None in a pack of an earlier release."""
+    a pack without names, such as one that the action recorded, the home that
+    recorded it, None in a pack of an earlier release, and the words that the engine was
+    given for each call, None in a pack from before 2.20."""
 
     voice: Voice | None
     names: dict[str, str] | None
     home: str | None
+    said: dict[str, str] | None = None
+
+    @property
+    def speaks_names(self) -> bool:
+        """Whether the pack gets the names of the players: somebody chose its engine
+        for them."""
+        return self.voice is not None and self.names is not None
 
 
 def valid_pack(pack: str) -> bool:
@@ -200,7 +214,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
     engine, language, voice = (
         saved.get(key) for key in ("engine", "language", "voice")
     )
-    names, made = saved.get("names"), saved.get("home")
+    names, made, said = (saved.get(key) for key in ("names", "home", "said"))
     if made is not None and made != home:
         return None
     return Mark(
@@ -217,6 +231,9 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         if made is not None and isinstance(names, dict)
         else None,
         made,
+        {key: text for key, text in said.items() if isinstance(text, str)}
+        if isinstance(said, dict)
+        else None,
     )
 
 
@@ -272,23 +289,31 @@ def _place(source: str, pack: str, file: str) -> str:
     return f"{source}/{VOICES.as_posix()}/{pack}/{file}"
 
 
-async def async_recorded(hass: HomeAssistant, pack: str) -> bool:
-    """Whether the integration recorded a pack, so that its files may be changed."""
+async def async_mark(hass: HomeAssistant, pack: str) -> Mark | None:
+    """What a pack keeps of its recording, None for one that the integration didn't
+    record, so that its files stay as they are."""
     found = voice_folder(hass)
     if found is None or not valid_pack(pack):
-        return False
+        return None
     home = await async_home(hass)
-    mark = await hass.async_add_executor_job(read_mark, found[1] / pack, home)
-    return mark is not None
+    return await hass.async_add_executor_job(read_mark, found[1] / pack, home)
 
 
-async def async_voice_pack(hass: HomeAssistant, pack: str) -> dict[str, list[str]]:
+async def async_voice_pack(
+    hass: HomeAssistant, pack: str, mark: Mark | None
+) -> dict[str, list[str]]:
     """Every sound of a pack by its key, with the addresses of Home Assistant's
     media view, which load with the login of the scoreboard; none without the
-    pack."""
+    pack. A call that was recorded with other words has another address: browsers keep
+    the sound of an address for days."""
     source, sounds = await _pack(hass, pack)
+    said = (mark and mark.said) or {}
+    version = {key: f"?{crc32(text.encode()):x}" for key, text in said.items()}
     return {
-        key: [quote(f"/media/{_place(source, pack, file)}") for file in files]
+        key: [
+            quote(f"/media/{_place(source, pack, file)}") + version.get(key, "")
+            for file in files
+        ]
         for key, files in sounds.items()
     }
 
@@ -392,6 +417,33 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
 CALLS = frozenset(pack_words(defaultdict(str)))
 
 
+async def _calls(
+    hass: HomeAssistant,
+    voice: Voice,
+    said: dict[str, str] | None,
+    sounds: Container[str],
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The words of the calls of a pack: those it was recorded with, and those for its
+    engine of every call that it lacks or that has other words by now. A pack from before
+    2.20 was given the words of the screen."""
+    shown = pack_words(await phrases(hass, voice.language))
+    known = shown if said is None else said
+    language = speaks(voice.language)
+    words = {key: spelled(text, language) for key, text in shown.items()}
+    return known, {
+        key: text
+        for key, text in words.items()
+        if key not in sounds or known.get(key, text) != text
+    }
+
+
+async def async_lacking(
+    hass: HomeAssistant, voice: Voice, mark: Mark, sounds: Container[str]
+) -> set[str]:
+    """The calls that a recorded pack lacks, or says with other words than today."""
+    return set((await _calls(hass, voice, mark.said, sounds))[1])
+
+
 def _lock(hass: HomeAssistant) -> asyncio.Lock:
     """One pack at a time."""
     return hass.data.setdefault(GENERATING, asyncio.Lock())
@@ -451,10 +503,17 @@ def _finish(staging: Path, pack: str, mark: str, home: str) -> Path:
     return target
 
 
-def _mark_text(voice: Voice, names: dict[str, str] | None, home: str) -> str:
+def _mark_text(
+    voice: Voice,
+    names: dict[str, str] | None,
+    home: str,
+    said: dict[str, str] | None = None,
+) -> str:
     kept: dict[str, Any] = {**asdict(voice), "home": home}
     if names is not None:
         kept["names"] = names
+    if said is not None:
+        kept["said"] = said
     return json.dumps(kept, ensure_ascii=False)
 
 
@@ -531,6 +590,14 @@ def _write(folder: Path, name: str, audio: bytes) -> None:
     unfinished.replace(folder / name)
 
 
+def _keep(folder: Path, file: str, suffix: str, audio: bytes) -> None:
+    """A recorded sound in a pack, in place of an earlier one, which an engine may have
+    spoken in another format; runs in the executor."""
+    _write(folder, f"{file}{suffix}", audio)
+    for other in AUDIO_TYPES.keys() - {suffix}:
+        (folder / f"{file}{other}").unlink(missing_ok=True)
+
+
 async def _say(hass: HomeAssistant, engine: str, source: str) -> tuple[str, bytes]:
     """The type of a sound and the sound. Whatever goes wrong in the engine is an error
     of Home Assistant, also an engine that never answers: nobody could record any more."""
@@ -561,13 +628,14 @@ async def _record(
     engine: str,
     media: dict[str, str],
     step: Step | None,
-) -> None:
-    """Record sounds into the folder of a pack."""
+) -> AsyncIterator[str]:
+    """Record sounds into the folder of a pack, and tell of each one that is there."""
     for done, (file, source) in enumerate(media.items(), start=1):
         suffix, audio = await _say(hass, engine, source)
-        await hass.async_add_executor_job(_write, folder, f"{file}{suffix}", audio)
+        await hass.async_add_executor_job(_keep, folder, file, suffix, audio)
         if step is not None:
             step(done, len(media))
+        yield file
 
 
 def failed(pack: str, err: Exception) -> HomeAssistantError:
@@ -591,8 +659,8 @@ async def _generate(
             translation_domain=DOMAIN, translation_key="voice_pack_no_media"
         )
     # The caller's words in the language of the voice, such as German for de-CH.
-    words = pack_words(await phrases(hass, voice.language))
-    names = None if players is None else _spoken_names(players, words)
+    _, words = await _calls(hass, voice, None, ())
+    names = None if players is None else _spoken_names(players)
     media = _media(hass, voice, {**words, **_texts(names or {})})
     target = found[1] / pack
     home = await async_home(hass)
@@ -608,9 +676,10 @@ async def _generate(
         raise _recorded_pack(pack) from err
     files = None if names is None else _files(names)
     try:
-        await _record(hass, staging, voice.engine, media, step)
+        async for _ in _record(hass, staging, voice.engine, media, step):
+            pass
         folder = await hass.async_add_executor_job(
-            _finish, staging, pack, _mark_text(voice, files, home), home
+            _finish, staging, pack, _mark_text(voice, files, home, words), home
         )
     except RecordedPackError as err:
         raise _recorded_pack(pack) from err
@@ -620,6 +689,7 @@ async def _generate(
         # A pack that is done has moved away from there. One that isn't has names of
         # players, whatever ended its recording.
         await hass.async_add_executor_job(shutil.rmtree, staging, True)
+    async_dispatcher_send(hass, PACK_CHANGED, pack)
     return {"pack": pack, "folder": str(folder), "sounds": len(media)}
 
 
@@ -627,10 +697,10 @@ async def _generate(
 Names = dict[str, tuple[str, str]]
 
 
-def _spoken_names(players: Iterable[str], calls: Iterable[str]) -> Names:
-    spelled = {name.strip().lower(): name for name in players}
-    files = name_files(spelled.values(), calls)
-    return {key: (file, spelled[key]) for key, file in files.items()}
+def _spoken_names(players: Iterable[str]) -> Names:
+    spelling = {name.strip().lower(): name for name in players}
+    files = name_files(spelling.values(), CALLS)
+    return {key: (file, spelling[key]) for key, file in files.items()}
 
 
 def _texts(names: Names) -> dict[str, str]:
@@ -646,14 +716,15 @@ def _remember(
     voice: Voice,
     names: dict[str, str] | None,
     home: str,
-    gone: Iterable[str],
+    said: dict[str, str] | None,
+    gone: Iterable[str] = (),
 ) -> None:
-    """Keep the names of a pack, and remove the files of those that are gone; runs
-    in the executor."""
+    """Keep the names and the words of a pack, and remove the files of the names that are
+    gone; runs in the executor."""
     for file in gone:
         for suffix in AUDIO_TYPES:
             (folder / f"{file}{suffix}").unlink(missing_ok=True)
-    _write(folder, MARK, _mark_text(voice, names, home).encode())
+    _write(folder, MARK, _mark_text(voice, names, home, said).encode())
 
 
 async def async_complete_voice_pack(
@@ -662,15 +733,17 @@ async def async_complete_voice_pack(
     players: Iterable[str],
     *,
     calls: bool,
-    forget: bool,
+    stay: Iterable[str] | None,
+    go_on: Callable[[], bool] | None = None,
     step: Step | None = None,
 ) -> int:
     """Record what a recorded pack lacks, in its own voice, and return the number of
     new sounds: the names of the players and, with `calls`, the calls that came with
-    a later release. With `forget`, the names of players who are gone go. Only the
-    files of names that the pack itself recorded are ever removed, and a pack that
-    somebody copied there stays as it is. One without names, such as that of the
-    action, stays without: nobody has chosen its engine for them."""
+    a later release or have other words since, as long as `go_on` says so. The names of
+    others go, except those that `stay`, all of them with None. Only the files of names
+    that the pack itself recorded are ever removed, and a pack that somebody copied there
+    stays as it is. One without names, such as that of the action, stays without: nobody
+    has chosen its engine for them."""
     async with _lock(hass):
         found = voice_folder(hass)
         if found is None or not valid_pack(pack):
@@ -678,11 +751,12 @@ async def async_complete_voice_pack(
         folder = found[1] / pack
         home = await async_home(hass)
         mark = await hass.async_add_executor_job(read_mark, folder, home)
-        if mark is None or mark.voice is None:
+        if mark is None or (voice := mark.voice) is None:
             raise _recorded_pack(pack)
         try:
+            mark = await _forget(hass, folder, home, mark, voice, players, stay)
             return await _complete(
-                hass, folder, home, mark.voice, mark.names, players, calls, forget, step
+                hass, folder, home, mark, voice, players, calls, go_on, step
             )
         except ServiceValidationError:
             raise
@@ -690,40 +764,73 @@ async def async_complete_voice_pack(
             raise failed(pack, err) from err
 
 
+async def _forget(
+    hass: HomeAssistant,
+    folder: Path,
+    home: str,
+    mark: Mark,
+    voice: Voice,
+    players: Iterable[str],
+    stay: Iterable[str] | None,
+) -> Mark:
+    """Remove the names of players who are gone from a pack."""
+    if stay is None or mark.names is None:
+        return mark
+    here = {name.strip().lower() for name in (*players, *stay)}
+    gone = [file for key, file in mark.names.items() if key not in here]
+    if not gone:
+        return mark
+    kept = {key: file for key, file in mark.names.items() if key in here}
+    await hass.async_add_executor_job(
+        _remember, folder, voice, kept, home, mark.said, gone
+    )
+    return replace(mark, names=kept)
+
+
 async def _complete(
     hass: HomeAssistant,
     folder: Path,
     home: str,
+    mark: Mark,
     voice: Voice,
-    recorded: dict[str, str] | None,
     players: Iterable[str],
     calls: bool,
-    forget: bool,
+    go_on: Callable[[], bool] | None,
     step: Step | None,
 ) -> int:
-    words = pack_words(await phrases(hass, voice.language))
-    names = {} if recorded is None else _spoken_names(players, words)
-    kept = dict(recorded or {})
-    gone = [kept.pop(key) for key in list(kept) if key not in names] if forget else []
-    if gone:
-        await hass.async_add_executor_job(_remember, folder, voice, kept, home, gone)
+    names, said = mark.names, mark.said
     sounds = await hass.async_add_executor_job(pack_sounds, folder, home) or {}
-    new = {key: name for key, name in names.items() if key not in sounds}
-    media = {
-        **(
-            {key: text for key, text in words.items() if key not in sounds}
-            if calls
-            else {}
-        ),
-        **_texts(new),
-    }
-    if not media:
-        return 0
-    _engine(hass, voice.engine)
-    asked = _media(hass, voice, media)
-    # The names first, then their files: a file that nobody knows of would stay behind
-    # its player.
-    known = None if recorded is None else {**kept, **_files(new)}
-    await hass.async_add_executor_job(_remember, folder, voice, known, home, ())
-    await _record(hass, folder, voice.engine, asked, step)
-    return len(asked)
+    lacking: dict[str, str] = {}
+    if calls:
+        known, lacking = await _calls(hass, voice, said, sounds)
+        said = {key: text for key, text in known.items() if key in sounds}
+    new = {}
+    if names is not None:
+        spoken = _spoken_names(players)
+        new = {key: name for key, name in spoken.items() if key not in sounds}
+        # The names first, then their files: a file that nobody knows of would stay
+        # behind its player.
+        names = {**names, **_files(new)}
+    asked: dict[str, str] = {}
+    if media := {**lacking, **_texts(new)}:
+        _engine(hass, voice.engine)
+        asked = _media(hass, voice, media)
+    remember = partial(_remember, folder, voice, names, home)
+    if new or said != mark.said:
+        await hass.async_add_executor_job(remember, said)
+    recorded = 0
+    try:
+        async for file in _record(hass, folder, voice.engine, asked, step):
+            recorded += 1
+            if file in lacking:
+                said = {**(said or {}), file: lacking[file]}
+            else:
+                # Somebody may wait for this name.
+                async_dispatcher_send(hass, PACK_CHANGED, folder.name)
+            if go_on is not None and not go_on():
+                break
+    finally:
+        if lacking:
+            await hass.async_add_executor_job(remember, said)
+            async_dispatcher_send(hass, PACK_CHANGED, folder.name)
+    return recorded

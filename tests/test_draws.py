@@ -259,7 +259,9 @@ async def test_the_caller_calls_the_last_leg_and_the_draw(hass):
     assert words == {"call": "Game shot, and the leg, Sam! The match is a draw."}
     words = (await caller(hass, "de")).words("match_drawn", {"player": 1, "players": 2})
     assert words == {
-        "call": "Game shot, und das Leg, Spieler 1! Das Match endet unentschieden."
+        "call": "Game shot, und das Leg, Spieler 1! Das Match endet unentschieden.",
+        "spoken": "Gehm schott, und das Legg, Spieler 1! "
+        "Das Mätsch endet unentschieden.",
     }
 
 

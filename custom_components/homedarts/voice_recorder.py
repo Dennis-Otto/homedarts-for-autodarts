@@ -1,6 +1,7 @@
 """The settings of the caller record a voice pack with one tap: which engines Home
 Assistant has and which voices they speak, a recording that goes on when the page is
-closed, and the names of the players, which follow the profiles from then on.
+closed, and what the pack needs from then on by itself: the name of whoever takes part
+in a game, as soon as they do, and the calls of a new release, while nobody plays.
 
 A name is personal. It is recorded with the engine that somebody chose here for the pack and
 with no other, and the settings say where that engine speaks. A pack that somebody copied
@@ -11,8 +12,10 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Iterator
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -21,12 +24,15 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 from homeassistant.util import language as language_util
 from homeassistant.util.hass_dict import HassKey
 
 from .calls import phrases
 from .const import DOMAIN
+from .moments import parse_moment
 from .voices import (
     AUDIO_TYPES,
     CALLS,
@@ -37,6 +43,7 @@ from .voices import (
     async_complete_voice_pack,
     async_generate_voice_pack,
     async_home,
+    async_lacking,
     failed,
     pack_sounds,
     read_mark,
@@ -46,6 +53,7 @@ from .voices import (
 )
 
 if TYPE_CHECKING:
+    from .games import BoardGames
     from .games_coordinator import AutodartsGamesCoordinator
     from .runtime import AutodartsConfigEntry
 
@@ -54,6 +62,9 @@ RECORDING_CHANGED = f"{DOMAIN}_voice_recording"
 LAST: HassKey[Recording] = HassKey(f"{DOMAIN}_voice_recording")
 
 KEEPING: HassKey[Keeping] = HassKey(f"{DOMAIN}_voice_names")
+
+# After so long without a dart, nobody plays a game any more that still stands there.
+LEFT_STANDING = timedelta(minutes=10)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -72,11 +83,13 @@ class Recording:
 
 @dataclass
 class Keeping:
-    """The one task that keeps the names of the packs up to date, however many legs end
-    while it waits for an engine, and whether the players changed since it looked."""
+    """The one task that keeps the packs up to date, however often the players change
+    while it waits for an engine, whether they did since it looked, and when a game last
+    began or ended."""
 
     running: bool = False
     changed: bool = False
+    touched: datetime | None = None
 
 
 @callback
@@ -87,18 +100,46 @@ def recording_state(hass: HomeAssistant) -> dict[str, Any] | None:
 
 
 @callback
-def players(hass: HomeAssistant) -> tuple[list[str], bool]:
-    """The players who have finished a leg on any board, and whether every board is
-    there to tell: only then a missing player is one who is gone."""
-    names: list[str] = []
-    every = True
+def _boards(hass: HomeAssistant) -> Iterator[BoardGames | None]:
+    """The games of every board, None for a board that isn't loaded."""
     for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
-        if entry.state is not ConfigEntryState.LOADED:
-            every = False
-            continue
-        profiles = entry.runtime_data.local.games.practice.profiles.players.values()
+        loaded = entry.state is ConfigEntryState.LOADED
+        yield entry.runtime_data.local.games if loaded else None
+
+
+@callback
+def players(hass: HomeAssistant) -> tuple[list[str], list[str] | None]:
+    """Whose names a pack says, on any board: those who have finished a leg, and whoever
+    takes part in a game or a tournament right now. And whose names stay in a pack besides:
+    everybody with a profile, or None, all of them, while a board is away, whose players
+    nobody knows."""
+    names: list[str] = []
+    stay: list[str] = []
+    boards = list(_boards(hass))
+    for games in filter(None, boards):
+        profiles = games.practice.profiles.players.values()
         names += [profile.name for profile in profiles if profile.legs_played]
-    return names, every
+        names += [*games.practice.at_the_board(), *games.tournament.entrants()]
+        stay += [profile.name for profile in profiles]
+    return names, None if None in boards else stay
+
+
+@callback
+def _quiet(hass: HomeAssistant) -> bool:
+    """Whether nobody plays on any board, so that an engine can speak for a while. A game
+    that somebody left standing, as before an update, is no reason to wait for ever."""
+    touched = hass.data.setdefault(KEEPING, Keeping()).touched
+    entries = hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+    # Also a board that is just being set up again.
+    known = [getattr(entry, "runtime_data", None) for entry in entries]
+    played = [
+        at
+        for runtime in filter(None, known)
+        if runtime.local.games.practice.goes_on
+        for at in (touched, parse_moment(runtime.local.games.training.last_activity))
+        if at is not None
+    ]
+    return all(dt_util.utcnow() - at > LEFT_STANDING for at in played)
 
 
 def _packs(voices: Path, home: str) -> list[tuple[str, set[str], Mark | None]]:
@@ -115,7 +156,8 @@ def _packs(voices: Path, home: str) -> list[tuple[str, set[str], Mark | None]]:
 
 async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The packs to choose from: the number of their sounds, and of a pack that the
-    integration recorded how many calls it lacks, and names where it has any."""
+    integration recorded how many calls it lacks or says with other words than today, and
+    names where it has any."""
     found = voice_folder(hass)
     if found is None:
         return []
@@ -125,8 +167,9 @@ async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
     for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
         missing = 0
         if mark and mark.voice:
-            wanted = CALLS if mark.names is None else CALLS | names
-            missing = len(wanted - sounds)
+            missing = len(await async_lacking(hass, mark.voice, mark, sounds))
+            if mark.speaks_names:
+                missing += len(names - CALLS - sounds)
         packs.append(
             {
                 "pack": pack,
@@ -262,9 +305,9 @@ def async_complete_voice(hass: HomeAssistant, pack: str, language: str) -> None:
     release, and the names of the players in a pack that has names."""
     _refuse_busy(hass)
     last = hass.data[LAST] = Recording(pack)
-    names, every = players(hass)
+    names, stay = players(hass)
     work = async_complete_voice_pack(
-        hass, pack, names, calls=True, forget=every, step=_step(hass, last)
+        hass, pack, names, calls=True, stay=stay, step=_step(hass, last)
     )
     _start(hass, last, work, language)
 
@@ -312,29 +355,37 @@ async def async_reason(
     return text.format(**(err.translation_placeholders or {})) if text else str(err)
 
 
-async def async_keep_names(hass: HomeAssistant) -> None:
+async def async_keep_packs(hass: HomeAssistant) -> None:
     """Record the names of new players in the packs that have names, and remove those
-    of players who are gone. What fails, as while the engine is off, is tried again
-    with the next leg."""
+    of players who are gone. While nobody plays, the calls that such a pack lacks come as
+    well, until a game begins: somebody chose its engine here for whatever it says. What
+    fails, as while the engine is off, is tried again when the players change."""
     found = voice_folder(hass)
     if found is None:
         return
     home = await async_home(hass)
     for pack, _, mark in await hass.async_add_executor_job(_packs, found[1], home):
-        if mark is None or mark.names is None:
+        if mark is None or not mark.speaks_names:
             continue
-        names, every = players(hass)
+        names, stay = players(hass)
+        quiet = partial(_quiet, hass)
+        calls = quiet()
         try:
             await async_complete_voice_pack(
-                hass, pack, names, calls=False, forget=every
+                hass,
+                pack,
+                names,
+                calls=calls,
+                stay=stay,
+                go_on=quiet if calls else None,
             )
         except HomeAssistantError as err:
-            _LOGGER.debug("The voice pack %s lacks names: %s", pack, err)
+            _LOGGER.debug("The voice pack %s lacks sounds: %s", pack, err)
 
 
 @callback
-def _names_changed(hass: HomeAssistant) -> None:
-    """Look at the names of the packs, and once more when the players change while a
+def _keep_packs(hass: HomeAssistant) -> None:
+    """Look at what the packs lack, and once more when the players change while a
     recording is still going on."""
     keeping = hass.data.setdefault(KEEPING, Keeping())
     keeping.changed = True
@@ -346,7 +397,7 @@ def _names_changed(hass: HomeAssistant) -> None:
         try:
             while keeping.changed:
                 keeping.changed = False
-                await async_keep_names(hass)
+                await async_keep_packs(hass)
         finally:
             keeping.running = False
 
@@ -357,24 +408,30 @@ def _names_changed(hass: HomeAssistant) -> None:
 def async_follow_players(
     hass: HomeAssistant, entry: AutodartsConfigEntry, local: AutodartsGamesCoordinator
 ) -> None:
-    """Keep the names of the packs up to date with the players of a board: after each
-    leg, and when a player is renamed or deleted."""
-    profiles = local.games.practice.profiles
+    """Keep the packs up to date with a board: when a game begins or ends, after each leg,
+    when a player is renamed or deleted, and once Home Assistant has started, as after an
+    update."""
+    games = local.games
 
-    def legs() -> dict[str, int]:
-        return {
-            profile.name: profile.legs_played
-            for profile in profiles.players.values()
-            if profile.legs_played
-        }
+    def playing() -> tuple[Any, ...]:
+        profiles = games.practice.profiles.players.values()
+        legs = [(profile.name, profile.legs_played) for profile in profiles]
+        now = [*games.practice.at_the_board(), *games.tournament.entrants()]
+        return legs, now, games.practice.goes_on
 
-    known = legs()
+    known = playing()
 
     @callback
     def follow() -> None:
         nonlocal known
-        if (now := legs()) != known:
+        if (now := playing()) != known:
             known = now
-            _names_changed(hass)
+            hass.data.setdefault(KEEPING, Keeping()).touched = dt_util.utcnow()
+            _keep_packs(hass)
+
+    @callback
+    def started(hass: HomeAssistant) -> None:
+        _keep_packs(hass)
 
     entry.async_on_unload(local.async_add_listener(follow))
+    entry.async_on_unload(async_at_started(hass, started))

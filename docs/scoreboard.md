@@ -277,9 +277,9 @@ The browser's voice sounds different on every device, and like a robot on many, 
 <img src="images/en/caller-voice.png" alt="The voice of the caller in the settings of the automatic dashboard: the browser's voice is chosen, and below Record a better voice stands Piper, which speaks at home, with the voice Alan and the buttons Listen and Record this voice" width="520">
 
 - **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
-- **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player follows after the first finished leg, a renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
+- **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player is recorded as the first game begins, and the first call with the name waits a moment for it; a call that comes before the sound is there leaves the name out. A renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
-- **New calls of a later release** come into an earlier recording with a tap on **Record … new calls** beside it, not by themselves. A pack that the action recorded has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
 
 ### Voice packs
 
@@ -302,9 +302,9 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | The match | `matchshot`, then the winner's name |
 | Who throws first | The player's name, `first_to_throw`, then `matchon` for a match, where the pack has it, or `gameon` |
 | What a player requires | `yr_40`, or `you_require` and then `c_40` or `40`; in a match, the player's name first |
-| A player's name | A file named like the player in lower case, such as `alex.mp3`; without one, the browser's voice says the name |
+| A player's name | A file named like the player in lower case, such as `alex.mp3`; without one, the browser's voice says the name, and a voice that you recorded in the settings leaves it out |
 | [Every dart](#for-blind-and-low-vision-players) | By its bed `t20`, `d16`, `s5` or `5`, `bull` for the 25 and `bullseye`, by its points `1` to `60`, and `outside` for a miss |
-| The route of a checkout | The files of its beds; with the score, `c_62` or `62` first |
+| The route of a checkout | The files of its beds; with the score, `c_62` or `62` first, and that alone where the way out is the number itself, such as single 8 with 8 left |
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
 | Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name, `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2`; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |

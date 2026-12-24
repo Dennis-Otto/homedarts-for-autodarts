@@ -396,6 +396,16 @@ class PracticeGame:
         self._announced: str | None = None
 
     @property
+    def goes_on(self) -> bool:
+        """Whether a game or a training game is played, also one that waits for darts."""
+        return self.played != "" and not self.over
+
+    def at_the_board(self) -> list[str]:
+        """The names of the players of the game that goes on, none between games."""
+        seats = range(len(self.players)) if self.goes_on else ()
+        return [name for seat in seats if (name := self._name(seat))]
+
+    @property
     def over(self) -> bool:
         """The match is over: it has a winner, or it ended in a draw."""
         return self.winner is not None or self.tied
