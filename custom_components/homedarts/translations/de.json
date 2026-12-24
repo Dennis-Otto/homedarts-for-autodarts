@@ -959,6 +959,60 @@
     "voice_pack_any_double": {
       "message": "Beliebiges Double"
     },
+    "voice_pack_mark": {
+      "message": "Ein Mark"
+    },
+    "voice_pack_marks": {
+      "message": "{count} Marks"
+    },
+    "voice_pack_run": {
+      "message": "Ein Run"
+    },
+    "voice_pack_runs": {
+      "message": "{count} Runs"
+    },
+    "voice_pack_shown": {
+      "message": "Die {number} ist im Spiel"
+    },
+    "voice_pack_draw": {
+      "message": "Game shot, und das Leg! Das Match endet unentschieden."
+    },
+    "voice_pack_tie": {
+      "message": "Das Leg endet unentschieden. Es wird noch einmal gespielt."
+    },
+    "voice_pack_limit_leg": {
+      "message": "Rundenlimit, und das Leg!"
+    },
+    "voice_pack_limit_match": {
+      "message": "Rundenlimit, und das Match!"
+    },
+    "voice_pack_leave": {
+      "message": "Stell dir die"
+    },
+    "voice_pack_numbers": {
+      "message": "Die Zahlen"
+    },
+    "voice_pack_and_bull": {
+      "message": "und das Bull"
+    },
+    "voice_pack_any_treble": {
+      "message": "Beliebiges Triple"
+    },
+    "voice_pack_next": {
+      "message": "Nächstes Match"
+    },
+    "voice_pack_against": {
+      "message": "gegen"
+    },
+    "voice_pack_wins": {
+      "message": "gewinnt das Turnier!"
+    },
+    "voice_pack_on": {
+      "message": "Caller an"
+    },
+    "voice_pack_bot": {
+      "message": "Bot"
+    },
     "voice_pack_name": {
       "message": "Das Voice-Pack {pack} hat keinen gültigen Ordnernamen: bis zu 64 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche, die mit einem Buchstaben oder einer Ziffer beginnen und enden."
     },

@@ -23,13 +23,16 @@ from pathlib import Path
 from typing import Any, cast
 
 from pages import (
+    ADD_VOICE,
     CARDS_DRAWN,
     FRAMES,
     MAKE_FILM,
+    REMOVE_VOICE,
     STATES,
     expect_state,
     find,
     open_card_form,
+    open_voices,
     probe,
     run_until,
     settle,
@@ -4044,6 +4047,98 @@ def strategy_editor(browser: Browser) -> None:
     page.close()
 
 
+# A call of three sounds of the pack as the speakers get it: the pauses between its tones in
+# seconds, and the loudness of each tone. The clock of an offline context stands still until
+# it renders, so the caller has put every sound on it before. Home Assistant serves the cards
+# as one file, which hands out none of its functions, so the page gets the files themselves.
+MEASURE_CALL = """
+async (pack) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { callerVoice, playCall, voicePack } = await import('/source-of-the-cards/caller.js');
+  const voice = voicePack(await hass.callWS({ type: 'homedarts/voice_pack', pack }));
+  const context = new OfflineAudioContext(1, 48000 * 12, 48000);
+  callerVoice.rest = 0;
+  const parts = ['next_match', 'against', 'yr_40'].map((key) => ({ url: voice.sounds.get(key)[0] }));
+  const fetch = (url) => hass.fetchWithAuth(url);
+  playCall(parts, '', { round: callerVoice.round, fetch, context, even: voice.recorded });
+  while (!callerVoice.playing) await new Promise((done) => setTimeout(done, 20));
+  const samples = (await context.startRendering()).getChannelData(0);
+  const tones = [];
+  for (let at = 0; at < samples.length; at += 480) {
+    const part = samples.subarray(at, at + 480);
+    const loud = Math.sqrt(part.reduce((sum, value) => sum + value * value, 0) / part.length);
+    if (loud < 0.01) continue;
+    const last = tones[tones.length - 1];
+    if (last && at - last.end < 480 * 3) last.end = at + 480;
+    else tones.push({ start: at, end: at + 480 });
+  }
+  const loudness = tones.map(({ start, end }) => {
+    const part = samples.subarray(start + 480, end - 480);
+    return Math.sqrt(part.reduce((sum, value) => sum + value * value, 0) / part.length);
+  });
+  const pauses = tones.slice(1).map(({ start }, index) => (start - tones[index].end) / 48000);
+  callerVoice.rest = 0;
+  return { pauses, loudness, recorded: voice.recorded, sounds: voice.sounds.size };
+}
+"""
+
+
+def better_voice(browser: Browser) -> None:
+    """The settings of the automatic dashboard record a voice with one tap: the engine is a
+    stand-in whose sentences are tones between silences, loud and soft in turn. The pack is
+    chosen, has the names of the players, and a call of it sounds like one sentence."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
+    page.add_init_script(CAPTURE_ERRORS)
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({CARDS})().some((card) => card.shadowRoot?.querySelector('.board svg'))",
+        timeout=30000,
+    )
+    entry = page.evaluate(ADD_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    voice = open_voices(page)
+    # Those at home come first; Home Assistant has Google Translate from the start.
+    engine = voice.locator(".engine").first
+    check(
+        "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
+    )
+    engine.locator("[data-do=_engine]").click()
+    engine.locator("[data-do=_record]").click()
+    voice.locator("progress").wait_for(timeout=15000)
+    chosen = voice.locator(".voice", has=page.locator("input:checked"))
+    expect(chosen).to_contain_text("recorded by HomeDarts", timeout=90000)
+    expect(chosen).to_contain_text("Alan medium en_GB")
+    check(voice.locator(".error").count() == 0, "The settings show an error")
+    chose = page.locator("homedarts-strategy-editor").evaluate(
+        "(editor) => editor._config.scoreboard.caller_voice"
+    )
+    pack = "Alan medium en_GB"
+    check(chose == pack, f"The settings chose {chose}")
+    page.route(
+        "**/source-of-the-cards/**",
+        lambda route: route.fulfill(
+            body=read(
+                f"frontend/{route.request.url.split('/source-of-the-cards/')[1]}"
+            ),
+            content_type="text/javascript",
+        ),
+    )
+    measured = page.evaluate(MEASURE_CALL, pack)
+    pauses, loudness = measured["pauses"], measured["loudness"]
+    check(
+        len(pauses) == 2 and all(0.05 < pause < 0.25 for pause in pauses),
+        f"The pauses within a call are {pauses} s",
+    )
+    check(max(loudness) < 1.15 * min(loudness), f"The sounds are as loud as {loudness}")
+    # Every call, and the names of the players of the demo.
+    check(measured["sounds"] > 474, f"The pack has {measured['sounds']} sounds")
+    page.evaluate(REMOVE_VOICE, entry)
+    page.keyboard.press("Escape")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
 def light_theme(browser: Browser) -> None:
     page, problems = open_board(browser, "light")
     check(page.evaluate(RENDERED) == 1, "Card not rendered in the light theme")
@@ -4710,6 +4805,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
             lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
+        Step("better voice", 1, lambda: better_voice(browser), budget=180),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),
         Step("a hung step", 3, lambda: hung_step(browser), budget=20, drill=True),

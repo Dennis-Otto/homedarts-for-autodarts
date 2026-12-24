@@ -53,6 +53,7 @@ from .sensor import SYSTEM_SENSORS
 from .services import async_setup_services
 from .shipped_blueprints import async_install_blueprints
 from .storage import TrainingStore
+from .voice_recorder import async_follow_players
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -151,6 +152,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) ->
             _remove_other_generation(hass, entry, local.board_manager_2)
     # Moments of online matches arrive as board events, if switched on.
     runtime.bridge = await async_setup_bridge(hass, entry, local)
+    async_follow_players(hass, entry, local)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     local.async_start()
     return True

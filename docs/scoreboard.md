@@ -229,7 +229,7 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results` and `call_sounds` switch each kind of call on or off. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. A [voice pack](#voice-packs) gives the caller a real voice instead. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results` and `call_sounds` switch each kind of call on or off. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
 ### For blind and low-vision players
 
@@ -258,12 +258,27 @@ A visit of Sam at 81 in a match, with all three on:
 
 The bot's turns get the darts, but no route and no target. With a [voice pack](#voice-packs), the darts, routes and targets play the files of their beds, and the browser's voice says a call the pack lacks a file for.
 
+### A better voice
+
+The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
+
+1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**.
+2. Under **Voice**, tap **Record a better voice**. You see the text-to-speech engines that Home Assistant has, choose a voice of your language and tap **Listen** for a sample.
+3. Tap **Record this voice** and save. It takes a few minutes and goes on when you close the page; until it is done, the browser's voice calls.
+
+<img src="images/en/caller-voice.png" alt="The voice of the caller in the settings of the automatic dashboard: the browser's voice is chosen, and below Record a better voice stands Piper, which speaks at home, with the voice Alan and the buttons Listen and Record this voice" width="520">
+
+- **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
+- **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player follows after the first finished leg, a renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
+- **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
+- **New calls of a later release** come into an earlier recording with a tap on **Record … new calls** beside it, not by themselves.
+
 ### Voice packs
 
-The browser's voice sounds different on every device, and robotic on many. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is, and the action [`homedarts.generate_voice_pack`](entities.md#record-a-voice-pack-homedartsgenerate_voice_pack) records one with a text-to-speech engine of Home Assistant, such as [Piper](https://www.home-assistant.io/integrations/piper/) for a voice that never leaves your home.
+A recorded voice is a voice pack, and so are the packs of others. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is. The integration never changes a pack that you copied there.
 
-1. Put the pack in a folder of `homedarts/voices` in the media folder, for example `/media/homedarts/voices/russ-bray/` on Home Assistant OS, with the *Samba share* or the *File editor* app. Or record one: **Settings → Tools → Actions**, *HomeDarts for Autodarts: Generate voice pack*, with your engine, its language and a name such as `piper-en`; it takes a few minutes.
-2. Enter the name of the folder as *Voice pack* in the caller options of the card's editor, `caller_voice: russ-bray`, or for the automatic dashboard in its settings, *Scoreboard view*.
+1. Put the pack in a folder of `homedarts/voices` in the media folder, for example `/media/homedarts/voices/russ-bray/` on Home Assistant OS, with the *Samba share* or the *File editor* app. Or [record one](#a-better-voice); for an automation, the action [`homedarts.generate_voice_pack`](entities.md#record-a-voice-pack-homedartsgenerate_voice_pack) does it, without the names of players.
+2. Choose the folder under **Voice** in the settings of the caller, in YAML `caller_voice: russ-bray`.
 3. Tap **Caller**. Each tap that switches it on asks for the pack again, so files you added since count from then on.
 
 <picture>
@@ -282,8 +297,11 @@ The browser's voice sounds different on every device, and robotic on many. A voi
 | [Every dart](#for-blind-and-low-vision-players) | By its bed `t20`, `d16`, `s5` or `5`, `bull` for the 25 and `bullseye`, by its points `1` to `60`, and `outside` for a miss |
 | The route of a checkout | The files of its beds; with the score, `c_62` or `62` first |
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
+| Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
+| Only there: legs, matches and tournaments | `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
+| Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `bot`, `caller_on` |
 
-The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit or the next match of a tournament, is said by the browser's voice, as is a call whose file does not load. Each call waits until the one before has ended, so calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack.
+The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Each call waits until the one before has ended, so calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack.
 
 ## Between games: idle mode
 

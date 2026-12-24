@@ -20,6 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
+import { VOICE_FIELD_TYPE } from "./voice-picker.js";
 import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf, TRICK_LEVELS } from "./showtime.js";
 
 const deviceField = { name: "device_id", selector: { device: { filter: { integration: "homedarts" } } } };
@@ -50,8 +51,8 @@ const colorField = (name, defaultColor) => ({
   selector: { ui_color: defaultColor ? { default_color: defaultColor } : {} },
 });
 const accentField = colorField("accent_color", "primary");
-// The voice pack of the caller, a folder of the media folder.
-const voiceField = { name: "caller_voice", selector: { text: {} } };
+// The voice of the caller: the browser's, a voice pack, or one to record.
+const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE };
 // Every dart called by its points or its bed, for players who cannot see the board well.
 const dartCallsField = () => dropdown("call_darts", "call_darts", DART_CALLS);
 // Where the overlay of a stream lies in the picture, and the colour that a chroma key takes out.
@@ -123,7 +124,8 @@ const formFields = (schema) => schema.flatMap((field) => (field.schema ? formFie
 // The editor form of a card: its fields in the page language, labels and help,
 // and a check that sends options the form cannot show to the code editor.
 export function cardForm(schema, defaults) {
-  const fields = formFields(schema);
+  // The voice has an element of its own instead of a selector.
+  const fields = formFields(schema).filter((field) => field.selector);
   const options = new Map(
     fields
       .filter((field) => field.selector.select && !field.selector.select.custom_value)

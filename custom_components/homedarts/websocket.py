@@ -1,10 +1,10 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
 form of a player for the training card, the summary of a match of the history for
-the players card, the sounds of a voice pack for the caller of the scoreboard, the
-films for its big moments and the clips of the highlights for its replay, the own training
-plans of a board for the editor of the training card, the darts of the players as they
-dress them, and the power and the light of a board for the Board view of the automatic
-dashboard."""
+the players card, the sounds of a voice pack for the caller of the scoreboard and what
+its settings need to record one, the films for its big moments and the clips of the
+highlights for its replay, the own training plans of a board for the editor of the training
+card, the darts of the players as they dress them, and the power and the light of a board
+for the Board view of the automatic dashboard."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -38,7 +40,16 @@ from .plans import (
 )
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
-from .voices import PACK_LENGTH, async_voice_pack
+from .voice_recorder import (
+    RECORDING_CHANGED,
+    async_complete_voice,
+    async_reason,
+    async_record_voice,
+    async_voice_engines,
+    async_voice_packs,
+    recording_state,
+)
+from .voices import PACK_LENGTH, Voice, async_recorded, async_voice_pack
 
 if TYPE_CHECKING:
     # Home Assistant 2026.10 validates with probatio and makes "voluptuous" an alias
@@ -54,6 +65,10 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_form)
     websocket_api.async_register_command(hass, ws_match_summary)
     websocket_api.async_register_command(hass, ws_voice_pack)
+    websocket_api.async_register_command(hass, ws_voice_packs)
+    websocket_api.async_register_command(hass, ws_voice_recording)
+    websocket_api.async_register_command(hass, ws_voice_engines)
+    websocket_api.async_register_command(hass, ws_record_voice)
     websocket_api.async_register_command(hass, ws_films)
     websocket_api.async_register_command(hass, ws_clips)
     websocket_api.async_register_command(hass, ws_plans)
@@ -170,7 +185,99 @@ async def ws_voice_pack(
             msg["id"], websocket_api.ERR_NOT_FOUND, "No such voice pack"
         )
         return
-    connection.send_result(msg["id"], {"pack": msg["pack"], "sounds": sounds})
+    connection.send_result(
+        msg["id"],
+        {
+            "pack": msg["pack"],
+            "sounds": sounds,
+            "recorded": await async_recorded(hass, msg["pack"]),
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_packs"})
+@websocket_api.async_response
+async def ws_voice_packs(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The voice packs to choose from in the settings of the caller, for every user."""
+    connection.send_result(msg["id"], {"packs": await async_voice_packs(hass)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_recording"})
+@callback
+def ws_voice_recording(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Tell how far the recording of a voice pack is: now, with each of its sounds and
+    at its end, null when none was recorded since Home Assistant started."""
+
+    @callback
+    def changed(state: dict[str, Any] | None) -> None:
+        connection.send_event(msg["id"], {"recording": state})
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(
+        hass, RECORDING_CHANGED, changed
+    )
+    connection.send_result(msg["id"])
+    changed(recording_state(hass))
+
+
+LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/voice_engines",
+        vol.Required("language"): LANGUAGE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_voice_engines(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The engines that can record a voice pack in a language, with their voices; for
+    administrators, who may record."""
+    engines = await async_voice_engines(hass, msg["language"])
+    connection.send_result(msg["id"], {"engines": engines})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/record_voice",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        # A pack of the integration that gets what it lacks, or the voice of a new one.
+        vol.Exclusive("pack", "what"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Exclusive("voice", "what"): {
+            vol.Required("engine"): cv.entity_domain("tts"),
+            vol.Required("language"): LANGUAGE,
+            vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
+            vol.Optional("voice"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        },
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_record_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Start to record a voice pack, or what one lacks, and answer with its name;
+    homedarts/voice_recording tells the rest."""
+    language = msg["language"]
+    try:
+        if voice := msg.get("voice"):
+            spoken = Voice(voice["engine"], voice["language"], voice.get("voice"))
+            pack = await async_record_voice(hass, spoken, voice["name"], language)
+        else:
+            pack = msg.get("pack", "")
+            async_complete_voice(hass, pack, language)
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, language)
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"], {"pack": pack})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/films"})

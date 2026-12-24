@@ -1,0 +1,359 @@
+// The voice of the caller in the settings: the packs that are there, a sample of each, and a
+// better one that an engine of Home Assistant records.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { $, $$, loadCards, makeHass, settle, window } from "./dom.mjs";
+
+const { document } = window;
+const { callerAudio, callerVoice, VOICE_FIELD_ELEMENT } = await loadCards();
+
+const heard = [];
+window.speechSynthesis = { speak: ({ text, lang }) => heard.push([text, lang]), cancel() {} };
+globalThis.SpeechSynthesisUtterance = class {
+  constructor(text) {
+    this.text = text;
+  }
+};
+
+class FakeAudioContext {
+  currentTime = 0;
+  resume() {}
+  async decodeAudioData(file) {
+    if (file === "broken") throw new Error("No sound");
+    return { file, sampleRate: 1000, length: 1, numberOfChannels: 1, getChannelData: () => [1] };
+  }
+  createGain() {
+    return { gain: {}, connect() {} };
+  }
+  createBufferSource() {
+    const source = { connect() {}, stop() {} };
+    source.start = () => {
+      heard.push(source.buffer.file);
+      setImmediate(() => source.onended?.());
+    };
+    return source;
+  }
+}
+
+const PACKS = [
+  { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57 },
+  { pack: "russ-bray", sounds: 600, recorded: false, missing: 0 },
+];
+const PIPER = {
+  engine: "tts.piper",
+  name: "Piper",
+  at_home: true,
+  voices: [
+    { language: "en_GB", voice: "alan", name: "Alan" },
+    { language: "en_US", voice: "amy", name: "Amy" },
+  ],
+};
+const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", at_home: false, voices: [{ language: "en", voice: null, name: null }] };
+const PLAYERS = {
+  entities: { "sensor.players": { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" } },
+  states: { "sensor.players": { state: "2", attributes: { players: [{ name: "Sam" }, { name: "Robin" }] } } },
+};
+
+// The element as the form of Home Assistant shows it, with the answers of the integration.
+async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {} } = {}) {
+  const asked = [];
+  const api = [];
+  const told = { tell: null, stopped: 0, packs };
+  const answers = {
+    "homedarts/voice_packs": () => ({ packs: told.packs }),
+    "homedarts/voice_engines": () => ({ engines }),
+    "homedarts/record_voice": (message) => ({ pack: message.pack ?? "Alan en_GB" }),
+    "homedarts/voice_pack": ({ pack }) => ({ pack, sounds, recorded: true }),
+  };
+  const hass = {
+    ...makeHass(),
+    ...(players ? PLAYERS : {}),
+    user: { is_admin: admin },
+    config: { components },
+    callWS: async (message) => {
+      asked.push(message);
+      if (message.type in refuse) throw refuse[message.type];
+      return answers[message.type](message);
+    },
+    callApi: async (...call) => {
+      api.push(call);
+      if (refuse.api) throw new Error("away");
+      return { path: "/api/tts_proxy/1.mp3" };
+    },
+    fetchWithAuth: async (url) => ({ ok: true, arrayBuffer: async () => url.split("/").at(-1) }),
+    connection: {
+      subscribeMessage: async (callback, message) => {
+        if (refuse.subscribe) throw new Error("unknown command");
+        assert.equal(message.type, "homedarts/voice_recording");
+        told.tell = (state) => callback({ recording: state });
+        callback({ recording });
+        return () => (told.stopped += 1);
+      },
+    },
+  };
+  const element = document.createElement(VOICE_FIELD_ELEMENT);
+  const values = [];
+  document.body.addEventListener("value-changed", (event) => event.target === element && values.push(event.detail.value));
+  Object.assign(element, { label: "Voice", helper: "Recorded calls", data });
+  element.hass = hass;
+  document.body.append(element);
+  await settle();
+  const button = (name) => $$(element, "button").find((item) => (item.getAttribute("aria-label") ?? item.textContent).includes(name));
+  const press = async (name) => {
+    button(name).click();
+    for (let turn = 0; turn < 12; turn += 1) await settle();
+  };
+  return { element, asked, api, told, values, button, press, hass };
+}
+
+const rows = (element) =>
+  $$(element, ".voice").map((row) => [row.querySelector("span").firstChild.data, row.querySelector("small").textContent, row.querySelector("input").checked]);
+
+test.beforeEach(() => {
+  heard.length = 0;
+  callerAudio.context = null;
+  callerVoice.sounds.clear();
+  callerVoice.rest = 0;
+  window.AudioContext = FakeAudioContext;
+});
+test.afterEach(() => document.body.replaceChildren());
+
+test("the packs that are there stand beside the browser's voice", async () => {
+  const { element, values, asked } = await picker();
+  assert.deepEqual(rows(element), [
+    ["The browser's voice", "Sounds different on every device, and like a robot on many", true],
+    ['by "me" <b>', "419 calls, recorded by HomeDarts", false],
+    ["russ-bray", "600 calls", false],
+  ]);
+  assert.equal($(element, "legend").textContent, "Voice");
+  assert.deepEqual(asked.map(({ type }) => type), ["homedarts/voice_packs"]);
+  const radios = $$(element, "input");
+  radios[2].focus();
+  radios[2].checked = true;
+  radios[2].dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.equal(element.data, "russ-bray");
+  // The choice keeps the focus, so the arrow keys go on from it.
+  assert.equal(element.shadowRoot.activeElement.value, "russ-bray");
+  radios[0].checked = true;
+  $$(element, "input")[0].dispatchEvent(new window.Event("change", { bubbles: true }));
+  // The browser's voice is no setting at all.
+  assert.deepEqual(values, ["russ-bray", undefined]);
+});
+
+test("a pack that is gone still shows as the choice", async () => {
+  const { element } = await picker({ data: "gone", packs: [] });
+  assert.deepEqual(rows(element).at(-1), ["gone", "Not in /media/homedarts/voices, so the browser's voice speaks", true]);
+});
+
+test("a tap on Listen says two calls of a pack", async () => {
+  const file = (name) => [`/media/v/${name}.mp3`];
+  const sounds = { 180: file("180"), sam: file("sam"), yr_40: file("yr_40"), 40: file("40") };
+  const { element, press, hass } = await picker({ sounds });
+  await press("Listen to russ-bray");
+  assert.deepEqual(heard.splice(0), ["180.mp3", "sam.mp3", "yr_40.mp3"]);
+  // Without the name of a player, the call for somebody alone.
+  delete sounds.sam;
+  await press("Listen to russ-bray");
+  assert.deepEqual(heard.splice(0), ["180.mp3", "yr_40.mp3"]);
+  await press("Listen to The browser's voice");
+  assert.deepEqual(heard.splice(0), [["One hundred and eighty! Robin, you require 40.", "en"]]);
+  hass.callWS = async () => {
+    throw { message: "No such voice pack" };
+  };
+  await press("Listen to russ-bray");
+  assert.deepEqual(heard, []);
+  assert.equal($(element, ".error").textContent, "No such voice pack");
+});
+
+test("without sound in the browser, a sample stays silent", async () => {
+  delete window.AudioContext;
+  const { press } = await picker({ sounds: { 180: ["/media/v/180.mp3"] } });
+  await press("Listen to russ-bray");
+  assert.deepEqual(heard, []);
+});
+
+test("an engine says a sample, with a real name only at home", async () => {
+  const { element, press, api, asked } = await picker();
+  window.fetch = async () => ({ ok: true, arrayBuffer: async () => "sample" });
+  await press("Record a better voice");
+  assert.deepEqual(asked.at(-1), { type: "homedarts/voice_engines", language: "en" });
+  const [piper, cloud] = $$(element, ".engine");
+  assert.match(piper.textContent, /Speaks at home: nothing leaves your home/);
+  // A single voice stands beside the name instead of in a list.
+  assert.match(cloud.textContent, /Cloud <i>, en.*the names of your players go to its provider/s);
+  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["Alan (en_GB)", "Amy (en_US)"]);
+  piper.querySelector("select").value = "1";
+  await press("Listen to Piper");
+  await press("Listen to Cloud");
+  assert.deepEqual(api, [
+    [
+      "POST",
+      "tts_get_url",
+      {
+        engine_id: "tts.piper",
+        language: "en_US",
+        message: "One hundred and eighty! Robin, you require 40.",
+        options: { voice: "amy" },
+      },
+    ],
+    ["POST", "tts_get_url", { engine_id: "tts.cloud", language: "en", message: "One hundred and eighty! Alex, you require 40." }],
+  ]);
+  assert.deepEqual(heard.splice(0), ["sample", "sample"]);
+  // The voice that was chosen stays while the settings are drawn anew.
+  window.fetch = async () => ({ ok: true, arrayBuffer: async () => "broken" });
+  callerVoice.sounds.clear();
+  await press("Listen to Piper");
+  assert.equal($(element, ".error").textContent, "The engine gave no sample. Look whether it runs, and try again.");
+  assert.equal($(element, "select").value, "1");
+  await press("Record a better voice");
+  assert.equal($(element, ".engine"), null);
+  delete window.fetch;
+});
+
+test("one tap records a voice, chooses it and shows how far it is", async () => {
+  const { element, press, asked, told, values } = await picker({ data: "russ-bray", players: false });
+  await press("Record a better voice");
+  await press("Record this voice");
+  assert.deepEqual(asked.at(-1), {
+    type: "homedarts/record_voice",
+    language: "en",
+    voice: { engine: "tts.piper", language: "en_GB", name: "Alan", voice: "alan" },
+  });
+  // Chosen at once, so that the page may be closed.
+  assert.deepEqual(values, ["Alan en_GB"]);
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0 });
+  assert.deepEqual(rows(element).at(-1), ["Alan en_GB", "Speaks as soon as it is recorded, the browser's voice until then", true]);
+  assert.match($(element, ".box").textContent, /close the page if you like: the recording goes on/);
+  // Meanwhile, nothing else can be recorded.
+  assert.equal($$(element, "button").some((button) => /Record/.test(button.textContent)), false);
+  const bar = $(element, "progress");
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0 });
+  assert.equal(bar.max, 1);
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 120, total: 476 });
+  assert.equal($(element, "progress"), bar);
+  assert.deepEqual([bar.value, bar.max], [120, 476]);
+  assert.equal($(element, ".state").textContent, "Alan en_GB: 120 of 476 calls recorded");
+  told.packs = [{ pack: "Alan en_GB", sounds: 476, recorded: true, missing: 0 }];
+  told.tell({ pack: "Alan en_GB", state: "done", done: 476, total: 476 });
+  await settle();
+  assert.deepEqual(rows(element).at(-1), ["Alan en_GB", "476 calls, recorded by HomeDarts", true]);
+  assert.equal($(element, "progress"), null);
+});
+
+test("an engine without voices records with its own name", async () => {
+  const { press, asked } = await picker({ engines: [CLOUD] });
+  await press("Record a better voice");
+  await press("Record this voice");
+  assert.deepEqual(asked.at(-1).voice, { engine: "tts.cloud", language: "en", name: "Cloud <i>" });
+});
+
+test("an earlier pack gets its new calls with a tap", async () => {
+  const { element, press, asked, values, told } = await picker({ data: PACKS[0].pack });
+  assert.equal($$(element, ".voice button").filter((button) => /new calls/.test(button.textContent)).length, 1);
+  await press("Record 57 new calls");
+  assert.deepEqual(asked.at(-1), { type: "homedarts/record_voice", language: "en", pack: PACKS[0].pack });
+  assert.deepEqual(values, []);
+  told.tell({ pack: PACKS[0].pack, state: "recording", done: 1, total: 57 });
+  told.tell({ pack: PACKS[0].pack, state: "failed", error: null });
+  // It was the choice before and stays it, whatever became of the new calls.
+  assert.deepEqual(values, []);
+});
+
+test("a recording that fails says why, and the voice from before comes back", async () => {
+  const { element, press, told, values } = await picker({ data: "russ-bray" });
+  await press("Record a better voice");
+  await press("Record this voice");
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 476 });
+  told.tell({ pack: "Alan en_GB", state: "failed", done: 5, total: 476, error: "Piper is not running" });
+  await settle();
+  assert.deepEqual(values, ["Alan en_GB", "russ-bray"]);
+  assert.equal($(element, ".error").textContent, "Piper is not running");
+});
+
+test("a recording that Home Assistant refuses changes nothing", async () => {
+  const refuse = { "homedarts/record_voice": new Error("A voice pack is being generated.") };
+  const { element, press, values } = await picker({ refuse });
+  await press("Record a better voice");
+  await press("Record this voice");
+  assert.deepEqual(values, []);
+  assert.equal($(element, ".error").textContent, "A voice pack is being generated.");
+});
+
+test("a page that comes back finds the recording again", async () => {
+  const recording = { pack: "Alan en_GB", state: "recording", done: 40, total: 476 };
+  const { element, told } = await picker({ data: "Alan en_GB", recording });
+  assert.equal($(element, "progress").value, 40);
+  element.hass = element._hass;
+  element.remove();
+  await settle();
+  assert.equal(told.stopped, 1);
+  document.body.append(element);
+  await settle();
+  assert.equal($(element, "progress").value, 40);
+});
+
+test("the engine that Home Assistant starts with is no reason to hide the better ones", async () => {
+  for (const [engines, ways] of [
+    [[CLOUD], 2],
+    [[CLOUD, PIPER], 0],
+    [[{ ...CLOUD, engine: "tts.home_assistant_cloud" }], 0],
+  ]) {
+    const { element, press } = await picker({ engines });
+    await press("Record a better voice");
+    assert.equal($$(element, ".engine").length, engines.length);
+    assert.equal($$(element, ".box a").length, ways);
+    assert.equal(element.shadowRoot.textContent.includes("There are two ways to a voice that sounds more like a person"), ways > 0);
+    document.body.replaceChildren();
+  }
+});
+
+test("without an engine, the settings show the two ways to one", async () => {
+  for (const [components, links] of [
+    [["hassio", "my", "cloud"], ["/_my_redirect/supervisor_addon?addon=core_piper", "/config/cloud"]],
+    [["hassio"], ["https://www.home-assistant.io/integrations/piper/", "https://www.nabucasa.com/"]],
+  ]) {
+    const { element, press } = await picker({ engines: [], components });
+    await press("Record a better voice");
+    assert.deepEqual($$(element, ".box a").map((link) => link.getAttribute("href")), links);
+    assert.deepEqual($$(element, ".box a").map((link) => link.textContent), ["Open Piper", "Open Home Assistant Cloud"]);
+    element.remove();
+  }
+});
+
+test("only administrators record, and everybody chooses", async () => {
+  const { element } = await picker({ admin: false });
+  assert.equal($$(element, "button").some((button) => /Record/.test(button.textContent)), false);
+  assert.match(element.shadowRoot.textContent, /An administrator of Home Assistant can record a better voice here/);
+  assert.equal(rows(element).length, 3);
+});
+
+test("an integration that has none of it leaves the browser's voice", async () => {
+  const refuse = { subscribe: true, "homedarts/voice_packs": {} };
+  const { element } = await picker({ refuse });
+  assert.equal(rows(element).length, 1);
+  assert.equal($(element, ".error"), null);
+  element.remove();
+  // Not on a page yet, and without label and help.
+  const bare = document.createElement(VOICE_FIELD_ELEMENT);
+  bare.data = "russ-bray";
+  assert.equal(bare.shadowRoot.innerHTML, "");
+  document.body.append(bare);
+  bare.data = "x";
+  assert.equal(bare.shadowRoot.innerHTML, "");
+  const { hass } = await picker();
+  bare.hass = hass;
+  await settle();
+  assert.equal($(bare, "legend").textContent, "");
+});
+
+test("the voice passes axe-core's WCAG 2.1 A and AA rules", async () => {
+  const { element, press } = await picker({ data: "gone" });
+  await press("Record a better voice");
+  window.eval(readFileSync(new URL("../../node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
+  const result = await window.axe.run(element.shadowRoot.querySelector("fieldset").parentNode.host, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+  });
+  assert.deepEqual(Array.from(result.violations, ({ id, nodes }) => [id, ...Array.from(nodes, ({ html }) => html)]), []);
+});

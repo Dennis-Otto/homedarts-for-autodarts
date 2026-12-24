@@ -959,6 +959,60 @@
     "voice_pack_any_double": {
       "message": "Willekeurige dubbel"
     },
+    "voice_pack_mark": {
+      "message": "Eén mark"
+    },
+    "voice_pack_marks": {
+      "message": "{count} marks"
+    },
+    "voice_pack_run": {
+      "message": "Eén run"
+    },
+    "voice_pack_runs": {
+      "message": "{count} runs"
+    },
+    "voice_pack_shown": {
+      "message": "{number} doet mee"
+    },
+    "voice_pack_draw": {
+      "message": "Game shot, en de leg! De wedstrijd eindigt in een gelijkspel."
+    },
+    "voice_pack_tie": {
+      "message": "De leg eindigt gelijk. Hij wordt opnieuw gespeeld."
+    },
+    "voice_pack_limit_leg": {
+      "message": "Rondelimiet, en de leg!"
+    },
+    "voice_pack_limit_match": {
+      "message": "Rondelimiet, en de wedstrijd!"
+    },
+    "voice_pack_leave": {
+      "message": "Laat over"
+    },
+    "voice_pack_numbers": {
+      "message": "De getallen"
+    },
+    "voice_pack_and_bull": {
+      "message": "en de bull"
+    },
+    "voice_pack_any_treble": {
+      "message": "Willekeurige triple"
+    },
+    "voice_pack_next": {
+      "message": "Volgende wedstrijd"
+    },
+    "voice_pack_against": {
+      "message": "tegen"
+    },
+    "voice_pack_wins": {
+      "message": "wint het toernooi!"
+    },
+    "voice_pack_on": {
+      "message": "Caller aan"
+    },
+    "voice_pack_bot": {
+      "message": "Bot"
+    },
     "voice_pack_name": {
       "message": "Het stempakket {pack} heeft geen geldige mapnaam: tot 64 letters, cijfers, spaties, punten, streepjes en underscores, die met een letter of een cijfer beginnen en eindigen."
     },
