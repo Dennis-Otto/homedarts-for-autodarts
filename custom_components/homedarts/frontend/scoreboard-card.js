@@ -1016,10 +1016,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
-    /* On its side, a phone has no room for a row more: the band takes that of the darts, but not
-       where somebody may want to correct them. */
+    /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
+       want to correct them only on a phone on its side, whose scores need the rest. */
     @media (orientation: landscape) {
       .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras)) > .visit { display: none; }
+    }
+    @media (orientation: landscape) and (max-height: 440px) {
+      .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
     }
   }
   /* Darts entered or corrected on a landscape screen: the pad beside the scores, where
