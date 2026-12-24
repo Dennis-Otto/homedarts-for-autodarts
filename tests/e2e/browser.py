@@ -1321,16 +1321,15 @@ def play_comfort(browser: Browser) -> None:
         f"() => ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.sum .value')?.textContent === '120'",
         timeout=15000,
     )
-    # The third dart entered by hand, then the next player with a second tap.
+    # The third dart entered by hand, then the next player with one tap.
     card.locator("[data-pad='multiplier'][data-value='3']").click()
     card.locator(".pad-number[data-value='T20']").click()
     page.wait_for_function(
         f"() => ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.sum .value')?.textContent === '180'",
         timeout=15000,
     )
-    card.locator("[data-pad='next']").click()
     label = card.locator("[data-pad='next']").text_content()
-    check(label == "Confirm?", f"Next player asks for a second tap: {label!r}")
+    check(label == "Next: Bot", f"The button names who throws next: {label!r}")
     card.locator("[data-pad='next']").click()
 
     # The bot throws, and Alex is up again; the undo takes both visits back.

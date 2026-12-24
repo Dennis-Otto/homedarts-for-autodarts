@@ -396,7 +396,7 @@ export const PAD_CSS = `
   .pad .secondary { color: var(--ad-accent-text); border-color: var(--ad-accent); background: var(--ad-own-tile, none); }
   /* A long name takes two lines at most and ends in dots. */
   .pad .up {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.3;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; line-height: 1.3;
   }
   .pad .secondary.go { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
   /* The board instead of the keys: a tap says where the dart is. Zoomed in, it draws
