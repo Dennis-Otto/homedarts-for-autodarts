@@ -1,0 +1,341 @@
+// The pages of a skin over the whole scoreboard: how they open and close, what they get, and the
+// games that they start.
+import assert from "node:assert/strict";
+import { beforeEach, mock, test } from "node:test";
+
+import { pageRules } from "../../custom_components/homedarts/frontend/lobby.js";
+import { $, $$, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
+import { browser, frame, look, resize } from "./skins-browser.mjs";
+import { recorded, thrown, throwsOf } from "./skins.mjs";
+
+const { register } = look;
+const said = [];
+for (const kind of ["info", "warn"]) mock.method(console, kind, (words) => said.push(words));
+beforeEach(() => {
+  said.length = 0;
+  resize(800, 450);
+});
+
+const at = (game, moment, throws) => {
+  const { practice, drill = { state: "unknown", attributes: {} } } = recorded(game, moment);
+  return {
+    "sensor.practice_remaining": practice,
+    "sensor.practice_target": drill,
+    "sensor.local_visit_score": { state: "0", attributes: { throws: throws ?? throwsOf(practice.attributes), recent_visits: [] } },
+  };
+};
+const X01 = at("501", "a visit under way");
+// Another game that begins: its first player has thrown nothing yet.
+const CRICKET = at("cricket", "a visit under way", []);
+CRICKET["sensor.practice_remaining"] = {
+  ...CRICKET["sensor.practice_remaining"],
+  attributes: { ...CRICKET["sensor.practice_remaining"].attributes, match: "another", moments: [] },
+};
+const DART = { "sensor.local_visit_score": { state: "20", attributes: { throws: [thrown("S20")], recent_visits: [] } } };
+const NO_DARTS = { "sensor.local_visit_score": { state: "0", attributes: { throws: [], recent_visits: [] } } };
+const NOTHING = { "sensor.practice_remaining": { state: "unknown", attributes: {} }, "sensor.practice_target": "unknown" };
+const OFFERED = { "select.practice_game": { state: "off", attributes: { options: ["off", "501", "cricket", "killer"] } } };
+
+const next = (card, states) => {
+  card.hass = update(card._hass, states);
+  frame();
+};
+const page = (card) => $(card, ".scoreboard > .page");
+const room = (card) => page(card)?.shadowRoot.querySelector(".room");
+const press = (target, key) => target.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, composed: true }));
+
+// A page that keeps what it got.
+const kept = (over = {}) => {
+  const got = { states: [], destroyed: 0 };
+  return {
+    got,
+    page: {
+      name: { en: "Rules", de: "Regeln" },
+      mount(root, state, ui) {
+        got.ui = ui;
+        got.states.push(state);
+        ui.render(root, ui.html`<h1>${state?.game.name ?? "none"}</h1><button>OK</button>`);
+        root.querySelector("button").addEventListener("click", () => ui.close(), { signal: ui.signal });
+        return { update: (now) => got.states.push(now), destroy: () => (got.destroyed += 1) };
+      },
+      ...over,
+    },
+  };
+};
+const wear = async (pages, states = X01, config = {}, options = {}) => {
+  const hass = makeHass({ states: { ...READY, ...OFFERED, ...states }, ...options });
+  const card = mount("homedarts-scoreboard-card", hass, { skin: register({ pages }), ...config });
+  await settle();
+  frame();
+  return { card, hass };
+};
+
+test("a page with a name has a button at the top, lies over everything and goes with its own button", async () => {
+  const { page: rules, got } = kept();
+  const { card } = await wear({ rules, hidden: { mount() {} } });
+  const buttons = $$(card, "header .page-button");
+  assert.deepEqual(buttons.map((button) => button.textContent), ["Rules"]);
+  assert.equal(page(card), null);
+  buttons[0].focus();
+  buttons[0].click();
+  assert.equal(page(card).getAttribute("role"), "dialog");
+  assert.equal(page(card).getAttribute("aria-label"), "Rules");
+  assert.equal(room(card).querySelector("h1").textContent, "501");
+  assert.equal($(card, ".main").inert, true);
+  // The new game screen below may be longer than the screen, the page isn't.
+  assert.equal($(card, ".scoreboard").classList.contains("paged"), true);
+  assert.match(card.shadowRoot.querySelector("style").textContent, /\.scoreboard\.full\.paged \{ height: calc\(100(dvh|vh) - var\(--ad-taken\)\); min-height: 0; max-height: none; \}/);
+  // The game goes on below, and the page hears of it.
+  next(card, CRICKET);
+  assert.deepEqual(got.states.map((state) => state.game.kind).slice(0, 1), ["x01"]);
+  assert.equal(got.states.at(-1).game.kind, "cricket");
+  next(card, NOTHING);
+  assert.equal(got.states.at(-1), null);
+  room(card).querySelector("button").click();
+  assert.equal(page(card), null);
+  assert.equal(got.destroyed, 1);
+  assert.equal(got.ui.signal.aborted, true);
+  assert.equal($(card, ".main").inert, false);
+  assert.equal(card.shadowRoot.activeElement, buttons[0]);
+  // What a page still asks for once it is closed does nothing.
+  got.ui.close();
+  got.ui.open("rules");
+  assert.equal(await got.ui.start({ game: "501" }), false);
+  assert.equal(page(card), null);
+  assert.deepEqual(said, []);
+});
+
+test("Escape closes a page, and nothing behind it hears that", async () => {
+  const { card } = await wear({ rules: kept().page });
+  let heard = 0;
+  const listener = () => (heard += 1);
+  window.document.addEventListener("keydown", listener);
+  $(card, ".page-button").click();
+  press(page(card), "Tab");
+  assert.ok(page(card));
+  press(page(card), "Escape");
+  window.document.removeEventListener("keydown", listener);
+  assert.equal(heard, 1);
+  assert.equal(page(card), null);
+});
+
+test("a page opens another one in its place, and says which one there isn't", async () => {
+  const [one, two] = [kept(), kept({ name: undefined })];
+  const { card } = await wear({ one: one.page, two: two.page });
+  $(card, ".page-button").click();
+  one.got.ui.open("three");
+  assert.match(said.join(), /ui\.open\("three"\) is none of the pages/);
+  one.got.ui.open("two");
+  assert.equal(one.got.destroyed, 1);
+  assert.equal($$(card, ".page").length, 1);
+  assert.equal(page(card).getAttribute("aria-label"), "Test");
+});
+
+test("an introduction opens with a new game and goes with its first dart", async () => {
+  const intro = kept({ name: undefined, intro: true });
+  const { card } = await wear({ intro: intro.page });
+  // Not in the middle of a game.
+  assert.equal(page(card), null);
+  next(card, CRICKET);
+  assert.ok(page(card));
+  next(card, DART);
+  assert.equal(page(card), null);
+  // Once for a game, also when its dart is taken back.
+  next(card, CRICKET);
+  assert.equal(page(card), null);
+});
+
+test("an introduction waits until the darts of the last game are pulled, unless others land first", async () => {
+  const pages = { intro: kept({ name: undefined, intro: true }).page };
+  const { "sensor.practice_remaining": game, "sensor.local_visit_score": pulled } = CRICKET;
+  const { card } = await wear(pages);
+  next(card, { "sensor.practice_remaining": game });
+  assert.equal(page(card), null);
+  next(card, { "sensor.local_visit_score": pulled });
+  assert.ok(page(card));
+  const { card: quick } = await wear(pages);
+  next(quick, { "sensor.practice_remaining": game });
+  next(quick, DART);
+  next(quick, { "sensor.local_visit_score": pulled });
+  assert.equal(page(quick), null);
+});
+
+test("an introduction leaves a page that somebody has open, and that one stays with a dart", async () => {
+  const { card } = await wear({ rules: kept().page, intro: kept({ name: undefined, intro: true }).page });
+  $(card, ".page-button").click();
+  next(card, CRICKET);
+  assert.equal(page(card).getAttribute("aria-label"), "Rules");
+  next(card, X01);
+  assert.equal(page(card).getAttribute("aria-label"), "Rules");
+});
+
+test("an outro opens once a game is over, and goes with the next one", async () => {
+  const outro = kept({ name: undefined, outro: true });
+  const { "sensor.practice_remaining": game } = X01;
+  const { attributes } = game;
+  const over = { ...NO_DARTS, "sensor.practice_remaining": { ...game, attributes: { ...attributes, winner: 1, state: "won" } } };
+  const { card } = await wear({ outro: outro.page });
+  assert.equal(page(card), null);
+  next(card, over);
+  assert.ok(page(card));
+  assert.equal(outro.got.states[0].game.over, true);
+  assert.equal(page(card).className, "page clear");
+  // The new game screen doesn't come up by itself below it.
+  card._openLobby(true);
+  assert.equal(card._lobby ?? null, null);
+  // The game goes on after a correction, ends again, and another one starts.
+  next(card, X01);
+  assert.equal(page(card), null);
+  next(card, over);
+  assert.ok(page(card));
+  next(card, CRICKET);
+  assert.equal(page(card), null);
+  // Not where the scoreboard opens after the end.
+  const { card: late } = await wear({ outro: outro.page }, over);
+  next(late, over);
+  assert.equal(page(late), null);
+});
+
+test("a page gives the players start scores of their own", async () => {
+  const { page: party, got } = kept();
+  const { card, hass } = await wear({ party }, NOTHING);
+  const started = async (game) => {
+    $(card, ".page-button").click();
+    await got.ui.start({ game: "501", players: ["Alex", "Sam"], ...game });
+    return hass.calls.filter(([, service]) => service === "start_game").at(-1)[2].start_scores;
+  };
+  assert.deepEqual(await started({ starts: [0, 301.9] }), [0, 301]);
+  assert.deepEqual(await started({ starts: [-5, "x", 401], bot: 50 }), [0, 0, 401]);
+  assert.equal(await started({}), undefined);
+});
+
+test("a page gives a game its rules", async () => {
+  const { page: party, got } = kept();
+  const { card, hass } = await wear({ party }, NOTHING);
+  const started = async (game) => {
+    $(card, ".page-button").click();
+    await got.ui.start({ game: "501", players: ["Alex", "Sam"], ...game });
+    const { in_mode, out_mode, bull_mode, max_rounds, bull_off } = hass.calls.filter(([, service]) => service === "start_game").at(-1)[2];
+    return [in_mode, out_mode, bull_mode, max_rounds, bull_off];
+  };
+  const asBefore = await started({});
+  assert.deepEqual(await started({ in: "double", out: "master", outerBull: 50, rounds: 15, bullOff: true }), ["double", "master", "50_50", 15, true]);
+  assert.deepEqual(await started({ outerBull: 25, rounds: 99, bullOff: false }), [...asBefore.slice(0, 2), "25_50", 50, false]);
+  assert.equal((await started({ rounds: null }))[3], 0);
+  // What no rule can be changes nothing.
+  assert.deepEqual(await started({ in: "triple", out: 2, outerBull: 30, rounds: "x", bullOff: "yes", threeInABed: 1 }), asBefore);
+  // Only Wild Mouse has it, and only on a board that knows it.
+  assert.deepEqual(pageRules({ threeInABed: false }), { three_in_a_bed: false });
+});
+
+test("a page starts a game that the board offers", async () => {
+  const { page: party, got } = kept();
+  const people = [{ name: "Alex", recent_average: 61.5 }, { name: "Sam" }];
+  const { card, hass } = await wear({ party }, { ...NOTHING, "sensor.player_profiles": { state: "2", attributes: { players: people } } });
+  $(card, ".page-button").click();
+  assert.deepEqual(got.ui.games().map(({ id }) => id).sort(), ["501", "cricket", "killer"]);
+  assert.ok(got.ui.games().every(({ name }) => name));
+  assert.deepEqual(got.ui.people().map(({ name, average }) => [name, average]), [["Alex", 61.5], ["Sam", null]]);
+  assert.equal(await got.ui.start({ game: "golf" }), false);
+  assert.equal(await got.ui.start(), false);
+  assert.ok(page(card));
+  assert.equal(await got.ui.start({ game: "killer", players: [" Alex ", "Sam"] }), true);
+  assert.equal(page(card), null);
+  const call = hass.calls.find(([, service]) => service === "start_game");
+  assert.equal(call[2].game, "killer");
+  assert.deepEqual(call[2].players, ["Alex", "Sam"]);
+});
+
+test("a page ends a game that is being played only where it says so", async () => {
+  const { page: party, got } = kept();
+  const { card, hass } = await wear({ party });
+  $(card, ".page-button").click();
+  assert.equal(await got.ui.start({ game: "cricket", players: ["Alex"] }), false);
+  assert.ok(page(card));
+  assert.equal(await got.ui.start({ game: "cricket", players: ["Alex"], replace: true }), true);
+  assert.equal(hass.calls.filter(([, service]) => service === "start_game").length, 1);
+});
+
+test("a page that fails goes, and the console says why", async () => {
+  const broken = {
+    mounts: { name: "A", mount() { throw new Error("no mount"); } },
+    updates: { name: "B", mount: () => ({ update() { throw new Error("no update"); } }) },
+    ends: { name: "C", mount: () => ({ destroy() { throw new Error("no end"); } }) },
+    words: { name: "D", mount: () => ({ update() { throw "no words"; }, destroy() { throw "no farewell"; } }) },
+    empty: null,
+  };
+  const { card } = await wear(broken);
+  const [a, b, c, d] = $$(card, ".page-button");
+  a.click();
+  assert.equal(page(card), null);
+  assert.match(said.at(-1), /failed in a page \(no mount\)/);
+  b.click();
+  next(card, CRICKET);
+  assert.equal(page(card), null);
+  assert.match(said.at(-1), /failed in a page \(no update\)/);
+  c.click();
+  press(page(card), "Escape");
+  assert.equal(page(card), null);
+  assert.match(said.at(-1), /failed in destroy\(\) of a page \(no end\)/);
+  // Not everything that is thrown is an error.
+  d.click();
+  next(card, X01);
+  assert.match(said.at(-2), /failed in a page \(no words\)/);
+  assert.match(said.at(-1), /failed in destroy\(\) of a page \(no farewell\)/);
+  assert.equal($(card, ".main").inert, false);
+});
+
+test("another look, or a skin that comes anew, takes the pages and their buttons away", async () => {
+  const { page: rules, got } = kept();
+  const { card } = await wear({ rules });
+  $(card, ".page-button").click();
+  card.setConfig({ skin: "standard" });
+  await settle();
+  assert.equal(page(card), null);
+  assert.equal($(card, ".page-button"), null);
+  assert.equal(got.destroyed, 1);
+});
+
+test("the preview of the editor has no pages, and an older browser gets its containers", async () => {
+  const { card } = await wear({ rules: kept().page });
+  card.preview = true;
+  card._update();
+  assert.equal($(card, ".page-button"), null);
+  const supports = mock.method(browser.CSS ?? window.CSS, "supports", () => false);
+  const { card: old } = await wear({ rules: kept().page });
+  $(old, ".page-button").click();
+  assert.ok(room(old).querySelector("h1"));
+  supports.mock.restore();
+});
+
+test("the pictures and the sounds of a page end with it", async (t) => {
+  const seen = [];
+  const bell = {
+    name: "Bell",
+    mount(_, __, ui) {
+      ui.play("bell");
+      ui.frame(() => seen.push("drawn"));
+    },
+  };
+  const { card } = await wear({ bell });
+  const stop = t.mock.fn();
+  t.mock.method(card._look, "play", (_, sounds, name) => sounds.set(name, { stop }));
+  $(card, ".page-button").click();
+  frame();
+  assert.deepEqual(seen, ["drawn"]);
+  assert.equal(stop.mock.callCount(), 0);
+  press(page(card), "Escape");
+  frame();
+  assert.deepEqual(seen, ["drawn"]);
+  assert.equal(stop.mock.callCount(), 1);
+});
+
+test("a page gets no state from a board whose game is gone", async () => {
+  const { page: rules, got } = kept();
+  const { card } = await wear({ rules });
+  const states = Object.entries(card._hass.states).filter(([id]) => !id.includes("practice_remaining"));
+  card.hass = { ...card._hass, states: Object.fromEntries(states) };
+  frame();
+  $(card, ".page-button").click();
+  assert.deepEqual(got.states, [null]);
+});

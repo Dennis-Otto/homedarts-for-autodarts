@@ -294,6 +294,29 @@ const moment = (event, state, ui) => {
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
 
+## Pages
+
+`pages` are pages of your own over the whole scoreboard, such as the rules, a look back at the evening or a quick start for a party. They get taps, which a scene doesn't:
+
+```js
+const pages = {
+  rules: {
+    name: { en: "Rules", de: "Regeln" },
+    mount(root, state, ui) {
+      ui.render(root, ui.html`<h1>${state?.game.name ?? "HomeDarts"}</h1><button>OK</button>`);
+      root.querySelector("button").addEventListener("click", () => ui.close(), { signal: ui.signal });
+    },
+  },
+};
+```
+
+- **`name`** gives the page a button at the top of the scoreboard. Without one, only `ui.open("rules")` in another page opens it.
+- **`intro: true`** opens the page with every new game. It goes with the first dart, so nobody has to close it to play.
+- **`outro: true`** opens the page once a game is over, such as for the next game of a party. It goes when that starts. Without a ground of its own, the result shows through.
+- **`mount`** can return `{ update(state, ui), destroy() }`. `state` is `null` while no game is being played.
+- **`ui.close()`** closes the page, and so does Escape. A touch screen has no Escape, so every page needs a button.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. `ui.games()` are those that the board offers, and `ui.people()` its players with their averages.
+
 ## Settings, fonts and files
 
 - **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
@@ -368,5 +391,5 @@ Only take pictures, fonts and logos that you may pass on.
 - **Everything that [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes.game`, `colors`, `moment`, `prepare`, `sounds` and `pictures` are new and can still change until the first skins have run with them through one release.
+- `scenes.game`, `colors`, `moment`, `prepare`, `sounds`, `pictures` and `pages` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.

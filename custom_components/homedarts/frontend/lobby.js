@@ -387,6 +387,20 @@ export function rematchHtml(choice, ui, starting = false) {
 // The seats of the players in a match: the bot takes one, and players beyond them sit out.
 export const seatsFor = (choice) => gameRules(choice.game).maxPlayers - Number(botSeat(choice));
 
+// The rules that a page of a skin gives a game, as the choice has them; what it leaves out, or
+// what no rule can be, stays as the board has it.
+export function pageRules({ in: opening, out, outerBull, rounds, bullOff, threeInABed }) {
+  const limit = rounds === null ? 0 : rounds;
+  return {
+    ...(X01_MODES.includes(opening) && { in_mode: opening }),
+    ...(X01_MODES.includes(out) && { out_mode: out }),
+    ...((outerBull === 25 || outerBull === 50) && { bull_mode: `${outerBull}_50` }),
+    ...(Number.isInteger(limit) && { max_rounds: Math.min(Math.max(limit, 0), lastOf(ROUND_STEPS)) }),
+    ...(typeof bullOff === "boolean" && { bull_off: bullOff }),
+    ...(typeof threeInABed === "boolean" && { three_in_a_bed: threeInABed }),
+  };
+}
+
 // The start_game action for a choice; rules the game or the board does not have stay out.
 export function startGameData(choice, { entry = null, distance = false, bed = false } = {}) {
   const rules = gameRules(choice.game);
