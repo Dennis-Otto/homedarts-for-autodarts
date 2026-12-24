@@ -10,14 +10,14 @@ Jeder Dart, den das Board erkennt, wird in Home Assistant zu einer Zahl: dein 3-
 
 <img src="images/de/dashboard-strategy.png" alt="Die Trainingsansicht des automatischen Dashboards: die Trainingskarte mit 3-Dart-Average, Trefferbild, Statistik, Bestleistungen und letzten Aufnahmen, die Doubles-Karte und die Grafiken der Darts pro Tag und des 3-Dart-Averages" width="760">
 
-**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Wirst du besser?](#wirst-du-besser) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
+**Auf dieser Seite:** [Wo du was findest](#wo-du-was-findest) · [Trainingssessions](#trainingssessions) · [Wirst du besser?](#wirst-du-besser) · [Bestleistungen, Serie und Tagesziel](#bestleistungen-serie-und-tagesziel) · [Trefferbild und Dart-Positionen](#trefferbild-und-dart-positionen) · [Wohin zielen](#wohin-zielen) · [Fortschritt über die Zeit](#fortschritt-über-die-zeit) · [Doppelanalyse](#doppelanalyse) · [Spielerprofile](#spielerprofile) · [Der Abend](#der-abend) · [Wertung](#wertung) · [Erfolge](#erfolge) · [Trends und Streuung](#trends-und-streuung) · [Bestenliste](#bestenliste) · [Spieler und Personen](#spieler-und-personen) · [Wochenbericht](#wochenbericht) · [Trainingskalender](#trainingskalender) · [Export](#export) · [Backups](#backups) · [Deine Daten](#deine-daten)
 
 ## Wo du was findest
 
 | Wo | Was es zeigt |
 | --- | --- |
 | [Trainingskarte](cards.de.md#trainingskarte) | Ob du [besser wirst](#wirst-du-besser) und was du als Nächstes übst; die laufende Session: 3-Dart-Average, Trefferbild nach Feldern, Zahlen oder Dart-Positionen für die Session oder jeden Spieler, die Zielkarte, Statistik, Bestleistungen, letzte Aufnahmen und vergangene Sessions |
-| [Spielerkarte](cards.de.md#spielerkarte) | Statistik und Bestleistungen jedes Spielers mit Namen, Abzeichen, Wochentrends und Streuung, direkte Vergleiche, letzte Matches und der Export |
+| [Spielerkarte](cards.de.md#spielerkarte) | Statistik und Bestleistungen jedes Spielers mit Namen, Abzeichen, Wochentrends und Streuung, [wer heute was gewonnen hat](#der-abend), direkte Vergleiche, letzte Matches und der Export |
 | [Bestenliste](cards.de.md#bestenliste) | Die Rekorde aller Spieler, insgesamt, in den letzten vier Wochen oder in dieser Woche |
 | [Doubles-Karte](cards.de.md#doubles-karte) | Die Quote jedes Doubles, für alle oder einen Spieler |
 | Ansichten *Training* und *Spieler* des [automatischen Dashboards](cards.de.md#automatisches-dashboard) | Trainingskarte, Doubles-Karte und Grafiken der Darts pro Tag, des 3-Dart-Averages, der Legs pro Tag und der Quoten des Übungsspiels; Spielerkarte und Bestenliste |
@@ -187,6 +187,21 @@ Jeder Spieler mit Namen bekommt im Übungsspiel ein Profil mit Werten über sein
 - **Match-Verlauf:** die letzten 50 Matches mehrerer Spieler, mit Legs, Sätzen und Average jedes Spielers und den Zahlen der [Match-Zusammenfassung](games.de.md#match-zusammenfassung), etwa der Checkout-Quote, den 180ern und dem besten Leg. Tippe unter *Letzte Matches* der [Spielerkarte](cards.de.md#spielerkarte) auf ein Match, um seine Zusammenfassung wieder zu öffnen. Matches, die vor Version 2.4 gespeichert wurden, haben keine Zusammenfassung und bleiben einfache Zeilen.
 - **Turniere** zählen wie jedes Match: Ihre Legs, Matches und direkten Vergleiche fließen in die Profile. Ein [Unentschieden](games.de.md#best-of-und-unentschieden) zählt für beide Spieler als gespieltes Match, für keinen als gewonnenes, lässt die direkten Vergleiche, wie sie sind, und der Verlauf führt es als Unentschieden. [Turniere](games.de.md#turniere).
 - **Ein Tippfehler im Namen?** Benenne das Profil in seinem Menü auf der [Spielerkarte](cards.de.md#spielerkarte) um, oder mit [`homedarts.rename_player`](entities.de.md#spieler-umbenennen-oder-zusammenführen-homedartsrename_player): Statistik, Abzeichen, Bestleistungen, der Match-Verlauf und die Verknüpfung mit einer Person bleiben unter dem neuen Namen erhalten. **Ein Spieler unter zwei Namen,** etwa *Sam* und *Sammy*? Benenne den einen in den anderen um oder wähle *Zusammenführen mit …*, und beide werden ein Profil, als hätte ein Name alle Darts geworfen. [`homedarts.delete_player`](entities.de.md#spielerprofil-löschen-homedartsdelete_player) entfernt ein Profil mit seinem Fortschritt und seinen Abzeichen; der Match-Verlauf behält den Namen.
+
+## Der Abend
+
+Die [Spielerkarte](cards.de.md#spielerkarte) sagt unter *Der Abend bisher*, wer heute was gewonnen hat, über alle Spiele am Board: Matches, Legs und die höchste Aufnahme von allen, auch von Gästen ohne Namen, und wer führt. Einrichten musst du nichts.
+
+<img src="images/de/players-evening.png" alt="Der Abend bisher auf der Spielerkarte: Lea und Alex führen mit je zwei Matches und einer höchsten Aufnahme von 101, dahinter Kim, Max und Sam; darunter, wie viele Matches und Legs gespielt wurden, und die Taste Neuer Abend" width="760">
+
+- **Er beginnt mit dem ersten Dart eines Spiels** und geht über jedes Spiel weiter, auch nach einem Neustart von Home Assistant. Nach sechs Stunden ohne Dart beginnt die nächste Aufnahme einen neuen Abend. Bis dahin bleibt der letzte stehen, auch am nächsten Morgen, wenn seine Darts noch im Board stecken.
+- **Wer führt:** wer die meisten Matches gewonnen hat, und unter ihnen die meisten Legs. Es zählt nur, was jemand gegen jemanden gewinnt: Wer sich allein einwirft, führt damit nicht. Die Tabelle erscheint ab zwei Spielern.
+- **Die höchste Aufnahme** ist die aus X01 und dem Training *99 auf Triple 20*, wie im Profil.
+- **Ein Fehler zählt einmal:** Was du korrigierst oder rückgängig machst, stimmt danach auch im Abend.
+- **Neu anfangen:** *Neuer Abend*, zweimal angetippt, vergisst den Abend, genau wie [`homedarts.new_evening`](entities.de.md#neuen-abend-beginnen-homedartsnew_evening). Darts, die noch im Board sind, gehören zu keinem von beiden. Das Spiel geht weiter, und alle anderen Statistiken bleiben; nur die Aufnahme davor lässt sich nicht mehr rückgängig machen.
+- **Er bleibt zu Hause,** in Home Assistant beim Spiel, und nichts davon geht in den Verlauf. *Löschen* im Menü eines Spielers nimmt ihn auch aus dem Abend.
+
+[Skins](skins.de.md#eine-szene) können darauf aufbauen, etwa für ein Finale mit den Überraschungen des Abends, und [Templates](entities.de.md#der-abend-bisher) auch.
 
 ## Wertung
 

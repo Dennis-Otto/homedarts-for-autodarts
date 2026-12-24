@@ -566,6 +566,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self._async_changed()
         return deleted
 
+    async def async_new_evening(self) -> None:
+        """Forget what the evening has brought so far, see evening.py, with the visit
+        on the board: the next one begins another evening. The game being played and
+        the statistics stay."""
+        self.games.practice.new_evening()
+        await self._async_changed()
+
     async def async_rename_player(self, name: str, new_name: str) -> None:
         """Rename a player profile or merge it into another, see
         BoardGames.rename_player, and announce it with player_renamed; the same

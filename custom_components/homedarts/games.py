@@ -935,12 +935,14 @@ class BoardGames:
 
     def delete_player(self, name: str) -> bool:
         """Forget a player profile, and the name in the records, the player
-        slots and the next tournament; False when there is no profile by that
-        name. A player of the tournament being played stays."""
+        slots, the evening and the next tournament; False when nothing knows
+        that name. A player of the tournament being played stays."""
         if self.host is not None:
             self.host.tournament.check(name)
         self.tournament.forget(name)
-        deleted = self.practice.profiles.delete(name)
+        # Whoever has finished no leg yet has no profile, but a share of the evening.
+        known = self.practice.evening.knows(name)
+        deleted = self.practice.profiles.delete(name) or known
         if deleted:
             self.practice.forget(name)
             self.records.forget(name)

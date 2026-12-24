@@ -20,9 +20,10 @@ to hit has words of its own, see aim.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from .evening import Evening, Share
 from .scoring import BULL_25_50, score
 from .training import hit_key
 from .tricks import Seen
@@ -113,6 +114,15 @@ class Count(NamedTuple):
     leg: Leg | None = None
 
 
+class Landed(NamedTuple):
+    """The visit followed last, how many darts of it there were at most, and when the
+    newest of them landed, in milliseconds."""
+
+    visit: int
+    darts: int
+    at: int
+
+
 def finished(result: dict[str, Any]) -> dict[str, Any]:
     """A training game that ended, from its result: only Bob's 27 can be lost, and only
     a game for points has a score."""
@@ -154,6 +164,8 @@ class Moments:
         self.last = 0
         # The visit followed last, and how many darts of it were known.
         self._known = (0, 0)
+        # When its newest dart landed, see land.
+        self.landed = Landed(0, 0, 0)
 
     def _next(self, now: datetime) -> int:
         """The next id: the time in milliseconds, or one more than the last. A plain
@@ -161,6 +173,23 @@ class Moments:
         set up anew, a backup comes back or a power cut takes the last seconds."""
         self.last = max(self.last + 1, int(now.timestamp() * 1000))
         return self.last
+
+    def land(self, visit: int, darts: int, now: datetime) -> datetime:
+        """The visit has so many darts now: when the newest of them landed, or for one
+        without darts, when it began. Neither a look at darts that are still there, a
+        correction, an undo nor a restart is a throw."""
+        was = self.landed
+        if was.visit != visit or darts > was.darts:
+            self.landed = Landed(visit, darts, int(now.timestamp() * 1000))
+        elif not darts:
+            # They were none, such as a hand that the board took for a dart.
+            self.landed = was._replace(darts=0)
+        return self.landed_at(now)
+
+    def landed_at(self, now: datetime | None = None) -> datetime:
+        """When the newest dart of the visit followed last landed, in the time zone of
+        now."""
+        return datetime.fromtimestamp(self.landed.at / 1000, now.tzinfo if now else UTC)
 
     def tell(
         self,
@@ -242,7 +271,24 @@ class Moments:
         )
 
     def stored(self) -> dict[str, Any]:
-        return {"last": self.last, "told": list(self.told)}
+        return {
+            "last": self.last,
+            "told": list(self.told),
+            "landed": list(self.landed),
+        }
+
+    def _landed_before(self) -> Landed:
+        """When the darts of the last visit landed, for a store of before 2.16, by the
+        numbers of its facts, which are times."""
+        if not self.told:
+            return Landed(0, 0, 0)
+        visit = self.told[-1]["visit"]
+        darts = [
+            entry["id"]
+            for entry in self.told
+            if entry["visit"] == visit and entry["type"] == "dart"
+        ]
+        return Landed(visit, len(darts), max(darts, default=self.told[-1]["id"]))
 
     def restore(self, saved: object) -> None:
         """The facts as stored; what is no fact is left out."""
@@ -254,6 +300,14 @@ class Moments:
             if isinstance(entry, dict)
             and all(type(entry.get(key)) is int for key in ("id", "visit", "seat"))
             and isinstance(entry.get("type"), str)
+        )
+        landed = data.get("landed")
+        self.landed = (
+            Landed(*landed)
+            if isinstance(landed, list)
+            and len(landed) == len(Landed._fields)
+            and all(type(value) is int for value in landed)
+            else self._landed_before()
         )
         self.last = max(
             [
@@ -267,7 +321,7 @@ class Moments:
 class Ended(NamedTuple):
     """A visit whose darts were pulled, before the game books it: its number, its seat,
     the darts before it on the board and in it, what its darts brought, the sets of
-    everybody, and what the tricks see of it."""
+    everybody, when its newest dart landed, and what the tricks see of it."""
 
     visit: int
     seat: int
@@ -275,6 +329,7 @@ class Ended(NamedTuple):
     darts: int
     facts: list[Fact]
     sets: list[int]
+    at: datetime
     seen: Seen | None
 
 
@@ -287,8 +342,6 @@ class Teller(Moments):
         self._match = match
         # The visit booked last and the seat that threw it, for what it brings besides.
         self._booked: tuple[int, int] | None = None
-        # The visit that was complete last, and when: its darts may be pulled much later.
-        self._complete: tuple[int, datetime] | None = None
         # A visit, and its tricks that the events of the board have told already.
         self._heard: tuple[int, set[str]] = (-1, set())
 
@@ -297,7 +350,8 @@ class Teller(Moments):
         they brought, for whoever hears of the events of the board."""
         match = self._match
         last = self.last
-        facts, _ = self._facts(now, ended=False)
+        at = self.land(match.visit_id, len(match._thrown()), now)
+        facts, _ = self._facts(at, ended=False)
         self.tell(
             match.visit_id,
             match.up + 1,
@@ -328,7 +382,8 @@ class Teller(Moments):
     def end(self, now: datetime) -> Ended:
         """The visit whose darts were pulled, before the game books it."""
         match = self._match
-        facts, seen = self._facts(now, ended=True)
+        at = self.land(match.visit_id, len(match._thrown()), now)
+        facts, seen = self._facts(at, ended=True)
         return Ended(
             match.visit_id,
             match.up + 1,
@@ -336,6 +391,7 @@ class Teller(Moments):
             len(match._thrown()),
             facts,
             [player.sets for player in match.players],
+            at,
             seen,
         )
 
@@ -364,12 +420,38 @@ class Teller(Moments):
             ),
         ]
         self.tell(ended.visit, ended.seat, facts, ended.darts, now, offset=ended.offset)
+        match, evening = self._match, self._match.evening
+        # Complete before its darts were pulled, or the end of a leg.
+        whole = any(
+            fact.at is not None if fact.kind == "visit" else fact.kind in LEG_FACTS
+            for fact in facts
+        )
+        shares = Share(), Share()
+        if ended.visit != evening.left_out and evening.takes(
+            ended.at, ended.darts, whole
+        ):
+            told = self._of_visit(ended.visit)
+            evening.book(told, match.seats_taken, match.played, ended.at)
+            evening.last_at = ended.at
+            shares = evening.of(match.seated(ended.seat - 1)), evening.together
         if ended.seen:
             trick = next((fact.details for fact in facts if fact.kind == "trick"), None)
-            self._match.tricks.book(ended.seen, trick, len(ended.sets))
+            match.tricks.book(ended.seen, trick, len(ended.sets), *shares)
         # A leg that begins with the takeout has the next number already.
-        self._match.visit_id = max(self._match.visit_id, ended.visit + 1)
+        match.visit_id = max(match.visit_id, ended.visit + 1)
         return self._tricks(last)
+
+    def _of_visit(self, visit: int) -> list[dict[str, Any]]:
+        return [entry for entry in self.told if entry["visit"] == visit]
+
+    def evening(self) -> Evening:
+        """The evening with what the visit on the board has brought so far."""
+        match, evening = self._match, self._match.evening
+        if match.visit_id == evening.left_out:
+            return evening
+        facts = self._of_visit(match.visit_id)
+        at = self.landed_at()
+        return evening.with_visit(facts, match.seats_taken, match.played, at)
 
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
         """A best of the board that the visit booked last brought in a game: by the
@@ -390,10 +472,11 @@ class Teller(Moments):
 
     # -- the facts of a visit ----------------------------------------------------
 
-    def _facts(self, now: datetime, ended: bool) -> tuple[list[Fact], Seen | None]:
+    def _facts(self, at: datetime, ended: bool) -> tuple[list[Fact], Seen | None]:
         """What the darts of the visit have brought, worked out from its start, and the
         visit as the tricks see it once it is complete; with `ended`, as the visit
-        counts now that its darts are pulled."""
+        counts now that its darts are pulled. `at` is when the newest one landed: they
+        may be pulled much later."""
         match = self._match
         thrown = match._thrown()
         if match.bulling:
@@ -417,9 +500,7 @@ class Teller(Moments):
             visit = self._visit(thrown, count)
             facts.append(visit)
             if not match.bulling:
-                if self._complete is None or self._complete[0] != match.visit_id:
-                    self._complete = match.visit_id, now
-                seen = self._seen(visit, count, self._complete[1])
+                seen = self._seen(visit, count, at)
                 if trick := match.tricks.of(seen):
                     facts.append(Fact("trick", trick, count.done, whole=True))
         if count.leg:
@@ -429,13 +510,11 @@ class Teller(Moments):
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen:
         """The visit as the tricks see it, see tricks.py."""
         match, seat, beds = self._match, self._match.current, visit.details["beds"]
-        who = (match._name(seat) or f"#{seat + 1}").casefold()
         return Seen(
             match=match.serial,
             leg=match.leg_number,
             visit=match.visit_id,
             seat=seat + 1,
-            who=who,
             kind=match.kind,
             now=now,
             beds=beds,
@@ -450,7 +529,7 @@ class Teller(Moments):
             won=count.leg is not None,
             darts=match.players[seat].match_darts,
             **match.mode.standing(count),
-            **match.tricks.before(match.serial, seat + 1, who, now),
+            **match.tricks.before(match.serial, match.seated(seat), now),
         )
 
     def _points(self, dart: dict[str, Any]) -> int:

@@ -55,6 +55,13 @@ stop_plan:
       selector:
         config_entry:
           integration: homedarts
+new_evening:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
 delete_player:
   fields:
     config_entry_id:

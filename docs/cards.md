@@ -517,6 +517,7 @@ In detail:
 | --- | --- | --- | --- |
 | `device_id` | device | first board | The board to show |
 | `title` | text | *Players* | Card title |
+| `show_evening` | boolean | `true` | Show [what the evening has brought](statistics.md#the-evening) |
 | `show_head_to_head` | boolean | `true` | Show the head-to-head records |
 | `show_matches` | boolean | `true` | Show the recent matches |
 | `show_badges` | boolean | `true` | Show the badges |

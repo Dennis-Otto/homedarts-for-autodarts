@@ -414,3 +414,89 @@ test("without a game that can be played there is no state", () => {
   const old = made({ ...item, practice: { ...item.practice, attributes: { ...less, legs_to_win: undefined, sets_to_win: undefined } } }).state;
   assert.deepEqual([old.visit.id, old.visit.events, old.match.leg, old.match.legsToWin, old.match.setsToWin], [0, [], 1, 1, 1]);
 });
+
+test("how a game stands comes from the integration, for a side as for its players", () => {
+  const { game } = state("301", "two teams");
+  assert.ok(game.sides[0].lead > 0 && game.progress > 0 && game.progress < 1);
+  assert.deepEqual(game.players.map(({ lead }) => lead > 0), [true, false, true, false]);
+  assert.equal(game.sides[0].lead, game.players[0].lead);
+  // Whoever has won is as far ahead as can be.
+  const won = state("101", "the leg won, the darts still in the board").game;
+  assert.deepEqual([won.progress, ...won.sides.map(({ lead }) => lead)], [1, 1, 0]);
+  // Nobody is ahead of anybody alone, and an integration of before said nothing.
+  assert.equal(state("around_the_clock", "two numbers hit").game.sides[0].lead, 0);
+  const item = recorded("501", "a visit under way");
+  const scores = item.practice.attributes.scores.map(({ lead: _, ...score }) => score);
+  const old = made(changed(item, { scores, leg_progress: undefined })).state.game;
+  assert.deepEqual([old.progress, old.sides[0].lead], [0, 0]);
+});
+
+// What the evening has brought, as the practice game says it (evening.py).
+const EVENING = {
+  began: "2026-12-23T19:00:00+00:00",
+  last: "2026-12-23T21:00:00+00:00",
+  legs: 9,
+  matches: 4,
+  players: [
+    { key: "1", name: "Alex", player: 1, legs: 5, matches: 3, highest_visit: 140 },
+    { key: "2", name: null, guest: 1, player: null, legs: 2, matches: 0, highest_visit: null },
+    { key: "3", name: null, player: null, bot: true, legs: 2, matches: 1, highest_visit: null },
+    { key: "4", name: null, guest: 2, player: 2, legs: 0, matches: 0, highest_visit: null },
+  ],
+  leaders: ["1", "gone"],
+  tricks: [
+    { trick: "breakfast", mood: "fail", level: "normal", key: "1", times: 2, golden: true, at: 1 },
+    { trick: "ton", mood: "cheer", level: "rare", key: "2", times: 1, golden: false, at: 2 },
+    { trick: "breakfast", mood: "fail", level: "party", key: "1", times: 1, golden: false, at: 3 },
+    { trick: "echo", mood: "funny", level: "party", key: "gone", times: 1, golden: false, at: 4 },
+  ],
+  moments: [
+    { type: "visit_140", key: "1", times: 2, value: 140, at: 5 },
+    { type: "knockout", key: "2", times: 1, at: 6 },
+    { type: "shanghai", key: "gone", times: 1, at: 7 },
+  ],
+};
+
+test("the evening names its players, and those of the game among them", () => {
+  const { evening, game } = made(changed(recorded("501", "a visit under way"), { evening: EVENING })).state;
+  assert.deepEqual([evening.began, evening.lastVisit], [Date.UTC(2026, 11, 23, 19), Date.UTC(2026, 11, 23, 21)]);
+  assert.deepEqual([evening.legs, evening.matches], [9, 4]);
+  const [alex, guest, bot, other] = evening.players;
+  assert.deepEqual(alex, {
+    key: "1",
+    name: "Alex",
+    named: true,
+    bot: false,
+    avatar: "/alex.jpg",
+    player: game.players[0],
+    legsWon: 5,
+    matchesWon: 3,
+    highestVisit: 140,
+  });
+  assert.equal(alex.player, game.players[0]);
+  assert.deepEqual([guest.name, guest.named, guest.player, guest.highestVisit], ["Guest 1", false, null, null]);
+  // In the game, a guest is called as there.
+  assert.deepEqual([other.name, other.named, other.player], ["Player 2", false, game.players[1]]);
+  assert.deepEqual([bot.name, bot.bot], ["Bot", true]);
+  // Whoever is gone is nobody's name any more.
+  assert.deepEqual(evening.leaders, [alex]);
+  // Once for each player, however often the integration tells them, and the newest last.
+  assert.deepEqual(evening.tricks, [
+    { trick: "ton", mood: "cheer", player: guest, times: 1, golden: false, at: 2 },
+    { trick: "breakfast", mood: "fail", player: alex, times: 3, golden: true, at: 3 },
+  ]);
+  assert.deepEqual(evening.moments, [
+    { type: "visit_140", player: alex, times: 2, value: 140, at: 5 },
+    { type: "knockout", player: guest, times: 1, value: null, at: 6 },
+  ]);
+});
+
+test("without an evening there is an empty one", () => {
+  const empty = { began: null, lastVisit: null, legs: 0, matches: 0, players: [], leaders: [], tricks: [], moments: [] };
+  for (const said of [undefined, {}, { began: null, players: null }]) {
+    assert.deepEqual(made(changed(recorded("501", "a visit under way"), { evening: said })).state.evening, empty);
+  }
+  const less = { players: [{ key: "1", name: "Alex" }] };
+  const [alex] = made(changed(recorded("501", "a visit under way"), { evening: less })).state.evening.players;
+  assert.deepEqual([alex.legsWon, alex.matchesWon, alex.player], [0, 0, null]);
+});

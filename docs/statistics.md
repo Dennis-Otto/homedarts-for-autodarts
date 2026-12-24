@@ -10,14 +10,14 @@ Every dart the board detects becomes a number in Home Assistant: your 3-dart ave
 
 <img src="images/en/dashboard-strategy.png" alt="The training view of the automatic dashboard: the training card with 3-dart average, heatmap, statistics, personal bests and recent visits, the doubles card, and the graphs of darts per day and the 3-dart average" width="760">
 
-**On this page:** [Where to find what](#where-to-find-what) · [Training sessions](#training-sessions) · [Are you getting better?](#are-you-getting-better) · [Personal bests, streak and daily goal](#personal-bests-streak-and-daily-goal) · [Heatmap and dart positions](#heatmap-and-dart-positions) · [Where to aim](#where-to-aim) · [Progress over time](#progress-over-time) · [Doubles analysis](#doubles-analysis) · [Player profiles](#player-profiles) · [Rating](#rating) · [Achievements](#achievements) · [Trends and grouping](#trends-and-grouping) · [Leaderboard](#leaderboard) · [Players and persons](#players-and-persons) · [Weekly report](#weekly-report) · [Training calendar](#training-calendar) · [Export](#export) · [Backups](#backups) · [Your data](#your-data)
+**On this page:** [Where to find what](#where-to-find-what) · [Training sessions](#training-sessions) · [Are you getting better?](#are-you-getting-better) · [Personal bests, streak and daily goal](#personal-bests-streak-and-daily-goal) · [Heatmap and dart positions](#heatmap-and-dart-positions) · [Where to aim](#where-to-aim) · [Progress over time](#progress-over-time) · [Doubles analysis](#doubles-analysis) · [Player profiles](#player-profiles) · [The evening](#the-evening) · [Rating](#rating) · [Achievements](#achievements) · [Trends and grouping](#trends-and-grouping) · [Leaderboard](#leaderboard) · [Players and persons](#players-and-persons) · [Weekly report](#weekly-report) · [Training calendar](#training-calendar) · [Export](#export) · [Backups](#backups) · [Your data](#your-data)
 
 ## Where to find what
 
 | Where | What it shows |
 | --- | --- |
 | [Training card](cards.md#training-card) | Whether you [get better](#are-you-getting-better) and what to practise next; the running session: 3-dart average, heatmap of beds, numbers or dart positions for the session or any player, the aim map, statistics, personal bests, recent visits and past sessions |
-| [Players card](cards.md#players-card) | Every named player's statistics and personal bests, badges, weekly trends and grouping, head-to-head records, recent matches and the export |
+| [Players card](cards.md#players-card) | Every named player's statistics and personal bests, badges, weekly trends and grouping, [who has won what this evening](#the-evening), head-to-head records, recent matches and the export |
 | [Leaderboard card](cards.md#leaderboard-card) | The records of all players, for all time, the last four weeks or this week |
 | [Doubles card](cards.md#doubles-card) | The hit rate of every double, for everybody or one player |
 | *Training* and *Players* views of the [automatic dashboard](cards.md#automatic-dashboard) | The training card, the doubles card and graphs of darts per day, the 3-dart average, legs per day and the practice rates; the players card and the leaderboard |
@@ -187,6 +187,21 @@ Every named player of a practice game gets a profile with lifetime numbers: legs
 - **Match history:** the last 50 matches of several players, with every player's legs, sets and average, and the numbers of the [match summary](games.md#match-summary), such as the checkout rate, the 180s and the best leg. Tap a match under *Recent matches* of the [players card](cards.md#players-card) to open its summary again. Matches stored before version 2.4 kept no summary and stay plain rows.
 - **Tournaments** count like every match: their legs, matches and head-to-head records go into the profiles. A [draw](games.md#best-of-and-draws) counts as a match played for both players and won by neither, leaves the head-to-head records as they are, and the history lists it as a draw. [Tournaments](games.md#tournaments).
 - **A typo in a name?** Rename the profile in its menu on the [players card](cards.md#players-card), or with [`homedarts.rename_player`](entities.md#rename-or-merge-players-homedartsrename_player): the statistics, badges, records, the match history and the link to a person keep the new name. **One player under two names,** such as *Sam* and *Sammy*? Rename one to the other, or choose *Merge into …*, and the two become one profile, as if one name had thrown every dart. [`homedarts.delete_player`](entities.md#delete-a-player-profile-homedartsdelete_player) removes a profile with its progress and badges; the match history keeps the name.
+
+## The evening
+
+The [players card](cards.md#players-card) says under *The evening so far* who has won what tonight, over all games of the board: matches, legs and the highest visit of everybody, also of guests without a name, and who leads. It needs no setting up.
+
+<img src="images/en/players-evening.png" alt="The evening so far on the players card: Lea and Alex lead with two matches each and a highest visit of 101, then Kim, Max and Sam; below them how many matches and legs were played, and the button New evening" width="760">
+
+- **It begins with the first dart of a game** and goes on over every game, also after a restart of Home Assistant. After six hours without a dart, the next visit begins another evening. Until then, the last one stays to look at, also the next morning with its darts still in the board.
+- **Who leads:** whoever has won the most matches, and of those the most legs. Only what somebody wins against somebody counts, so nobody leads by warming up alone. The table shows from two players on.
+- **The highest visit** is that of X01 and of the training *99 at treble 20*, as in the profile.
+- **A mistake counts once:** what you correct or undo is corrected in the evening as well.
+- **Start anew:** *New evening*, tapped twice, forgets the evening, as [`homedarts.new_evening`](entities.md#begin-a-new-evening-homedartsnew_evening) does. Darts that are still in the board belong to neither. The game goes on, and all other statistics stay; only the visit before can't be undone any more.
+- **It stays at home,** in Home Assistant with the game, and nothing of it goes into the history. *Delete* in the menu of a player takes the player out of the evening too.
+
+[Skins](skins.md#a-scene) can build on it, such as for a finale with the surprises of the evening, and so can [templates](entities.md#the-evening-so-far).
 
 ## Rating
 

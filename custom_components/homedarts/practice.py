@@ -28,6 +28,7 @@ from .bot import DEFAULT_DELAY, MAX_DELAY, valid_level
 from .cricket import CRICKET_GAMES, CRICKET_NUMBERS
 from .doubles import DoubleHits, DoubleStats
 from .drills import DRILLS, Drill, make_drill
+from .evening import Evening, Seat, key_of
 from .facts import Teller, names_seat, seats_without
 from .modes import (
     PARTY_RULES,
@@ -73,6 +74,7 @@ from .scoring import (
     unwinnable_rules,
 )
 from .scoring import average as _average
+from .standing import standing
 from .summary import HIGH_VISITS, Tally
 from .training import hit_key
 from .tricks import Tricks
@@ -372,8 +374,10 @@ class PracticeGame:
         # What happened in the game, visit by visit, for whoever can't tell it from
         # the states of the board, see facts.py.
         self.facts = Teller(self)
+        # What the evening has brought so far, over all its games, see evening.py.
+        self.evening = Evening()
         # The small surprises of the visits, see tricks.py.
-        self.tricks = Tricks()
+        self.tricks = Tricks(self.evening)
         # The number of the visit at the board, which grows with every visit and leg
         # and comes back with an undo, and that of the first visit of the match.
         self.visit_id = 1
@@ -555,7 +559,12 @@ class PracticeGame:
         self.serial = serial if type(serial) is int and serial >= 0 else 0
         # Up to version 2.11, nobody counted visits and legs, and nothing was told.
         self.facts.restore(saved.get("moments"))
-        self.tricks.restore(saved.get("tricks"))
+        tricks = saved.get("tricks")
+        self.tricks.restore(tricks)
+        if "evening" in saved:
+            self.evening.restore(saved["evening"])
+        else:
+            self.evening.adopt(tricks)
         self.visit_id = bounded_count(saved.get("visit_id"), 1, 10**9, 1)
         self._first_visit = bounded_count(
             saved.get("first_visit"), 1, self.visit_id, self.visit_id
@@ -623,6 +632,7 @@ class PracticeGame:
             "serial": self.serial,
             "moments": self.facts.stored(),
             "tricks": self.tricks.stored(),
+            "evening": self.evening.stored(),
             "visit_id": self.visit_id,
             "first_visit": self._first_visit,
             "leg": self.leg_number,
@@ -914,8 +924,23 @@ class PracticeGame:
             return False
         for seat in twins:
             self.names[seat] = ""
+        if key and index < len(self.players) and index != self.bot_seat:
+            self._called(index, clean_name(name))
         self.set_name(index, name)
         return True
+
+    def _called(self, index: int, name: str) -> None:
+        """Another name for a seat in the middle of a match, or while its result still
+        shows: for the evening, a guest who gets a name stays the same person, and so
+        does a name that was mistyped, which has finished no leg."""
+        if self.fresh:
+            return
+        old = self.names[index]
+        profile = self.profiles.players.get(key_of(old))
+        if not old:
+            self.evening.name(index, name)
+        elif profile is None or not profile.legs_played:
+            self.evening.rename(old, name)
 
     def seat_first(self, name: str) -> None:
         """Give the first seat to a player, for a training game: whoever sat there
@@ -926,18 +951,23 @@ class PracticeGame:
         for seat, other in enumerate(self.names[1:], 1):
             if key and other.casefold() == key:
                 self.names[seat] = first
+                self.evening.move({0: seat, seat: 0})
         self.names[0] = clean_name(name)
+
+    def new_evening(self) -> None:
+        """Begins the evening anew, without the darts that are still on the board."""
+        self.evening.clear(self.visit_id if self._thrown() else None)
 
     def forget(self, name: str) -> None:
         """Clear the player slots with this name, in any upper and lower case,
         also in the settings a tournament left to come back to."""
-        key = name.strip().casefold()
+        key = key_of(name)
 
         def cleared(names: list[str]) -> list[str]:
             return ["" if slot.casefold() == key else slot for slot in names]
 
         self.names = cleared(self.names)
-        self.tricks.forget(name)
+        self.evening.forget(name)
         if self.resume:
             self.resume["names"] = cleared(self.resume["names"])
 
@@ -953,7 +983,7 @@ class PracticeGame:
         if names is None:
             return False
         self.names = names
-        self.tricks.rename(name, new_name)
+        self.evening.rename(name, new_name)
         if self.resume:
             self.resume["names"] = renamed_slots(
                 self.resume["names"], (name, new_name), new_name
@@ -1023,6 +1053,7 @@ class PracticeGame:
         teamed = self._teamed()
         starts = [self.starts[seat % 2 if teamed else seat] for seat in range(seats)]
         self.names[:humans] = [*self.names[1:humans], self.names[0]]
+        self.evening.move({seat: (seat - 1) % humans for seat in range(humans)})
         self.starts[:seats] = [*starts[1:], starts[0]]
         self.new_match()
 
@@ -1548,6 +1579,8 @@ class PracticeGame:
         if self.mode.leave(seat):
             # The name stays in the first seat that nobody plays from now on.
             self.names.insert(players - 1, self.names.pop(seat))
+            behind = {other: other - 1 for other in range(seat + 1, players)}
+            self.evening.move({seat: players - 1, **behind})
             if players <= MAX_PLAYERS:
                 self.starts.insert(players - 1, self.starts.pop(seat))
             del self.players[seat], self.tallies[seat], self._places[seat]
@@ -1902,8 +1935,8 @@ class PracticeGame:
         they store is a copy but for the matches of the history, which never
         change and are most of the store, see Profiles.stored."""
         stored = self.stored()
-        # The facts never change either.
-        kept = {key: stored.pop(key) for key in ("profiles", "moments")}
+        # The facts and what the evening keeps of them never change either.
+        kept = {key: stored.pop(key) for key in ("profiles", "moments", "evening")}
         return {**copy.deepcopy(stored), **kept, **self.stored_visit()}
 
     def rewind(
@@ -1945,6 +1978,20 @@ class PracticeGame:
 
     # -- state -----------------------------------------------------------------
 
+    @property
+    def played(self) -> int | str:
+        """The game or the training game that is played, for the evening."""
+        return self.drill or self.kind or ""
+
+    def seated(self, index: int) -> Seat:
+        """Who sits in a seat, for the evening."""
+        return Seat(index, self._name(index), index == self.bot_seat)
+
+    @property
+    def seats_taken(self) -> list[Seat]:
+        """Who sits in each seat."""
+        return [self.seated(index) for index in range(len(self.players))]
+
     def snapshot(self) -> dict[str, Any]:
         seat = self.bot_seat
         common = {
@@ -1974,6 +2021,7 @@ class PracticeGame:
             "next_player": None,
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
+            "evening": self.facts.evening().snapshot(self.seats_taken),
             # Copies: Home Assistant keeps the attributes of every state it wrote.
             "legs": [dict(leg) for leg in self.legs],
             "summary": copy.deepcopy(self.summary),
@@ -1986,7 +2034,12 @@ class PracticeGame:
             if seat is None
             else {"player": seat + 1, "level": self.bot_level},
         }
-        return self.mode.snapshot(common)
+        game = self.mode.snapshot(common)
+        trained = self.drills[self.drill].done if self.drill else None
+        ahead, game["leg_progress"] = standing(game, trained)
+        for score, lead in zip(game.get("scores", []), ahead, strict=False):
+            score["lead"] = lead
+        return game
 
     # -- analysis ----------------------------------------------------------------
 

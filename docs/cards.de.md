@@ -517,6 +517,7 @@ Im Einzelnen:
 | --- | --- | --- | --- |
 | `device_id` | Gerät | erstes Board | Das anzuzeigende Board |
 | `title` | Text | *Spieler* | Kartentitel |
+| `show_evening` | Wahrheitswert | `true` | Anzeigen, [was der Abend gebracht hat](statistics.de.md#der-abend) |
 | `show_head_to_head` | Wahrheitswert | `true` | Direkte Vergleiche anzeigen |
 | `show_matches` | Wahrheitswert | `true` | Letzte Matches anzeigen |
 | `show_badges` | Wahrheitswert | `true` | Abzeichen anzeigen |

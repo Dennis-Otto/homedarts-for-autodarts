@@ -792,3 +792,26 @@ test("in a browser without container queries, a scene is marked again after each
   assert.equal(marked.mock.callCount(), 1);
   window.CSS.supports = supports;
 });
+
+test("the evening of a skin has only the tricks that this scoreboard shows", async () => {
+  const trick = { key: "1", times: 1, golden: false, at: 1 };
+  const evening = {
+    ...X01["sensor.practice_remaining"].attributes.evening,
+    tricks: [
+      { ...trick, trick: "three_doubles", mood: "cheer", level: "rare" },
+      { ...trick, trick: "breakfast", mood: "fail", level: "normal" },
+      { ...trick, trick: "slide", mood: "funny", level: "party" },
+    ],
+  };
+  const { state, attributes } = X01["sensor.practice_remaining"];
+  const states = { ...X01, "sensor.practice_remaining": { state, attributes: { ...attributes, evening } } };
+  const id = register({ scenes: { game: ({ evening: { tricks } }, ui) => ui.html`${tricks.map((one) => one.trick).join()}` } });
+  const shown = async (config) => {
+    const card = play(id, states, config);
+    await settle();
+    return inScene(card);
+  };
+  assert.equal(await shown({}), "three_doubles,breakfast");
+  assert.equal(await shown({ tricks: "party", teasing: false }), "three_doubles,slide");
+  assert.equal(await shown({ tricks: "off" }), "");
+});

@@ -14,10 +14,10 @@ the same, and an undo, a correction or a restart can't throw it again.
 
 `level` says to whom a trick is told: `rare` to everybody who wants tricks at all,
 `normal` and `party` to those who want more of them, who see all the others as well.
-Each level has a memory of its own, which lasts for the evening, and a trick is told
-only where it keeps the rules for everybody who sees it: never the same one twice in a
-row for a player in a match, never two in a row that tease, and more cheers than
-teasing.
+Each level has a memory of its own, which lasts for the evening, see evening.py, and a
+trick is told only where it keeps the rules for everybody who sees it: never the same
+one twice in a row for a player in a match, never two in a row that tease, and more
+cheers than teasing.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import math
 import random
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import cached_property
 from itertools import combinations
 from typing import TYPE_CHECKING, Any, NamedTuple, Self
@@ -38,7 +38,7 @@ from .board import (
     SECTOR_DEGREES,
     SECTORS,
 )
-from .moments import parse_moment, stamp
+from .evening import Evening, Kept, Seat, Share, only_numbers
 from .scoring import BULL, VISIT_DARTS
 
 if TYPE_CHECKING:
@@ -75,10 +75,6 @@ UNSAID = 88
 REPDIGITS = (11, 22, 33, 44, 55, 66, 77, 99, 111, 222, 333, 444)
 # Until this hour, a new day is still the evening before.
 MORNING = 5
-# An evening ends once nobody has thrown for so long; until then, the gags grow.
-QUIET = timedelta(hours=6)
-# Everybody of the evening together, beside the players by their names.
-ALL = ""
 # The strokes of Golf for darts that all missed the hole.
 MISSED_HOLE = 5
 # Three darts that hug, and a dart that all but hit, in millimetres.
@@ -94,46 +90,6 @@ class Rolls(NamedTuple):
     pick: float
     dice: float
     gold: float
-
-
-class Kept:
-    """What the store keeps of a player."""
-
-    @classmethod
-    def restored(cls, saved: object) -> Self:
-        """As stored; a part that isn't what it should be begins anew."""
-        data = saved if isinstance(saved, dict) else {}
-        made = cls()
-        for name, usual in vars(made).items():
-            value = data.get(name)
-            if type(value) is not type(usual):
-                continue
-            # An undo comes back to the store more than once: it stays as it is.
-            setattr(made, name, dict(value) if isinstance(value, dict) else value)
-        return made
-
-
-@dataclass
-class Evening(Kept):
-    """What an evening brought a player so far, over all its matches."""
-
-    # How often each trick came.
-    came: dict[str, int] = field(default_factory=dict)
-    # For each level: what the cheers and the teasing add up to, the visits since the
-    # last trick, that trick, and the last one that whoever wants no teasing saw.
-    account: dict[str, int] = field(default_factory=dict)
-    quiet: dict[str, int] = field(default_factory=dict)
-    last: dict[str, str] = field(default_factory=dict)
-    kind: dict[str, str] = field(default_factory=dict)
-
-    @classmethod
-    def restored(cls, saved: object) -> Self:
-        made = super().restored(saved)
-        for counts in (made.came, made.account, made.quiet):
-            _only_numbers(counts)
-        for names in (made.last, made.kind):
-            names.update({key: str(name) for key, name in names.items()})
-        return made
 
 
 @dataclass
@@ -172,15 +128,8 @@ class Story(Kept):
     def restored(cls, saved: object) -> Self:
         made = super().restored(saved)
         for counts in (made.had, made.told, made.dice):
-            _only_numbers(counts)
+            only_numbers(counts)
         return made
-
-
-def _only_numbers(counts: dict[str, Any]) -> None:
-    for key in [
-        key for key, value in counts.items() if type(value) not in (int, float)
-    ]:
-        del counts[key]
 
 
 def _apart(one: int, other: int) -> int:
@@ -223,8 +172,6 @@ class Seen:
     leg: int
     visit: int
     seat: int
-    # Who threw it, the same over the matches of an evening.
-    who: str
     kind: int | str | None
     now: datetime
     # The beds, None for one that nobody knows, and where the darts are, relative to
@@ -259,7 +206,7 @@ class Seen:
     # What the match and the evening brought the player before, and the points of the
     # visit just before by somebody else, -1 for none.
     own: Story = field(default_factory=Story)
-    evening: Evening = field(default_factory=Evening)
+    evening: Share = field(default_factory=Share)
     rival: int = -1
     # The visit is the first one of a new day, which began in the middle of a match.
     past_midnight: bool = False
@@ -725,19 +672,18 @@ def found(seen: Seen) -> list[str]:
 class Tricks:
     """The tricks of a board: which one a visit brings, and what it takes to know it."""
 
-    def __init__(self) -> None:
+    def __init__(self, evening: Evening | None = None) -> None:
+        # What the evening has brought each player, and all of them together.
+        self.evening = evening or Evening()
         # What the chance of every visit comes from, thrown with the first one: the same
         # visit throws the same.
         self.seed: float | None = None
         # The match that the stories of the players belong to.
         self.match = -1
         self.stories: list[Story] = []
-        # The visit booked last: its seat, its points, and when it was.
+        # The visit booked last: its seat and its points.
         self.last_seat = 0
         self.last_points = -1
-        self.last_at: datetime | None = None
-        # The evening of each player, and of ALL of them together.
-        self.evenings: dict[str, Evening] = {}
 
     def rolls(self, visit: int) -> Rolls:
         """What chance says of a visit. No cryptographic randomness, which a party
@@ -752,23 +698,17 @@ class Tricks:
         known = match == self.match and seat <= len(self.stories)
         return self.stories[seat - 1] if known else Story()
 
-    def evening(self, who: str, now: datetime) -> Evening:
-        """What the evening brought a player, or ALL of them, before a visit."""
-        known = {} if self._over(now) else self.evenings
-        return known.get(who, Evening())
-
-    def _over(self, now: datetime) -> bool:
-        """Whether the evening is over that the last visit belonged to."""
-        return self.last_at is None or now - self.last_at > QUIET
-
-    def before(self, match: int, seat: int, who: str, now: datetime) -> dict[str, Any]:
+    def before(self, match: int, seat: Seat, now: datetime) -> dict[str, Any]:
         """What a visit has to know of those before it, for Seen."""
         going = match == self.match
-        last = self.last_at.astimezone(now.tzinfo) if self.last_at else now
+        last_at = self.evening.last_at
+        last = last_at.astimezone(now.tzinfo) if last_at else now
         return {
-            "own": self.story(match, seat),
-            "evening": self.evening(who, now),
-            "rival": self.last_points if going and self.last_seat != seat else -1,
+            "own": self.story(match, seat.place + 1),
+            "evening": self.evening.share(seat, now),
+            "rival": self.last_points
+            if going and self.last_seat != seat.place + 1
+            else -1,
             "past_midnight": going and now.hour < MORNING and last.date() < now.date(),
         }
 
@@ -821,7 +761,7 @@ class Tricks:
             "level": level,
             "first": name not in own.told,
             "times": seen.evening.came.get(name, 0) + 1,
-            "times_all": self.evening(ALL, seen.now).came.get(name, 0) + 1,
+            "times_all": self.evening.everybody(seen.now).came.get(name, 0) + 1,
             "golden": trick.mood != FAIL and rolls.gold < GOLD,
             # Below 1, also rounded: a skin chooses one of its versions by it.
             "dice": min(round(dice, 3), 0.999),
@@ -830,8 +770,16 @@ class Tricks:
 
     # -- the visits that are booked ------------------------------------------------
 
-    def book(self, seen: Seen, told: dict[str, Any] | None, players: int) -> None:
-        """The visit is over: the next ones know of it."""
+    def book(
+        self,
+        seen: Seen,
+        told: dict[str, Any] | None,
+        players: int,
+        evening: Share,
+        together: Share,
+    ) -> None:
+        """The visit is over: the next ones know of it, and so do the shares of the
+        evening of the player and of everybody."""
         if seen.match != self.match or len(self.stories) != players:
             self.match = seen.match
             self.stories = [Story() for _ in range(players)]
@@ -839,17 +787,14 @@ class Tricks:
         # Asked before the story goes on.
         weak = seen.weak
         self._play(own, seen, weak)
-        if self._over(seen.now):
-            self.evenings = {}
         if not seen.bot:
-            self._remember(own, seen, told)
+            self._remember(own, told, evening, together)
         self.last_seat, self.last_points = seen.seat, seen.points
-        self.last_at = seen.now
 
-    def _remember(self, own: Story, seen: Seen, told: dict[str, Any] | None) -> None:
-        """What a visit was for the evening of its player."""
-        evening = self.evenings.setdefault(seen.who, Evening())
-        together = self.evenings.setdefault(ALL, Evening())
+    def _remember(
+        self, own: Story, told: dict[str, Any] | None, evening: Share, together: Share
+    ) -> None:
+        """What a visit was for its player, in the match and in the evening."""
         for level in LEVELS:
             evening.quiet[level] = evening.quiet.get(level, 2) + 1
         if told:
@@ -899,21 +844,6 @@ class Tricks:
         for own in self.stories:
             own.grudge = 0 if own.grudge == seat else own.grudge - (own.grudge > seat)
 
-    def forget(self, name: str) -> None:
-        """The evening of a player who is deleted, whose name nothing keeps."""
-        self.evenings.pop(name.strip().casefold(), None)
-
-    def rename(self, name: str, new_name: str) -> None:
-        """The evening of a player goes on under a new name, with the tricks that came
-        under that one before."""
-        evening = self.evenings.pop(name.strip().casefold(), None)
-        if evening is None:
-            return
-        new = new_name.strip().casefold()
-        for trick, times in self.evenings.get(new, Evening()).came.items():
-            evening.came[trick] = evening.came.get(trick, 0) + times
-        self.evenings[new] = evening
-
     # -- stored data -----------------------------------------------------------------
 
     def stored(self) -> dict[str, Any]:
@@ -923,8 +853,6 @@ class Tricks:
             "stories": [asdict(own) for own in self.stories],
             "last_seat": self.last_seat,
             "last_points": self.last_points,
-            "last_at": stamp(self.last_at) if self.last_at else None,
-            "evenings": {who: asdict(one) for who, one in self.evenings.items()},
         }
 
     def restore(self, saved: object) -> None:
@@ -940,13 +868,6 @@ class Tricks:
         ]
         self.last_seat = _whole(data.get("last_seat"), 0)
         self.last_points = _whole(data.get("last_points"), -1)
-        last_at = parse_moment(data.get("last_at"))
-        self.last_at = last_at if last_at and last_at.tzinfo else None
-        evenings = data.get("evenings")
-        self.evenings = {
-            who: Evening.restored(one)
-            for who, one in (evenings if isinstance(evenings, dict) else {}).items()
-        }
 
 
 def _whole(value: object, otherwise: int) -> int:

@@ -13,6 +13,8 @@ import {
   badgesHtml,
   badgesView,
   compared,
+  eveningHtml,
+  eveningView,
   historySummary,
   MANAGE_ACTIONS,
   matchKey,
@@ -84,6 +86,20 @@ ${balancedCss(".profiles", 210, 10, 36)}
     .compare thead td { width: 23%; }
     .compare :is(th, td) { padding: 7px 2px; }
   }
+  .guests { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .guests :is(th, td) { padding: 7px 5px; text-align: center; }
+  .guests thead th { font-size: 12px; font-weight: 400; color: var(--ad-muted-text); vertical-align: bottom; }
+  .guests thead tr + tr th { padding-top: 0; }
+  .guests thead tr:first-child th[colspan] { padding-bottom: 2px; }
+  .guests tbody tr { border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); }
+  .guests tbody th { width: 99%; max-width: 0; padding-left: 0; font-weight: 600; text-align: start; }
+  .guests .leads { font-weight: 700; }
+  .guests .guest { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .guests .guest > span:not(.bed) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .guests .guest .avatar { flex: 0 0 auto; }
+  .guests .guest .bed { flex: 0 0 auto; padding: 1px 8px; font-size: 11px; }
+  .evening-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 13px; }
+  .evening-foot .action { flex: 0 0 auto; }
   .versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 10px; padding: 6px 0; }
   .versus .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .versus .right { text-align: right; }
@@ -203,6 +219,11 @@ export function playersCard(CardBase) {
       return PLAYERS_CSS;
     }
 
+    // Of the game that is being played, the card shows only what the evening has brought.
+    _relevant(id, state) {
+      return id === this._ids.practice ? state?.attributes?.evening : super._relevant(id, state);
+    }
+
     _build() {
       const c = this._config;
       const t = (key) => escapeHtml(this._t(key));
@@ -235,6 +256,7 @@ export function playersCard(CardBase) {
                     `<button type="submit" class="action primary manage-confirm"></button></div></form></dialog>`
                   : ""
               }
+              ${c.show_evening ? section("evening", "evening_now") : ""}
               ${c.show_head_to_head ? section("h2h", "head_to_head") : ""}
               ${c.show_matches ? section("matches", "recent_matches") : ""}
               ${this._progressHtml(t)}
@@ -248,6 +270,8 @@ export function playersCard(CardBase) {
         count: root.querySelector(".count"),
         empty: root.querySelector(".empty"),
         profiles: root.querySelector(".profiles"),
+        eveningSection: root.querySelector(".evening-section"),
+        evening: root.querySelector(".evening"),
         h2hSection: root.querySelector(".h2h-section"),
         h2h: root.querySelector(".h2h"),
         matchesSection: root.querySelector(".matches-section"),
@@ -256,6 +280,7 @@ export function playersCard(CardBase) {
         dialog: root.querySelector(".manage-dialog"),
       };
       this._el.export?.addEventListener("click", () => this._export());
+      this._el.evening?.addEventListener("click", (event) => this._eveningClick(event));
       // The matches of the history whose summary is open, by their end, the summaries the
       // integration answered, and whether the card lists all matches.
       this._matches = { open: new Set(), summaries: new Map(), all: false };
@@ -510,6 +535,7 @@ export function playersCard(CardBase) {
       this._setHtml(el.profiles, html.players);
       // Unless the keyboard went on meanwhile.
       if (!this.shadowRoot.activeElement) this._focusMenuButton();
+      this._updateEvening();
       if (el.h2hSection) {
         el.h2hSection.hidden = !view.headToHead.length;
         this._setHtml(el.h2h, html.headToHead);
@@ -519,6 +545,41 @@ export function playersCard(CardBase) {
         this._setHtml(el.matches, html.matches);
       }
       this._updateProgress();
+    }
+
+    _updateEvening() {
+      clearTimeout(this._eveningTimer);
+      const { eveningSection: section, evening } = this._el;
+      if (!section) return;
+      const view = eveningView(this._state("practice"));
+      section.hidden = !view;
+      if (!view) return;
+      section.querySelector(".section-label").textContent = this._t(view.left ? "evening_now" : "evening_last");
+      // It is the last one as soon as nobody has thrown for so long, also where nothing else changes.
+      if (view.left && this.isConnected) this._eveningTimer = setTimeout(() => this._updateEvening(), view.left);
+      this._setHtml(evening, eveningHtml(view, { ...this._ui(), sure: this._confirm === "new_evening" }));
+    }
+
+    connectedCallback() {
+      super.connectedCallback();
+      if (this._built) this._updateEvening();
+    }
+
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      clearTimeout(this._eveningTimer);
+    }
+
+    // Forgets the evening with the second tap; the statistics stay.
+    _eveningClick(event) {
+      if (this.preview || !event.target.closest("[data-new-evening]")) return;
+      if (this._confirmed("new_evening")) this._call("homedarts", "new_evening", this._entryData());
+      this._updateEvening();
+    }
+
+    // Also asked of a card that leaves the page before it was ever drawn.
+    _confirmChanged() {
+      if (this._built) this._updateEvening();
     }
 
     // A tap on a match of the history opens its summary or closes it, and asks again for

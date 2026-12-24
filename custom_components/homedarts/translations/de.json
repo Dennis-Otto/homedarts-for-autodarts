@@ -1722,9 +1722,19 @@
         }
       }
     },
+    "new_evening": {
+      "name": "Neuen Abend beginnen",
+      "description": "Vergisst, was der Abend am Board bisher gebracht hat: Legs, Matches, wer führt und den Partyspaß. Das laufende Spiel und alle Statistiken bleiben.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehr als einem Board nötig."
+        }
+      }
+    },
     "delete_player": {
       "name": "Spielerprofil löschen",
-      "description": "Vergisst Statistik, Bestleistungen und direkte Vergleiche eines Spielers. Auch aus den Bestleistungen des Boards und den Spielernamen des Übungsspiels verschwindet der Name; der Match-Verlauf behält ihn. Einen Spieler des laufenden Turniers kannst du erst löschen, wenn das Turnier beendet ist. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
+      "description": "Vergisst Statistik, Bestleistungen und direkte Vergleiche eines Spielers und was der Abend ihm gebracht hat. Auch aus den Bestleistungen des Boards und den Spielernamen des Übungsspiels verschwindet der Name; der Match-Verlauf behält ihn. Einen Spieler des laufenden Turniers kannst du erst löschen, wenn das Turnier beendet ist. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

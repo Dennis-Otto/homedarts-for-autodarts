@@ -68,7 +68,8 @@ async def test_diagnostics_of_a_named_match_with_a_bull_off(
     await throw(hass, coordinator, T20, T20, T20)
     after = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     for name in PLAYERS:
-        assert name not in json.dumps([during, after])
+        # Not in small letters either, as the keys of the evening have them.
+        assert name.casefold() not in json.dumps([during, after]).casefold()
     assert after == snapshot(exclude=VOLATILE)
 
 
@@ -93,7 +94,7 @@ async def test_diagnostics_of_a_team_match_leave_out_the_team_names(
     assert leg["team"] == 1 and leg["team_name"] == "**REDACTED**"
     assert diagnostics["practice_game"]["teams"] is True
     for name in names:
-        assert name not in json.dumps(diagnostics)
+        assert name.casefold() not in json.dumps(diagnostics).casefold()
 
 
 async def test_diagnostics_tell_the_options_without_what_the_user_named(

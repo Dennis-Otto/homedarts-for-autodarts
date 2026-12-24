@@ -2034,13 +2034,21 @@ def players_card(page: Page) -> None:
         " c.shadowRoot.querySelectorAll('.profile').length >= 2)",
         timeout=60000,
     )
-    # Badges, trends and groupings have pictures of their own.
-    page.evaluate(
-        f"() => ({find('homedarts-players-card')})().forEach((card) => card.setConfig("
-        "{...card._config, show_badges: false, show_trends: false, show_spread: false}))"
-    )
-    ready(page)
+
+    def shows(**sections: bool) -> None:
+        """The card with these sections, or without them."""
+        page.evaluate(
+            f"(shown) => ({find('homedarts-players-card')})().forEach((card) =>"
+            " card.setConfig({...card._config, ...shown}))",
+            {f"show_{name}": shown for name, shown in sections.items()},
+        )
+        ready(page)
+
+    # The evening, badges, trends and groupings have pictures of their own.
+    shows(evening=False, badges=False, trends=False, spread=False)
     card_shot(page, "players-card", tag="homedarts-players-card")
+    shows(evening=True)
+    part_shot(page, "players-evening", "homedarts-players-card", [".evening-section"])
 
 
 # The box of some parts of a card, scrolled below the toolbar: the card's full

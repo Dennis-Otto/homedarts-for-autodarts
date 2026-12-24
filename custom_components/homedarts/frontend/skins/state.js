@@ -6,6 +6,7 @@
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const whole = (value) => (Number.isInteger(value) ? value : null);
+const share = (value) => (typeof value === "number" ? value : 0);
 const text = (value) => (typeof value === "string" && value ? value : null);
 
 // Plain data that no skin can change, not even by accident.
@@ -91,6 +92,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       out: Boolean((score?.lives === 0 && view.party.phase === "play") || (playoff && !playoff.includes(player))),
       legs: whole(seat.legs) ?? 0,
       sets: whole(seat.sets) ?? 0,
+      lead: share(seat.lead),
       score: drill ? drillScore(drill) : null,
       ...(score && !bullOff ? { ...values(score), ...own(score) } : {}),
     };
@@ -110,6 +112,7 @@ function sidesOf(view, players, teams) {
       out: first.out,
       legs: first.legs,
       sets: first.sets,
+      lead: first.lead,
       ...Object.fromEntries(SHARED.filter((field) => field in first).map((field) => [field, first[field]])),
       players: members,
     };
@@ -348,6 +351,53 @@ function dartsOf(throws, events, dead, { dartKey, dartPoints }) {
   });
 }
 
+// The evening -----------------------------------------------------------------------------
+
+// What the evening has brought so far (evening.py), with whoever plays now among its players. The
+// integration tells a trick for each level on its own, so that whoever wants fewer counts only those.
+function eveningOf(evening, players, ui) {
+  const guests = list(evening?.players).map(({ key, name, bot, guest, player, legs, matches, highest_visit: highest }) => {
+    const seated = players.find(({ seat }) => seat === player) ?? null;
+    // A guest without a name is called as in the game, and has a number once the seat is gone.
+    const unnamed = player === null || player === undefined ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${player}`;
+    const shown = bot === true ? ui.t("bot") : (text(name) ?? unnamed);
+    return {
+      key,
+      name: shown,
+      named: text(name) !== null,
+      bot: bot === true,
+      avatar: ui.avatar(shown),
+      player: seated,
+      legsWon: whole(legs) ?? 0,
+      matchesWon: whole(matches) ?? 0,
+      highestVisit: whole(highest),
+    };
+  });
+  const who = (key) => guests.find((one) => one.key === key);
+  const time = (at) => (text(at) ? Date.parse(at) : null);
+  const tricks = new Map();
+  for (const { trick, mood, key, times, golden, at } of list(evening?.tricks)) {
+    const what = `${trick} ${key}`;
+    const before = tricks.get(what);
+    // The newest last.
+    tricks.delete(what);
+    const gold = golden === true || before?.golden === true;
+    tricks.set(what, { trick, mood, player: who(key), times: times + (before?.times ?? 0), golden: gold, at });
+  }
+  const moments = list(evening?.moments).map(({ type, key, times, value, at }) => ({ type, player: who(key), times, value: whole(value), at }));
+  const known = ({ player }) => player !== undefined;
+  return {
+    began: time(evening?.began),
+    lastVisit: time(evening?.last),
+    legs: whole(evening?.legs) ?? 0,
+    matches: whole(evening?.matches) ?? 0,
+    players: guests,
+    leaders: list(evening?.leaders).map(who).filter(Boolean),
+    tricks: [...tricks.values()].filter(known),
+    moments: moments.filter(known),
+  };
+}
+
 // The state -------------------------------------------------------------------------------
 
 // How many can play: in the party games more than in X01 and Cricket (practice.py).
@@ -393,6 +443,7 @@ export function skinState(card, input) {
       noteKind: note.kind,
       shortNote: note.short,
       aim: aimOf(view, card),
+      progress: share(attributes.leg_progress),
       over,
       ...(bullOff
         ? {
@@ -433,6 +484,7 @@ export function skinState(card, input) {
       done: events.some((event) => event.type === "visit"),
       events,
     },
+    evening: eveningOf(attributes.evening, players, ui),
     board,
     room,
   };

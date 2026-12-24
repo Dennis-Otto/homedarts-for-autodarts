@@ -338,7 +338,7 @@ export const FORMS = {
     deviceField,
     titleField,
     toggles(
-      ["show_head_to_head", "show_matches", "show_badges", "show_locked", "show_trends", "show_spread", "export"],
+      ["show_evening", "show_head_to_head", "show_matches", "show_badges", "show_locked", "show_trends", "show_spread", "export"],
       PLAYERS_DEFAULTS
     ),
     {

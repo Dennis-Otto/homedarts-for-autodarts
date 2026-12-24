@@ -28,9 +28,11 @@ const folder = mkdtempSync(join(tmpdir(), "skin-types-"));
 after(() => rmSync(folder, { recursive: true }));
 
 // Where the types say Player, a literal may name only what every player has.
-const PLAYER = "key name up won out score legs sets seat named bot avatar team".split(" ");
+const PLAYER = "key name up won out score legs sets lead seat named bot avatar team".split(" ");
 const every = (player) => player && Object.fromEntries(PLAYER.map((key) => [key, player[key]]));
 const literal = (key, value) => {
+  // A player of the evening is somebody else than one of the game.
+  if (value?.legsWon !== undefined) return value;
   if (["starter", "player", "by", "owner"].includes(key)) return every(value);
   return key === "winners" ? value.map(every) : value;
 };

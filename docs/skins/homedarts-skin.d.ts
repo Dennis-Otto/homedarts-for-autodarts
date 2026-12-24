@@ -478,6 +478,12 @@ export interface GameState {
   visit: Visit;
   board: Board;
   room: Room;
+  /**
+   * What the evening has brought so far, over all games of this board: for a finale, a table of the evening, or a gag that
+   * comes back.
+   * @preview
+   */
+  evening: Evening;
 }
 
 /** A game that is being played, or that is over and still on the board: narrow it with `kind` or `mode`. */
@@ -520,6 +526,13 @@ interface GameBase {
   shortNote: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];
+  /**
+   * How close the leg is to its end, from 0 before its first dart to 1 once somebody has won it: the share that whoever is
+   * furthest has done, such as 0.8 for 100 left of 501, or in a game with rounds the share of its visits. For music that
+   * grows, or light that narrows. It changes with a dart and never because the darts are pulled, but for a leg that its
+   * last round decides, which is won with that. It can fall, such as when Gotcha sends somebody back. In a training game it counts the steps, and is 0 where the game never ends.
+   */
+  progress: number;
   /** Nothing more is thrown: the match is over, or the training game is finished. The darts that decided it are pulled. */
   over: boolean;
 }
@@ -544,6 +557,13 @@ interface Standing {
   /** Legs won in the current set, and once the match is over those of the set that decided it. Alone, they count up. */
   legs: number;
   sets: number;
+  /**
+   * How far ahead in this leg, from 0 to 1, in every game alike: how many good visits the best of the others needs to
+   * catch up. 1 is five of them, or the whole leg where that is shorter, and whoever has won the leg. 0 for everybody who is
+   * behind or level, alone and in the bull-off. So at most one side leans the picture towards it, and each leg begins level.
+   * It changes with a dart, and never because the darts are pulled: only a leg that its last round decides is won with that.
+   */
+  lead: number;
 }
 
 /** A column of the scoreboard. It has the values of its player, or those that both partners share. */
@@ -613,6 +633,85 @@ export interface LastLeg {
   darts: number | null;
   /** The score checked out with the last visit; `null` in other games, and where the round limit decided. */
   checkout: number | null;
+}
+
+/* --- The evening ------------------------------------------------------------------------------- */
+
+/**
+ * The integration remembers it for all screens of the board: nothing to count and nothing to store. An evening begins with
+ * the first dart of a game and goes on over all games, also after a restart. After six hours without a dart, the next one
+ * begins another, and until then the last one is still here. The visit in the board counts already; a correction and an undo
+ * take back what they take back, and darts that stay in the board overnight end nothing. Users can forget it at any time.
+ */
+export interface Evening {
+  /** When its first dart landed, as `Date.now()` counts; `null` before it. Another time is another evening. */
+  began: number | null;
+  /** When the newest dart of the last visit landed. Six hours after it, the evening is over, though it still shows. */
+  lastVisit: number | null;
+  /** The legs that were played to their end, also those that ended in a tie, and the matches. */
+  legs: number;
+  matches: number;
+  /** Everybody who took part, in the order in which they came to the board. */
+  players: EveningPlayer[];
+  /** Who has won the most matches, and of those the most legs: several while they are level, nobody where all are. */
+  leaders: EveningPlayer[];
+  /**
+   * The tricks that this scoreboard has told, once for each player, the newest last: the figures for a finale. The last 24 of each
+   * `level`, so that a scoreboard with few of them loses none to those that it never showed.
+   */
+  tricks: EveningTrick[];
+  /** The last 32 big moments, once for each player, the newest last. */
+  moments: EveningMoment[];
+}
+
+export interface EveningPlayer {
+  /**
+   * The same for the whole evening: over all games, in another seat, with another name, and for a guest without one. Only where
+   * two names turn out to be one player, the second key goes. The `key` of a player in a game is another one.
+   */
+  key: string;
+  /** Never empty. A guest without a name is `Player 2` as in the game, by the seat of now, and `Guest 1` once that is gone. */
+  name: string;
+  named: boolean;
+  bot: boolean;
+  avatar: string | null;
+  /** The same person in the game that is played now; `null` for whoever sits it out. */
+  player: Player | null;
+  /** Against somebody: whoever plays alone wins against nobody. */
+  legsWon: number;
+  matchesWon: number;
+  /** The most points that a visit scored in X01 and in the training *99 at treble 20*; `null` without any. */
+  highestVisit: number | null;
+}
+
+export interface EveningTrick {
+  trick: Trick;
+  mood: TrickEvent["mood"];
+  player: EveningPlayer;
+  /** How often it came. */
+  times: number;
+  /** It came in gold at least once. */
+  golden: boolean;
+  /** When it came last, as `Date.now()` counts. */
+  at: number;
+}
+
+export interface EveningMoment {
+  /**
+   * - `visit_100`, `visit_140`, `visit_180`: a visit of so many points or more, up to the next of them
+   * - `finish_100`: a finish of 100 or more
+   * - `nine_marks`: nine marks in one visit of Cricket
+   * - `shanghai`: a leg won with one
+   * - `knockout`: somebody put out of the game in Killer
+   * @open Ignore a type that you don't know.
+   */
+  type: "visit_100" | "visit_140" | "visit_180" | "finish_100" | "nine_marks" | "shanghai" | "knockout";
+  player: EveningPlayer;
+  times: number;
+  /** The best of them: the points, the finish or the marks; `null` where there is no such number. */
+  value: number | null;
+  /** When it came last, as `Date.now()` counts. */
+  at: number;
 }
 
 /* --- The board --------------------------------------------------------------------------------- */

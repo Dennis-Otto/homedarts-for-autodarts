@@ -130,6 +130,10 @@ class Drill(ABC):
     """One training game, restarted by the first dart after it ended."""
 
     kind = ""
+    # How many steps the game has; None for one that never ends.
+    steps: int | None = None
+    # The steps that are done.
+    index = 0
 
     def __init__(self) -> None:
         self.results: list[dict[str, Any]] = []
@@ -222,6 +226,22 @@ class Drill(ABC):
         self.results = _results(saved.get("results"))
         self.finished = saved.get("finished") is True
 
+    @property
+    def done(self) -> float:
+        """The share of the game that is done, with the darts on the board, see
+        standing.py."""
+        if self.finished:
+            return 1
+        return self._step() / self.steps if self.steps else 0
+
+    def _step(self) -> float:
+        """The steps that are done, of which a visit takes one: each dart is a part."""
+        return self.index + self._thrown_share
+
+    @property
+    def _thrown_share(self) -> float:
+        return len(self._thrown()) / VISIT_DARTS
+
     def stored(self) -> dict[str, Any]:
         return {"finished": self.finished, "results": [dict(r) for r in self.results]}
 
@@ -242,6 +262,8 @@ class TargetDrill(Drill):
     where the outer bull and the bullseye both count; the doubles training
     names the double, D1 to D20 and BULL for the bullseye.
     """
+
+    steps = len(TARGETS)
 
     def __init__(self, kind: str) -> None:
         self.kind = kind
@@ -362,6 +384,10 @@ class TargetDrill(Drill):
             "hits": self.hits,
         }
 
+    def _step(self) -> float:
+        """A target is done with the dart that hits it."""
+        return self._progress()[0]
+
     def snapshot(self) -> dict[str, Any]:
         index, darts = self._progress()
         hits = self.hits + index - self.index
@@ -384,6 +410,7 @@ class BobsDrill(Drill):
     """
 
     kind = "bobs_27"
+    steps = len(TARGETS)
 
     def __init__(self) -> None:
         self.index = 0
@@ -673,6 +700,7 @@ class CatchDrill(Drill):
     """
 
     kind = "catch_40"
+    steps = len(CATCH_TARGETS)
 
     def __init__(self) -> None:
         self.index = 0
@@ -758,6 +786,14 @@ class CatchDrill(Drill):
             "darts": self.darts,
         }
 
+    def _step(self) -> float:
+        """A target has a few visits, and is done at once with a finish."""
+        _, outcome, _ = evaluate_visit(self.start, self._thrown(), DOUBLE)
+        if outcome == "won":
+            return self.index + 1
+        visits = self.visits + (1 if outcome else self._thrown_share)
+        return self.index + visits / CATCH_VISITS
+
     def snapshot(self) -> dict[str, Any]:
         common = {
             **super().snapshot(),
@@ -802,6 +838,7 @@ class JdcDrill(Drill):
     """
 
     kind = "jdc_challenge"
+    steps = len(JDC_STEPS)
 
     def __init__(self) -> None:
         self.step = 0
@@ -911,6 +948,11 @@ class JdcDrill(Drill):
             "darts": self.darts,
         }
 
+    def _step(self) -> float:
+        """A Shanghai number takes the whole visit, and a double one dart."""
+        shanghai = JDC_STEPS[self.step][0] == "shanghai"
+        return self._play()[0] + (self._thrown_share if shanghai else 0)
+
     def snapshot(self) -> dict[str, Any]:
         if self.finished:
             step, parts, darts = len(JDC_STEPS), list(self.parts), 0
@@ -941,6 +983,7 @@ class SinglesDrill(Drill):
     """
 
     kind = "singles"
+    steps = len(TARGETS)
 
     def __init__(self) -> None:
         self.index = 0
@@ -1034,6 +1077,7 @@ class TrebleDrill(Drill):
     """
 
     kind = "treble_20"
+    steps = TREBLE_VISITS
 
     def __init__(self) -> None:
         self.index = 0
