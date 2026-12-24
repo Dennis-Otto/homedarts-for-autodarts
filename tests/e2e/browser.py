@@ -3644,6 +3644,16 @@ EVERY_CALL = f"""() => {{
   card.setConfig({{ ...card._ownConfig, caller: true, call_darts: 'bed', call_route: true }});
 }}"""
 CALLER = f"({SCOREBOARD_CARDS})()[0].shadowRoot"
+# The keys of the pad that lie below "Tap for sound", and how many keys there are.
+KEYS_BELOW_HINT = f"""() => {{
+  const hint = {CALLER}.querySelector('.sound-hint button').getBoundingClientRect();
+  const keys = [...{CALLER}.querySelectorAll('.pad button')];
+  const below = keys.filter((key) => {{
+    const {{ left, right, top, bottom }} = key.getBoundingClientRect();
+    return left < hint.right && right > hint.left && top < hint.bottom && bottom > hint.top;
+  }});
+  return [keys.length, below.map((key) => key.textContent.trim())];
+}}"""
 
 
 def caller(browser: Browser) -> None:
@@ -3702,21 +3712,29 @@ def caller(browser: Browser) -> None:
     page.reload()
     button = page.locator("homedarts-scoreboard-card .caller-toggle")
     expect(button).to_have_attribute("aria-pressed", "true", timeout=30000)
+    # The next page has a keypad, whose keys a tap for the sound must never press.
+    board = page.evaluate(f"() => ({SCOREBOARD_CARDS})()[0]._deviceId")
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
     errors = page_errors(page, problems)
     check(not errors, f"Console problems: {errors}")
     page.close()
 
-    # Everywhere else, any tap on the scoreboard brings it back.
+    # Everywhere else, any tap on the scoreboard brings it back, also one on the words.
+    keypad = f"localStorage.setItem('homedarts-keypad-{board}', 'shown');"
     page, problems = open_view(
         browser,
         "scoreboard",
         SCOREBOARD_CARDS,
-        ".caller-toggle",
-        script=STAND_IN_VOICE + WANTS_A_TAP,
+        ".pad button",
+        script=STAND_IN_VOICE + WANTS_A_TAP + keypad,
     )
     hint = page.locator("homedarts-scoreboard-card .sound-hint")
     expect(hint).to_have_text("Tap for sound")
-    page.locator("homedarts-scoreboard-card .main").click()
+    for width, height in ((390, 844), (820, 1180), (1280, 820)):
+        page.set_viewport_size({"width": width, "height": height})
+        keys, below = page.evaluate(KEYS_BELOW_HINT)
+        check(keys > 20 and not below, f"{width}x{height}: {below} of {keys} keys")
+    hint.locator("button").click()
     button = page.locator("homedarts-scoreboard-card .caller-toggle")
     expect(button).to_have_attribute("aria-pressed", "true")
     expect(hint).to_be_hidden()

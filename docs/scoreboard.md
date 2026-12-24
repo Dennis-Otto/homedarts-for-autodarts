@@ -214,7 +214,7 @@ With `caller: true`, the screen at the board calls the game itself, through the 
 1. Switch on `caller` in the card's editor, or for the automatic dashboard in its settings: the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*.
 2. Browsers play sound only after a tap: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
 
-The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
+The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted, in every tab of the device. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
 
 It calls only what counts, in the language of the screen's user: English, German, Dutch, French or Spanish.
 

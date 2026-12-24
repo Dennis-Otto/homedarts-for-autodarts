@@ -10,6 +10,8 @@
  *   require and the bed to aim at, is over with that throw, even in the middle of a word, as
  *   soon as there is something new to say.
  *
+ * Whatever waited for a quarter of a minute is no news any more, as after a tablet slept.
+ *
  * It holds for the browser's own voice as for the sounds of a pack: the browser has a queue of
  * its own, which knows nothing of the game, so it never gets more than the call of now.
  */
@@ -52,6 +54,11 @@ const TOLD_BY = {
 // After a call that was cut off, a breath: a browser that is told to stop and to speak in the
 // same moment may do only the first.
 export const BREATH = 60;
+// After so long a wait, in milliseconds, nobody knows any more what a call is about.
+const OLD = 15_000;
+
+// Whether a call is only for a moment of the game, and gone with it.
+export const passes = (kind) => kind in PASSING;
 
 // Whether the game went on since a call.
 function passed({ call, state }, now) {
@@ -61,8 +68,8 @@ function passed({ call, state }, now) {
 
 // Whether what a call tells never happened after all: an undo or a correction took its fact
 // away. Facts from before the oldest one of now are only too old to be kept, and another match
-// says nothing of the one before. Between games nobody tells facts: there, other darts of the
-// same visit do.
+// says nothing of the one before. Between games nobody tells facts: there, the visit has to go on
+// with the darts that the call knew.
 function untrue({ facts, state, call }, now) {
   if (facts.length) {
     const kept = now.told?.facts.map(({ id }) => id) ?? [];
@@ -70,7 +77,8 @@ function untrue({ facts, state, call }, now) {
     return now.match === state.match && facts.some((id) => id >= oldest && !kept.includes(id));
   }
   const between = [state, now].every(({ mode }) => mode === "idle");
-  return between && call.kind in TOLD_BY && now.booked === state.booked && now.darts > 0 && now.visit !== state.visit;
+  const goes = `${now.visit} `.startsWith(`${state.visit} `);
+  return between && call.kind in TOLD_BY && now.booked === state.booked && now.darts > 0 && !goes;
 }
 
 export class CallerQueue {
@@ -91,7 +99,7 @@ export class CallerQueue {
     this.waiting = this.waiting.filter(holds);
     for (const call of calls) {
       const facts = (news ?? []).filter(({ type }) => type === TOLD_BY[call.kind]).map(({ id }) => id);
-      this.waiting.push({ board, state, call, facts, say });
+      this.waiting.push({ board, state, call, facts, say, at: Date.now() });
     }
     const now = this.speaking;
     if (now?.board === board) {
@@ -103,7 +111,7 @@ export class CallerQueue {
 
   // A call that no state of a game brings, such as "Caller on".
   add(call, say) {
-    this.waiting.push({ board: null, state: null, call, facts: [], say });
+    this.waiting.push({ board: null, state: null, call, facts: [], say, at: Date.now() });
     this.next();
   }
 
@@ -111,6 +119,7 @@ export class CallerQueue {
   // within the tap that switched the sound on.
   next() {
     if (this.speaking || this.breath) return;
+    this.waiting = this.waiting.filter(({ at }) => Date.now() - at < OLD);
     if (!this.waiting.length) {
       for (const listener of this.listeners.splice(0)) listener();
       return;

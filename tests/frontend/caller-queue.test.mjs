@@ -373,6 +373,14 @@ test("between games, other darts of the same visit take its score back, and the 
   assert.deepEqual(queue.waiting.map(({ call }) => call.key), ["S2"]);
   queue.follow("board", idle("S1 S2", "three"), { news: null, calls: [], say });
   assert.equal(queue.waiting.length, 0);
+  // One that is being said is said to its end, unless it was corrected or taken back.
+  queue.clear();
+  said.length = 0;
+  queue.follow("board", idle("T2"), thrown("T2"));
+  queue.follow("board", idle("T2 T19"), thrown("T19"));
+  assert.deepEqual(said, ["dart"]);
+  queue.follow("board", idle("T20 T19"), thrown("T20"));
+  assert.deepEqual(said, ["dart", "cut"]);
   queue.clear();
 });
 
@@ -413,6 +421,23 @@ test("the numbers of a leg hold until it is over, whatever is thrown", () => {
   assert.deepEqual(said, [[20, 3]]);
   queue.follow("board", leg(2, [7, 5], ""), { news: [], calls: [{ kind: "numbers", numbers: [7, 5] }], say });
   assert.deepEqual(said, [[20, 3], "cut"]);
+  queue.clear();
+});
+
+test("what waited for a quarter of a minute, as while a tablet slept, is no news any more", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const said = [];
+  let end;
+  const queue = new CallerQueue(() => {});
+  const say = (call) => (said.push(call.score), new Promise((resolve) => (end = resolve)));
+  queue.add({ kind: "score", score: 60 }, say);
+  queue.add({ kind: "score", score: 45 }, say);
+  t.mock.timers.setTime(14_000);
+  queue.add({ kind: "score", score: 100 }, say);
+  t.mock.timers.setTime(15_000);
+  end();
+  for (let turn = 0; turn < 6; turn += 1) await null;
+  assert.deepEqual([said, queue.waiting.length], [[60, 100], 0]);
   queue.clear();
 });
 

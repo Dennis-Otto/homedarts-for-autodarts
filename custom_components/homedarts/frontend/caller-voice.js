@@ -42,26 +42,46 @@ function unlock() {
   findVoice();
 }
 
+function mute() {
+  clearTimeout(settling);
+  Object.assign(callerAudio, { unlocked: false, wanted: false, waits: false });
+  silenceCaller();
+  tell();
+}
+
 // Turns the sound of the page on or off, with the tap that browsers want for it. The device
 // remembers it: what somebody switched off stays off.
 export function switchSound(on) {
   keepHere(SOUND, on ? "on" : "off");
-  if (on) {
-    soundContext();
-    resumeCaller();
-    unlock();
-  } else {
-    Object.assign(callerAudio, { unlocked: false, wanted: false, waits: false });
-    silenceCaller();
+  if (!on) {
+    mute();
+    return;
   }
+  soundContext();
+  resumeCaller();
+  unlock();
   tell();
+}
+
+// Whoever mutes the caller on this device means every tab of it.
+const mutedElsewhere = ({ key, newValue }) => {
+  if (key === SOUND && newValue === "off") mute();
+};
+
+// The tap for which the sound has waited. Returns whether it is back: somebody may have muted it
+// meanwhile, where this tab didn't hear of it.
+export function soundTapped() {
+  if (!callerAudio.wanted) return false;
+  if (keptHere(SOUND) === "on") switchSound(true);
+  else mute();
+  return callerAudio.unlocked;
 }
 
 // Whoever switched the sound on here has it again after the page was loaded anew: at once where
 // the browser allows that, as a kiosk can, or on a page that somebody has tapped already, and
-// otherwise with the next tap, see waits.
+// otherwise with the next tap, see waits. A page that nobody sees waits until somebody does.
 export function restoreSound() {
-  if (callerAudio.unlocked || callerAudio.wanted !== null) return;
+  if (callerAudio.unlocked || callerAudio.wanted !== null || document.visibilityState === "hidden") return;
   callerAudio.wanted = keptHere(SOUND) === "on";
   if (!callerAudio.wanted) return;
   const context = soundContext();
@@ -106,10 +126,11 @@ function voicesOf(lang) {
 }
 
 // A voice of the device that is better than the one the browser would take, or null. One that
-// sends the words to the internet is nobody's choice but the user's.
+// sends the words to the internet is nobody's choice but the user's, and the one that the user
+// chose in the system comes first among equals.
 export function bestVoice(lang) {
   const local = voicesOf(lang).filter((voice) => voice.localService);
-  const near = [...local.filter((voice) => spoken(voice.lang) === spoken(lang)), ...local];
+  const near = [...local.filter((voice) => voice.default), ...local.filter((voice) => spoken(voice.lang) === spoken(lang)), ...local];
   for (const grade of GRADES) {
     const found = near.find((voice) => grade.test(called(voice)));
     if (found) return found;
@@ -138,6 +159,8 @@ async function findVoice() {
   const known = () => callerAudio.voice || typeof speech.getVoices !== "function" || speech.getVoices().length > 0;
   for (let look = 0; speaks && look < LOOKS && !known(); look += 1) await new Promise((done) => setTimeout(done, LOOK));
   callerAudio.voice = speaks && known();
+  // Some browsers bring their voices only once they have fetched them.
+  if (speaks && !callerAudio.voice) speech.addEventListener?.("voiceschanged", findVoice, { once: true });
   tell();
 }
 
@@ -196,14 +219,15 @@ export function sayWords(text, lang, volume) {
 // The sounds of a pack -----------------------------------------------------------
 
 // `sounds` are the decoded ones, kept for the next calls; `files` those that came ahead of their
-// call, as Home Assistant sent them; `playing` is what plays now, `rest` until when on the clock
-// of the audio context, `cheering` the crowd, and `sounded` when a film or a skin had a sound for a
-// moment last. Whatever ends a call begins a new round.
+// call, as Home Assistant sent them, and `ahead` who brings them for each pack. `playing` is what
+// plays now, `rest` until when on the clock of the audio context, `cheering` the crowd, and
+// `sounded` when a film or a skin had a sound for a moment last. Whatever ends a call begins a
+// new round.
 export const callerVoice = {
   round: 0,
   sounds: new Map(),
   files: new Map(),
-  ahead: null,
+  ahead: new Map(),
   playing: null,
   rest: 0,
   words: null,
@@ -216,8 +240,10 @@ const KEPT_SOUNDS = 64;
 // How much longer than its sound a part of a call may take before the next one comes anyway, as
 // when a suspended audio context never ends a sound.
 const SOUND_GRACE = 1000;
-// A sound that hasn't come by then leaves its call to the browser's voice, in milliseconds.
+// A sound that hasn't come by then leaves its call to the browser's voice, in milliseconds; where
+// there is no such voice, a score or a result waits longer than what is over with the next dart.
 const SOUND_WAIT = 1200;
+export const SOUND_PATIENCE = 8000;
 
 // A call of several sounds is one sentence: each sound is played from its first tone to its
 // last, whatever silence the file has around them, and the next one comes after the short
@@ -258,11 +284,12 @@ export function soundShape(buffer) {
   return { from, length: end - from, gain: Math.min(LOUDNESS / mean, LOUDEST / peak) };
 }
 
+const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
+
 // One of the files of a key, at random, as darts-caller plays them, of those that are here already.
 export function soundUrl(urls) {
   const here = urls.filter((url) => callerVoice.files.has(url));
-  const choice = here.length ? here : urls;
-  return choice[Math.floor(Math.random() * choice.length)];
+  return oneOf(here.length ? here : urls);
 }
 
 async function fetchSound(url, fetch) {
@@ -290,29 +317,48 @@ export function loadSound(url, fetch, context) {
   return sound;
 }
 
-// How much of a pack comes ahead of its calls, in bytes.
+// How much comes ahead of the calls, in bytes, and how much for somebody who pays for each of them.
 const AHEAD = 16_000_000;
+const THRIFTY = 3_000_000;
+function most() {
+  const { saveData, type } = navigator.connection ?? {};
+  return saveData || type === "cellular" ? THRIFTY : AHEAD;
+}
 
-// Brings the files that the next calls may need while nothing happens, one after the other: a
-// call then neither waits for the Wi-Fi nor goes to another voice for a hole in it. Whoever asks
-// last is served; the files of another pack go. After one that Home Assistant can't be reached
-// for, the next match asks again.
-export async function loadAhead(urls, fetch) {
-  const { files } = callerVoice;
+// Brings the files that the next calls may need while nobody speaks, one after the other: a call
+// then neither waits for the Wi-Fi nor goes to another voice for a hole in it. For each pack,
+// whoever asks last is served, and the files of earlier games make room. Without an answer of Home
+// Assistant, the next game asks again.
+export async function loadAhead(pack, urls, fetch) {
+  const { ahead, files } = callerVoice;
   const mine = {};
-  callerVoice.ahead = mine;
+  ahead.set(pack, mine);
   const wanted = new Set(urls);
-  for (const url of files.keys()) if (!wanted.has(url)) files.delete(url);
-  let bytes = [...files.values()].reduce((sum, { byteLength }) => sum + byteLength, 0);
-  for (const url of [...wanted].filter((one) => !files.has(one))) {
+  const full = () => [...files.values()].reduce((sum, { byteLength }) => sum + byteLength, 0) >= most();
+  for (const url of wanted) {
+    if (files.has(url)) continue;
     await callerTurns.quiet();
-    if (callerVoice.ahead !== mine || !callerAudio.unlocked || bytes >= AHEAD) return;
+    if (ahead.get(pack) !== mine || !callerAudio.unlocked) return;
+    for (const old of [...files.keys()].filter((one) => !wanted.has(one))) if (full()) files.delete(old);
+    if (full()) return;
     const data = await fetchSound(url, fetch).catch(({ status }) => status);
     if (data === undefined) return;
-    if (typeof data === "number") continue;
-    files.set(url, data);
-    bytes += data.byteLength;
+    if (typeof data !== "number") files.set(url, data);
   }
+}
+
+// Once a file of a sound with several was played, another one takes its place: the next 180 sounds
+// different, and is here in time all the same.
+export async function nextSound(urls, played, fetch) {
+  const { files } = callerVoice;
+  const others = urls.filter((url) => url !== played);
+  if (!others.length || !files.has(played)) return;
+  const url = oneOf(others);
+  await callerTurns.quiet();
+  const data = callerAudio.unlocked && (files.get(url) ?? (await fetchSound(url, fetch).catch(() => null)));
+  if (!data) return;
+  files.delete(played);
+  files.set(url, data);
 }
 
 // Sounds that follow each other, on the clock of the audio context, so that no pause between
@@ -373,9 +419,9 @@ function runs(parts) {
   return found;
 }
 
-const inTime = (loading) =>
+const inTime = (loading, wait) =>
   new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("The sound is late")), SOUND_WAIT);
+    const timer = setTimeout(() => reject(new Error("The sound is late")), wait);
     loading.finally(() => clearTimeout(timer)).then(resolve, reject);
   });
 
@@ -383,11 +429,11 @@ const inTime = (loading) =>
 // voice. A sound that does not load in time leaves the whole call to the browser's voice; one the
 // browser cannot play ends the call, and the next one still comes. `even` gives every sound
 // the same loudness.
-export async function playCall(parts, words, { round, lang, fetch, context, even = false, volume = 1 }) {
+export async function playCall(parts, words, { round, lang, fetch, context, even = false, volume = 1, wait = SOUND_WAIT }) {
   let plan;
   try {
     const load = async (part) => (part.url ? { ...part, ...(await loadSound(part.url, fetch, context)) } : part);
-    plan = await inTime(Promise.all(parts.map(load)));
+    plan = await inTime(Promise.all(parts.map(load)), wait);
   } catch {
     plan = [{ text: words }];
   }
@@ -463,11 +509,14 @@ export function silenceCaller() {
 const callers = new Set();
 export function callerComes(caller) {
   callers.add(caller);
+  window.addEventListener("storage", mutedElsewhere);
 }
 export async function callerLeaves(caller) {
   callers.delete(caller);
   await null;
-  if (callers.size || !callerAudio.unlocked) return;
-  callerVoice.ahead = null;
+  if (callers.size) return;
+  window.removeEventListener("storage", mutedElsewhere);
+  if (!callerAudio.unlocked) return;
+  callerVoice.ahead.clear();
   silenceCaller();
 }

@@ -19,11 +19,11 @@ The calls of the scoreboard waited in one line, first come, first served. That i
 
 ## Decision
 
-Option 3, in `caller-queue.js`. The calls are of three kinds. What a visit counted and what a leg decided is always said, unless the integration took its fact back ([1010](1010-the-integration-tells-what-happened.md)). A dart waits only until the next one lands, and once it is being said, it is said to its end. What a player needs to know before the throw, such as what they require, the route, the target and who throws first, is over with the throw: it is dropped, or cut off as soon as there is something new to say.
+Option 3, in `caller-queue.js`. The calls are of three kinds. What a visit counted and what a leg decided is always said, unless the integration took its fact back ([1010](1010-the-integration-tells-what-happened.md)) or it waited for a quarter of a minute, as while a tablet slept. A dart waits only until the next one lands, and once it is being said, it is said to its end. What a player needs to know before the throw, such as what they require, the route, the target and who throws first, is over with the throw: it is dropped, or cut off as soon as there is something new to say. Of visits that come together, only the last one is called dart by dart, the others by their scores.
 
 After a dart, only the score that is left and the next bed are said. The whole route belongs to the start of a visit, when there is time for it.
 
-The browser's voice goes through the same line, so the browser never has more than one call. A sound of a pack that isn't there in 1.2 seconds leaves its call to the browser's voice.
+The browser's voice goes through the same line, so the browser never has more than one call. A sound of a pack that isn't there in 1.2 seconds leaves its call to the browser's voice. Where the browser has none, as in the app of Home Assistant on Android, a score or a result waits up to eight seconds for its sound.
 
 `caller-queue.test.mjs` plays matches with a dart every 2.5 seconds against a clock that is a mock, with the measured times of a voice: no call begins more than 1.5 seconds late, no score is missing, and nothing is said that is over.
 

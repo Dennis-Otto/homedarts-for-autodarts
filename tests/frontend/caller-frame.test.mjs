@@ -163,14 +163,17 @@ test("the frame in the sounds of a pack: those of darts-caller, those of HomeDar
   assert.equal(sounds({ kind: "standing", legs: 2, to: 2 }, "2"), null);
 });
 
-test("the sounds that a card may need come ahead, the likeliest first, and a second file of a key after all others", () => {
+test("the sounds that a card may need come ahead, the likeliest first, and none that this game has no call for", () => {
   const files = (...keys) => new Map(keys.map((key) => [key, [`/media/${key}.mp3`]]));
-  const pack = { sounds: files("60", "busted", "alex", "kim", "t20", "gameshot_l1_n", "ambient_lobby", "yr_40") };
+  const pack = { sounds: files("0", "60", "5", "busted", "alex", "kim", "t20", "gameshot_l1_n", "ambient_lobby", "yr_40", "marks_3") };
   pack.sounds.get("60").push("/media/60+2.mp3");
-  const ahead = (options) => soundsAhead(pack, [" Alex "], options).map((url) => url.slice(7, -4));
-  assert.deepEqual(ahead({}), ["alex", "busted", "60", "yr_40", "gameshot_l1_n", "60+2"]);
+  const ahead = (options, mode = "x01") =>
+    soundsAhead(pack, { mode, names: { 1: " Alex ", 2: null } }, options).map((urls) => urls.map((url) => url.slice(7, -4)).join());
+  assert.deepEqual(ahead({}), ["alex", "busted", "60,60+2", "0", "5", "yr_40", "gameshot_l1_n"]);
   for (const options of [{ call_darts: "bed" }, { call_route: true }, { call_target: true }]) {
-    assert.deepEqual(ahead(options).slice(0, 4), ["alex", "busted", "t20", "60"]);
+    assert.deepEqual(ahead(options).slice(0, 4), ["alex", "busted", "t20", "60,60+2"]);
   }
-  assert.deepEqual(soundsAhead({ sounds: new Map() }, [], {}), []);
+  assert.deepEqual(ahead({}, "cricket"), ["alex", "busted", "0", "marks_3", "gameshot_l1_n"]);
+  assert.deepEqual(ahead({}, "party"), ["alex", "busted", "60,60+2", "0", "5", "gameshot_l1_n"]);
+  assert.deepEqual(soundsAhead({ sounds: new Map() }, { mode: "x01", names: {} }, {}), []);
 });

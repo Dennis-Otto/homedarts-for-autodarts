@@ -375,6 +375,19 @@ test("every dart is called as it lands, by its bed or its points, before what it
   assert.deepEqual(calls(misses, callerState(booked("1"), drill(["MISS"]), misses), bed), []);
 });
 
+test("of visits that come together, only the last one is called dart by dart", () => {
+  const told = (...facts) => ({ attributes: { moments: facts.map((fact, index) => ({ id: index + 1, seat: 1, ...fact })) } });
+  const dart = (visit, bed) => ({ type: "dart", visit, bed });
+  const done = (visit, scored) => ({ type: "visit", visit, beds: ["S1", "S1", "S1"], scored, marks: null, bust: false });
+  const before = callerState(visit(), x01({ remaining: 501 }), null, told());
+  const first = [dart(1, "T20"), dart(1, "T20"), dart(1, "S20"), done(1, 140)];
+  const after = callerState(visit(), x01({ remaining: 401, visit: ["S5"] }), before, told(...first, dart(2, "S1"), done(2, 26), dart(3, "S5")));
+  const said = (options) => callerCalls(before, after, options).map(({ kind, key, score }) => (kind === "dart" ? key : score));
+  assert.deepEqual(said({ ...all, call_darts: "bed" }), [140, 26, "S5"]);
+  assert.deepEqual(said({ ...all, call_darts: "bed", call_scores: false }), ["S5"]);
+  assert.deepEqual(said(all), [140, 26]);
+});
+
 test("a dart, a route and a target read like a caller in the card's language", () => {
   const t = (key) =>
     ({

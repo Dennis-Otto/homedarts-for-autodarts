@@ -314,14 +314,21 @@ export function callerCalls(previous, current, options, news = previous && newsO
   if (!previous) return [];
   const calls = [];
   const on = (key) => options[key] !== false;
-  // Every dart as it lands, for players who cannot see the board, before what it decided.
+  const score = (facts) => {
+    for (const count of on("call_scores") ? newCounts(previous, current, facts) : []) {
+      calls.push({ ...count });
+      if (count.score === 180 && on("call_sounds")) calls.push({ kind: "fanfare" });
+    }
+  };
+  // Every dart as it lands, for players who cannot see the board, before what it decided. Where
+  // visits come together, as after a tablet slept, those before the last one are their scores.
   const by = dartCalls(options);
-  const darts = by && news ? news.filter((fact) => fact.type === "dart").map((fact) => fact.bed) : null;
-  if (by) calls.push(...(darts ?? newDarts(previous, current)).map((key) => ({ kind: "dart", key, by })));
-  for (const count of on("call_scores") ? newCounts(previous, current, news) : []) {
-    calls.push({ ...count });
-    if (count.score === 180 && on("call_sounds")) calls.push({ kind: "fanfare" });
-  }
+  const thrown = news?.filter((fact) => fact.type === "dart") ?? [];
+  const last = by && thrown.length ? thrown[thrown.length - 1].visit : null;
+  if (last !== null) score(news.filter((fact) => fact.visit !== last));
+  const darts = news ? thrown.filter((fact) => fact.visit === last).map((fact) => fact.bed) : newDarts(previous, current);
+  if (by) calls.push(...darts.map((key) => ({ kind: "dart", key, by })));
+  score(last === null ? news : news.filter((fact) => fact.visit === last));
   if (on("call_results")) {
     // A training game calls no bust.
     const told = current.mode !== "drill" && news?.some((fact) => fact.type === "bust");
@@ -631,10 +638,10 @@ export function callerSounds(call, has, t) {
   return words && call.players > 1 ? [player(), ...words] : words;
 }
 
-// The files that the calls of a card may need, the likeliest first: the names of the players, what
-// ends a leg and begins the next one, the beds where the card says them, and the scores. First one
-// file of each, then the others of those that a pack has several of.
-export function soundsAhead({ sounds }, names, options) {
+// The files that the calls of a card may need in this game, a list for each sound and the
+// likeliest first: the names of the players, what ends a leg and begins the next one, the beds
+// where the card says them, what a visit counts, and what a player requires.
+export function soundsAhead({ sounds }, { mode, names }, options) {
   const numbers = (from, to, before = "", after = "") =>
     Array.from({ length: to - from + 1 }, (_, index) => `${before}${from + index}${after}`);
   const beds = [
@@ -642,21 +649,22 @@ export function soundsAhead({ sounds }, names, options) {
     ...["bull", "bullseye", "outside", "bs_target_is", "bs_any_double", "bs_any_triple"],
   ];
   const aims = dartCalls(options) || options.call_route === true || options.call_target === true;
+  const counts = mode === "cricket" ? ["0", ...numbers(1, 9, "marks_")] : [...numbers(20, 100), "140", "180", ...numbers(0, 19), ...numbers(101, 180)];
+  const requires = ["x01", "drill"].includes(mode) ? [...numbers(2, 170, "yr_"), ...numbers(2, 170, "c_")] : [];
   const keys = [
-    ...names.map((name) => name.trim().toLowerCase()),
+    ...Object.values(names)
+      .filter(Boolean)
+      .map((name) => name.trim().toLowerCase()),
     ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
     ...(aims ? beds : []),
-    ...numbers(0, 180),
-    ...numbers(2, 170, "yr_"),
-    ...numbers(2, 170, "c_"),
+    ...counts,
+    ...requires,
     ...numbers(1, 11, "gameshot_l", "_n"),
     ...numbers(1, 11, "leg_"),
     ...numbers(1, 10, "legs_level_"),
     ...["leg_leads", "leg_to", "leg_zero", "gameshot_set", "draw", "leg_tied", "bot"],
   ];
-  const files = keys.map((key) => sounds.get(key) ?? []);
-  const most = Math.max(...files.map(({ length }) => length));
-  return Array.from({ length: most }, (_, index) => files.flatMap((urls) => urls.slice(index, index + 1))).flat();
+  return [...new Set(keys)].map((key) => sounds.get(key)).filter(Boolean);
 }
 
 // Celebration -----------------------------------------------------------------

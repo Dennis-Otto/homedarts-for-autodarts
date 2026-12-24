@@ -214,7 +214,7 @@ Mit `caller: true` sagt der Bildschirm am Board das Spiel selbst an, über den L
 1. Schalte `caller` im Editor der Karte ein, oder beim automatischen Dashboard in seinen Einstellungen: der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*.
 2. Browser spielen Ton erst nach einem Tipp ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
 
-Der Bildschirm merkt es sich. Wurde die Seite neu geladen, ist der Ton von selbst wieder da, wo der Browser das erlaubt. Überall sonst steht *Für Ton tippen* einen Moment lang groß über der Anzeigetafel, und jeder Tipp darauf bringt den Ton zurück. Ein Caller, den du stumm geschaltet hast, bleibt stumm. Ein Bildschirm ohne Touch braucht einen Browser, der eine Seite ohne Tipp klingen lässt: Fully Kiosk Browser mit **Autoplay Audio** in seinen Einstellungen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
+Der Bildschirm merkt es sich. Wurde die Seite neu geladen, ist der Ton von selbst wieder da, wo der Browser das erlaubt. Überall sonst steht *Für Ton tippen* einen Moment lang groß über der Anzeigetafel, und jeder Tipp darauf bringt den Ton zurück. Ein Caller, den du stumm geschaltet hast, bleibt stumm, in jedem Tab des Geräts. Ein Bildschirm ohne Touch braucht einen Browser, der eine Seite ohne Tipp klingen lässt: Fully Kiosk Browser mit **Autoplay Audio** in seinen Einstellungen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 
 Er sagt nur an, was zählt, in der Sprache des Benutzers am Bildschirm: Deutsch, Englisch, Niederländisch, Französisch oder Spanisch.
 

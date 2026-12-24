@@ -12,3 +12,4 @@
 - **The sound is back after a reload,** by itself where the browser allows it, otherwise with the first tap anywhere on the scoreboard, which asks for it once. A caller that you muted stays muted.
 - **A device without a voice says so.** In the app of Home Assistant on Android, which can't speak by itself, the button looked as if the caller was on, and nothing was heard. Now it says *No voice*, and the scoreboard says how to record one. A computer that speaks like a robot gets that hint once.
 - **A voice pack no longer waits for the Wi-Fi.** The sounds of a game are loaded while nobody speaks, and one that is late doesn't hold up the next call.
+- **A tablet that wakes up no longer reads out every dart that it missed,** only the scores of the visits and the darts of the last one.

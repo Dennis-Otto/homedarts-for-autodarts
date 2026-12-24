@@ -24,15 +24,19 @@ import {
   callerVoice,
   cheer,
   loadAhead,
+  nextSound,
   playCall,
   readyCrowd,
   restoreSound,
   robotVoice,
   sayWords,
+  SOUND_PATIENCE,
+  soundTapped,
   soundUrl,
   switchSound,
   utter,
 } from "./caller-voice.js";
+import { passes } from "./caller-queue.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
 const VOICE_AGAIN = 60_000;
@@ -41,13 +45,16 @@ const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
 
 export const CALLER_CSS = `
-  /* After a reload, the browser wants a tap before it lets the page sound: any one will do. It
-     lies below the numbers, which nobody has to do without. */
-  .sound-hint {
-    position: absolute; left: 50%; top: 68%; z-index: 5; transform: translate(-50%, -50%); box-sizing: border-box; width: max-content; max-width: 90%;
-    margin: 0; padding: .5em 1em; border-radius: 999px; pointer-events: none; text-align: center; font-size: clamp(22px, 5cqi, 64px); font-weight: 700;
-    color: #fff; background: rgba(0, 0, 0, .82); box-shadow: 0 0 0 3px var(--ad-accent-fill);
+  /* After a reload, the browser wants a tap before it lets the page sound: any one will do. This
+     one takes it for itself, as what lies below may enter a dart. It lies below the numbers, which
+     nobody has to do without, and beside a keypad over the heading, where no key is. */
+  .sound-hint { position: absolute; left: 50%; top: 68%; z-index: 5; transform: translate(-50%, -50%); width: max-content; max-width: 90%; }
+  .with-pad > .sound-hint { top: 0; transform: translate(-50%, 0); }
+  .sound-hint button {
+    padding: .5em 1em; border: 3px solid var(--ad-accent-fill); border-radius: 999px; font: inherit; font-size: clamp(22px, 5cqi, 64px); font-weight: 700;
+    cursor: pointer; color: #fff; background: rgba(0, 0, 0, .82);
   }
+  .with-pad > .sound-hint button { font-size: 22px; }
   /* What to do about a device without a voice, a row of its own in the header as the hint above. */
   .voice-hint { display: flex; align-items: center; gap: .8em; }
   .voice-hint[hidden] { display: none; }
@@ -119,7 +126,7 @@ export class CardCaller {
   }
 
   soundHint() {
-    return `<p class="sound-hint" role="status" hidden></p>`;
+    return `<div class="sound-hint" role="status" hidden><button type="button"></button></div>`;
   }
 
   // The card is built anew.
@@ -134,6 +141,7 @@ export class CardCaller {
       tap: part(".sound-hint"),
     };
     this.parts.button?.addEventListener("click", () => this.toggle());
+    this.parts.tap.addEventListener("click", () => this.touch());
     part(".voice-hint button").addEventListener("click", () => {
       this.hint = null;
       this.show();
@@ -143,14 +151,21 @@ export class CardCaller {
   come() {
     callerComes(this);
     window.addEventListener("homedarts-sound", this.changed);
+    document.addEventListener("visibilitychange", this.seen);
   }
 
   leave() {
     callerLeaves(this);
     window.removeEventListener("homedarts-sound", this.changed);
+    document.removeEventListener("visibilitychange", this.seen);
     clearTimeout(this.tapping);
     if (this.parts) this.parts.tap.hidden = true;
   }
+
+  // Somebody looks at the page again, or for the first time.
+  seen = () => {
+    if (this.parts) this.show();
+  };
 
   // The sound of the page was switched on or off, came back or waits for a tap, or the browser
   // has told whether it has a voice.
@@ -193,7 +208,7 @@ export class CardCaller {
     // Once for a page, and not for ever: a screen without a touch would never get rid of it.
     const waits = callerAudio.waits && this.wants;
     if (waits && !this.tapping) {
-      this.card._text(tap, this.t("sound_tap"));
+      this.card._text(tap.firstElementChild, this.t("sound_tap"));
       tap.hidden = false;
       this.tapping = setTimeout(() => (tap.hidden = true), TAP_HINT);
     }
@@ -232,9 +247,7 @@ export class CardCaller {
   // Any tap or key on the card gives back the sound that somebody wanted here, without a word:
   // it was meant for something else.
   touch() {
-    if (!callerAudio.wanted || !this.wants) return;
-    switchSound(true);
-    if (this.config.caller) utter(" ", this.lang);
+    if (this.wants && soundTapped() && this.config.caller) utter(" ", this.lang);
   }
 
   // The voice pack -------------------------------------------------------------------------------
@@ -274,11 +287,12 @@ export class CardCaller {
     this.look();
   }
 
-  // Brings the sounds that this game may need before their calls do.
+  // Brings the sounds that this game may need before their calls do. Where nobody plays, a page
+  // that is only looked at loads none.
   ahead() {
-    if (!this.voice || !callerAudio.context) return;
-    const names = Object.values(this.card._callerState?.names ?? {}).filter(Boolean);
-    loadAhead(soundsAhead(this.voice, names, this.config), this.fetch);
+    const state = this.card._callerState;
+    if (!this.voice || !callerAudio.context || !state || (state.mode === "idle" && !state.darts)) return;
+    loadAhead(this.pack, soundsAhead(this.voice, state, this.config).map(soundUrl), this.fetch);
   }
 
   fetch = (url) => this.card._hass.fetchWithAuth(url);
@@ -296,7 +310,8 @@ export class CardCaller {
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     if (calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
-    if (previous && previous.begun !== current.begun) this.ahead();
+    const plays = ({ begun, mode, darts }) => [begun, mode, mode === "idle" && darts > 0].join();
+    if (previous && plays(previous) !== plays(current)) this.ahead();
     callerTurns.follow(board, current, {
       news,
       calls: unsaid(board, this.card._hass.states, calls),
@@ -318,6 +333,10 @@ export class CardCaller {
     const parts = sounds ?? [{ text: words }];
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
     const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
-    return playCall(plan, words, { round: callerVoice.round, lang, fetch: this.fetch, context, even: voice.recorded, volume });
+    const wait = callerAudio.voice === false && !passes(call.kind) ? { wait: SOUND_PATIENCE } : {};
+    const { fetch } = this;
+    const said = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
+    said.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
+    return said;
   }
 }

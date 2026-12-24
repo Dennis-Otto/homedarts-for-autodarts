@@ -5,7 +5,8 @@ import { beforeEach, test } from "node:test";
 
 import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 
-const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, readyCrowd, restoreSound, robotVoice, silenceCaller, switchSound, utter } =
+const { document } = window;
+const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, readyCrowd, restoreSound, robotVoice, silenceCaller, switchSound, utter } =
   await loadCards();
 
 // A browser with a voice: what it is told to say, until somebody ends it.
@@ -83,7 +84,8 @@ function loaded(kept = {}, { state = "running", voices, speaks = true, sounds = 
   silenceCaller();
   heard.length = 0;
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  Object.assign(callerVoice, { crowd: null, ahead: null, sounded: 0 });
+  Object.assign(callerVoice, { crowd: null, sounded: 0 });
+  callerVoice.ahead.clear();
   callerVoice.files.clear();
   callerVoice.sounds.clear();
   window.localStorage.clear();
@@ -106,9 +108,10 @@ const x01 = (remaining, visit = [], attributes = {}) => ({
     attributes: { game: 501, player: 1, name: "Alex", scores: PLAYERS, remaining, visit, ...attributes },
   },
 });
+const visit = (...throws) => ({ "sensor.local_visit_score": { state: String(60 * throws.length), attributes: { throws } } });
 const T180 = x01(321, ["T20", "T20", "T20"]);
 function scoreboard(config = {}, wiring = {}) {
-  const hass = { ...makeHass({ states: { ...READY, ...x01(501) } }), ...wiring };
+  const hass = { ...makeHass({ states: { ...READY, ...visit(), ...x01(501) } }), ...wiring };
   const card = mount("homedarts-scoreboard-card", hass, { caller: true, ...config });
   const button = $(card, ".caller-toggle");
   return {
@@ -154,6 +157,8 @@ test("a browser that wants a tap gets it from any tap on the card, and the card 
   assert.deepEqual([on(button), hint(".sound-hint")], ["false", null]);
   t.mock.timers.tick(800);
   assert.equal(hint(".sound-hint"), "Tap for sound");
+  // A tap on the words is a tap of their own: what lies below them may enter a dart.
+  assert.equal($(card, ".sound-hint button").getAttribute("type"), "button");
   // It doesn't come again with every dart.
   t.mock.timers.tick(12_000);
   assert.equal(hint(".sound-hint"), null);
@@ -165,6 +170,61 @@ test("a browser that wants a tap gets it from any tap on the card, and the card 
   assert.deepEqual(words(), [" "]);
   $(card, ".main").click();
   assert.deepEqual([on(button), words()], ["true", []]);
+});
+
+test("a tap on Tap for sound gives back the sound, and does nothing else", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  loaded({ "homedarts-sound": "on" }, { state: "suspended" });
+  const called = [];
+  const { card, button, hint } = scoreboard({}, { callService: async (...service) => called.push(service) });
+  t.mock.timers.tick(800);
+  $(card, ".sound-hint button").click();
+  assert.deepEqual([on(button), hint(".sound-hint"), words(), called], ["true", null, [" "], []]);
+});
+
+test("whoever mutes the caller means every tab of the device", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const elsewhere = (value, key = "homedarts-sound") => {
+    window.localStorage.setItem(key, value);
+    window.dispatchEvent(Object.assign(new window.Event("storage"), { key, newValue: value }));
+  };
+  loaded({ "homedarts-sound": "on" }, { state: "suspended" });
+  const waits = scoreboard();
+  t.mock.timers.tick(800);
+  elsewhere("off", "homedarts-keypad-1");
+  assert.equal(waits.hint(".sound-hint"), "Tap for sound");
+  elsewhere("off");
+  assert.equal(waits.hint(".sound-hint"), null);
+  $(waits.card, ".main").click();
+  assert.deepEqual([on(waits.button), window.localStorage.getItem("homedarts-sound")], ["false", "off"]);
+  waits.tap();
+  assert.equal(on(waits.button), "true");
+  elsewhere("on");
+  assert.equal(on(waits.button), "true");
+  elsewhere("off");
+  assert.equal(on(waits.button), "false");
+  waits.card.remove();
+  await settle();
+  // A tab that didn't hear of it looks before its tap.
+  loaded({ "homedarts-sound": "on" }, { state: "suspended" });
+  const { card, button } = scoreboard();
+  window.localStorage.setItem("homedarts-sound", "off");
+  $(card, ".main").click();
+  assert.deepEqual([on(button), window.localStorage.getItem("homedarts-sound"), callerAudio.wanted], ["false", "off", false]);
+  t.mock.timers.tick(800);
+  assert.equal(callerAudio.waits, false);
+});
+
+test("a page that nobody sees stays silent until somebody looks at it", (t) => {
+  let visible = "hidden";
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visible });
+  t.after(() => delete document.visibilityState);
+  loaded({ "homedarts-sound": "on" });
+  const { button } = scoreboard();
+  assert.deepEqual([on(button), Context.made.length], ["false", 0]);
+  visible = "visible";
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(on(button), "true");
 });
 
 test("a tap on the button that waits switches the sound on, and one elsewhere on the page does as well", async (t) => {
@@ -287,6 +347,20 @@ test("the voices of a browser may come late, and one that speaks has a voice", a
   assert.equal(none.says(), "🔊Caller");
   window.speechSynthesis.last.onstart();
   assert.equal(none.hint(".voice-hint"), null);
+
+  // Voices that come later still are heard of.
+  loaded({}, { voices: [] });
+  const speech = window.speechSynthesis;
+  const listeners = [];
+  speech.addEventListener = (name, listener) => listeners.push([name, listener]);
+  const late = scoreboard();
+  late.tap();
+  await wait(3500);
+  assert.deepEqual([late.says(), listeners.length, listeners[0][0]], ["🔇No voice", 1, "voiceschanged"]);
+  assert.notEqual(late.hint(".voice-hint"), null);
+  speech.voices = [ANNA];
+  listeners[0][1]();
+  assert.deepEqual([late.says(), late.hint(".voice-hint")], ["🔊Caller", null]);
 });
 
 test("a device that speaks like a robot is told of a better voice, once", async () => {
@@ -323,6 +397,10 @@ test("the caller takes the best voice that is on the device, and none that asks 
   assert.equal(best("de", anna, voice("Markus", "de-DE")), null);
   assert.equal(best("de", anna, voice("Markus (Erweitert)", "de-DE")), "Markus (Erweitert)");
   assert.equal(best("de", voice("Petra (Enhanced)", "de-DE"), voice("Anna (Premium)", "de-DE")), "Anna (Premium)");
+  // The choice of the user comes first among equals, and not before a better one.
+  const chosen = (name) => ({ ...voice(name, "de-DE"), default: true });
+  assert.equal(best("de", voice("Anna (Premium)", "de-DE"), chosen("Markus (Premium)")), "Markus (Premium)");
+  assert.equal(best("de", voice("Anna (Premium)", "de-DE"), chosen("Markus (Enhanced)")), "Anna (Premium)");
   assert.equal(best("de", voice("Katja Online (Natural)", "de-DE", false), anna), null);
   assert.equal(best("de-AT", voice("Anna (Premium)", "de-DE"), voice("Lisa (Premium)", "de_AT")), "Lisa (Premium)");
   assert.equal(best("fr", voice("Anna (Premium)", "de-DE")), null);
@@ -454,15 +532,16 @@ test("the volume of the caller is a share of that of the device, and anything el
   }
 });
 
-// A pack in Home Assistant, whose files `send(url)` hands out.
+// A pack in Home Assistant, whose files `send(url)` hands out; a key with a list has several.
 const inHome = (keys, send = () => ({ ok: true })) => {
   const asked = [];
   const data = (file) => ({ file, byteLength: 1000, slice: () => data(file) });
+  const files = keys.map((key) => (Array.isArray(key) ? key : [key, key]));
   return {
     asked,
     callWS: async ({ type }) => {
       if (type !== "homedarts/voice_pack") throw { code: "unknown_command" };
-      return { sounds: Object.fromEntries(keys.map((key) => [key, [`/media/${key}.mp3`]])), recorded: true };
+      return { sounds: Object.fromEntries(files.map(([key, ...names]) => [key, names.map((name) => `/media/${name}.mp3`)])), recorded: true };
     },
     fetchWithAuth: async (url) => {
       asked.push(url.slice(7, -4));
@@ -471,29 +550,99 @@ const inHome = (keys, send = () => ({ ok: true })) => {
     },
   };
 };
+const turns = async () => {
+  for (let turn = 0; turn < 20; turn += 1) await settle();
+};
 
 test("the sounds of the game come while nobody speaks, and a call takes them from there", async () => {
   const home = inHome(["alex", "sam", "kim", "busted", "180", "ambient_noscore"]);
   const { card, shows, tap } = scoreboard({ caller_voice: "home" }, home);
   tap();
-  for (let turn = 0; turn < 20; turn += 1) await settle();
+  await turns();
   // "Caller on" is still being said: the first file was on its way before it.
   assert.deepEqual([words(), home.asked.splice(0)], [[" ", "Caller on"], ["alex"]]);
   await ends();
-  for (let turn = 0; turn < 20; turn += 1) await settle();
+  await turns();
   assert.deepEqual(home.asked.splice(0), ["sam", "busted", "180"]);
   const { started } = callerAudio.context;
   await shows(T180);
-  for (let turn = 0; turn < 5; turn += 1) await settle();
+  await turns();
   assert.deepEqual([started[0].buffer.file, home.asked], ["/media/180.mp3", []]);
   started[0].onended();
   // Another match has other players.
   const [alex] = PLAYERS;
   await shows(x01(501, [], { match: 8, scores: [alex, { ...PLAYERS[1], name: "Kim" }] }));
-  for (let turn = 0; turn < 20; turn += 1) await settle();
+  await turns();
   assert.deepEqual(home.asked, ["kim"]);
-  assert.equal(callerVoice.files.has("/media/sam.mp3"), false);
   card.remove();
+});
+
+test("a page that is only looked at loads no sound, until a game begins or somebody throws", async () => {
+  const home = inHome(["180", "caller_on"]);
+  const { card, shows, tap } = scoreboard({ caller_voice: "home" }, home);
+  await shows({ "sensor.practice_remaining": "unavailable" });
+  tap();
+  await turns();
+  callerAudio.context.started[0].onended();
+  await turns();
+  assert.deepEqual(home.asked.splice(0), ["caller_on"]);
+  await shows(visit({ number: 20, multiplier: 3, bed: "Triple" }));
+  await turns();
+  assert.deepEqual(home.asked, ["180"]);
+  card.remove();
+});
+
+test("a sound with several files is another one each time, and always here in time", async (t) => {
+  let chance = 0;
+  t.mock.method(Math, "random", () => (chance = (chance + 0.37) % 1));
+  const files = ["180", "180+2", "180+3"];
+  const home = inHome([["180", ...files], "caller_on"]);
+  const { card, shows, tap } = scoreboard({ caller_voice: "home", call_sounds: false }, home);
+  tap();
+  await turns();
+  const { started } = callerAudio.context;
+  started.splice(0)[0].onended();
+  await turns();
+  const heard = [];
+  for (let round = 0; round < 8; round += 1) {
+    await shows(x01(501));
+    const here = home.asked.length;
+    await shows(T180);
+    await turns();
+    // Nothing had to be fetched for the call.
+    assert.equal(home.asked.length, here);
+    const [source] = started.splice(0);
+    heard.push(source.buffer.file.slice(7, -4));
+    source.onended();
+    await turns();
+  }
+  assert.deepEqual([...new Set(heard)].sort(), files);
+  assert.ok(heard.every((file, index) => file !== heard[index - 1]), heard.join());
+  card.remove();
+});
+
+test("another file of a sound comes only where the caller is on and Home Assistant answers", async () => {
+  const urls = ["/media/a", "/media/b"];
+  const file = new ArrayBuffer(8);
+  const { files } = callerVoice;
+  files.set("/media/a", file);
+  const offline = async () => {
+    throw new Error("offline");
+  };
+  const fetched = async () => ({ ok: true, arrayBuffer: async () => file });
+  await nextSound(urls, "/media/a", fetched);
+  assert.deepEqual([...files.keys()], ["/media/a"]);
+  switchSound(true);
+  await nextSound(urls, "/media/a", offline);
+  await nextSound(["/media/a"], "/media/a", fetched);
+  await nextSound(urls, "/media/b", fetched);
+  assert.deepEqual([...files.keys()], ["/media/a"]);
+  await nextSound(urls, "/media/a", fetched);
+  assert.deepEqual([...files.keys()], ["/media/b"]);
+  files.set("/media/a", file);
+  await nextSound(urls, "/media/b", offline);
+  assert.deepEqual([...files.keys()], ["/media/a"]);
+  switchSound(false);
 });
 
 test("a file that is missing is left out, and without Home Assistant nothing more is asked for", async () => {
@@ -506,19 +655,64 @@ test("a file that is missing is left out, and without Home Assistant nothing mor
     if (url === "/media/c") throw new Error("offline");
     return { ok: true, arrayBuffer: async () => new ArrayBuffer(9_000_000) };
   };
-  await loadAhead(urls, fetch);
-  assert.deepEqual([asked.splice(0), [...callerVoice.files.keys()]], [urls.slice(0, 3), ["/media/a"]]);
+  const kept = () => [...callerVoice.files.keys()];
+  await loadAhead("home", urls, fetch);
+  assert.deepEqual([asked.splice(0), kept()], [urls.slice(0, 3), ["/media/a"]]);
   // Not more than fits: the first two files are as much as the page keeps.
-  await loadAhead(["/media/a", "/media/d", "/media/e"], fetch);
-  assert.deepEqual(asked.splice(0), ["/media/d"]);
-  // Whoever asks later is the one who is served.
+  await loadAhead("home", ["/media/a", "/media/d", "/media/e"], fetch);
+  assert.deepEqual([asked.splice(0), kept()], [["/media/d"], ["/media/a", "/media/d"]]);
+  // Those of an earlier game make room, the oldest first and no more than it takes.
+  await loadAhead("home", ["/media/e"], fetch);
+  assert.deepEqual([asked.splice(0), kept()], [["/media/e"], ["/media/d", "/media/e"]]);
+  // Whoever asks later for a pack is served, and another pack has its own turn.
   callerVoice.files.clear();
-  const first = loadAhead(urls.slice(0, 1), fetch);
-  await Promise.all([first, loadAhead(["/media/z"], fetch)]);
-  assert.deepEqual(asked.splice(0), ["/media/z"]);
+  await Promise.all([loadAhead("home", ["/media/a"], fetch), loadAhead("home", ["/media/z"], fetch), loadAhead("away", ["/media/y"], fetch)]);
+  assert.deepEqual(asked.splice(0).sort(), ["/media/y", "/media/z"]);
   switchSound(false);
-  await loadAhead(["/media/y"], fetch);
+  await loadAhead("home", ["/media/x"], fetch);
   assert.deepEqual(asked, []);
+});
+
+test("whoever pays for the connection loads less ahead", async (t) => {
+  t.after(() => delete navigator.connection);
+  switchSound(true);
+  for (const [connection, count] of [
+    [{ saveData: true }, 3],
+    [{ type: "cellular" }, 3],
+    [{ type: "wifi" }, 5],
+  ]) {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: connection });
+    callerVoice.files.clear();
+    const urls = Array.from({ length: 5 }, (_, index) => `/media/${index}`);
+    await loadAhead("home", urls, async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1_000_000) }));
+    assert.equal(callerVoice.files.size, count, JSON.stringify(connection));
+  }
+  switchSound(false);
+});
+
+test("where nothing else can speak, a score waits for its sound, and a dart doesn't", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  loaded({}, { speaks: false });
+  const sent = new Map();
+  const home = inHome(["60", "s1", "caller_on"], (url) => (url.includes("caller_on") ? { ok: true } : new Promise((resolve) => sent.set(url, resolve))));
+  const { card, shows, tap } = scoreboard({ caller_voice: "home", call_darts: "bed" }, home);
+  tap();
+  await turns();
+  const { started } = callerAudio.context;
+  started.splice(0)[0].onended();
+  await turns();
+  await shows(x01(500, ["S1"]));
+  t.mock.timers.tick(1200);
+  await turns();
+  assert.equal(callerTurns.speaking, null);
+  await shows(x01(441, ["S1", "MISS", "S59"]));
+  await turns();
+  t.mock.timers.tick(5000);
+  await turns();
+  sent.get("/media/60.mp3")({ ok: true });
+  await turns();
+  assert.deepEqual(started.map(({ buffer }) => buffer.file), ["/media/60.mp3"]);
+  card.remove();
 });
 
 test("a sound that takes too long leaves its call to the browser's voice", async (t) => {
@@ -542,9 +736,6 @@ test("a sound that takes too long leaves its call to the browser's voice", async
 test("a pack without the frame of a match leaves it out, and nobody else says it", async () => {
   const home = inHome(["gameon", "alex", "caller_on"]);
   const { card, shows, tap } = scoreboard({ caller_voice: "home" }, home);
-  const turns = async () => {
-    for (let turn = 0; turn < 20; turn += 1) await settle();
-  };
   tap();
   await turns();
   const { started } = callerAudio.context;
@@ -576,9 +767,6 @@ test("a call that is over while its sounds still load is not played, and one tha
   let send;
   const home = inHome(["180", "caller_on"], (url) => (url.includes("180") ? new Promise((resolve) => (send = resolve)) : { ok: true }));
   const { card, shows, tap } = scoreboard({ caller_voice: "home", call_sounds: false }, home);
-  const turns = async () => {
-    for (let turn = 0; turn < 20; turn += 1) await settle();
-  };
   tap();
   await turns();
   const { started } = callerAudio.context;

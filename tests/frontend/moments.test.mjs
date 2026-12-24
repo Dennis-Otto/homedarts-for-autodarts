@@ -70,7 +70,7 @@ test("a third dart and a takeout that come with the next dart are not missed", (
   const states = STATES["the third dart and the takeout come with the next dart"];
   assert.deepEqual(heard(states), [[["180", "fanfare"], "max"]]);
   assert.deepEqual(heard(states, { ...all, call_darts: "bed" }), [
-    [["Treble 20", "20", "180", "fanfare"], "max"],
+    [["180", "fanfare", "20"], "max"],
   ]);
 });
 

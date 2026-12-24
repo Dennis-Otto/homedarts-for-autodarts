@@ -138,6 +138,7 @@ const setup = (wiring, config = {}) => {
   delete hass.fetched;
   // The scoreboard of the test before took the caller with it.
   heard.length = 0;
+  callerVoice.files.clear();
   const card = mount("homedarts-scoreboard-card", hass, { caller: true, caller_voice: "russ-bray", ...config });
   return { hass, card };
 };
