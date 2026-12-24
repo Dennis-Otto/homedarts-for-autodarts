@@ -178,9 +178,11 @@ test("half a dart waits a moment for its other half", async (t) => {
   const { "sensor.practice_remaining": practice, "sensor.local_visit_score": visit } = CRICKET;
   next(card, { "sensor.practice_remaining": practice });
   assert.equal(seen.length, 1);
+  // With it, there is nothing to wait for any more.
   next(card, { "sensor.local_visit_score": visit });
-  t.mock.timers.tick(60);
   assert.deepEqual(seen, ["x01", "cricket"]);
+  t.mock.timers.tick(60);
+  assert.equal(seen.length, 2);
   // Where the other half stays away, the one that came shows.
   next(card, { "sensor.practice_remaining": BUST["sensor.practice_remaining"] });
   t.mock.timers.tick(60);
@@ -413,6 +415,72 @@ test("ui.frame draws until the scene has enough or goes, each function once", as
   assert.equal(part.innerHTML, "<b>1</b>");
   const handed = { ...ui };
   for (const name of ["frame", "render", "signal", "html"]) assert.ok(handed[name], name);
+});
+
+test("a scene that draws itself has what is new in its very next picture", async () => {
+  const drawn = [];
+  const night = {
+    mount(_, state, ui) {
+      let { kind } = state.game;
+      ui.frame(() => drawn.push(kind));
+      return { update: (now) => ({ kind } = now.game) };
+    },
+  };
+  const card = play(register({ scenes: { game: ({ game }, ui) => (game.start === 101 ? ui.html`<i></i>` : night) } }));
+  await settle();
+  frame();
+  next(card, CRICKET);
+  next(card, X01);
+  assert.deepEqual(drawn.splice(0), ["x01", "cricket", "x01"]);
+  // A state that ends the scene leaves it no picture more.
+  next(card, BUST);
+  frame();
+  assert.deepEqual([drawn, inScene(card)], [[], "<i></i>"]);
+});
+
+test("a scene that is scrolled away stands still until it is back", async (t) => {
+  const eyes = new Set();
+  window.IntersectionObserver = class {
+    constructor(tell) {
+      this.tell = (isIntersecting) => tell([{ isIntersecting: !isIntersecting }, { isIntersecting }]);
+    }
+    observe(room) {
+      this.room = room;
+      eyes.add(this);
+    }
+    disconnect() {
+      eyes.delete(this);
+    }
+  };
+  t.after(() => delete window.IntersectionObserver);
+  const drawn = [];
+  const told = [];
+  const night = {
+    mount(_, __, ui) {
+      ui.frame((time, delta) => drawn.push(delta));
+      return { update: ({ game }) => told.push(game.kind) };
+    },
+  };
+  const card = play(register({ scenes: { game: () => night } }));
+  await settle();
+  const [eye] = eyes;
+  assert.equal(eye.room.className, "room");
+  eye.tell(true);
+  frame();
+  frame();
+  assert.deepEqual(drawn.splice(0), [0, 16]);
+  eye.tell(false);
+  for (let count = 0; count < 3; count += 1) frame(1000);
+  assert.equal(drawn.splice(0).length, 1);
+  // It hears of the game all the same, and goes on from there without a jump.
+  next(card, CRICKET);
+  assert.deepEqual([drawn, told], [[], ["x01", "cricket"]]);
+  eye.tell(true);
+  frame();
+  frame();
+  assert.deepEqual(drawn, [100, 16]);
+  card.remove();
+  assert.equal(eyes.size, 0);
 });
 
 // Helpers ----------------------------------------------------------------------------------

@@ -200,7 +200,7 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 
 - **Gib dasselbe Objekt zurück,** solange die Szene weitergeht. Behalte nichts darin: `mount` läuft einmal für jede Karte und wieder, sobald die Karte auf die Seite zurückkommt.
 - **`change`** sagt, was zum neuen Stand geführt hat: seine `cause`, etwa `dart`, `visit`, `correction` oder `undo`, die neuen `events`, und ob sich etwas bewegen soll (`animate`). Nach einer Korrektur, einem Zurücknehmen oder einer Pause sei sofort dort. Eine andere Größe (`size`) kommt immer für sich, vor allem anderen, was mit ihr neu ist: Pass dein Canvas dort an.
-- **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
+- **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist, und ruht, während sie weggescrollt ist. `update` kommt zuerst, ein neuer Punktestand ist also gleich im nächsten Bild: Zeichne ihn sofort und lass ihn sich danach bewegen. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
 - **`ui.after(700, blinken)`** ruft dich einmal nach so vielen Millisekunden. Diese Uhr steht auf einer Seite, die niemand sieht, und endet mit der Szene, eine ruhende Szene kostet also nichts. **`ui.room`** ist die Größe des Platzes.
 
 **Ein Licht, das um einen Rahmen läuft,** ist ein Strich eines SVG, denn `@property` bewirkt in einer Szene nichts. `ui.html` nimmt SVG, wie es HTML nimmt:
@@ -251,6 +251,7 @@ const moment = (event, state, ui) => {
 | `null` | Gar nichts |
 | `undefined`, oder kein `return` | Das normale Leuchten und Konfetti |
 
+- **Er kommt nach dem Punktestand.** Deine Szene zeichnet erst den neuen Stand, und dein Moment beginnt mit dem Bild danach: Etwas Großes aufzubauen kostet niemanden den Punktestand. Der Zustand, den du bekommst, hat ihn schon.
 - **Du musst ihn nie beenden.** Das macht der nächste Dart, ein Tipp, eine zurückgenommene Aufnahme oder die Uhr, und Bild und Ton blenden aus. Alles, was du mit `ui.frame`, `ui.play` und `ui.signal` begonnen hast, endet mit ihm.
 - **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam oder hat keine Grafikkarte, oder die großen Dateien sind noch nicht da.
 - **`prepare(ui)`** holt die großen Dateien einmal pro Seite, hinter dem ersten Bild des Spiels: `prepare: (ui) => ui.load("champion.mp4")`. Bis es fertig ist, ist `ui.effects` `light`.

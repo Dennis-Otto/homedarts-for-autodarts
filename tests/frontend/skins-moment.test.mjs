@@ -263,12 +263,113 @@ test("what fails in a frame comes in its light form, and the console names the s
   };
   const page = await play(register({ moment, scenes: { game: (_, ui) => ui.html`<i>${ui.effects}</i>` } }));
   page.next();
+  frame();
   assert.deepEqual(effects, ["full"]);
   frame();
   frame();
   await settled();
   assert.deepEqual([effects, page.inside()], [["full", "light"], "<i>light</i>"]);
   assert.equal(said.filter((words) => /failed in moment\(\) for visit \(no shader\)/.test(words)).length, 1);
+});
+
+// What a scoreboard draws and begins, in its order; `page.frames()` asks for a picture.
+async function ordered(config) {
+  const log = [];
+  const moment = (event, state, ui) => {
+    log.push(`moment ${event.points}`);
+    return ui.html`<b>${event.points}</b>`;
+  };
+  const scenes = { game: ({ game }, ui) => (log.push(`score ${game.sides[0].score}`), ui.html`<i></i>`) };
+  const page = await play(register({ moment, scenes }), { config });
+  const [before, after] = MOMENTS["a 180 entered as its score"].map(statesOf);
+  const hass = (states) => (page.card.hass = update(page.card._hass, states));
+  log.length = 0;
+  // One more visit of 180 behind the one of the recording.
+  const next = structuredClone(after);
+  const { attributes } = next["sensor.practice_remaining"];
+  attributes.moments.push({ ...attributes.moments.at(-1), id: attributes.moments.at(-1).id + 1, visit: attributes.visit_id + 1 });
+  attributes.visit_id += 1;
+  return { ...page, log, before, after, again: next, hass };
+}
+
+test("a big moment begins once the score is on the screen, and what played ends at once", async () => {
+  const page = await ordered();
+  page.hass(page.after);
+  assert.deepEqual(page.log, []);
+  frame();
+  assert.deepEqual(page.log, ["score 321"]);
+  frame();
+  assert.deepEqual(page.log, ["score 321", "moment 180"]);
+  assert.equal(page.inside(), "<b>180</b>");
+  // It gives way to the next one at once, although that one still waits.
+  page.hass(page.again);
+  assert.deepEqual([page.layer(), page.log.length], [null, 2]);
+  frame();
+  frame();
+  assert.equal(page.inside(), "<b>180</b>");
+  // Taken back, it ends without a wait.
+  page.hass(page.before);
+  assert.equal(page.layer(), null);
+});
+
+test("a big moment comes surely, also where no frame does", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.after(() => (hidden.hidden = false));
+  // Nobody sees the page from the beginning: nothing waits for a picture.
+  const unseen = await ordered();
+  hidden.hidden = true;
+  unseen.hass(unseen.after);
+  assert.deepEqual(unseen.log, ["moment 180"]);
+  hidden.hidden = false;
+  // Or somebody turns away while it waits: the clock brings it, once.
+  const page = await ordered();
+  wholeScreen.shown.clear();
+  page.hass(page.after);
+  t.mock.timers.tick(249);
+  assert.deepEqual(page.log, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(page.log, ["moment 180"]);
+  frame();
+  frame();
+  frame();
+  assert.deepEqual(page.log, ["moment 180", "score 321"]);
+});
+
+test("a big moment waits for both halves of its dart, and what comes next stays behind it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const page = await ordered();
+  const half = { "sensor.practice_remaining": page.after["sensor.practice_remaining"] };
+  page.hass({ ...page.before, "sensor.local_visit_score": { state: "9", attributes: { throws: [], recent_visits: [] } } });
+  frame();
+  t.mock.timers.tick(60);
+  page.log.length = 0;
+  page.hass(half);
+  frame();
+  frame();
+  // Something else of the game changes meanwhile.
+  page.hass({ "binary_sensor.hand_detected": "on" });
+  assert.deepEqual(page.log, []);
+  t.mock.timers.tick(60);
+  frame();
+  frame();
+  assert.deepEqual(page.log, ["score 321", "moment 180"]);
+});
+
+test("a card that leaves the page before its big moment begins has none, also when it is back", async () => {
+  const page = await ordered();
+  page.hass(page.after);
+  frame();
+  page.card.remove();
+  frame();
+  document.body.append(page.card);
+  for (let count = 0; count < 3; count += 1) frame();
+  assert.deepEqual([page.log.filter((what) => /moment/.test(what)), page.layer()], [[], null]);
+  // The next one comes as ever.
+  await new Promise((done) => setTimeout(done, 2));
+  page.hass(page.again);
+  frame();
+  frame();
+  assert.equal(page.inside(), "<b>180</b>");
 });
 
 test("the full show waits until the skin has what it needs, and then everything is drawn anew", async () => {
@@ -473,6 +574,7 @@ test("a moment knows its own room, and hears of another size", async () => {
   };
   const page = await play(register({ moment: () => big, scenes: { game: (_, ui) => ui.html`<i></i>` } }));
   page.next();
+  frame();
   assert.deepEqual(seen.splice(0), [[{ width: 800, height: 450 }, 800]]);
   // The first word of the browser is the size that it had already.
   resize(800, 450);

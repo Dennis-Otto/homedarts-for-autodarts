@@ -303,6 +303,11 @@ export class Showtime {
     return this.show.follow({ facts: facts.filter((fact) => fact !== trick), clear, names, stakes, otherwise });
   }
 
+  // A dart ends what plays at once, also where what comes next waits for the picture of the score.
+  yield(previous, current) {
+    if (clearsMoments(previous, current)) this.show?.stage.clear("dart");
+  }
+
   // The first trick comes before its picture, which nobody had to load until now. It shows as
   // soon as the picture is there, unless the game went on or it took too long.
   async surprise(late) {
