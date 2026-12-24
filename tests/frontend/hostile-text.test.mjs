@@ -125,6 +125,9 @@ function made({ answers = {}, ...options }) {
   return { states, devices, entities, answers: { positions: {}, error: "Not in the test", ...answers } };
 }
 
+// The dart that everybody has here. A tap on it opens its editor, which names the player.
+const DART = { color: "#e0a800", face: "happy", hat: "cap", now: [], earned: [] };
+
 // Home Assistant as a card sees it, with an administrator, who also gets the menus of the profiles.
 function hassOf(world, read) {
   return {
@@ -145,6 +148,9 @@ function hassOf(world, read) {
       },
     }),
     async callWS(message) {
+      if (message.type === "homedarts/darts") {
+        return { players: message.players.map(() => ({ dart: DART, own: {}, first: DART, known: true })) };
+      }
       if (message.type !== "homedarts/positions") throw new Error(world.answers.error);
       return world.answers.positions[message.player ?? ""] ?? { known: false, positions: [], spread: [] };
     },
