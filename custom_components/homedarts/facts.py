@@ -61,6 +61,9 @@ AIMS = {"D": "any_double", "T": "any_treble", "25": "any_bull", "50": "BULL"}
 # The highest visit of a board so far is told from this many points on.
 TOLD_VISIT = 100
 
+# What a best says of itself.
+OF_A_BEST = ("record", "value", "previous", "previous_name")
+
 # What says where a fact belongs, which the event of a trick says in other words.
 PLACE_OF_FACT = ("id", "visit", "seat", "type", "dart", "corrected")
 
@@ -140,6 +143,12 @@ def ordered(facts: list[Fact]) -> list[Fact]:
     )
 
 
+def _told(best: dict[str, Any]) -> bool:
+    """Whether to tell of a best. A new board beats its highest visit all the time:
+    below 100, that is nothing to tell."""
+    return bool(best["record"] != "highest_visit" or best["value"] >= TOLD_VISIT)
+
+
 def names_seat(value: object, seat: int) -> bool:
     """Whether a seat, or a list of seats, is or has this one."""
     return seat in value if isinstance(value, list) else value == seat
@@ -208,7 +217,8 @@ class Moments:
         the others are new; `corrected` marks a new one of a dart that was known
         already. `offset` is how many darts were on the board before the visit, and
         `aimed` says what the dart at an index was to hit, asked only for a new
-        dart: a dart that was told stays with what its player saw then."""
+        dart: a dart that was told stays with what its player saw then. The bests of the
+        visit stay until somebody says how they are now, see Teller.ahead."""
         before = [entry for entry in self.told if entry["visit"] == visit]
         known = self._known[1] if self._known[0] == visit else 0
         self._known = visit, darts
@@ -234,22 +244,29 @@ class Moments:
                 if fact.at is not None and fact.at <= known:
                     same["corrected"] = True
             told.append(same)
+        told += [entry for entry in before if entry["type"] == "personal_best"]
         earlier = [entry for entry in self.told if entry["visit"] != visit]
         self._keep(earlier, told)
 
-    def add(
-        self, visit: int, seat: int, kind: str, details: dict[str, Any], now: datetime
-    ) -> None:
-        """A fact that a visit brought once it was booked, such as a personal best."""
+    def tell_best(
+        self, visit: int, seat: int, best: dict[str, Any], now: datetime, **more: bool
+    ) -> dict[str, Any]:
+        """A best of the board that a visit brought, with what `more` says of it: once,
+        also where it was told with the darts and is booked now."""
         entry = {
-            "id": self._next(now),
             "visit": visit,
             "seat": seat,
-            "type": kind,
+            "type": "personal_best",
             "dart": None,
-            **details,
+            **{key: best[key] for key in OF_A_BEST},
         }
-        self._keep(list(self.told), [entry])
+        same = next((item for item in self.told if entry.items() <= item.items()), None)
+        if same is None:
+            same = {"id": self._next(now), **entry, **more}
+            earlier = [item for item in self.told if item["visit"] != visit]
+            told = [item for item in self.told if item["visit"] == visit]
+            self._keep(earlier, [*told, same])
+        return same
 
     def _keep(self, earlier: list[dict[str, Any]], told: list[dict[str, Any]]) -> None:
         kept = [*earlier, *told]
@@ -458,20 +475,43 @@ class Teller(Moments):
 
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
         """A best of the board that the visit booked last brought in a game: by the
-        player who threw it, or with `leg` by the winner of the leg it ended. A new
-        board beats its highest visit all the time: below 100, that is nothing to
-        tell."""
-        if self._booked is None:
-            return
-        if best["record"] == "highest_visit" and best["value"] < TOLD_VISIT:
+        player who threw it, or with `leg` by the winner of the leg it ended."""
+        if self._booked is None or not _told(best):
             return
         visit, seat = self._booked
         if leg:
             seat = self._match.legs[0]["player"]
-        details = {
-            key: best[key] for key in ("record", "value", "previous", "previous_name")
-        }
-        self.add(visit, seat, "personal_best", details, now)
+        self.tell_best(visit, seat, best, now)
+
+    def complete(self) -> dict[str, Any] | None:
+        """The visit on the board as it was told, once nothing more can be thrown in it;
+        None before, and for one that went too far."""
+        facts = self._of_visit(self._match.visit_id)
+        visit = next((fact for fact in facts if fact["type"] == "visit"), None)
+        return None if visit is None or visit["bust"] else visit
+
+    def wins_leg(self) -> bool:
+        """Whether a dart of the visit on the board has decided the leg."""
+        facts = self._of_visit(self._match.visit_id)
+        return any(fact["type"] == "leg_won" for fact in facts)
+
+    def ahead(self, bests: list[tuple[int, dict[str, Any]]], now: datetime) -> None:
+        """The bests that the visit on the board brings once it is booked, each with its
+        seat: told with the dart that sets them. Those that a correction took back go."""
+        visit = self._match.visit_id
+        more = {"corrected": True} if (self.complete() or {}).get("corrected") else {}
+        now_told = [
+            self.tell_best(visit, seat, best, now, **more)
+            for seat, best in bests
+            if _told(best)
+        ]
+        self.told = tuple(
+            entry
+            for entry in self.told
+            if entry["visit"] != visit
+            or entry["type"] != "personal_best"
+            or entry in now_told
+        )
 
     # -- the facts of a visit ----------------------------------------------------
 

@@ -55,20 +55,37 @@ export function bestsView(bests, streak) {
   return records;
 }
 
+// The value of a record in the words of its kind.
+function recordValue({ kind, value }, { t, format }) {
+  if (kind === "mpr") return format(value, 2);
+  if (kind === "average") return format(value, 1);
+  if (kind === "count") return format(value, 0);
+  const key = { darts: "unit_darts", points: "unit_points" }[kind] ?? (value === 1 ? "unit_day" : "unit_days");
+  return fill(t(key), { value: format(value, 0) });
+}
+
+// The best that a visit or a leg has just set, in one line: of several, the checkout before the
+// darts of the leg and the visit. The words name the board, as the best before can be somebody else's.
+export function newBestHtml(bests, ui) {
+  const { t } = ui;
+  const of = (key) => bests.find(({ record }) => record === key);
+  const { record, value, previous } = of("highest_checkout") ?? bests.find((best) => best !== of("highest_visit")) ?? bests[0];
+  const [, game] = /^fewest_darts_(\d+)$/.exec(record) ?? [];
+  const [, name, kind] = RECORD_ORDER.find(([key]) => key === (game ? "fewest_darts" : record));
+  const [now, before] = [value, previous].map((one) => recordValue({ kind, value: one }, ui));
+  return (
+    `<b>${escapeHtml(t("best_new"))}</b> ${escapeHtml(fill(t(name), { game }))} <b>${escapeHtml(now)}</b>` +
+    ` <span>${escapeHtml(fill(t("best_before"), { value: before }))}</span>`
+  );
+}
+
 export function bestsHtml(records, ui) {
-  const { t, format } = ui;
-  const shown = (record) => {
-    if (record.kind === "mpr") return format(record.value, 2);
-    if (record.kind === "average") return format(record.value, 1);
-    if (record.kind === "count") return format(record.value, 0);
-    const key = { darts: "unit_darts", points: "unit_points" }[record.kind] ?? (record.value === 1 ? "unit_day" : "unit_days");
-    return fill(t(key), { value: format(record.value, 0) });
-  };
+  const { t } = ui;
   return records
     .map(
       (record) =>
         `<div><dt>${escapeHtml(fill(t(record.name), { game: record.game }))}</dt>` +
-        `<dd data-record="${escapeHtml(record.record)}">${escapeHtml(shown(record))}</dd></div>`
+        `<dd data-record="${escapeHtml(record.record)}">${escapeHtml(recordValue(record, ui))}</dd></div>`
     )
     .join("");
 }

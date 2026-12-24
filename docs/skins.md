@@ -290,6 +290,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** is an event of its own, for whoever wants a [replay](films.md#a-replay-from-a-camera): the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a [second screen](films.md#a-second-screen), where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its [name](tricks.md#the-tricks), `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the [settings of the user](tricks.md#how-often) have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
+- **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
 
 ## Settings, fonts and files

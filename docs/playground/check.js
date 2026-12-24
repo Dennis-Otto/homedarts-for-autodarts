@@ -18,6 +18,11 @@ const SLOW = 100;
 // A text that is lower than this can't be read: on a phone in the hand, and on a TV from three
 // metres.
 const SMALL = { tv: 14, tablet: 10, phone: 8, column: 8 };
+// What everybody looks for from three metres, the score of whoever throws and what to throw next,
+// should be read at a glance: twice as large as what good eyes can just make out there. A party of
+// more than so many sides has no room for it.
+const GLANCE = 2 * SMALL.tv;
+const PARTY = 4;
 // Less than this of a text says nothing any more.
 const HARDLY = 0.4;
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
@@ -185,6 +190,17 @@ function arrive(room) {
 // The element of a text as its author wrote it, without what changes, such as a second class.
 const tagOf = ({ localName, classList }) => `<${localName}${classList.length ? ` class="${classList[0]}"` : ""}>`;
 
+// What everybody looks for on the TV, where a scene writes it smaller than a glance needs; where it
+// stands in several places, the largest counts.
+function* faint(stage, texts) {
+  const { up, note, sides } = stage.cards[0]._look.shown.state.game;
+  if (sides.length > PARTY) return;
+  for (const wanted of [up?.score, note].filter((one) => one !== null && one !== undefined)) {
+    const found = texts.filter(({ text }) => text === String(wanted)).sort((one, other) => other.box.height - one.box.height);
+    if (found.length && found[0].box.height >= SMALL.tv && found[0].box.height < GLANCE) yield found[0];
+  }
+}
+
 // What a drawing shows that it shouldn't.
 function look(stage, at, { size, contrast = false }) {
   const { window } = stage;
@@ -193,7 +209,13 @@ function look(stage, at, { size, contrast = false }) {
   arrive(room);
   const found = [];
   const where = { ...at, size };
-  for (const text of textsOf(room, window)) {
+  const texts = [...textsOf(room, window)];
+  if (size === "tv") {
+    for (const text of faint(stage, texts)) {
+      found.push(finding("hint", "faint", { value: text.text.slice(0, 40), tag: tagOf(text.parent), pixels: Math.round(text.box.height), least: GLANCE }, where));
+    }
+  }
+  for (const text of texts) {
     const said = { value: text.text.slice(0, 40), tag: tagOf(text.parent) };
     const broken = BROKEN.exec(text.text);
     if (broken) found.push(finding("error", "broken", { value: broken[0], around: said.value }, where));

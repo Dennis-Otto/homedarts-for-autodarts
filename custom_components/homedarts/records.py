@@ -192,6 +192,14 @@ class PersonalRecords:
                 events.append(event)
         return events
 
+    def beaten(self, kind: str, attributes: dict[str, Any]) -> list[dict[str, Any]]:
+        """The personal bests that an event would bring, without counting it."""
+        found = (
+            self._better(record, value, name)
+            for record, value, name in self._candidates(kind, attributes)
+        )
+        return [best for best in found if best and best["previous"] is not None]
+
     def _darts(self, today: date) -> int:
         return self.darts_today if self.day == today else 0
 
@@ -256,6 +264,28 @@ class PersonalRecords:
             return [("best_session_average", _value(value("average")), None)]
         return []
 
+    def _better(
+        self, record: str, value: float | int | None, name: str | None
+    ) -> dict[str, Any] | None:
+        """What to tell of a value that is the best so far, `previous` being None for
+        the first one; None for any other."""
+        if not value:
+            return None
+        best = self.bests.get(record, {"value": None, "name": None})
+        previous = best["value"]
+        if previous is not None and (
+            value <= previous if RECORDS[record] else value >= previous
+        ):
+            return None
+        return {
+            "record": record,
+            "value": value,
+            "previous": previous,
+            "name": name,
+            # The records are those of the board: this may be somebody else.
+            "previous_name": best["name"],
+        }
+
     def _offer(
         self,
         record: str,
@@ -263,21 +293,15 @@ class PersonalRecords:
         name: str | None,
         now: datetime,
     ) -> tuple[str, dict[str, Any]] | None:
-        if not value:
-            return None
-        best = self.bests.get(record)
-        previous = best["value"] if best else None
-        if previous is not None and (
-            value <= previous if RECORDS[record] else value >= previous
-        ):
-            return None
-        self.bests[record] = {"value": value, "date": now.isoformat(), "name": name}
+        best = self._better(record, value, name)
         if best is None:
             return None
-        details = {"record": record, "value": value, "previous": previous, "name": name}
+        self.bests[record] = {"value": value, "date": now.isoformat(), "name": name}
+        if best["previous"] is None:
+            return None
+        details = {key: best[key] for key in ("record", "value", "previous", "name")}
         self.latest = {**details, "date": now.isoformat()}
-        # The records are those of the board: the best before may be somebody else's.
-        return "personal_best", {**details, "previous_name": best["name"]}
+        return "personal_best", best
 
     # -- undo and deleted players ----------------------------------------------
 

@@ -103,7 +103,7 @@ def hit_key(dart: dict[str, Any]) -> str:
     return bed_name(dart["number"], dart["multiplier"])
 
 
-def _visit_details(darts: list[dict[str, Any]], bull_mode: str) -> dict[str, Any]:
+def visit_details(darts: list[dict[str, Any]], bull_mode: str) -> dict[str, Any]:
     """Score, darts and segments of a visit, as its events announce them."""
     return {
         "score": points(darts, bull_mode),
@@ -460,7 +460,7 @@ class TrainingSession:
         last = self._before_commit() if booked else None
         self._fold()
         if announce and announced:
-            visit = _visit_details(announced, self.bull_mode)
+            visit = visit_details(announced, self.bull_mode)
             # Automations that announced the visit with its third dart skip it now.
             self._completed.append(
                 ("visit_completed", {**visit, "thrown": self._full, **flags})
@@ -636,7 +636,7 @@ class TrainingSession:
             return []
         self._full = True
         darts = announced[:3]
-        details = _visit_details(darts, self.bull_mode)
+        details = visit_details(darts, self.bull_mode)
         return [("visit_thrown", {**details, **dart_flags(darts)})]
 
     def _observe(

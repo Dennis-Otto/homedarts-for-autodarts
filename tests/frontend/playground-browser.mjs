@@ -38,8 +38,8 @@ async function run(script) {
 
 export const raise = (kind, about) => window.dispatchEvent(Object.assign(new window.Event(kind), about));
 
-// The places of texts and elements: a test says where a text is, everything else has the size
-// of the scene.
+// The places of texts and elements: a test says where a text is, by its words or as that in an
+// element of a class, everything else has the size of the scene.
 export const places = new Map();
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const SCENE = box(0, 0, 800, 450);
@@ -51,7 +51,7 @@ document.createRange = () => ({
     this.node = node;
   },
   getBoundingClientRect() {
-    return places.get(this.node.data.trim()) ?? box(10, 10, 60, 20);
+    return places.get(this.node.data.trim()) ?? places.get(`in ${this.node.parentElement.className}`) ?? box(10, 10, 60, 40);
   },
 });
 export { box };
