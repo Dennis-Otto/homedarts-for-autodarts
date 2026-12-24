@@ -959,6 +959,60 @@
     "voice_pack_any_double": {
       "message": "Cualquier doble"
     },
+    "voice_pack_mark": {
+      "message": "Una marca"
+    },
+    "voice_pack_marks": {
+      "message": "{count} marcas"
+    },
+    "voice_pack_run": {
+      "message": "Una carrera"
+    },
+    "voice_pack_runs": {
+      "message": "{count} carreras"
+    },
+    "voice_pack_shown": {
+      "message": "El {number} está en juego"
+    },
+    "voice_pack_draw": {
+      "message": "¡Game shot, y el leg! El partido termina en empate."
+    },
+    "voice_pack_tie": {
+      "message": "El leg termina en empate. Se juega otra vez."
+    },
+    "voice_pack_limit_leg": {
+      "message": "¡Límite de rondas, y el leg!"
+    },
+    "voice_pack_limit_match": {
+      "message": "¡Límite de rondas, y el partido!"
+    },
+    "voice_pack_leave": {
+      "message": "Déjate"
+    },
+    "voice_pack_numbers": {
+      "message": "Los números"
+    },
+    "voice_pack_and_bull": {
+      "message": "y el bull"
+    },
+    "voice_pack_any_treble": {
+      "message": "Cualquier triple"
+    },
+    "voice_pack_next": {
+      "message": "Siguiente partido"
+    },
+    "voice_pack_against": {
+      "message": "contra"
+    },
+    "voice_pack_wins": {
+      "message": "¡gana el torneo!"
+    },
+    "voice_pack_on": {
+      "message": "Locutor activado"
+    },
+    "voice_pack_bot": {
+      "message": "Bot"
+    },
     "voice_pack_name": {
       "message": "El paquete de voz {pack} no tiene un nombre de carpeta válido: hasta 64 letras, cifras, espacios, puntos, guiones y guiones bajos que empiecen y terminen con una letra o una cifra."
     },

@@ -36,6 +36,8 @@ services:
       # Keeps Home Assistant off the internet: onboarding would set up Radio Browser,
       # which looks up radio stations there (offline/radio_browser/__init__.py).
       - ./offline/radio_browser:/config/custom_components/radio_browser:ro
+      # An engine that speaks tones, for the voice packs (offline/stand_in_voice/__init__.py).
+      - ./offline/stand_in_voice:/config/custom_components/stand_in_voice:ro
       # The blueprints of the repository, where the integration installs them and
       # leaves them alone, because they are the same: the scenario starts a game by
       # voice, the demo shows them on the blueprints page.

@@ -959,6 +959,60 @@
     "voice_pack_any_double": {
       "message": "Any double"
     },
+    "voice_pack_mark": {
+      "message": "One mark"
+    },
+    "voice_pack_marks": {
+      "message": "{count} marks"
+    },
+    "voice_pack_run": {
+      "message": "One run"
+    },
+    "voice_pack_runs": {
+      "message": "{count} runs"
+    },
+    "voice_pack_shown": {
+      "message": "{number} is in"
+    },
+    "voice_pack_draw": {
+      "message": "Game shot, and the leg! The match is a draw."
+    },
+    "voice_pack_tie": {
+      "message": "The leg is a tie. It is played again."
+    },
+    "voice_pack_limit_leg": {
+      "message": "Round limit, and the leg!"
+    },
+    "voice_pack_limit_match": {
+      "message": "Round limit, and the match!"
+    },
+    "voice_pack_leave": {
+      "message": "Leave yourself"
+    },
+    "voice_pack_numbers": {
+      "message": "Numbers"
+    },
+    "voice_pack_and_bull": {
+      "message": "and the bull"
+    },
+    "voice_pack_any_treble": {
+      "message": "Any treble"
+    },
+    "voice_pack_next": {
+      "message": "Next match"
+    },
+    "voice_pack_against": {
+      "message": "against"
+    },
+    "voice_pack_wins": {
+      "message": "wins the tournament!"
+    },
+    "voice_pack_on": {
+      "message": "Caller on"
+    },
+    "voice_pack_bot": {
+      "message": "Bot"
+    },
     "voice_pack_name": {
       "message": "The voice pack {pack} has no valid folder name: up to 64 letters, digits, spaces, dots, dashes and underscores that start and end with a letter or a digit."
     },

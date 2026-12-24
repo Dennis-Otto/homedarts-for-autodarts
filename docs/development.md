@@ -932,7 +932,10 @@ The Home Assistant of the tests calls nothing on the internet itself. Its onboar
 sets up Radio Browser, which looks up radio stations on the internet as soon as it
 starts, before a test could remove it. So `tests/e2e/offline/radio_browser` takes its
 place as a custom integration in the container, and its config flow turns the offer
-down; the scenario checks that no entry of Radio Browser exists. Only the demo of the
+down; the scenario checks that no entry of Radio Browser exists. A second stand-in,
+`tests/e2e/offline/stand_in_voice`, is an engine that speaks: every sentence is a tone
+between two silences, so the browser test records a voice pack and measures the pauses
+and the loudness of a call. Only the demo of the
 images loads the icons of the built-in integrations that the integrations page shows,
 through Home Assistant's own proxy from its CDN.
 

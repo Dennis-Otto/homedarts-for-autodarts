@@ -241,10 +241,11 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.match(form.computeHelper(darts), /^For players who can't see the board well/);
   form.assertConfig({ call_darts: "bed", call_route: true, call_target: false });
   assert.throws(() => form.assertConfig({ call_darts: true }), /The option call_darts does not accept true/);
-  // The voice pack is a folder name, empty for the browser's voice.
-  assert.deepEqual(caller.schema[2].selector, { text: {} });
-  assert.equal(form.computeLabel(caller.schema[2]), "Voice pack");
-  assert.match(form.computeHelper(caller.schema[2]), /^A folder of \/media\/homedarts\/voices with recorded calls/);
+  // The voice has an element of its own, see voice-picker.test.mjs; any name of a pack fits.
+  assert.deepEqual(caller.schema[2], { name: "caller_voice", type: "homedarts_voice" });
+  assert.equal(form.computeLabel(caller.schema[2]), "Voice");
+  assert.match(form.computeHelper(caller.schema[2]), /^Recorded calls sound like a person/);
+  form.assertConfig({ caller_voice: "russ-bray" });
 
   // The new game screen is on by default and offers every game, unless the card names some.
   assert.deepEqual([lobby.type, lobby.name, lobby.flatten], ["expandable", "lobby_section", true]);
@@ -551,7 +552,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.match(form.computeHelper(scoreboard), /^Options of the scoreboard in its view/);
   assert.equal(form.computeLabel({ name: "keypad" }), "Keypad for darts entered by hand");
   assert.match(form.computeHelper({ name: "keypad" }), /manual entry/);
-  assert.equal(form.computeLabel({ name: "caller_voice" }), "Voice pack");
+  assert.equal(form.computeLabel({ name: "caller_voice" }), "Voice");
   assert.match(form.computeHelper({ name: "caller_voice" }), /voice pack of darts-caller/);
 
   const changes = [];

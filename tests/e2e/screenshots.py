@@ -28,14 +28,17 @@ from pathlib import Path
 from time import monotonic
 
 from pages import (
+    ADD_VOICE,
     FRAMES,
     MAKE_FILM,
     POLL,
     QUIET,
+    REMOVE_VOICE,
     WEBSOCKET_QUIET,
     alone,
     loaded,
     open_card_form,
+    open_voices,
     probe,
 )
 from PIL import Image, ImageDraw, ImageFont
@@ -2637,6 +2640,41 @@ def editor(page: Page) -> None:
     page.keyboard.press("Escape")
 
 
+def caller_voice(page: Page) -> None:
+    """The voice of the caller in the settings of the automatic dashboard, with an engine
+    at home that can record a better one."""
+    size = page.viewport_size
+    page.set_viewport_size({"width": 700, "height": 1100})
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
+        timeout=60000,
+    )
+    entry = page.evaluate(ADD_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    voice = open_voices(page)
+    rest_pointer(page)
+    voice.evaluate("(element) => element.scrollIntoView({ block: 'center' })")
+    settle(page)
+    box = voice.bounding_box()
+    path = OUTPUT / "caller-voice.png"
+    # Without the edge of the section around it.
+    around = 8
+    clip = whole_pixels(
+        {
+            "x": box["x"] - around,
+            "y": box["y"] - around,
+            "width": box["width"] + 2 * around,
+            "height": box["height"] + 2 * around,
+        }
+    )
+    page.screenshot(path=str(path), clip=clip)
+    saved(path)
+    page.evaluate(REMOVE_VOICE, entry)
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
+
+
 def strategy_editor(page: Page) -> None:
     """The editor of the generated dashboard: the board and the title."""
     page.goto(f"{HA}/homedarts-auto/live")
@@ -4354,6 +4392,7 @@ def cards(browser: Browser) -> None:
             tall_card_shot(page, "card-flat-style", 0)
             editor(page)
             strategy_editor(page)
+            caller_voice(page)
             config_flow(page)
             device_page(page)
             # Before the games, whose legs would end the graphs of the week.

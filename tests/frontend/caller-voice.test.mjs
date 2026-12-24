@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { $, READY, loadCards, makeHass, mount, settle, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { callerAudio, callerSounds, loadSound, voicePack, voicePackName } = await loadCards();
+const { callerAudio, callerSounds, callerText, callerVoice, loadSound, playCall, playSounds, soundShape, voicePack, voicePackName } = await loadCards();
 
 const BASE = "/media/local/homedarts/voices/russ-bray";
 const url = (file) => `${BASE}/${encodeURIComponent(file).replace(/%2F/g, "/")}`;
@@ -39,6 +39,14 @@ const speech = {
 window.speechSynthesis = speech;
 globalThis.SpeechSynthesisUtterance = Utterance;
 
+// A decoded sound with a tone between two silences, in seconds, 1,000 samples in each.
+const toned = (before, tone, after, height = 0.5, channels = 1) => {
+  const data = new Float32Array(Math.round((before + tone + after) * 1000));
+  const first = Math.round(before * 1000);
+  for (let index = first; index < first + tone * 1000; index += 1) data[index] = index % 2 ? height : -height;
+  return { sampleRate: 1000, length: data.length, numberOfChannels: channels, getChannelData: () => data };
+};
+
 // An audio context whose sounds end on their own a moment after they start, unless held.
 class FakeAudioContext {
   static hold = false;
@@ -52,7 +60,7 @@ class FakeAudioContext {
   resume() {}
 
   async decodeAudioData(data) {
-    return { duration: 0.5, file: data.file };
+    return { ...toned(0.1, 0.3, 0.1), file: data.file };
   }
 
   createBufferSource() {
@@ -64,7 +72,7 @@ class FakeAudioContext {
       connect: (node) => (source.output = node),
       start: () => {
         heard.push(source.buffer.file);
-        if (!FakeAudioContext.hold) setImmediate(() => source.onended());
+        if (!FakeAudioContext.hold) setImmediate(() => source.onended?.());
       },
       stop: () => {
         heard.push("stop");
@@ -145,7 +153,7 @@ test("the settings name a pack, or the browser's voice", () => {
   // Only addresses of the media folder count.
   assert.deepEqual(
     voicePack({ sounds: { 180: "180.mp3", busted: [1, "/local/busted.mp3", `${BASE}/busted.mp3`], gameshot: [] } }),
-    { sounds: new Map([["busted", [`${BASE}/busted.mp3`]]]) }
+    { sounds: new Map([["busted", [`${BASE}/busted.mp3`]]]), recorded: false }
   );
 });
 
@@ -234,18 +242,23 @@ test("a dart, a route and a target are the sounds of their beds, or nothing the 
     ["s20", "bs_any_double", "d16", "bull", "bullseye", "bullseye"]
   );
   assert.equal(target("T", "t20"), null);
+  assert.deepEqual(target("T", "bs_any_triple")[1], { sound: "bs_any_triple" });
   assert.equal(target("25", "25"), null);
   assert.equal(sounds({ kind: "target", target: "20" }, "20"), null);
 });
 
 test("a sound is loaded once, again after it failed, and the oldest are let go", async () => {
-  const context = { decodeAudioData: async (data) => ({ decoded: data }) };
+  const silent = { sampleRate: 1000, length: 500, numberOfChannels: 1, getChannelData: () => [0] };
+  const context = { decodeAudioData: async (data) => ({ ...silent, decoded: data }) };
   const fetched = [];
   const fetch = async (address) => {
     fetched.push(address);
     return address.endsWith("404") ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => address };
   };
-  assert.deepEqual(await loadSound("/media/a.mp3", fetch, context), { decoded: "/media/a.mp3" });
+  const { buffer, ...shape } = await loadSound("/media/a.mp3", fetch, context);
+  assert.equal(buffer.decoded, "/media/a.mp3");
+  // Nothing but silence is played as it is.
+  assert.deepEqual(shape, { from: 0, length: 0.5, gain: 1 });
   await loadSound("/media/a.mp3", fetch, context);
   assert.deepEqual(fetched.splice(0), ["/media/a.mp3"]);
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -268,7 +281,8 @@ test("without an audio context, the browser's voice calls, also with a pack", as
   assert.deepEqual(wiring.asked, [{ type: "homedarts/voice_pack", pack: "russ-bray" }]);
   await settle();
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-  assert.deepEqual(await played(), ['"Caller on"', '"180"']);
+  // A breath within the tap, then the words once it is known whether the pack has them.
+  assert.deepEqual(await played(), ['" "', '"Caller on"', '"180"']);
   assert.deepEqual(wiring.fetched, []);
   tap(card);
   heard.length = 0;
@@ -325,6 +339,189 @@ test("the pack calls what it has, one call after the other, and the browser's vo
   assert.equal(wiring.asked.length, 2);
   tap(card);
   heard.length = 0;
+});
+
+test("a recorded pack says every call, also those that darts-caller has no sound for", () => {
+  const words = { bot: "Bot", score_player: "Player" };
+  const sounds = (call, ...keys) => callerSounds(call, (key) => keys.includes(key), (key) => words[key] ?? key)?.map(({ sound, text }) => sound ?? { text });
+  for (const [call, ...keys] of [
+    [{ kind: "on" }, "caller_on"],
+    [{ kind: "draw" }, "draw"],
+    [{ kind: "tie" }, "leg_tied"],
+    [{ kind: "leg", name: "Sam" }, "gameshot", "sam"],
+    [{ kind: "limit_leg", name: "Sam" }, "limit_leg", "sam"],
+    [{ kind: "limit_match", name: null }, "limit_match"],
+    [{ kind: "marks", marks: 0 }, "0"],
+    [{ kind: "marks", marks: 9 }, "marks_9"],
+    [{ kind: "runs", runs: 1 }, "runs_1"],
+    [{ kind: "shown", number: 17 }, "shown_17"],
+    [{ kind: "numbers", numbers: [20, 7] }, "numbers", "s20", "7", "and_the_bull"],
+    [{ kind: "tournament_next", first: "Sam", second: "Kim" }, "next_match", "sam", "against", "kim"],
+    [{ kind: "tournament_won", name: "Kim" }, "kim", "wins_tournament"],
+    [{ kind: "setup", leave: 32, players: 1 }, "leave_yourself", "32"],
+    [{ kind: "setup", leave: 32, players: 2, player: 1, name: "Kim" }, "kim", "leave_yourself", "c_32"],
+    // Players without a name, and the bot.
+    [{ kind: "require", remaining: 40, players: 2, player: 2, name: null }, "player_2", "yr_40"],
+    [{ kind: "require", remaining: 40, players: 2, player: 2, bot: true }, "bot", "yr_40"],
+  ]) {
+    assert.deepEqual(sounds(call, ...keys), keys, JSON.stringify(call));
+    // A pack without the sound of the call leaves it whole to the browser's voice.
+    const own = keys.filter((key) => !["sam", "kim", "bot", "player_2"].includes(key));
+    assert.equal(sounds(call, ...keys.filter((key) => key !== own[0])), undefined, JSON.stringify(call));
+  }
+  assert.deepEqual(sounds({ kind: "tournament_won", name: "Kim" }, "wins_tournament"), [{ text: "Kim" }, "wins_tournament"]);
+  assert.equal(callerText({ kind: "on" }, (key) => key), "caller_on");
+});
+
+test("a sound is played from its first tone to its last, and every recorded one as loud as the others", () => {
+  const round = (shape) => Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, Math.round(value * 1000) / 1000]));
+  // A hundredth of a second before the tone and four after it stay, for soft consonants.
+  assert.deepEqual(round(soundShape(toned(0.3, 0.5, 0.4, 0.5))), { from: 0.29, length: 0.55, gain: 0.24 });
+  assert.deepEqual(round(soundShape(toned(0.3, 0.5, 0.4, 0.06, 2))), { from: 0.29, length: 0.55, gain: 2 });
+  // Never beyond the file.
+  assert.deepEqual(round(soundShape(toned(0, 0.5, 0))), { from: 0, length: 0.5, gain: 0.24 });
+  // A single loud peak limits the gain: louder would distort it.
+  const quiet = toned(0, 0.5, 0, 0.02);
+  quiet.getChannelData()[100] = 0.7;
+  assert.equal(round(soundShape(quiet)).gain, 1.4);
+});
+
+test("the parts of a call follow each other like the words of a sentence", async () => {
+  const played = [];
+  const context = {
+    currentTime: 10,
+    decodeAudioData: async (name) => toned(0.5, name === "/media/name" ? 0.4 : 1, 0.5, name === "/media/name" ? 0.03 : 0.6),
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource() {
+      const source = {
+        connect: (gain) => (source.output = gain),
+        start: (at, from, length) => {
+          played.push({ at, from, length, gain: source.output.gain.value });
+          setImmediate(() => source.onended?.());
+        },
+      };
+      return source;
+    },
+  };
+  const fetch = async (address) => ({ ok: true, arrayBuffer: async () => address });
+  const call = [{ url: "/media/name" }, { url: "/media/yr_40" }];
+  callerVoice.rest = 0;
+  const options = { round: callerVoice.round, fetch, context };
+  await playCall(call, "", { ...options, even: true });
+  await playCall([call[1]], "", options);
+  const [name, rest, next] = played;
+  const heardFor = (sound, tone) => ({ begins: sound.at + 0.01, ends: sound.at + 0.01 + tone });
+  // From the last tone of the name to the first of the rest: a comma, not the second of
+  // silence that the two files have there.
+  const gap = heardFor(rest, 1).begins - heardFor(name, 0.4).ends;
+  assert.ok(gap > 0.1 && gap < 0.2, `The gap is ${gap} s`);
+  // One loudness for a soft and a loud recording; the pack of somebody else keeps its own.
+  assert.ok(Math.abs(name.gain * 0.03 - rest.gain * 0.6) < 0.001);
+  assert.equal(next.gain, 1);
+  // The next call begins like another sentence.
+  const pause = next.at - rest.at - rest.length;
+  assert.ok(pause > 0.3 && pause < 0.4, `The pause is ${pause} s`);
+  callerVoice.rest = 0;
+});
+
+test("a call that comes too late for a sleeping tablet is over, and not read out when it wakes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const started = [];
+  let stopped = 0;
+  // The clock of a suspended context stands still, and no sound ends.
+  const context = {
+    currentTime: 5,
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource: () => ({ connect() {}, start: (at) => started.push(at), stop: () => (stopped += 1) }),
+  };
+  callerVoice.rest = 0;
+  const sound = { buffer: {}, from: 0, length: 1, gain: 1 };
+  for (let call = 1; call <= 3; call += 1) {
+    const over = playSounds([sound, sound], context, true);
+    // Two sounds of a second, the pauses after them and a second more: never longer from call to call.
+    t.mock.timers.tick(3300);
+    await over;
+    assert.equal(stopped, 2 * call);
+    assert.equal(callerVoice.rest, 0);
+  }
+  assert.deepEqual(started, [5, 6.12, 5, 6.12, 5, 6.12]);
+});
+
+test("switched on twice, the caller says so once, and not after a call that came first", async () => {
+  window.AudioContext = FakeAudioContext;
+  const loading = [];
+  const wiring = homeAssistant({ answer: () => new Promise((resolve) => loading.push(resolve)) });
+  const { hass, card } = setup(wiring);
+  const answer = () => loading.splice(0).forEach((resolve) => resolve({ pack: "russ-bray", sounds: SOUNDS }));
+  tap(card);
+  tap(card);
+  tap(card);
+  answer();
+  assert.deepEqual((await played()).filter((said) => said === '"Caller on"').length, 1);
+  tap(card);
+  tap(card);
+  let next = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
+  card.hass = next;
+  answer();
+  assert.deepEqual((await played()).slice(-1), ['"180"']);
+  tap(card);
+  heard.length = 0;
+});
+
+test("a pack that lacks something is asked for again after a while, as while it is recorded", async (t) => {
+  window.AudioContext = FakeAudioContext;
+  let now = Date.now();
+  let gone = false;
+  t.mock.method(Date, "now", () => now);
+  const answers = [null, { 180: SOUNDS[180], gameshot: [url("gameshot.mp3")] }, { ...SOUNDS, gameshot: [url("gameshot.mp3")] }];
+  const wiring = homeAssistant({
+    answer: () => {
+      const sounds = answers.shift();
+      const refused = gone ? { code: "not_found" } : new Error("not yet");
+      return sounds ? Promise.resolve({ pack: "russ-bray", sounds, recorded: true }) : Promise.reject(refused);
+    },
+  });
+  const { hass, card } = setup(wiring);
+  tap(card);
+  await played();
+  const visits = async (wait) => {
+    now += wait;
+    let next = update(hass, { ...visit(), ...x01(501) });
+    card.hass = next;
+    next = update(next, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
+    card.hass = next;
+    card.hass = update(next, { ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
+    return played();
+  };
+  assert.deepEqual(await visits(1000), ['"180"', '"Sam, you require 40"']);
+  assert.equal(wiring.asked.length, 1);
+  // Recorded meanwhile, but not what Sam requires.
+  await visits(60_000);
+  assert.equal(wiring.asked.length, 2);
+  assert.equal((await visits(1000)).at(-1), '"Sam, you require 40"');
+  assert.equal(wiring.asked.length, 2);
+  await visits(60_000);
+  assert.equal((await visits(1000)).at(-1), "40.mp3");
+  await visits(120_000);
+  assert.equal(wiring.asked.length, 3);
+  // Without an answer, as while the Wi-Fi is away, the sounds from before stay.
+  card._voiceLacks = true;
+  await visits(60_000);
+  assert.equal(wiring.asked.length, 4);
+  assert.equal((await visits(1000)).at(-1), "40.mp3");
+  // Once Home Assistant says that there is no such pack, they go.
+  card._voiceLacks = true;
+  gone = true;
+  await visits(60_000);
+  assert.equal((await visits(1000)).at(-1), '"Sam, you require 40"');
+  gone = false;
+  tap(card);
+  heard.length = 0;
+  // Switched off before the pack answered, the caller says nothing.
+  answers.push(SOUNDS);
+  tap(card);
+  tap(card);
+  assert.deepEqual(await played(), ['" "', "cancel"]);
 });
 
 test("switching the caller off ends the call that plays and drops those that wait", async (t) => {

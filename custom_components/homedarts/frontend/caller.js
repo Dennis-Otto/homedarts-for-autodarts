@@ -372,6 +372,7 @@ export function callerText(call, t) {
     return call.runs === 1 ? t("say_run") : fill(t("say_runs"), { runs: call.runs });
   }
   if (call.kind === "bust") return t("say_bust");
+  if (call.kind === "on") return t("caller_on");
   if (call.kind === "leg") return call.name ? fill(t("say_leg_name"), { name: call.name }) : t("say_leg");
   if (call.kind === "draw") return t("say_draw");
   if (call.kind === "tie") return t("leg_tied");
@@ -455,7 +456,8 @@ export function unsaid(board, states, calls) {
 // A voice pack is a folder of /media/homedarts/voices with recorded calls, named as darts-caller
 // names the files of its packs: 180.mp3, busted.mp3, gameshot.mp3, yr_40.mp3 or a player's name.
 // The caller plays the sounds of a call one after the other through the audio context its tap
-// unlocked, and says in the browser's voice what the pack lacks.
+// unlocked, and says in the browser's voice what the pack lacks. The settings of the caller
+// record a pack, see voice-picker.js.
 
 // The pack the card's settings name; none, empty or "browser" is the browser's voice.
 export function voicePackName(value) {
@@ -464,14 +466,15 @@ export function voicePackName(value) {
 }
 
 // The sounds of a pack as Home Assistant lists them: key -> the addresses of its files in the
-// media folder, the only ones the card loads. Null for a pack without sounds.
+// media folder, the only ones the card loads, and whether HomeDarts recorded it. Null for a
+// pack without sounds.
 export function voicePack(result) {
   const sounds = new Map();
   for (const [key, files] of Object.entries(result?.sounds ?? {})) {
     const urls = Array.isArray(files) ? files.filter((url) => typeof url === "string" && url.startsWith("/media/")) : [];
     if (urls.length) sounds.set(key, urls);
   }
-  return sounds.size ? { sounds } : null;
+  return sounds.size ? { sounds, recorded: result.recorded === true } : null;
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,
@@ -485,24 +488,45 @@ function bedSounds(key) {
 }
 
 // The sounds of a target after bs_target_is: any double, the bull, the bullseye, a number or a
-// bed. Any treble has none in darts-caller's packs.
+// bed. Any treble has one only in the packs that HomeDarts records.
 function targetSounds(target) {
   if (target === "D") return ["bs_any_double"];
-  if (target === "T") return [];
+  if (target === "T") return ["bs_any_triple"];
   if (target === "50") return ["bullseye"];
   return /^\d+$/.test(target) && target !== "25" ? [target, `s${target}`] : bedSounds(target);
 }
+
+// The calls that are one sound, with the name of a player after it where the call has one.
+const NAMED_SOUNDS = {
+  on: "caller_on",
+  bust: "busted",
+  leg: "gameshot",
+  match: "matchshot",
+  limit_leg: "limit_leg",
+  limit_match: "limit_match",
+  draw: "draw",
+  tie: "leg_tied",
+};
 
 // The parts of a call as a pack says them: its recorded sounds, and the words of a name it has
 // no sound for, whose file darts-caller names in lower case. Null when the pack cannot say the
 // call, which the browser's voice then says whole. What a player requires is one sound, yr_40,
 // or you_require and the score, c_40 or 40. A dart is the sound of its bed or of its points,
-// a route the sounds of its beds, and a target bs_target_is and the target.
+// a route the sounds of its beds, and a target bs_target_is and the target. For the calls
+// after them, darts-caller has no files: only the packs that HomeDarts records have them.
 export function callerSounds(call, has, t) {
   const sound = (key) => (has(key) ? { sound: key } : null);
   const one = (key) => (has(key) ? [{ sound: key }] : null);
   // The file of a name is its plain lower case, not the key of a player: Weiß is weiß.
   const name = (words) => sound(String(words).trim().toLowerCase()) ?? { text: words };
+  // The player a call is for: the bot and unnamed players are sounds of their own.
+  const player = () =>
+    (call.bot && sound("bot")) || (!call.name && sound(`player_${call.player}`)) || name(playerName({ t }, call, true));
+  // The sound of a call and the name after it.
+  const called = (key) => {
+    const words = one(key);
+    return words && call.name ? [...words, name(call.name)] : words;
+  };
   // Every part the first of its sounds that the pack has; without one for each part, none.
   const parts = (choices) => {
     const found = choices.map((keys) => keys.find(has));
@@ -517,23 +541,33 @@ export function callerSounds(call, has, t) {
   }
   if (call.kind === "target") return parts([["bs_target_is"], targetSounds(call.target)]);
   if (call.kind === "score") return one(String(call.score));
-  if (call.kind === "bust") return one("busted");
-  if (call.kind === "leg" || call.kind === "match") {
-    const shot = one(call.kind === "leg" ? "gameshot" : "matchshot");
-    return shot && call.name ? [...shot, name(call.name)] : shot;
+  if (call.kind in NAMED_SOUNDS) return called(NAMED_SOUNDS[call.kind]);
+  // What a visit of Cricket or Baseball counted.
+  const count = call.marks ?? call.runs;
+  if (count !== undefined) return one(count === 0 ? "0" : `${call.kind}_${count}`);
+  if (call.kind === "shown") return one(`shown_${call.number}`);
+  if (call.kind === "numbers") {
+    return parts([["numbers"], ...call.numbers.map((number) => [`s${number}`, String(number)]), ["and_the_bull"]]);
   }
-  if (call.kind !== "require") return null;
-  const left = call.remaining;
+  if (call.kind === "tournament_next") {
+    const between = parts([["next_match"], ["against"]]);
+    return between && [between[0], name(call.first), between[1], name(call.second)];
+  }
+  if (call.kind === "tournament_won") return has("wins_tournament") ? [name(call.name), sound("wins_tournament")] : null;
+  // What is left is a score that a player requires or leaves.
+  const requires = call.kind === "require";
+  const left = requires ? call.remaining : call.leave;
   const score = sound(`c_${left}`) ?? sound(String(left));
-  const require = one(`yr_${left}`) ?? (has("you_require") && score ? [{ sound: "you_require" }, score] : null);
+  const lead = requires ? "you_require" : "leave_yourself";
+  const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? [{ sound: lead }, score] : null);
   // Alone, nobody needs a name; in a match, unnamed players have a number.
-  return require && call.players > 1 ? [name(playerName({ t }, call, true)), ...require] : require;
+  return words && call.players > 1 ? [player(), ...words] : words;
 }
 
 // The sounds of the packs, loaded once, and the calls waiting their turn: a call never talks
 // over the one before. Switching the caller off starts a new round, which ends the calls of
 // the one before.
-export const callerVoice = { queue: Promise.resolve(), round: 0, sounds: new Map(), playing: null };
+export const callerVoice = { queue: Promise.resolve(), round: 0, sounds: new Map(), playing: null, rest: 0 };
 // The decoded sounds kept for the next calls, the most recent last.
 const KEPT_SOUNDS = 64;
 // How much longer than its sound or its words a part of a call may take before the next one
@@ -542,10 +576,47 @@ const SOUND_GRACE = 1000;
 const SPEECH_GRACE = 3000;
 const SPEECH_PER_CHARACTER = 120;
 
+// A call of several sounds is one sentence: each sound is played from its first tone to its
+// last, whatever silence the file has around them, and the next one comes after the short
+// pause of a comma. The next call waits as long as between two sentences.
+const COMMA = 0.12;
+const FULL_STOP = 0.35;
+// Whatever is quieter than a hundredth of the loudest tone is silence, and the seconds kept of
+// it, so that no consonant is cut off.
+const SILENCE = 0.01;
+const KEEP_BEFORE = 0.01;
+const KEEP_AFTER = 0.04;
+// How loud the sounds of a pack that HomeDarts recorded are, as the root mean square of their
+// tones: engines speak one word louder than the next. A pack from elsewhere keeps the loudness
+// its maker gave it. No sound gets louder than it can without distortion.
+const LOUDNESS = 0.12;
+const LOUDEST = 0.98;
+
+// Where a decoded sound begins and ends, in seconds, and how much louder it has to be played.
+export function soundShape(buffer) {
+  const { sampleRate, length } = buffer;
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
+  let peak = 0;
+  for (const data of channels) for (const value of data) peak = Math.max(peak, Math.abs(value));
+  if (!peak) return { from: 0, length: length / sampleRate, gain: 1 };
+  const loud = (index) => channels.some((data) => Math.abs(data[index]) > peak * SILENCE);
+  let first = 0;
+  while (!loud(first)) first += 1;
+  let last = length - 1;
+  while (!loud(last)) last -= 1;
+  let sum = 0;
+  for (const data of channels) for (let index = first; index <= last; index += 1) sum += data[index] ** 2;
+  const mean = Math.sqrt(sum / channels.length / (last - first + 1));
+  const from = Math.max(0, first / sampleRate - KEEP_BEFORE);
+  const end = Math.min(length / sampleRate, (last + 1) / sampleRate + KEEP_AFTER);
+  return { from, length: end - from, gain: Math.min(LOUDNESS / mean, LOUDEST / peak) };
+}
+
 // One of the files of a key, at random, as darts-caller plays them.
 export const soundUrl = (urls) => urls[Math.floor(Math.random() * urls.length)];
 
-// A sound decoded for the audio context; one that failed is asked for again next time.
+// A sound decoded for the audio context, with its shape; one that failed is asked for again
+// next time.
 export function loadSound(url, fetch, context) {
   const kept = callerVoice.sounds;
   const sound =
@@ -555,7 +626,8 @@ export function loadSound(url, fetch, context) {
         if (!response.ok) throw new Error(`${url}: ${response.status}`);
         return response.arrayBuffer();
       })
-      .then((data) => context.decodeAudioData(data));
+      .then((data) => context.decodeAudioData(data))
+      .then((buffer) => ({ buffer, ...soundShape(buffer) }));
   kept.delete(url);
   kept.set(url, sound);
   sound.catch(() => kept.delete(url));
@@ -574,26 +646,46 @@ export function utter(text, lang) {
   return utterance;
 }
 
-// A part of a call that ends by itself, or after a while at the latest.
-function ended(target, events, wait) {
+// A part of a call that ends by itself, or after a while at the latest, which is `late`.
+function ended(target, events, wait, late) {
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer);
       resolve();
     };
-    const timer = setTimeout(done, wait);
+    const timer = setTimeout(() => {
+      late?.();
+      resolve();
+    }, wait);
     for (const event of events) target[event] = done;
   });
 }
 
-function playSound(buffer, context) {
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.connect(context.destination);
-  const end = ended(source, ["onended"], buffer.duration * 1000 + SOUND_GRACE);
-  source.start();
-  callerVoice.playing = source;
-  return end;
+// Sounds that follow each other, on the clock of the audio context, so that no pause between
+// them is longer than it should be, however busy the device is.
+export function playSounds(sounds, context, even) {
+  let at = Math.max(context.currentTime, callerVoice.rest);
+  const sources = sounds.map((sound) => {
+    const source = context.createBufferSource();
+    source.buffer = sound.buffer;
+    const gain = context.createGain();
+    gain.gain.value = even ? sound.gain : 1;
+    source.connect(gain);
+    gain.connect(context.destination);
+    source.start(at, sound.from, sound.length);
+    at += sound.length + COMMA;
+    return source;
+  });
+  callerVoice.rest = at - COMMA + FULL_STOP;
+  const stop = () => sources.forEach((source) => source.stop());
+  callerVoice.playing = { stop };
+  // While a tablet sleeps, the clock of its audio context stands still, and what was put on
+  // it would all be read out when it wakes: a call that is late is over.
+  const late = () => {
+    stop();
+    callerVoice.rest = 0;
+  };
+  return ended(sources[sources.length - 1], ["onended"], (at - context.currentTime) * 1000 + SOUND_GRACE, late);
 }
 
 function sayWords(text, lang) {
@@ -601,21 +693,32 @@ function sayWords(text, lang) {
   return utterance ? ended(utterance, ["onend", "onerror"], SPEECH_GRACE + text.length * SPEECH_PER_CHARACTER) : null;
 }
 
+// The parts of a call, its sounds in a row together.
+function runs(parts) {
+  const found = [];
+  for (const part of parts) {
+    const before = found[found.length - 1];
+    if (part.url && before?.sounds) before.sounds.push(part);
+    else found.push(part.url ? { sounds: [part] } : part);
+  }
+  return found;
+}
+
 // One call of a pack: its sounds one after the other, a name without a sound in the browser's
 // voice. A sound that does not load leaves the whole call to the browser's voice; one the
-// browser cannot play ends the call, and the next one still comes.
-export async function playCall(parts, words, { round, lang, fetch, context }) {
-  let plan = parts;
-  let sounds = [];
+// browser cannot play ends the call, and the next one still comes. `even` gives every sound
+// the same loudness.
+export async function playCall(parts, words, { round, lang, fetch, context, even = false }) {
+  let plan;
   try {
-    sounds = await Promise.all(parts.map((part) => (part.url ? loadSound(part.url, fetch, context) : null)));
+    plan = await Promise.all(parts.map(async (part) => (part.url ? { ...part, ...(await loadSound(part.url, fetch, context)) } : part)));
   } catch {
     plan = [{ text: words }];
   }
   try {
-    for (const [index, part] of plan.entries()) {
+    for (const part of runs(plan)) {
       if (round !== callerVoice.round) return;
-      await (part.url ? playSound(sounds[index], context) : sayWords(part.text, lang));
+      await (part.sounds ? playSounds(part.sounds, context, even) : sayWords(part.text, lang));
       callerVoice.playing = null;
     }
   } catch {
@@ -628,6 +731,7 @@ export function silenceCaller() {
   callerVoice.round += 1;
   callerVoice.playing?.stop();
   callerVoice.playing = null;
+  callerVoice.rest = 0;
   window.speechSynthesis?.cancel();
 }
 

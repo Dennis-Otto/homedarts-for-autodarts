@@ -26,6 +26,20 @@ def test_home_assistant_finds_the_stand_in_among_its_custom_integrations():
     )
 
 
+def test_an_engine_that_speaks_is_a_stand_in_as_well():
+    """The browser test records a voice pack without an engine and the internet."""
+    compose = yaml.safe_load((E2E / "compose.yaml").read_text(encoding="utf-8"))
+    folder = "offline/stand_in_voice"
+    assert (
+        f"./{folder}:/config/custom_components/stand_in_voice:ro"
+        in compose["services"]["homeassistant"]["volumes"]
+    )
+    manifest = json.loads((E2E / folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["requirements"] == []
+    # The settings say of it that nothing leaves the home.
+    assert manifest["iot_class"].startswith("local")
+
+
 def test_the_stand_in_takes_the_place_of_radio_browser():
     manifest = json.loads((STAND_IN / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["domain"] == "radio_browser"

@@ -282,6 +282,44 @@ def where(page: Page) -> str:
 
 
 # A film of two seconds, made by the browser itself: the color of its pictures changes.
+# The stand-in of an engine that speaks (offline/stand_in_voice), set up as a user sets up
+# Piper; and gone again, with the ID of its entry.
+ADD_VOICE = """
+async () => {
+  const { hass } = document.querySelector('home-assistant');
+  const flow = { handler: 'stand_in_voice' };
+  const { result } = await hass.callApi('POST', 'config/config_entries/flow', flow);
+  return result.entry_id;
+}
+"""
+REMOVE_VOICE = """
+(entry) => document.querySelector('home-assistant').hass.callApi(
+  'DELETE', `config/config_entries/entry/${entry}`
+)
+"""
+
+
+def open_voices(page: Page) -> Locator:
+    """The voice of the caller in the settings of the automatic dashboard, which is open
+    in edit mode, with the engines that can record a better one."""
+    editor = page.locator("homedarts-strategy-editor")
+    editor.locator("> ha-form").wait_for(timeout=15000)
+    editor.evaluate(
+        """(editor) => {
+          const panels = [...editor.querySelectorAll('ha-form')]
+            .flatMap((form) => [...form.shadowRoot.querySelectorAll('ha-form-expandable')]);
+          const panel = panels.find((panel) => panel.schema.name === 'scoreboard');
+          panel.shadowRoot.querySelector('ha-expansion-panel').expanded = true;
+        }"""
+    )
+    voice = editor.locator("ha-form-homedarts_voice")
+    voice.wait_for(timeout=15000)
+    voice.scroll_into_view_if_needed()
+    voice.locator("[data-do=_open]").click()
+    voice.locator(".engine").first.wait_for(timeout=15000)
+    return voice
+
+
 MAKE_FILM = """
 async () => {
   const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });

@@ -1,0 +1,12 @@
+{
+  "domain": "stand_in_voice",
+  "name": "Stand-in voice",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/tests/e2e/README.md",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

@@ -959,6 +959,60 @@
     "voice_pack_any_double": {
       "message": "N'importe quel double"
     },
+    "voice_pack_mark": {
+      "message": "Une marque"
+    },
+    "voice_pack_marks": {
+      "message": "{count} marques"
+    },
+    "voice_pack_run": {
+      "message": "Un point"
+    },
+    "voice_pack_runs": {
+      "message": "{count} points"
+    },
+    "voice_pack_shown": {
+      "message": "Le {number} est en jeu"
+    },
+    "voice_pack_draw": {
+      "message": "Game shot, et la manche\u00a0! Match nul."
+    },
+    "voice_pack_tie": {
+      "message": "La manche se termine à égalité. Elle est rejouée."
+    },
+    "voice_pack_limit_leg": {
+      "message": "Limite de tours, et la manche\u00a0!"
+    },
+    "voice_pack_limit_match": {
+      "message": "Limite de tours, et le match\u00a0!"
+    },
+    "voice_pack_leave": {
+      "message": "Laissez"
+    },
+    "voice_pack_numbers": {
+      "message": "Les numéros"
+    },
+    "voice_pack_and_bull": {
+      "message": "et le bull"
+    },
+    "voice_pack_any_treble": {
+      "message": "N'importe quel triple"
+    },
+    "voice_pack_next": {
+      "message": "Prochain match"
+    },
+    "voice_pack_against": {
+      "message": "contre"
+    },
+    "voice_pack_wins": {
+      "message": "remporte le tournoi\u00a0!"
+    },
+    "voice_pack_on": {
+      "message": "Annonceur activé"
+    },
+    "voice_pack_bot": {
+      "message": "Bot"
+    },
     "voice_pack_name": {
       "message": "Le pack de voix {pack} n'a pas de nom de dossier valide\u00a0: jusqu'à 64 lettres, chiffres, espaces, points, tirets et tirets bas, qui commencent et finissent par une lettre ou un chiffre."
     },

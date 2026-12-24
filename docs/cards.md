@@ -420,7 +420,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 |
 | `call_route` | boolean | `false` | Call the route of a checkout, also after each dart that leaves another one |
 | `call_target` | boolean | `false` | Call the next target of a training or party game, such as Double 16 |
-| `caller_voice` | text | empty | A [voice pack](scoreboard.md#voice-packs): the name of a folder of `/media/homedarts/voices` with recorded calls, such as a pack of darts-caller; empty is the browser's voice |
+| `caller_voice` | text | empty | A [voice pack](scoreboard.md#voice-packs): the name of a folder of `/media/homedarts/voices` with recorded calls, such as a pack of darts-caller or [a voice that you recorded](scoreboard.md#a-better-voice); empty is the browser's voice |
 | `lobby` | boolean | `true` | Offer the [new game screen](#new-game-screen) and the [plan of the day](games.md#training-plans) |
 | `lobby_games` | list of games | every game | The games the new game screen offers, for example `["501", cricket, killer]`; the plan of the day is offered only if all its games are among them |
 | `idle` | boolean | `true` | Switch [idle mode](#idle-mode) on |

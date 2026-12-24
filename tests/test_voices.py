@@ -21,12 +21,14 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.homedarts import voices
 from custom_components.homedarts.const import DOMAIN
-from custom_components.homedarts.voices import pack_words, sound_key, valid_pack
+from custom_components.homedarts.voices import sound_key, valid_pack
 
 from .local_helpers import until
 
 ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
+# How many calls a recorded pack has.
+SOUNDS = 474
 
 
 def folders(hass, tmp_path: Path) -> Path:
@@ -137,6 +139,8 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
             "alex bee": [f"{base}/names/alex%20bee.mp3"],
             "sam": [f"{base}/names/sam.mp3"],
         },
+        # Somebody copied it there, so nothing in it is changed.
+        "recorded": False,
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
     assert response.status == 200
@@ -166,7 +170,7 @@ def test_only_the_links_of_a_pack_are_followed(tmp_path):
     with patch.object(
         voices.Path, "resolve", autospec=True, side_effect=Path.resolve
     ) as resolve:
-        assert len(voices._sounds(pack)) == 21
+        assert len(voices.pack_sounds(pack, "here")) == 21
     # The folder of the pack, and its one link.
     assert [call.args[0].name for call in resolve.call_args_list] == [
         "names",
@@ -302,9 +306,13 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     voices_folder = folders(hass, tmp_path)
     answer = await generate(hass, language="de-DE", voice="de_DE-thorsten-medium")
     pack = voices_folder / "piper-en"
-    assert answer == {"pack": "piper-en", "folder": str(pack.resolve()), "sounds": 419}
+    assert answer == {
+        "pack": "piper-en",
+        "folder": str(pack.resolve()),
+        "sounds": SOUNDS,
+    }
     said = words(pack)
-    assert len(said) == 419
+    assert len(said) == SOUNDS
     assert {key: said[key] for key in ("0", "1", "180", "s20", "d20", "t20")} == {
         "0": "Keine Punkte",
         "1": "1",
@@ -328,6 +336,38 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "Du brauchst 2",
         "Du brauchst 170",
     )
+    # What darts-caller has no sound for: Cricket, a tie, a tournament and more.
+    assert {
+        key: said[key]
+        for key in (
+            *("marks_1", "marks_9", "runs_1", "runs_2", "shown_17", "player_4"),
+            *("draw", "leg_tied", "limit_leg", "limit_match", "leave_yourself"),
+            *("numbers", "and_the_bull", "bs_any_triple", "next_match", "against"),
+            *("wins_tournament", "caller_on", "bot"),
+        )
+    } == {
+        "marks_1": "Ein Mark",
+        "marks_9": "9 Marks",
+        "runs_1": "Ein Run",
+        "runs_2": "2 Runs",
+        "shown_17": "Die 17 ist im Spiel",
+        "player_4": "Spieler 4",
+        "draw": "Game shot, und das Leg! Das Match endet unentschieden.",
+        "leg_tied": "Das Leg endet unentschieden. Es wird noch einmal gespielt.",
+        "limit_leg": "Rundenlimit, und das Leg!",
+        "limit_match": "Rundenlimit, und das Match!",
+        "leave_yourself": "Stell dir die",
+        "numbers": "Die Zahlen",
+        "and_the_bull": "und das Bull",
+        "bs_any_triple": "Beliebiges Triple",
+        "next_match": "Nächstes Match",
+        "against": "gegen",
+        "wins_tournament": "gewinnt das Turnier!",
+        "caller_on": "Caller an",
+        "bot": "Bot",
+    }
+    # An automation may use an engine in the cloud: no names of players without a word.
+    assert "names" not in json.loads((pack / voices.MARK).read_text("utf-8"))
     assert "yr_171" not in said and "yr_1" not in said
     # Every sound in the language and with the voice asked for, rendered anew.
     assert engine.asked[0] == {
@@ -340,6 +380,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "engine": ENGINE,
         "language": "de-DE",
         "voice": "de_DE-thorsten-medium",
+        "home": await voices.async_home(hass),
     }
     # Nothing is left beside the pack.
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
@@ -374,7 +415,7 @@ async def test_a_generated_pack_replaces_the_one_before_and_nothing_else(
     assert not (pack / "old.mp3").exists()
     # An empty folder of that name is no recorded pack.
     (voices_folder / "fresh").mkdir()
-    assert (await generate(hass, pack="fresh"))["sounds"] == 419
+    assert (await generate(hass, pack="fresh"))["sounds"] == SOUNDS
     # A pack someone copied there, or a file of that name, stays as it is.
     recorded(voices_folder / "russ-bray", "180.mp3")
     (voices_folder / "loose.mp3").write_bytes(MP3)
@@ -417,7 +458,7 @@ async def test_a_pack_that_fails_halfway_leaves_the_one_before(
         "pack": "piper-en",
         "error": "Piper is not running",
     }
-    assert len(words(voices_folder / "piper-en")) == 419
+    assert len(words(voices_folder / "piper-en")) == SOUNDS
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
     # So does one that cannot take its place: the one before is back in it.
     engine.fail_at = None
@@ -434,7 +475,7 @@ async def test_a_pack_that_fails_halfway_leaves_the_one_before(
     ):
         await generate(hass)
     assert error.value.translation_placeholders["error"] == "The folder is in use"
-    assert len(words(voices_folder / "piper-en")) == 419
+    assert len(words(voices_folder / "piper-en")) == SOUNDS
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
     # A new pack has none before it.
     with (
@@ -503,7 +544,7 @@ async def test_one_pack_at_a_time(hass, tmp_path, engine, integration):
         await generate(hass, pack="second")
     assert error.value.translation_key == "voice_pack_busy"
     engine.wait.set()
-    assert (await first)["sounds"] == 419
+    assert (await first)["sounds"] == SOUNDS
 
 
 async def test_only_administrators_and_automations_generate_packs(
@@ -525,31 +566,3 @@ async def test_only_administrators_and_automations_generate_packs(
         "piper-en",
         "quiet",
     ]
-
-
-def test_every_call_has_its_words():
-    say = {
-        key: key
-        for key in (
-            "voice_pack_no_score",
-            "voice_pack_bust",
-            "voice_pack_leg",
-            "voice_pack_match",
-            "voice_pack_require",
-            "voice_bed_outer",
-            "voice_bed_bull",
-            "voice_bed_miss",
-            "voice_pack_target",
-            "voice_pack_any_double",
-        )
-    }
-    say |= {
-        "voice_pack_require_score": "need {remaining}",
-        "voice_bed_double": "D{number}",
-        "voice_bed_triple": "T{number}",
-    }
-    said = pack_words(say)
-    assert said["yr_99"] == "need 99" and said["t19"] == "T19" and said["s1"] == "1"
-    assert said["bs_target_is"] == "voice_pack_target"
-    assert said["bs_any_double"] == "voice_pack_any_double"
-    assert len(said) == 419

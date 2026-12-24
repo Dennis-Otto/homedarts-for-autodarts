@@ -1257,6 +1257,9 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
   .stage[data-layout="full"] .overlay .sum .value { font-size: 5.4cqh; }
 `;
 
+// After how many milliseconds the card asks anew for a voice pack that lacked something.
+const VOICE_AGAIN = 60_000;
+
 // The class of the card, on the base with the pad.
 export function scoreboardCard(PadCard) {
   return class AutodartsScoreboardCard extends PadCard {
@@ -1684,42 +1687,56 @@ export function scoreboardCard(PadCard) {
       if (this.preview) return;
       switchSound(!callerAudio.unlocked);
       if (callerAudio.unlocked) {
-        // Speaking inside the tap keeps browsers from blocking later calls.
-        this._speak(this._t("caller_on"));
         // Each time the caller is switched on, the pack is asked for anew, with the files
         // copied there since.
         this._voiceFor = undefined;
-        this._followVoice();
+        const loading = this._followVoice();
+        // Speaking inside the tap keeps browsers from blocking later calls. With a pack, a
+        // breath does, and its own voice says the words.
+        this._speak(loading ? " " : this._t("caller_on"));
+        // Not after a call that came first, nor once somebody switched the caller off.
+        const { round } = callerVoice;
+        const greeting = (this._greeting = {});
+        loading?.then(() => round === callerVoice.round && greeting === this._greeting && this._callOut({ kind: "on" }));
       }
       this._showCaller();
     }
 
     // The voice pack the card's settings name, asked for once; until Home Assistant answers,
-    // and for a pack it does not know, the browser's voice calls.
+    // and for a pack it does not know, the browser's voice calls. One that is still being
+    // recorded, or that lacked a call, is asked for again after a while: the sounds of new
+    // players come by themselves.
     _followVoice() {
       const pack = voicePackName(this._config.caller_voice);
-      if (this._voiceFor === pack) return;
+      const again = this._voiceLacks && Date.now() - this._voiceAsked >= VOICE_AGAIN;
+      if (this._voiceFor === pack && !again) return null;
+      if (this._voiceFor !== pack) this._voice = null;
       this._voiceFor = pack;
-      this._voice = null;
+      this._voiceLacks = false;
+      this._voiceAsked = Date.now();
       const hass = this._hass;
-      if (pack && typeof hass.callWS === "function" && typeof hass.fetchWithAuth === "function") {
-        this._loadVoice(pack);
-      }
+      if (!pack || typeof hass.callWS !== "function" || typeof hass.fetchWithAuth !== "function") return null;
+      return this._loadVoice(pack);
     }
 
     async _loadVoice(pack) {
-      let result = null;
+      let voice = null;
       try {
-        result = await this._hass.callWS({ type: "homedarts/voice_pack", pack });
-      } catch {
-        // An unknown pack leaves the calls to the browser's voice.
+        voice = voicePack(await this._hass.callWS({ type: "homedarts/voice_pack", pack }));
+      } catch (error) {
+        // An unknown pack leaves the calls to the browser's voice. Without an answer, as
+        // while the Wi-Fi is away, the sounds from before stay.
+        if (error?.code !== "not_found") voice = this._voice;
       }
-      if (this._voiceFor === pack) this._voice = voicePack(result);
+      if (this._voiceFor !== pack) return;
+      this._voice = voice;
+      this._voiceLacks = !this._voice;
     }
 
     // A call in the pack's sounds where it has them, in the browser's voice where not; with a
     // pack, every call waits for the one before.
     _callOut(call) {
+      this._greeting = null;
       const t = (key) => this._t(key);
       const words = callerText(call, t);
       const voice = this._voice;
@@ -1729,9 +1746,16 @@ export function scoreboardCard(PadCard) {
         return;
       }
       const parts = callerSounds(call, (key) => voice.sounds.has(key), t) ?? [{ text: words }];
+      if (voice.recorded && parts.some((part) => part.text)) this._voiceLacks = true;
       const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
       const hass = this._hass;
-      const options = { round: callerVoice.round, lang: voiceLanguage(hass), fetch: (url) => hass.fetchWithAuth(url), context };
+      const options = {
+        round: callerVoice.round,
+        lang: voiceLanguage(hass),
+        fetch: (url) => hass.fetchWithAuth(url),
+        context,
+        even: voice.recorded,
+      };
       callerVoice.queue = callerVoice.queue.then(() => playCall(plan, words, options));
     }
 

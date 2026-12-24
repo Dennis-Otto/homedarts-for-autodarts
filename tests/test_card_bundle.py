@@ -171,7 +171,8 @@ def test_the_card_module_makes_the_elements_of_its_files(tmp_path):
     assert result.returncode == 0, result.stderr
     joined, apart = json.loads(result.stdout)
     assert joined == apart
-    assert len(joined) == 9
+    # Seven cards, the strategy with its editor, and the voice of the caller in a form.
+    assert len(joined) == 10
 
 
 @each_module
