@@ -438,6 +438,28 @@ def test_chromium_never_waits_without_a_limit_for_a_part_of_a_frame():
     }
 
 
+def test_the_heatmap_never_scrolls_under_a_click():
+    # The first click scrolled the page to one of two places, and at one of them the
+    # heatmap ended 0.14 px below the window: heatmap-modes.webp then had a last row that
+    # was not its own.
+    in_order(
+        source("heatmap_animation"),
+        "'height': 2000",
+        "page.goto(",
+        "ready(page)",
+        "Recorder(page",
+    )
+
+
+def test_the_website_wears_the_font_that_it_asks_for():
+    # In a font of the system, the move of the game in playground.png stood a pixel
+    # higher in 40 of 262 renders, and in none of 242 in the Roboto of Home Assistant.
+    in_order(source("playground"), "context.add_init_script(roboto())", "new_page()")
+    asked = (ROOT / "docs/playground/playground.css").read_text("utf-8")
+    assert "font: 16px/1.5 Roboto," in asked
+    assert "new FontFace('Roboto'" in ast.literal_eval(assigned("WEAR_ROBOTO"))
+
+
 def test_the_finger_of_the_first_skin_waits_for_the_change_of_the_code():
     # The picture of the finger came right after the change: first-skin.webp showed the
     # scoreboard with it or without it, and the screenshot bot brought one after the other.
