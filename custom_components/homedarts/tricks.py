@@ -38,6 +38,7 @@ from .board import (
     SECTOR_DEGREES,
     SECTORS,
 )
+from .darts import AWAKE
 from .evening import Evening, Kept, Seat, Share, only_numbers
 from .scoring import BULL, VISIT_DARTS
 
@@ -106,6 +107,9 @@ class Story(Kept):
     weak: int = 0
     busts: int = 0
     nothing: int = 0
+    # Good visits in a row, and how many more of them the dart stays awake, see darts.py.
+    good: int = 0
+    awake: int = 0
     # The kinds of beds hit so far: double, triple and bull.
     had: dict[str, int] = field(default_factory=dict)
     # In this leg: visits in a row that began behind, and by how many points at most.
@@ -322,6 +326,18 @@ class Seen:
         if self.sums:
             return self.fair and self.points >= self.own.average + 20
         return not self.wrong and (self.gain or 0) > max(1, 1.5 * self.own.average)
+
+    @cached_property
+    def good(self) -> bool:
+        """A visit to be proud of, for this player: as much as usual at least, a life of
+        somebody or the leg."""
+        if self.won or self.wrong:
+            return self.won
+        if self.effect("life_lost"):
+            return True
+        if self.sums:
+            return self.fair and self.points >= max(27, self.own.average)
+        return (self.gain or 0) >= max(2, self.own.average)
 
     @cached_property
     def shown(self) -> int | None:
@@ -820,6 +836,8 @@ class Tricks:
         own.before, own.earlier = scored, own.before
         own.weak = own.weak + 1 if weak else 0
         own.busts = own.busts + 1 if seen.bust else 0
+        own.good = own.good + 1 if seen.good else 0
+        own.awake = AWAKE if seen.fair and seen.points >= 100 else max(0, own.awake - 1)
         for kind in seen.kinds:
             own.had[kind] = 1
         ahead = seen.ahead

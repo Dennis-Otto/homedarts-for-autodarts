@@ -229,6 +229,7 @@ export default {
   "export_button": "Exporter",
   "exporting": "Export en cours…",
   "export_failed": "Échec de l'export",
+  "dress": "Habiller la fléchette de {name}",
   "manage_player": "Gérer {name}",
   "manage_rename": "Renommer",
   "manage_merge": "Fusionner avec…",

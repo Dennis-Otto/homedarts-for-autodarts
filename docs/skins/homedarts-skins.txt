@@ -105,6 +105,7 @@ Everything else is there when you want it. A few of the fields:
 - **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
 - **`side.lead`** says from 0 to 1 how far a side is ahead, in every game alike: 0 is level or behind, 1 is five good visits. **`game.progress`** says from 0 to 1 how close the leg is to its end. So a picture can lean towards whoever leads and music can grow, without a rule of any game in your skin. Both change with a dart, never because the darts are pulled, but for a leg that its last round decides, and each leg begins with 0. How they are worked out
+- **`player.dart`** is the little dart that the player has dressed: `color`, `face` and `hat`, what the evening does to it just now (`hot`, `plaster`, `sleepy`) and the cape that it has earned. Make it the hero of your scenes, or take only the color: without a choice, no two players of a game have the same.
 - **`evening`** remembers what came before, over all games of the evening: who has won how many legs and matches (`players`), who leads (`leaders`), and the surprises (`tricks`) and big moments that this scoreboard has seen, each with who and how often, the newest last. For a finale, take `evening.tricks`: those are the figures that people know. `key` finds a player again for the whole evening, also a guest in another seat, and `lastVisit` says whether the evening still goes on. There is nothing to store: it survives a reload and a restart, and is the same on every screen. This part is new and can still change.
 
 - **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
@@ -867,8 +868,30 @@ export interface Player extends Standing {
   bot: number | null;
   /** The address of the picture of the person whom the player is linked to. */
   avatar: string | null;
+  /** The little dart of the player, for the figures of your scenes. */
+  dart: HeroDart;
   /** 1 or 2 in a team match. */
   team: 1 | 2 | null;
+}
+
+/**
+ * The dart of a player as they dressed it, or as their name has decided: a hero for your scenes. Draw what you like of it: the
+ * color alone tells the players apart, as no two of a game have the same without choosing it.
+ */
+export interface HeroDart {
+  /** The color of its flight, as `#rrggbb`. */
+  color: string;
+  /** `robot` is the bot's. @open Draw a face that you don't know as `happy`. */
+  face: "happy" | "cool" | "cheeky" | "starry" | "grumpy" | "moustache" | "amazed" | "cyclops" | "robot";
+  /** `antenna` is the bot's. @open Leave out a hat that you don't know. */
+  hat: "none" | "cap" | "wool" | "crown" | "cowboy" | "propeller" | "chef" | "viking" | "antenna";
+  /**
+   * What the evening does to it just now: `hot` after three good visits in a row, `plaster` after a bust until the next visit that
+   * counts, `sleepy` late at night until a visit of 100 wakes it. Empty most of the time. @open
+   */
+  now: ("hot" | "plaster" | "sleepy")[];
+  /** What it has for good: a `cape` since the first 180. @open */
+  earned: "cape"[];
 }
 
 export interface Match {
@@ -961,6 +984,7 @@ export interface EveningPlayer {
   named: boolean;
   bot: boolean;
   avatar: string | null;
+  dart: HeroDart;
   /** The same person in the game that is played now; `null` for whoever sits it out. */
   player: Player | null;
   /** Against somebody: whoever plays alone wins against nobody. */
@@ -1920,8 +1944,48 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 101, "remaining": 101, "start": 101, "opened": true, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "lead": 1, "score": 0, "remaining": 0, "start": 101, "opened": true, "average": 151.5},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 101, "remaining": 101, "start": 101, "opened": true, "average": null}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": true,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 1,
+        "score": 0,
+        "remaining": 0,
+        "start": 101,
+        "opened": true,
+        "average": 151.5
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 101,
+        "remaining": 101,
+        "start": 101,
+        "opened": true,
+        "average": null
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[0]",
@@ -1939,8 +2003,30 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "legs": 1,
     "matches": 0,
     "players": [
-      {"key": "1", "name": "Alex", "named": true, "bot": false, "avatar": "/alex.jpg", "player": "= game.players[0]", "legsWon": 1, "matchesWon": 0, "highestVisit": 101},
-      {"key": "2", "name": "Sam", "named": true, "bot": false, "avatar": null, "player": "= game.players[1]", "legsWon": 0, "matchesWon": 0, "highestVisit": null}
+      {
+        "key": "1",
+        "name": "Alex",
+        "named": true,
+        "bot": false,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "player": "= game.players[0]",
+        "legsWon": 1,
+        "matchesWon": 0,
+        "highestVisit": 101
+      },
+      {
+        "key": "2",
+        "name": "Sam",
+        "named": true,
+        "bot": false,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "player": "= game.players[1]",
+        "legsWon": 0,
+        "matchesWon": 0,
+        "highestVisit": null
+      }
     ],
     "leaders": ["= evening.players[0]"],
     "tricks": [],
@@ -1980,8 +2066,40 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": null, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": null},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": null}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": null
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": null
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[1]",
@@ -2052,8 +2170,46 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "lead": 1, "score": 0, "marks": [3, 3, 3, 3, 3, 3, 3], "points": 0, "mpr": 7.88},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": 0}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": true,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 1,
+        "score": 0,
+        "marks": [3, 3, 3, 3, 3, 3, 3],
+        "points": 0,
+        "mpr": 7.88
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "marks": [0, 0, 0, 0, 0, 0, 0],
+        "points": 0,
+        "mpr": 0
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[0]",
@@ -2107,9 +2263,66 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.3", "name": "Kim", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 39, "marks": [1, 0, 0, 0, 0, 0, 0], "points": 39, "players": ["= game.players[2]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.003, "score": 19, "marks": [3, 1, 0, 0, 0, 0, 0], "points": 19, "mpr": 5},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20, "marks": [0, 3, 1, 0, 0, 0, 0], "points": 20, "mpr": 5},
-      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 39, "marks": [1, 0, 0, 0, 0, 0, 0], "points": 39, "mpr": 3}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.003,
+        "score": 19,
+        "marks": [3, 1, 0, 0, 0, 0, 0],
+        "points": 19,
+        "mpr": 5
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#8b5cf6", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 20,
+        "marks": [0, 3, 1, 0, 0, 0, 0],
+        "points": 20,
+        "mpr": 5
+      },
+      {
+        "key": "1.3",
+        "name": "Kim",
+        "seat": 3,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 39,
+        "marks": [1, 0, 0, 0, 0, 0, 0],
+        "points": 39,
+        "mpr": 3
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[2]",
@@ -2159,8 +2372,46 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Bot", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.6, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0], "points": 0, "mpr": 9},
-      {"key": "1.2", "name": "Bot", "seat": 2, "named": false, "bot": 80, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": null}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.6,
+        "score": 0,
+        "marks": [3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0],
+        "points": 0,
+        "mpr": 9
+      },
+      {
+        "key": "1.2",
+        "name": "Bot",
+        "seat": 2,
+        "named": false,
+        "bot": 80,
+        "avatar": null,
+        "dart": {"color": "#9aa7ba", "face": "robot", "hat": "antenna", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "points": 0,
+        "mpr": null
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[1]",
@@ -2223,8 +2474,46 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.4, "score": 0, "marks": [0, 0, 0, 0, 0, 3, 0, 0, 0, 3], "points": 0, "mpr": 4},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": null}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.4,
+        "score": 0,
+        "marks": [0, 0, 0, 0, 0, 3, 0, 0, 0, 3],
+        "points": 0,
+        "mpr": 4
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "points": 0,
+        "mpr": null
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[0]",
@@ -2277,8 +2566,46 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 3, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.067, "score": 0, "marks": [3, 1, 0, 0, 0, 0, 0], "points": 0, "mpr": 4},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 3, 0, 0, 0], "points": 0, "mpr": 9}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.067,
+        "score": 0,
+        "marks": [3, 1, 0, 0, 0, 0, 0],
+        "points": 0,
+        "mpr": 4
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "marks": [0, 0, 0, 3, 0, 0, 0],
+        "points": 0,
+        "mpr": 9
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[1]",
@@ -2331,8 +2658,46 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 1, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.133, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 0], "points": 0, "mpr": 3},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 1, 0, 0, 0, 0, 0], "points": 0, "mpr": 3}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.133,
+        "score": 0,
+        "marks": [3, 0, 0, 0, 0, 0, 0],
+        "points": 0,
+        "mpr": 3
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "marks": [0, 1, 0, 0, 0, 0, 0],
+        "points": 0,
+        "mpr": 3
+      }
     ],
     "maxPlayers": 4,
     "up": "= game.players[1]",
@@ -2396,8 +2761,42 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": true, "out": false, "legs": 0, "sets": 0, "lead": 1, "score": 6, "points": 6},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "points": 0}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": true,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 1,
+        "score": 6,
+        "points": 6
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "points": 0
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2444,8 +2843,42 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20, "points": 20, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.08, "score": 36, "points": 36},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20, "points": 20}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.08,
+        "score": 36,
+        "points": 36
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 20,
+        "points": 20
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2503,14 +2936,174 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.8", "name": "Mia", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 1, "lives": 3, "killer": false, "players": ["= game.players[7]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 7, "lives": 3, "killer": true},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "lead": 0, "score": 0, "points": 0, "number": 9, "lives": 0, "killer": false},
-      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 11, "lives": 3, "killer": true},
-      {"key": "1.4", "name": "Lea", "seat": 4, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 2, "points": 0, "number": 13, "lives": 2, "killer": false},
-      {"key": "1.5", "name": "Robin", "seat": 5, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 15, "lives": 3, "killer": false},
-      {"key": "1.6", "name": "Charlie", "seat": 6, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 17, "lives": 3, "killer": true},
-      {"key": "1.7", "name": "Noah", "seat": 7, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 19, "lives": 3, "killer": false},
-      {"key": "1.8", "name": "Mia", "seat": 8, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 3, "points": 0, "number": 1, "lives": 3, "killer": false}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 3,
+        "points": 0,
+        "number": 7,
+        "lives": 3,
+        "killer": true
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#2a9d5b", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": true,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 0,
+        "points": 0,
+        "number": 9,
+        "lives": 0,
+        "killer": false
+      },
+      {
+        "key": "1.3",
+        "name": "Kim",
+        "seat": 3,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 3,
+        "points": 0,
+        "number": 11,
+        "lives": 3,
+        "killer": true
+      },
+      {
+        "key": "1.4",
+        "name": "Lea",
+        "seat": 4,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#8b5cf6", "face": "starry", "hat": "crown", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 2,
+        "points": 0,
+        "number": 13,
+        "lives": 2,
+        "killer": false
+      },
+      {
+        "key": "1.5",
+        "name": "Robin",
+        "seat": 5,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#ff6fae", "face": "grumpy", "hat": "chef", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 3,
+        "points": 0,
+        "number": 15,
+        "lives": 3,
+        "killer": false
+      },
+      {
+        "key": "1.6",
+        "name": "Charlie",
+        "seat": 6,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#e5383b", "face": "moustache", "hat": "propeller", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 3,
+        "points": 0,
+        "number": 17,
+        "lives": 3,
+        "killer": true
+      },
+      {
+        "key": "1.7",
+        "name": "Noah",
+        "seat": 7,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#ff8a3d", "face": "cyclops", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 3,
+        "points": 0,
+        "number": 19,
+        "lives": 3,
+        "killer": false
+      },
+      {
+        "key": "1.8",
+        "name": "Mia",
+        "seat": 8,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#ffc21a", "face": "starry", "hat": "chef", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 3,
+        "points": 0,
+        "number": 1,
+        "lives": 3,
+        "killer": false
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2559,10 +3152,82 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.4", "name": "Lea", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 32, "points": 32, "scorecard": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "players": ["= game.players[3]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 1, "score": 20, "points": 20, "scorecard": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 64, "points": 64, "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
-      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 64, "points": 64, "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
-      {"key": "1.4", "name": "Lea", "seat": 4, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 32, "points": 32, "scorecard": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": ["hot"], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 1,
+        "score": 20,
+        "points": 20,
+        "scorecard": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#ff6fae", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 64,
+        "points": 64,
+        "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+      },
+      {
+        "key": "1.3",
+        "name": "Kim",
+        "seat": 3,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 64,
+        "points": 64,
+        "scorecard": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+      },
+      {
+        "key": "1.4",
+        "name": "Lea",
+        "seat": 4,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#8b5cf6", "face": "starry", "hat": "crown", "now": ["hot"], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 32,
+        "points": 32,
+        "scorecard": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2609,8 +3274,44 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 1, "points": 1, "scorecard": [1], "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.7, "score": 8, "points": 8, "scorecard": [6]},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 1, "points": 1, "scorecard": [1]}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.7,
+        "score": 8,
+        "points": 8,
+        "scorecard": [6]
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 1,
+        "points": 1,
+        "scorecard": [1]
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2658,9 +3359,60 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.3", "name": "Kim", "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "lead": 0, "score": 1, "points": 1, "players": ["= game.players[2]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.017, "score": 65, "points": 65},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 60, "points": 60},
-      {"key": "1.3", "name": "Kim", "seat": 3, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": true, "legs": 0, "sets": 0, "lead": 0, "score": 1, "points": 1}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.017,
+        "score": 65,
+        "points": 65
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#8b5cf6", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 60,
+        "points": 60
+      },
+      {
+        "key": "1.3",
+        "name": "Kim",
+        "seat": 3,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": true,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 1,
+        "points": 1
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2707,8 +3459,42 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 12, "points": 12, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.12, "score": 36, "points": 36},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 12, "points": 12}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.12,
+        "score": 36,
+        "points": 36
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 12,
+        "points": 12
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2753,8 +3539,44 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 1, "points": 1, "done": 1, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.3, "score": 10, "points": 10, "done": 4},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 1, "points": 1, "done": 1}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.3,
+        "score": 10,
+        "points": 10,
+        "done": 4
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 1,
+        "points": 1,
+        "done": 1
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2804,8 +3626,44 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"key": "1.2", "name": "Sam", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20, "points": 20, "left": 81, "players": ["= game.players[1]"]}
     ],
     "players": [
-      {"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.604, "score": 81, "points": 81, "left": 20},
-      {"key": "1.2", "name": "Sam", "seat": 2, "named": true, "bot": null, "avatar": null, "team": null, "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20, "points": 20, "left": 81}
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": ["plaster"], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0.604,
+        "score": 81,
+        "points": 81,
+        "left": 20
+      },
+      {
+        "key": "1.2",
+        "name": "Sam",
+        "seat": 2,
+        "named": true,
+        "bot": null,
+        "avatar": null,
+        "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
+        "team": null,
+        "up": false,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 20,
+        "points": 20,
+        "left": 81
+      }
     ],
     "maxPlayers": 8,
     "up": "= game.players[0]",
@@ -2859,7 +3717,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 2, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 2}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 2
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -2909,7 +3785,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 1, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 1}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 1
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -2963,7 +3857,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 20}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": ["plaster"], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 20
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -3013,7 +3925,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 98, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 98}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 98
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -3065,7 +3995,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 38, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 38}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 38
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -3114,7 +4062,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 35, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 35}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 35
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -3162,7 +4128,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 50, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 50}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 50
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -3210,7 +4194,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 9, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 9}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 9
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
@@ -3259,7 +4261,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "sides": [
       {"key": "1.1", "name": "Alex", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 141, "players": ["= game.players[0]"]}
     ],
-    "players": [{"key": "1.1", "name": "Alex", "seat": 1, "named": true, "bot": null, "avatar": "/alex.jpg", "team": null, "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 141}],
+    "players": [
+      {
+        "key": "1.1",
+        "name": "Alex",
+        "seat": 1,
+        "named": true,
+        "bot": null,
+        "avatar": "/alex.jpg",
+        "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
+        "team": null,
+        "up": true,
+        "won": false,
+        "out": false,
+        "legs": 0,
+        "sets": 0,
+        "lead": 0,
+        "score": 141
+      }
+    ],
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,

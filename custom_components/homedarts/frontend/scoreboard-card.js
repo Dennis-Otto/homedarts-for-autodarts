@@ -83,6 +83,7 @@ import {
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
+import { DART_CSS, dartOf, dartOfGuest, dressButton, openDresser } from "./dresser.js";
 import {
   callerAudio,
   wakeCaller,
@@ -163,7 +164,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -589,6 +590,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
   .lobby-player.resting { color: var(--ad-muted-text); background: none; outline: 1px dashed var(--ad-line, rgba(127,127,127,.4)); }
   /* In a narrow column the moves go below the name and the start score. */
   .lobby-player { flex-wrap: wrap; row-gap: 4px; }
+  .lobby-player .dress { width: 48px; margin: -6px 0; background: none; border: 0; }
   .lobby-player .who { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
   .lobby-moves { display: inline-flex; gap: 6px; margin-left: auto; }
   .lobby-player button { min-width: 48px; padding: 0; }
@@ -1847,6 +1849,23 @@ export function scoreboardCard(PadCard) {
       );
     }
 
+    // The dart of somebody in the new game: that of the profile, or of the guest in this seat. What a guest
+    // dressed before the first dart, only this screen knows until then.
+    _dartIn(name, index) {
+      if (name) return dartOf(this._state("profiles"), name);
+      return this._guestDarts?.get(index) ?? dartOfGuest(this._state("practice"), index + 1);
+    }
+
+    // The editor of a dart. It says what became of it, as the profiles hear of it a moment later.
+    async _dress(index) {
+      const name = this._lobby.players[index] || null;
+      const shown = name ?? `${this._t("score_player")} ${index + 1}`;
+      await openDresser(this, { name, seat: index + 1, shown, dart: this._dartIn(name, index) }, (dart) => {
+        if (name === null) (this._guestDarts ??= new Map()).set(index, dart);
+        this._update();
+      });
+    }
+
     _lobbyAction(action, value) {
       // The screen waits for the answer to its start.
       if (this.preview || this._starting) return;
@@ -1862,6 +1881,10 @@ export function scoreboardCard(PadCard) {
       }
       const choice = this._lobby;
       if (!choice) return;
+      if (action === "dress") {
+        this._dress(Number(value));
+        return;
+      }
       // A change answers the refusal of the last start.
       this._lobbyError = "";
       if (action === "close") {
@@ -2434,6 +2457,8 @@ export function scoreboardCard(PadCard) {
           tournamentRunning: this._tournamentRunning(),
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
+          dart: (name, index, shown) =>
+            dressButton(this._dartIn(name, index), fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
           distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),

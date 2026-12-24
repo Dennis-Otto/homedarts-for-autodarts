@@ -102,23 +102,17 @@ const MOUTHS = {
 export const face = ({ eyes = "open", mouth = "smile", look = [0, 0], size = 5, gap = size * 1.25, low = size * 1.9 } = {}) =>
   at(-gap, 0, EYES[eyes](size, ...look)) + at(gap, 0, EYES[eyes](size, ...look)) + at(0, low, MOUTHS[mouth](size * 0.9));
 
-// The dart: it stands on its tip at 0, 0, 104 high, with its face in the barrel.
-export const dart = (color = RED, { arms = "", hat = "", ...looks } = {}) =>
+// The dart: it stands on its tip at 0, 0, 104 high, with its face in the barrel: made of `looks`,
+// see face(), or `features` of another drawing.
+export const dart = (color = RED, { arms = "", hat = "", features, ...looks } = {}) =>
   line("M0 0V-22", "#7f8b9b", 5) +
   path("M0 -68C-32 -76 -28 -104 -20 -108Q-8 -104 0 -92Q8 -104 20 -108C28 -104 32 -76 0 -68Z", color) +
   line("M0 -66V-98", INK, 3) +
   arms +
   path("M-7 -18Q-15 -26 -15 -42T-7 -66H7Q15 -54 15 -42T7 -18Z", CREAM) +
   line("M-9 -23H9", GREY, 3) +
-  at(0, -48, face({ size: 4.6, ...looks })) +
+  at(0, -48, features ?? face({ size: 4.6, ...looks })) +
   at(0, -66, hat);
-// The hero of a scene: the dart of the player who threw. `wears` is how that player dresses it,
-// { flight, eyes, mouth, hat }, each of them if the player chose one; the scene says the rest. Only
-// a color as #rrggbb gets in, as it ends up in the picture.
-export const heroOf = (wears = {}) => (color, looks = {}) => {
-  const { flight, hat = "", ...face } = wears;
-  return dart(/^#[0-9a-f]{6}$/i.test(flight) ? flight : color, { hat, ...looks, ...face });
-};
 // Two arms at the barrel, each to a hand at x, y.
 export const arms = (left, right) =>
   [left, right].map(([x, y], side) => line(`M${side ? 13 : -13} -36Q${x} ${(y - 36) / 2} ${x} ${y}`, INK, 4) + circle(x, y, 4.5, CREAM, 'stroke-width="3"')).join("");

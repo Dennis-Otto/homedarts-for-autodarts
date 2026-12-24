@@ -106,7 +106,7 @@ export const loadShow = showLoader(import.meta.url);
 // How late the picture of the first trick may come, in milliseconds.
 const LATE = 3000;
 // Their titles are texts of the cards from then on, for skins as well.
-const loadTricks = showLoader(import.meta.url, undefined, "homedarts-tricks.js", (made) => {
+export const loadTricks = showLoader(import.meta.url, undefined, "homedarts-tricks.js", (made) => {
   const tricks = made.tricks();
   learn(tricks.titles);
   return tricks;
@@ -221,6 +221,11 @@ export class Showtime {
   goesOn({ visit }) {
     const { darts, told } = this.card._callerState;
     return darts < 3 || told?.visit !== visit;
+  }
+
+  // The dart of the player in this seat, for the picture of a trick.
+  dartOf(seat) {
+    return this.card._state("practice").attributes.darts_worn?.[seat - 1];
   }
 
   get names() {

@@ -229,6 +229,7 @@ export default {
   "export_button": "Exportar",
   "exporting": "Exportando…",
   "export_failed": "Error al exportar",
+  "dress": "Vestir el dardo de {name}",
   "manage_player": "Gestionar a {name}",
   "manage_rename": "Renombrar",
   "manage_merge": "Fusionar con…",

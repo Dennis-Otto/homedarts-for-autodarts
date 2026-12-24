@@ -12,7 +12,7 @@ Most people never throw a 180. But everybody throws 26, hits three doubles by ac
 
 You need to do nothing for it: it works in every game, on phone, tablet and TV, for a beginner as often as for a strong player.
 
-**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [Teasing](#teasing) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
+**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
 
 ## What you see
 
@@ -57,6 +57,22 @@ Some tricks wink at darts that went wrong. The joke is on the darts, the wall an
 - **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score.
 - **After three weak visits in a row** comes something kind, and nothing teases until it goes better.
 - **Don't want any?** Switch off *Also tease about darts that went wrong* (`teasing: false`), for children for example. Everything else stays.
+
+## Your own dart
+
+Every player has a little dart, the hero of these pictures: when you throw something special, yours jumps in. Dress it with a tap on the small dart beside your name, on the [players card](cards.md#players-card) or on the [new game screen](cards.md#new-game-screen): eight colors, eight faces and eight hats, or the dice for a surprise. Everybody may do that, not only administrators, and it holds on every board of your home that knows you.
+
+<img src="images/en/dress-dart.png" alt="The editor of a dart on a tablet: Alex's dart, large, with a color, a face and a hat, beside it three rows of round choices, and below them the same dart hot, with a plaster, asleep and with a cape" width="760">
+
+- **You need to do nothing.** Without a choice, your name decides, the same on every screen. Two players of a game who never chose never have the same color.
+- **It lives along:** hot after three good visits in a row, with a plaster after a bust until your next visit that counts, and sleepy between eleven at night and five in the morning, until a visit of 100 wakes it. A good visit is as good as your average in this match at least.
+- **The first 180 brings a cape,** for good, also where you threw it long ago.
+- **A guest without a name** has a dart for the evening, and takes it along with a name.
+- **The bot** has a robot, which nobody else can wear.
+
+On a phone, the dart stays in sight while you scroll through the choices:
+
+<img src="images/en/dress-dart-phone.png" alt="The editor of a dart on a phone: the dart at the top, the choices below it" width="300">
 
 ## The tricks
 

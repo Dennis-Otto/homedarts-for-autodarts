@@ -468,6 +468,8 @@ test("the evening names its players, and those of the game among them", () => {
     named: true,
     bot: false,
     avatar: "/alex.jpg",
+    // An integration that says nothing of the darts: the plain red one.
+    dart: { color: "#e5383b", face: "happy", hat: "none", now: [], earned: [] },
     player: game.players[0],
     legsWon: 5,
     matchesWon: 3,
@@ -489,6 +491,18 @@ test("the evening names its players, and those of the game among them", () => {
     { type: "visit_140", player: alex, times: 2, value: 140, at: 5 },
     { type: "knockout", player: guest, times: 1, value: null, at: 6 },
   ]);
+});
+
+test("every player has the dart that the integration says", () => {
+  const { game, evening } = state("501", "a visit under way");
+  const [alex, sam] = game.players;
+  assert.match(alex.dart.color, /^#[0-9a-f]{6}$/);
+  assert.notEqual(alex.dart.color, sam.dart.color);
+  assert.deepEqual(evening.players[0].dart, alex.dart);
+  assert.deepEqual(alex.dart.earned, ["cape"]);
+  assert.equal(state("901", "against the bot").game.players[1].dart.face, "robot");
+  // In a training as well.
+  assert.ok(state("around_the_clock", "two numbers hit").game.players[0].dart.hat);
 });
 
 test("without an evening there is an empty one", () => {

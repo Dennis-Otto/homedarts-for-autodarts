@@ -87,15 +87,15 @@ test("some gags grow with each time of the evening, up to an end", () => {
   assert.equal(draw(told("ton", { times: 1, times_all: 1 }), ""), draw(told("ton", { times: 5, times_all: 9 }), ""));
 });
 
-test("the hero of a scene wears what the player who threw chose", () => {
+test("the hero of a scene is the dart of the player who threw", () => {
   const plain = draw(told("landing"), "");
-  const own = draw(told("landing"), "", { wears: { flight: "#12ab34", eyes: "shut", hat: "<g id='hat'></g>" } });
-  assert.ok(own.includes("#12ab34") && !plain.includes("#12ab34") && own.includes("id='hat'"));
-  assert.equal(draw(told("landing"), "", { wears: {} }), plain);
-  // Only a color gets into the picture.
-  assert.equal(draw(told("landing"), "", { wears: { flight: '"><script>' } }), plain);
-  // He plays in nearly every scene.
-  const without = Object.keys(PICTURES).filter((trick) => !draw(told(trick), "", { wears: { flight: "#12ab34" } }).includes("#12ab34"));
+  const wears = { color: "#12ab34", face: "cool", hat: "none", now: ["hot"], earned: [] };
+  const own = draw(told("landing"), "", { wears });
+  assert.ok(own.includes("#12ab34") && !plain.includes("#12ab34") && own !== plain);
+  // With the points and, in a game that counts something else, without them.
+  assert.notEqual(draw(told("best_so_far", { value: 81 }), "", { wears }), draw(told("best_so_far", { value: null }), "", { wears }));
+  // It plays in nearly every scene.
+  const without = Object.keys(PICTURES).filter((trick) => !draw(told(trick), "", { wears }).includes("#12ab34"));
   assert.ok(without.length <= Object.keys(PICTURES).length / 2.4, without.join());
 });
 
@@ -415,6 +415,13 @@ test("the first trick doesn't show once the game went on, or too late", async (t
   await time.surprise({ facts: [told("ton")] });
   assert.equal(shown.mock.callCount(), 1);
   time.show = null;
+});
+
+test("the sticker has the dart of the player who threw", async (t) => {
+  const page = await scoreboard(t);
+  const [alex, sam] = ["#12ab34", "#ab1234"].map((color) => ({ color, face: "cool", hat: "none", now: [], earned: [] }));
+  page.card._state("practice").attributes.darts_worn = [alex, sam];
+  assert.deepEqual([page.card._showtime.dartOf(1), page.card._showtime.dartOf(2)], [alex, sam]);
 });
 
 test("a scoreboard shows only the tricks that its user wants", async (t) => {

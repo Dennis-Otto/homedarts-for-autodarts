@@ -231,6 +231,7 @@ def test_the_bot_wins_and_brings_nothing_else():
     alex, bot = evening["players"]
     assert (alex["key"], alex["name"]) == ("1", "Alex")
     assert "bot" not in alex and "guest" not in alex
+    assert bot.pop("dart")["face"] == "robot"
     assert bot == {
         "key": "2",
         "name": None,

@@ -7,6 +7,9 @@
 
 import { sticker } from "./tricks/sticker.js";
 import { TITLES } from "./tricks/titles.js";
+import { dresser } from "./tricks/dresser.js";
+import { DART_WORDS } from "./tricks/words.js";
+import "./tricks/hero.js";
 import "./tricks/parts.js";
 import "./tricks/cheers.js";
 import "./tricks/fails.js";
@@ -14,4 +17,6 @@ import "./tricks/own.js";
 import "./tricks/place.js";
 import "./tricks/tune.js";
 
-export const tricks = () => ({ sticker, titles: TITLES });
+// Every text that a page gets with them, by language.
+const texts = Object.fromEntries(Object.entries(TITLES).map(([lang, titles]) => [lang, { ...titles, ...DART_WORDS[lang] }]));
+export const tricks = () => ({ sticker, dresser, titles: texts });

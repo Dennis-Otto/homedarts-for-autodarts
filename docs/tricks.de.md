@@ -12,7 +12,7 @@ Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Verseh
 
 Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fernseher, und für Anfänger so oft wie für starke Spieler.
 
-**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
+**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
 
 ## Was du siehst
 
@@ -57,6 +57,22 @@ Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die D
 - **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht.
 - **Nach drei schwachen Aufnahmen in Folge** kommt etwas Nettes, und nichts neckt mehr, bis es besser läuft.
 - **Lieber gar nicht?** Schalte *Auch necken, wenn Darts danebengehen* aus (`teasing: false`), zum Beispiel für Kinder. Alles andere bleibt.
+
+## Dein eigener Dart
+
+Jeder Spieler hat einen kleinen Dart, den Helden dieser Bilder: Wirfst du etwas Besonderes, springt deiner herein. Zieh ihn an, mit einem Tipp auf den kleinen Dart neben deinem Namen, auf der [Spielerkarte](cards.de.md#spielerkarte) oder in der [Spielauswahl](cards.de.md#spielauswahl): acht Farben, acht Gesichter und acht Hüte, oder der Würfel für eine Überraschung. Das darf jeder, nicht nur ein Administrator, und es gilt an jedem Board bei dir zu Hause, das dich kennt.
+
+<img src="images/de/dress-dart.png" alt="Der Editor eines Darts auf einem Tablet: der Dart von Alex, groß, mit Farbe, Gesicht und Hut, daneben drei Reihen runder Auswahlknöpfe, darunter derselbe Dart heiß, mit Pflaster, müde und mit Umhang" width="760">
+
+- **Du musst nichts tun.** Ohne Wahl entscheidet dein Name, auf jedem Bildschirm gleich. Zwei Spieler eines Spiels, die nie gewählt haben, haben nie dieselbe Farbe.
+- **Er lebt mit:** heiß nach drei guten Aufnahmen in Folge, mit Pflaster nach einem Bust bis zu deiner nächsten Aufnahme, die zählt, und müde zwischen elf Uhr nachts und fünf Uhr morgens, bis ihn eine Aufnahme ab 100 weckt. Gut ist eine Aufnahme, die mindestens so gut ist wie dein Schnitt in diesem Match.
+- **Die erste 180 bringt einen Umhang,** für immer, auch wenn sie lange her ist.
+- **Ein Gast ohne Namen** hat einen Dart für den Abend und nimmt ihn mit, wenn er einen Namen bekommt.
+- **Der Bot** hat einen Roboter, den sonst niemand tragen kann.
+
+Auf dem Handy bleibt der Dart im Blick, während du durch die Auswahl scrollst:
+
+<img src="images/de/dress-dart-phone.png" alt="Der Editor eines Darts auf einem Handy: oben der Dart, darunter die Auswahl" width="300">
 
 ## Die Kunststücke
 

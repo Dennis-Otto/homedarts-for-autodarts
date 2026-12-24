@@ -6,6 +6,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.homedarts.checkout import checkout
+from custom_components.homedarts.darts import by_name
 from custom_components.homedarts.practice import (
     GAMES,
     MAX_PLAYERS,
@@ -123,6 +124,9 @@ def test_darts_already_thrown_do_not_count_for_a_new_leg():
         "next_player": None,
         "last_leg": None,
         "leg_progress": None,
+        "darts_worn": [
+            {**by_name("#1"), "now": [], "earned": []},
+        ],
         "moments": [],
         "evening": {
             "began": None,

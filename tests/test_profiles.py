@@ -387,7 +387,7 @@ def test_a_renamed_profile_keeps_its_numbers_matches_and_head_to_head():
     before = by_name(practice)["Sammy"]
     assert profiles.rename(" SAMMY ", "Sam") is False
     after = by_name(practice)["Sam"]
-    assert after == {**before, "name": "Sam"}
+    assert after == {**before, "name": "Sam", "dart": after["dart"]}
     assert "sammy" not in profiles.players and profiles.spelled("sam") == "Sam"
     snapshot = profiles.snapshot()
     assert snapshot["head_to_head"] == [{"players": ["Lea", "Sam"], "wins": [1, 0]}]

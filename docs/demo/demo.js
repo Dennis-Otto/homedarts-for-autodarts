@@ -311,6 +311,11 @@ export function hassOf(replay, { entities, devices, language, dark, timeZone, no
       if (message.type === "homedarts/positions") {
         return replay.positions[player] ?? { ...NO_POSITIONS, player: player || null };
       }
+      // A dart can be dressed for the fun of it, and the recording keeps its own.
+      if (message.type === "homedarts/dress_dart") {
+        notice();
+        return { dart: message.dart };
+      }
       const answer =
         message.type === "homedarts/form"
           ? replay.forms[player]

@@ -26,9 +26,10 @@ from typing import Any
 from .board import distance_mm
 from .bot import DEFAULT_DELAY, MAX_DELAY, valid_level
 from .cricket import CRICKET_GAMES, CRICKET_NUMBERS
+from .darts import EARLY, HOT, LATE, ROBOT, apart, by_name, shown
 from .doubles import DoubleHits, DoubleStats
 from .drills import DRILLS, Drill, make_drill
-from .evening import Evening, Seat, key_of
+from .evening import Evening, Seat, Share, key_of
 from .facts import Teller, names_seat, seats_without
 from .modes import (
     PARTY_RULES,
@@ -938,6 +939,10 @@ class PracticeGame:
         old = self.names[index]
         profile = self.profiles.players.get(key_of(old))
         if not old:
+            dart = self.evening.dart_of(Seat(index, None))
+            named = self.profiles.players.get(key_of(name))
+            if dart and not (named and named.dart):
+                self.profiles.dress(name, dart)
             self.evening.name(index, name)
         elif profile is None or not profile.legs_played:
             self.evening.rename(old, name)
@@ -1953,7 +1958,16 @@ class PracticeGame:
         booked, and what follows goes on after the last one that was told.
         """
         self.mode = GameMode(self)
+        # Whoever dressed a dart since then keeps it.
+        named = {one.name: one.dart for one in self.profiles.players.values()}
+        guests = {key: share.dart for key, share in self.evening.shares.items()}
+        waiting = self.evening.waiting
         self.restore(checkpoint)
+        for name, dart in named.items():
+            self.profiles.dress(name, dart)
+        for key, share in self.evening.shares.items():
+            share.dart = guests.get(key, share.dart)
+        self.evening.waiting = waiting
         self.resume_visit(checkpoint, visit, positions, now)
 
     def stored_visit(self) -> dict[str, Any]:
@@ -1992,8 +2006,81 @@ class PracticeGame:
         """Who sits in each seat."""
         return [self.seated(index) for index in range(len(self.players))]
 
+    # -- the darts of the players, see darts.py --------------------------------------
+
+    def dress(
+        self, name: str | None, place: int, dart: dict[str, str] | None, now: datetime
+    ) -> dict[str, Any]:
+        """The dart of a player from now on, or of the guest in this seat, from 0; None
+        for the first one again. Returns it as it shows."""
+        if name:
+            self.profiles.dress(name, dart)
+        else:
+            self.evening.dress(place, dart or {}, now)
+        return self._worn(Seat(place, name or None))
+
+    def _dressed(
+        self, seat: Seat, share: Share | None
+    ) -> tuple[str, dict[str, str], bool]:
+        """The dart of somebody, with a key of the player and whether they chose it."""
+        if seat.bot:
+            return "", ROBOT, True
+        if seat.name is None:
+            key = f"#{share.seat if share and share.seat else seat.place + 1}"
+            chosen = self.evening.dart_of(seat) or (share.dart if share else {})
+        else:
+            key = key_of(seat.name)
+            profile = self.profiles.players.get(key)
+            chosen = profile.dart if profile else {}
+        return key, chosen or by_name(key), bool(chosen)
+
+    def _highest(self, seat: Seat, share: Share | None) -> int:
+        """The best visit of somebody, as far as anybody knows."""
+        profile = self.profiles.players.get(key_of(seat.name or ""))
+        return max(
+            share.highest if share else 0, profile.highest_visit if profile else 0
+        )
+
+    def _worn(self, seat: Seat, share: Share | None = None) -> dict[str, Any]:
+        """The dart of somebody who may be no part of the game."""
+        share = share or self.evening.known(seat)
+        return shown(self._dressed(seat, share)[1], self._highest(seat, share))
+
+    def _likes(self, seat: Seat, bust: bool) -> list[str]:
+        """What the dart in this seat is like now."""
+        if seat.bot:
+            return []
+        own = self.tricks.story(self.serial, seat.place + 1)
+        if own.busts or (bust and seat.place == self.up):
+            return ["plaster"]
+        if own.good >= HOT:
+            return ["hot"]
+        hour = self.facts.hour
+        late = hour is not None and (hour >= LATE or hour < EARLY)
+        return ["sleepy"] if late and not own.awake else []
+
+    def _show_darts(self, game: dict[str, Any], evening: Evening) -> None:
+        """The darts of the seats, and of everybody in the evening."""
+        bust = bool((game["drill"] or game).get("bust"))
+        found = [(seat, evening.known(seat)) for seat in self.seats_taken]
+        worn = apart([self._dressed(seat, share) for seat, share in found])
+        game["darts_worn"] = [
+            shown(dart, self._highest(seat, share), self._likes(seat, bust))
+            for dart, (seat, share) in zip(worn, found, strict=True)
+        ]
+        for one in game["evening"]["players"]:
+            share = evening.shares[one["key"]]
+            # Somebody who isn't in the game has no seat, and nobody beside them.
+            nowhere = Seat(-1, share.name or None, share.bot)
+            one["dart"] = (
+                game["darts_worn"][one["player"] - 1]
+                if one["player"]
+                else self._worn(nowhere, share)
+            )
+
     def snapshot(self) -> dict[str, Any]:
         seat = self.bot_seat
+        evening = self.facts.evening()
         common = {
             "double_out": self.double_out,
             **{rule: getattr(self, rule) for rule in X01_RULES},
@@ -2021,7 +2108,7 @@ class PracticeGame:
             "next_player": None,
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
-            "evening": self.facts.evening().snapshot(self.seats_taken),
+            "evening": evening.snapshot(self.seats_taken),
             # Copies: Home Assistant keeps the attributes of every state it wrote.
             "legs": [dict(leg) for leg in self.legs],
             "summary": copy.deepcopy(self.summary),
@@ -2039,6 +2126,7 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        self._show_darts(game, evening)
         return game
 
     # -- analysis ----------------------------------------------------------------
