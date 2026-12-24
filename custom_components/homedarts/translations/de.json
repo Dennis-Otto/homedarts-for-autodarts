@@ -1013,6 +1013,36 @@
     "voice_pack_bot": {
       "message": "Bot"
     },
+    "voice_pack_ordinals": {
+      "message": "erste, zweite, dritte, vierte, fünfte, sechste, siebte, achte, neunte, zehnte, elfte"
+    },
+    "voice_pack_leg_number": {
+      "message": "Game shot, und das {number} Leg!"
+    },
+    "voice_pack_set": {
+      "message": "Game shot, und der Satz!"
+    },
+    "voice_pack_game_on": {
+      "message": "Game on!"
+    },
+    "voice_pack_first": {
+      "message": "beginnt."
+    },
+    "voice_pack_leads": {
+      "message": "führt"
+    },
+    "voice_pack_to": {
+      "message": "zu"
+    },
+    "voice_pack_zero": {
+      "message": "null"
+    },
+    "voice_pack_level": {
+      "message": "{legs} Legs für beide."
+    },
+    "voice_pack_level_one": {
+      "message": "Ein Leg für beide."
+    },
     "voice_pack_name": {
       "message": "Das Voice-Pack {pack} hat keinen gültigen Ordnernamen: bis zu 64 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche, die mit einem Buchstaben oder einer Ziffer beginnen und enden."
     },

@@ -266,12 +266,13 @@ show_system: false
 - **Bilder:** Spieler, die [mit einer Person verknüpft](entities.de.md#spieler-mit-einer-person-verknüpfen-homedartslink_player) sind, zeigen das Bild der Person neben ihrem Namen.
 - **Aufnahme:** Unten stehen die drei Darts der aktuellen Aufnahme und daneben ihre Punkte. Solange das Board leer ist, und zwischen den Spielen, wo die große Zahl die Aufnahme ist, zeigt diese Kachel stattdessen die letzte Aufnahme, die zwei Tipps zurücknehmen. Ein Tipp auf einen Dart korrigiert ihn; siehe [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben). Während eines Spiels ändert nichts auf der Karte seine Höhe: Die Zeilen für Weg, Hinweis und Details behalten ihren Platz auch leer, und eine schmale Kachel hält von Anfang an zwei Zeilen für einen langen Weg frei.
 - **Caller:** Mit `caller: true` sagt der Bildschirm am Board das Spiel selbst an, in der Sprache von Home Assistant: Deutsch, Englisch, Niederländisch, Französisch oder Spanisch (andere Sprachen hören Englisch). Er sagt nur an, was zählt:
-    - X01: die Punkte, die eine Aufnahme gebracht hat, „Überworfen“ nach dem Überwerfen, „Keine Punkte“ für eine Aufnahme vor dem öffnenden Double, „du brauchst 81“, sobald sich der Rest beenden lässt (bis 170 mit Double-Out, 180 ohne), „stell dir die 32“, wenn nur ein [Stellwurf](entities.de.md#stellwürfe) möglich ist, das Game shot von Leg und Match und eine Fanfare bei einer 180, die gezählt hat. Der Bot heißt *Bot*.
+    - X01: die Punkte, die eine Aufnahme gebracht hat, „Überworfen“ nach dem Überwerfen, „Keine Punkte“ für eine Aufnahme vor dem öffnenden Double, „du brauchst 81“, sobald sich der Rest beenden lässt (bis 170 mit Double-Out, 180 ohne), „stell dir die 32“, wenn nur ein [Stellwurf](entities.de.md#stellwürfe) möglich ist, das Game shot von Leg und Match und den Jubel eines Publikums nach einer 180, die gezählt hat. Der Bot heißt *Bot*.
+    - Jedes Match: wer beginnt, das wievielte Leg gewonnen ist und zwischen zwei Spielern, wie es in Legs steht.
     - Cricket-Spiele: die Marks einer Aufnahme, etwa „5 Marks“. Shanghai, Halve-It und Bermuda: die Punkte auf dem Ziel; Count-Up und Round the World: die Punkte der Aufnahme; Gotcha: die Punkte der Aufnahme oder „Überworfen“ für eine Aufnahme, die zu weit ging; Baseball: die Runs, etwa „3 Runs“. Killer, Golf, wo der letzte Dart zählt, und die Trainingsspiele bekommen keine Punkteansagen.
     - Checkout-Training, 121-Checkout und Catch 40: was der nächste Versuch oder die nächste Aufnahme braucht, etwa „Du brauchst 121“.
     - Darts nach dem Überwerfen oder dem Game shot werden nicht angesagt.
 
-    Er nutzt die Sprachausgabe des Browsers, in Home Assistant muss nichts eingerichtet werden. Browser spielen Ton erst nach einem Tipp: Tippe einmal auf *Caller* auf der Anzeigetafel, um ihn einzuschalten, und noch einmal zum Stummschalten. Die Taste behält ihren Namen; ihr gedrückter Zustand und das Lautsprechersymbol zeigen, ob der Caller an ist.
+    Er nutzt die Sprachausgabe des Browsers, in Home Assistant muss nichts eingerichtet werden. Browser spielen Ton erst nach einem Tipp: Tippe einmal auf *Caller* auf der Anzeigetafel, um ihn einzuschalten, und noch einmal zum Stummschalten. Der Bildschirm merkt es sich: Nach dem Neuladen kommt der Ton von selbst wieder oder mit dem ersten Tipp auf die Anzeigetafel. Die Taste behält ihren Namen; ihr gedrückter Zustand und das Lautsprechersymbol zeigen, ob der Caller an ist.
 
     Eine Aufnahme in X01 zählt ab dem Rest, mit dem sie laut der Integration begann, sodass ein Moment, den der Bildschirm verpasst hat, etwa ein Herausziehen, während ein Tablet aufwachte, nie zwei Aufnahmen zusammenzählt. Eine Anzeigetafel, die weg war, auf einer anderen Ansicht oder ohne ihre Verbindung zu Home Assistant, sagt nichts an und feiert nichts, was in der Zwischenzeit geschah: Sie folgt dem Spiel wieder ab den Zuständen, die sie bei ihrer Rückkehr vorfindet. Zwei Anzeigetafeln desselben Boards in einer Ansicht sagen jede Ansage einmal an.
 
@@ -416,11 +417,13 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `call_scores` | Wahrheitswert | `true` | Die Punkte jeder Aufnahme ansagen (Cricket: ihre Marks) |
 | `call_checkouts` | Wahrheitswert | `true` | Ansagen, was der nächste Spieler braucht, wenn ein Checkout möglich ist |
 | `call_results` | Wahrheitswert | `true` | Überwerfen und Game shot ansagen |
-| `call_sounds` | Wahrheitswert | `true` | Eine Fanfare bei einer 180 spielen |
+| `call_match` | Wahrheitswert | `true` | Ansagen, wer beginnt, das wievielte Leg es war und wie es in Legs steht |
+| `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen |
 | `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 |
-| `call_route` | Wahrheitswert | `false` | Den Weg eines Checkouts ansagen, auch nach jedem Dart, der einen anderen lässt |
+| `call_route` | Wahrheitswert | `false` | Den Weg eines Checkouts ansagen, und nach jedem Dart, der einen anderen lässt, das Feld, das als Nächstes kommt |
 | `call_target` | Wahrheitswert | `false` | Das nächste Ziel eines Trainings- oder Partyspiels ansagen, etwa Doppel 16 |
 | `caller_voice` | Text | leer | Ein [Voice-Pack](scoreboard.de.md#voice-packs): der Name eines Ordners in `/media/homedarts/voices` mit aufgenommenen Ansagen, etwa eines Packs von darts-caller oder [einer Stimme, die du aufgenommen hast](scoreboard.de.md#eine-bessere-stimme); leer ist die Stimme des Browsers |
+| `caller_volume` | Zahl, 0–100 | `100` | Wie laut Caller und Jubel sind, in Prozent, neben der Lautstärke des Geräts |
 | `lobby` | Wahrheitswert | `true` | Die [Spielauswahl](#spielauswahl) und den [Plan des Tages](games.de.md#trainingspläne) anbieten |
 | `lobby_games` | Liste von Spielen | jedes Spiel | Die Spiele, die die Spielauswahl anbietet, etwa `["501", cricket, killer]`; den Plan des Tages gibt es nur, wenn alle seine Spiele dazugehören |
 | `idle` | Wahrheitswert | `true` | Den [Ruhemodus](#ruhemodus) einschalten |
@@ -451,7 +454,7 @@ Im Einzelnen:
 
 - **`keypad`:** An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer `false` ist gesetzt, und an einer [über Bluetooth](bluetooth.de.md) ist es zuerst ausgeblendet, außer `true` ist gesetzt.
 
-Im Editor stehen die Optionen des Callers, `call_…` und `caller_voice`, im eingeklappten Abschnitt *Caller-Optionen*; Spielauswahl, Ruhemodus, Darts korrigieren und eingeben, die großen Momente sowie das Stream-Overlay haben eigene eingeklappte Abschnitte. Die Option `celebrations: false` früherer Versionen bedeutet weiterhin `moments: off`. Ein Overlay lässt Status, Caller, Spielauswahl, Ruhemodus, Tastenfeld und Korrekturen weg, die auf einem Stream niemand antippt, und die Match-Zusammenfassung, solange es nicht das ganze Bild einnimmt.
+Im Editor stehen die Optionen des Callers, `call_…`, `caller_voice` und `caller_volume`, im eingeklappten Abschnitt *Caller-Optionen*; Spielauswahl, Ruhemodus, Darts korrigieren und eingeben, die großen Momente sowie das Stream-Overlay haben eigene eingeklappte Abschnitte. Die Option `celebrations: false` früherer Versionen bedeutet weiterhin `moments: off`. Ein Overlay lässt Status, Caller, Spielauswahl, Ruhemodus, Tastenfeld und Korrekturen weg, die auf einem Stream niemand antippt, und die Match-Zusammenfassung, solange es nicht das ganze Bild einnimmt.
 
 ```yaml
 type: custom:homedarts-scoreboard-card

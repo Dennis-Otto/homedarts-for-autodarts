@@ -1013,6 +1013,36 @@
     "voice_pack_bot": {
       "message": "Bot"
     },
+    "voice_pack_ordinals": {
+      "message": "première, deuxième, troisième, quatrième, cinquième, sixième, septième, huitième, neuvième, dixième, onzième"
+    },
+    "voice_pack_leg_number": {
+      "message": "Game shot, et la {number} manche\u00a0!"
+    },
+    "voice_pack_set": {
+      "message": "Game shot, et le set\u00a0!"
+    },
+    "voice_pack_game_on": {
+      "message": "Game on\u00a0!"
+    },
+    "voice_pack_first": {
+      "message": "commence."
+    },
+    "voice_pack_leads": {
+      "message": "mène"
+    },
+    "voice_pack_to": {
+      "message": "à"
+    },
+    "voice_pack_zero": {
+      "message": "zéro"
+    },
+    "voice_pack_level": {
+      "message": "{legs} manches partout."
+    },
+    "voice_pack_level_one": {
+      "message": "Une manche partout."
+    },
     "voice_pack_name": {
       "message": "Le pack de voix {pack} n'a pas de nom de dossier valide\u00a0: jusqu'à 64 lettres, chiffres, espaces, points, tirets et tirets bas, qui commencent et finissent par une lettre ou un chiffre."
     },

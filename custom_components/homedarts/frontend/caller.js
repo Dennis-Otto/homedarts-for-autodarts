@@ -1,6 +1,6 @@
 /*
- * The caller: what it says after a dart, a visit and a leg, with the voice of the browser or
- * the sounds of a voice pack, and the celebration of the big moments.
+ * The caller: what it says after a dart, a visit and a leg, in words or in the sounds of a voice
+ * pack, and the celebration of the big moments. How it speaks is in caller-voice.js.
  */
 
 import { containerUnits } from "./older-browsers.js";
@@ -73,7 +73,7 @@ function toldState(state, previous) {
 // ended in one step, as one entered as its score does, or darts that came with the takeout of
 // those before. What came back with an undo is no news. Null where the two states have to tell:
 // between games, and without the facts.
-function newsOf(previous, current) {
+export function newsOf(previous, current) {
   if (current.mode === "idle" || !current.told) return null;
   const seen = previous.told?.last ?? current.told.last;
   return current.told.facts.filter((fact) => fact.id > seen);
@@ -199,7 +199,25 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     // The number of the match, and what the next dart can win in it.
     match: practice?.attributes?.match ?? null,
     stakes: practice?.attributes?.stakes ?? null,
+    ...frameState(practice?.attributes ?? {}, game, previous),
     told: toldState(practice, previous),
+  };
+}
+
+// What the frame of a match goes by: the match that began last, also while the board is away,
+// whether it has seen no dart, its leg and the one before, who throws first, and the seats with
+// their legs.
+function frameState(attributes, game, previous) {
+  return {
+    begun: attributes.match ?? previous?.begun ?? null,
+    untouched: attributes.fresh === true,
+    leg: attributes.leg ?? null,
+    lastLeg: attributes.last_leg?.leg ?? null,
+    starter: attributes.starter ?? null,
+    legsToWin: game?.legsToWin ?? 1,
+    setsToWin: game?.setsToWin ?? 1,
+    teams: game?.teams?.length > 0,
+    seats: (game?.scores ?? []).map(({ player, name, bot, legs }) => ({ player, name, legs, ...(bot ? { bot } : {}) })),
   };
 }
 
@@ -223,8 +241,10 @@ function newDarts(previous, current) {
   return first < 0 ? [] : thrown.slice(first);
 }
 
-// The call of a leg that somebody won, or of the match with it, which says the leg as well.
-function legCall(leg, news, current) {
+// The call of a leg that somebody won, or of the match with it, which says the leg as well. With
+// the frame of the match, a leg of several has its number, or it is the set, and always a name:
+// `seen` is one that everybody saw at the board, which a voice may leave out.
+function legCall(leg, news, previous, current, framed) {
   const same = (type) => news.find((fact) => fact.type === type && fact.visit === leg.visit);
   if (same("match_drawn")) return { kind: "draw" };
   const name = current.names[leg.seat];
@@ -234,15 +254,25 @@ function legCall(leg, news, current) {
   if (limit) return { kind: "limit_leg", name };
   // Everybody saw who threw a game shot. A leg that goes to somebody else, or that its last round
   // decides, needs the name.
-  return rounds || same("visit")?.seat !== leg.seat ? { kind: "leg", name } : { kind: "leg" };
+  const seen = !rounds && same("visit")?.seat === leg.seat;
+  const several = current.legsToWin > 1 || current.setsToWin > 1;
+  if (!framed || !several) return seen ? { kind: "leg" } : { kind: "leg", name };
+  // The last round decides a leg with the takeout, which begins the next one.
+  const ended = current.lastLeg !== null && current.lastLeg !== previous.lastLeg;
+  const number = current.setsToWin > 1 ? null : ended ? current.lastLeg : current.leg;
+  return {
+    kind: "leg",
+    ...(leg.decides === "set" ? { set: true } : number === null ? {} : { number }),
+    ...(name && current.players > 1 ? { name, ...(seen ? { seen } : {}) } : {}),
+  };
 }
 
 // The calls of a leg, a match and a tie since the state before.
-function resultCalls(previous, current, news) {
+function resultCalls(previous, current, news, framed) {
   if (news) {
     return news
       .filter((fact) => ["leg_won", "leg_tied"].includes(fact.type))
-      .map((fact) => (fact.type === "leg_tied" ? { kind: "tie" } : legCall(fact, news, current)));
+      .map((fact) => (fact.type === "leg_tied" ? { kind: "tie" } : legCall(fact, news, previous, current, framed)));
   }
   if (current.winner !== null && previous.winner === null) {
     return [{ kind: current.limit ? "limit_match" : "match", name: current.winnerName }];
@@ -253,15 +283,39 @@ function resultCalls(previous, current, news) {
   return limit ? [{ kind: "limit_leg", name: current.limitName }] : [];
 }
 
+// The legs of two players against each other, once that is more than the last leg told.
+function standingCalls({ seats, teams, setsToWin }) {
+  if (seats.length !== 2 || teams || setsToWin > 1) return [];
+  const [ahead, behind] = [...seats].sort((one, other) => other.legs - one.legs);
+  if (ahead.legs + behind.legs < 2) return [];
+  if (ahead.legs === behind.legs) return [{ kind: "standing", legs: ahead.legs, to: behind.legs }];
+  return [{ kind: "standing", ...ahead, to: behind.legs }];
+}
+
+// How a match begins, also after its bull-off, and each of its legs: where it stands and who
+// throws first. Alone, only the match has a beginning. One that begins with a dart needs none.
+function frameCalls(previous, current) {
+  const { begun, darts, leg, mode, players, seats, starter } = current;
+  if (!["x01", "cricket", "party"].includes(mode) || starter === null || darts > 0) return [];
+  const match = previous.mode === "bulloff" || (current.untouched && begun !== previous.begun);
+  const next = !match && begun === previous.begun && previous.leg !== null && leg > previous.leg && players > 1;
+  if (!match && !next) return [];
+  const who = seats.find(({ player }) => player === starter) ?? { player: starter, name: null };
+  const { player, name, bot } = who;
+  return [
+    ...(next ? standingCalls(current) : []),
+    { kind: "game_on", player, name, ...(bot ? { bot } : {}), players, ...(match ? { match } : {}) },
+  ];
+}
+
 // The calls between two states: the darts, a visit, a requirement and its route, a bust,
-// a game shot or the next target.
-export function callerCalls(previous, current, options) {
+// a game shot, the beginning of a match and a leg, or the next target.
+export function callerCalls(previous, current, options, news = previous && newsOf(previous, current)) {
   if (!previous) return [];
   const calls = [];
   const on = (key) => options[key] !== false;
   // Every dart as it lands, for players who cannot see the board, before what it decided.
   const by = dartCalls(options);
-  const news = newsOf(previous, current);
   const darts = by && news ? news.filter((fact) => fact.type === "dart").map((fact) => fact.bed) : null;
   if (by) calls.push(...(darts ?? newDarts(previous, current)).map((key) => ({ kind: "dart", key, by })));
   for (const count of on("call_scores") ? newCounts(previous, current, news) : []) {
@@ -272,10 +326,11 @@ export function callerCalls(previous, current, options) {
     // A training game calls no bust.
     const told = current.mode !== "drill" && news?.some((fact) => fact.type === "bust");
     if (news ? told : current.bust && !previous.bust) calls.push({ kind: "bust" });
-    calls.push(...resultCalls(previous, current, news));
+    calls.push(...resultCalls(previous, current, news, on("call_match")));
   }
   // The numbers a leg drew follow the game shot of the leg before.
   if (on("call_scores")) calls.push(...drawnCalls(previous, current));
+  if (on("call_match")) calls.push(...frameCalls(previous, current));
   const turn =
     current.player !== previous.player || current.remaining !== previous.remaining || previous.darts > 0;
   // The route exists only for a score the darts of a visit can finish; without
@@ -298,14 +353,15 @@ export function callerCalls(previous, current, options) {
   } else if (up && current.setup !== null) {
     calls.push({ kind: "setup", ...who, leave: current.setup });
   }
-  // The route of the checkout: at the start of a visit, after what the player requires, and
-  // whenever a dart leaves another one for the darts left, then with the score it finishes.
-  // The bot needs none.
+  // The route of the checkout: whole at the start of a visit, after what the player requires.
+  // Whenever a dart leaves another one for the darts left, only the bed that comes next, with
+  // the score that is left: more is not said before the next dart lands. The bot needs none.
   const route = current.route.join(" ");
   const changed = current.remaining !== previous.remaining || route !== previous.route.join(" ");
   const aiming = next || (current.darts > 0 && current.darts < 3 && changed && current.winner === null);
   if (options.call_route === true && route && aiming && !current.voided && !current.bot) {
-    calls.push({ kind: "route", route: current.route, ...(up ? {} : { remaining: current.remaining }) });
+    const beds = next ? current.route : current.route.slice(0, 1);
+    calls.push({ kind: "route", route: beds, ...(up ? {} : { remaining: current.remaining }) });
   }
   // The target of a training or a party game when it moves on, and for each player whose
   // turn comes, except the bot.
@@ -373,7 +429,20 @@ export function callerText(call, t) {
   }
   if (call.kind === "bust") return t("say_bust");
   if (call.kind === "on") return t("caller_on");
-  if (call.kind === "leg") return call.name ? fill(t("say_leg_name"), { name: call.name }) : t("say_leg");
+  if (call.kind === "leg") {
+    // A leg with a high number is just the leg.
+    const number = t("say_ordinals").split(", ")[call.number - 1];
+    const counted = number ? ["say_leg_number_name", "say_leg_number"] : ["say_leg_name", "say_leg"];
+    const [named, alone] = call.set ? ["say_set_name", "say_set"] : counted;
+    return fill(t(call.name ? named : alone), { name: call.name, number });
+  }
+  if (call.kind === "game_on") {
+    return call.players > 1 ? fill(t("say_throws_first"), { name: playerName({ t }, call, true) }) : t("say_game_on");
+  }
+  if (call.kind === "standing") {
+    const words = call.legs > call.to ? "say_leads" : call.legs === 1 ? "say_level_one" : "say_level";
+    return fill(t(words), { name: playerName({ t }, call, true), legs: call.legs, to: call.to });
+  }
   if (call.kind === "draw") return t("say_draw");
   if (call.kind === "tie") return t("leg_tied");
   if (["match", "limit_match", "limit_leg"].includes(call.kind)) {
@@ -395,36 +464,7 @@ export function callerText(call, t) {
   return "";
 }
 
-// How it speaks ---------------------------------------------------------------
-
-// One audio context for every card; browsers allow sound only after a tap.
-export const callerAudio = { unlocked: false, context: null };
-
-// Browsers start and resume sound only after a tap; one that still refuses says so in vain,
-// as the next tap asks again.
-export const resumeCaller = () => callerAudio.context?.resume?.()?.catch?.(() => {});
-
-// Turns the sound of the page on or off, with the tap that browsers want for it.
-export function switchSound(on) {
-  callerAudio.unlocked = on;
-  if (!on) {
-    silenceCaller();
-    return;
-  }
-  const Context = window.AudioContext || window.webkitAudioContext;
-  if (!callerAudio.context && Context) callerAudio.context = new Context();
-  resumeCaller();
-}
-
-// A tablet that slept, or a phone call in between, can leave the audio context suspended:
-// the recorded calls and the fanfare then stay silent. It goes on as the page shows again,
-// or at the latest with the next tap, where the browser wants one.
-export function wakeCaller() {
-  const { unlocked, context } = callerAudio;
-  // iOS calls it interrupted.
-  if (!unlocked || !["suspended", "interrupted"].includes(context?.state) || document.visibilityState === "hidden") return;
-  resumeCaller();
-}
+// Two scoreboards of one board ------------------------------------------------
 
 // What the caller of each board said last, by its device: the states of Home Assistant it
 // called and the calls. Every card of a view gets the same states, so two scoreboards of one
@@ -438,6 +478,8 @@ function callKey(call) {
   const told = { ...call };
   delete told.by;
   if (told.kind === "route") delete told.remaining;
+  // One card may name the number of the leg and the other one not.
+  if (told.kind === "leg") return told.kind;
   return JSON.stringify(told);
 }
 
@@ -496,11 +538,14 @@ function targetSounds(target) {
   return /^\d+$/.test(target) && target !== "25" ? [target, `s${target}`] : bedSounds(target);
 }
 
+// The calls of the frame of a match, which not every pack has the sounds for. There they are left
+// out: nobody asked for a second voice between the calls of the first one.
+export const EXTRA_CALLS = ["game_on", "standing"];
+
 // The calls that are one sound, with the name of a player after it where the call has one.
 const NAMED_SOUNDS = {
   on: "caller_on",
   bust: "busted",
-  leg: "gameshot",
   match: "matchshot",
   limit_leg: "limit_leg",
   limit_match: "limit_match",
@@ -541,6 +586,28 @@ export function callerSounds(call, has, t) {
   }
   if (call.kind === "target") return parts([["bs_target_is"], targetSounds(call.target)]);
   if (call.kind === "score") return one(String(call.score));
+  if (call.kind === "leg") {
+    // "Game shot, and the second leg" is one sound or two; without its number, the leg is a leg.
+    const leg = call.set ? one("gameshot_set") : (one(`gameshot_l${call.number}_n`) ?? parts([["gameshot"], [`leg_${call.number}`]]));
+    const words = leg ?? one("gameshot");
+    if (!words || !call.name) return words;
+    const who = name(call.name);
+    return call.seen && who.text ? words : [...words, who];
+  }
+  if (call.kind === "game_on") {
+    const on = one(call.match && has("matchon") ? "matchon" : "gameon") ?? [];
+    const who = call.players > 1 ? player() : {};
+    const first = who.sound ? [who, ...(one("first_to_throw") ?? [])] : [];
+    // A name alone says nothing.
+    return on.length || first.length > 1 ? [...first, ...on] : null;
+  }
+  if (call.kind === "standing") {
+    if (call.legs === call.to) return one(`legs_level_${call.legs}`);
+    // The sound 0 is "No score".
+    const score = parts([["leg_leads"], [String(call.legs)], ["leg_to"], [call.to === 0 ? "leg_zero" : String(call.to)]]);
+    const who = player();
+    return score && who.sound ? [who, ...score] : null;
+  }
   if (call.kind in NAMED_SOUNDS) return called(NAMED_SOUNDS[call.kind]);
   // What a visit of Cricket or Baseball counted.
   const count = call.marks ?? call.runs;
@@ -564,175 +631,32 @@ export function callerSounds(call, has, t) {
   return words && call.players > 1 ? [player(), ...words] : words;
 }
 
-// The sounds of the packs, loaded once, and the calls waiting their turn: a call never talks
-// over the one before. Switching the caller off starts a new round, which ends the calls of
-// the one before.
-export const callerVoice = { queue: Promise.resolve(), round: 0, sounds: new Map(), playing: null, rest: 0 };
-// The decoded sounds kept for the next calls, the most recent last.
-const KEPT_SOUNDS = 64;
-// How much longer than its sound or its words a part of a call may take before the next one
-// comes anyway, as when a suspended audio context never ends a sound.
-const SOUND_GRACE = 1000;
-const SPEECH_GRACE = 3000;
-const SPEECH_PER_CHARACTER = 120;
-
-// A call of several sounds is one sentence: each sound is played from its first tone to its
-// last, whatever silence the file has around them, and the next one comes after the short
-// pause of a comma. The next call waits as long as between two sentences.
-const COMMA = 0.12;
-const FULL_STOP = 0.35;
-// Whatever is quieter than a hundredth of the loudest tone is silence, and the seconds kept of
-// it, so that no consonant is cut off.
-const SILENCE = 0.01;
-const KEEP_BEFORE = 0.01;
-const KEEP_AFTER = 0.04;
-// How loud the sounds of a pack that HomeDarts recorded are, as the root mean square of their
-// tones: engines speak one word louder than the next. A pack from elsewhere keeps the loudness
-// its maker gave it. No sound gets louder than it can without distortion.
-const LOUDNESS = 0.12;
-const LOUDEST = 0.98;
-
-// Where a decoded sound begins and ends, in seconds, and how much louder it has to be played.
-export function soundShape(buffer) {
-  const { sampleRate, length } = buffer;
-  const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
-  let peak = 0;
-  for (const data of channels) for (const value of data) peak = Math.max(peak, Math.abs(value));
-  if (!peak) return { from: 0, length: length / sampleRate, gain: 1 };
-  const loud = (index) => channels.some((data) => Math.abs(data[index]) > peak * SILENCE);
-  let first = 0;
-  while (!loud(first)) first += 1;
-  let last = length - 1;
-  while (!loud(last)) last -= 1;
-  let sum = 0;
-  for (const data of channels) for (let index = first; index <= last; index += 1) sum += data[index] ** 2;
-  const mean = Math.sqrt(sum / channels.length / (last - first + 1));
-  const from = Math.max(0, first / sampleRate - KEEP_BEFORE);
-  const end = Math.min(length / sampleRate, (last + 1) / sampleRate + KEEP_AFTER);
-  return { from, length: end - from, gain: Math.min(LOUDNESS / mean, LOUDEST / peak) };
-}
-
-// One of the files of a key, at random, as darts-caller plays them.
-export const soundUrl = (urls) => urls[Math.floor(Math.random() * urls.length)];
-
-// A sound decoded for the audio context, with its shape; one that failed is asked for again
-// next time.
-export function loadSound(url, fetch, context) {
-  const kept = callerVoice.sounds;
-  const sound =
-    kept.get(url) ??
-    fetch(url)
-      .then((response) => {
-        if (!response.ok) throw new Error(`${url}: ${response.status}`);
-        return response.arrayBuffer();
-      })
-      .then((data) => context.decodeAudioData(data))
-      .then((buffer) => ({ buffer, ...soundShape(buffer) }));
-  kept.delete(url);
-  kept.set(url, sound);
-  sound.catch(() => kept.delete(url));
-  for (const old of [...kept.keys()].slice(0, -KEPT_SOUNDS)) kept.delete(old);
-  return sound;
-}
-
-// Words in the browser's voice, in the language of the card; nothing without a voice.
-export function utter(text, lang) {
-  const speech = window.speechSynthesis;
-  if (!text || !speech || typeof SpeechSynthesisUtterance === "undefined") return null;
-  const utterance = new SpeechSynthesisUtterance(text);
-  // The words are those of the card's language, so the voice must be too.
-  utterance.lang = lang;
-  speech.speak(utterance);
-  return utterance;
-}
-
-// A part of a call that ends by itself, or after a while at the latest, which is `late`.
-function ended(target, events, wait, late) {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    const timer = setTimeout(() => {
-      late?.();
-      resolve();
-    }, wait);
-    for (const event of events) target[event] = done;
-  });
-}
-
-// Sounds that follow each other, on the clock of the audio context, so that no pause between
-// them is longer than it should be, however busy the device is.
-export function playSounds(sounds, context, even) {
-  let at = Math.max(context.currentTime, callerVoice.rest);
-  const sources = sounds.map((sound) => {
-    const source = context.createBufferSource();
-    source.buffer = sound.buffer;
-    const gain = context.createGain();
-    gain.gain.value = even ? sound.gain : 1;
-    source.connect(gain);
-    gain.connect(context.destination);
-    source.start(at, sound.from, sound.length);
-    at += sound.length + COMMA;
-    return source;
-  });
-  callerVoice.rest = at - COMMA + FULL_STOP;
-  const stop = () => sources.forEach((source) => source.stop());
-  callerVoice.playing = { stop };
-  // While a tablet sleeps, the clock of its audio context stands still, and what was put on
-  // it would all be read out when it wakes: a call that is late is over.
-  const late = () => {
-    stop();
-    callerVoice.rest = 0;
-  };
-  return ended(sources[sources.length - 1], ["onended"], (at - context.currentTime) * 1000 + SOUND_GRACE, late);
-}
-
-function sayWords(text, lang) {
-  const utterance = utter(text, lang);
-  return utterance ? ended(utterance, ["onend", "onerror"], SPEECH_GRACE + text.length * SPEECH_PER_CHARACTER) : null;
-}
-
-// The parts of a call, its sounds in a row together.
-function runs(parts) {
-  const found = [];
-  for (const part of parts) {
-    const before = found[found.length - 1];
-    if (part.url && before?.sounds) before.sounds.push(part);
-    else found.push(part.url ? { sounds: [part] } : part);
-  }
-  return found;
-}
-
-// One call of a pack: its sounds one after the other, a name without a sound in the browser's
-// voice. A sound that does not load leaves the whole call to the browser's voice; one the
-// browser cannot play ends the call, and the next one still comes. `even` gives every sound
-// the same loudness.
-export async function playCall(parts, words, { round, lang, fetch, context, even = false }) {
-  let plan;
-  try {
-    plan = await Promise.all(parts.map(async (part) => (part.url ? { ...part, ...(await loadSound(part.url, fetch, context)) } : part)));
-  } catch {
-    plan = [{ text: words }];
-  }
-  try {
-    for (const part of runs(plan)) {
-      if (round !== callerVoice.round) return;
-      await (part.sounds ? playSounds(part.sounds, context, even) : sayWords(part.text, lang));
-      callerVoice.playing = null;
-    }
-  } catch {
-    // Nothing more of this call.
-  }
-}
-
-// The caller falls silent: what it plays stops, and the calls waiting are dropped.
-export function silenceCaller() {
-  callerVoice.round += 1;
-  callerVoice.playing?.stop();
-  callerVoice.playing = null;
-  callerVoice.rest = 0;
-  window.speechSynthesis?.cancel();
+// The files that the calls of a card may need, the likeliest first: the names of the players, what
+// ends a leg and begins the next one, the beds where the card says them, and the scores. First one
+// file of each, then the others of those that a pack has several of.
+export function soundsAhead({ sounds }, names, options) {
+  const numbers = (from, to, before = "", after = "") =>
+    Array.from({ length: to - from + 1 }, (_, index) => `${before}${from + index}${after}`);
+  const beds = [
+    ...["s", "d", "t"].flatMap((ring) => numbers(1, 20, ring)),
+    ...["bull", "bullseye", "outside", "bs_target_is", "bs_any_double", "bs_any_triple"],
+  ];
+  const aims = dartCalls(options) || options.call_route === true || options.call_target === true;
+  const keys = [
+    ...names.map((name) => name.trim().toLowerCase()),
+    ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
+    ...(aims ? beds : []),
+    ...numbers(0, 180),
+    ...numbers(2, 170, "yr_"),
+    ...numbers(2, 170, "c_"),
+    ...numbers(1, 11, "gameshot_l", "_n"),
+    ...numbers(1, 11, "leg_"),
+    ...numbers(1, 10, "legs_level_"),
+    ...["leg_leads", "leg_to", "leg_zero", "gameshot_set", "draw", "leg_tied", "bot"],
+  ];
+  const files = keys.map((key) => sounds.get(key) ?? []);
+  const most = Math.max(...files.map(({ length }) => length));
+  return Array.from({ length: most }, (_, index) => files.flatMap((urls) => urls.slice(index, index + 1))).flat();
 }
 
 // Celebration -----------------------------------------------------------------
@@ -785,23 +709,4 @@ export function celebrationHtml(kind, round) {
     `<div class="moment ${kind}" data-round="${round}" style="--c:${CELEBRATION_GLOW[kind]}">` +
     `<div class="glow"></div>${pieces.join("")}</div>`
   );
-}
-
-export function playFanfare() {
-  const context = callerAudio.context;
-  if (!context) return;
-  const start = context.currentTime;
-  [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = "triangle";
-    oscillator.frequency.value = frequency;
-    const at = start + index * 0.14;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + (index === 3 ? 0.9 : 0.3));
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(at);
-    oscillator.stop(at + 1);
-  });
 }

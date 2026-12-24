@@ -131,30 +131,38 @@ export const fullscreenOfBrowser = () => document.fullscreenEnabled === true;
 export const fullscreenOffered = () =>
   (fullscreenOfBrowser() || typeof HTMLElement.prototype.showPopover === "function") && !onCast();
 
-// The keypad that a screen shows or hides with its button, by board, kept in the browser:
-// the tablet at the board and a phone each keep their own. Where the browser keeps nothing,
-// such as in some private windows, the page keeps it until it is left.
-const keptKeypads = new Map();
+// What a screen keeps of its own in the browser, such as the choice of its keypad: the tablet at
+// the board and a phone each keep their own. Where the browser keeps nothing, such as in some
+// private windows, the page keeps it until it is left.
+const keptOnPage = new Map();
+
+export function keptHere(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return keptOnPage.get(key) ?? null;
+  }
+}
+
+export function keepHere(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    keptOnPage.set(key, value);
+  }
+}
+
+// The keypad that a screen shows or hides with its button, by board.
 const keypadKey = (deviceId) => `homedarts-keypad-${deviceId}`;
 
 export function keypadChoice(deviceId) {
-  let kept;
-  try {
-    kept = window.localStorage.getItem(keypadKey(deviceId));
-  } catch {
-    kept = keptKeypads.get(keypadKey(deviceId));
-  }
+  const kept = keptHere(keypadKey(deviceId));
   if (kept === "shown") return true;
   return kept === "hidden" ? false : null;
 }
 
 export function chooseKeypad(deviceId, shown) {
-  const value = shown ? "shown" : "hidden";
-  try {
-    window.localStorage.setItem(keypadKey(deviceId), value);
-  } catch {
-    keptKeypads.set(keypadKey(deviceId), value);
-  }
+  keepHere(keypadKey(deviceId), shown ? "shown" : "hidden");
   // Every card of the board on the page follows at once.
   window.dispatchEvent(new CustomEvent("homedarts-keypad", { detail: deviceId }));
 }

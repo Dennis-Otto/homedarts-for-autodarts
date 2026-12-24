@@ -414,7 +414,7 @@ test("a dart, a route and a target read like a caller in the card's language", (
   );
 });
 
-test("with the route on, the caller says where the checkout goes, after each dart again", () => {
+test("with the route on, the caller says where the checkout goes, and after each dart what comes next", () => {
   const route = { ...all, call_route: true };
   const pulled = callerState(visit(dart(20, 3)), x01({ remaining: 141, visit: ["T20"] }));
   const sam = callerState(visit(), x01({ player: 2, name: "Sam", remaining: 81, route: ["T19", "D12"] }), pulled);
@@ -427,11 +427,11 @@ test("with the route on, the caller says where the checkout goes, after each dar
     { kind: "route", route: ["T19", "D12"], remaining: 81 },
   ]);
   assert.deepEqual(calls(pulled, sam), ["require"]);
-  // A dart that leaves another finish: the route of the darts left, with the score.
+  // A dart that leaves another finish: the bed that comes next, with the score that is left.
   const turn = (remaining, keys, overrides = {}) =>
     x01({ player: 2, name: "Sam", remaining, route: ["T10", "D16"], visit: keys, ...overrides });
   const single = callerState(visit(), turn(62, ["S19"]), sam);
-  assert.deepEqual(callerCalls(sam, single, route), [{ kind: "route", route: ["T10", "D16"], remaining: 62 }]);
+  assert.deepEqual(callerCalls(sam, single, route), [{ kind: "route", route: ["T10"], remaining: 62 }]);
   // A miss that leaves the route as it was says nothing; one that changes it says the new one.
   const miss = callerState(visit(), turn(62, ["S19", "MISS"]), single);
   assert.deepEqual(callerCalls(single, miss, route), []);

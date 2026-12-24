@@ -214,22 +214,27 @@ With `caller: true`, the screen at the board calls the game itself, through the 
 1. Switch on `caller` in the card's editor, or for the automatic dashboard in its settings: the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*.
 2. Browsers play sound only after a tap: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
 
+The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
+
 It calls only what counts, in the language of the screen's user: English, German, Dutch, French or Spanish.
 
-- **X01:** the points of a visit, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished, "leave yourself 32" when only a setup is possible, the game shot of a leg and the match, and a fanfare for a 180. The bot is called *Bot*.
+- **X01:** the points of a visit, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished, "leave yourself 32" when only a setup is possible, the game shot of a leg and the match, and after the call of a 180 a crowd that cheers. A film or a skin with a sound of its own for the 180 takes its place. The bot is called *Bot*.
+- **The match around it:** who throws first, "Alex to throw first. Game on!", or alone just "Game on!", in a match of several legs which one was won, "Game shot, and the second leg, Alex!", or that it was the set, and between two players the score in legs before the next one, "Alex leads 2 to 1." `call_match: false` leaves it out.
 - **Cricket games:** the marks of a visit, such as "5 marks"; in [Random Cricket](games.md#random-cricket) the numbers of every leg as it begins, such as "Numbers 18, 14, 11, 7, 5, 2 and the bull", and in [Hidden Cricket](games.md#hidden-cricket) a number as soon as a dart shows it, such as "17 is in". **Shanghai**, **Halve-It** and **Bermuda:** the points on the target; **Count-Up** and **Round the World:** the points of the visit; **Gotcha:** the points of the visit, or "No score" for a visit that went too far; **Baseball:** the runs.
 - **Checkout training, 121 checkout and Catch 40:** what the next attempt requires.
-- **The end of a leg or a match:** the game shot with the dart that decides it, and only the match where the leg decides it. The winner is named where it isn't the player at the board, as in Killer and Cut-Throat, or where the last round decides. A leg of Shanghai, Halve-It or Bermuda that ends in a tie: "The leg is a tie. It is played again."
+- **The end of a leg or a match:** the game shot with the dart that decides it, and only the match where the leg decides it. The winner is named in a match of several legs, and everywhere where it isn't the player at the board, as in Killer and Cut-Throat, or where the last round decides. A leg of Shanghai, Halve-It or Bermuda that ends in a tie: "The leg is a tie. It is played again."
 - **A visit entered as its score** and one whose takeout the board noticed late are called like any other. A visit taken back is not called again, a corrected one is.
 - **Tournaments:** every match as it starts, "Next match: Alex against Sam", and the winner of the tournament.
 - Darts after a bust or a game shot are not called. Killer, Golf and the other training games get no score calls.
 - **For blind and low-vision players**, when you switch it on: every dart, the route of a checkout and the next target ([details](#for-blind-and-low-vision-players)).
 
+**It keeps up with the game.** What a visit scored and who won a leg is always said. Everything else is said only as long as it holds: a dart until the next one lands, and what somebody requires or should aim at until they throw, even in the middle of a word. A visit that you take back or correct is not said to its end.
+
 A screen that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile, such as a match that ended in the minutes before; it calls the game again from its return.
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results` and `call_sounds` switch each kind of call on or off. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match` and `call_sounds` switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
 ### For blind and low-vision players
 
@@ -244,7 +249,7 @@ call_target: true
 ```
 
 - `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again.
-- `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, with the score it finishes: "62: Treble 10, Double 16".
+- `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, the score that is left and the bed that comes next: "62: Treble 10".
 - `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes.
 
 A visit of Sam at 81 in a match, with all three on:
@@ -252,15 +257,18 @@ A visit of Sam at 81 in a match, with all three on:
 | On the board | The caller says |
 | --- | --- |
 | Sam's turn | "Sam, you require 81", "Treble 19, Double 12" |
-| The first dart in single 19 | "19", "62: Treble 10, Double 16" |
+| The first dart in single 19 | "19", "62: Treble 10" |
 | The second dart in treble 10 | "Treble 10", "32: Double 16" |
-| The third dart in double 16 | "Double 16", "Game shot, and the leg!" |
+| The third dart in double 16 | "Double 16", "Game shot, and the first leg, Sam!" |
+| The darts are pulled | "Alex to throw first. Game on!" |
+
+Whoever throws without waiting for the end misses nothing that counts: the next dart is called at once, and the visit at its end.
 
 The bot's turns get the darts, but no route and no target. With a [voice pack](#voice-packs), the darts, routes and targets play the files of their beds, and the browser's voice says a call the pack lacks a file for.
 
 ### A better voice
 
-The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
+The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux; the app of Home Assistant on Android has none at all. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
 
 1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**.
 2. Under **Voice**, tap **Record a better voice**. You see the text-to-speech engines that Home Assistant has, choose a voice of your language and tap **Listen** for a sample.
@@ -290,18 +298,19 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | --- | --- |
 | The points of a visit | `0` to `180`; `0` is "No score" |
 | A bust | `busted` |
-| The game shot of a leg | `gameshot` |
+| The game shot of a leg | `gameshot`; with its number `gameshot_l2_n`, or `gameshot` and `leg_2`; then the winner's name |
 | The match | `matchshot`, then the winner's name |
+| Who throws first | The player's name, `first_to_throw`, then `matchon` for a match, where the pack has it, or `gameon` |
 | What a player requires | `yr_40`, or `you_require` and then `c_40` or `40`; in a match, the player's name first |
 | A player's name | A file named like the player in lower case, such as `alex.mp3`; without one, the browser's voice says the name |
 | [Every dart](#for-blind-and-low-vision-players) | By its bed `t20`, `d16`, `s5` or `5`, `bull` for the 25 and `bullseye`, by its points `1` to `60`, and `outside` for a miss |
 | The route of a checkout | The files of its beds; with the score, `c_62` or `62` first |
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
-| Only there: legs, matches and tournaments | `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
+| Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name, `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2`; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
 | Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `bot`, `caller_on` |
 
-The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Each call waits until the one before has ended, so calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack.
+The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.
 
 ## Between games: idle mode
 

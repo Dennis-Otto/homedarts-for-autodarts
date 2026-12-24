@@ -41,7 +41,7 @@ from .calls import phrases
 from .const import DOMAIN
 from .export import ExportFolderError, export_folder
 from .highlights import media_folder
-from .practice import MAX_PLAYERS
+from .practice import MAX_LEGS, MAX_PLAYERS
 
 # The folder of the voice packs inside the media directory.
 VOICES = Path("homedarts", "voices")
@@ -85,7 +85,15 @@ MORE_CALLS = {
     "wins_tournament": "voice_pack_wins",
     "caller_on": "voice_pack_on",
     "bot": "voice_pack_bot",
+    "gameshot_set": "voice_pack_set",
+    "leg_leads": "voice_pack_leads",
+    "leg_to": "voice_pack_to",
+    "leg_zero": "voice_pack_zero",
+    "legs_level_1": "voice_pack_level_one",
 }
+# The legs of a match that have a number in "Game shot, and the second leg", as many as the
+# languages have words for, see voice_pack_ordinals; whatever comes after them is a leg.
+NUMBERED_LEGS = 11
 # What a voice assistant answers when no sound of a pack fits.
 NO_SOUND = {"key": "", "media_content_id": "", "media_content_type": ""}
 
@@ -330,15 +338,26 @@ def _shown(text: str) -> str:
 def pack_words(say: dict[str, str]) -> dict[str, str]:
     """The words of every sound a generated pack has, by its key, in the words
     of the caller. The scores, a bust, the game shot and the match, what a player
-    requires, every dart and the targets of the training and party games are named
-    as darts-caller names them; it has no names for the rest: Cricket and Baseball,
-    a tie, a draw and the round limit, the score to leave, a tournament, and
+    requires, every dart, the targets of the training and party games, and who throws
+    first are named as darts-caller names them, and so is the game shot with the number
+    of its leg; it has no names for the rest: Cricket and Baseball, a tie, a draw and the
+    round limit, the score to leave, the set and the score in legs, a tournament, and
     players without a name."""
     words = {"0": say["voice_pack_no_score"]}
     words.update({str(score): str(score) for score in range(1, 181)})
     words["busted"] = say["voice_pack_bust"]
     words["gameshot"] = say["voice_pack_leg"]
     words["matchshot"] = say["voice_pack_match"]
+    ordinals = say["voice_pack_ordinals"].split(", ")
+    for number in range(1, NUMBERED_LEGS + 1):
+        words[f"gameshot_l{number}_n"] = say["voice_pack_leg_number"].format(
+            number="".join(ordinals[number - 1 : number])
+        )
+    words["gameon"] = say["voice_pack_game_on"]
+    words["first_to_throw"] = say["voice_pack_first"]
+    # Nobody is level after more legs than those that win a match, less one.
+    for legs in range(2, MAX_LEGS):
+        words[f"legs_level_{legs}"] = say["voice_pack_level"].format(legs=legs)
     words["you_require"] = say["voice_pack_require"]
     words.update(
         {

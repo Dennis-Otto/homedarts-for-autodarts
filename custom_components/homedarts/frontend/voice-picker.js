@@ -9,7 +9,8 @@
  * value with the event value-changed.
  */
 
-import { callerAudio, callerSounds, callerVoice, loadSound, playCall, resumeCaller, silenceCaller, soundUrl, utter, voicePack, voicePackName } from "./caller.js";
+import { callerSounds, voicePack, voicePackName } from "./caller.js";
+import { callerAudio, callerVoice, loadSound, playCall, resumeCaller, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { profileNames } from "./players.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
 

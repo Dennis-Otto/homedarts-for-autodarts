@@ -266,12 +266,13 @@ show_system: false
 - **Pictures:** players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) show the person's picture next to their name.
 - **Visit:** the three darts of the current visit along the bottom, and beside them its score. While the board is empty, and between games where the big number is the visit, that tile shows the last visit instead, which two taps take back. A tap on a dart corrects it; see [correcting and entering darts](#correcting-and-entering-darts). Nothing on the card changes its height during a game: the lines for a route, a note and the details keep their room while empty, and a narrow tile keeps two lines for a long route from the start.
 - **Caller:** with `caller: true`, the screen at the board calls the game itself in the language of Home Assistant: English, German, Dutch, French or Spanish (other languages hear English). It calls only what counts:
-    - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a fanfare for a 180 that counted. The bot is called *Bot*.
+    - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a crowd that cheers after a 180 that counted. The bot is called *Bot*.
+    - Every match: who throws first, the number of each leg that is won, and between two players the score in legs.
     - Cricket games: the marks of a visit, such as "5 marks". Shanghai, Halve-It and Bermuda: the points on the target; Count-Up and Round the World: the points of the visit; Gotcha: the points of the visit, or "No score" for a visit that went too far; Baseball: the runs, such as "3 runs". Killer, Golf, where the last dart counts, and the training games get no score calls.
     - Checkout training, 121 checkout and Catch 40: what the next attempt or visit requires, such as "You require 121".
     - Darts thrown after a bust or a game shot are not called.
 
-    It uses the speech output of the browser, so nothing needs to be set up in Home Assistant. Browsers play sound only after a tap: tap *Caller* on the scoreboard once to switch it on, and again to mute it. The button keeps its name; its pressed state and the speaker symbol show whether the caller is on.
+    It uses the speech output of the browser, so nothing needs to be set up in Home Assistant. Browsers play sound only after a tap: tap *Caller* on the scoreboard once to switch it on, and again to mute it. The screen remembers it: after a reload, the sound comes back by itself or with the first tap on the scoreboard. The button keeps its name; its pressed state and the speaker symbol show whether the caller is on.
 
     An X01 visit counts from the score the integration says it started from, so a moment the screen missed, such as a takeout while a tablet woke up, never adds two visits up. A scoreboard that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile: it follows the game again from the states it finds when it is back. Two scoreboards of one board in a view call each call once.
 
@@ -416,11 +417,13 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `call_scores` | boolean | `true` | Call the score of every visit (Cricket: its marks) |
 | `call_checkouts` | boolean | `true` | Call what the next player requires when a checkout is possible |
 | `call_results` | boolean | `true` | Call busts and game shots |
-| `call_sounds` | boolean | `true` | Play a fanfare for a 180 |
+| `call_match` | boolean | `true` | Call who throws first, the number of a leg and the score in legs |
+| `call_sounds` | boolean | `true` | Let a crowd cheer after a 180 |
 | `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 |
-| `call_route` | boolean | `false` | Call the route of a checkout, also after each dart that leaves another one |
+| `call_route` | boolean | `false` | Call the route of a checkout, and after each dart that leaves another one the bed that comes next |
 | `call_target` | boolean | `false` | Call the next target of a training or party game, such as Double 16 |
 | `caller_voice` | text | empty | A [voice pack](scoreboard.md#voice-packs): the name of a folder of `/media/homedarts/voices` with recorded calls, such as a pack of darts-caller or [a voice that you recorded](scoreboard.md#a-better-voice); empty is the browser's voice |
+| `caller_volume` | number, 0–100 | `100` | How loud the caller and the cheer are, in percent, beside the volume of the device |
 | `lobby` | boolean | `true` | Offer the [new game screen](#new-game-screen) and the [plan of the day](games.md#training-plans) |
 | `lobby_games` | list of games | every game | The games the new game screen offers, for example `["501", cricket, killer]`; the plan of the day is offered only if all its games are among them |
 | `idle` | boolean | `true` | Switch [idle mode](#idle-mode) on |
@@ -451,7 +454,7 @@ In detail:
 
 - **`keypad`:** On a [dartboard without Autodarts](without-autodarts.md) it shows unless `false` is set, and on one [over Bluetooth](bluetooth.md) it starts hidden unless `true` is set.
 
-In the editor, the options of the caller, `call_…` and `caller_voice`, wait in the collapsed section *Caller options*; the new game screen, idle mode, correcting and entering darts, the big moments, and the stream overlay have collapsed sections of their own. The option `celebrations: false` of earlier releases still means `moments: off`. An overlay leaves out the status, the caller, the new game screen, idle mode, the keypad and the corrections, which nobody taps on a stream, and the match summary unless it takes the whole picture.
+In the editor, the options of the caller, `call_…`, `caller_voice` and `caller_volume`, wait in the collapsed section *Caller options*; the new game screen, idle mode, correcting and entering darts, the big moments, and the stream overlay have collapsed sections of their own. The option `celebrations: false` of earlier releases still means `moments: off`. An overlay leaves out the status, the caller, the new game screen, idle mode, the keypad and the corrections, which nobody taps on a stream, and the match summary unless it takes the whole picture.
 
 ```yaml
 type: custom:homedarts-scoreboard-card

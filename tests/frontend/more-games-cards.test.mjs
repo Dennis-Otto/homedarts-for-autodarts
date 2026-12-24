@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, READY, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
+import { $, $$, READY, loadCards, makeHass, mount, text, settle, update, Utterance, window } from "./dom.mjs";
 
 const { bedPath } = await loadCards();
 
@@ -215,15 +215,11 @@ test("Golf shows the scorecard and outlines the hole", () => {
   );
 });
 
-test("the 121 checkout shows the route and calls what the next attempt requires", () => {
+test("the 121 checkout shows the route and calls what the next attempt requires", async () => {
   const spoken = [];
   const speech = { speak: (utterance) => spoken.push(utterance.text), cancel: () => {} };
   window.speechSynthesis = speech;
-  globalThis.SpeechSynthesisUtterance = class {
-    constructor(words) {
-      this.text = words;
-    }
-  };
+  globalThis.SpeechSynthesisUtterance = Utterance;
   const ladder = (state, attributes) =>
     drill(state, {
       drill: "checkout_121",
@@ -240,6 +236,7 @@ test("the 121 checkout shows the route and calls what the next attempt requires"
     { caller: true }
   );
   $(card, ".caller-toggle").click();
+  await settle();
   spoken.splice(0);
   assert.equal(text(card, ".title"), "121 checkout");
   assert.equal(text(card, ".main .big"), "121");

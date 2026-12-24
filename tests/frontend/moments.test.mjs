@@ -57,7 +57,9 @@ function heard(states, options = all) {
 test("a visit entered as its score is called and celebrated like one that was thrown", () => {
   assert.deepEqual(heard(STATES["a 180 entered as its score"]), [[["180", "fanfare"], "max"]]);
   assert.deepEqual(heard(STATES["a bust entered as its score"]), [[["No score"], null]]);
-  assert.deepEqual(heard(STATES["a checkout entered as its score"]), [[["Game shot, and the leg!"], "leg"]]);
+  assert.deepEqual(heard(STATES["a checkout entered as its score"]), [
+    [["Game shot, and the first leg, Alex!", "Sam to throw first. Game on!"], "leg"],
+  ]);
   // Its darts are made up, so none is called.
   assert.deepEqual(heard(STATES["a 180 entered as its score"], { ...all, call_darts: "bed" }), [
     [["180", "fanfare"], "max"],
@@ -93,16 +95,19 @@ test("the dart that decides the match calls it, once, and the takeout says nothi
 });
 
 test("a leg that its last round decides goes to its winner by name", () => {
-  assert.deepEqual(heard(STATES["the round limit decides a leg"]).at(-1), [["Round limit, and the leg, Alex!"], "leg"]);
+  assert.deepEqual(heard(STATES["the round limit decides a leg"]).at(-1), [
+    ["Round limit, and the leg, Alex!", "Sam to throw first. Game on!"],
+    "leg",
+  ]);
   assert.deepEqual(heard(STATES["the round limit decides the match"]).at(-1), [
     ["Round limit, and the match, Alex!"],
     "match",
   ]);
   assert.deepEqual(heard(STATES["the last round of Count-Up decides a leg"]).at(-1), [
-    ["Game shot, and the leg, Alex!"],
+    ["Game shot, and the first leg, Alex!", "Sam to throw first. Game on!"],
     "leg",
   ]);
-  const off = heard(STATES["the round limit decides a leg"], { ...all, call_results: false });
+  const off = heard(STATES["the round limit decides a leg"], { ...all, call_results: false, call_match: false });
   assert.deepEqual(off.at(-1), [[], "leg"]);
 });
 
@@ -116,8 +121,8 @@ const tiles = (practice) =>
 test("whoever loses the own last life in Killer gets no game shot, but the one who is left", () => {
   const states = STATES["a killer takes the own last life"];
   assert.deepEqual(heard(states), [
-    [["Game shot, and the leg, Sam!"], "leg"],
-    [[], null],
+    [["Game shot, and the first leg, Sam!"], "leg"],
+    [["Sam to throw first. Game on!"], null],
   ]);
   const [loser, winner] = tiles(states[1]);
   assert.doesNotMatch(loser, /Game shot|Killer/);
@@ -137,8 +142,8 @@ test("a killer who is knocked out is no killer any more", () => {
 test("Cut-Throat shows and says who wins with the points of somebody else's dart", () => {
   const states = STATES["points of Cut-Throat make somebody else win"];
   assert.deepEqual(heard(states), [
-    [["Game shot, and the leg, Sam!"], "leg"],
-    [[], null],
+    [["Game shot, and the first leg, Sam!"], "leg"],
+    [["Sam to throw first. Game on!"], null],
   ]);
   const view = viewOf(states[1]);
   const { main } = scoreboardHtml(view, ui);
@@ -160,7 +165,7 @@ test("a tie says that the leg is played again, until the next dart", () => {
   const words = "The leg is a tie. It is played again.";
   assert.deepEqual(heard(states), [
     [[], null],
-    [[words], null],
+    [[words, "Sam to throw first. Game on!"], null],
     [[], null],
   ]);
   const banners = states.map((state) => scoreboardHtml(viewOf(state), ui)).map(({ banner, bannerKind }) => [banner, bannerKind]);

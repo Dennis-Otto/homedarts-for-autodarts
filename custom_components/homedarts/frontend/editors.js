@@ -53,6 +53,11 @@ const colorField = (name, defaultColor) => ({
 const accentField = colorField("accent_color", "primary");
 // The voice of the caller: the browser's, a voice pack, or one to record.
 const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE };
+const volumeField = {
+  name: "caller_volume",
+  selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } },
+  default: SCOREBOARD_DEFAULTS.caller_volume,
+};
 // Every dart called by its points or its bed, for players who cannot see the board well.
 const dartCallsField = () => dropdown("call_darts", "call_darts", DART_CALLS);
 // Where the overlay of a stream lies in the picture, and the colour that a chroma key takes out.
@@ -80,6 +85,7 @@ const FORM_HELPERS = {
   highlight_color: "highlight_color_helper",
   caller_options: "caller_options_helper",
   caller_voice: "caller_voice_helper",
+  caller_volume: "caller_volume_helper",
   call_darts: "call_darts_helper",
   lobby_section: "lobby_section_helper",
   lobby_games: "lobby_games_helper",
@@ -267,11 +273,12 @@ export const FORMS = {
       flatten: true,
       schema: [
         toggles(
-          ["call_scores", "call_checkouts", "call_results", "call_sounds", "call_route", "call_target"],
+          ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_route", "call_target"],
           SCOREBOARD_DEFAULTS
         ),
         dartCallsField(),
         voiceField,
+        volumeField,
       ],
     },
     {
@@ -379,8 +386,9 @@ export const strategyForm = (hass) => [
     schema: [
       toggles(["caller", "keypad", "corrections", "idle", "fullscreen_button", "keep_awake"], SCOREBOARD_DEFAULTS),
       voiceField,
+      volumeField,
       dartCallsField(),
-      toggles(["call_route", "call_target"], SCOREBOARD_DEFAULTS),
+      toggles(["call_match", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
       { name: "lobby_games", selector: { select: { multiple: true, mode: "dropdown", options: gameOptions(hass) } } },
       {
         name: "idle_panels",

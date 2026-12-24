@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, DEVICE, READY, entityId, loadCards, makeHass, mount, settle, text, timers, update, window } from "./dom.mjs";
+import { $, $$, DEVICE, READY, entityId, loadCards, makeHass, mount, text, timers, settle, update, Utterance, window } from "./dom.mjs";
 
 const {
   bracketSlots,
@@ -795,23 +795,22 @@ test("the knockout bracket fills up, the new places animated", (context) => {
   assert.equal($(card, ".main").innerHTML, markup);
 });
 
-test("the caller announces every tournament match and the champion", () => {
+test("the caller announces every tournament match and the champion", async () => {
   const spoken = [];
   window.speechSynthesis = { speak: (utterance) => spoken.push(utterance.text), cancel: () => {} };
-  globalThis.SpeechSynthesisUtterance = class {
-    constructor(words) {
-      this.text = words;
-    }
-  };
+  globalThis.SpeechSynthesisUtterance = Utterance;
   const { hass, card } = setup({ ...tournament(), ...practice(["Kim", "Sam"], 2) }, { caller: true });
   $(card, ".caller-toggle").click();
+  await settle();
   spoken.length = 0;
   card.hass = update(hass, { ...PLAYING, ...practice(["Alex", "Kim"]) });
   assert.deepEqual(spoken, ["Next match: Alex against Kim"]);
+  await settle();
   card.hass = update(card._hass, {
     ...tournament({ status: "finished", winner: "Alex", next: null }, "finished"),
     ...practice(["Alex", "Kim"], 1),
   });
+  await settle();
   assert.deepEqual(spoken.slice(1), ["Game shot, and the match, Alex!", "Alex wins the tournament!"]);
   $(card, ".caller-toggle").click();
 });

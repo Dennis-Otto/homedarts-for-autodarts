@@ -1013,6 +1013,36 @@
     "voice_pack_bot": {
       "message": "Bot"
     },
+    "voice_pack_ordinals": {
+      "message": "first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh"
+    },
+    "voice_pack_leg_number": {
+      "message": "Game shot, and the {number} leg!"
+    },
+    "voice_pack_set": {
+      "message": "Game shot, and the set!"
+    },
+    "voice_pack_game_on": {
+      "message": "Game on!"
+    },
+    "voice_pack_first": {
+      "message": "to throw first."
+    },
+    "voice_pack_leads": {
+      "message": "leads"
+    },
+    "voice_pack_to": {
+      "message": "to"
+    },
+    "voice_pack_zero": {
+      "message": "zero"
+    },
+    "voice_pack_level": {
+      "message": "{legs} legs each."
+    },
+    "voice_pack_level_one": {
+      "message": "One leg each."
+    },
     "voice_pack_name": {
       "message": "The voice pack {pack} has no valid folder name: up to 64 letters, digits, spaces, dots, dashes and underscores that start and end with a letter or a digit."
     },

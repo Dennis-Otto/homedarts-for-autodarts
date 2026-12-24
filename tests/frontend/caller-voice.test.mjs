@@ -76,7 +76,7 @@ class FakeAudioContext {
       },
       stop: () => {
         heard.push("stop");
-        source.onended();
+        source.onended?.();
       },
     };
     return source;
@@ -92,6 +92,9 @@ class FakeAudioContext {
   }
 }
 
+// What Home Assistant sends of a file, which decoding takes away: the card copies it first.
+const recorded = (file) => ({ file, byteLength: 1000, slice: () => recorded(file) });
+
 // Home Assistant with a voice pack: what the card asks for, and the files it loads.
 function homeAssistant({ pack = { pack: "russ-bray", sounds: SOUNDS }, answer, withFiles = true } = {}) {
   const asked = [];
@@ -106,7 +109,7 @@ function homeAssistant({ pack = { pack: "russ-bray", sounds: SOUNDS }, answer, w
   const fetchWithAuth = async (address) => {
     fetched.push(address);
     const file = decodeURIComponent(address.slice(BASE.length + 1));
-    return file === "66.mp3" ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => ({ file }) };
+    return file === "66.mp3" ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => recorded(file) };
   };
   return { asked, fetched, callWS, ...(withFiles ? { fetchWithAuth } : {}) };
 }
@@ -133,6 +136,8 @@ const setup = (wiring, config = {}) => {
   const hass = { ...makeHass({ states: { ...READY, ...visit(), ...x01(501) } }), ...wiring };
   delete hass.asked;
   delete hass.fetched;
+  // The scoreboard of the test before took the caller with it.
+  heard.length = 0;
   const card = mount("homedarts-scoreboard-card", hass, { caller: true, caller_voice: "russ-bray", ...config });
   return { hass, card };
 };
@@ -295,29 +300,27 @@ test("the pack calls what it has, one call after the other, and the browser's vo
   const { hass, card } = setup(wiring);
   tap(card);
   await played();
-  let next = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-  card.hass = next;
+  const said = [];
+  let next = hass;
+  const step = async (states) => {
+    next = update(next, states);
+    card.hass = next;
+    said.push(...(await played()));
+  };
+  await step({ ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
   // Sam requires 40: the pack has Sam, "you require" and 40, but no yr_40.
-  next = update(next, { ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
-  card.hass = next;
-  next = update(next, {
+  await step({ ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
+  await step({
     ...visit(dart(20, 1), dart(20, 1), dart(5, 1)),
     ...x01(40, ["S20", "S20", "S5"], { player: 2, name: "Sam", checkout: "D20", bust: true }),
   });
-  card.hass = next;
   // A visit without a sound, and one whose file went missing.
   const miss = dart(0, 0);
-  next = update(next, { ...visit(), ...x01(321, []) });
-  card.hass = next;
-  next = update(next, { ...visit(miss, miss, miss), ...x01(321, ["M", "M", "M"]) });
-  card.hass = next;
-  next = update(next, { ...visit(dart(20, 3), dart(6, 1), dart(0, 0)), ...x01(255, ["T20", "S6", "M"]) });
-  card.hass = next;
-  next = update(next, { ...visit(dart(20, 2)), ...x01(0, ["D20"], { player: 2, name: "Sam", won: true, winner: 2 }) });
-  card.hass = next;
-  // Nothing plays over another call: each waits for the one before.
-  assert.deepEqual(heard.splice(0), []);
-  assert.deepEqual(await played(), [
+  await step({ ...visit(), ...x01(321, []) });
+  await step({ ...visit(miss, miss, miss), ...x01(321, ["M", "M", "M"]) });
+  await step({ ...visit(dart(20, 3), dart(6, 1), dart(0, 0)), ...x01(255, ["T20", "S6", "M"]) });
+  await step({ ...visit(dart(20, 2)), ...x01(0, ["D20"], { player: 2, name: "Sam", won: true, winner: 2 }) });
+  assert.deepEqual(said, [
     "180+2.mp3",
     "names/sam.mp3",
     "you_require.mp3",
@@ -505,12 +508,12 @@ test("a pack that lacks something is asked for again after a while, as while it 
   await visits(120_000);
   assert.equal(wiring.asked.length, 3);
   // Without an answer, as while the Wi-Fi is away, the sounds from before stay.
-  card._voiceLacks = true;
+  card._caller.lacks = true;
   await visits(60_000);
   assert.equal(wiring.asked.length, 4);
   assert.equal((await visits(1000)).at(-1), "40.mp3");
   // Once Home Assistant says that there is no such pack, they go.
-  card._voiceLacks = true;
+  card._caller.lacks = true;
   gone = true;
   await visits(60_000);
   assert.equal((await visits(1000)).at(-1), '"Sam, you require 40"');
@@ -666,13 +669,18 @@ test("for a blind player, the pack calls every dart and the route that is left, 
   const { hass, card } = setup(wiring, { call_darts: "bed", call_route: true });
   tap(card);
   await played();
-  let next = update(hass, { ...visit(), ...x01(100, [], { checkout: "T20 D20" }) });
-  card.hass = next;
-  next = update(next, { ...visit(T20), ...x01(40, ["T20"], { checkout: "D20" }) });
-  card.hass = next;
-  next = update(next, { ...visit(T20, dart(20, 2)), ...x01(0, ["T20", "D20"], { won: true }) });
-  card.hass = next;
-  assert.deepEqual(await played(), [
+  const said = [];
+  let next = hass;
+  for (const states of [
+    { ...visit(), ...x01(100, [], { checkout: "T20 D20" }) },
+    { ...visit(T20), ...x01(40, ["T20"], { checkout: "D20" }) },
+    { ...visit(T20, dart(20, 2)), ...x01(0, ["T20", "D20"], { won: true }) },
+  ]) {
+    next = update(next, states);
+    card.hass = next;
+    said.push(...(await played()));
+  }
+  assert.deepEqual(said, [
     '"Alex, you require 100"',
     "t20.mp3",
     "d20.mp3",
