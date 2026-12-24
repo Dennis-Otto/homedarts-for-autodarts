@@ -271,11 +271,11 @@ The browser's voice sounds different on every device, and like a robot on many, 
 - **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
 - **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player follows after the first finished leg, a renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
-- **New calls of a later release** come into an earlier recording with a tap on **Record … new calls** beside it, not by themselves.
+- **New calls of a later release** come into an earlier recording with a tap on **Record … new calls** beside it, not by themselves. A pack that the action recorded has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
 
 ### Voice packs
 
-A recorded voice is a voice pack, and so are the packs of others. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is. The integration never changes a pack that you copied there.
+A recorded voice is a voice pack, and so are the packs of others. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is. The integration never changes a pack that you copied there, also one that HomeDarts recorded in another home: your players' names never go to its engine.
 
 1. Put the pack in a folder of `homedarts/voices` in the media folder, for example `/media/homedarts/voices/russ-bray/` on Home Assistant OS, with the *Samba share* or the *File editor* app. Or [record one](#a-better-voice); for an automation, the action [`homedarts.generate_voice_pack`](entities.md#record-a-voice-pack-homedartsgenerate_voice_pack) does it, without the names of players.
 2. Choose the folder under **Voice** in the settings of the caller, in YAML `caller_voice: russ-bray`.

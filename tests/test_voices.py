@@ -170,7 +170,7 @@ def test_only_the_links_of_a_pack_are_followed(tmp_path):
     with patch.object(
         voices.Path, "resolve", autospec=True, side_effect=Path.resolve
     ) as resolve:
-        assert len(voices.pack_sounds(pack)) == 21
+        assert len(voices.pack_sounds(pack, "here")) == 21
     # The folder of the pack, and its one link.
     assert [call.args[0].name for call in resolve.call_args_list] == [
         "names",
@@ -380,6 +380,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "engine": ENGINE,
         "language": "de-DE",
         "voice": "de_DE-thorsten-medium",
+        "home": await voices.async_home(hass),
     }
     # Nothing is left beside the pack.
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]

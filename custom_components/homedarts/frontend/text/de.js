@@ -304,6 +304,7 @@ export default {
   "voice_record": "Diese Stimme aufnehmen",
   "voice_recording": "{pack}: {done} von {total} Ansagen aufgenommen",
   "voice_recording_hint": "Die Stimme ist ausgewählt. Speichere die Einstellungen und schließ die Seite, wenn du magst: Die Aufnahme läuft weiter.",
+  "voice_failed": "Die Aufnahme ist abgebrochen. Versuch es noch einmal.",
   "voice_sample": "Einhundertachtzig! {name}, du brauchst 40.",
   "voice_sample_failed": "Es kam keine Hörprobe. Sieh nach, ob die Sprachausgabe läuft, und versuch es noch einmal.",
   "voice_none": "Home Assistant hat noch keine Stimme für deine Sprache. Zwei Wege führen zu einer:",

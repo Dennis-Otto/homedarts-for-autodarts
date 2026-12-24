@@ -304,6 +304,7 @@ export default {
   "voice_record": "Enregistrer cette voix",
   "voice_recording": "{pack}\u00a0: {done} annonces sur {total} enregistrées",
   "voice_recording_hint": "La voix est choisie. Enregistrez les réglages et fermez la page si vous voulez\u00a0: l'enregistrement continue.",
+  "voice_failed": "L'enregistrement s'est interrompu. Réessayez.",
   "voice_sample": "Cent quatre-vingts\u00a0! {name}, il vous reste 40.",
   "voice_sample_failed": "Aucun extrait n'est arrivé. Vérifiez que la synthèse vocale fonctionne et réessayez.",
   "voice_none": "Home Assistant n'a pas encore de voix pour votre langue. Deux chemins y mènent\u00a0:",

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { $, READY, loadCards, makeHass, mount, settle, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { callerAudio, callerSounds, callerText, callerVoice, loadSound, playCall, soundShape, voicePack, voicePackName } = await loadCards();
+const { callerAudio, callerSounds, callerText, callerVoice, loadSound, playCall, playSounds, soundShape, voicePack, voicePackName } = await loadCards();
 
 const BASE = "/media/local/homedarts/voices/russ-bray";
 const url = (file) => `${BASE}/${encodeURIComponent(file).replace(/%2F/g, "/")}`;
@@ -424,15 +424,61 @@ test("the parts of a call follow each other like the words of a sentence", async
   callerVoice.rest = 0;
 });
 
+test("a call that comes too late for a sleeping tablet is over, and not read out when it wakes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const started = [];
+  let stopped = 0;
+  // The clock of a suspended context stands still, and no sound ends.
+  const context = {
+    currentTime: 5,
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource: () => ({ connect() {}, start: (at) => started.push(at), stop: () => (stopped += 1) }),
+  };
+  callerVoice.rest = 0;
+  const sound = { buffer: {}, from: 0, length: 1, gain: 1 };
+  for (let call = 1; call <= 3; call += 1) {
+    const over = playSounds([sound, sound], context, true);
+    // Two sounds of a second, the pauses after them and a second more: never longer from call to call.
+    t.mock.timers.tick(3300);
+    await over;
+    assert.equal(stopped, 2 * call);
+    assert.equal(callerVoice.rest, 0);
+  }
+  assert.deepEqual(started, [5, 6.12, 5, 6.12, 5, 6.12]);
+});
+
+test("switched on twice, the caller says so once, and not after a call that came first", async () => {
+  window.AudioContext = FakeAudioContext;
+  const loading = [];
+  const wiring = homeAssistant({ answer: () => new Promise((resolve) => loading.push(resolve)) });
+  const { hass, card } = setup(wiring);
+  const answer = () => loading.splice(0).forEach((resolve) => resolve({ pack: "russ-bray", sounds: SOUNDS }));
+  tap(card);
+  tap(card);
+  tap(card);
+  answer();
+  assert.deepEqual((await played()).filter((said) => said === '"Caller on"').length, 1);
+  tap(card);
+  tap(card);
+  let next = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
+  card.hass = next;
+  answer();
+  assert.deepEqual((await played()).slice(-1), ['"180"']);
+  tap(card);
+  heard.length = 0;
+});
+
 test("a pack that lacks something is asked for again after a while, as while it is recorded", async (t) => {
   window.AudioContext = FakeAudioContext;
   let now = Date.now();
+  let gone = false;
   t.mock.method(Date, "now", () => now);
   const answers = [null, { 180: SOUNDS[180], gameshot: [url("gameshot.mp3")] }, { ...SOUNDS, gameshot: [url("gameshot.mp3")] }];
   const wiring = homeAssistant({
     answer: () => {
       const sounds = answers.shift();
-      return sounds ? Promise.resolve({ pack: "russ-bray", sounds, recorded: true }) : Promise.reject(new Error("not yet"));
+      const refused = gone ? { code: "not_found" } : new Error("not yet");
+      return sounds ? Promise.resolve({ pack: "russ-bray", sounds, recorded: true }) : Promise.reject(refused);
     },
   });
   const { hass, card } = setup(wiring);
@@ -458,6 +504,17 @@ test("a pack that lacks something is asked for again after a while, as while it 
   assert.equal((await visits(1000)).at(-1), "40.mp3");
   await visits(120_000);
   assert.equal(wiring.asked.length, 3);
+  // Without an answer, as while the Wi-Fi is away, the sounds from before stay.
+  card._voiceLacks = true;
+  await visits(60_000);
+  assert.equal(wiring.asked.length, 4);
+  assert.equal((await visits(1000)).at(-1), "40.mp3");
+  // Once Home Assistant says that there is no such pack, they go.
+  card._voiceLacks = true;
+  gone = true;
+  await visits(60_000);
+  assert.equal((await visits(1000)).at(-1), '"Sam, you require 40"');
+  gone = false;
   tap(card);
   heard.length = 0;
   // Switched off before the pack answered, the caller says nothing.

@@ -304,6 +304,7 @@ export default {
   "voice_record": "Deze stem opnemen",
   "voice_recording": "{pack}: {done} van {total} teksten opgenomen",
   "voice_recording_hint": "De stem is gekozen. Sla de instellingen op en sluit de pagina als je wilt: de opname gaat door.",
+  "voice_failed": "De opname is afgebroken. Probeer het opnieuw.",
   "voice_sample": "Honderdtachtig! {name}, je hebt nog 40 nodig.",
   "voice_sample_failed": "Er kwam geen voorbeeld. Kijk of de spraakuitvoer draait en probeer het opnieuw.",
   "voice_none": "Home Assistant heeft nog geen stem voor je taal. Er zijn twee manieren:",

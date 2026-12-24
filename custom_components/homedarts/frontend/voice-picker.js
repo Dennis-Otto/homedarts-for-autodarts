@@ -140,7 +140,7 @@ export function voiceElements(Base) {
         return;
       }
       if (recording?.state === "failed") {
-        this._error = recording.error ?? "";
+        this._error = recording.error ?? this._t("voice_failed");
         // The voice from before comes back.
         if (this._former && this._data === recording.pack) this._choose(this._former.voice);
       }

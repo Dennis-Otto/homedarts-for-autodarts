@@ -304,6 +304,7 @@ export default {
   "voice_record": "Grabar esta voz",
   "voice_recording": "{pack}: {done} de {total} frases grabadas",
   "voice_recording_hint": "La voz está elegida. Guarda los ajustes y cierra la página si quieres: la grabación continúa.",
+  "voice_failed": "La grabación se interrumpió. Inténtalo de nuevo.",
   "voice_sample": "¡Ciento ochenta! {name}, te quedan 40.",
   "voice_sample_failed": "No llegó ninguna muestra. Mira si el motor de voz funciona e inténtalo de nuevo.",
   "voice_none": "Home Assistant aún no tiene una voz para tu idioma. Hay dos formas de conseguirla:",

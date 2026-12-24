@@ -646,14 +646,17 @@ export function utter(text, lang) {
   return utterance;
 }
 
-// A part of a call that ends by itself, or after a while at the latest.
-function ended(target, events, wait) {
+// A part of a call that ends by itself, or after a while at the latest, which is `late`.
+function ended(target, events, wait, late) {
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer);
       resolve();
     };
-    const timer = setTimeout(done, wait);
+    const timer = setTimeout(() => {
+      late?.();
+      resolve();
+    }, wait);
     for (const event of events) target[event] = done;
   });
 }
@@ -674,8 +677,15 @@ export function playSounds(sounds, context, even) {
     return source;
   });
   callerVoice.rest = at - COMMA + FULL_STOP;
-  callerVoice.playing = { stop: () => sources.forEach((source) => source.stop()) };
-  return ended(sources[sources.length - 1], ["onended"], (at - context.currentTime) * 1000 + SOUND_GRACE);
+  const stop = () => sources.forEach((source) => source.stop());
+  callerVoice.playing = { stop };
+  // While a tablet sleeps, the clock of its audio context stands still, and what was put on
+  // it would all be read out when it wakes: a call that is late is over.
+  const late = () => {
+    stop();
+    callerVoice.rest = 0;
+  };
+  return ended(sources[sources.length - 1], ["onended"], (at - context.currentTime) * 1000 + SOUND_GRACE, late);
 }
 
 function sayWords(text, lang) {

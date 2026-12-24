@@ -259,6 +259,8 @@ test("an earlier pack gets its new calls with a tap", async () => {
   told.tell({ pack: PACKS[0].pack, state: "failed", error: null });
   // It was the choice before and stays it, whatever became of the new calls.
   assert.deepEqual(values, []);
+  // A recording without a reason still says that it is over.
+  assert.equal($(element, ".error").textContent, "The recording broke off. Try again.");
 });
 
 test("a recording that fails says why, and the voice from before comes back", async () => {

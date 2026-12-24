@@ -2,9 +2,9 @@
 Assistant has and which voices they speak, a recording that goes on when the page is
 closed, and the names of the players, which follow the profiles from then on.
 
-A name is personal. It is recorded with the engine that somebody chose for the pack and
+A name is personal. It is recorded with the engine that somebody chose here for the pack and
 with no other, and the settings say where that engine speaks. A pack that somebody copied
-into the folder stays as it is.
+into the folder stays as it is, also one that HomeDarts recorded in another home.
 """
 
 from __future__ import annotations
@@ -28,13 +28,17 @@ from homeassistant.util.hass_dict import HassKey
 from .calls import phrases
 from .const import DOMAIN
 from .voices import (
+    AUDIO_TYPES,
+    CALLS,
+    MARK,
     PACK_LENGTH,
     Mark,
     Voice,
     async_complete_voice_pack,
     async_generate_voice_pack,
+    async_home,
+    failed,
     pack_sounds,
-    pack_words,
     read_mark,
     recording,
     valid_pack,
@@ -49,6 +53,8 @@ if TYPE_CHECKING:
 RECORDING_CHANGED = f"{DOMAIN}_voice_recording"
 LAST: HassKey[Recording] = HassKey(f"{DOMAIN}_voice_recording")
 
+KEEPING: HassKey[Keeping] = HassKey(f"{DOMAIN}_voice_names")
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -62,6 +68,15 @@ class Recording:
     # recording, done or failed, then with the reason in the language of the user.
     state: str = "recording"
     error: str | None = None
+
+
+@dataclass
+class Keeping:
+    """The one task that keeps the names of the packs up to date, however many legs end
+    while it waits for an engine, and whether the players changed since it looked."""
+
+    running: bool = False
+    changed: bool = False
 
 
 @callback
@@ -86,31 +101,32 @@ def players(hass: HomeAssistant) -> tuple[list[str], bool]:
     return names, every
 
 
-def _packs(voices: Path) -> list[tuple[str, set[str], Mark | None]]:
+def _packs(voices: Path, home: str) -> list[tuple[str, set[str], Mark | None]]:
     """Every pack with its sounds and what it keeps of its recording; runs in the
     executor."""
     if not voices.is_dir():
         return []
     return [
-        (folder.name, set(sounds), read_mark(folder))
+        (folder.name, set(sounds), read_mark(folder, home))
         for folder in sorted(voices.iterdir(), key=lambda path: path.name.lower())
-        if valid_pack(folder.name) and (sounds := pack_sounds(folder))
+        if valid_pack(folder.name) and (sounds := pack_sounds(folder, home))
     ]
 
 
 async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The packs to choose from: the number of their sounds, and of a pack that the
-    integration recorded how many calls and names it lacks."""
+    integration recorded how many calls it lacks, and names where it has any."""
     found = voice_folder(hass)
     if found is None:
         return []
     names = {name.strip().lower() for name in players(hass)[0]}
+    home = await async_home(hass)
     packs = []
-    for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1]):
+    for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
         missing = 0
         if mark and mark.voice:
-            calls = pack_words(await phrases(hass, mark.voice.language))
-            missing = len((calls.keys() | names) - sounds)
+            wanted = CALLS if mark.names is None else CALLS | names
+            missing = len(wanted - sounds)
         packs.append(
             {
                 "pack": pack,
@@ -171,7 +187,17 @@ async def async_voice_engines(
     return sorted(engines, key=lambda engine: not engine["at_home"])
 
 
-def _pack_for(voices: Path, name: str, voice: Voice) -> str:
+def _as_recorded(pack: Path, mark: Mark) -> bool:
+    """Whether a pack has nothing but what was recorded into it: files that the user
+    added, such as a second game shot, would go with it. Runs in the executor."""
+    known = CALLS | set((mark.names or {}).values())
+    files = [path for path in pack.iterdir() if path.name != MARK]
+    return len({path.stem for path in files}) == len(files) and all(
+        path.suffix in AUDIO_TYPES and path.stem in known for path in files
+    )
+
+
+def _pack_for(voices: Path, name: str, voice: Voice, home: str) -> str:
     """The folder of a new pack, named after its voice: that of an earlier recording
     with the same voice, which it replaces, else one that isn't taken. Runs in the
     executor."""
@@ -180,8 +206,12 @@ def _pack_for(voices: Path, name: str, voice: Voice) -> str:
     number = 1
     while True:
         pack = plain if number == 1 else f"{plain} {number}"
-        mark = read_mark(voices / pack)
-        if not (voices / pack).exists() or (mark and mark.voice == voice):
+        folder = voices / pack
+        if not folder.exists():
+            return pack
+        mark = read_mark(folder, home)
+        same = mark is not None and mark.home is not None and mark.voice == voice
+        if mark and same and _as_recorded(folder, mark):
             return pack
         number += 1
 
@@ -205,8 +235,14 @@ async def async_record_voice(
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="voice_pack_no_media"
         )
-    last = hass.data[LAST] = Recording("")
-    last.pack = await hass.async_add_executor_job(_pack_for, found[1], name, voice)
+    home = await async_home(hass)
+    try:
+        pack = await hass.async_add_executor_job(_pack_for, found[1], name, voice, home)
+    except OSError as err:
+        raise failed(name, err) from err
+    # Another tap may have come first meanwhile.
+    _refuse_busy(hass)
+    last = hass.data[LAST] = Recording(pack)
     work = async_generate_voice_pack(
         hass,
         voice.engine,
@@ -223,7 +259,7 @@ async def async_record_voice(
 @callback
 def async_complete_voice(hass: HomeAssistant, pack: str, language: str) -> None:
     """Record what a pack of the integration lacks: the calls that came with a later
-    release, and the names of the players."""
+    release, and the names of the players in a pack that has names."""
     _refuse_busy(hass)
     last = hass.data[LAST] = Recording(pack)
     names, every = players(hass)
@@ -283,7 +319,8 @@ async def async_keep_names(hass: HomeAssistant) -> None:
     found = voice_folder(hass)
     if found is None:
         return
-    for pack, _, mark in await hass.async_add_executor_job(_packs, found[1]):
+    home = await async_home(hass)
+    for pack, _, mark in await hass.async_add_executor_job(_packs, found[1], home):
         if mark is None or mark.names is None:
             continue
         names, every = players(hass)
@@ -293,6 +330,27 @@ async def async_keep_names(hass: HomeAssistant) -> None:
             )
         except HomeAssistantError as err:
             _LOGGER.debug("The voice pack %s lacks names: %s", pack, err)
+
+
+@callback
+def _names_changed(hass: HomeAssistant) -> None:
+    """Look at the names of the packs, and once more when the players change while a
+    recording is still going on."""
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    keeping.changed = True
+    if keeping.running:
+        return
+    keeping.running = True
+
+    async def keep() -> None:
+        try:
+            while keeping.changed:
+                keeping.changed = False
+                await async_keep_names(hass)
+        finally:
+            keeping.running = False
+
+    hass.async_create_background_task(keep(), f"{DOMAIN} voice pack names")
 
 
 @callback
@@ -317,8 +375,6 @@ def async_follow_players(
         nonlocal known
         if (now := legs()) != known:
             known = now
-            hass.async_create_background_task(
-                async_keep_names(hass), f"{DOMAIN} voice pack names"
-            )
+            _names_changed(hass)
 
     entry.async_on_unload(local.async_add_listener(follow))

@@ -1694,7 +1694,10 @@ export function scoreboardCard(PadCard) {
         // Speaking inside the tap keeps browsers from blocking later calls. With a pack, a
         // breath does, and its own voice says the words.
         this._speak(loading ? " " : this._t("caller_on"));
-        loading?.then(() => callerAudio.unlocked && this._callOut({ kind: "on" }));
+        // Not after a call that came first, nor once somebody switched the caller off.
+        const { round } = callerVoice;
+        const greeting = (this._greeting = {});
+        loading?.then(() => round === callerVoice.round && greeting === this._greeting && this._callOut({ kind: "on" }));
       }
       this._showCaller();
     }
@@ -1717,20 +1720,23 @@ export function scoreboardCard(PadCard) {
     }
 
     async _loadVoice(pack) {
-      let result = null;
+      let voice = null;
       try {
-        result = await this._hass.callWS({ type: "homedarts/voice_pack", pack });
-      } catch {
-        // An unknown pack leaves the calls to the browser's voice.
+        voice = voicePack(await this._hass.callWS({ type: "homedarts/voice_pack", pack }));
+      } catch (error) {
+        // An unknown pack leaves the calls to the browser's voice. Without an answer, as
+        // while the Wi-Fi is away, the sounds from before stay.
+        if (error?.code !== "not_found") voice = this._voice;
       }
       if (this._voiceFor !== pack) return;
-      this._voice = voicePack(result);
+      this._voice = voice;
       this._voiceLacks = !this._voice;
     }
 
     // A call in the pack's sounds where it has them, in the browser's voice where not; with a
     // pack, every call waits for the one before.
     _callOut(call) {
+      this._greeting = null;
       const t = (key) => this._t(key);
       const words = callerText(call, t);
       const voice = this._voice;

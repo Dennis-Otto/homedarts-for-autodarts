@@ -307,6 +307,7 @@ export default {
   "voice_record": "Record this voice",
   "voice_recording": "{pack}: {done} of {total} calls recorded",
   "voice_recording_hint": "The voice is chosen. Save the settings, and close the page if you like: the recording goes on.",
+  "voice_failed": "The recording broke off. Try again.",
   "voice_sample": "One hundred and eighty! {name}, you require 40.",
   "voice_sample_failed": "The engine gave no sample. Look whether it runs, and try again.",
   "voice_none": "Home Assistant has no voice for your language yet. There are two ways to one:",
