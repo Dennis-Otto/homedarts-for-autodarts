@@ -355,6 +355,20 @@ test("a big moment waits for both halves of its dart, and what comes next stays 
   assert.deepEqual(page.log, ["score 321", "moment 180"]);
 });
 
+test("a big moment that a dart or an undo has overtaken before its picture doesn't begin", async () => {
+  const page = await ordered();
+  page.hass(page.after);
+  page.hass(page.before);
+  for (let count = 0; count < 3; count += 1) frame();
+  assert.deepEqual([page.log.filter((what) => /moment/.test(what)), page.layer(), page.stage().playing], [[], null, null]);
+  // What came after it has its own.
+  const next = await ordered();
+  next.hass(next.after);
+  next.hass(next.again);
+  for (let count = 0; count < 3; count += 1) frame();
+  assert.deepEqual([next.log.filter((what) => /moment/.test(what)), next.inside()], [["moment 180"], "<b>180</b>"]);
+});
+
 test("a card that leaves the page before its big moment begins has none, also when it is back", async () => {
   const page = await ordered();
   page.hass(page.after);

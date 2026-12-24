@@ -544,11 +544,14 @@ export class Look {
     } else {
       const fresh = this.living?.scene !== drawing;
       if (fresh) this.mount(skin, drawing, state, ui);
-      const still = ui.motion === "reduced" || document.hidden;
+      // Nobody saw what happens while it is scrolled away: it is there at once, as after a pause.
+      const { eye } = this.living;
+      const still = ui.motion === "reduced" || document.hidden || eye.away;
       const known = fresh ? null : before;
       const steps = changesTo(known, state, { told, seen: this.seen, settings: facts !== shown?.facts, still });
       this.living.drawn = false;
       for (const step of steps) this.living.live.update(step.state, step.change, this.living.ui);
+      if (eye.away) eye.once();
     }
     this.seen = lastTold(told);
     return true;
@@ -565,7 +568,9 @@ export class Look {
     this.enter();
     const ended = new AbortController();
     const sounds = new Map();
-    const living = { scene, ended, sounds, live: null };
+    // Whether it is scrolled away, and a way to one picture there, see livingHelpers().
+    const eye = { away: false, flush: () => this.flush() };
+    const living = { scene, ended, sounds, eye, live: null };
     this.living = living;
     const run = (action) => {
       try {
@@ -581,7 +586,7 @@ export class Look {
       }
     };
     const play = (name, options) => this.play(skin, sounds, name, options);
-    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play, scene: { flush: () => this.flush() } });
+    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play, scene: eye });
     // A browser has few WebGL contexts and takes the oldest one away for a new one: a scene that
     // lost its own begins anew. One that loses it again and again gives it back itself, or sits on
     // a graphics card that can't: without its picture it makes room for the standard look then, and

@@ -458,7 +458,7 @@ test("a scene that is scrolled away stands still until it is back", async (t) =>
   const night = {
     mount(_, __, ui) {
       ui.frame((time, delta) => drawn.push(delta));
-      return { update: ({ game }) => told.push(game.kind) };
+      return { update: ({ game }, { cause, animate }) => told.push([game.kind, cause, animate]) };
     },
   };
   const card = play(register({ scenes: { game: () => night } }));
@@ -472,13 +472,19 @@ test("a scene that is scrolled away stands still until it is back", async (t) =>
   eye.tell(false);
   for (let count = 0; count < 3; count += 1) frame(1000);
   assert.equal(drawn.splice(0).length, 1);
-  // It hears of the game all the same, and goes on from there without a jump.
-  next(card, CRICKET);
-  assert.deepEqual([drawn, told], [[], ["x01", "cricket"]]);
+  // It hears of the game all the same, as after a pause, and draws it once: so it is right when it is back.
+  told.length = 0;
+  next(card, { "binary_sensor.hand_detected": "on" });
+  for (let count = 0; count < 3; count += 1) frame();
+  assert.deepEqual([told.splice(0), drawn.splice(0).length], [[["x01", "other", false]], 1]);
   eye.tell(true);
+  assert.deepEqual([told, drawn], [[], []]);
   frame();
   frame();
-  assert.deepEqual(drawn, [100, 16]);
+  assert.equal(drawn.splice(0).length, 2);
+  // From then on, things move again.
+  next(card, { "binary_sensor.hand_detected": "off" });
+  assert.deepEqual(told, [["x01", "other", true]]);
   card.remove();
   assert.equal(eyes.size, 0);
 });

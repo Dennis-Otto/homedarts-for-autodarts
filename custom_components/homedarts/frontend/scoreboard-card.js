@@ -2680,11 +2680,11 @@ export function scoreboardCard(PadCard) {
         return;
       }
       waiting.push(news);
-      if (waiting.length > 1) return;
       this._showtime.yield(...news);
+      if (waiting.length > 1) return;
       const go = () => {
         this._stopWaiting();
-        for (const one of waiting.splice(0)) this._celebrate(...one);
+        for (const one of this._showtime.left(waiting.splice(0))) this._celebrate(...one);
       };
       const look = (drawn) => {
         this._waitingFrame = window.requestAnimationFrame(() => {

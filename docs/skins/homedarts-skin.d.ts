@@ -400,7 +400,8 @@ export interface Ui {
 export interface LivingUi extends Ui {
   /**
    * Draws with every frame until `callback` returns `false`, only while the scene shows, isn't scrolled away
-   * and somebody sees the page. `update` comes before it in the same frame, so it draws what is new at once. `time` is in milliseconds, `delta` since the last frame, at most 100. The same
+   * and somebody sees the page. `update` comes before it in the same frame, so it draws what is new at once. While the
+   * scene is scrolled away, each `update` has `animate: false` and one frame after it. `time` is in milliseconds, `delta` since the last frame, at most 100. The same
    * function asked for twice is one loop, so `update` can start it anew.
    */
   frame(callback: (time: number, delta: number) => unknown): void;
