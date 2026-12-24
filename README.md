@@ -157,6 +157,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - A caller that calls the game through the screen's browser, also with the recorded voice packs of darts-caller or a voice you record with Piper, and for blind and low-vision players every dart, the checkout route and the next target
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
 - [Films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot or the match, over the whole screen as at a bowling alley, and a second screen for them
+- [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html) for everybody: a small moving picture for three doubles, for 26 once more or for the best visit so far, as often for a beginner as for a strong player
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) that give the scoreboard another look, from the Marketplace or [made by yourself](#make-your-own-skin)
 - A [stream overlay](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#stream-overlay) for OBS: the score, the route and the visit over the picture of your stream, see-through or on a key colour
 
@@ -322,6 +323,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 - [Games and rules](https://dennis-otto.github.io/homedarts-for-autodarts/games.html): how to start a game, matches, teams, handicaps, the bull-off, the match summary, tournaments and the rules of every game
 - [Scoreboard at the board](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html): a tablet or TV at the board, the new game screen, tournaments, the caller and idle mode
 - [Films for the big moments](https://dennis-otto.github.io/homedarts-for-autodarts/films.html): your own clips for the 180, the game shot or the match on the scoreboard, step by step
+- [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html): small surprises for everybody, such as three doubles, 26 once more or the best visit so far, and how often they come
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html): another look for the scoreboard: choose one, install one, and everything that one of your own can do
 - [Your first skin in ten minutes](https://dennis-otto.github.io/homedarts-for-autodarts/first-skin.html): make a look of your own, step by step from the browser to your scoreboard, by yourself or with an AI
 - [Statistics and players](https://dennis-otto.github.io/homedarts-for-autodarts/statistics.html): sessions, personal bests, heatmaps and dart positions, where to aim, doubles, player profiles, the rating, achievements, trends, the leaderboard, reports, calendar, export and backups

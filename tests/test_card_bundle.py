@@ -1,5 +1,5 @@
 """The cards as the one file that a page loads, joined from the many of the repository, and
-the skins and the show of the scoreboard as others."""
+the skins, the show and the tricks of the scoreboard as others."""
 
 import json
 import re
@@ -10,7 +10,13 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from custom_components.homedarts.card_bundle import ENTRY, SHOW, SKINS, bundle
+from custom_components.homedarts.card_bundle import (
+    ENTRY,
+    SHOW,
+    SKINS,
+    TRICKS,
+    bundle,
+)
 
 FRONTEND = Path(__file__).parents[1] / "custom_components/homedarts/frontend"
 # Every file but the small module of every page, which is one alone.
@@ -21,7 +27,7 @@ FILES = {
 }
 SOURCES = {name: content.decode() for name, content in FILES.items()}
 # The folder of each module that a page loads besides the cards; all other files are theirs.
-FOLDERS = {SHOW: "show/", SKINS: "skins/"}
+FOLDERS = {SHOW: "show/", SKINS: "skins/", TRICKS: "tricks/"}
 
 
 def module_of(name: str) -> str:
@@ -134,6 +140,7 @@ def test_no_name_stands_for_two_things_in_a_module(entry):
     [
         (ENTRY, {"createElements", "register"}),
         (SHOW, {"shows"}),
+        (TRICKS, {"tricks"}),
         (SKINS, {"looks"}),
     ],
 )
@@ -174,7 +181,9 @@ def test_the_comments_are_no_part_of_what_a_browser_loads(entry):
     comments = [line for line in lines if line.startswith("//")]
     assert sorted(comments) == sorted(f"// {name}" for name in MODULES[entry])
     assert not [line for line in lines if line.startswith("/*")]
-    assert len(JOINED[entry]) < 0.9 * sum(map(len, MODULES[entry].values()))
+    # The pictures of the tricks are long and need few words.
+    share = 0.92 if entry == TRICKS else 0.9
+    assert len(JOINED[entry]) < share * sum(map(len, MODULES[entry].values()))
 
 
 @pytest.mark.skipif(NODE is None, reason="the cards run in Node")
@@ -202,6 +211,35 @@ def test_the_skins_run_as_one_module(tmp_path):
         encoding="utf-8",
     )
     assert (result.stdout, result.stderr, result.returncode) == ("chalk", "", 0)
+
+
+@pytest.mark.skipif(NODE is None, reason="the cards run in Node")
+def test_the_tricks_run_as_one_module(tmp_path):
+    """No sticker would show for a slip in it, and nobody would know why."""
+    (tmp_path / "tricks.mjs").write_text(JOINED[TRICKS], "utf-8")
+    script = (
+        "const { tricks } = await import(process.argv[1]);\n"
+        "const { sticker, titles } = tricks();\n"
+        "const fact = { trick: 'ton', mood: 'cheer', value: 100 };\n"
+        "const { over, ms } = sticker(fact, titles.de.trick_ton, {});\n"
+        "process.stdout.write([over, ms, titles.de.trick_ton].join());"
+    )
+    result = subprocess.run(
+        [
+            NODE or "node",
+            "--input-type=module",
+            "-e",
+            script,
+            (tmp_path / "tricks.mjs").as_uri(),
+        ],
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert (result.stdout, result.stderr, result.returncode) == (
+        "card,2700,Genau hundert!",
+        "",
+        0,
+    )
 
 
 @pytest.mark.skipif(NODE is None, reason="the cards run in Node")

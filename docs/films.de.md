@@ -58,6 +58,8 @@ Die Liste auf der Anzeigetafel bietet die üblichen Momente an. Jeder andere kom
 | `target_done` | Round the World oder ein Trainingsspiel geht zum nächsten Ziel |
 | `drill_finished`, `checkout_attempt` | Ein Trainingsspiel oder ein Versuch auf ein Finish ist vorbei |
 
+Ein [Kunststück](tricks.de.md) hat auch einen eigenen Namen, etwa `breakfast` für 26 mit 20, 5 und 1 oder `three_doubles`, und `trick` ist ein Film für alle.
+
 Groß oder klein geschrieben macht keinen Unterschied, und zwischen den Wörtern darf ein Unterstrich, ein Bindestrich oder ein Leerzeichen stehen: `Match Won.mp4` geht auch. Die Namen der Voice-Packs gehen ebenso, `busted`, `gameshot` und `matchshot`.
 
 Kommen zwei Momente zugleich, läuft der größere: das Match vor dem Leg, das Leg vor der Aufnahme.
@@ -145,6 +147,7 @@ Im Editor der Anzeigetafel stehen sie im Abschnitt *Große Momente*, für das au
 | --- | --- | --- |
 | *Feiern mit*: Filmen, Leuchten und Konfetti; nur Leuchten und Konfetti; nichts | `moments`: `full`, `light`, `off` | `full` |
 | *Welche Momente*: dieselbe Wahl für jede Art von ihnen, siehe unten | `moment_rules`: `big`, `small`, `fails` | wie oben |
+| *Partyspaß* und ob er necken darf, siehe [Partyspaß](tricks.de.md) | `tricks`: `party`, `normal`, `rare`, `off`; `teasing` | `normal`, `true` |
 | *Filme auf dem ganzen Bildschirm* statt nur über der Karte | `moments_screen` | `true` |
 | *Filme mit ihrem Ton* | `moments_sound` | `true` |
 | *Herzschlag vor einem Dart, der gewinnen kann* | `tension` | `false` |
@@ -156,8 +159,8 @@ Im Editor der Anzeigetafel stehen sie im Abschnitt *Große Momente*, für das au
 | Art | Was dazugehört | Option |
 | --- | --- | --- |
 | *Große Momente* | Ein Leg, das Match, eine Aufnahme ab 100, neun Marks, das Ende eines Trainingsspiels, eine persönliche Bestleistung, ein Spieler, der raus ist | `big` |
-| *Kleine Überraschungen* | Alles andere, etwa eine geschlossene Zahl oder eine Aufnahme mit 41, für die du einen Film hast | `small` |
-| *Was schiefgeht* | Überworfen, halbierte Punkte, ein Spieler, der zurückmuss | `fails` |
+| *Kleine Überraschungen* | Alles andere, etwa eine geschlossene Zahl, eine Aufnahme mit 41, für die du einen Film hast, oder ein [Kunststück](tricks.de.md), das jubelt oder scherzt | `small` |
+| *Was schiefgeht* | Überworfen, halbierte Punkte, ein Spieler, der zurückmuss, ein [Kunststück](tricks.de.md#necken), das neckt | `fails` |
 
 ```yaml
 type: custom:homedarts-scoreboard-card

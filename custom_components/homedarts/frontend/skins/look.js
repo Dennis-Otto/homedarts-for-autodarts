@@ -449,13 +449,20 @@ export class Look {
   }
 
   // What the state is made of.
+  // What the practice game says, without the tricks that nobody wants on this scoreboard.
+  get attributes() {
+    const { attributes } = this.host._state("practice");
+    const facts = attributes.moments ?? [];
+    return { ...attributes, moments: facts.filter((fact) => this.showtime.wants(fact)) };
+  }
+
   input(said = this.middle) {
     const { card, host, size } = this;
     const { data, ui, pad } = said;
     const { plan } = data.view;
     return {
       view: data.view,
-      attributes: host._state("practice").attributes,
+      attributes: this.attributes,
       throws: card.visitThrows(host._state("visit")).slice(0, 3),
       ui: { ...ui, fill: card.fill },
       planName: plan ? card.planName(plan, ui) : null,

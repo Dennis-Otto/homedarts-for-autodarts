@@ -23,6 +23,7 @@ Everything about HomeDarts for Autodarts, the Home Assistant integration for Aut
 - [Games and rules](games.md): every game at a glance, four ways to start one, matches, the match summary, teams, handicaps, the bull-off, tournaments and the rules of X01, the Cricket games, the party games and the training games
 - [Scoreboard at the board](scoreboard.md): a tablet or TV next to the board: setup, landscape and portrait, the new game screen, tournaments, the caller and idle mode
 - [Films for the big moments](films.md): your own clips for the 180, the game shot or the match on the scoreboard, step by step
+- [Party fun](tricks.md): small surprises for everybody, such as three doubles, 26 once more or the best visit so far, and how often they come
 - [Skins](skins.md): another look for the scoreboard: choose one, install one, and everything that one of your own can do
 - [Your first skin in ten minutes](first-skin.md): make a look of your own, step by step from the browser to your scoreboard, by yourself or with an AI
 - [Statistics and players](statistics.md): training sessions, personal bests, the heatmap and dart positions, where to aim, progress over time, doubles, player profiles, the rating, achievements, trends and grouping, the leaderboard, the weekly report, the training calendar, exports and backups

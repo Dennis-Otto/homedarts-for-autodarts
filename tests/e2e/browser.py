@@ -3695,6 +3695,119 @@ def big_moments(browser: Browser) -> None:
     page.close()
 
 
+# The double 20, the double 3 at the bottom and the double 11 at the left.
+THREE_DOUBLES = [
+    DOUBLE_20,
+    {
+        "segment": {"name": "D3", "number": 3, "multiplier": 2, "bed": "Double"},
+        "coords": {"x": 0.0, "y": -0.97},
+    },
+    {
+        "segment": {"name": "D11", "number": 11, "multiplier": 2, "bed": "Double"},
+        "coords": {"x": -0.97, "y": 0.0},
+    },
+]
+# The sticker of a trick on the scoreboard: its title, whether it moves, and whether it
+# covers a score.
+STICKER = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const layer = root.querySelector('.show-layer:not(.going)')?.shadowRoot;
+  const sticker = layer?.querySelector('.sticker');
+  if (!sticker) return null;
+  const own = sticker.getBoundingClientRect();
+  const covers = [...root.querySelectorAll('.main .big')].some((score) => {{
+    const box = score.getBoundingClientRect();
+    // They may touch: a pixel is lost to rounding.
+    return box.left < own.right - 1 && box.right > own.left + 1 && box.top < own.bottom - 1 && box.bottom > own.top + 1;
+  }});
+  return {{
+    title: [...sticker.querySelectorAll('text')].at(-1).textContent,
+    moves: layer.getAnimations().some((one) => one.playState === 'running'),
+    share: own.width / root.querySelector('.scoreboard').getBoundingClientRect().width,
+    covers,
+  }};
+}}
+"""
+# Keeps what each picture of the page shows of a sticker, and null once it is gone.
+WATCH_STICKERS = f"""
+() => {{
+  const seen = (window.stickers = []);
+  const look = () => {{
+    const shown = ({STICKER})();
+    if (shown || seen.at(-1)) seen.push(shown);
+    requestAnimationFrame(look);
+  }};
+  look();
+}}
+"""
+WANT_TRICKS = f"""
+(tricks) => ({SCOREBOARD_CARDS})().forEach((card) => card.setConfig({{ ...card._ownConfig, tricks }}))
+"""
+
+
+def party_fun(browser: Browser) -> None:
+    """Three doubles, which are always a surprise the first time: a sticker over most of a
+    tablet and of a phone, which leaves the scores free again before it goes; the next dart
+    ends it, and whoever wants none has none."""
+    tablet = browser.new_page(
+        locale="de-DE", viewport={"width": 1280, "height": 800}, color_scheme="dark"
+    )
+    phone = browser.new_page(locale="de-DE", viewport={"width": 390, "height": 844})
+    calm = browser.new_page(locale="de-DE", viewport={"width": 1280, "height": 800})
+    pages = [tablet, phone, calm]
+    for page in pages:
+        page.add_init_script(CAPTURE_ERRORS)
+        page.goto(f"{HA}/homedarts-auto/scoreboard")
+        page.locator("homedarts-scoreboard-card .scoreboard").wait_for(timeout=30000)
+    for page in (tablet, phone):
+        page.evaluate(WANT_TRICKS, "normal")
+    tablet.evaluate(
+        CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
+    )
+    expect_state(pages, {"practice_remaining": "501"})
+    for page in pages:
+        page.evaluate(WATCH_STICKERS)
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": THREE_DOUBLES[:count]})
+    for page in (tablet, phone):
+        # It bursts in over most of the card, and flies into the gap between the scores.
+        page.wait_for_function("() => window.stickers.at(-1) === null", timeout=15000)
+        seen = [one for one in page.evaluate("() => window.stickers") if one]
+        titles = {one["title"] for one in seen}
+        check(titles == {"Doppeldecker!"}, f"The sticker of three doubles: {titles}")
+        largest = max(one["share"] for one in seen)
+        least = 0.9 if page is phone else 0.5
+        check(seen[0]["moves"] and largest > least, f"The size of it: {largest}")
+        last = seen[-1]
+        check(not last["covers"] and last["share"] > 0.2, f"Its last place: {last}")
+    check(calm.evaluate("() => window.stickers.length") == 0, "One that nobody wants")
+    # A tap on a dart below the next one corrects that dart, and ends the sticker.
+    control({"status": "Takeout in progress", "event": "Takeout started"})
+    control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": THREE_DOUBLES[:count]})
+    for page in (tablet, phone):
+        page.wait_for_function(STICKER, timeout=5000)
+    tablet.locator("homedarts-scoreboard-card [data-dart='2']").click(timeout=1500)
+    check(tablet.evaluate(STICKER) is None, "A tap leaves the sticker")
+    pad = tablet.locator("homedarts-scoreboard-card .pad .section-label")
+    title = pad.text_content(timeout=1500)
+    check(title == "Dart 2 korrigieren", f"What a tap below a sticker opens: {title}")
+    # The other one ends with the first dart of the next player.
+    control({"status": "Takeout in progress", "event": "Takeout started"})
+    control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    control({"event": "Throw detected", "throws": [T20]})
+    phone.wait_for_function(f"() => ({STICKER})() === null", timeout=2000)
+    # Alex played last, as before this step: the new game screen suggests players in that order.
+    control({"status": "Takeout in progress", "event": "Takeout started"})
+    control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    errors = [error for page in pages for error in page_errors(page, [])]
+    check(not errors, f"Console problems: {errors}")
+    for page in pages:
+        page.close()
+
+
 def strategy(browser: Browser) -> None:
     """The generated dashboard shows each card in its view."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
@@ -4052,7 +4165,7 @@ async ([path, device]) => {
     type: 'lovelace/config/save', url_path: path,
     config: { views: [
       { title: 'Live', path: 'live', ...section([card('homedarts-card', { grid_options: { columns: 'full' } })]) },
-      { title: 'Scoreboard', path: 'scoreboard', panel: true, cards: [card('homedarts-scoreboard-card', { full_height: true })] },
+      { title: 'Scoreboard', path: 'scoreboard', panel: true, cards: [card('homedarts-scoreboard-card', { full_height: true, tricks: 'off' })] },
       { title: 'Status', path: 'status', ...section([card('homedarts-status-card')]) },
     ] },
   });
@@ -4425,6 +4538,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
+        Step("party fun", 1, lambda: party_fun(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(
             "correcting with the keypad and the bot", 1, lambda: play_comfort(browser)

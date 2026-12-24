@@ -65,6 +65,9 @@ export class Show {
     this.names = {};
     // The clip that waits until nobody is in the middle of a visit.
     this.clip = null;
+    // Whether a trick has shown already, and what the skin answered for the visit of one.
+    this.surprised = false;
+    this.asked = null;
     this.stage = new Stage({
       board: this.board,
       main: time.parts.main,
@@ -76,10 +79,11 @@ export class Show {
       complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),
     });
     // What the user wants less of gets its light form, whoever has one.
-    const ruled = (source) => (fact, light) => source(fact, light || time.rule(fact) === "light");
+    const ruled = (source) => (fact, light, facts) => source(fact, light || time.rule(fact) === "light", facts);
     this.stage.sources = [
       (fact, light) => this.filmFor(fact, light),
-      (fact, light) => this.time.source?.celebrate(fact, light),
+      (fact, light) => this.skinned(fact, light),
+      (fact, light, facts) => this.stickerFor(fact, light, facts),
       ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t })] : []),
       (fact, light) => (fact.type === "highlight" && !light ? this.replayOf(fact) : undefined),
     ].map(ruled);
@@ -123,6 +127,58 @@ export class Show {
     if (light || this.light) return undefined;
     const found = this.films.find(fact, this.names);
     return found ? film(this.films.source(found, unknown(found))) : undefined;
+  }
+
+  // What the skin has for a fact. It is asked once, also where the picture of a trick had to know.
+  skinned(fact, light) {
+    const { asked } = this;
+    this.asked = null;
+    return asked?.fact === fact ? asked.answer : this.time.source?.celebrate(fact, light);
+  }
+
+  // Whether the user has a film for the points of a visit, such as 26.mp4, or the skin a moment:
+  // it comes before the picture of a trick.
+  taken(facts) {
+    const visit = facts.find(({ type }) => type === "visit");
+    if (!visit || this.filmFor(visit)) return Boolean(visit);
+    const answer = this.skinned(visit, this.time.rule(visit) === "light");
+    this.asked = { fact: visit, answer };
+    return Boolean(answer);
+  }
+
+  // The picture of the card for a trick.
+  stickerFor(fact, light, facts) {
+    const { stickers } = this.time;
+    if (fact.type !== "trick" || !stickers || this.taken(facts)) return undefined;
+    // The second and the third of an evening can have a title of their own.
+    const name = `trick_${fact.trick}`;
+    const keys = [`${name}_${Math.min(fact.times_all ?? 1, 3)}`, name, "trick_surprise"];
+    const title = this.t(keys.find((key) => this.t(key) !== key));
+    this.surprised = true;
+    this.shown();
+    // The beds of the visit, for a picture that shows where the darts went.
+    const { beds } = facts.find(({ type }) => type === "visit") ?? fact;
+    return stickers.sticker({ ...fact, beds }, title, {
+      styles: this.card.styles,
+      context: () => (this.sounds.ready && this.time.sounds ? this.card.callerAudio.context : null),
+      still: this.stage.slow || calm(),
+      // Who wants no big moments gets a small picture, and nothing goes dark over a video.
+      small: light,
+      dims: !this.time.overlay,
+      goesOn: () => this.time.goesOn(fact),
+      kept: () => this.kept(),
+    });
+  }
+
+  // What a sticker leaves free at last, the strictest list first: the heading with its buttons, the
+  // large numbers with the way to finish them, the chalkboard and the scorecard; at least the
+  // scores of them. Nobody knows them in a skin. The middle cuts off a scorecard that is too long.
+  kept() {
+    const { bottom: end } = this.time.parts.main.getBoundingClientRect();
+    const seen = ({ left, right, top, bottom }) => ({ left, right, top, bottom: Math.min(bottom, end) });
+    const found = (parts) => [...this.board.querySelectorAll(parts)].map((part) => seen(part.getBoundingClientRect()));
+    const numbers = found(".main :is(.big, .route, .cricket, .scorecard)");
+    return numbers.length ? [[...found("header"), ...numbers], numbers, found(".main :is(.big, .cricket .total, .scorecard .total)")] : [];
   }
 
   play(sound, options) {
@@ -207,8 +263,9 @@ export class Show {
     this.button.classList.toggle("first", !some && !time.preview);
     this.button.hidden = !time.taps || time.level !== "full" || !(some || this.admin);
     this.button.classList.toggle("wrong", films.problems.length > 0);
-    // A skin with moments may have a sound or a film for each of them.
-    const heard = time.sounds && (time.only || time.tense || time.source || films.all.some((one) => !one.picture));
+    // A skin with moments may have a sound or a film for each of them, and a trick has its tune: the
+    // button comes with the first one.
+    const heard = time.sounds && (time.only || time.tense || time.source || this.surprised || films.all.some((one) => !one.picture));
     const on = this.card.callerAudio.unlocked;
     this.sound.hidden = !time.taps || time.preview || time.caller || !heard;
     this.sound.setAttribute("aria-pressed", String(on));

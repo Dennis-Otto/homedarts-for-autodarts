@@ -35,7 +35,7 @@ If you write a skin for somebody:
 
 **Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
 
-- **33 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
+- **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
 - **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
@@ -231,6 +231,7 @@ const moment = (event, state, ui) => {
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
 - **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
+- **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its name, `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the settings of the user have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
 ## Settings, fonts and files
@@ -742,7 +743,8 @@ export type TextKey =
   | "drill_checked"
   | "drill_best"
   | "drill_part"
-  | "next_player";
+  | "next_player"
+  | `trick_${string}`;
 
 /* ------------------------------------------------------------------------------------------- *
  * The state of the running game
@@ -1400,7 +1402,8 @@ export type GameEvent =
   | TargetDoneEvent
   | CheckoutAttemptEvent
   | DrillFinishedEvent
-  | PersonalBestEvent;
+  | PersonalBestEvent
+  | TrickEvent;
 
 /**
  * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
@@ -1596,6 +1599,64 @@ export interface PersonalBestEvent extends EventBase {
   /** Who held it until now, where the board knows: for a leg, not for a visit or a training game. */
   previousName: string | null;
 }
+
+/**
+ * A small surprise: the visit is something special, though nobody needs a 180 for it. Three doubles, 26 once
+ * more, or the best visit of the player so far. At most one for each visit that is complete, and none beside a
+ * greater moment, such as a leg. Chance decides whether a trick is told, so that it stays a surprise, and the
+ * user says how often: what reaches you is wanted.
+ *
+ * Without an answer of yours, the card shows its own small picture, but never in place of what you have for the
+ * `visit` that came with it.
+ */
+export interface TrickEvent extends EventBase {
+  type: "trick";
+  dart: null;
+  trick: Trick;
+  /** `fail` winks at darts that went wrong. Tease the darts, never the player: whoever doesn't want that gets none. */
+  mood: "cheer" | "funny" | "fail";
+  /** From 1, now and then, to 3, hardly ever. */
+  rarity: 1 | 2 | 3;
+  /** Which users are told of it: `rare` everybody who wants tricks at all, `party` only those who want the most. */
+  level: "rare" | "normal" | "party";
+  /** The first time in this match for this player. */
+  first: boolean;
+  /**
+   * How often it has come this evening, this time included: for this player, and for everybody. A gag can grow with it, such as a
+   * second breakfast larger than the first. An evening goes on over the matches and ends after six hours without a dart.
+   */
+  times: number;
+  timesAll: number;
+  /** One in twenty comes in gold, never one that teases: larger, with a fanfare. */
+  golden: boolean;
+  /**
+   * From 0 up to 1, the same on every screen: `Math.floor(event.dice * versions)` chooses one of your versions. For the same
+   * trick and player it goes on by a third to two thirds, so of three versions or more none comes twice in a row.
+   */
+  dice: number;
+  /**
+   * What it is about: the points of the visit, the number that all three darts hit or that they were thrown at, what is left, or
+   * how many hundreds of darts it was. `null` where it is about nothing of the kind.
+   */
+  value: number | null;
+}
+
+/**
+ * The names of the tricks; the documentation says when each comes. Some are missing here on purpose: they are for people
+ * to find. `ui.t("trick_breakfast")` is the title of a trick in the language of the user, a joke of its own in each, and a
+ * name that this card doesn't know reads as a surprise. `trick_breakfast_2` and `trick_breakfast_3` are those of the second and
+ * the third one of an evening; a trick without them has its first title there. @open Return `undefined` for a name that you don't know.
+ */
+export type Trick =
+  | "three_doubles" | "two_doubles" | "three_triples" | "three_twenties" | "three_of_a_kind" | "same_bed"
+  | "shanghai_hand" | "tight_group" | "neighbours" | "world_tour" | "straight" | "both_bulls" | "all_red"
+  | "all_green" | "checkerboard" | "sandwich" | "upstairs" | "slide" | "rescue" | "repdigit" | "ton" | "echo"
+  | "copycat" | "counter" | "landing" | "premiere" | "best_so_far" | "steady" | "phoenix" | "overtake"
+  | "comeback" | "long_night" | "cheer_up" | "three_misses" | "breakfast" | "lonely_one" | "wrong_door"
+  | "crash" | "first_dart_bust" | "serial_bust" | "on_one" | "double_trouble" | "wire" | "bogey"
+  | "white_horse" | "closed_shop" | "hole_in_one" | "bunker" | "home_run" | "diet" | "revenge" | "own_goal"
+  | "nine_lives" | "back_to_start" | "seven_leagues"
+  | (string & {});
 
 
 # An example that draws every game: homedarts-chalk.js

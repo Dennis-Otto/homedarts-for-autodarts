@@ -135,6 +135,10 @@ export const SCOREBOARD_DEFAULTS = {
   tension: false,
   // The clip that a camera records of a highlight, once more in the next break.
   replay: false,
+  // How often a trick may come, a small surprise that the integration finds in a visit, and
+  // whether it may tease the darts that went wrong, see showtime.js.
+  tricks: "normal",
+  teasing: true,
   // A second screen, which shows nothing but the big moments.
   show_only: false,
   // A tap on a dart of the visit corrects it; the keypad enters darts by hand

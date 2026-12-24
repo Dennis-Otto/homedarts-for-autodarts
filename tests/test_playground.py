@@ -19,12 +19,15 @@ from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from custom_components.homedarts.practice import GAME_OPTIONS
+from custom_components.homedarts.tricks import Rolls, Tricks
 
 from .local_helpers import dart
 from .test_facts import HITS, new
 from .test_game_states import state_of
 from .test_games import NOW, board, play, takeout
 
+# How a visit gets its trick, before the other tests keep the tricks away, see conftest.py.
+TRICK_OF = Tricks.of
 GAMES = Path(__file__).parents[1] / "docs" / "playground" / "games.json"
 NAMES = ("Alex", "Sam", "Kim", "Lea", "Robin", "Charlie", "Noah", "Mia")
 # What the scoreboard reads elsewhere, or what is long and shows nowhere in a game.
@@ -39,8 +42,8 @@ class Show(NamedTuple):
     """A game to watch: its name, what is played, and what has to happen in it. `seed`
     is the chance that makes it happen soon; `first` are visits that chance doesn't
     decide, `moves` ends a training that has no end, and `skip` leaves out the moves
-    before the interesting ones. The last dart of the
-    visit `corrected` is put right, and the visit `undone` is taken back."""
+    before the interesting ones. With `tricks`, every visit that is one brings its
+    small surprise, and the third visit a golden one. The last dart of the visit `corrected` is put right, and the visit `undone` is taken back."""
 
     name: str
     game: str
@@ -55,6 +58,7 @@ class Show(NamedTuple):
     corrected: int = 0
     undone: int = 0
     draws: bool = False
+    tricks: bool = False
 
 
 # A leg of Shanghai that ends level, and is played again.
@@ -91,6 +95,19 @@ SHOWS = (
         skill=0.7,
         seed=1,
         draws=True,
+    ),
+    # Small surprises for darts that anybody throws, one after the other.
+    Show(
+        "501-party",
+        "501",
+        wanted=("trick",),
+        first=(
+            *("D20 D3 D11", "S20 S5 S1", "S20 S5 S20", "MISS MISS MISS"),
+            *("MISS MISS S1", "S20 S20 S20", "S1 S5 S20", "S20 S1 S1"),
+            *("T20 S20 S20", "S5 S1 S18", "S1 S5 T14", "S8 S8 S8"),
+        ),
+        moves=60,
+        tricks=True,
     ),
     Show("501-four", "501", 4, wanted=("match_won",), skill=0.8, skip=20),
     Show("cricket", "cricket", wanted=("number_closed", "match_won")),
@@ -270,6 +287,10 @@ def played(show: Show) -> Recorder:
     games = new(show.game, list(NAMES[: show.players]), **show.rules)
     # As a tournament of the best of two legs sets it.
     games.practice.draws = show.draws
+    if show.tricks:
+        tricks = games.practice.tricks
+        tricks.rolls = lambda visit: Rolls(0, 0.5, 0.5, 0 if visit == 4 else 1)
+        tricks.of = lambda seen: TRICK_OF(tricks, seen)
     record = Recorder(games)
     skipped = 0
     fixed = [visit.split() for visit in show.first]

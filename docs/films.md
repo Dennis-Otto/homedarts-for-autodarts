@@ -58,6 +58,8 @@ The list on the scoreboard offers the usual moments. Every other one comes from 
 | `target_done` | Round the World or a training game goes on to its next target |
 | `drill_finished`, `checkout_attempt` | A training game, or an attempt at a finish, is over |
 
+A [trick](tricks.md) has a name of its own as well, such as `breakfast` for 26 with 20, 5 and 1 or `three_doubles`, and `trick` is one film for all of them.
+
 A large or a small letter makes no difference, and the words may stand apart by an underscore, a dash or a space: `Match Won.mp4` works as well. The names of voice packs work too, `busted`, `gameshot` and `matchshot`.
 
 When two moments come at once, the greater one plays: the match before the leg, the leg before the visit.
@@ -145,6 +147,7 @@ In the editor of the scoreboard card, the section *Big moments* has them; for th
 | --- | --- | --- |
 | *Celebrate with*: films, glow and confetti; only glow and confetti; nothing | `moments`: `full`, `light`, `off` | `full` |
 | *Which moments*: the same choice for each kind of them, see below | `moment_rules`: `big`, `small`, `fails` | as above |
+| *Party fun* and whether it may tease, see [Party fun](tricks.md) | `tricks`: `party`, `normal`, `rare`, `off`; `teasing` | `normal`, `true` |
 | *Films on the whole screen*, instead of only over the card | `moments_screen` | `true` |
 | *Films with their sound* | `moments_sound` | `true` |
 | *Heartbeat before a dart that can win* | `tension` | `false` |
@@ -156,8 +159,8 @@ In the editor of the scoreboard card, the section *Big moments* has them; for th
 | Kind | What belongs to it | Option |
 | --- | --- | --- |
 | *Big moments* | A leg, the match, a visit of 100 or more, nine marks, the end of a training game, a personal best, a player who is out | `big` |
-| *Small surprises* | Everything else, such as a number that is closed, or a visit of 41 for which you have a film | `small` |
-| *What goes wrong* | A bust, a halved score, a player who is sent back | `fails` |
+| *Small surprises* | Everything else, such as a number that is closed, a visit of 41 for which you have a film, or a [trick](tricks.md) that cheers or jokes | `small` |
+| *What goes wrong* | A bust, a halved score, a player who is sent back, a [trick](tricks.md#teasing) that teases | `fails` |
 
 ```yaml
 type: custom:homedarts-scoreboard-card
