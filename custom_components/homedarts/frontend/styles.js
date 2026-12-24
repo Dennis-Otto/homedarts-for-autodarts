@@ -283,7 +283,7 @@ export const BASE_CSS = `
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
-  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
+  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {

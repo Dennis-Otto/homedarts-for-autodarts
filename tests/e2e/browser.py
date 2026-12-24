@@ -321,12 +321,13 @@ def open_view(
     ready: str,
     scheme: str = "dark",
     locale: str = "en-US",
+    script: str = "",
 ) -> tuple[Page, list[str]]:
     page = browser.new_page(
         locale=locale, viewport={"width": 1280, "height": 820}, color_scheme=scheme
     )
     problems: list[str] = []
-    page.add_init_script(CAPTURE_ERRORS)
+    page.add_init_script(CAPTURE_ERRORS + script)
     page.on(
         "console",
         lambda message: (
@@ -3581,21 +3582,175 @@ def steady_heights(browser: Browser) -> None:
     check(not found, "Heights that changed during a game:\n" + "\n".join(found[:40]))
 
 
+# A voice for the browser of the test, which has none: it takes its time for the words, as a
+# voice does, and writes down what it says and when. So does the page with the facts of the game,
+# as Home Assistant tells them.
+STAND_IN_VOICE = """
+(() => {
+  const spoken = (window.__spoken = []);
+  const facts = (window.__facts = []);
+  const waiting = [];
+  let timer = null;
+  const next = () => {
+    const words = waiting.shift();
+    voice.speaking = Boolean(words);
+    if (!words) return;
+    spoken.push({ text: words.text, at: performance.now(), cut: false });
+    words.onstart?.();
+    timer = setTimeout(() => { next(); words.onend?.(); }, 200 + 80 * words.text.length);
+  };
+  const voice = {
+    speaking: false,
+    getVoices: () => [{ name: 'Stand-in', lang: 'en-US', voiceURI: 'stand-in', localService: true }],
+    speak(words) { waiting.push(words); if (!voice.speaking) next(); },
+    cancel() {
+      clearTimeout(timer);
+      waiting.length = 0;
+      if (voice.speaking) spoken.at(-1).cut = true;
+      voice.speaking = false;
+    },
+  };
+  Object.defineProperty(window, 'speechSynthesis', { value: voice });
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  const follow = () => {
+    const states = Object.values(document.querySelector('home-assistant')?.hass?.states ?? {});
+    const told = states.find(({ attributes }) => Array.isArray(attributes.moments))?.attributes.moments ?? [];
+    for (const { id, type, bed } of told) {
+      if (!facts.some((fact) => fact.id === id)) facts.push({ id, type, bed, at: performance.now() });
+    }
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
+})();
+"""
+# A browser without speech, as the WebView of the app on Android.
+WITHOUT_SPEECH = (
+    "Object.defineProperty(window, 'speechSynthesis', { value: undefined });"
+)
+# A page that was loaded anew, on a device that wants its sound, in a browser that lets a page
+# sound only after a tap. Whatever Playwright asks of a page counts as one, so this one waits for
+# a finger.
+WANTS_A_TAP = """
+(() => {
+  localStorage.setItem('homedarts-sound', 'on');
+  let tapped = false;
+  addEventListener('pointerdown', () => (tapped = true), true);
+  window.AudioContext = class extends AudioContext {
+    get state() { return tapped ? super.state : 'suspended'; }
+  };
+})();
+"""
+EVERY_CALL = f"""() => {{
+  const [card] = ({SCOREBOARD_CARDS})();
+  card.setConfig({{ ...card._ownConfig, caller: true, call_darts: 'bed', call_route: true }});
+}}"""
+CALLER = f"({SCOREBOARD_CARDS})()[0].shadowRoot"
+# The keys of the pad that lie below "Tap for sound", and how many keys there are.
+KEYS_BELOW_HINT = f"""() => {{
+  const hint = {CALLER}.querySelector('.sound-hint button').getBoundingClientRect();
+  const keys = [...{CALLER}.querySelectorAll('.pad button')];
+  const below = keys.filter((key) => {{
+    const {{ left, right, top, bottom }} = key.getBoundingClientRect();
+    return left < hint.right && right > hint.left && top < hint.bottom && bottom > hint.top;
+  }});
+  return [keys.length, below.map((key) => key.textContent.trim())];
+}}"""
+
+
 def caller(browser: Browser) -> None:
-    """The caller stays silent until a tap switches it on."""
+    """The caller stays silent until a tap switches it on, keeps up with a player who throws
+    faster than it speaks, is there again after a reload, and says so where it has no voice."""
     page, problems = open_view(
-        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle"
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
     )
-    toggle = f"({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.caller-toggle')"
+    toggle = f"{CALLER}.querySelector('.caller-toggle')"
     state = page.evaluate(f"() => {toggle}.getAttribute('aria-pressed')")
     check(state == "false", f"Caller before the tap: {state}")
-    page.evaluate(f"() => {toggle}.click()")
+    page.evaluate(EVERY_CALL)
+    page.evaluate(
+        CALL_ACTION,
+        ["start_game", {"game": "101", "players": ["Alex", "Sam"], "legs": 2}],
+    )
+    expect_state([page], {"practice_game": "101"})
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
     page.wait_for_function(
         f"() => {toggle}.getAttribute('aria-pressed') === 'true'", timeout=5000
     )
     # The label stays "Caller"; the pressed state tells that it is on.
     text = page.evaluate(f"() => {toggle}.textContent")
     check(text == "🔊Caller", f"Caller after the tap: {text}")
+    page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
+    # Three darts, one right after the other, that win the leg, and the board is clear.
+    darts = ["T20", "S9", "D16"]
+    for count in range(1, len(darts) + 1):
+        thrown([page], [aimed(name) for name in darts[:count]])
+    says = "(words) => __spoken.some(({ text }) => text === words)"
+    page.wait_for_function(says, arg="Double 16")
+    pulled([page])
+    page.wait_for_function(says, arg="Sam to throw first. Game on!")
+    heard, facts = page.evaluate("() => [__spoken, __facts]")
+    said = [call["text"] for call in heard if not call["cut"]]
+    check(
+        "Double 16" in said and "Game shot, and the first leg, Alex!" in said,
+        f"The caller said {heard}",
+    )
+    words = {"T20": "Treble 20", "S9": "9", "D16": "Double 16"}
+    landed = {
+        words[fact["bed"]]: fact["at"]
+        for fact in facts
+        if fact["type"] == "dart" and fact["bed"] in words
+    }
+    late = {
+        call["text"]: round(call["at"] - landed[call["text"]])
+        for call in heard
+        if call["text"] in landed
+    }
+    print(f"  the caller began {late} ms after the darts", flush=True)
+    check(max(late.values()) <= 1500, f"The caller is late: {late} ms")
+
+    # The device remembers the sound: it is back after a reload, where the browser lets a page
+    # that somebody has tapped sound again.
+    page.reload()
+    button = page.locator("homedarts-scoreboard-card .caller-toggle")
+    expect(button).to_have_attribute("aria-pressed", "true", timeout=30000)
+    # The next page has a keypad, whose keys a tap for the sound must never press.
+    board = page.evaluate(f"() => ({SCOREBOARD_CARDS})()[0]._deviceId")
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+    # Everywhere else, any tap on the scoreboard brings it back, also one on the words.
+    keypad = f"localStorage.setItem('homedarts-keypad-{board}', 'shown');"
+    page, problems = open_view(
+        browser,
+        "scoreboard",
+        SCOREBOARD_CARDS,
+        ".pad button",
+        script=STAND_IN_VOICE + WANTS_A_TAP + keypad,
+    )
+    hint = page.locator("homedarts-scoreboard-card .sound-hint")
+    expect(hint).to_have_text("Tap for sound")
+    for width, height in ((390, 844), (820, 1180), (1280, 820)):
+        page.set_viewport_size({"width": width, "height": height})
+        keys, below = page.evaluate(KEYS_BELOW_HINT)
+        check(keys > 20 and not below, f"{width}x{height}: {below} of {keys} keys")
+    hint.locator("button").click()
+    button = page.locator("homedarts-scoreboard-card .caller-toggle")
+    expect(button).to_have_attribute("aria-pressed", "true")
+    expect(hint).to_be_hidden()
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=WITHOUT_SPEECH
+    )
+    button = page.locator("homedarts-scoreboard-card .caller-toggle")
+    button.click()
+    expect(button).to_have_text("🔇No voice")
+    better = page.locator("homedarts-scoreboard-card .voice-hint a")
+    expect(better).to_have_text("Record a better voice")
     errors = page_errors(page, problems)
     check(not errors, f"Console problems: {errors}")
     page.close()
@@ -4055,7 +4210,8 @@ def strategy_editor(browser: Browser) -> None:
 MEASURE_CALL = """
 async (pack) => {
   const { hass } = document.querySelector('home-assistant');
-  const { callerVoice, playCall, voicePack } = await import('/source-of-the-cards/caller.js');
+  const { voicePack } = await import('/source-of-the-cards/caller.js');
+  const { callerVoice, playCall } = await import('/source-of-the-cards/caller-voice.js');
   const voice = voicePack(await hass.callWS({ type: 'homedarts/voice_pack', pack }));
   const context = new OfflineAudioContext(1, 48000 * 12, 48000);
   callerVoice.rest = 0;

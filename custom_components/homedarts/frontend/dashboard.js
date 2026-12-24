@@ -241,6 +241,8 @@ function gamesDashboardView(board) {
 const STRATEGY_SCOREBOARD = [
   "caller",
   "caller_voice",
+  "caller_volume",
+  "call_match",
   "call_darts",
   "call_route",
   "call_target",

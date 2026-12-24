@@ -39,7 +39,8 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
-| `caller.js`, `aim-map.js` | What the caller says and plays, and where a player scores the most per dart |
+| `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
+| `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
 | `<name>-card.js` | One card each |

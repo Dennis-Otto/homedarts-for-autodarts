@@ -13,7 +13,6 @@ import {
   language,
   pageHass,
   pageText,
-  voiceLanguage,
 } from "./texts.js";
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
@@ -85,26 +84,9 @@ import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import { askDarts, closeDresser, DART_CSS, dressButton, keepDart, openDresser } from "./dresser.js";
-import {
-  callerAudio,
-  wakeCaller,
-  callerCalls,
-  callerSounds,
-  callerState,
-  callerText,
-  callerVoice,
-  celebrationHtml,
-  celebrationOf,
-  factsOf,
-  playCall,
-  playFanfare,
-  soundUrl,
-  switchSound,
-  unsaid,
-  utter,
-  voicePack,
-  voicePackName,
-} from "./caller.js";
+import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.js";
+import { wakeCaller } from "./caller-voice.js";
+import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
@@ -185,7 +167,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -222,7 +204,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
   /* The second screen: dark and empty but for the big moments. Its buttons, as for the sound,
      show while somebody points at it, taps it or comes by keyboard. */
   .scoreboard.only { min-height: 56.25cqi; background: #000; color: #fff; border-radius: inherit; }
-  .scoreboard.only > :not(header, .celebrate, .tension, .show-layer, .show-hint, .films-panel), .scoreboard.only .heading { display: none; }
+  .scoreboard.only > :not(header, .celebrate, .sound-hint, .tension, .show-layer, .show-hint, .films-panel), .scoreboard.only .heading { display: none; }
   .scoreboard.only > header { justify-content: flex-end; opacity: 0; transition: opacity .3s; }
   .scoreboard.only:is(:hover, :active) > header, .scoreboard.only > header:focus-within { opacity: 1; }
   /* Secondary text sits on tinted tiles here: its darker mix stays readable on them. */
@@ -902,11 +884,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
   @media (any-pointer: coarse) { .fullscreen-toggle { width: 44px; height: 44px; } }
   /* Once, where the browser can't keep the screen on: what to do instead. It is a row of
      its own in the header, so every layout of the scoreboard keeps its grid areas. */
-  .awake-hint {
+  .awake-hint, .voice-hint {
     flex: 1 0 100%; box-sizing: border-box; min-width: 0; margin: 0; padding: .6em 1em; border-radius: 12px; font-size: clamp(13px, 1.6cqi, 18px);
     color: var(--ad-warn-text); background: color-mix(in srgb, ${STATUS_COLORS.takeout} 14%, var(--ad-own-tile, transparent));
   }
-  .awake-hint a { color: inherit; font-weight: 700; }
+  :is(.awake-hint, .voice-hint) a { color: inherit; font-weight: 700; }
   /* Why the standard look shows in place of the chosen one: a quiet line, once. */
   .look-hint { flex: 1 0 100%; box-sizing: border-box; min-width: 0; margin: 0; font-size: clamp(12px, 1.4cqi, 18px); color: var(--ad-muted-text); }
   .look-again {
@@ -1343,8 +1325,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
 
 // So long a big moment waits at most for the picture of the score, in milliseconds.
 const SCORE_FIRST = 250;
-// After how many milliseconds the card asks anew for a voice pack that lacked something.
-const VOICE_AGAIN = 60_000;
 
 // The class of the card, on the base with the pad.
 export function scoreboardCard(PadCard) {
@@ -1380,6 +1360,9 @@ export function scoreboardCard(PadCard) {
     // What plays at the big moments besides the glow and the confetti, see showtime.js.
     _showtime = new Showtime(this);
 
+    // What it says of the game, and whether it may, see card-caller.js.
+    _caller = new CardCaller(this);
+
     // What happened while the score of it isn't drawn yet, see _thenCelebrate().
     _waiting = [];
 
@@ -1412,6 +1395,7 @@ export function scoreboardCard(PadCard) {
 
     // Back on the screen counts as a look at it: the idle time starts again.
     connectedCallback() {
+      this._caller.come();
       if (!this._el) return;
       document.addEventListener("visibilitychange", wakeCaller);
       this._activity = Date.now();
@@ -1428,6 +1412,7 @@ export function scoreboardCard(PadCard) {
     disconnectedCallback() {
       super.disconnectedCallback();
       document.removeEventListener("visibilitychange", wakeCaller);
+      this._caller.leave();
       this._leave();
       this._look?.off();
       // What it celebrated is over. Home Assistant attaches the card anew when a tablet is
@@ -1657,10 +1642,6 @@ export function scoreboardCard(PadCard) {
       this._look = null;
       const c = this._config;
       const t = (key) => escapeHtml(this._t(key));
-      // The label stays; the pressed state and the speaker tell whether the caller is on.
-      const caller =
-        `<button class="caller-toggle" aria-pressed="false" title="${t("caller_hint")}">` +
-        `<span class="caller-icon" aria-hidden="true">🔇</span><span>${t("caller")}</span></button>`;
       // An icon alone: the pressed state tells whether the scoreboard fills the screen.
       const fullscreen =
         `<button type="button" class="fullscreen-toggle" aria-pressed="false" aria-label="${t("fullscreen")}"` +
@@ -1686,12 +1667,13 @@ export function scoreboardCard(PadCard) {
                   <button type="button" class="lobby-toggle" hidden><span aria-hidden="true">＋</span><span>${t(
                     "lobby_open"
                   )}</span></button>
-                  ${c.caller ? caller : ""}
+                  ${this._caller.button()}
                   ${c.show_status ? `<div class="pill" role="status"></div>` : ""}
                   ${fullscreen}
                 </div>
                 <p class="awake-hint" role="status" hidden>${t("awake_hint")}
                   <a href="${awake}" target="_blank" rel="noreferrer">${t("awake_hint_link")}</a></p>
+                ${this._caller.voiceHint()}
                 <p class="look-hint" role="status" hidden></p>
               </header>
               <div class="waits" role="status" hidden></div>
@@ -1705,6 +1687,7 @@ export function scoreboardCard(PadCard) {
               <div class="loupe" hidden aria-hidden="true"></div>
               <div class="best" role="status" hidden></div>
               <div class="celebrate" aria-hidden="true"></div>
+              ${this._caller.soundHint()}
               <div class="visually-hidden said" role="status"></div>
             </div>${overlay ? "</div>" : ""}
           </div>
@@ -1723,8 +1706,6 @@ export function scoreboardCard(PadCard) {
         again: root.querySelector(".again"),
         main: root.querySelector(".main"),
         visit: root.querySelector(".visit"),
-        caller: root.querySelector(".caller-toggle"),
-        callerIcon: root.querySelector(".caller-icon"),
         lobby: root.querySelector(".lobby-toggle"),
         fullscreen: root.querySelector(".fullscreen-toggle"),
         keypadToggle: root.querySelector(".keypad-toggle"),
@@ -1738,13 +1719,13 @@ export function scoreboardCard(PadCard) {
         said: root.querySelector(".said"),
       };
       this._showtime.built();
+      this._caller.built(root);
       this._hints = "";
       this._taken = false;
       this._el.stage?.addEventListener("dblclick", () => this._taken && leaveOverlay());
       this._initPad(this._el.visit, this._el.board);
       this._callerState = null;
       this._followed = null;
-      this._el.caller?.addEventListener("click", () => this._toggleCaller());
       this._el.lobby.addEventListener("click", () => this._lobbyAction("open"));
       this._el.fullscreen.addEventListener("click", () => this._toggleFullscreen());
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
@@ -1779,90 +1760,6 @@ export function scoreboardCard(PadCard) {
       for (const kind of ["click", "keydown"]) this._el.board.addEventListener(kind, () => this._touch());
     }
 
-    // The tap that unlocks the sound; a second tap mutes the caller again.
-    _toggleCaller() {
-      if (this.preview) return;
-      switchSound(!callerAudio.unlocked);
-      if (callerAudio.unlocked) {
-        // Each time the caller is switched on, the pack is asked for anew, with the files
-        // copied there since.
-        this._voiceFor = undefined;
-        const loading = this._followVoice();
-        // Speaking inside the tap keeps browsers from blocking later calls. With a pack, a
-        // breath does, and its own voice says the words.
-        this._speak(loading ? " " : this._t("caller_on"));
-        // Not after a call that came first, nor once somebody switched the caller off.
-        const { round } = callerVoice;
-        const greeting = (this._greeting = {});
-        loading?.then(() => round === callerVoice.round && greeting === this._greeting && this._callOut({ kind: "on" }));
-      }
-      this._showCaller();
-    }
-
-    // The voice pack the card's settings name, asked for once; until Home Assistant answers,
-    // and for a pack it does not know, the browser's voice calls. One that is still being
-    // recorded, or that lacked a call, is asked for again after a while: the sounds of new
-    // players come by themselves.
-    _followVoice() {
-      const pack = voicePackName(this._config.caller_voice);
-      const again = this._voiceLacks && Date.now() - this._voiceAsked >= VOICE_AGAIN;
-      if (this._voiceFor === pack && !again) return null;
-      if (this._voiceFor !== pack) this._voice = null;
-      this._voiceFor = pack;
-      this._voiceLacks = false;
-      this._voiceAsked = Date.now();
-      const hass = this._hass;
-      if (!pack || typeof hass.callWS !== "function" || typeof hass.fetchWithAuth !== "function") return null;
-      return this._loadVoice(pack);
-    }
-
-    async _loadVoice(pack) {
-      let voice = null;
-      try {
-        voice = voicePack(await this._hass.callWS({ type: "homedarts/voice_pack", pack }));
-      } catch (error) {
-        // An unknown pack leaves the calls to the browser's voice. Without an answer, as
-        // while the Wi-Fi is away, the sounds from before stay.
-        if (error?.code !== "not_found") voice = this._voice;
-      }
-      if (this._voiceFor !== pack) return;
-      this._voice = voice;
-      this._voiceLacks = !this._voice;
-    }
-
-    // A call in the pack's sounds where it has them, in the browser's voice where not; with a
-    // pack, every call waits for the one before.
-    _callOut(call) {
-      this._greeting = null;
-      const t = (key) => this._t(key);
-      const words = callerText(call, t);
-      const voice = this._voice;
-      const context = callerAudio.context;
-      if (!voice || !context) {
-        this._speak(words);
-        return;
-      }
-      const parts = callerSounds(call, (key) => voice.sounds.has(key), t) ?? [{ text: words }];
-      if (voice.recorded && parts.some((part) => part.text)) this._voiceLacks = true;
-      const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
-      const hass = this._hass;
-      const options = {
-        round: callerVoice.round,
-        lang: voiceLanguage(hass),
-        fetch: (url) => hass.fetchWithAuth(url),
-        context,
-        even: voice.recorded,
-      };
-      callerVoice.queue = callerVoice.queue.then(() => playCall(plan, words, options));
-    }
-
-    _showCaller() {
-      const button = this._el.caller;
-      if (!button) return;
-      button.setAttribute("aria-pressed", String(callerAudio.unlocked));
-      this._el.callerIcon.textContent = callerAudio.unlocked ? "🔊" : "🔇";
-    }
-
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
     // of the user comes in its place.
     _celebrate(previous, current) {
@@ -1881,10 +1778,6 @@ export function scoreboardCard(PadCard) {
       return newBestHtml(bests, this._ui());
     }
 
-    _speak(text) {
-      utter(text, voiceLanguage(this._hass));
-    }
-
     _announce(visit, view, tournament) {
       if (this._away) return;
       const current = callerState(visit, view, this._callerState, this._state("practice"));
@@ -1894,16 +1787,7 @@ export function scoreboardCard(PadCard) {
       const followed = tournamentCallState(tournament);
       const before = this._tournamentCall;
       this._tournamentCall = followed;
-      if (!this._config.caller || !callerAudio.unlocked || this.preview) return;
-      this._followVoice();
-      const calls = [
-        ...callerCalls(previous, current, this._config),
-        ...tournamentCalls(before, followed, this._config),
-      ];
-      for (const call of unsaid(this._deviceId, this._hass.states, calls)) {
-        if (call.kind === "fanfare") playFanfare();
-        else this._callOut(call);
-      }
+      this._caller.announce(previous, current, tournamentCalls(before, followed, this._config));
     }
 
     // New game screen -----------------------------------------------------------
@@ -2559,6 +2443,7 @@ export function scoreboardCard(PadCard) {
     // A tap or a key at the screen.
     _touch() {
       this._activity = Date.now();
+      this._caller.touch();
       wakeCaller();
       if (this._idle) {
         this._idleOff();
@@ -2734,7 +2619,7 @@ export function scoreboardCard(PadCard) {
       const t = (key) => this._t(key);
       const overlay = this._overlay;
       this._stage();
-      this._showCaller();
+      this._caller.show();
       const [status, statusText] = this._status();
       this.style.setProperty("--ad-status", STATUS_COLORS[status]);
       this.style.setProperty("--ad-card-accent", cssColor(c.accent_color, "var(--primary-color)"));

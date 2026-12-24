@@ -1013,6 +1013,36 @@
     "voice_pack_bot": {
       "message": "Bot"
     },
+    "voice_pack_ordinals": {
+      "message": "primer, segundo, tercer, cuarto, quinto, sexto, séptimo, octavo, noveno, décimo, undécimo"
+    },
+    "voice_pack_leg_number": {
+      "message": "¡Game shot, y el {number} leg!"
+    },
+    "voice_pack_set": {
+      "message": "¡Game shot, y el set!"
+    },
+    "voice_pack_game_on": {
+      "message": "¡Game on!"
+    },
+    "voice_pack_first": {
+      "message": "empieza."
+    },
+    "voice_pack_leads": {
+      "message": "gana"
+    },
+    "voice_pack_to": {
+      "message": "a"
+    },
+    "voice_pack_zero": {
+      "message": "cero"
+    },
+    "voice_pack_level": {
+      "message": "{legs} legs para cada uno."
+    },
+    "voice_pack_level_one": {
+      "message": "Un leg para cada uno."
+    },
     "voice_pack_name": {
       "message": "El paquete de voz {pack} no tiene un nombre de carpeta válido: hasta 64 letras, cifras, espacios, puntos, guiones y guiones bajos que empiecen y terminen con una letra o una cifra."
     },

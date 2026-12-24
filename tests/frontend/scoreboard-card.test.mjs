@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, READY, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
+import { $, $$, READY, loadCards, makeHass, mount, settle, text, update, Utterance, window } from "./dom.mjs";
 
 await loadCards();
 
@@ -47,12 +47,6 @@ const slots = (card) =>
 
 // Speech and sound as a browser offers them, recorded.
 const spoken = [];
-class Utterance {
-  constructor(words) {
-    this.text = words;
-    this.lang = "";
-  }
-}
 const speech = {
   speak: (utterance) => spoken.push([utterance.text, utterance.lang]),
   cancel: () => spoken.push(["cancel"]),
@@ -64,46 +58,20 @@ class FakeAudioContext {
     this.currentTime = 2;
     this.destination = { name: "speakers" };
     this.resumed = 0;
-    this.tones = [];
   }
 
   resume() {
     this.resumed += 1;
   }
-
-  createOscillator() {
-    const tone = {
-      frequency: {},
-      connect: (node) => {
-        tone.output = node;
-        return node;
-      },
-      start: (at) => (tone.start = at),
-      stop: (at) => (tone.stop = at),
-    };
-    this.tones.push(tone);
-    return tone;
-  }
-
-  createGain() {
-    const ramp = [];
-    return {
-      ramp,
-      gain: {
-        setValueAtTime: (value, at) => ramp.push([value, Number(at.toFixed(2))]),
-        exponentialRampToValueAtTime: (value, at) => ramp.push([value, Number(at.toFixed(2))]),
-      },
-      connect(node) {
-        this.output = node;
-        return node;
-      },
-    };
-  }
 }
 window.speechSynthesis = speech;
 globalThis.SpeechSynthesisUtterance = Utterance;
 const tap = (card) => $(card, ".caller-toggle").click();
-const said = () => spoken.splice(0).map(([words]) => words);
+// One call after the other: what was said once the last of them has come to its end.
+const said = async () => {
+  await settle();
+  return spoken.splice(0).map(([words]) => words);
+};
 
 test("with the bull mode 50/50 the scoreboard shows 50 points for the outer bull", () => {
   const outer = { number: 25, multiplier: 1, bed: "SingleOuter", score: 50 };
@@ -455,7 +423,7 @@ test("the caller is off by default and says nothing", () => {
   assert.deepEqual(spoken, []);
 });
 
-test("a tap switches the caller on, even without Web Audio, and a second tap mutes it", () => {
+test("a tap switches the caller on, even without Web Audio, and a second tap mutes it", async () => {
   const { hass, card } = setup(x01(501), { caller: true });
   const button = $(card, ".caller-toggle");
   // The label stays; the pressed state and the speaker tell whether the caller is on.
@@ -470,8 +438,8 @@ test("a tap switches the caller on, even without Web Audio, and a second tap mut
   assert.deepEqual(state(), ["true", "🔊Caller", "Tap to switch the caller on or off"]);
   card.hass = update(hass, visit());
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-  // Without an audio context the fanfare stays silent.
-  assert.deepEqual(said(), ["180"]);
+  // Without an audio context there is no crowd.
+  assert.deepEqual(await said(), ["180"]);
   assert.equal(contexts.length, 0);
 
   tap(card);
@@ -479,36 +447,19 @@ test("a tap switches the caller on, even without Web Audio, and a second tap mut
   assert.deepEqual(state(), ["false", "🔇Caller", "Tap to switch the caller on or off"]);
 });
 
-test("the caller unlocks the prefixed audio context of Safari and plays a fanfare for 180", () => {
+test("the caller unlocks the prefixed audio context of Safari", async () => {
   window.webkitAudioContext = FakeAudioContext;
   const { hass, card } = setup(x01(501), { caller: true });
   tap(card);
   assert.equal(contexts.length, 1);
   assert.equal(contexts[0].resumed, 1);
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-  assert.deepEqual(said(), ["Caller on", "180"]);
-  const tones = contexts[0].tones;
-  assert.deepEqual(
-    tones.map((tone) => [tone.frequency.value, tone.type, Number(tone.start.toFixed(2)), Number(tone.stop.toFixed(2))]),
-    [
-      [523.25, "triangle", 2, 3],
-      [659.25, "triangle", 2.14, 3.14],
-      [783.99, "triangle", 2.28, 3.28],
-      [1046.5, "triangle", 2.42, 3.42],
-    ]
-  );
-  assert.deepEqual(tones[0].output.ramp, [
-    [0.0001, 2],
-    [0.25, 2.02],
-    [0.0001, 2.3],
-  ]);
-  assert.deepEqual(tones[3].output.ramp.at(-1), [0.0001, 3.32]);
-  assert.equal(tones[3].output.output, contexts[0].destination);
+  assert.deepEqual(await said(), ["Caller on", "180"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("later taps resume the one shared audio context, and the voice speaks the card's language", () => {
+test("later taps resume the one shared audio context, and the voice speaks the card's language", async () => {
   window.AudioContext = FakeAudioContext;
   const { hass, card } = setup({}, { caller: true });
   // Without a locale the caller speaks Home Assistant's language, or English.
@@ -518,12 +469,12 @@ test("later taps resume the one shared audio context, and the voice speaks the c
   assert.equal(contexts[0].resumed, 2);
   assert.deepEqual(spoken.splice(0), [["Caller an", "de"]]);
   tap(card);
-  said();
+  await said();
   card.hass = { ...hass, locale: undefined, language: undefined };
   tap(card);
   assert.deepEqual(spoken.splice(0), [["Caller on", "en"]]);
   tap(card);
-  said();
+  await said();
   // A regional variant keeps its voice; Italian gets the English words, so an English voice.
   for (const [lang, voice] of [
     ["en-GB", "en-GB"],
@@ -537,21 +488,21 @@ test("later taps resume the one shared audio context, and the voice speaks the c
     tap(card);
     assert.equal(spoken.splice(0)[0][1], voice, lang);
     tap(card);
-    said();
+    await said();
   }
 });
 
-test("the caller calls what counts: a visit's score, what a player requires, busts and the match", () => {
+test("the caller calls what counts: a visit's score, what a player requires, busts and the match", async () => {
   const { hass, card } = setup(x01(501), { caller: true });
   tap(card);
-  said();
+  await said();
   let next = update(hass, { ...visit(T20, dart(5, 1), dart(1, 1)), ...x01(435, ["T20", "S5", "S1"]) });
   card.hass = next;
-  assert.deepEqual(said(), ["66"]);
+  assert.deepEqual(await said(), ["66"]);
 
   next = update(next, { ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
   card.hass = next;
-  assert.deepEqual(said(), ["Sam, you require 40"]);
+  assert.deepEqual(await said(), ["Sam, you require 40"]);
 
   // A bust is "No score", without the sum of its darts before it.
   next = update(next, {
@@ -559,39 +510,39 @@ test("the caller calls what counts: a visit's score, what a player requires, bus
     ...x01(40, ["S20", "S20", "S5"], { player: 2, name: "Sam", checkout: "D20", bust: true }),
   });
   card.hass = next;
-  assert.deepEqual(said(), ["No score"]);
+  assert.deepEqual(await said(), ["No score"]);
 
   next = update(next, { ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
   card.hass = next;
-  assert.deepEqual(said(), ["Sam, you require 40"]);
+  assert.deepEqual(await said(), ["Sam, you require 40"]);
   next = update(next, {
     ...visit(dart(20, 2)),
     ...x01(0, ["D20"], { player: 2, name: "Sam", won: true, winner: 2 }),
   });
   card.hass = next;
-  assert.deepEqual(said(), ["Game shot, and the match, Sam!"]);
+  assert.deepEqual(await said(), ["Game shot, and the match, Sam!"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("the caller counts a visit from where it started, also after a state it missed", () => {
+test("the caller counts a visit from where it started, also after a state it missed", async () => {
   // Alex alone; the takeout after the 140 goes by unseen, as on a tablet that woke up.
   const alone = (remaining, keys, from) => x01(remaining, keys, { visit_from: from, scores: [PLAYERS[0]] });
   const { hass, card } = setup(alone(501, [], 501), { caller: true });
   tap(card);
-  said();
+  await said();
   let next = update(hass, { ...visit(T20, T20, dart(20, 1)), ...alone(361, ["T20", "T20", "S20"], 501) });
   card.hass = next;
-  assert.deepEqual(said(), ["140"]);
+  assert.deepEqual(await said(), ["140"]);
   const one = dart(1, 1);
   next = update(next, { ...visit(one, one, one), ...alone(358, ["S1", "S1", "S1"], 361) });
   card.hass = next;
-  assert.deepEqual(said(), ["3"]);
+  assert.deepEqual(await said(), ["3"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("a scoreboard that comes back calls and celebrates nothing that happened while it was away", () => {
+test("a scoreboard that comes back calls and celebrates nothing that happened while it was away", async () => {
   const ways = {
     // Away on another view: Home Assistant gives the card the new states once it is back.
     "another view": (card, states) => {
@@ -617,35 +568,35 @@ test("a scoreboard that comes back calls and celebrates nothing that happened wh
   for (const [way, away] of Object.entries(ways)) {
     const { hass, card } = setup(x01(40, [], { checkout: "D20" }), { caller: true });
     tap(card);
-    said();
+    await said();
     // Meanwhile Alex threw the match.
     const won = update(hass, { ...visit(dart(20, 2)), ...x01(0, ["D20"], { won: true, winner: 1 }) });
     away(card, won);
-    assert.deepEqual(said(), [], way);
+    assert.deepEqual(await said(), [], way);
     assert.equal($(card, ".celebrate").children.length, 0, way);
     // What happens after the return is called and celebrated again.
     const next = update(won, { ...visit(), ...x01(501, []) });
     card.hass = next;
     card.hass = update(next, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-    assert.deepEqual(said(), ["180"], way);
+    assert.deepEqual(await said(), ["180"], way);
     assert.equal($(card, ".celebrate .moment").className, "moment max", way);
     tap(card);
-    said();
+    await said();
   }
 });
 
-test("a connection that drops while nothing changes loses no call", () => {
+test("a connection that drops while nothing changes loses no call", async () => {
   const { hass, card } = setup(x01(501), { caller: true });
   tap(card);
-  said();
+  await said();
   card.hass = { ...hass, connected: false };
   card.hass = { ...hass, connected: true };
   // Home Assistant fetches every state anew after it reconnected.
   card.hass = update(hass, {});
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-  assert.deepEqual(said(), ["180"]);
+  assert.deepEqual(await said(), ["180"]);
   tap(card);
-  said();
+  await said();
   // A scoreboard that leaves before it saw Home Assistant comes back as a new one.
   const bare = mount("homedarts-scoreboard-card");
   bare.remove();
@@ -657,51 +608,51 @@ test("a connection that drops while nothing changes loses no call", () => {
 test("a scoreboard that comes back to an unchanged game calls the very next dart", async () => {
   const { hass, card } = setup(x01(40, [], { checkout: "D20" }), { caller: true });
   tap(card);
-  said();
+  await said();
   // Away on another view and back between two darts: Home Assistant has no new states.
   card.remove();
   document.body.append(card);
   await new Promise((resolve) => setTimeout(resolve));
   card.hass = update(hass, { ...visit(dart(20, 2)), ...x01(0, ["D20"], { won: true, winner: 1 }) });
-  assert.deepEqual(said(), ["Game shot, and the match, Alex!"]);
+  assert.deepEqual(await said(), ["Game shot, and the match, Alex!"]);
   assert.ok($(card, ".celebrate").children.length > 0);
   tap(card);
-  said();
+  await said();
 });
 
-test("two scoreboards of one board in a view call every call once", () => {
+test("two scoreboards of one board in a view call every call once", async () => {
   // A large scoreboard and a smaller one beside it, both with the caller; one tap unlocks both.
   const { hass, card } = setup(x01(501), { caller: true });
   const beside = mount("homedarts-scoreboard-card", hass, { caller: true, full_height: false });
   tap(card);
-  said();
-  const show = (states) => {
+  await said();
+  const show = async (states) => {
     card.hass = states;
     beside.hass = states;
-    return said();
+    return await said();
   };
   let next = update(hass, { ...visit(T20, T20, dart(20, 1)), ...x01(361, ["T20", "T20", "S20"]) });
-  assert.deepEqual(show(next), ["140"]);
+  assert.deepEqual(await show(next), ["140"]);
   next = update(next, { ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
-  assert.deepEqual(show(next), ["Sam, you require 40"]);
+  assert.deepEqual(await show(next), ["Sam, you require 40"]);
   next = update(next, {
     ...visit(dart(20, 1), dart(20, 1), dart(5, 1)),
     ...x01(40, ["S20", "S20", "S5"], { player: 2, name: "Sam", checkout: "D20", bust: true }),
   });
-  assert.deepEqual(show(next), ["No score"]);
+  assert.deepEqual(await show(next), ["No score"]);
   // A call that only the card beside makes is still made, once.
   card.setConfig({ type: "custom:homedarts-scoreboard-card", caller: true, call_checkouts: false });
   next = update(next, { ...visit(), ...x01(40, [], { player: 2, name: "Sam", checkout: "D20" }) });
   card.hass = next;
-  assert.deepEqual(said(), []);
+  assert.deepEqual(await said(), []);
   beside.hass = next;
-  assert.deepEqual(said(), ["Sam, you require 40"]);
+  assert.deepEqual(await said(), ["Sam, you require 40"]);
   tap(card);
-  said();
+  await said();
   beside.remove();
 });
 
-test("two scoreboards of one board that word a dart or a route differently call it once", () => {
+test("two scoreboards of one board that word a dart or a route differently call it once", async () => {
   const { hass, card } = setup(x01(100, [], { checkout: "T20 D20" }), {
     caller: true,
     call_darts: "bed",
@@ -715,36 +666,36 @@ test("two scoreboards of one board that word a dart or a route differently call 
     full_height: false,
   });
   tap(card);
-  said();
+  await said();
   const next = update(hass, { ...visit(T20), ...x01(40, ["T20"], { checkout: "D20" }) });
   card.hass = next;
   beside.hass = next;
   // The card beside would say the dart as its score, 60: the first card said it as its bed.
-  assert.deepEqual(said(), ["Treble 20", "40: Double 20"]);
+  assert.deepEqual(await said(), ["Treble 20", "40: Double 20"]);
   tap(card);
-  said();
+  await said();
   beside.remove();
 });
 
-test("before the opening double a visit is no score, and without double out 180 can be required", () => {
+test("before the opening double a visit is no score, and without double out 180 can be required", async () => {
   const { hass, card } = setup(x01(501, [], { opened: false }), { caller: true });
   tap(card);
-  said();
+  await said();
   let next = update(hass, {
     ...visit(T20, T20, T20),
     ...x01(501, ["T20", "T20", "T20"], { opened: false }),
   });
   card.hass = next;
   // No fanfare for darts that did not count.
-  assert.deepEqual(said(), ["No score"]);
+  assert.deepEqual(await said(), ["No score"]);
   next = update(next, { ...visit(), ...x01(180, [], { player: 2, name: "Sam", checkout: "T20 T20 T20" }) });
   card.hass = next;
-  assert.deepEqual(said(), ["Sam, you require 180"]);
+  assert.deepEqual(await said(), ["Sam, you require 180"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("Cricket calls the marks of a visit, not points", () => {
+test("Cricket calls the marks of a visit, not points", async () => {
   const players = [
     { player: 1, name: "Alex", marks: [0, 0, 0, 0, 0, 0, 0], points: 0 },
     { player: 2, name: "Sam", marks: [0, 0, 0, 0, 0, 0, 0], points: 0 },
@@ -752,63 +703,61 @@ test("Cricket calls the marks of a visit, not points", () => {
   const cricket = (keys) => game({ game: "cricket", target: "T20", scores: players, visit: keys });
   const { hass, card } = setup(cricket([]), { caller: true });
   tap(card);
-  said();
+  await said();
   card.hass = update(hass, { ...visit(T20, dart(19, 1), dart(3, 1)), ...cricket(["T20", "S19", "S3"]) });
-  assert.deepEqual(said(), ["4 marks"]);
+  assert.deepEqual(await said(), ["4 marks"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("alone, the caller calls the requirement without a name and the leg", () => {
+test("alone, the caller calls the requirement without a name and the leg", async () => {
   const alone = (attributes) => game({ scores: [], name: null, ...attributes });
   const { hass, card } = setup(alone({ remaining: 60 }), { caller: true }, { language: "de" });
   tap(card);
   assert.deepEqual(spoken.splice(0), [["Caller an", "de"]]);
   let next = update(hass, alone({ remaining: 40, checkout: "D20" }));
   card.hass = next;
-  assert.deepEqual(said(), ["Du brauchst 40"]);
+  assert.deepEqual(await said(), ["Du brauchst 40"]);
   next = update(next, { ...visit(dart(20, 2)), ...alone({ remaining: 0, won: true, visit: ["D20"] }) });
   card.hass = next;
-  assert.deepEqual(said(), ["Game shot, und das Leg!"]);
+  assert.deepEqual(await said(), ["Game shot, und das Leg!"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("the bull round of Halve-It counts both bull beds, on the board and in the call", () => {
+test("the bull round of Halve-It counts both bull beds, on the board and in the call", async () => {
   const halveIt = (keys) =>
     game({ game: "halve_it", round: 9, rounds: 9, target: "25", points: 40, scores: [{ player: 1, points: 40 }], visit: keys });
   const { hass, card } = setup(halveIt([]), { caller: true });
   assert.equal(text(card, ".main .route"), "Bull (25/50)");
   tap(card);
-  said();
+  await said();
   card.hass = update(hass, { ...visit(dart(25, 1), dart(25, 2), dart(20, 1)), ...halveIt(["25", "BULL", "S20"]) });
-  assert.deepEqual(said(), ["75"]);
+  assert.deepEqual(await said(), ["75"]);
   tap(card);
-  said();
+  await said();
 });
 
-test("each kind of call can be switched off", () => {
+test("each kind of call can be switched off", async () => {
   const options = { caller: true, call_scores: false, call_checkouts: false, call_results: false, call_sounds: false };
   const { hass, card } = setup(x01(100), options);
   tap(card);
-  said();
+  await said();
   let next = update(hass, { ...visit(T20, T20, T20), ...x01(100, ["T20", "T20", "T20"], { bust: true }) });
   card.hass = next;
   next = update(next, { ...visit(), ...x01(40, [], { player: 2, checkout: "D20" }) });
   card.hass = next;
   card.hass = update(next, x01(0, ["D20"], { player: 2, won: true, winner: 2 }));
-  assert.deepEqual(said(), []);
+  assert.deepEqual(await said(), []);
 
   const sounds = setup(x01(501), { caller: true, call_sounds: false });
-  const before = contexts[0].tones.length;
   sounds.card.hass = update(sounds.hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
-  assert.deepEqual(said(), ["180"]);
-  assert.equal(contexts[0].tones.length, before);
+  assert.deepEqual(await said(), ["180"]);
   tap(sounds.card);
-  said();
+  await said();
 });
 
-test("the preview neither unlocks nor speaks", () => {
+test("the preview neither unlocks nor speaks", async () => {
   const { hass, card } = setup(x01(501), { caller: true });
   card.preview = true;
   tap(card);
@@ -818,11 +767,11 @@ test("the preview neither unlocks nor speaks", () => {
   // Unlocked by another card on the page, the preview still stays silent.
   const live = setup({}, { caller: true }).card;
   tap(live);
-  said();
+  await said();
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
   assert.deepEqual(spoken, []);
   tap(live);
-  said();
+  await said();
 });
 
 test("without speech synthesis the caller stays silent", (t) => {
@@ -835,7 +784,7 @@ test("without speech synthesis the caller stays silent", (t) => {
   const { hass, card } = setup({}, { caller: true });
   tap(card);
   card.hass = update(hass, visit(dart(20, 1), dart(20, 1), dart(20, 1)));
-  assert.equal($(card, ".caller-toggle").getAttribute("aria-pressed"), "true");
+  assert.equal($(card, ".caller-toggle").textContent, "🔇No voice");
   window.speechSynthesis = speech;
   card.hass = update(hass, visit(dart(20, 1), dart(20, 1), dart(19, 1)));
   delete window.speechSynthesis;

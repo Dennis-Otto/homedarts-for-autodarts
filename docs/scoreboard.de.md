@@ -214,22 +214,27 @@ Mit `caller: true` sagt der Bildschirm am Board das Spiel selbst an, über den L
 1. Schalte `caller` im Editor der Karte ein, oder beim automatischen Dashboard in seinen Einstellungen: der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*.
 2. Browser spielen Ton erst nach einem Tipp ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
 
+Der Bildschirm merkt es sich. Wurde die Seite neu geladen, ist der Ton von selbst wieder da, wo der Browser das erlaubt. Überall sonst steht *Für Ton tippen* einen Moment lang groß über der Anzeigetafel, und jeder Tipp darauf bringt den Ton zurück. Ein Caller, den du stumm geschaltet hast, bleibt stumm, in jedem Tab des Geräts. Ein Bildschirm ohne Touch braucht einen Browser, der eine Seite ohne Tipp klingen lässt: Fully Kiosk Browser mit **Autoplay Audio** in seinen Einstellungen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
+
 Er sagt nur an, was zählt, in der Sprache des Benutzers am Bildschirm: Deutsch, Englisch, Niederländisch, Französisch oder Spanisch.
 
-- **X01:** die Punkte einer Aufnahme, „Überworfen“ beim Überwerfen, „Keine Punkte“ vor dem öffnenden Double, „du brauchst 81“, sobald der Rest checkbar ist, „stell dir die 32“, wenn nur ein Stellwurf möglich ist, den Game shot eines Legs und des Matches und eine Fanfare bei einer 180. Der Bot heißt *Bot*.
+- **X01:** die Punkte einer Aufnahme, „Überworfen“ beim Überwerfen, „Keine Punkte“ vor dem öffnenden Double, „du brauchst 81“, sobald der Rest checkbar ist, „stell dir die 32“, wenn nur ein Stellwurf möglich ist, den Game shot eines Legs und des Matches, und nach der Ansage einer 180 jubelt ein Publikum. Ein Film oder ein Skin mit einem eigenen Ton für die 180 tritt an seine Stelle. Der Bot heißt *Bot*.
+- **Das Match drumherum:** wer beginnt, „Alex beginnt. Game on!“, oder allein nur „Game on!“, in einem Match über mehrere Legs, das wievielte gewonnen ist, „Game shot, und das zweite Leg, Alex!“, oder dass es der Satz war, und zwischen zwei Spielern vor dem nächsten Leg, wie es steht, „Alex führt 2 zu 1.“ `call_match: false` lässt es weg.
 - **Cricket-Spiele:** die Marks einer Aufnahme, etwa „5 Marks“; bei [Random Cricket](games.de.md#random-cricket) die Zahlen jedes Legs, wenn es beginnt, etwa „Die Zahlen 18, 14, 11, 7, 5, 2 und das Bull“, und bei [Hidden Cricket](games.de.md#hidden-cricket) eine Zahl, sobald ein Dart sie aufdeckt, etwa „Die 17 ist im Spiel“. **Shanghai**, **Halve-It** und **Bermuda:** die Punkte auf das Ziel; **Count-Up** und **Round the World:** die Punkte der Aufnahme; **Gotcha:** die Punkte der Aufnahme oder „Überworfen“ für eine Aufnahme, die zu weit ging; **Baseball:** die Runs.
 - **Checkout-Training, 121-Checkout und Catch 40:** was der nächste Versuch braucht.
-- **Das Ende eines Legs oder Matches:** den Game shot mit dem Dart, der es entscheidet, und nur das Match, wenn das Leg es entscheidet. Den Gewinner nennt er, wenn es nicht der Spieler am Board ist, wie bei Killer und Cut-Throat, oder wenn die letzte Runde entscheidet. Ein Leg von Shanghai, Halve-It oder Bermuda, das unentschieden endet: „Das Leg endet unentschieden. Es wird noch einmal gespielt.“
+- **Das Ende eines Legs oder Matches:** den Game shot mit dem Dart, der es entscheidet, und nur das Match, wenn das Leg es entscheidet. Den Gewinner nennt er in einem Match über mehrere Legs und überall, wo es nicht der Spieler am Board ist, wie bei Killer und Cut-Throat, oder wo die letzte Runde entscheidet. Ein Leg von Shanghai, Halve-It oder Bermuda, das unentschieden endet: „Das Leg endet unentschieden. Es wird noch einmal gespielt.“
 - **Eine Aufnahme, die als Punktzahl eingegeben wurde,** und eine, deren Ziehen das Board spät bemerkt hat, sagt er an wie jede andere. Eine zurückgenommene Aufnahme sagt er nicht noch einmal an, eine korrigierte schon.
 - **Turniere:** jedes Match beim Start, „Nächstes Match: Alex gegen Sam“, und den Sieger des Turniers.
 - Darts nach dem Überwerfen oder einem Game shot werden nicht angesagt. Killer, Golf und die anderen Trainingsspiele bekommen keine Punktansagen.
 - **Für blinde und sehbehinderte Spieler**, wenn du es einschaltest: jeden Dart, den Checkout-Weg und das nächste Ziel ([Details](#für-blinde-und-sehbehinderte-spieler)).
 
+**Er bleibt am Spiel dran.** Was eine Aufnahme brachte und wer ein Leg gewonnen hat, sagt er immer. Alles andere sagt er nur, solange es stimmt: einen Dart, bis der nächste steckt, und was jemand braucht oder worauf er zielen soll, bis er wirft, auch mitten im Wort. Eine Aufnahme, die du zurücknimmst oder korrigierst, sagt er nicht zu Ende.
+
 Ein Bildschirm, der weg war, auf einer anderen Ansicht oder ohne seine Verbindung zu Home Assistant, sagt nichts an und feiert nichts, was in der Zwischenzeit geschah, etwa ein Match, das in den Minuten davor endete; ab seiner Rückkehr sagt er das Spiel wieder an.
 
 Zwei Anzeigetafeln desselben Boards in einer Ansicht, etwa eine große und eine kleinere daneben, sagen jede Ansage einmal an: Ein Tipp auf **Caller** schaltet den Caller für beide ein, und was die eine angesagt hat, lässt die andere aus. Eine Ansage, die nur eine von beiden macht, weil die andere diese Art von Ansage ausgeschaltet hat, sagt diese eine an. Einen Dart oder einen Weg, den beide verschieden ansagen, etwa einen Dart mit seinem Feld auf der einen und mit seinen Punkten auf der anderen, sagt eine von beiden einmal an, mit ihren Worten.
 
-`call_scores`, `call_checkouts`, `call_results` und `call_sounds` schalten jede Art von Ansage ein oder aus. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+`call_scores`, `call_checkouts`, `call_results`, `call_match` und `call_sounds` schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
 
 ### Für blinde und sehbehinderte Spieler
 
@@ -244,7 +249,7 @@ call_target: true
 ```
 
 - `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt.
-- `call_route: true`: In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, mit dem Rest, den er checkt: „62: Triple 10, Doppel 16“.
+- `call_route: true`: In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, den Rest und das Feld, das als Nächstes kommt: „62: Triple 10“.
 - `call_target: true`: In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist.
 
 Eine Aufnahme von Sam bei 81 in einem Match, mit allen dreien:
@@ -252,15 +257,18 @@ Eine Aufnahme von Sam bei 81 in einem Match, mit allen dreien:
 | Am Board | Der Caller sagt |
 | --- | --- |
 | Sam ist dran | „Sam, du brauchst 81“, „Triple 19, Doppel 12“ |
-| Der erste Dart in die Single 19 | „19“, „62: Triple 10, Doppel 16“ |
+| Der erste Dart in die Single 19 | „19“, „62: Triple 10“ |
 | Der zweite Dart in die Triple 10 | „Triple 10“, „32: Doppel 16“ |
-| Der dritte Dart in die Doppel 16 | „Doppel 16“, „Game shot, und das Leg!“ |
+| Der dritte Dart in die Doppel 16 | „Doppel 16“, „Game shot, und das erste Leg, Sam!“ |
+| Die Darts sind gezogen | „Alex beginnt. Game on!“ |
+
+Wer wirft, ohne das Ende abzuwarten, verpasst nichts, was zählt: Der nächste Dart wird sofort angesagt und die Aufnahme an ihrem Ende.
 
 Die Aufnahmen des Bots bekommen die Darts, aber keinen Weg und kein Ziel. Mit einem [Voice-Pack](#voice-packs) spielen die Darts, Wege und Ziele die Dateien ihrer Felder, und die Stimme des Browsers sagt eine Ansage, für die dem Pack eine Datei fehlt.
 
 ### Eine bessere Stimme
 
-Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Roboter, etwa auf einem kleinen PC mit Linux. Home Assistant kann jede Ansage einmal mit einer Stimme einsprechen, die wie ein Mensch klingt, und der Caller spielt diese Aufnahmen von da an auf jedem Bildschirm ab:
+Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Roboter, etwa auf einem kleinen PC mit Linux; die App von Home Assistant auf Android hat gar keine. Home Assistant kann jede Ansage einmal mit einer Stimme einsprechen, die wie ein Mensch klingt, und der Caller spielt diese Aufnahmen von da an auf jedem Bildschirm ab:
 
 1. Öffne die Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) der Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte ihr Editor, dann **Caller-Optionen**.
 2. Tippe unter **Stimme** auf **Bessere Stimme aufnehmen**. Du siehst, welche Sprachausgaben Home Assistant hat, wählst eine Stimme deiner Sprache und hörst mit **Anhören** eine Probe.
@@ -290,18 +298,19 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | --- | --- |
 | Die Punkte einer Aufnahme | `0` bis `180`; `0` ist „Keine Punkte“ |
 | Überworfen | `busted` |
-| Der Game shot eines Legs | `gameshot` |
+| Der Game shot eines Legs | `gameshot`; mit seiner Nummer `gameshot_l2_n`, oder `gameshot` und `leg_2`; dann der Name des Gewinners |
 | Das Match | `matchshot`, dann der Name des Siegers |
+| Wer beginnt | Der Name des Spielers, `first_to_throw`, dann `matchon` für ein Match, wenn das Pack es hat, oder `gameon` |
 | Was ein Spieler braucht | `yr_40`, oder `you_require` und dann `c_40` oder `40`; im Match zuerst der Name des Spielers |
 | Der Name eines Spielers | Eine Datei, die wie der Spieler in Kleinbuchstaben heißt, etwa `alex.mp3`; ohne sie sagt die Stimme des Browsers den Namen |
 | [Jeder Dart](#für-blinde-und-sehbehinderte-spieler) | Mit seinem Feld `t20`, `d16`, `s5` oder `5`, `bull` für die 25 und `bullseye`, mit seinen Punkten `1` bis `60`, und `outside` für einen Fehlwurf |
 | Der Weg eines Checkouts | Die Dateien seiner Felder; mit dem Rest zuerst `c_62` oder `62` |
 | Das nächste Ziel | `bs_target_is`, dann das Ziel: `20` oder `s20`, `d16`, `t20`, `bs_any_double` für ein beliebiges Double, `bull` für das Bull und `bullseye` für das Bullseye allein |
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
-| Nur dort: Legs, Matches und Turniere | `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
+| Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen, `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2`; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
 | Nur dort: alles andere | `leave_yourself` und eine Punktzahl, `bs_any_triple`, `player_1` bis `player_4` für Spieler ohne Namen, `bot`, `caller_on` |
 
-Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht lädt. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Jede Ansage wartet, bis die davor zu Ende ist, sodass sich Ansagen nie überlagern. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt.
+Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.
 
 ## Zwischen den Spielen: Ruhemodus
 

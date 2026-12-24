@@ -10,7 +10,8 @@ import { documentation, escapeHtml, fill, learn, translate } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
-import { callerAudio, callerVoice, clearsMoments, factsOf, switchSound } from "./caller.js";
+import { clearsMoments, factsOf } from "./caller.js";
+import { callerAudio, callerVoice, switchSound } from "./caller-voice.js";
 
 const SHOW_TOOLS = {
   callerAudio,
@@ -153,6 +154,8 @@ export class Showtime {
     this.stickers = null;
     this.surprised = false;
     this.late = null;
+    // Whether the show has sounds, so that the page needs a switch for them.
+    this.hears = false;
     // The clock of the line that tells a new best.
     this.bestTimer = null;
   }
@@ -272,6 +275,19 @@ export class Showtime {
     return Boolean(place) && this.level === "full" && this.hass.user?.is_admin === true;
   }
 
+  // The show has sounds now, or none any more: this device may want them.
+  wantsSound(hears) {
+    if (this.hears === hears) return;
+    this.hears = hears;
+    this.card._caller.show();
+  }
+
+  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd.
+  sound() {
+    callerVoice.sounded = Date.now();
+    callerVoice.cheering?.stop();
+  }
+
   // Whether the caller has a button, which is the switch of every sound.
   get caller() {
     return Boolean(this.card._config.caller);
@@ -283,6 +299,11 @@ export class Showtime {
   from(source) {
     if (source === this.source) return;
     this.source = source;
+    this.show?.shown();
+  }
+
+  // The sound was switched on or off, somewhere on the page.
+  switched() {
     this.show?.shown();
   }
 

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, READY, camera, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
+import { $, $$, READY, camera, loadCards, makeHass, mount, text, settle, update, Utterance, window } from "./dom.mjs";
 
 const { language, voiceLanguage } = await loadCards();
 
@@ -214,27 +214,26 @@ const x01 = (remaining, keys = [], attributes = {}) => ({
 const visit = (...throws) => ({ "sensor.local_visit_score": score(...throws) });
 const spoken = [];
 window.speechSynthesis = { speak: (utterance) => spoken.push([utterance.text, utterance.lang]), cancel() {} };
-globalThis.SpeechSynthesisUtterance = class {
-  constructor(words) {
-    this.text = words;
-    this.lang = "";
-  }
-};
+globalThis.SpeechSynthesisUtterance = Utterance;
 
-test("the caller calls Dutch, French and Spanish games with a voice of that language", () => {
+test("the caller calls Dutch, French and Spanish games with a voice of that language", async () => {
   for (const lang of LANGUAGES) {
     const words = WORDS[lang];
     const hass = makeHass({ states: { ...READY, ...visit(), ...x01(501) }, language: lang });
     const card = mount("homedarts-scoreboard-card", hass, { caller: true });
     $(card, ".caller-toggle").click();
     assert.deepEqual(spoken.splice(0), [[words.callerOn, lang]], lang);
+    await settle();
     const sam = { player: 2, name: "Sam", checkout: "D20" };
     let next = update(hass, { ...visit(), ...x01(40, [], sam) });
     card.hass = next;
+    await settle();
     next = update(next, { ...visit(dart(20, 1), dart(20, 1), dart(5, 1)), ...x01(40, ["S20", "S20", "S5"], { ...sam, bust: true }) });
     card.hass = next;
+    await settle();
     next = update(next, { ...visit(dart(20, 2)), ...x01(0, ["D20"], { ...sam, won: true, winner: 2 }) });
     card.hass = next;
+    await settle();
     assert.deepEqual(
       spoken.splice(0),
       [words.require, words.bust, words.match].map((call) => [call, lang]),
@@ -243,7 +242,9 @@ test("the caller calls Dutch, French and Spanish games with a voice of that lang
     // A winner without a name hears the call without one, in the punctuation of the language.
     const nameless = [PLAYERS[0], { ...PLAYERS[1], name: null }];
     card.hass = update(next, { ...visit(), ...x01(40, [], { ...sam, name: null, scores: nameless }) });
+    await settle();
     card.hass = update(next, x01(0, ["D20"], { ...sam, name: null, scores: nameless, won: true, winner: 2 }));
+    await settle();
     assert.equal(spoken.splice(0).at(-1)[0], words.matchWithoutName, lang);
     // The caller is one for every card; the next language switches it on again.
     $(card, ".caller-toggle").click();

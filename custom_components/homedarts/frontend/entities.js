@@ -111,7 +111,12 @@ export const SCOREBOARD_DEFAULTS = {
   call_scores: true,
   call_checkouts: true,
   call_results: true,
+  // The crowd that cheers after a 180, and the frame of a match: who throws first, the number of
+  // the leg and the score in legs.
   call_sounds: true,
+  call_match: true,
+  // In percent, beside the volume of the device.
+  caller_volume: 100,
   // For blind and low-vision players: every dart, the route of a checkout and the next target.
   call_darts: "off",
   call_route: false,

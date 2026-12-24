@@ -1,0 +1,179 @@
+// The frame of a match: who throws first, the number of a leg, the set, and the score in legs.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  callerCalls,
+  callerSounds,
+  callerState,
+  callerText,
+  soundsAhead,
+  TEXT,
+  unsaid,
+} from "../../custom_components/homedarts/frontend/homedarts-card.js";
+
+const en = (key) => TEXT.en[key];
+
+// A state of the caller: two players in a match of X01 over so many legs, before the first dart.
+const PLAYERS = [
+  { player: 1, name: "Alex", legs: 0 },
+  { player: 2, name: "Sam", legs: 0 },
+];
+function state({ mode = "x01", game = {}, facts = [], previous = null, ...attributes } = {}) {
+  const kind = { x01: "practice", cricket: "cricket", party: "party", drill: "drill", bulloff: "bullOff" }[mode];
+  const { player = 1, scores = PLAYERS } = game;
+  const view = { mode, ...(kind ? { [kind]: { player, name: scores[player - 1]?.name ?? null, remaining: 501, route: [], visit: [], winner: null, legsToWin: 3, setsToWin: 1, teams: [], ...game, scores } } : {}) };
+  const practice = { attributes: { match: 7, fresh: true, leg: 1, starter: 1, last_leg: null, moments: facts, ...attributes } };
+  return callerState(undefined, view, previous, practice);
+}
+const legs = (...won) => PLAYERS.map((one, index) => ({ ...one, legs: won[index] }));
+const begins = (before, after, options = {}) =>
+  callerCalls(before, after, options)
+    .filter(({ kind }) => ["game_on", "standing"].includes(kind))
+    .map((call) => callerText(call, en));
+
+test("a match begins with who throws first, once", () => {
+  const off = state({ mode: "idle", match: 6, fresh: false });
+  const on = state({ previous: off });
+  assert.deepEqual(begins(off, on), ["Alex to throw first. Game on!"]);
+  assert.deepEqual(begins(on, on), []);
+  assert.deepEqual(begins(off, on, { call_match: false }), []);
+  // The next match of the same players, and the first one that the page ever saw.
+  assert.deepEqual(begins(on, state({ match: 8, starter: 2, previous: on })), ["Sam to throw first. Game on!"]);
+  const nothing = callerState(undefined, { mode: "idle" });
+  assert.deepEqual(begins(nothing, on), ["Alex to throw first. Game on!"]);
+  // In every game with players of its own, and not in a training game.
+  assert.deepEqual(begins(off, state({ mode: "party", game: { kind: "killer" } })), ["Alex to throw first. Game on!"]);
+  assert.deepEqual(begins(off, state({ mode: "cricket", game: { kind: "cricket", numbers: [], scores: legs(0, 0).map((one) => ({ ...one, marks: [] })) } })), [
+    "Alex to throw first. Game on!",
+  ]);
+  assert.deepEqual(begins(off, state({ mode: "drill", game: { kind: "doubles", target: "D1" } })), []);
+  // Alone, everybody knows who throws; a player without a name has a number, and the bot is the bot.
+  assert.deepEqual(begins(off, state({ game: { scores: [PLAYERS[0]] } })), ["Game on!"]);
+  assert.deepEqual(begins(off, state({ starter: 2, game: { scores: [PLAYERS[0], { player: 2, name: null }] } })), ["Player 2 to throw first. Game on!"]);
+  assert.deepEqual(begins(off, state({ starter: 2, game: { scores: [PLAYERS[0], { player: 2, name: null, bot: true }] } })), ["Bot to throw first. Game on!"]);
+  assert.deepEqual(begins(off, state({ starter: 3 })), ["Player 3 to throw first. Game on!"]);
+});
+
+test("a match that is under way has begun already", () => {
+  const off = state({ mode: "idle", match: 6 });
+  // It began with its first dart, or it comes back after Home Assistant was away.
+  assert.deepEqual(begins(off, state({ fresh: false, game: { visit: ["T20"] } })), []);
+  assert.deepEqual(begins(off, state({ game: { visit: ["T20"] } })), []);
+  const on = state({ previous: off });
+  const away = callerState(undefined, { mode: "idle" }, on, undefined);
+  assert.deepEqual(begins(away, state({ previous: away })), []);
+  // Before the bull-off nobody knows who throws first; its winner does.
+  const bull = state({ mode: "bulloff", starter: null });
+  assert.deepEqual(begins(off, bull), []);
+  assert.deepEqual(begins(bull, state({ starter: 2, fresh: false, previous: bull })), ["Sam to throw first. Game on!"]);
+});
+
+test("every leg after the first one begins with the score in legs and who throws first", () => {
+  const leg = (number, ...won) => state({ leg: number, starter: 2 - (number % 2), fresh: false, last_leg: { leg: number - 1 }, game: { scores: legs(...won) } });
+  // One leg says itself who is ahead.
+  assert.deepEqual(begins(leg(1, 0, 0), leg(2, 1, 0)), ["Sam to throw first. Game on!"]);
+  assert.deepEqual(begins(leg(2, 1, 0), leg(3, 1, 1)), ["One leg each.", "Alex to throw first. Game on!"]);
+  assert.deepEqual(begins(leg(2, 1, 0), leg(3, 2, 0)), ["Alex leads 2 to 0.", "Alex to throw first. Game on!"]);
+  assert.deepEqual(begins(leg(3, 1, 1), leg(4, 1, 2)), ["Sam leads 2 to 1.", "Sam to throw first. Game on!"]);
+  assert.deepEqual(begins(leg(4, 1, 2), leg(5, 2, 2)), ["2 legs each.", "Alex to throw first. Game on!"]);
+  // An undo that brings back the leg before begins nothing.
+  assert.deepEqual(begins(leg(3, 1, 1), leg(2, 1, 0)), []);
+  // More players, teams and sets have no score that a word says; alone, a leg needs no beginning.
+  const third = (game) => begins(leg(2, 1, 0), state({ leg: 3, fresh: false, game }));
+  const three = [...legs(1, 1), { player: 3, name: "Kim", legs: 0 }];
+  assert.deepEqual(third({ scores: three }), ["Alex to throw first. Game on!"]);
+  assert.deepEqual(third({ scores: legs(1, 1), teams: [{}, {}] }), ["Alex to throw first. Game on!"]);
+  assert.deepEqual(third({ scores: legs(1, 1), setsToWin: 2 }), ["Alex to throw first. Game on!"]);
+  assert.deepEqual(third({ scores: [{ ...PLAYERS[0], legs: 2 }] }), []);
+});
+
+// The calls of a leg that seat 1 won with a dart, or `more` of the fact.
+function won(attributes = {}, more = {}, options = {}, thrower = 1) {
+  const before = state({ fresh: false, last_leg: { leg: 1 }, leg: 2, ...attributes });
+  const facts = [
+    { id: 5, type: "visit", visit: 3, seat: thrower, beds: ["D20"], bust: false },
+    { id: 6, type: "leg_won", visit: 3, seat: 1, how: "darts", decides: "leg", ...more },
+  ];
+  const after = state({ fresh: false, last_leg: { leg: 1 }, leg: 2, ...attributes, ...more.after, previous: before, facts });
+  return callerCalls(before, after, options);
+}
+const said = (...about) => won(...about).map((call) => callerText(call, en));
+
+test("a leg of several has its number and its winner", () => {
+  assert.deepEqual(said(), ["Game shot, and the second leg, Alex!"]);
+  assert.deepEqual(said({ leg: 11 }), ["Game shot, and the eleventh leg, Alex!"]);
+  // Nobody counts any further.
+  assert.deepEqual(said({ leg: 12 }), ["Game shot, and the leg, Alex!"]);
+  assert.deepEqual(said({}, {}, { call_match: false }), ["Game shot, and the leg!"]);
+  assert.deepEqual(said({}, {}, { call_match: false }, 2), ["Game shot, and the leg, Alex!"]);
+  // The last round decides a leg with the takeout, which begins the next one at once.
+  assert.deepEqual(said({ mode: "party" }, { how: "rounds", after: { leg: 3, last_leg: { leg: 2 } } }).slice(0, 1), ["Game shot, and the second leg, Alex!"]);
+  // A set is more than its last leg, whose number nobody tells within a set.
+  const sets = { game: { setsToWin: 2 } };
+  assert.deepEqual(said(sets, { decides: "set" }), ["Game shot, and the set, Alex!"]);
+  assert.deepEqual(said(sets), ["Game shot, and the leg, Alex!"]);
+  // One leg wins the match: nothing to count. Alone, nobody needs a name, and some have none.
+  assert.deepEqual(said({ game: { legsToWin: 1 } }), ["Game shot, and the leg!"]);
+  assert.deepEqual(said({ game: { scores: [PLAYERS[0]] } }), ["Game shot, and the second leg!"]);
+  assert.deepEqual(said({ game: { ...sets.game, scores: [PLAYERS[0]] } }, { decides: "set" }), ["Game shot, and the set!"]);
+  // An integration that tells no number of the leg.
+  assert.deepEqual(said({ leg: null, last_leg: null }), ["Game shot, and the leg, Alex!"]);
+});
+
+test("two scoreboards of a board say a leg once, also where only one of them counts the legs", () => {
+  const [counted] = won();
+  const [plain] = won({}, {}, { call_match: false });
+  const states = {};
+  assert.deepEqual(unsaid("frame", states, [counted]), [counted]);
+  assert.deepEqual(unsaid("frame", states, [plain]), []);
+});
+
+test("the frame in the sounds of a pack: those of darts-caller, those of HomeDarts, and nothing in between", () => {
+  const sounds = (call, ...keys) => callerSounds(call, (key) => keys.includes(key), en)?.map(({ sound, text }) => sound ?? { text }) ?? null;
+  const [leg] = won();
+  assert.deepEqual(sounds(leg, "gameshot_l2_n", "gameshot", "alex"), ["gameshot_l2_n", "alex"]);
+  assert.deepEqual(sounds(leg, "gameshot", "leg_2", "alex"), ["gameshot", "leg_2", "alex"]);
+  // Everybody saw who threw the last dart: without a sound for the name, no other voice says it.
+  assert.deepEqual(sounds(leg, "gameshot"), ["gameshot"]);
+  assert.deepEqual(sounds(won({}, {}, {}, 2)[0], "gameshot"), ["gameshot", { text: "Alex" }]);
+  assert.equal(sounds(leg, "leg_2"), null);
+  const set = { kind: "leg", set: true, name: "Alex", seen: true };
+  assert.deepEqual(sounds(set, "gameshot_set", "gameshot", "alex"), ["gameshot_set", "alex"]);
+  assert.deepEqual(sounds(set, "gameshot", "alex"), ["gameshot", "alex"]);
+
+  const first = { kind: "game_on", player: 1, name: "Alex", players: 2, match: true };
+  assert.deepEqual(sounds(first, "alex", "first_to_throw", "gameon"), ["alex", "first_to_throw", "gameon"]);
+  assert.deepEqual(sounds(first, "alex", "matchon", "gameon"), ["alex", "matchon"]);
+  assert.deepEqual(sounds({ ...first, match: undefined }, "alex", "matchon", "gameon"), ["alex", "gameon"]);
+  assert.deepEqual(sounds(first, "alex", "first_to_throw"), ["alex", "first_to_throw"]);
+  assert.deepEqual(sounds(first, "first_to_throw", "gameon"), ["gameon"]);
+  assert.equal(sounds(first, "alex"), null);
+  assert.equal(sounds(first, "first_to_throw"), null);
+  assert.deepEqual(sounds({ ...first, players: 1 }, "alex", "matchon"), ["matchon"]);
+  assert.deepEqual(sounds({ ...first, name: null, bot: true }, "bot", "gameon"), ["bot", "gameon"]);
+
+  const score = ["leg_leads", "leg_to", "leg_zero", "1", "2"];
+  const leads = { kind: "standing", player: 1, name: "Alex", legs: 2, to: 1 };
+  assert.deepEqual(sounds(leads, "alex", ...score), ["alex", "leg_leads", "2", "leg_to", "1"]);
+  assert.deepEqual(sounds({ ...leads, to: 0 }, "alex", ...score), ["alex", "leg_leads", "2", "leg_to", "leg_zero"]);
+  assert.equal(sounds(leads, ...score), null);
+  assert.equal(sounds(leads, "alex"), null);
+  assert.deepEqual(sounds({ kind: "standing", legs: 2, to: 2 }, "legs_level_2"), ["legs_level_2"]);
+  assert.equal(sounds({ kind: "standing", legs: 2, to: 2 }, "2"), null);
+});
+
+test("the sounds that a card may need come ahead, the likeliest first, and none that this game has no call for", () => {
+  const files = (...keys) => new Map(keys.map((key) => [key, [`/media/${key}.mp3`]]));
+  const pack = { sounds: files("0", "60", "5", "busted", "alex", "kim", "t20", "gameshot_l1_n", "ambient_lobby", "yr_40", "marks_3") };
+  pack.sounds.get("60").push("/media/60+2.mp3");
+  const ahead = (options, mode = "x01") =>
+    soundsAhead(pack, { mode, names: { 1: " Alex ", 2: null } }, options).map((urls) => urls.map((url) => url.slice(7, -4)).join());
+  assert.deepEqual(ahead({}), ["alex", "busted", "60,60+2", "0", "5", "yr_40", "gameshot_l1_n"]);
+  for (const options of [{ call_darts: "bed" }, { call_route: true }, { call_target: true }]) {
+    assert.deepEqual(ahead(options).slice(0, 4), ["alex", "busted", "t20", "60,60+2"]);
+  }
+  assert.deepEqual(ahead({}, "cricket"), ["alex", "busted", "0", "marks_3", "gameshot_l1_n"]);
+  assert.deepEqual(ahead({}, "party"), ["alex", "busted", "60,60+2", "0", "5", "gameshot_l1_n"]);
+  assert.deepEqual(soundsAhead({ sounds: new Map() }, { mode: "x01", names: {} }, {}), []);
+});

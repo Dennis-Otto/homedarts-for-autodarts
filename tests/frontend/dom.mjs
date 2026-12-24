@@ -206,6 +206,19 @@ export function moreInfo(card) {
 // Lets pending promises of the card settle.
 export const settle = () => new Promise((resolve) => setImmediate(resolve));
 
+// Words that the browser has said as soon as somebody wants to know their end. The caller says
+// one call after the other, so the next one comes once this one has settled.
+export class Utterance {
+  constructor(words) {
+    this.text = words;
+    this.lang = "";
+  }
+
+  set onend(ended) {
+    ended();
+  }
+}
+
 // The real timers that the cards and the tests set and that still run, with what they
 // call. Mocked timers, happy-dom's and those of the test runner do not pass through here.
 const running = new Map();

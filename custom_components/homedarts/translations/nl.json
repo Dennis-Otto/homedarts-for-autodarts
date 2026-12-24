@@ -1013,6 +1013,36 @@
     "voice_pack_bot": {
       "message": "Bot"
     },
+    "voice_pack_ordinals": {
+      "message": "eerste, tweede, derde, vierde, vijfde, zesde, zevende, achtste, negende, tiende, elfde"
+    },
+    "voice_pack_leg_number": {
+      "message": "Game shot, en de {number} leg!"
+    },
+    "voice_pack_set": {
+      "message": "Game shot, en de set!"
+    },
+    "voice_pack_game_on": {
+      "message": "Game on!"
+    },
+    "voice_pack_first": {
+      "message": "begint."
+    },
+    "voice_pack_leads": {
+      "message": "staat voor met"
+    },
+    "voice_pack_to": {
+      "message": "tegen"
+    },
+    "voice_pack_zero": {
+      "message": "nul"
+    },
+    "voice_pack_level": {
+      "message": "{legs} legs voor allebei."
+    },
+    "voice_pack_level_one": {
+      "message": "Een leg voor allebei."
+    },
     "voice_pack_name": {
       "message": "Het stempakket {pack} heeft geen geldige mapnaam: tot 64 letters, cijfers, spaties, punten, streepjes en underscores, die met een letter of een cijfer beginnen en eindigen."
     },

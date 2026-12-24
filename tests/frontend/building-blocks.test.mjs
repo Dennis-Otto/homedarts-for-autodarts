@@ -371,7 +371,7 @@ test("the scoreboard can have seven colours of its own, and is that of the theme
     ".lobby-toggle",
     ".fullscreen-toggle",
     ".scoreboard .pill > span",
-    ".awake-hint",
+    ".awake-hint, .voice-hint",
     ".banner.rethrow",
     ".dart.bot",
     ".pad button",

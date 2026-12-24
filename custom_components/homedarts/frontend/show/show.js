@@ -78,7 +78,10 @@ export class Show {
       fills: () => time.fills,
       types: () => !time.parts.pad.hidden,
       alone: () => time.only,
-      play: (sound, options) => this.play(sound, options),
+      play: (sound, options) => {
+        if (time.sounds) time.sound();
+        return this.play(sound, options);
+      },
       complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),
     });
     // What the user wants less of gets its light form, whoever has one.
@@ -286,6 +289,7 @@ export class Show {
     // A skin with moments may have a sound or a film for each of them, and a trick has its tune: the
     // button comes with the first one.
     const heard = time.sounds && (time.only || time.tense || time.source || this.surprised || films.all.some((one) => !one.picture));
+    time.wantsSound(Boolean(heard));
     const on = this.card.callerAudio.unlocked;
     this.sound.hidden = !time.taps || time.preview || time.caller || !heard;
     if (on) this.sounds.awake();

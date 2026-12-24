@@ -28,7 +28,7 @@ from .local_helpers import until
 ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
 # How many calls a recorded pack has.
-SOUNDS = 474
+SOUNDS = 501
 
 
 def folders(hass, tmp_path: Path) -> Path:
@@ -366,6 +366,28 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "caller_on": "Caller an",
         "bot": "Bot",
     }
+    # The frame of a match: who throws first, the number of a leg and the score in legs.
+    assert {
+        key: said[key]
+        for key in (
+            *("gameon", "first_to_throw", "gameshot_set", "leg_leads", "leg_to"),
+            *("leg_zero", "legs_level_1", "legs_level_2", "legs_level_10"),
+            *("gameshot_l1_n", "gameshot_l11_n"),
+        )
+    } == {
+        "gameon": "Game on!",
+        "first_to_throw": "beginnt.",
+        "gameshot_set": "Game shot, und der Satz!",
+        "leg_leads": "führt",
+        "leg_to": "zu",
+        "leg_zero": "null",
+        "legs_level_1": "Ein Leg für beide.",
+        "legs_level_2": "2 Legs für beide.",
+        "legs_level_10": "10 Legs für beide.",
+        "gameshot_l1_n": "Game shot, und das erste Leg!",
+        "gameshot_l11_n": "Game shot, und das elfte Leg!",
+    }
+    assert "legs_level_11" not in said and "gameshot_l12_n" not in said
     # An automation may use an engine in the cloud: no names of players without a word.
     assert "names" not in json.loads((pack / voices.MARK).read_text("utf-8"))
     assert "yr_171" not in said and "yr_1" not in said

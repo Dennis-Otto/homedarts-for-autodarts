@@ -44,6 +44,7 @@ from custom_components.homedarts.services import (
     START_GAME_SCHEMA,
 )
 from custom_components.homedarts.tournament import NAMED_STAGES
+from custom_components.homedarts.voices import NUMBERED_LEGS
 
 from .local_helpers import entity_id, setup_local
 
@@ -326,6 +327,20 @@ def test_each_file_of_card_texts_is_json_after_export_default(language):
             '"visit": "Current visit", with a comma after every text but the last.'
         )
     assert all(isinstance(text, str) for text in texts.values()), path.name
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_voice_pack_counts_the_legs_in_the_words_of_the_scoreboard(language):
+    """The scoreboard and a recorded pack know as many ordinals, and the same ones."""
+    path = CARD_TEXT_FILES / f"{language}.js"
+    texts = module_texts(path.read_text(encoding="utf-8"))
+    messages = json.loads(
+        (INTEGRATION / "translations" / f"{language}.json").read_text(encoding="utf-8")
+    )["exceptions"]
+    ordinals = texts["say_ordinals"]
+    assert messages["voice_pack_ordinals"]["message"] == ordinals
+    assert len(set(ordinals.split(", "))) == NUMBERED_LEGS
+    assert messages["voice_pack_leg_number"]["message"] == texts["say_leg_number"]
 
 
 def test_a_slip_in_a_file_of_card_texts_names_its_line():

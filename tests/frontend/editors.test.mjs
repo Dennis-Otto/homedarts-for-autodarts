@@ -195,9 +195,10 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     ],
     "summary_seconds",
     [
-      ["call_scores", "call_checkouts", "call_results", "call_sounds", "call_route", "call_target"],
+      ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_route", "call_target"],
       "call_darts",
       "caller_voice",
+      "caller_volume",
     ],
     [["lobby"], "lobby_games"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
@@ -229,7 +230,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.equal(caller.schema[0].schema[0].default, true);
   // For blind and low-vision players: every dart, the route and the target, all off by default.
   assert.deepEqual(
-    caller.schema[0].schema.slice(4).map((field) => [field.name, form.computeLabel(field), field.default]),
+    caller.schema[0].schema.slice(5).map((field) => [field.name, form.computeLabel(field), field.default]),
     [
       ["call_route", "Call the checkout route", false],
       ["call_target", "Call the next target", false],
@@ -246,6 +247,10 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.equal(form.computeLabel(caller.schema[2]), "Voice");
   assert.match(form.computeHelper(caller.schema[2]), /^Recorded calls sound like a person/);
   form.assertConfig({ caller_voice: "russ-bray" });
+  // How loud it is, beside the volume of the device.
+  assert.equal(form.computeLabel(caller.schema[3]), "Volume of the caller");
+  assert.equal(caller.schema[3].default, 100);
+  form.assertConfig({ caller_volume: 40, call_match: false });
 
   // The new game screen is on by default and offers every game, unless the card names some.
   assert.deepEqual([lobby.type, lobby.name, lobby.flatten], ["expandable", "lobby_section", true]);
@@ -496,24 +501,26 @@ test("the dashboard strategy has an editor with the board and the title", async 
     ]
   );
   assert.equal(scoreboard.schema[2].name, "caller_voice");
+  assert.equal(scoreboard.schema[3].name, "caller_volume");
   // The calls for blind and low-vision players, as on the scoreboard card.
-  assert.equal(scoreboard.schema[3].name, "call_darts");
+  assert.equal(scoreboard.schema[4].name, "call_darts");
   assert.deepEqual(
-    scoreboard.schema[4].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[5].schema.map((field) => [field.name, field.default]),
     [
+      ["call_match", true],
       ["call_route", false],
       ["call_target", false],
     ]
   );
-  assert.equal(scoreboard.schema[5].name, "lobby_games");
-  assert.equal(scoreboard.schema[6].selector.select.options[0].label, "Tournament");
-  assert.deepEqual(scoreboard.schema[7].selector.select.options.map((option) => option.label), [
+  assert.equal(scoreboard.schema[6].name, "lobby_games");
+  assert.equal(scoreboard.schema[7].selector.select.options[0].label, "Tournament");
+  assert.deepEqual(scoreboard.schema[8].selector.select.options.map((option) => option.label), [
     "Films, glow and confetti",
     "Glow and confetti",
     "Nothing",
   ]);
   // How much each kind of moment may show is an object of its own.
-  const rules = scoreboard.schema[8];
+  const rules = scoreboard.schema[9];
   assert.deepEqual([rules.name, rules.flatten, form.computeLabel(rules)], ["moment_rules", undefined, "Which moments"]);
   assert.deepEqual(
     rules.schema.map((field) => [field.name, form.computeLabel(field), field.selector.select.options.map((option) => option.value).join()]),
@@ -525,11 +532,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.match(form.computeHelper(rules.schema[2]), /^A bust/);
   assert.deepEqual(
-    [scoreboard.schema[9].name, ...scoreboard.schema[9].selector.select.options.map((option) => option.value)],
+    [scoreboard.schema[10].name, ...scoreboard.schema[10].selector.select.options.map((option) => option.value)],
     ["tricks", "party", "normal", "rare", "off"]
   );
   assert.deepEqual(
-    scoreboard.schema[10].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[11].schema.map((field) => [field.name, field.default]),
     [
       ["teasing", true],
       ["moments_screen", true],
