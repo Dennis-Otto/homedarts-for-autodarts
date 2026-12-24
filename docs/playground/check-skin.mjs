@@ -48,8 +48,8 @@ const TYPES = {
 const typeOf = (name) => TYPES[name.split(".").pop()] ?? "application/octet-stream";
 // What the check reads as text.
 const isText = (name) => /\.(?:m?js|css|svg|json|txt)$/.test(name);
-// A part of the check that takes longer hangs in the skin.
-const LONGEST = 60;
+// A part of the check that takes longer hangs in the skin, or draws 3D without a graphics card.
+const LONGEST = { graphics: 60, none: 240 };
 // The pictures: a game, one of its moves and the screen. Their names, such as 501-tv.png, stay:
 // the readmes of the skins show them.
 export const PICTURES = [
@@ -161,6 +161,10 @@ async function within(seconds, asked) {
   }
 }
 
+// A busy computer, such as a runner with other work, takes long to start a browser. One that has
+// ended starts no more, unless it did so in favor of another one of its own.
+const START = { longest: 60, ended: 2 };
+
 // A browser without a window, with a profile of its own that goes with it. A computer without a
 // graphics card, such as a runner of GitHub, draws WebGL with its processor.
 export async function openBrowser(program) {
@@ -168,19 +172,23 @@ export async function openBrowser(program) {
   const root = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
   const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--mute-audio", "--enable-unsafe-swiftshader", ...root, "about:blank"];
   const child = spawn(program, args, { stdio: "ignore" });
-  const ended = new Promise((resolve) => child.once("exit", resolve));
+  let gone = null;
+  const ended = new Promise((resolve) => child.once("exit", (code, signal) => resolve((gone = { by: code ?? signal, at: Date.now() }))));
   let failed = null;
-  child.once("error", (error) => (failed = error));
+  child.once("error", (error) => (failed = error.message));
   const close = async () => {
-    child.kill();
-    await within(5, ended);
+    if (child.kill()) await within(5, ended);
     // Windows lets go of the files a moment later.
     await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
   };
   try {
     let port = null;
-    for (let tries = 0; !port; tries += 1) {
-      if (failed || tries > 150) throw new Error(`${program} didn't start${failed ? `: ${failed.message}` : ""}`);
+    const began = Date.now();
+    const over = (since, seconds) => Date.now() - since > seconds * 1000;
+    while (!port) {
+      if (gone && over(gone.at, START.ended)) failed ??= `it ended with ${gone.by}`;
+      if (over(began, START.longest)) failed ??= `nothing came in ${START.longest} seconds`;
+      if (failed) throw new Error(`${program} didn't start: ${failed}`);
       await pause(100);
       port = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8").catch(() => "")).split("\n")[0];
     }
@@ -236,7 +244,7 @@ const inPage = {
       if (tries > 600) throw new Error("The scoreboard didn't load");
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    return { sizes: homedartsCheck.SIZES, plan: homedartsCheck.planOf(homedartsStage.games.names) };
+    return { graphics: homedartsStage.registry.graphics, sizes: homedartsCheck.SIZES, plan: homedartsCheck.planOf(homedartsStage.games.names) };
   },
   start: async (skin) => {
     const [first] = await homedartsStage.run(skin);
@@ -253,16 +261,21 @@ const inPage = {
   },
 };
 
-const stuck = ({ name, part }, seconds) => ({
+// Both causes look the same from here, so both are named, the likelier one first.
+const stuck = ({ name, part }, seconds, graphics) => ({
   level: "error",
   code: "stuck",
-  words: `Drawing ${name ?? part} didn't come to an end in ${seconds} seconds. Look for a loop without an end.`,
+  words:
+    `Drawing ${name ?? part} didn't come to an end in ${seconds} seconds. ` +
+    (graphics
+      ? "Look for a loop without an end, or for a picture that is far too large."
+      : `This computer has no graphics card, so 3D takes very long here: where ui.effects is "light", draw without it. If your skin has no 3D, look for a loop without an end.`),
   names: [],
   times: 1,
 });
 
 // Checks a skin, and takes its pictures where somebody wants them.
-export async function check({ place, site = SITE, pictures = null, program = null, longest = LONGEST, progress = () => {} }) {
+export async function check({ place, site = SITE, pictures = null, program = null, longest = null, progress = () => {} }) {
   const skin = await skinAt(place);
   const server = await serve(site, skin);
   let browser = null;
@@ -271,11 +284,12 @@ export async function check({ place, site = SITE, pictures = null, program = nul
     browser = await openBrowser(program ?? browserAt());
     await browser.send("Page.navigate", { url: `${server.address}playground/stage.html` });
     await pause(200);
-    const { sizes, plan } = await browser.run(inPage.ready);
+    const { graphics, sizes, plan } = await browser.run(inPage.ready);
+    const patience = longest ?? LONGEST[graphics ? "graphics" : "none"];
     await browser.size(sizes.tv);
     const start = { folder: `${server.address}skin/`, main: skin.main, served: skin.names };
-    const started = await within(longest, browser.run(inPage.start, start));
-    if (!started) return { about: null, folder: skin.folder, found: [stuck({ part: "the first game" }, longest)] };
+    const started = await within(patience, browser.run(inPage.start, start));
+    if (!started) return { about: null, graphics, folder: skin.folder, found: [stuck({ part: "the first game" }, patience, graphics)] };
     const { about } = started;
     const found = [];
     let size = "tv";
@@ -283,9 +297,9 @@ export async function check({ place, site = SITE, pictures = null, program = nul
       progress(index, plan.length, step);
       if (step.size !== size) await browser.size(sizes[step.size]);
       ({ size } = step);
-      const part = await within(longest, browser.run(inPage.check, { ...step, texts: skin.texts }));
+      const part = await within(patience, browser.run(inPage.check, { ...step, texts: skin.texts }));
       // Nothing in this page answers any more, so the words for it are here.
-      if (!part) return { about, folder: skin.folder, found: [stuck(step, longest)] };
+      if (!part) return { about, graphics, folder: skin.folder, found: [stuck(step, patience, graphics)] };
       found.push(...part);
     }
     for (const file of server.missing) found.push({ level: "error", code: "missing", file });
@@ -299,7 +313,7 @@ export async function check({ place, site = SITE, pictures = null, program = nul
         await writeFile(path.join(pictures, `${name}-${screen}.png`), Buffer.from(data, "base64"));
       }
     }
-    return { about, folder: skin.folder, found: await browser.run(inPage.words, found) };
+    return { about, graphics, folder: skin.folder, found: await browser.run(inPage.words, found) };
   } finally {
     await browser?.close();
     server.close();
@@ -333,16 +347,19 @@ function placeOf({ names, name: game, move, size, times }) {
   return [game && `${game}${more}, move ${(move ?? 0) + 1}`, size, times > 1 && `${times} times`].filter(Boolean).join(", ");
 }
 
+// What a check without a graphics card, such as on a runner of GitHub, has seen of a skin.
+const PLAIN = "Checked without a graphics card, so as the skin looks where ui.effects is \"light\".";
+
 // The findings as text.
-export function report({ about, found }) {
+export function report({ about, found, graphics }) {
   const levels = { error: "REPAIR", warning: "LOOK AT", hint: "CONSIDER" };
   const lines = found.map((one) => `${levels[one.level]}  ${oneLine(one.words)}${placeOf(one) ? ` (${placeOf(one)})` : ""}`);
-  return [...(about ? [titleOf(about)] : []), ...lines, sumOf(found)].join("\n");
+  return [...(about ? [titleOf(about)] : []), ...lines, sumOf(found), ...(graphics === false ? [PLAIN] : [])].join("\n");
 }
 
 // The findings as the summary of a run on GitHub, in Markdown. `tried` is the address at which
 // everybody can see the skin.
-export function summaryOf({ about, found }, tried = null) {
+export function summaryOf({ about, found, graphics }, tried = null) {
   const safe = (text) => oneLine(text).replace(/[\\`*_{}[\]<>()#|~!@&]/g, (char) => `&#${char.charCodeAt(0)};`);
   const parts = [["error", "Repair"], ["warning", "Look at"], ["hint", "Consider"]].flatMap(([level, title]) => {
     const list = found.filter((one) => one.level === level);
@@ -353,6 +370,7 @@ export function summaryOf({ about, found }, tried = null) {
     "",
     sumOf(found),
     ...parts,
+    ...(graphics === false ? ["", PLAIN] : []),
     ...(tried ? ["", `[See it in the playground](${tried})`] : []),
     "",
   ].join("\n");
@@ -392,8 +410,8 @@ export async function main(argv, { out = console.log, note = (text) => process.s
   const progress = shown ? (index, count, { name, part, size }) => note(`\r\x1b[K${index + 1}/${count} ${name ?? part}, ${size}`) : undefined;
   const result = await check({ place: positionals[0], site: values.site, pictures: values.pictures, progress });
   if (shown) note("\r\x1b[K");
-  const { about, found } = result;
-  out(values.json ? JSON.stringify({ about, found }, null, 2) : report(result));
+  const { about, found, graphics } = result;
+  out(values.json ? JSON.stringify({ about, graphics, found }, null, 2) : report(result));
   await tellGitHub(result, env, (mark) => values.json || out(mark));
   return result.found.some(({ level }) => level === "error") ? 1 : 0;
 }

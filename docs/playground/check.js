@@ -10,7 +10,7 @@ export const SIZES = {
   tv: { width: 1280, height: 720, full: true },
   tablet: { width: 800, height: 1180, full: true },
   phone: { width: 390, height: 780, full: false },
-  column: { width: 500, height: 620, full: false },
+  column: { width: 500, height: 820, full: false },
 };
 
 // A drawing that takes longer is felt between the dart and the scoreboard.
@@ -18,6 +18,8 @@ const SLOW = 100;
 // A text that is lower than this can't be read: on a phone in the hand, and on a TV from three
 // metres.
 const SMALL = { tv: 14, tablet: 10, phone: 8, column: 8 };
+// Less than this of a text says nothing any more.
+const HARDLY = 0.4;
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
 const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
 const LARGE_TEXT = 24;
@@ -37,7 +39,7 @@ const ADDRESSES = /\bhttps?:\/\/[^\s"'`)]+/g;
 const finding = (level, code, values = {}, at = {}) => ({ level, code, ...values, ...at });
 
 // The texts of a scene with their places on the screen, as somebody sees them.
-function* textsOf(room, window) {
+export function* textsOf(room, window) {
   const walker = window.document.createTreeWalker(room, window.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.data.trim();
@@ -65,18 +67,23 @@ function opacityOf(element, room, window) {
 // dots only in the block that the text stands in, not in one around it.
 function cutOff({ parent, box }, room, window) {
   let block = null;
+  // Dots say that a text goes on, and nothing about half a line.
+  let dots = false;
   for (let at = parent; at; at = at === room ? null : at.parentElement) {
     const style = window.getComputedStyle(at);
     if (style.display !== "inline") block ??= at;
     if (at !== room && (style.overflow === "visible" || style.display === "inline")) continue;
-    if (style.textOverflow === "ellipsis" && at === block) return null;
+    dots ||= style.textOverflow === "ellipsis" && at === block;
     const edge = at.getBoundingClientRect();
     // A letter may be a little lower than its line.
     const slack = Math.max(2, box.height * 0.25);
-    if (box.right > edge.right + 2) return "right";
-    if (box.left < edge.left - 2) return "left";
-    if (box.bottom > edge.bottom + slack) return "bottom";
-    if (box.top < edge.top - slack) return "top";
+    // The side at which it goes on, and how much of it is there to be seen.
+    const across = (Math.min(box.right, edge.right) - Math.max(box.left, edge.left)) / box.width;
+    const down = (Math.min(box.bottom, edge.bottom) - Math.max(box.top, edge.top)) / box.height;
+    if (!dots && box.right > edge.right + 2) return { side: "right", seen: across };
+    if (!dots && box.left < edge.left - 2) return { side: "left", seen: across };
+    if (box.bottom > edge.bottom + slack) return { side: "bottom", seen: down };
+    if (box.top < edge.top - slack) return { side: "top", seen: down };
   }
   return null;
 }
@@ -134,7 +141,7 @@ function contrastIn({ parent }, room, window) {
 // Draws a view at once, without the frame that the card waits for, and says how long the skin
 // took. A card with another setting or language takes its look anew, a moment later.
 async function draw(stage, view) {
-  stage.show({ ...stage.view, second: null, names: null, language: "en", dark: true, ...view });
+  stage.show({ ...stage.view, second: null, names: null, dark: true, ...view });
   const [card] = stage.cards;
   while (card._look && !card._look.settle) await null;
   const began = performance.now();
@@ -175,6 +182,9 @@ function arrive(room) {
   }
 }
 
+// The element of a text as its author wrote it, without what changes, such as a second class.
+const tagOf = ({ localName, classList }) => `<${localName}${classList.length ? ` class="${classList[0]}"` : ""}>`;
+
 // What a drawing shows that it shouldn't.
 function look(stage, at, { size, contrast = false }) {
   const { window } = stage;
@@ -184,12 +194,14 @@ function look(stage, at, { size, contrast = false }) {
   const found = [];
   const where = { ...at, size };
   for (const text of textsOf(room, window)) {
-    const said = { value: text.text.slice(0, 40) };
+    const said = { value: text.text.slice(0, 40), tag: tagOf(text.parent) };
     const broken = BROKEN.exec(text.text);
     if (broken) found.push(finding("error", "broken", { value: broken[0], around: said.value }, where));
-    const side = cutOff(text, room, window);
-    if (side) found.push(finding("warning", "cut_off", { ...said, side }, where));
-    else if (text.box.height < SMALL[size]) found.push(finding("warning", "small", { ...said, pixels: Math.round(text.box.height) }, where));
+    const { side, seen } = cutOff(text, room, window) ?? {};
+    if (seen < HARDLY) found.push(finding("error", "hidden", { ...said, side }, where));
+    else if (side === "top" || side === "bottom") found.push(finding("warning", "cut_low", { ...said, side }, where));
+    else if (side) found.push(finding("warning", "cut_off", { ...said, side }, where));
+    else if (text.box.height < SMALL[size]) found.push(finding("warning", "small", { ...said, pixels: Math.round(text.box.height), least: SMALL[size] }, where));
     const weak = contrast ? contrastIn(text, room, window) : null;
     if (weak) found.push(finding("hint", "contrast", { ...said, contrast: weak }, where));
   }
@@ -355,12 +367,12 @@ export function planOf(names) {
   ];
 }
 
-// What the card says about `undefined` or `NaN` in the HTML of a scene, as a finding. The first
-// can be a field that only other games have; the check knows at its end which one never is there.
+// What the card says about `undefined` or `NaN` in the HTML of a scene. The first can be a field
+// that only other games have, which nobody knows yet: see probe() of the stage.
 export function emptyField(text) {
   const [, value, tag] = /^(undefined|NaN) was put into HTML, after: (.*)$/s.exec(text) ?? [];
   if (!value) return null;
-  return value === "NaN" ? finding("warning", "no_number", { value, tag }) : finding("hint", "empty_field", { value, tag });
+  return value === "NaN" ? finding("warning", "no_number", { value, tag }) : { unsure: true };
 }
 
 const LEVELS = ["error", "warning", "hint"];

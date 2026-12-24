@@ -18,6 +18,7 @@
       <header class="top">
         <a class="brand" href="../index.html" data-page="index"><img src="../branding/icon.svg" alt=""> HomeDarts for Autodarts</a>
         <nav class="links">
+          <a href="../first-skin.html" data-page="first-skin" data-text="guide">Your first skin in ten minutes</a>
           <a href="../skins.html" data-page="skins" data-text="docs">How skins work</a>
           <a href="../skins/homedarts-skin.d.ts" data-text="types">All fields</a>
           <label><span data-text="page_language">Language</span> <select id="pagelanguage"></select></label>
@@ -72,6 +73,7 @@
               <button id="open" type="button" data-text="open">Open files…</button>
               <button id="follow" type="button" data-text="follow" hidden>Follow a folder…</button>
               <input id="pick" type="file" multiple hidden>
+              <button id="undo" type="button" data-text="undo" hidden>Back to the code before</button>
             </div>
             <p id="followed" hidden></p>
             <button id="unfollow" type="button" data-text="unfollow" hidden>Stop following</button>
@@ -80,23 +82,23 @@
               <div id="swatches" class="chips"></div>
             </div>
             <div id="filebar" class="bar" hidden><label><span data-text="file">File</span> <select id="file"></select></label></div>
+            <div id="status" role="status"></div>
             <div class="editor">
               <div class="sheet">
                 <pre id="shade" aria-hidden="true"></pre>
                 <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" data-label="editor" aria-label="The code of the skin. Tab indents; press Escape and then Tab to leave."></textarea>
               </div>
             </div>
-            <div id="status" role="status"></div>
             <div id="ideas" hidden>
               <h3 data-text="ideas">Ideas to try</h3>
               <div id="idealist" class="chips"></div>
             </div>
             <div class="bar">
+              <button id="pastecode" type="button" data-text="paste">Paste over the code</button>
               <button id="copycode" type="button" data-text="copy_code">Copy the code</button>
               <a id="there" href="https://github.com" data-text="there" hidden>Open this file on GitHub</a>
               <button id="download" type="button" data-text="download">Download</button>
               <button id="copyai" type="button" data-text="copy_ai">Copy for an AI</button>
-              <button id="undo" type="button" data-text="undo" hidden>Undo my last start</button>
             </div>
           </section>
         </div>
@@ -114,7 +116,7 @@
             <ul id="findings"></ul>
             <button id="copytext" type="button" data-text="copy">Copy as text</button>
           </div>
-          <p class="command"><span data-text="check_command">The same check in a terminal, for you and your AI:</span> <code>node check-skin.mjs dist</code> <a href="check-skin.mjs" download>check-skin.mjs</a></p>
+          <p class="command"><span data-text="check_command">For programmers, the same check in a terminal:</span> <code>node check-skin.mjs dist</code> <a href="check-skin.mjs" download>check-skin.mjs</a></p>
         </section>
       </main>
       <footer>

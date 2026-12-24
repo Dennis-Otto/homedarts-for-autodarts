@@ -10,11 +10,13 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 <img src="images/en/skin-chalk.png" alt="The scoreboard with the skin Chalk during a 301 match: the names and scores of Alex and Sam in white handwriting on a green board, a yellow frame around Alex, who throws, and below it the darts of the visit" width="760">
 
+**You want one of your own?** In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), one runs in your browser already: change something, and you see it at once. [Your first skin in ten minutes](first-skin.md) leads you from there to your scoreboard, by yourself or with an AI.
+
 **On this page:** [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Choose a look
 
-Open the editor of the scoreboard card, or in the [automatic dashboard](cards.md#automatic-dashboard) the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. **Look** offers *Standard* and every skin that you have installed. The settings of the skin, if it has any, show right below.
+Open the editor of the scoreboard card, or in the [automatic dashboard](cards.md#automatic-dashboard) the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. **Look** offers *Standard* and every skin that you have installed. The settings of the skin, if it has any, show right below.
 
 A skin draws the running game, and its colors hold for the whole card. Everything else, such as the new game screen, the summary of a match and the tournament, looks standard in those colors. Where a skin has no picture for a game, that game looks standard too. The [stream overlay](scoreboard.md#stream-overlay) keeps its own look.
 
@@ -51,6 +53,8 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 
 ## Make your own
 
+**Your first one?** [Your first skin in ten minutes](first-skin.md) goes step by step. This is what is behind it.
+
 **Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
 
 <img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
@@ -84,7 +88,7 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
       <div class="wall" style="--rows: ${Math.ceil(game.sides.length / 4)}">
         ${game.sides.map((side) => ui.html`
           <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
-            ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>
+            ${side.name} <b>${side.score}</b> <small>${(side.up || game.over) && game.note}</small>
           </div>`)}
       </div>`,
   },
@@ -128,7 +132,7 @@ Everything else is there when you want it. A few of the fields:
 - **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
 - **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
 
-**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them. A keypad stands beside the scene or below it.
+**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only [`colors`](#colors) can, also as a function of the game: the tiles turn red after a bust, for example. A keypad stands beside the scene or below it.
 
 What a scene returns:
 
@@ -196,6 +200,17 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
 - **`ui.after(700, blink)`** calls you once after so many milliseconds. Its clock stands still on a page that nobody sees and ends with the scene, so a scene that rests costs nothing. **`ui.room`** is the size of the place.
 
+**A light that runs around a frame** is a dash of an SVG, as `@property` does nothing inside a scene. `ui.html` takes SVG as it takes HTML:
+
+```js
+const styles = `
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring rect { fill: none; stroke: #ff7a00; stroke-width: 6; stroke-dasharray: 8 92; animation: run 2s linear infinite; }
+  @keyframes run { to { stroke-dashoffset: -100; } }
+`;
+const ring = (ui) => ui.html`<svg class="ring"><rect width="100%" height="100%" pathLength="100"/></svg>`;
+```
+
 **HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
 
 ```js
@@ -234,7 +249,7 @@ const moment = (event, state, ui) => {
 | `undefined`, or no `return` | The standard glow and confetti |
 
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
-- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow, or the large files aren't there yet.
+- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.
 - **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
@@ -273,6 +288,8 @@ node check-skin.mjs dist --pictures pictures
 - run: node check-skin.mjs . --pictures pictures
 ```
 
+**Your skin draws 3D?** A runner of GitHub has no graphics card, so `ui.effects` is `"light"` there, and the check sees your skin as such a device does. It says so at its end. The full show is checked on a computer with a graphics card, in the playground or in a terminal.
+
 **Other devices have other fonts.** What just fits on Windows can be cut off on Linux or on a tablet, as its letters are wider. Leave a tenth of the width free, or bring [a font](#settings-fonts-and-files) along.
 
 ## Test it
@@ -295,6 +312,8 @@ test("a name stays a name", () => {
 The states of all games, also with eight players, are in [homedarts-skins.txt](skins/homedarts-skins.txt). What you export for your tests alone, call `_draw` or so: with `_` in front, the card says nothing about it.
 
 ## Publish it
+
+**The [template for skins](https://github.com/Dennis-Otto/homedarts-skin-template) does all of this for you,** in your browser and without Git: a repository of your own with the check, a readme with pictures and a button that publishes. By hand:
 
 1. Create a repository on GitHub, such as `homedarts-arcade`, with a readme that has a picture.
 2. Put the files into a folder `dist/`, the first one with the name of the repository: `dist/homedarts-arcade.js`. That is where the Marketplace looks for it; another name needs `"filename"` in `hacs.json`. If you rename the repository later, rename the file with it, or nobody gets an update any more.

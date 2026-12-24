@@ -10,11 +10,13 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 <img src="images/de/skin-chalk.png" alt="Die Anzeigetafel mit dem Skin Kreide während eines 301-Matches: die Namen und Punkte von Alex und Sam in weißer Handschrift auf grüner Tafel, ein gelber Rahmen um Alex, der wirft, und darunter die Darts der Aufnahme" width="760">
 
+**Du willst einen eigenen?** Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) läuft schon einer in deinem Browser: Ändere etwas, und du siehst es sofort. [Dein erster Skin in zehn Minuten](first-skin.de.md) führt dich von dort bis zu deiner Anzeigetafel, allein oder mit einer KI.
+
 **Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Aussehen wählen
 
-Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
+Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
 
 Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Alles andere, etwa die Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
 
@@ -51,6 +53,8 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 
 ## Einen eigenen machen
 
+**Dein erster?** [Dein erster Skin in zehn Minuten](first-skin.de.md) geht Schritt für Schritt. Hier steht, was dahintersteckt.
+
 **Fang auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) an:** Dort läuft schon ein Skin in einem Spiel, neben seinem Code. Ändere etwas, und du siehst es sofort. Nichts zu installieren, und nichts verlässt die Seite.
 
 <img src="images/de/playground.png" alt="Die Spielwiese: links die Anzeigetafel auf einem Fernseher während eines 501, die Punkte des Spielers am Board groß und leuchtend, darunter Schaltflächen, um das Spiel abzuspielen und zu einer 180, zum Überwerfen oder zu einem gewonnenen Leg zu springen; rechts der Code des Skins mit einem Feld für jede seiner Farben und Schaltflächen mit Ideen zum Ausprobieren" width="760">
@@ -84,7 +88,7 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
       <div class="wall" style="--rows: ${Math.ceil(game.sides.length / 4)}">
         ${game.sides.map((side) => ui.html`
           <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
-            ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>
+            ${side.name} <b>${side.score}</b> <small>${(side.up || game.over) && game.note}</small>
           </div>`)}
       </div>`,
   },
@@ -128,7 +132,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **`game.next`** ist, wer nach dieser Aufnahme wirft, und **`game.maxPlayers`**, wie viele mitspielen können: 4 bei X01 und Cricket, 8 bei den Partyspielen. Eine Aufteilung für so viele passt immer.
 - **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen – der Rest bleibt`.
 
-**Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen. Ein Tastenfeld steht neben der Szene oder darunter.
+**Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen, und eine Szene erreicht sie nicht. Das können nur die [`colors`](#farben), auch als Funktion des Spiels: Nach dem Überwerfen werden die Kacheln zum Beispiel rot. Ein Tastenfeld steht neben der Szene oder darunter.
 
 Was eine Szene zurückgibt:
 
@@ -196,6 +200,17 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **`ui.frame`** zeichnet mit jedem Bild, solange die Szene zu sehen ist. **`ui.signal`** beendet deine Listener und Anfragen mit der Szene. **`ui.render`** bringt ein Element mit `ui.html` auf den neuen Stand.
 - **`ui.after(700, blinken)`** ruft dich einmal nach so vielen Millisekunden. Diese Uhr steht auf einer Seite, die niemand sieht, und endet mit der Szene, eine ruhende Szene kostet also nichts. **`ui.room`** ist die Größe des Platzes.
 
+**Ein Licht, das um einen Rahmen läuft,** ist ein Strich eines SVG, denn `@property` bewirkt in einer Szene nichts. `ui.html` nimmt SVG, wie es HTML nimmt:
+
+```js
+const styles = `
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring rect { fill: none; stroke: #ff7a00; stroke-width: 6; stroke-dasharray: 8 92; animation: run 2s linear infinite; }
+  @keyframes run { to { stroke-dashoffset: -100; } }
+`;
+const ring = (ui) => ui.html`<svg class="ring"><rect width="100%" height="100%" pathLength="100"/></svg>`;
+```
+
 **Auch HTML kann sich bewegen.** Ein gleiches Element bleibt, seine CSS-Animation läuft also einmal. Gib ihm einen `data-key`, der sich mit dem Dart ändert: Dann bringt jeder Dart ein neues, das sie wieder abspielt:
 
 ```js
@@ -234,7 +249,7 @@ const moment = (event, state, ui) => {
 | `undefined`, oder kein `return` | Das normale Leuchten und Konfetti |
 
 - **Du musst ihn nie beenden.** Das macht der nächste Dart, ein Tipp, eine zurückgenommene Aufnahme oder die Uhr, und Bild und Ton blenden aus. Alles, was du mit `ui.frame`, `ui.play` und `ui.signal` begonnen hast, endet mit ihm.
-- **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam, oder die großen Dateien sind noch nicht da.
+- **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam oder hat keine Grafikkarte, oder die großen Dateien sind noch nicht da.
 - **`prepare(ui)`** holt die großen Dateien einmal pro Seite, hinter dem ersten Bild des Spiels: `prepare: (ui) => ui.load("champion.mp4")`. Bis es fertig ist, ist `ui.effects` `light`.
 - **`sounds`** hat deine Töne unter ihren Namen, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` spielt einen mit einem Moment ab, `ui.play("cheer")` in dem, was lebt. Vor dem ersten Tipp auf der Anzeigetafel hört ihn niemand, und er wird leiser, während der Caller spricht. Eine Halle, die den ganzen Abend murmelt, ist `ui.play("crowd", { loop: true })` in einer Szene, die lebt: Sie beginnt, sobald der Ton an ist, und mit `volume(0.1, 2)` hält sie den Atem an. Eine Funktion statt der Datei macht den Ton mit Code: Sie gibt die Bytes einer WAV-Datei zurück.
 - **`ui.room`** ist die Größe dessen, was dort lebt, denn ein Moment über dem ganzen Bildschirm ist größer als die Szene.
@@ -273,6 +288,8 @@ node check-skin.mjs dist --pictures pictures
 - run: node check-skin.mjs . --pictures pictures
 ```
 
+**Dein Skin zeichnet 3D?** Ein Runner von GitHub hat keine Grafikkarte. `ui.effects` ist dort also `"light"`, und die Prüfung sieht deinen Skin so, wie ein solches Gerät ihn zeigt. Das sagt sie am Ende. Die volle Show prüfst du auf einem Rechner mit Grafikkarte, auf der Spielwiese oder im Terminal.
+
 **Andere Geräte haben andere Schriften.** Was unter Windows gerade noch passt, kann unter Linux oder auf einem Tablet abgeschnitten sein, weil die Buchstaben dort breiter sind. Lass ein Zehntel der Breite frei, oder bring [eine Schrift](#einstellungen-schriften-und-dateien) mit.
 
 ## Testen
@@ -295,6 +312,8 @@ test("a name stays a name", () => {
 Der Stand aller Spiele, auch mit acht Spielern, steht in [homedarts-skins.txt](skins/homedarts-skins.txt). Was du nur für deine Tests exportierst, nenn etwa `_draw`: Mit `_` davor sagt die Karte nichts dazu.
 
 ## Veröffentlichen
+
+**Die [Vorlage für Skins](https://github.com/Dennis-Otto/homedarts-skin-template) nimmt dir das alles ab,** im Browser und ohne Git: ein eigenes Repository mit der Prüfung, eine Readme mit Bildern und eine Schaltfläche, die veröffentlicht. Von Hand:
 
 1. Lege ein Repository bei GitHub an, etwa `homedarts-arcade`, mit einer Readme, die ein Bild hat.
 2. Leg die Dateien in einen Ordner `dist/`, die erste mit dem Namen des Repositorys: `dist/homedarts-arcade.js`. Dort sucht der Marketplace sie; ein anderer Name braucht `"filename"` in `hacs.json`. Benennst du das Repository später um, benenne die Datei mit um, sonst bekommt niemand mehr ein Update.

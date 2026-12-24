@@ -635,7 +635,7 @@ strategy:
     overlay_layout: corner
 ```
 
-To choose the board, the title or the scoreboard's options later, open the dashboard's menu (⋮) → **Edit dashboard**. Home Assistant shows the dashboard's own editor, with the scoreboard's options in the section *Scoreboard view* and those of the stream overlay in *Stream overlay view*:
+To choose the board, the title or the scoreboard's options later, select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. Home Assistant shows the dashboard's own editor, with the scoreboard's options in the section *Scoreboard view* and those of the stream overlay in *Stream overlay view*:
 
 <img src="images/en/strategy-editor.png" alt="The editor of the automatic dashboard with the board and the title" width="608">
 

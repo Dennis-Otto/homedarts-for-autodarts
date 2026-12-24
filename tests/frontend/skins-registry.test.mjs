@@ -39,6 +39,7 @@ test("what a skin says wrong is told to its author, with the word that was meant
     [{ file: "x.js" }, /file needs from: import\.meta\.url beside it/],
     [{ colors: () => null }, null],
     [{ styles: "@font-face {}" }, /@font-face in styles does nothing: use fonts/],
+    [{ styles: "@property --turn {}" }, /@property in styles does nothing: move something that every browser knows/],
     [{ fonts: [{ family: "Rye", file: "rye.woff2" }] }, /the font Rye can't be used: a file of a skin needs from/],
     [{ settings: [{ id: "Aim" }] }, /the setting Aim needs an id of lower-case letters/],
     [{ settings: [{ id: "aim", type: "date" }] }, /the setting aim has a type that this HomeDarts doesn't know: date/],
@@ -451,4 +452,34 @@ test("a browser that keeps nothing for a page shows the skins all the same", () 
   const fresh = page(1e12);
   assert.equal(fresh.guarded(fresh.known.get("loops"), () => 7), 7);
   Object.defineProperty(window, "localStorage", { configurable: true, value: kept });
+});
+
+test("a graphics card is asked for once, and what takes its place is none", () => {
+  const { prototype } = window.HTMLCanvasElement;
+  const real = prototype.getContext;
+  const given = {};
+  const asked = [];
+  prototype.getContext = (kind, options) => {
+    asked.push([kind, options]);
+    return given[kind] ?? null;
+  };
+  const answers = () => {
+    asked.length = 0;
+    const fresh = new Registry();
+    return [fresh.graphics, fresh.graphics, asked.length];
+  };
+  // The browser gives nothing where its processor would have to draw.
+  assert.deepEqual(answers(), [false, false, 2]);
+  assert.deepEqual(asked, ["webgl2", "webgl"].map((kind) => [kind, { failIfMajorPerformanceCaveat: true }]));
+  const lost = [];
+  given.webgl = { getExtension: (name) => (name === "WEBGL_lose_context" ? { loseContext: () => lost.push(name) } : null) };
+  assert.deepEqual([answers(), lost], [[true, true, 2], ["WEBGL_lose_context"]]);
+  given.webgl2 = { getExtension: () => null };
+  assert.deepEqual(answers(), [true, true, 1]);
+  // Some browsers give it all the same, and say what draws.
+  for (const [name, card] of [["ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)", false], ["llvmpipe (LLVM 19)", false], ["ANGLE (NVIDIA GeForce GTX 980)", true], ["Apple GPU", true]]) {
+    given.webgl2 = { getExtension: (asks) => (asks === "WEBGL_debug_renderer_info" ? { UNMASKED_RENDERER_WEBGL: 7 } : null), getParameter: (key) => key === 7 && name };
+    assert.equal(answers()[0], card, name);
+  }
+  prototype.getContext = real;
 });

@@ -57,7 +57,7 @@ export function messageFrom(value) {
     side: own(SIDES.en, said.side) ? said.side : undefined,
     long: said.long === true || undefined,
     ...Object.fromEntries(["text", "value", "tag", "around", "what", "file", "language", "setting"].map((key) => [key, text(said[key])])),
-    ...Object.fromEntries(["line", "column", "move", "pixels", "contrast", "ms"].map((key) => [key, number(said[key])])),
+    ...Object.fromEntries(["line", "column", "move", "pixels", "least", "contrast", "ms"].map((key) => [key, number(said[key])])),
     settings: settings && filled(Object.fromEntries(Object.entries(record(settings)).slice(0, MOST).map(([key, one]) => [key, plain(one)]))),
   });
 }
