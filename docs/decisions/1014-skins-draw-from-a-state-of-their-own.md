@@ -9,7 +9,7 @@ description: "Why a skin of the scoreboard draws from a state of its own, in a s
 
 ## Context
 
-[Issue #1007](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/1007) asks for skins: looks for the scoreboard that other people make and share, with scenes as rich as a painted Wild West wall. The idea, a design and a first look with a scene for every game came with it. That look was a fork of the card: it read the card's own functions, classes and elements, so every release of HomeDarts could break it.
+Issue #1007 asks for skins: looks for the scoreboard that other people make and share, with scenes as rich as a painted Wild West wall. The idea, a design and a first look with a scene for every game came with it. That look was a fork of the card: it read the card's own functions, classes and elements, so every release of HomeDarts could break it.
 
 HomeDarts gets new games, new entities and another inside with nearly every release. A skin is made once, by somebody who may never look at it again, and hangs on a wall for years. So the question was not how to let other code draw, but what it may count on.
 
