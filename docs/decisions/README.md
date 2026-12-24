@@ -52,3 +52,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1018](1018-skins-are-made-in-a-playground.md) | Skins are made and checked in a playground on the website | accepted |
 | [1019](1019-the-card-ends-every-big-moment.md) | The card ends every big moment | accepted |
 | [1023](1023-a-link-shows-the-skin-of-somebody-else.md) | A link to the playground shows the skin of somebody else, after a click | accepted |
+| [1040](1040-the-integration-remembers-the-evening.md) | The integration remembers the evening | accepted |
