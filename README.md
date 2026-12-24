@@ -158,12 +158,20 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
 - [Films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot or the match, over the whole screen as at a bowling alley, and a second screen for them
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html) for everybody: a small moving picture for three doubles, for 26 once more or for the best visit so far, as often for a beginner as for a strong player
-- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) that give the scoreboard another look, from the Marketplace or made by yourself with a few lines of HTML
+- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) that give the scoreboard another look, from the Marketplace or [made by yourself](#make-your-own-skin)
 - A [stream overlay](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#stream-overlay) for OBS: the score, the route and the visit over the picture of your stream, see-through or on a key colour
 
 <p align="center"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/lobby.webp" alt="Animation: on the tablet, New game opens the game screen, Cricket and a second player are chosen and the game starts" width="600"></p>
 
 [Scoreboard at the board →](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html)
+
+### Make your own skin
+
+Your scoreboard, your look. In the **[playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html)**, a skin is running already, right in your browser: change a color or a line, and you see it at once, in every game, on a TV, a tablet and a phone. *Check my skin* says what is wrong, and an AI helps if you like. Nothing to install.
+
+<p align="center"><a href="https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/first-skin.webp" alt="Animation in five steps. 1: in the playground, a skin is running on a scoreboard, beside its code. 2: another color is chosen, and the scoreboard has it. 3: two ideas are selected, and the scores get bigger and glow. 4: the skin shows on a TV, a tablet, a phone and in a column at once. 5: Check my skin says that there is nothing to complain about" width="600"></a></p>
+
+[Your first skin in ten minutes →](https://dennis-otto.github.io/homedarts-for-autodarts/first-skin.html)
 
 ### Automate
 
@@ -316,7 +324,8 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 - [Scoreboard at the board](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html): a tablet or TV at the board, the new game screen, tournaments, the caller and idle mode
 - [Films for the big moments](https://dennis-otto.github.io/homedarts-for-autodarts/films.html): your own clips for the 180, the game shot or the match on the scoreboard, step by step
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html): small surprises for everybody, such as three doubles, 26 once more or the best visit so far, and how often they come
-- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html): another look for the scoreboard: choose one, install one, make your own
+- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html): another look for the scoreboard: choose one, install one, and everything that one of your own can do
+- [Your first skin in ten minutes](https://dennis-otto.github.io/homedarts-for-autodarts/first-skin.html): make a look of your own, step by step from the browser to your scoreboard, by yourself or with an AI
 - [Statistics and players](https://dennis-otto.github.io/homedarts-for-autodarts/statistics.html): sessions, personal bests, heatmaps and dart positions, where to aim, doubles, player profiles, the rating, achievements, trends, the leaderboard, reports, calendar, export and backups
 - [Automations](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html): seventeen blueprints, board events and ready-to-use examples
 - [Online matches](https://dennis-otto.github.io/homedarts-for-autodarts/online-matches.html): moments of online matches on play.autodarts.io in Home Assistant *(experimental)*

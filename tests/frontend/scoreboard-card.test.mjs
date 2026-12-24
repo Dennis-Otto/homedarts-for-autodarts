@@ -242,6 +242,15 @@ test("status, visit and full height follow the options", () => {
     ["0", "region", "Scoreboard"]
   );
   assert.equal(full.getCardSize(), 8);
+  // Alone in its view, it leaves no strip below it; among other cards, it leaves their gaps.
+  for (const [layout, alone] of [["panel", true], ["grid", false], [undefined, false]]) {
+    full.layout = layout;
+    assert.deepEqual([full.layout, full.hasAttribute("alone")], [layout, alone]);
+  }
+  const css = $(full, "style").textContent.replace(/\s+/g, " ");
+  const taken = (rule) => css.split(`${rule} { --ad-taken: calc(`)[1].split(");")[0];
+  assert.match(taken(".scoreboard.full"), / \+ 16px/);
+  assert.doesNotMatch(taken(":host([alone]) .scoreboard.full:not(.fullscreen)"), /16px/);
   assert.deepEqual(full.getGridOptions(), { columns: "full", min_columns: 6 });
   // A phone's browser bar must not cut off the bottom of a full-height scoreboard.
   const style = $(full, "style").textContent;

@@ -87,27 +87,120 @@ export function colorsOf(code) {
 }
 
 const LARGE = 200_000;
+// Changes of one kind within so many milliseconds are one step back, and so many steps are kept.
+const STEP = 1000;
+const MOST_STEPS = 300;
+// So many letters from its start, a line shows from there.
+const NEAR = 12;
+
+// Whether a text is code; nothing of it runs.
+function reads(text) {
+  try {
+    return Boolean(new Function(text.replace(/^\s*(?:import\b.*|export (?:default )?)/gm, "")));
+  } catch {
+    return false;
+  }
+}
+
+// The code in the answer of an AI, which has words around it: in a block of Markdown, or as a
+// chat shows it. What is code already, or has none, stays as it is.
+export function codeIn(text) {
+  if (!text.includes("homedartsSkins") || reads(text)) return text;
+  const blocks = [...text.matchAll(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```/gm)].map(([, code]) => code).filter((code) => code.includes("homedartsSkins"));
+  if (blocks.length) return blocks.sort((one, other) => other.length - one.length)[0];
+  const lines = text.split("\n");
+  const last = lines.findLastIndex((line) => /^\s*[}\])]+;?\s*$/.test(line));
+  for (const [first, line] of lines.entries()) {
+    if (first > last || line.includes("homedartsSkins") === false && !/^\s*(?:\/[/*]|const |let |var |function |import |"use strict")/.test(line)) continue;
+    const code = lines.slice(first, last + 1).join("\n");
+    if (reads(code)) return `${code}\n`;
+    if (line.includes("homedartsSkins")) break;
+  }
+  return text;
+}
 
 export class Editor {
-  constructor(document, { area, shade, changed }) {
+  // `pasted` hears that a paste was more than code, and only the code of it is there.
+  constructor(document, { area, shade, changed, pasted = () => {} }) {
     Object.assign(this, { document, area, shade, changed });
     this.leaving = false;
+    // Ctrl+Z of the browser forgets everything as soon as a color or an idea changes the text.
+    this.past = [];
+    this.future = [];
+    area.addEventListener("beforeinput", (event) => {
+      const step = { historyUndo: () => this.back(), historyRedo: () => this.forth() }[event.inputType];
+      if (!step) this.remember("typing");
+      else {
+        event.preventDefault();
+        step();
+      }
+    });
+    area.addEventListener("paste", (event) => {
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      const code = codeIn(text);
+      if (code === text) return;
+      event.preventDefault();
+      this.put(area.selectionStart, area.selectionEnd, code);
+      pasted();
+    });
     area.addEventListener("input", () => {
       this.paint();
       changed();
     });
     area.addEventListener("keydown", (event) => this.key(event));
     area.addEventListener("blur", () => (this.leaving = false));
+    // The start of a line comes back from behind its number.
+    area.addEventListener("keyup", () => {
+      const { value, selectionStart } = area;
+      if (selectionStart - value.lastIndexOf("\n", selectionStart - 1) < NEAR) area.closest(".editor")?.scrollTo?.({ left: 0 });
+    });
   }
 
   get text() {
     return this.area.value;
   }
 
+  // Another text, whose history begins here.
   set(text) {
+    this.past = [];
+    this.future = [];
     this.area.value = text;
     this.area.setSelectionRange(0, 0);
     this.paint();
+  }
+
+  get now() {
+    const { value, selectionStart, selectionEnd } = this.area;
+    return { value, from: selectionStart, to: selectionEnd };
+  }
+
+  // Keeps what is there before a change. A word, or a color that somebody drags to, is one step.
+  remember(kind) {
+    const now = Date.now();
+    if (kind !== this.kind || now - this.at > STEP) {
+      this.past.push(this.now);
+      if (this.past.length > MOST_STEPS) this.past.shift();
+    }
+    Object.assign(this, { kind, at: now, future: [] });
+  }
+
+  travel(from, to) {
+    const step = from.pop();
+    if (!step) return;
+    to.push(this.now);
+    this.kind = null;
+    this.area.value = step.value;
+    this.area.setSelectionRange(step.from, step.to);
+    this.paint();
+    this.changed();
+  }
+
+  back() {
+    this.travel(this.past, this.future);
+  }
+
+  forth() {
+    this.travel(this.future, this.past);
   }
 
   // Tab indents, unless Escape came before it: so nobody is caught in the field (WCAG 2.1.2).
@@ -117,7 +210,12 @@ export class Editor {
       return;
     }
     const { selectionStart: from, selectionEnd: to, value } = this.area;
-    if (event.key === "Tab" && !this.leaving && !event.ctrlKey && !event.altKey) {
+    const letter = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase();
+    if (letter === "z" || letter === "y") {
+      event.preventDefault();
+      if (letter === "y" || event.shiftKey) this.forth();
+      else this.back();
+    } else if (event.key === "Tab" && !this.leaving && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       const start = value.lastIndexOf("\n", from - 1) + 1;
       if (event.shiftKey) {
@@ -137,22 +235,20 @@ export class Editor {
     if (event.key !== "Shift") this.leaving = false;
   }
 
-  // Puts a text into the field in a way that Ctrl+Z takes back.
+  // Puts a text into the field.
   put(from, to, text, cursor = from + text.length, end = cursor) {
-    const { area, document } = this;
+    const { area } = this;
+    this.remember("put");
     area.focus();
-    area.setSelectionRange(from, to);
-    const done = text ? document.execCommand?.("insertText", false, text) : document.execCommand?.("delete");
-    if (!done) {
-      area.setRangeText(text, from, to, "end");
-      this.paint();
-      this.changed();
-    }
+    area.setRangeText(text, from, to, "end");
     area.setSelectionRange(cursor, end);
+    this.paint();
+    this.changed();
   }
 
   // Changes a few letters while the reader is elsewhere, such as in a field for a color.
   change(places, text) {
+    this.remember("color");
     for (const place of places) this.area.setRangeText(text, place, place + text.length, "preserve");
     this.paint();
     this.changed();

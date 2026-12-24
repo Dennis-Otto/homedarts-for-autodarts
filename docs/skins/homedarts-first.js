@@ -19,7 +19,7 @@
       <div class="wall" style="--rows: ${Math.ceil(game.sides.length / 4)}">
         ${game.sides.map((side) => ui.html`
           <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
-            ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>
+            ${side.name} <b>${side.score}</b> <small>${(side.up || game.over) && game.note}</small>
           </div>`)}
       </div>`,
   },

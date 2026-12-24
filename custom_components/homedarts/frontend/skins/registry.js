@@ -10,6 +10,8 @@ const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepar
 const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
 const SCENES = ["game"];
 const API = 1;
+// What draws WebGL with the processor, by the names that browsers have for it.
+const PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 // A file that doesn't come is asked for again after these milliseconds: a tablet wakes up
 // before its Wi-Fi does.
 const TRIES = [1000, 3000, 10000, 30000];
@@ -120,6 +122,22 @@ export class Registry {
     this.follow();
   }
 
+  // Whether a graphics card draws on this device, asked once for the page. Where the processor
+  // has to do it, a 3D world takes seconds for a picture, and the scoreboard waits with it.
+  get graphics() {
+    if (this.drawn === undefined) {
+      const canvas = document.createElement("canvas");
+      const asked = { failIfMajorPerformanceCaveat: true };
+      const context = canvas.getContext("webgl2", asked) ?? canvas.getContext("webgl", asked);
+      // Chrome doesn't always count its own processor as a caveat, and yet it says what draws.
+      const named = context?.getExtension("WEBGL_debug_renderer_info");
+      const name = named ? String(context.getParameter(named.UNMASKED_RENDERER_WEBGL)) : "";
+      this.drawn = Boolean(context) && !PROCESSOR.test(name);
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+    return this.drawn;
+  }
+
   // What the author of a skin should know, once for each page.
   hint(skin, text) {
     if (skin.hinted.has(text)) return;
@@ -200,6 +218,7 @@ export class Registry {
       skin.parts = { ...parts, moment: undefined };
     }
     if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");
+    if (/@property/.test(parts.styles ?? "")) this.hint(skin, "@property in styles does nothing: move something that every browser knows, such as stroke-dashoffset");
     this.addFonts(skin);
   }
 
