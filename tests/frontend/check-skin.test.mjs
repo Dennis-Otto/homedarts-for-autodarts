@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { browserAt, check, main, marksOf, PICTURES, report, serve, skinAt, summaryOf } from "../../docs/playground/check-skin.mjs";
+import { browserAt, check, main, marksOf, openBrowser, PICTURES, report, serve, skinAt, summaryOf } from "../../docs/playground/check-skin.mjs";
 import { SIZES } from "../../docs/playground/check.js";
 import { wordsFor } from "../../docs/playground/texts.js";
 
@@ -183,6 +183,12 @@ const installed = (() => {
     return false;
   }
 })();
+
+test("a browser that doesn't start says why", async () => {
+  await assert.rejects(openBrowser(join(scratch, "no-browser")), /no-browser didn't start: .*ENOENT/);
+  // Node.js knows none of the options of a browser, and ends.
+  await assert.rejects(openBrowser(process.execPath), /didn't start: it ended with 9$/);
+});
 
 test("a skin is checked in the installed browser, with pictures", { skip: installed ? false : "no Chrome here", timeout: 180000 }, async () => {
   const text = `(window.homedartsSkins ??= []).push({

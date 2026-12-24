@@ -161,6 +161,10 @@ async function within(seconds, asked) {
   }
 }
 
+// A busy computer, such as a runner with other work, takes long to start a browser. One that has
+// ended starts no more, unless it did so in favor of another one of its own.
+const START = { longest: 60, ended: 2 };
+
 // A browser without a window, with a profile of its own that goes with it. A computer without a
 // graphics card, such as a runner of GitHub, draws WebGL with its processor.
 export async function openBrowser(program) {
@@ -168,19 +172,23 @@ export async function openBrowser(program) {
   const root = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
   const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--mute-audio", "--enable-unsafe-swiftshader", ...root, "about:blank"];
   const child = spawn(program, args, { stdio: "ignore" });
-  const ended = new Promise((resolve) => child.once("exit", resolve));
+  let gone = null;
+  const ended = new Promise((resolve) => child.once("exit", (code, signal) => resolve((gone = { by: code ?? signal, at: Date.now() }))));
   let failed = null;
-  child.once("error", (error) => (failed = error));
+  child.once("error", (error) => (failed = error.message));
   const close = async () => {
-    child.kill();
-    await within(5, ended);
+    if (child.kill()) await within(5, ended);
     // Windows lets go of the files a moment later.
     await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
   };
   try {
     let port = null;
-    for (let tries = 0; !port; tries += 1) {
-      if (failed || tries > 150) throw new Error(`${program} didn't start${failed ? `: ${failed.message}` : ""}`);
+    const began = Date.now();
+    const over = (since, seconds) => Date.now() - since > seconds * 1000;
+    while (!port) {
+      if (gone && over(gone.at, START.ended)) failed ??= `it ended with ${gone.by}`;
+      if (over(began, START.longest)) failed ??= `nothing came in ${START.longest} seconds`;
+      if (failed) throw new Error(`${program} didn't start: ${failed}`);
       await pause(100);
       port = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8").catch(() => "")).split("\n")[0];
     }
