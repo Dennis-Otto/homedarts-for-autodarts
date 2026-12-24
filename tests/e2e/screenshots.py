@@ -339,13 +339,15 @@ async ([time, wait]) => {
 
 
 # Chromium draws every picture whole and sharp, and animates on its main thread, so
-# that nothing it draws depends on the timing of its other threads.
+# that nothing it draws depends on the timing of its other threads. Never add
+# --run-all-compositor-stages-before-draw: with it, Chromium waits without a limit for
+# every part of a frame, and a single one that doesn't come stops the pictures of the
+# page for good (#1035, docs/development.md#the-same-images-in-every-run).
 STEADY_CHROMIUM = [
     "--disable-checker-imaging",
     "--disable-partial-raster",
     "--disable-threaded-animation",
     "--disable-threaded-scrolling",
-    "--run-all-compositor-stages-before-draw",
 ]
 
 
