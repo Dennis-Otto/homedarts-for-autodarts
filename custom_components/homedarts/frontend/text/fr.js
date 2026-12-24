@@ -651,6 +651,8 @@ export default {
   "lobby": "Écran Nouvelle partie",
   "lobby_games": "Jeux proposés",
   "lobby_games_helper": "Si vide, tous les jeux de la cible sont proposés.",
+  "lobby_after": "L'écran Nouvelle partie s'ouvre après",
+  "lobby_after_helper": "Durée d'affichage du résultat d'une partie avant que l'écran Nouvelle partie s'ouvre de lui-même\u00a0; 0 le garde jusqu'à ce que vous touchiez Nouvelle partie.",
   "lobby_section": "Écran Nouvelle partie",
   "lobby_section_helper": "Touchez Nouvelle partie pour choisir le jeu, les joueurs et le format\u00a0; l'écran s'ouvre aussi quelques secondes après la fin d'une partie.",
   "idle": "Mode veille",

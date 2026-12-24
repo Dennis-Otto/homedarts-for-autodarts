@@ -28,8 +28,6 @@ const LOBBY_GROUPS = ["x01", "cricket", "party", "training", "more"];
 
 const PARTY_PLAYERS = 8;
 
-// A game that ended opens the new game screen after this pause, so the result shows first.
-export const LOBBY_DELAY = 8000;
 // The longest time of a timer, almost 25 days: a browser runs a longer one at once.
 export const LONGEST_TIMER = 2 ** 31 - 1;
 const LOBBY_OPTIONS = ["bull_off", "bull_off_distance", "teams", "three_in_a_bed", "fair_start"];

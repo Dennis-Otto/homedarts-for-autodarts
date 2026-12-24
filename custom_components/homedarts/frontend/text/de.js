@@ -652,6 +652,8 @@ export default {
   "lobby": "Spielauswahl",
   "lobby_games": "Angebotene Spiele",
   "lobby_games_helper": "Leer bietet jedes Spiel des Boards an.",
+  "lobby_after": "Spielauswahl öffnet sich nach",
+  "lobby_after_helper": "Wie lange das Ergebnis eines Spiels bleibt, bevor sich die Spielauswahl von selbst öffnet; 0 zeigt es, bis du auf Neues Spiel tippst.",
   "lobby_section": "Spielauswahl",
   "lobby_section_helper": "Tippe auf Neues Spiel, um Spiel, Spieler und Format zu wählen; die Auswahl öffnet sich auch einige Sekunden nach dem Ende eines Spiels.",
   "idle": "Ruhemodus",

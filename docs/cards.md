@@ -292,7 +292,7 @@ The [automatic dashboard](#automatic-dashboard) has a *Scoreboard* view that sho
 
 ### New game screen
 
-Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again.
+Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
@@ -427,6 +427,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `caller_volume` | number, 0–100 | `100` | How loud the caller and the cheer are, in percent, beside the volume of the device |
 | `lobby` | boolean | `true` | Offer the [new game screen](#new-game-screen) and the [plan of the day](games.md#training-plans) |
 | `lobby_games` | list of games | every game | The games the new game screen offers, for example `["501", cricket, killer]`; the plan of the day is offered only if all its games are among them |
+| `lobby_after` | seconds, 0–600 | `8` | How long the result of a game stays before the new game screen opens by itself; `0` keeps it until you tap **New game** |
 | `idle` | boolean | `true` | Switch [idle mode](#idle-mode) on |
 | `idle_after` | seconds, 10–3600 | `180` | Time without darts and taps before idle mode starts |
 | `idle_interval` | seconds, 3–120 | `10` | Time each panel shows |

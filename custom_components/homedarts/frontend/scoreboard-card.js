@@ -65,7 +65,6 @@ import {
   tournamentView,
 } from "./tournament.js";
 import {
-  LOBBY_DELAY,
   lobbyAverages,
   lobbyChange,
   lobbyChoice,
@@ -2384,7 +2383,8 @@ export function scoreboardCard(PadCard) {
         clearTimeout(this._lobbyTimer);
       } else if ((previous?.state === "running" || summaryEnded) && !this.preview && this.isConnected) {
         clearTimeout(this._lobbyTimer);
-        this._lobbyTimer = setTimeout(() => this._openLobby(true), LOBBY_DELAY);
+        const seconds = Math.min(Number(this._config.lobby_after) || 0, 600);
+        if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), seconds * 1000);
       }
       this._scheduleIdle(state);
     }

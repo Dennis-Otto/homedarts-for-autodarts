@@ -651,6 +651,8 @@ export default {
   "lobby": "Pantalla de nueva partida",
   "lobby_games": "Juegos disponibles",
   "lobby_games_helper": "Si lo dejas vacío, se ofrecen todos los juegos de la diana.",
+  "lobby_after": "La pantalla de nueva partida se abre tras",
+  "lobby_after_helper": "Cuánto tiempo se muestra el resultado de una partida antes de que la pantalla de nueva partida se abra sola; 0 lo mantiene hasta que toques Nueva partida.",
   "lobby_section": "Pantalla de nueva partida",
   "lobby_section_helper": "Toca Nueva partida para elegir el juego, los jugadores y el formato; la pantalla también se abre unos segundos después de terminar una partida.",
   "idle": "Modo de espera",

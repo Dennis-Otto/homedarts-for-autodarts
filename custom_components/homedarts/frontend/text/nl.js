@@ -651,6 +651,8 @@ export default {
   "lobby": "Scherm Nieuw spel",
   "lobby_games": "Aangeboden spellen",
   "lobby_games_helper": "Laat leeg om alle spellen van het bord aan te bieden.",
+  "lobby_after": "Scherm Nieuw spel opent na",
+  "lobby_after_helper": "Hoe lang de uitslag van een spel blijft staan voordat het scherm Nieuw spel vanzelf opent; 0 houdt hem tot je op Nieuw spel tikt.",
   "lobby_section": "Scherm Nieuw spel",
   "lobby_section_helper": "Tik op Nieuw spel om het spel, de spelers en het format te kiezen; het scherm opent ook een paar seconden nadat een spel is afgelopen.",
   "idle": "Rustmodus",

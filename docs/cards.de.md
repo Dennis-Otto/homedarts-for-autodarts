@@ -292,7 +292,7 @@ Das [automatische Dashboard](#automatisches-dashboard) hat eine Ansicht *Anzeige
 
 ### Spielauswahl
 
-Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder.
+Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder. `lobby_after` legt fest, nach wie vielen Sekunden, und mit `0` bleibt stattdessen das Ergebnis stehen.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Auswahl, Cricket wird gewählt, Sam kommt zu Alex, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -427,6 +427,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `caller_volume` | Zahl, 0–100 | `100` | Wie laut Caller und Jubel sind, in Prozent, neben der Lautstärke des Geräts |
 | `lobby` | Wahrheitswert | `true` | Die [Spielauswahl](#spielauswahl) und den [Plan des Tages](games.de.md#trainingspläne) anbieten |
 | `lobby_games` | Liste von Spielen | jedes Spiel | Die Spiele, die die Spielauswahl anbietet, etwa `["501", cricket, killer]`; den Plan des Tages gibt es nur, wenn alle seine Spiele dazugehören |
+| `lobby_after` | Sekunden, 0–600 | `8` | Wie lange das Ergebnis eines Spiels bleibt, bevor sich die Spielauswahl von selbst öffnet; `0` zeigt es, bis du auf **Neues Spiel** tippst |
 | `idle` | Wahrheitswert | `true` | Den [Ruhemodus](#ruhemodus) einschalten |
 | `idle_after` | Sekunden, 10–3600 | `180` | Zeit ohne Darts und Tippen, bis der Ruhemodus beginnt |
 | `idle_interval` | Sekunden, 3–120 | `10` | Zeit, die jede Seite zu sehen ist |

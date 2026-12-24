@@ -660,6 +660,8 @@ export default {
   "lobby": "New game screen",
   "lobby_games": "Games offered",
   "lobby_games_helper": "Empty offers every game of the board.",
+  "lobby_after": "New game screen opens after",
+  "lobby_after_helper": "How long the result of a game stays before the new game screen opens by itself; 0 keeps it until you tap New game.",
   "lobby_section": "New game screen",
   "lobby_section_helper": "Tap New game to choose the game, the players and the format; it also opens a few seconds after a game ends.",
   "idle": "Idle mode",

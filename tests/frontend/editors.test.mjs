@@ -200,7 +200,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "caller_voice",
       "caller_volume",
     ],
-    [["lobby"], "lobby_games"],
+    [["lobby"], "lobby_games", "lobby_after"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
     [["corrections", "keypad"]],
     [
