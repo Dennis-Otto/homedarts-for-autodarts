@@ -256,6 +256,8 @@ export function scoreAnswer(entry, points, answers = {}) {
 
 // What the score view does, and Cancel, after which the pad keeps the keys of a keyboard.
 export const SCORE_ACTIONS = ["score", "digit", "erase", "enter", "answer", "cancel"];
+// Those of them that enter one, which nothing does after a bust.
+export const SCORE_KEYS = ["digit", "erase", "enter", "answer"];
 
 // The score view of the keypad, in the pad's head the score typed so far with what it
 // leaves, or the question after it; below, the digits in four rows of three, as tall as
@@ -307,7 +309,7 @@ export function padHtml(pad, ui) {
   const button = (action, value, content, extra = "", off = false) =>
     `<button type="button" data-pad="${action}"${value === undefined ? "" : ` data-value="${escapeHtml(value)}"`}` +
     ` data-focus="${escapeHtml(`${action}:${value ?? ""}`)}"` +
-    `${(pad.disabled && action !== "cancel") || off || (pad.full && ["bed", "multiplier"].includes(action)) ? " disabled" : ""}${extra}>${content}</button>`;
+    `${(pad.disabled && action !== "cancel") || off || (pad.full && ["bed", "multiplier"].includes(action)) || (pad.bust && SCORE_KEYS.includes(action)) ? " disabled" : ""}${extra}>${content}</button>`;
   const title = pad.dart ? fill(t("correct_title"), { dart: pad.dart }) : pad.score ? t("score_title") : t("enter_title");
   const multipliers = [
     [1, "pad_single"],

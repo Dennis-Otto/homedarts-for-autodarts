@@ -484,6 +484,11 @@ export function personLinks(hass, profiles) {
 
 // Board status ----------------------------------------------------------------
 
+// Whether a visit takes no further dart by hand: it has its three, or a dart of it went
+// bust, after which none counts.
+export const visitBust = (stateOf) => ["practice", "drill"].some((name) => stateOf(name)?.attributes?.bust === true);
+export const visitOver = (stateOf) => visitThrows(stateOf("visit")).length >= 3 || visitBust(stateOf);
+
 // What the status says while a game goes on; it keeps the width of the longest.
 export const PLAY_STATUSES = ["status_ready", "status_full", "status_takeout", "status_hand"];
 // The same on a dartboard without Autodarts.
@@ -496,9 +501,9 @@ export function boardStatus(stateOf) {
   const connected = stateOf("connected");
   const detection = stateOf("detection")?.state;
   const status = String(stateOf("status")?.state || "").toLowerCase();
-  // A dartboard without Autodarts waits for darts entered by hand; three make a visit.
+  // A dartboard without Autodarts waits for darts entered by hand; three make a visit, or a bust.
   if (status === "manual") {
-    return visitThrows(stateOf("visit")).length >= 3 ? ["takeout", "status_manual_full"] : ["ready", "status_manual"];
+    return visitOver(stateOf) ? ["takeout", "status_manual_full"] : ["ready", "status_manual"];
   }
   if (!connected || connected.state !== "on" || status === "offline") return ["offline", "status_offline"];
   if (on("calibrating") || status === "calibrating") return ["calibrating", "status_calibrating"];

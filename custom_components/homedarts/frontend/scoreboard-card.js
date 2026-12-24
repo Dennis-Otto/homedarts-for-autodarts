@@ -44,7 +44,7 @@ import {
 } from "./page.js";
 import { BASE_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
-import { deadDarts, gameName, gameState, gameView, planOffers } from "./games.js";
+import { deadDarts, gameName, gameState, gameView, planOffers, visitCounts } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, newBestHtml, playersView } from "./players.js";
@@ -2216,7 +2216,7 @@ export function scoreboardCard(PadCard) {
       const fresh = gameState(view) === "running" && view.fresh;
       const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
       const current = view.mode !== "idle" && darts.length > 0;
-      const score = current ? (usable(visit) ? visit.state : "–") : last ? String(last.score) : "–";
+      const score = current ? (usable(visit) ? visitCounts(view, visit.state) : "–") : last ? String(last.score) : "–";
       const name = current ? "visit_short" : "last_short";
       const style = current ? "sum" : "sum last";
       // The space keeps the word and the score apart for screen readers and voice control.
