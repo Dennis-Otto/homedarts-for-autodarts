@@ -478,6 +478,21 @@ test("the bot throws at a stopped board as well, which says nothing of the board
   assert.equal(band(card), null);
 });
 
+test("a board that is away is told again once nobody enters the darts by hand any more", (t) => {
+  clock(t);
+  const seen = (...ids) => practice(["Alex", "Sam"], { visit_id: 1, moments: ids.map((id) => ({ id, visit: 1, seat: 1, type: "dart", dart: id, bed: "S20", points: 20 })) });
+  const entry = (state) => ({ "switch.practice_manual_entry": state });
+  // Somebody enters them on a phone: this screen has no keypad.
+  const { hass, card } = setup({ ...RUNNING, ...seen(1), ...entry("on"), "binary_sensor.local_connected": "off" });
+  t.mock.timers.tick(4000);
+  assert.equal(band(card)[0], "Board unreachable");
+  const states = update(hass, seen(1, 2));
+  card.hass = states;
+  assert.equal(band(card), null);
+  card.hass = update(states, entry("off"));
+  assert.equal(band(card)[0], "Board unreachable");
+});
+
 test("the band only ever starts the detection, also while its switch is behind", (t) => {
   clock(t);
   const { hass, card } = setup({ ...RUNNING, "sensor.local_status": "stopped", "switch.detection": "on" });

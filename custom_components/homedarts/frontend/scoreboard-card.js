@@ -2250,7 +2250,9 @@ export function scoreboardCard(PadCard) {
       const el = this._el.waits;
       const [, statusText] = this._status();
       const wrong = this._waitsFor(this._status());
-      if (wrong !== this._trouble?.cause) this._trouble = wrong && { cause: wrong, landed: null, counts: false };
+      // Once nobody enters the darts by hand any more, the board has to count them again.
+      const [byHand, before] = [this._manualEntry(), this._trouble];
+      if (wrong !== before?.cause || byHand !== before.byHand) this._trouble = wrong && { cause: wrong, byHand, landed: null, counts: false };
       const cause = waiting ? wrong : null;
       if (cause !== this._waits?.cause) this._waits = cause && { cause, since: Date.now() };
       clearTimeout(this._waitsTimer);
