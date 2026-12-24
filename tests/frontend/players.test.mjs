@@ -90,7 +90,7 @@ test("the players card shows statistics, the balance and who won", () => {
   const view = playersView(profiles, lastMatch);
   const html = playersHtml(view, ui);
   const [alex, lea] = view.players.map((player) => playersHtml({ ...view, players: [player] }, ui).players);
-  assert.match(alex, /<div class="profile-name"><button type="button" class="dress"[^]*?<\/button><span>Alex<\/span><\/div><div class="muted">profile_legs 12\/20 · profile_matches 3\/5<\/div>/);
+  assert.match(alex, /<div class="profile-name"><span>Alex<\/span><\/div><div class="muted">profile_legs 12\/20 · profile_matches 3\/5<\/div>/);
   assert.match(alex, /<dt>average<\/dt><dd>61\.3<\/dd>/);
   assert.match(alex, /<dt>checkout_short<\/dt><dd>31\.3%<\/dd>/);
   assert.match(alex, /<dt>cricket_mpr<\/dt><dd>2\.40<\/dd><dt>best_mpr<\/dt><dd>3\.10<\/dd>/);

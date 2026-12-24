@@ -1,5 +1,5 @@
 {
- "colors": [
+ "color": [
   "#e5383b",
   "#ff8a3d",
   "#ffc21a",
@@ -9,7 +9,7 @@
   "#8b5cf6",
   "#ff6fae"
  ],
- "faces": [
+ "face": [
   "happy",
   "cool",
   "cheeky",
@@ -19,7 +19,7 @@
   "amazed",
   "cyclops"
  ],
- "hats": [
+ "hat": [
   "none",
   "cap",
   "wool",
@@ -28,62 +28,5 @@
   "propeller",
   "chef",
   "viking"
- ],
- "names": {
-  "Alex": {
-   "color": "#3a86ff",
-   "face": "cheeky",
-   "hat": "viking"
-  },
-  "Sam": {
-   "color": "#12a5a5",
-   "face": "amazed",
-   "hat": "cap"
-  },
-  "Kim": {
-   "color": "#12a5a5",
-   "face": "grumpy",
-   "hat": "cowboy"
-  },
-  "Lea": {
-   "color": "#3a86ff",
-   "face": "starry",
-   "hat": "crown"
-  },
-  "Jörg": {
-   "color": "#ffc21a",
-   "face": "cheeky",
-   "hat": "chef"
-  },
-  "Ayşe": {
-   "color": "#3a86ff",
-   "face": "cheeky",
-   "hat": "cap"
-  },
-  "#1": {
-   "color": "#3a86ff",
-   "face": "amazed",
-   "hat": "cowboy"
-  },
-  "#2": {
-   "color": "#8b5cf6",
-   "face": "amazed",
-   "hat": "cowboy"
-  },
-  "Player Number 07 xx": {
-   "color": "#e5383b",
-   "face": "grumpy",
-   "hat": "crown"
-  }
- },
- "together": [
-  "#ff6fae",
-  "#2a9d5b",
-  "#12a5a5",
-  "#ff8a3d",
-  "#ffc21a",
-  "#e5383b",
-  "#3a86ff",
-  "#8b5cf6"
  ]
 }

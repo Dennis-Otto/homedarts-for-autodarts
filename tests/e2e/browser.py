@@ -24,6 +24,7 @@ from typing import Any, cast
 
 from pages import (
     CARDS_DRAWN,
+    FRAMES,
     MAKE_FILM,
     STATES,
     expect_state,
@@ -3336,7 +3337,7 @@ def accessibility_views(browser: Browser) -> list[tuple[str, str, list[dict]]]:
     wait_for(pages, f"() => {card}?.querySelector('.dress')")
     for page in pages:
         page.evaluate(f"() => {card}.querySelector('.dress').click()")
-    wait_for(pages, f"() => {card}.querySelector('.dresser')")
+    wait_for(pages, f"() => {card}.querySelector('.dresser-host')")
     scan("homedarts-auto/players · the editor of a dart")
 
     # The idle screen of the scoreboard, once nobody threw for a while; a practice
@@ -3866,14 +3867,62 @@ def strategy(browser: Browser) -> None:
     page.close()
 
 
+# What of the editor of a dart nobody can see or reach: its buttons at once, its choices
+# once they are scrolled to, and the title before anybody scrolls.
+UNREACHED = """
+(host) => {
+  const root = host.shadowRoot;
+  const choices = root.querySelector('.choices');
+  const found = [];
+  const reach = (el, name) => {
+    const box = el.getBoundingClientRect();
+    const hit = root.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const inside = box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+    if (!inside || !hit || !(el.contains(hit) || hit.contains(el))) found.push(name);
+    if (el.matches('.pick, button') && Math.min(box.width, box.height) < 44) found.push(`${name} is small`);
+  };
+  for (const name of ['h2', '.close', '.dice', '.first', '.done']) reach(root.querySelector(name), name);
+  if (choices.scrollWidth > choices.clientWidth) found.push('sideways');
+  for (const el of root.querySelectorAll('.pick, .lives li')) {
+    el.scrollIntoView({ block: 'center' });
+    reach(el, el.title || el.textContent);
+  }
+  choices.scrollTop = 0;
+  return found;
+}
+"""
+# A tablet and a phone, upright and on their sides.
+DRESSING = ((1180, 820), (820, 1180), (390, 844), (844, 390), (932, 430), (800, 480))
+
+
 def own_dart(browser: Browser) -> None:
-    """A player's dart gets a color and a hat: the integration keeps them, the card shows
-    them, and *As in the beginning* takes them off again."""
+    """The dart of a player and of a guest, dressed on the players card and on the new game
+    screen: every choice is in reach on every screen, the integration keeps what somebody
+    chose, and *As in the beginning* takes it off again."""
     page, problems = open_view(browser, "players", PLAYERS_CARDS, ".dress")
     button = page.locator("homedarts-players-card .profile .dress").first
     dialog = page.locator("homedarts-players-card .dresser")
+
+    def measured(card: str) -> None:
+        """The editor that is open, on every screen."""
+        host = page.locator(f"{card} .dresser-host")
+        for width, height in DRESSING:
+            page.set_viewport_size({"width": width, "height": height})
+            # The dart never stands still, so nothing settles.
+            page.evaluate(FRAMES)
+            missed = host.evaluate(UNREACHED)
+            check(not missed, f"{card} at {width}x{height}, out of reach: {missed}")
+        page.set_viewport_size({"width": 1280, "height": 820})
+
     before = button.inner_html()
     color = "#ff6fae" if "#ff6fae" not in before else "#2a9d5b"
+    button.click()
+    dialog.wait_for()
+    measured("homedarts-players-card")
+    # The way out changes nothing.
+    dialog.locator("input[name=hat][value=viking]").check(force=True)
+    dialog.locator(".close").click()
+    dialog.wait_for(state="detached", timeout=15000)
     button.click()
     dialog.locator(f"input[name=color][value='{color}']").check(force=True)
     dialog.locator("input[name=hat][value=chef]").check(force=True)
@@ -3896,6 +3945,30 @@ def own_dart(browser: Browser) -> None:
         ".querySelector('.profile .dress').innerHTML.includes(color)",
         arg=color,
         timeout=15000,
+    )
+    # A guest on the new game screen, whose dart goes along into the game.
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card = page.locator("homedarts-scoreboard-card")
+    card.locator(".lobby-toggle:visible, .lobby-cta:visible").first.click()
+    while card.locator("[data-lobby='remove']").count():
+        card.locator("[data-lobby='remove']").first.click()
+    card.locator("[data-lobby='game'][data-value='501']").click()
+    card.locator("[data-lobby='guest']").click()
+    card.locator(".lobby-player button.dress").click()
+    dialog = card.locator(".dresser")
+    dialog.wait_for()
+    measured("homedarts-scoreboard-card")
+    dialog.locator("input[name=hat][value=chef]").check(force=True)
+    dialog.locator(".done").click()
+    dialog.wait_for(state="detached", timeout=15000)
+    card.locator("[data-lobby='start']").first.click()
+    page.wait_for_function(
+        """() => Object.values(document.querySelector('home-assistant').hass.states)
+          .some(({ attributes }) => attributes.darts_worn?.[0]?.hat === 'chef')""",
+        timeout=15000,
+    )
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
     )
     errors = page_errors(page, problems)
     check(not errors, f"Console problems: {errors}")

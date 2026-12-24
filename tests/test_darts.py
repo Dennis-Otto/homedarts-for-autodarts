@@ -19,16 +19,15 @@ from custom_components.homedarts.darts import (
     by_name,
     valid,
 )
-from custom_components.homedarts.evening import key_of
+from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.practice import PracticeGame
 from custom_components.homedarts.profiles import Profiles
 
-from .local_helpers import NOW, dart, setup_local, throw
+from .local_helpers import NOW, dart, setup_local
 from .test_evening import game, visits
 from .test_manual_board import setup_manual
 
 FIXTURE = Path(__file__).parent / "fixtures" / "darts.json"
-NAMES = ["Alex", "Sam", "Kim", "Lea", "Jörg", "Ayşe", "#1", "#2", "Player Number 07 xx"]
 MINE = {"color": "#8b5cf6", "face": "cool", "hat": "viking"}
 OTHER = {"color": "#e5383b", "face": "happy", "hat": "none"}
 
@@ -41,20 +40,11 @@ def parts(one: dict) -> dict:
     return {part: one[part] for part in ("color", "face", "hat")}
 
 
-def test_the_cards_know_the_darts():
-    """What the cards are held against; this writes it with DARTS=write."""
-    # A guest goes by the seat, which no name can be.
-    keys = {name: name if name[0] == "#" else key_of(name) for name in NAMES}
-    together = [(keys[name], by_name(keys[name]), False) for name in NAMES[:8]]
-    table = {
-        "colors": list(COLORS),
-        "faces": list(FACES),
-        "hats": list(HATS),
-        "names": {name: by_name(keys[name]) for name in NAMES},
-        "together": [one["color"] for one in apart(together)],
-    }
+def test_the_cards_have_the_same_to_wear():
+    """What the editor is held against; this writes it with DARTS=write."""
+    table = {"color": list(COLORS), "face": list(FACES), "hat": list(HATS)}
     if os.environ.get("DARTS") == "write":
-        text = json.dumps(table, indent=1, ensure_ascii=False) + "\n"
+        text = json.dumps(table, indent=1) + "\n"
         FIXTURE.write_text(text, encoding="utf-8")
     assert json.loads(FIXTURE.read_text(encoding="utf-8")) == table
 
@@ -78,10 +68,64 @@ def test_the_name_decides_and_nobody_looks_like_somebody_else():
     assert [one["color"] for one in now[-2:]] == [MINE["color"]] * 2
     assert MINE["color"] not in [one["color"] for one in now[:-2]]
     # Eight colors are chosen and taken: then two are the same.
-    chosen = [
-        (str(at), {**MINE, "color": color}, True) for at, color in enumerate(COLORS)
-    ]
-    assert apart([*chosen, ("x", by_name("x"), False)])[-1] == by_name("x")
+    chosen = [(str(at), {"color": color}) for at, color in enumerate(COLORS)]
+    assert apart([*chosen, ("x", {})])[-1] == by_name("x")
+
+
+def test_only_what_somebody_chose_is_theirs():
+    # A hat alone, and the color still makes room for the others.
+    twin = next(name for name in map(str, range(99)) if same_color(name, "alex"))
+    made = game("501", "Alex", twin)
+    made.dress("Alex", 0, {"hat": "chef"}, NOW)
+    made.dress(twin, 0, {"hat": "chef"}, NOW)
+    both = worn(made)
+    assert [one["hat"] for one in both] == ["chef", "chef"]
+    assert both[0]["color"] != both[1]["color"]
+    assert made.profiles.players["alex"].dart == {"hat": "chef"}
+
+
+def same_color(name: str, other: str) -> bool:
+    return by_name(name)["color"] == by_name(other)["color"]
+
+
+def test_two_guests_never_look_the_same():
+    """A guest who began in the second seat and moved, and a new one in that seat."""
+    made = game("101", "Alex", "")
+    visits(made, "S1", "T17 BULL")
+    made.rematch()
+    assert made.names[:2] == ["", "Alex"]
+    made.names[1] = ""
+    one, two = worn(made)
+    assert one["color"] != two["color"]
+    # What the first one dresses is what everybody sees.
+    made.dress(None, 0, MINE, NOW)
+    assert parts(worn(made)[0]) == MINE and parts(worn(made)[1]) != MINE
+
+
+def test_the_new_game_screen_hears_what_the_game_will_show():
+    made = game("501", "Alex", "", "Kim")
+    made.dress("Kim", 0, {"hat": "chef"}, NOW)
+    made.dress(None, 1, {"face": "cool"}, NOW)
+    looks = made.looks([("Alex", None), (None, None), ("Kim", None)], 8)
+    assert [one["dart"] for one in looks] == worn(made)
+    assert [one["own"] for one in looks] == [{}, {"face": "cool"}, {"hat": "chef"}]
+    assert [one["known"] for one in looks] == [True, True, True]
+    # As it was in the beginning is without the own choice, among the same players.
+    assert looks[2]["first"]["hat"] == by_name("kim")["hat"]
+    assert looks[2]["first"]["color"] == looks[2]["dart"]["color"]
+    # A guest brings a choice along, also none, and whoever rests takes no color.
+    looks = made.looks([(None, MINE), ("Lea", None), (None, {})], 1)
+    assert parts(looks[0]["dart"]) == MINE and looks[2]["own"] == {}
+    assert parts(looks[1]["dart"]) == by_name("lea") and not looks[1]["known"]
+    made.play(501, 1)
+    assert not made.looks([("Lea", None), (None, None)], 2)[1]["known"]
+    made.play(0)
+    assert not made.keeps_dart(Seat(0, None))
+    # A guest of the evening is known between the games as well.
+    made = game("501", "Alex", "")
+    visits(made, "S1", "S1")
+    made.play(0)
+    assert made.keeps_dart(Seat(1, None)) and not made.keeps_dart(Seat(2, None))
 
 
 @pytest.mark.parametrize(
@@ -89,7 +133,6 @@ def test_the_name_decides_and_nobody_looks_like_somebody_else():
     [
         None,
         3,
-        {},
         {**MINE, "color": "red"},
         {**MINE, "face": "robot"},
         {**MINE, "hat": 1},
@@ -98,6 +141,7 @@ def test_the_name_decides_and_nobody_looks_like_somebody_else():
 def test_nobody_wears_what_there_is_not(wrong):
     assert valid(wrong) is None
     assert valid({**MINE, "more": 1}) == MINE
+    assert valid({"hat": "chef"}) == {"hat": "chef"} and valid({}) == {}
 
 
 def test_a_dressed_dart_goes_with_the_profile():
@@ -108,13 +152,13 @@ def test_a_dressed_dart_goes_with_the_profile():
     assert parts(again.snapshot()["players"][0]["dart"]) == MINE
     # A rename takes it along, and of two that merge, the one that has one.
     again.rename("Alex", "Bea")
-    again.dress("Kim", None)
+    again.dress("Kim", {})
     assert "kim" not in again.players
     again.link("Sam", "person.sam")
     again.rename("Bea", "Sam")
     assert again.players["sam"].dart == MINE
     # The one of the name again.
-    again.dress("Sam", None)
+    again.dress("Sam", {})
     assert parts(again.snapshot()["players"][0]["dart"]) == by_name("sam")
     assert again.delete("Sam") and not again.players
 
@@ -274,8 +318,84 @@ def test_an_undo_takes_no_dress_away():
     assert made.profiles.players["kim"].dart == OTHER
 
 
-async def test_anybody_dresses_a_dart_from_a_card(
-    hass, aioclient_mock, hass_ws_client, hass_read_only_access_token, device_registry
+def test_a_guest_keeps_the_dart_when_the_first_visit_is_undone():
+    made = game("501", "Alex", "")
+    made.dress(None, 1, MINE, NOW)
+    first = made.checkpoint()
+    visits(made, "S1")
+    second = made.checkpoint()
+    visits(made, "S1")
+    # The guest's own visit, and then the one before it.
+    for checkpoint in (second, first):
+        made.rewind(checkpoint, [], [], NOW)
+        assert parts(worn(made)[1]) == MINE
+    visits(made, "S1", "S1")
+    assert parts(worn(made)[1]) == MINE and not made.evening.waiting
+    # A choice that was taken back stays so.
+    made.dress(None, 1, {}, NOW)
+    made.rewind(second, [], [], NOW)
+    assert parts(worn(made)[1]) != MINE
+
+
+def test_an_undo_into_the_last_evening_mixes_up_no_guests():
+    made = game("501", "Alex", "")
+    made.dress(None, 1, MINE, NOW)
+    visits(made, "S1", "S1")
+    checkpoint = made.checkpoint()
+    now = NOW + timedelta(hours=12)
+    made.dress(None, 1, OTHER, now)
+    for _ in range(2):
+        made.track([dart("S1")] * 3, now=now)
+        made.finish_visit(now=now)
+    made.rewind(checkpoint, [], [], now)
+    assert [one.dart for one in made.evening.shares.values()] == [{}, MINE]
+    assert parts(worn(made)[1]) == OTHER
+
+
+def test_a_name_takes_the_dart_along_before_anybody_has_thrown():
+    made = game("501", "Alex", "")
+    made.dress(None, 1, MINE, NOW)
+    # The guest in this seat says who they are.
+    assert made.rename(1, "Kim")
+    assert made.profiles.players["kim"].dart == MINE and not made.evening.waiting
+    # Mistyped, and nobody has ever thrown under that name.
+    assert made.rename(1, "Kym") and "kim" not in made.profiles.players
+    assert made.profiles.players["kym"].dart == MINE
+    assert made.rename(1, "KYM") and made.profiles.players["kym"].dart == MINE
+    # Somebody else who has a profile takes the seat: nobody inherits.
+    made.profiles.link("Lea", "person.lea")
+    assert made.rename(1, "Lea") and made.profiles.players["kym"].dart == MINE
+    assert not made.profiles.players["lea"].dart
+    # A player of the next game doesn't get what a guest has left in the seat.
+    made.names[1] = ""
+    made.dress(None, 1, OTHER, NOW)
+    made.set_name(1, "Sam")
+    assert not made.evening.waiting and "sam" not in made.profiles.players
+
+
+def test_a_mistyped_name_hands_over_the_dart_in_the_first_leg():
+    made = game("501", "Alxe", "Sam")
+    visits(made, "T20", "S1")
+    made.dress("Alxe", 0, MINE, NOW)
+    assert made.rename(0, "Alex")
+    assert made.profiles.players["alex"].dart == MINE
+    assert not made.profiles.players["alxe"].dart
+    assert parts(worn(made)[0]) == MINE
+
+
+def test_a_good_visit_wakes_it_where_no_points_count():
+    now = NOW.replace(hour=23)
+    made = game("cricket", "Alex")
+    made.track([dart("S1")] * 3, now=now)
+    made.finish_visit(now=now)
+    assert worn(made)[0]["now"] == ["sleepy"]
+    made.track([dart("T20")] * 3, now=now)
+    made.finish_visit(now=now)
+    assert worn(made)[0]["now"] == []
+
+
+async def test_a_dart_is_dressed_from_a_card(
+    hass, aioclient_mock, hass_ws_client, hass_admin_user, device_registry
 ):
     entry = await setup_local(hass, aioclient_mock)
     other = await setup_manual(hass)
@@ -283,19 +403,23 @@ async def test_anybody_dresses_a_dart_from_a_card(
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, here.board_id), entry.entry_id
     )
-    client = await hass_ws_client(hass, hass_read_only_access_token)
+    # A tablet on the wall is no administrator.
+    hass_admin_user.groups = [await hass.auth.async_get_group("system-users")]
+    client = await hass_ws_client(hass)
 
-    async def ask(**data) -> dict:
+    async def ask(kind="dress_dart", **data) -> dict:
         await client.send_json_auto_id(
-            {"type": "homedarts/dress_dart", "device_id": device.id, **data}
+            {"type": f"homedarts/{kind}", "device_id": device.id, **data}
         )
         return await client.receive_json()
 
+    async def look(*names) -> list[dict]:
+        players = [{"name": name} for name in names]
+        return (await ask("darts", players=players))["result"]["players"]
+
     here.games.practice.names[0] = "Alex"
     here.games.practice.play(501, 2)
-    throw(here.games.practice, "S1")
-    answer = await ask(name="Alex", dart=MINE)
-    assert answer["result"]["dart"] == {**MINE, "now": [], "earned": []}
+    assert (await ask(name="Alex", dart=MINE))["success"]
     assert here.data["practice"]["darts_worn"][0]["hat"] == "viking"
     # The players card reads it from the profiles, before any other dart lands.
     entity = er.async_get(hass).async_get_entity_id(
@@ -309,13 +433,37 @@ async def test_anybody_dresses_a_dart_from_a_card(
     await ask(name=" alex ", dart=OTHER)
     assert there.games.practice.profiles.players["alex"].dart == OTHER
     # A guest in the second seat, on this board alone, and the first dart again.
-    answer = await ask(seat=2, dart=MINE)
+    await ask(seat=2, dart={"face": "cool"})
     assert here.data["practice"]["darts_worn"][1]["face"] == "cool"
-    answer = await ask(name="Alex", dart=None)
-    assert parts(answer["result"]["dart"]) == by_name("alex")
+    await ask(name="Alex", dart=None)
+    alex, guest, new = await look("Alex", None, "Lea")
+    assert parts(alex["dart"]) == by_name("alex") and alex["known"]
+    assert guest["own"] == {"face": "cool"} and not new["known"]
     for wrong in (
         {"name": "Alex", "dart": {"color": "red"}},
         {"name": "%%", "dart": MINE},
+        # Nobody who plays here: no profile for a name that anybody sends.
+        {"name": "Lea", "dart": MINE},
         {"device_id": "nobody", "dart": MINE},
     ):
         assert not (await ask(**wrong))["success"]
+    assert not (await ask("darts", device_id="nobody", players=[]))["success"]
+    assert set(here.games.practice.profiles.players) == {"alex"}
+    # Whoever plays the tournament has a dart to dress before the own first match.
+    here.games.start_tournament(NOW, players=["Alex", "Kim", "Lea"])
+    assert [one["known"] for one in await look("Lea", "Tom")] == [True, False]
+
+
+async def test_who_only_looks_on_dresses_nobody(
+    hass, aioclient_mock, hass_ws_client, hass_read_only_access_token, device_registry
+):
+    entry = await setup_local(hass, aioclient_mock)
+    board = entry.runtime_data.local
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, board.board_id), entry.entry_id
+    )
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    message = {"type": "homedarts/dress_dart", "device_id": device.id, "dart": MINE}
+    await client.send_json_auto_id(message)
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"
+    assert not board.games.practice.evening.waiting

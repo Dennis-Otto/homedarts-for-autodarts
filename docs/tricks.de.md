@@ -60,14 +60,14 @@ Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die D
 
 ## Dein eigener Dart
 
-Jeder Spieler hat einen kleinen Dart, den Helden dieser Bilder: Wirfst du etwas Besonderes, springt deiner herein. Zieh ihn an, mit einem Tipp auf den kleinen Dart neben deinem Namen, auf der [Spielerkarte](cards.de.md#spielerkarte) oder in der [Spielauswahl](cards.de.md#spielauswahl): acht Farben, acht Gesichter und acht Hüte, oder der Würfel für eine Überraschung. Das darf jeder, nicht nur ein Administrator, und es gilt an jedem Board bei dir zu Hause, das dich kennt.
+Jeder Spieler hat einen kleinen Dart, den Helden dieser Bilder: Wirfst du etwas Besonderes, springt deiner herein. Zieh ihn an, mit einem Tipp auf den kleinen Dart neben deinem Namen, auf der [Spielerkarte](cards.de.md#spielerkarte) oder in der [Spielauswahl](cards.de.md#spielauswahl): acht Farben, acht Gesichter und acht Hüte, oder der Würfel für eine Überraschung. Das darf jeder, der am Board spielen darf, nicht nur ein Administrator, und es gilt an jedem Board bei dir zu Hause, das dich kennt.
 
 <img src="images/de/dress-dart.png" alt="Der Editor eines Darts auf einem Tablet: der Dart von Alex, groß, mit Farbe, Gesicht und Hut, daneben drei Reihen runder Auswahlknöpfe, darunter derselbe Dart heiß, mit Pflaster, müde und mit Umhang" width="760">
 
-- **Du musst nichts tun.** Ohne Wahl entscheidet dein Name, auf jedem Bildschirm gleich. Zwei Spieler eines Spiels, die nie gewählt haben, haben nie dieselbe Farbe.
-- **Er lebt mit:** heiß nach drei guten Aufnahmen in Folge, mit Pflaster nach einem Bust bis zu deiner nächsten Aufnahme, die zählt, und müde zwischen elf Uhr nachts und fünf Uhr morgens, bis ihn eine Aufnahme ab 100 weckt. Gut ist eine Aufnahme, die mindestens so gut ist wie dein Schnitt in diesem Match.
+- **Du musst nichts tun.** Was du nicht wählst, entscheidet dein Name, auf jedem Bildschirm gleich: Ein eigener Hut lässt die Farbe, wie sie war. Zwei Spieler eines Spiels, die nie gewählt haben, haben nie dieselbe Farbe.
+- **Er lebt mit:** heiß nach drei guten Aufnahmen in Folge, mit Pflaster nach einem Bust bis zu deiner nächsten Aufnahme, die zählt, und müde zwischen elf Uhr nachts und fünf Uhr morgens, bis ihn eine Aufnahme ab 100 weckt, in einem Spiel ohne Punkte eine gute. Gut ist eine Aufnahme, die mindestens so gut ist wie dein Schnitt in diesem Match.
 - **Die erste 180 bringt einen Umhang,** für immer, auch wenn sie lange her ist.
-- **Ein Gast ohne Namen** hat einen Dart für den Abend und nimmt ihn mit, wenn er einen Namen bekommt.
+- **Ein Gast ohne Namen** hat einen Dart für den Abend, behält ihn auf einem anderen Platz und nimmt ihn mit, wenn er einen Namen bekommt.
 - **Der Bot** hat einen Roboter, den sonst niemand tragen kann.
 
 Auf dem Handy bleibt der Dart im Blick, während du durch die Auswahl scrollst:

@@ -23,6 +23,7 @@ const WORDS_OF_DARTS = {
   dress_cape: ["With a cape, for good, from the first 180 on", "Mit Umhang, für immer, ab der ersten 180", "Con capa, para siempre, desde el primer 180", "Avec une cape, pour toujours, dès le premier 180", "Met een cape, voor altijd, vanaf de eerste 180"],
   dress_dice: ["Surprise me", "Überrasch mich", "Sorpréndeme", "Surprends-moi", "Verras me"],
   dress_first: ["As in the beginning", "Wie am Anfang", "Como al principio", "Comme au début", "Zoals in het begin"],
+  dress_close: ["Close without a change", "Schließen, ohne etwas zu ändern", "Cerrar sin cambios", "Fermer sans rien changer", "Sluiten zonder wijziging"],
   dress_done: ["Done", "Fertig", "Listo", "Terminé", "Klaar"],
   dress_failed: ["That didn’t work. Try again.", "Das hat nicht geklappt. Versuch es noch einmal.", "No ha funcionado. Inténtalo otra vez.", "Cela n’a pas marché. Réessaie.", "Dat lukte niet. Probeer het nog eens."],
   dress_color_0: ["Red", "Rot", "Rojo", "Rouge", "Rood"],

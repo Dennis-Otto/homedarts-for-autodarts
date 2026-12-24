@@ -9,7 +9,7 @@ import { EXPORT_FORMATS, LOBBY_LIMITS, nameKey, PLAYERS_DEFAULTS, PLAYERS_KEYS }
 import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
-import { DART_CSS, openDresser } from "./dresser.js";
+import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
 import {
   badgesHtml,
   badgesView,
@@ -292,9 +292,7 @@ export function playersCard(CardBase) {
       if (this._el.dialog) this._buildManage();
       this._el.profiles.addEventListener("click", (event) => {
         const name = event.target.closest("[data-dress]")?.dataset.dress;
-        if (name === undefined) return;
-        const { dart } = playersView(this._state("profiles"), null).players.find((player) => player.name === name);
-        openDresser(this, { name, shown: name, dart });
+        if (name !== undefined && !this.preview) this._dress(name);
       });
       // The players whose badge gallery shows all its badges.
       this._openBadges = new Set();
@@ -313,6 +311,11 @@ export function playersCard(CardBase) {
     };
 
     // The menu of a profile and the dialog that asks before its action.
+    async _dress(name) {
+      const [look] = await askDarts(this, [{ name }], 0);
+      await openDresser(this, { shown: name, look, save: (own) => keepDart(this, { name }, own) });
+    }
+
     _buildManage() {
       const { profiles, dialog } = this._el;
       profiles.addEventListener("click", (event) => {

@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, $$, DEVICE, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
-import { apart, dartByName, openDresser, TO_WEAR } from "../../custom_components/homedarts/frontend/dresser.js";
+import { $, $$, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
+import { openDresser } from "../../custom_components/homedarts/frontend/dresser.js";
+import { TO_WEAR } from "../../custom_components/homedarts/frontend/tricks/dresser.js";
 import { hero, HERO_FACES, HERO_HATS, heroOf } from "../../custom_components/homedarts/frontend/tricks/hero.js";
 import { DART_WORDS } from "../../custom_components/homedarts/frontend/tricks/words.js";
 
@@ -13,7 +14,8 @@ await loadCards();
 
 const KNOWN = JSON.parse(readFileSync(new URL("../fixtures/darts.json", import.meta.url), "utf8"));
 const MINE = { color: "#8b5cf6", face: "cool", hat: "viking" };
-const worn = ({ color, face, hat }) => ({ color, face, hat });
+const FIRST = { color: "#3a86ff", face: "amazed", hat: "cowboy" };
+const LOOK = { dart: { ...FIRST, now: [], earned: [] }, own: {}, first: { ...FIRST, earned: [] }, known: true };
 // What the dialog shows as chosen, and a tap on a choice.
 const chosen = (dialog) => Object.fromEntries([...dialog.querySelectorAll("input:checked")].map((input) => [input.name, input.value]));
 const pick = (dialog, part, value) => {
@@ -25,34 +27,16 @@ const done = async (dialog) => {
   dialog.querySelector("form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
   await settle();
 };
+const editor = (card) => $(card, ".dresser-host")?.shadowRoot.querySelector("dialog") ?? null;
 const opened = async (card) => {
-  for (let turn = 0; turn < 50 && !$(card, ".dresser"); turn += 1) await settle();
-  return $(card, ".dresser");
+  for (let turn = 0; turn < 50 && !editor(card); turn += 1) await settle();
+  return editor(card);
 };
 
-test("a name has the dart that the integration has for it, and there is as much to wear", () => {
-  assert.deepEqual([TO_WEAR.color, TO_WEAR.face, TO_WEAR.hat], [KNOWN.colors, KNOWN.faces, KNOWN.hats]);
-  for (const [name, dart] of Object.entries(KNOWN.names)) {
-    const [guest, seat] = name.split("#");
-    assert.deepEqual(worn(dartByName(guest === "" ? null : name, Number(seat))), dart, name);
-  }
-  // Those who play together, as well: no two have the same color without choosing it.
-  const seat = (name) => (name[0] === "#" ? null : name);
-  const together = Object.keys(KNOWN.names).slice(0, 8);
-  // The guests of the table sit in the first two seats, and the order of the others doesn't matter.
-  const seated = [...together.slice(6), ...together.slice(0, 6)].map((name, index) => ({ name: seat(name), dart: dartByName(seat(name), index + 1) }));
-  const colors = apart(seated).map(({ color }) => color);
-  assert.deepEqual([...colors.slice(2), ...colors.slice(0, 2)], KNOWN.together);
-  assert.equal(new Set(colors).size, 8);
-  // Whoever chose a color keeps it, and where all are taken, two have the same.
-  const chosen = (color) => ({ name: "Alex", dart: { ...dartByName("Alex"), color, face: "cool", hat: "none" } });
-  const sam = { name: "Sam", dart: dartByName("Sam") };
-  const [one, two] = apart([chosen(sam.dart.color), sam]);
-  assert.ok(one.color === sam.dart.color && two.color !== one.color);
-  assert.equal(apart([...TO_WEAR.color.map(chosen), sam]).at(-1).color, sam.dart.color);
-  // Every one of them is drawn, and the bot's besides.
-  assert.deepEqual(Object.keys(HERO_FACES), [...KNOWN.faces, "robot"]);
-  assert.deepEqual(Object.keys(HERO_HATS), [...KNOWN.hats, "antenna"]);
+test("there is as much to wear as the integration takes, and every part has its drawing", () => {
+  assert.deepEqual(TO_WEAR, KNOWN);
+  assert.deepEqual(Object.keys(HERO_FACES), [...KNOWN.face, "robot"]);
+  assert.deepEqual(Object.keys(HERO_HATS), [...KNOWN.hat, "antenna"]);
 });
 
 test("every language has every word of the editor", () => {
@@ -80,25 +64,38 @@ test("the hero wears what the player chose, and a scene keeps its own joke", () 
   assert.doesNotMatch(lives.join(), /undefined|NaN/);
 });
 
-const profile = (name, more) => ({ name, legs_played: 3, legs_won: 1, ...more });
+const profile = (name, more) => ({ name, legs_played: 3, legs_won: 1, dart: LOOK.dart, ...more });
 const profilesOf = (...players) => ({ "sensor.player_profiles": { state: String(players.length), attributes: { players } } });
-
-test("everybody dresses a dart from the players card, and the first one comes back", async () => {
+// An integration that keeps the darts, with what it was asked.
+const integration = (own = {}) => {
   const asked = [];
-  const callWS = async (message) => {
-    asked.push(message);
-    return { dart: message.dart };
+  const callWS = async ({ type, ...message }) => {
+    asked.push([type.slice(10), message]);
+    if (type === "homedarts/dress_dart") own[message.name ?? message.seat] = message.dart ?? {};
+    if (type !== "homedarts/darts") return {};
+    const looks = message.players.map(({ name, dart }, index) => {
+      const mine = dart ?? own[name ?? index + 1] ?? {};
+      const first = { ...FIRST, color: KNOWN.color[index], earned: name === "Alex" ? ["cape"] : [] };
+      return { dart: { ...first, ...mine, now: [] }, own: mine, first, known: name in own || (!name && index + 1 in own) };
+    });
+    return { players: looks };
   };
-  const states = profilesOf(profile("Alex", { dart: { ...MINE, now: [], earned: ["cape"] } }), profile("Sam"));
-  const card = mount("homedarts-players-card", makeHass({ states, callWS, language: "de" }));
+  return { own, callWS, dressed: () => asked.filter(([kind]) => kind === "dress_dart").map(([, { device_id: _, ...more }]) => more), asked };
+};
+
+test("a player's dart is dressed from the players card, only with what somebody chose", async () => {
+  const board = integration({ Alex: { hat: "viking" }, Sam: {} });
+  const states = profilesOf(profile("Alex", { dart: { ...MINE, now: [], earned: ["cape"] } }), profile("Sam"), profile("Kim", { dart: undefined }));
+  const card = mount("homedarts-players-card", makeHass({ states, callWS: board.callWS, language: "de" }));
   const buttons = $$(card, ".profile .dress");
+  // A profile without a dart, as in an old recording, has no button.
   assert.deepEqual(buttons.map((one) => one.getAttribute("aria-label")), ["Dart von Alex anziehen", "Dart von Sam anziehen"]);
-  assert.ok(buttons[0].innerHTML.includes(MINE.color) && buttons[1].innerHTML.includes(dartByName("Sam").color));
+  assert.ok(buttons[0].innerHTML.includes(MINE.color));
   buttons[0].click();
   let dialog = await opened(card);
   assert.equal(dialog.open, true);
-  assert.deepEqual(chosen(dialog), MINE);
-  assert.equal(text(card, ".dresser h2"), "Der Dart von Alex");
+  assert.deepEqual(chosen(dialog), { ...FIRST, color: KNOWN.color[0], hat: "viking" });
+  assert.equal(dialog.querySelector("h2").textContent, "Der Dart von Alex");
   assert.equal(dialog.querySelectorAll("input").length, 24);
   assert.equal(dialog.querySelector("input[name=color]").getAttribute("aria-label"), "Rot");
   assert.equal(dialog.querySelectorAll(".lives li").length, 4);
@@ -107,93 +104,209 @@ test("everybody dresses a dart from the players card, and the first one comes ba
   assert.ok(before.includes("#c1121f"));
   pick(dialog, "hat", "crown");
   assert.notEqual(dialog.querySelector(".picture").innerHTML, before);
-  assert.equal(dialog.style.getPropertyValue("--flight"), MINE.color);
+  // The color is still that of the name.
+  await done(dialog);
+  assert.deepEqual(board.dressed(), [{ name: "Alex", dart: { hat: "crown" } }]);
+  assert.equal(editor(card), null);
   // The dice changes every part.
+  $(card, ".profile .dress").click();
+  dialog = await opened(card);
   const last = chosen(dialog);
   dialog.querySelector(".dice").click();
   for (const part of ["color", "face", "hat"]) assert.notEqual(chosen(dialog)[part], last[part]);
-  pick(dialog, "color", "#ffc21a");
-  const mine = chosen(dialog);
-  await done(dialog);
-  assert.deepEqual(asked, [{ type: "homedarts/dress_dart", device_id: DEVICE, name: "Alex", dart: mine }]);
-  assert.equal($(card, ".dresser"), null);
-  // That of the name is none of one's own.
-  $$(card, ".profile .dress")[1].click();
-  dialog = await opened(card);
-  pick(dialog, "hat", "chef");
+  assert.equal(dialog.style.getPropertyValue("--flight"), chosen(dialog).color);
+  // As in the beginning is no choice at all.
   dialog.querySelector(".first").click();
-  assert.deepEqual(chosen(dialog), worn(dartByName("Sam")));
   await done(dialog);
-  assert.equal(asked[1].dart, null);
-  // A tap beside a dart opens nothing, and neither does the card editor.
+  assert.deepEqual(board.dressed().at(-1), { name: "Alex", dart: null });
+  // A tap beside a dart opens nothing, and neither does the preview of the card editor.
   $(card, ".profile").click();
-  await settle();
-  assert.equal($(card, ".dresser"), null);
   card.preview = true;
-  assert.equal(await openDresser(card, { name: "Alex", shown: "Alex", dart: MINE }), null);
+  $(card, ".profile .dress").click();
+  await settle();
+  assert.equal(editor(card), null);
+});
+
+test("whoever changes nothing leaves the editor without a trace, on every way", async () => {
+  const board = integration({ Alex: { hat: "viking" } });
+  const card = mount("homedarts-players-card", makeHass({ states: profilesOf(profile("Alex")), callWS: board.callWS }));
+  const press = (key) => window.document.body.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, composed: true }));
+  const heard = [];
+  const hear = (event) => heard.push(event.key);
+  window.addEventListener("keydown", hear);
+  const ways = {
+    done: (dialog) => done(dialog),
+    close: (dialog) => dialog.querySelector(".close").click(),
+    beside: (dialog) => dialog.dispatchEvent(new window.Event("click", { bubbles: true })),
+    escape: () => press("Escape"),
+  };
+  for (const [way, go] of Object.entries(ways)) {
+    $(card, ".dress").click();
+    const dialog = await opened(card);
+    // Only one at a time, and a tap or a key within it closes nothing.
+    await openDresser(card, { shown: "Alex", look: LOOK, save: () => {} });
+    assert.equal($$(card, ".dresser-host").length, 1);
+    dialog.querySelector(".choices").click();
+    press("a");
+    assert.ok(dialog.open, way);
+    if (way !== "done") pick(dialog, "hat", "chef");
+    await go(dialog);
+    assert.equal(editor(card), null, way);
+  }
+  // The Escape closed the editor alone: a scoreboard that fills the page never heard it.
+  assert.ok(!heard.includes("Escape") && heard.includes("a"));
+  press("Escape");
+  assert.ok(heard.includes("Escape"));
+  window.removeEventListener("keydown", hear);
+  assert.deepEqual(board.dressed(), []);
 });
 
 test("what didn't work is said in the editor, which stays", async () => {
   let works = false;
-  const callWS = async ({ dart }) => {
-    if (!works) throw new Error("away");
-    return { dart };
+  const { callWS } = integration({ Alex: {} });
+  const flaky = async (message) => {
+    if (message.type === "homedarts/dress_dart" && !works) throw new Error("away");
+    return callWS(message);
   };
-  const card = mount("homedarts-players-card", makeHass({ states: profilesOf(profile("Alex")), callWS }));
+  const card = mount("homedarts-players-card", makeHass({ states: profilesOf(profile("Alex")), callWS: flaky }));
   $(card, ".dress").click();
   const dialog = await opened(card);
-  // Only one at a time.
-  assert.equal(await openDresser(card, { name: "Alex", shown: "Alex", dart: MINE }), null);
-  const saving = done(dialog);
+  pick(dialog, "hat", "chef");
   // A second tap while it is on its way changes nothing.
-  await Promise.all([saving, done(dialog)]);
+  await Promise.all([done(dialog), done(dialog)]);
   assert.equal(dialog.querySelector(".wrong").textContent, "That didn’t work. Try again.");
   works = true;
   await done(dialog);
-  assert.equal($(card, ".dresser"), null);
+  assert.equal(editor(card), null);
 });
 
-test("the new game screen dresses the players and the guests", async () => {
-  const asked = [];
-  const callWS = async (message) => {
-    if (message.type !== "homedarts/dress_dart") return {};
-    asked.push(message);
-    return { dart: { ...(message.dart ?? dartByName(message.name ?? null, message.seat)), now: [], earned: [] } };
-  };
-  const dressed = { ...MINE, color: "#2a9d5b" };
-  const evening = { players: [{ key: "2", guest: 1, player: 2, dart: dressed }, null] };
-  const states = {
-    ...READY,
-    ...profilesOf(profile("Alex", { dart: MINE })),
-    "sensor.practice_remaining": { state: "unknown", attributes: { evening } },
-    "select.practice_game": { state: "off", attributes: { options: ["off", "501"] } },
-  };
-  const hass = makeHass({ states, callWS });
+const newGame = async (board, { game = "501", options = ["off", "501", "killer", "checkout"] } = {}) => {
+  const states = { ...READY, "select.practice_game": { state: "off", attributes: { options } } };
+  const hass = makeHass({ states, callWS: board.callWS });
   const card = mount("homedarts-scoreboard-card", hass, {});
   $(card, ".lobby-toggle").click();
-  $(card, '[data-lobby="game"][data-value="501"]').click();
-  const guest = () => $(card, '[data-lobby="guest"]').click();
-  while ($$(card, ".lobby-player").length < 3) guest();
-  card._lobby.players[0] = "Alex";
-  card._update();
+  const tap = async (action, value) => {
+    $(card, `[data-lobby="${action}"]${value === undefined ? "" : `[data-value="${value}"]`}`).click();
+    await settle();
+  };
+  await tap("game", game);
+  const add = async (name) => {
+    if (!name) return tap("guest");
+    $(card, ".lobby-name").value = name;
+    return tap("add-name");
+  };
   const buttons = () => $$(card, ".lobby-player .dress");
-  assert.ok(buttons()[0].innerHTML.includes(MINE.color));
-  assert.ok(buttons()[1].innerHTML.includes(dressed.color));
-  assert.ok(buttons()[2].innerHTML.includes(dartByName(null, 3).color));
-  assert.equal(buttons()[2].getAttribute("aria-label"), "Dress Player 3’s dart");
-  buttons()[2].click();
-  let dialog = await opened(card);
-  assert.equal(text(card, ".dresser h2"), "Player 3’s dart");
-  const other = TO_WEAR.color.find((color) => color !== dartByName(null, 3).color);
-  pick(dialog, "color", other);
-  await done(dialog);
-  assert.deepEqual([asked[0].seat, asked[0].name, asked[0].dart.color], [3, undefined, other]);
-  // Before the first dart, only this screen knows it.
-  assert.ok(buttons()[2].innerHTML.includes(other));
+  const dress = async (index, part, value) => {
+    buttons()[index].click();
+    const dialog = await opened(card);
+    pick(dialog, part, value);
+    await done(dialog);
+    await settle();
+  };
+  return { card, hass, tap, add, buttons, dress };
+};
+
+test("the new game screen shows the darts of the game and dresses them", async () => {
+  // Alex has a profile, Tom is new, and the guests play for the first time.
+  const board = integration({ Alex: {} });
+  const { card, hass, tap, add, buttons, dress } = await newGame(board);
+  for (const name of ["Alex", "", "Tom", ""]) await add(name);
+  buttons().forEach((button, index) => assert.ok(button.innerHTML.includes(KNOWN.color[index]), String(index)));
+  assert.equal(buttons()[1].getAttribute("aria-label"), "Dress Player 2’s dart");
+  await dress(0, "hat", "chef");
+  // The integration knows Alex, and nobody else yet.
+  assert.deepEqual(board.dressed(), [{ name: "Alex", dart: { hat: "chef" } }]);
+  await dress(1, "color", "#ff6fae");
+  await dress(2, "face", "cool");
+  assert.equal(board.dressed().length, 1);
+  assert.ok(buttons()[1].innerHTML.includes("#ff6fae"));
+  // The dart goes along with its guest.
+  await tap("up", 1);
+  assert.ok(buttons()[0].innerHTML.includes("#ff6fae"));
+  assert.ok(!buttons()[1].innerHTML.includes("#ff6fae"));
+  await tap("start");
+  await settle();
+  assert.equal(hass.calls.at(-1)[1], "start_game");
+  assert.deepEqual(board.dressed().slice(1), [
+    { seat: 1, dart: { color: "#ff6fae" } },
+    { name: "Tom", dart: { face: "cool" } },
+  ]);
+  assert.equal(card._lobby, null);
+  card.hass = update(hass, {});
+});
+
+test("a guest of the evening keeps the dart in another seat, and whoever leaves takes it along", async () => {
+  // The guest in the second seat has played already, with a dart of their own.
+  const board = integration({ 2: { hat: "crown" }, Alex: {} });
+  const { tap, add, buttons, dress } = await newGame(board);
+  for (const name of ["Alex", "", ""]) await add(name);
+  // It counts at once, also when no new game follows.
+  await dress(1, "face", "cool");
+  assert.deepEqual(board.dressed(), [{ seat: 2, dart: { hat: "crown", face: "cool" } }]);
+  // Alex goes home, and both guests move up.
+  await tap("remove", 0);
+  assert.equal(buttons().length, 2);
+  await tap("start");
+  await settle();
+  // The first dart for whoever sits in the second seat now is no choice of theirs.
+  assert.deepEqual(board.dressed().slice(1), [
+    { seat: 1, dart: { hat: "crown", face: "cool" } },
+    { seat: 2, dart: null },
+  ]);
+});
+
+test("nothing is told when nobody changed anything, and a start without an answer goes on", async () => {
+  const board = integration({ 1: { hat: "crown" }, 2: {} });
+  const same = await newGame(board);
+  await same.add("");
+  await same.add("");
+  await same.tap("start");
+  assert.deepEqual(board.dressed(), []);
+  // An integration that says nothing: no dart, and the game starts all the same.
+  const silent = { callWS: async () => Promise.reject(new Error("away")) };
+  const quiet = await newGame(silent);
+  await quiet.add("Tom");
+  assert.deepEqual(quiet.buttons().map(({ tagName }) => tagName), ["SPAN"]);
+  await quiet.tap("start");
+  assert.equal(quiet.hass.calls.at(-1)[1], "start_game");
+  // One that starts, but can't keep the dart.
+  const { callWS } = integration();
+  const half = await newGame({ callWS: async (message) => (message.type === "homedarts/dress_dart" ? Promise.reject(new Error("away")) : callWS(message)) });
+  await half.add("");
+  await half.dress(0, "hat", "chef");
+  await half.tap("start");
+  assert.equal(half.card._lobby, null);
+});
+
+test("whoever rests takes no color, a tournament plays in pairs, and the answer of yesterday counts no more", async () => {
+  const board = integration();
+  const playing = () => board.asked.filter(([kind]) => kind === "darts").at(-1)[1].playing;
+  const { card, tap, add } = await newGame(board, { game: "checkout" });
+  await add("Alex");
+  await add("Sam");
+  assert.equal(playing(), 1);
+  await tap("game", "killer");
+  assert.equal(playing(), 8);
+  card._lobby.tournament = true;
+  card._update();
+  assert.equal(playing(), 0);
+  // The screen closed while the question was on its way.
+  await add("Kim");
+  card._askedDarts = null;
+  card._update();
+  await tap("close");
+  assert.equal(card._lobby, null);
+});
+
+test("a match that starts elsewhere closes the editor", async () => {
+  const board = integration({ Alex: {} });
+  const { card, add, buttons } = await newGame(board);
+  await add("Alex");
   buttons()[0].click();
-  dialog = await opened(card);
-  await done(dialog);
-  assert.equal(asked[1].name, "Alex");
-  card.hass = update(hass, profilesOf(profile("Alex", { dart: { ...MINE, color: "#e5383b" } })));
-  assert.ok(buttons()[0].innerHTML.includes("#e5383b"));
+  const dialog = await opened(card);
+  pick(dialog, "hat", "chef");
+  card._lobby = null;
+  card._update();
+  assert.equal(editor(card), null);
+  assert.deepEqual(board.dressed(), []);
 });

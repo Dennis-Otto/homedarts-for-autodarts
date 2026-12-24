@@ -231,7 +231,9 @@ class Profile:
             "doubles": self.double_stats().snapshot(),
             "last_played": self.last_played,
             "person": self.person,
-            "dart": shown(self.dart or by_name(_key(self.name)), self.highest_visit),
+            "dart": shown(
+                {**by_name(_key(self.name)), **self.dart}, self.highest_visit
+            ),
             # No rating before the first match that moves it.
             "rating": self.rating if self.rated_matches else None,
             "rated_matches": self.rated_matches,
@@ -573,14 +575,27 @@ class Profiles:
         profile.person = person
         return True
 
-    def dress(self, name: str, dart: dict[str, str] | None) -> None:
-        """The dart of a player, or None for that of the name; a player who has not
-        played yet gets a profile for it, as with a person."""
+    def dress(self, name: str, dart: dict[str, str]) -> None:
+        """What a player chose of the dart, nothing for that of the name; a player who has
+        not played yet gets a profile for it, as with a person."""
         if dart:
             made = Profile(name=clean_name(name))
             self.players.setdefault(_key(name), made).dart = dart
         elif profile := self.players.get(_key(name)):
             profile.dart = {}
+
+    def hand_dart(self, name: str, dart: dict[str, str]) -> None:
+        """The dart of somebody who has this name now, unless the player has one."""
+        profile = self.players.get(_key(name))
+        if dart and not (profile and profile.dart):
+            self.dress(name, dart)
+
+    def only_dressed(self, name: str) -> bool:
+        """Whether a profile holds nothing but a dart."""
+        profile = self.players.get(_key(name))
+        return profile is not None and profile == Profile(
+            name=profile.name, dart=profile.dart
+        )
 
     def unlink(self, name: str) -> bool:
         """Forget which person a player is; False when there is no such profile."""

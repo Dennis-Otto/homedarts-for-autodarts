@@ -179,6 +179,15 @@ def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
 
+# When the evening began, the darts by the keys, the guests by their seats and what waits.
+type Dresses = tuple[
+    datetime | None,
+    dict[str, dict[str, str]],
+    dict[int, str],
+    dict[int, tuple[dict[str, str], datetime]],
+]
+
+
 class Evening:
     """The evening of a board."""
 
@@ -314,7 +323,8 @@ class Evening:
         """The dart of the guest in this seat, in this evening or in the one that begins
         with the next visit."""
         share = self.known(Seat(place, None))
-        if share is None or self.over(now):
+        self.waiting.pop(place, None)
+        if dart and (share is None or self.over(now)):
             self.waiting[place] = dart, now
         if share is not None:
             share.dart = dart
@@ -325,6 +335,24 @@ class Evening:
             return self.waiting[seat.place][0]
         share = self.known(seat)
         return share.dart if share else {}
+
+    def dresses(self) -> Dresses:
+        """The darts of the guests, to have them again after an undo."""
+        darts = {key: share.dart for key, share in self.shares.items()}
+        return self.began, darts, dict(self.guests), dict(self.waiting)
+
+    def dress_again(self, dresses: Dresses, now: datetime) -> None:
+        """After an undo, what the guests have chosen until then. Whoever has not thrown
+        any more waits with it for the first dart, in the seat they have."""
+        began, darts, guests, waiting = dresses
+        here = self.shares if began == self.began else {}
+        for key, share in here.items():
+            share.dart = darts.get(key, share.dart)
+        gone = {place: key for place, key in guests.items() if key not in here}
+        self.waiting = {
+            **{place: (darts[key], now) for place, key in gone.items() if darts[key]},
+            **waiting,
+        }
 
     def _find(self, name: str) -> Share | None:
         return self.known(Seat(0, name)) if key_of(name) else None

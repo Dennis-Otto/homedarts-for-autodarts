@@ -1,13 +1,14 @@
 """The dart of each player: a little figure with a color, a face and a hat, which the
 scoreboard and the skins draw for whoever threw.
 
-Everybody can dress it, and nobody has to: the name decides otherwise, by a sum that the
-cards know as well (frontend/dresser.js), so it is the same on every screen and board.
-What the player chose is kept with the profile, and that of a guest with the evening.
+Everybody can dress it, and nobody has to: the name decides what nobody chose, by a sum,
+so it is the same on every screen and board. The cards know no rule of their own, they ask
+(homedarts/darts). What the player chose is kept with the profile, and that of a guest
+with the evening: only the parts that somebody really chose, a hat without a color too.
 
 What the evening does to it is worked out and never stored: hot after three good visits
 in a row, a plaster after a bust until the next visit that counts, and sleepy late at
-night, until a visit of 100 wakes it. The cape comes with the first 180 and stays.
+night, until a visit of 100 or, where no points count, a good one wakes it. The cape comes with the first 180 and stays.
 """
 
 from __future__ import annotations
@@ -50,15 +51,17 @@ _COLOR = re.compile(r"#[0-9a-f]{6}")
 
 
 def valid(dart: object) -> dict[str, str] | None:
-    """A dart as somebody dressed it; None for anything else."""
+    """The parts that somebody chose; None for anything that nobody can wear."""
+    if not isinstance(dart, dict):
+        return None
+    color = dart.get("color", COLORS[0])
     if (
-        isinstance(dart, dict)
-        and isinstance(dart.get("color"), str)
-        and _COLOR.fullmatch(dart["color"])
-        and dart.get("face") in FACES
-        and dart.get("hat") in HATS
+        isinstance(color, str)
+        and _COLOR.fullmatch(color)
+        and dart.get("face", "happy") in FACES
+        and dart.get("hat", "none") in HATS
     ):
-        return {part: dart[part] for part in ("color", "face", "hat")}
+        return {part: dart[part] for part in ("color", "face", "hat") if part in dart}
     return None
 
 
@@ -75,21 +78,21 @@ def by_name(key: str) -> dict[str, str]:
     }
 
 
-def apart(darts: Sequence[tuple[str, dict[str, str], bool]]) -> list[dict[str, str]]:
-    """The darts of those who play together, each with the key of the player and whether
-    somebody dressed it: whoever chose a color keeps it, and of the others no two have the
-    same. The keys decide the order, so it stays when the seats change."""
-    taken = {dart["color"] for _, dart, chosen in darts if chosen}
-    worn = {key: dart for key, dart, _ in darts}
-    for key, dart, chosen in sorted(darts, key=lambda one: one[0]):
-        if chosen:
+def apart(players: Sequence[tuple[str, dict[str, str]]]) -> list[dict[str, str]]:
+    """The darts of those who play together, each with the key of the player and what they
+    chose of it: whoever chose a color keeps it, and of the others no two have the same.
+    The keys decide the order, so it stays when the seats change."""
+    taken = {own["color"] for _, own in players if "color" in own}
+    worn = [{**by_name(key), **own} for key, own in players]
+    for index in sorted(range(len(players)), key=lambda one: players[one][0]):
+        if "color" in players[index][1]:
             continue
-        first = COLORS.index(dart["color"])
+        first = COLORS.index(worn[index]["color"])
         free = [COLORS[(first + step) % 8] for step in range(8)]
-        color = next((one for one in free if one not in taken), dart["color"])
+        color = next((one for one in free if one not in taken), free[0])
         taken.add(color)
-        worn[key] = {**dart, "color": color}
-    return [worn[key] for key, _, _ in darts]
+        worn[index]["color"] = color
+    return worn
 
 
 def shown(

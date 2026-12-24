@@ -2076,7 +2076,7 @@ def dress_dart(browser: Browser) -> None:
             ("hat", "propeller"),
         ):
             dialog.locator(f"input[name={part}][value='{value}']").check(force=True)
-        dialog.evaluate("(dialog) => (dialog.scrollTop = 0)")
+        dialog.locator(".choices").evaluate("(choices) => (choices.scrollTop = 0)")
         settle(page)
         page.screenshot(path=str(OUTPUT / f"{name}.png"))
         saved(OUTPUT / f"{name}.png")

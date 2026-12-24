@@ -85,8 +85,6 @@
             ]),
             'face': 'moustache',
             'hat': 'cap',
-            'now': list([
-            ]),
           }),
           dict({
             'color': '#e5383b',
@@ -95,8 +93,6 @@
             ]),
             'face': 'amazed',
             'hat': 'cap',
-            'now': list([
-            ]),
           }),
         ]),
         'double_in': False,
@@ -509,8 +505,6 @@
             ]),
             'face': 'amazed',
             'hat': 'cowboy',
-            'now': list([
-            ]),
           }),
         ]),
         'double_in': False,

@@ -837,7 +837,8 @@ class Tricks:
         own.weak = own.weak + 1 if weak else 0
         own.busts = own.busts + 1 if seen.bust else 0
         own.good = own.good + 1 if seen.good else 0
-        own.awake = AWAKE if seen.fair and seen.points >= 100 else max(0, own.awake - 1)
+        wakes = seen.fair and seen.points >= 100 if seen.sums else seen.good
+        own.awake = AWAKE if wakes else max(0, own.awake - 1)
         for kind in seen.kinds:
             own.had[kind] = 1
         ahead = seen.ahead

@@ -6,7 +6,7 @@ import { lastOf } from "./older-browsers.js";
 import { escapeHtml, fill } from "./texts.js";
 import { fmt, GOLD } from "./board.js";
 import { avatarHtml, finite, named } from "./entities.js";
-import { dartOf, dressButton } from "./dresser.js";
+import { dressButton } from "./dresser.js";
 import { cueHtml } from "./styles.js";
 import { spreadView } from "./training.js";
 import { gameName } from "./games.js";
@@ -81,7 +81,7 @@ export function playersView(profiles, lastMatch) {
     .filter((player) => player && named(player.name))
     .map((player) => ({
       name: player.name,
-      dart: dartOf(profiles, player.name),
+      dart: player.dart,
       legsPlayed: finite(player.legs_played) ?? 0,
       legsWon: finite(player.legs_won) ?? 0,
       matchesPlayed: finite(player.matches_played) ?? 0,
@@ -162,6 +162,7 @@ const MANAGE_LABELS = { rename: "manage_rename", merge: "manage_merge", delete: 
 
 // The small dart beside the name, which opens its editor: for everybody, not only administrators.
 const profileDart = (player, ui) =>
+  player.dart &&
   dressButton(player.dart, fill(ui.t("dress"), { name: player.name }), `data-dress="${escapeHtml(player.name)}" data-focus="${escapeHtml(`dress:${player.name}`)}"`);
 
 // The button that opens the menu of a profile, and the menu while it is open: Merge into
@@ -213,7 +214,7 @@ function compareHtml(view, ui) {
   const legs = [...new Set(players.flatMap((player) => player.fewestDarts.map((best) => best.game)))].sort((a, b) => a - b);
   const heads = players.map(
     (player) =>
-      `<th scope="col" class="profile"><div class="profile-name">${avatarHtml(ui.avatar?.(player.name))}${profileDart(player, ui)}` +
+      `<th scope="col" class="profile"><div class="profile-name">${avatarHtml(ui.avatar?.(player.name))}${profileDart(player, ui) ?? ""}` +
       `<span>${escapeHtml(player.name)}</span>${ui.manage ? manageHtml(player.name, ui, true) : ""}</div></th>`
   );
   return (
@@ -262,7 +263,7 @@ export function playersHtml(view, ui) {
         ]),
       ];
       return (
-        `<div class="profile"><div class="profile-name">${avatarHtml(ui.avatar?.(player.name))}${profileDart(player, ui)}` +
+        `<div class="profile"><div class="profile-name">${avatarHtml(ui.avatar?.(player.name))}${profileDart(player, ui) ?? ""}` +
         `<span>${escapeHtml(player.name)}</span>${ui.manage ? manageHtml(player.name, ui, view.players.length > 1) : ""}</div>` +
         `<div class="muted">${escapeHtml(
           `${t("profile_legs")} ${player.legsWon}/${player.legsPlayed} · ` +

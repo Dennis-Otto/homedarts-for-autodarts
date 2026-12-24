@@ -887,7 +887,7 @@ export interface HeroDart {
   hat: "none" | "cap" | "wool" | "crown" | "cowboy" | "propeller" | "chef" | "viking" | "antenna";
   /**
    * What the evening does to it just now: `hot` after three good visits in a row, `plaster` after a bust until the next visit that
-   * counts, `sleepy` late at night until a visit of 100 wakes it. Empty most of the time. @open
+   * counts, `sleepy` late at night until a visit of 100 wakes it, or a good one without points. Empty most of the time. @open
    */
   now: ("hot" | "plaster" | "sleepy")[];
   /** What it has for good: a `cape` since the first 180. @open */

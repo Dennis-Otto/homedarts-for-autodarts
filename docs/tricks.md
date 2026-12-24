@@ -60,14 +60,14 @@ Some tricks wink at darts that went wrong. The joke is on the darts, the wall an
 
 ## Your own dart
 
-Every player has a little dart, the hero of these pictures: when you throw something special, yours jumps in. Dress it with a tap on the small dart beside your name, on the [players card](cards.md#players-card) or on the [new game screen](cards.md#new-game-screen): eight colors, eight faces and eight hats, or the dice for a surprise. Everybody may do that, not only administrators, and it holds on every board of your home that knows you.
+Every player has a little dart, the hero of these pictures: when you throw something special, yours jumps in. Dress it with a tap on the small dart beside your name, on the [players card](cards.md#players-card) or on the [new game screen](cards.md#new-game-screen): eight colors, eight faces and eight hats, or the dice for a surprise. Whoever may play on the board may do that, not only administrators, and it holds on every board of your home that knows you.
 
 <img src="images/en/dress-dart.png" alt="The editor of a dart on a tablet: Alex's dart, large, with a color, a face and a hat, beside it three rows of round choices, and below them the same dart hot, with a plaster, asleep and with a cape" width="760">
 
-- **You need to do nothing.** Without a choice, your name decides, the same on every screen. Two players of a game who never chose never have the same color.
-- **It lives along:** hot after three good visits in a row, with a plaster after a bust until your next visit that counts, and sleepy between eleven at night and five in the morning, until a visit of 100 wakes it. A good visit is as good as your average in this match at least.
+- **You need to do nothing.** What you don't choose, your name decides, the same on every screen: a hat of your own leaves the color as it was. Two players of a game who never chose never have the same color.
+- **It lives along:** hot after three good visits in a row, with a plaster after a bust until your next visit that counts, and sleepy between eleven at night and five in the morning, until a visit of 100 wakes it, or a good one in a game without points. A good visit is as good as your average in this match at least.
 - **The first 180 brings a cape,** for good, also where you threw it long ago.
-- **A guest without a name** has a dart for the evening, and takes it along with a name.
+- **A guest without a name** has a dart for the evening, keeps it when the seats change, and takes it along with a name.
 - **The bot** has a robot, which nobody else can wear.
 
 On a phone, the dart stays in sight while you scroll through the choices:

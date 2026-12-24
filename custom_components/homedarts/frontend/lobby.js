@@ -220,7 +220,7 @@ export function botMatch(choice) {
 
 // The choice after a tap: a game, a player added, moved or removed, the format or a rule.
 export function lobbyChange(choice, action, value) {
-  const next = { ...choice, players: [...choice.players], starts: [...(choice.starts ?? [])] };
+  const next = { ...choice, players: [...choice.players], starts: [...(choice.starts ?? [])], darts: [...(choice.darts ?? [])] };
   const index = Number(value);
   const room = next.players.length < playerLimit(next);
   if (action === "game") {
@@ -230,13 +230,14 @@ export function lobbyChange(choice, action, value) {
     next.tournament = value === "tournament";
     // A tournament plays straight or double in and out: master comes closest to double.
     for (const rule of ["in_mode", "out_mode"]) if (next.tournament && next[rule] === "master") next[rule] = "double";
-    // The start scores stay with their players.
+    // The start scores and the darts stay with their players.
     const kept = next.players
-      .map((name, index) => [name, next.starts[index] ?? 0])
+      .map((name, index) => [name, next.starts[index] ?? 0, next.darts[index]])
       .filter(([name]) => name || !next.tournament)
       .slice(0, playerLimit(next));
     next.players = kept.map(([name]) => name);
     next.starts = kept.map(([, start]) => start);
+    next.darts = kept.map(([, , dart]) => dart);
   } else if (action === "now") {
     next.now = next.now === value ? null : value;
   } else if (action === "format" && TOURNAMENT_FORMATS.includes(value)) {
@@ -262,11 +263,13 @@ export function lobbyChange(choice, action, value) {
   } else if (action === "remove") {
     next.players.splice(index, 1);
     next.starts.splice(index, 1);
+    next.darts.splice(index, 1);
   } else if (action === "up" || action === "down") {
     const other = action === "up" ? index - 1 : index + 1;
     if (other >= 0 && other < next.players.length) {
       [next.players[index], next.players[other]] = [next.players[other], next.players[index]];
       [next.starts[index], next.starts[other]] = [next.starts[other] ?? 0, next.starts[index] ?? 0];
+      [next.darts[index], next.darts[other]] = [next.darts[other], next.darts[index]];
     }
   } else if ((action === "lower" || action === "raise") && gameGroup(next.game) === "x01" && index in next.players) {
     // A start score of the player's own in steps of 100; the game's start is 0.
@@ -383,10 +386,13 @@ export function rematchHtml(choice, ui, starting = false) {
   );
 }
 
+// The seats of the players in a match: the bot takes one, and players beyond them sit out.
+export const seatsFor = (choice) => gameRules(choice.game).maxPlayers - Number(botSeat(choice));
+
 // The start_game action for a choice; rules the game or the board does not have stay out.
 export function startGameData(choice, { entry = null, distance = false, bed = false } = {}) {
   const rules = gameRules(choice.game);
-  const players = choice.players.slice(0, rules.maxPlayers - Number(botSeat(choice)));
+  const players = choice.players.slice(0, seatsFor(choice));
   const data = { game: choice.game, players: players.length ? players : [""] };
   if (entry) data.config_entry_id = entry;
   // Nobody chosen is one player without a name, who may play the bot.
@@ -568,7 +574,7 @@ export function lobbyHtml(choice, ui) {
     .map((name, index) => {
       const who = { name: shown(name, index) };
       return (
-        `<li class="lobby-player${index >= seats ? " resting" : ""}">${avatarHtml(ui.avatar(name))}${ui.dart(name, index, who.name)}` +
+        `<li class="lobby-player${index >= seats ? " resting" : ""}">${avatarHtml(ui.avatar(name))}${ui.dart(index, who.name)}` +
         `<span class="who">${escapeHtml(who.name)}</span>${startHtml(index, who)}<span class="lobby-moves">` +
         button("up", index, "▲", ` aria-label="${text("lobby_move_up", who)}"${index === 0 ? " disabled" : ""}`) +
         button("down", index, "▼", ` aria-label="${text("lobby_move_down", who)}"${index === last ? " disabled" : ""}`) +
