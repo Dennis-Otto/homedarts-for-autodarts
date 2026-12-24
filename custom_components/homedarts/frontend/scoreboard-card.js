@@ -2106,8 +2106,10 @@ export function scoreboardCard(PadCard) {
       const current = main.querySelector('.player[aria-current="true"]');
       const turn = current && `${[...current.parentElement.children].indexOf(current)} ${pad}`;
       if (turn && turn !== this._turn) {
-        const [tile, room] = [current, main].map((element) => element.getBoundingClientRect());
-        main.scrollTop += Math.min(tile.top - room.top, 0) || Math.max(tile.bottom - room.bottom, 0);
+        const [tile, room, row] = [current, main, main.querySelector(".scorecard .active")].map((element) => element?.getBoundingClientRect());
+        // Golf and Baseball have a row for each player below: it comes along where there is room for both.
+        const bottom = row && row.bottom - tile.top <= room.bottom - room.top ? row.bottom : tile.bottom;
+        main.scrollTop += Math.min(tile.top - room.top, 0) || Math.max(bottom - room.bottom, 0);
       }
       this._turn = turn;
     }
