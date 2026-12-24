@@ -53,3 +53,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1019](1019-the-card-ends-every-big-moment.md) | The card ends every big moment | accepted |
 | [1023](1023-a-link-shows-the-skin-of-somebody-else.md) | A link to the playground shows the skin of somebody else, after a click | accepted |
 | [1040](1040-the-integration-remembers-the-evening.md) | The integration remembers the evening | accepted |
+| [1048](1048-the-name-decides-the-dart.md) | The name decides the dart of a player | accepted |

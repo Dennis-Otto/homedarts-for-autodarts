@@ -160,6 +160,11 @@ test("the cards get positions, states and actions that change nothing", async ()
   assert.equal(hass.config.time_zone, "Europe/Berlin");
   await hass.callService("switch", "turn_off", {});
   assert.equal(told, 1);
+  // A dart can be tried on, and the recording keeps its own.
+  await hass.callWS({ type: "homedarts/dress_dart", name: "Kim", dart: { face: "cool" } });
+  assert.equal(told, 2);
+  const { players } = await hass.callWS({ type: "homedarts/darts", players: [{ name: "Kim" }, { name: null }] });
+  assert.notEqual(players[0].dart.color, players[1].dart.color);
   assert.deepEqual(await hass.callWS({ type: "homedarts/positions", device_id: "demo-board" }), {
     player: null,
     positions: [[0, 0.6]],

@@ -586,6 +586,17 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._schedule_aim()
         self._emit("player_renamed", renamed, "training")
 
+    async def async_dress(
+        self, name: str | None, place: int, dart: dict[str, str]
+    ) -> None:
+        """Dress the dart of a player or of the guest in a seat, see PracticeGame.dress.
+        It changes no game, so the visit before can still be undone."""
+        self.games.practice.dress(name, place, dart, dt_util.now())
+        self.games.revision += 1
+        await self.store.async_save()
+        self.data = {**(self.data or {}), **self.games.snapshots()}
+        self.async_update_listeners()
+
     async def async_link_player(self, name: str, person: str | None) -> bool:
         """Link a player to a person, or unlink with None; False when that fails."""
         profiles = self.games.practice.profiles

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import random
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
@@ -26,9 +26,10 @@ from typing import Any
 from .board import distance_mm
 from .bot import DEFAULT_DELAY, MAX_DELAY, valid_level
 from .cricket import CRICKET_GAMES, CRICKET_NUMBERS
+from .darts import EARLY, HOT, LATE, ROBOT, apart, shown
 from .doubles import DoubleHits, DoubleStats
 from .drills import DRILLS, Drill, make_drill
-from .evening import Evening, Seat, key_of
+from .evening import Evening, Seat, Share, key_of
 from .facts import Teller, names_seat, seats_without
 from .modes import (
     PARTY_RULES,
@@ -904,6 +905,9 @@ class PracticeGame:
         self._resume()
         if 0 <= index < PARTY_PLAYERS:
             self.names[index] = clean_name(name)
+            if self.names[index]:
+                # A guest's dart waits for nobody else.
+                self.evening.waiting.pop(index, None)
 
     def rename(self, index: int, name: str) -> bool:
         """Name one seat, as *Practice player N* does; whether it took the name.
@@ -932,15 +936,30 @@ class PracticeGame:
     def _called(self, index: int, name: str) -> None:
         """Another name for a seat in the middle of a match, or while its result still
         shows: for the evening, a guest who gets a name stays the same person, and so
-        does a name that was mistyped, which has finished no leg."""
-        if self.fresh:
-            return
-        old = self.names[index]
-        profile = self.profiles.players.get(key_of(old))
+        does a name that was mistyped, which has finished no leg. The dart that somebody
+        dressed goes along, also when nobody has thrown yet."""
+        old, fresh = self.names[index], self.fresh
+        profiles = self.profiles
         if not old:
-            self.evening.name(index, name)
-        elif profile is None or not profile.legs_played:
+            waiting, _ = self.evening.waiting.get(index, ({}, None))
+            here = {} if fresh else self.evening.dart_of(Seat(index, None))
+            profiles.hand_dart(name, waiting or here)
+            if not fresh:
+                self.evening.name(index, name)
+            return
+        profile = profiles.players.get(key_of(old))
+        mistyped = not fresh and (profile is None or not profile.legs_played)
+        if mistyped:
             self.evening.rename(old, name)
+        if profile is None or key_of(old) == key_of(name):
+            return
+        # A name that nobody ever threw under was one for its dart alone.
+        alone = profiles.only_dressed(old)
+        if mistyped or (alone and key_of(name) not in profiles.players):
+            profiles.hand_dart(name, profile.dart)
+            profile.dart = {}
+            if alone:
+                del profiles.players[key_of(old)]
 
     def seat_first(self, name: str) -> None:
         """Give the first seat to a player, for a training game: whoever sat there
@@ -1953,7 +1972,13 @@ class PracticeGame:
         booked, and what follows goes on after the last one that was told.
         """
         self.mode = GameMode(self)
+        # Whoever dressed a dart since then keeps it.
+        named = {one.name: one.dart for one in self.profiles.players.values()}
+        dresses = self.evening.dresses()
         self.restore(checkpoint)
+        for name, dart in named.items():
+            self.profiles.dress(name, dart)
+        self.evening.dress_again(dresses, now)
         self.resume_visit(checkpoint, visit, positions, now)
 
     def stored_visit(self) -> dict[str, Any]:
@@ -1992,8 +2017,127 @@ class PracticeGame:
         """Who sits in each seat."""
         return [self.seated(index) for index in range(len(self.players))]
 
+    # -- the darts of the players, see darts.py --------------------------------------
+
+    def dress(
+        self, name: str | None, place: int, dart: dict[str, str], now: datetime
+    ) -> None:
+        """What a player chose of the dart from now on, or the guest in this seat, from 0;
+        nothing for the first one again."""
+        if name:
+            self.profiles.dress(name, dart)
+        else:
+            self.evening.dress(place, dart, now)
+
+    def keeps_dart(self, seat: Seat) -> bool:
+        """Whether there is somebody to keep a dart for: a player with a profile or in the
+        game, or a guest in the game or in the evening."""
+        key = key_of(seat.name or "")
+        if seat.name and key in self.profiles.players:
+            return True
+        if seat.name is None and self.evening.known(seat):
+            return True
+        playing = self.mode.playing or self.drill is not None
+        return playing and any(
+            key_of(one.name) == key if seat.name and one.name else one == seat
+            for one in self.seats_taken
+        )
+
+    def looks(
+        self, players: Sequence[tuple[str | None, dict[str, str] | None]], playing: int
+    ) -> list[dict[str, Any]]:
+        """The darts of players who would take these seats, as the game will show them:
+        what each of them `own`s of it by choice, and the `first` one, without that. A
+        guest can bring a choice along that nobody knows yet. The first `playing` of them
+        play together, and the others rest."""
+        seats = [Seat(place, name) for place, (name, _) in enumerate(players)]
+        shares = [self.evening.known(seat) for seat in seats]
+        found = [
+            (key, own if brought is None else brought)
+            for (key, own), (_, brought) in zip(
+                map(self._own_dart, seats, shares), players, strict=True
+            )
+        ]
+
+        def look(place: int, own: dict[str, str]) -> dict[str, Any]:
+            mine = (found[place][0], own)
+            highest = self._highest(seats[place], shares[place])
+            if place >= playing:
+                return shown(apart([mine])[0], highest)
+            beside = [*found[:place], mine, *found[place + 1 : playing]]
+            return shown(apart(beside)[place], highest)
+
+        return [
+            {
+                "dart": look(place, own),
+                "own": own,
+                "first": look(place, {}),
+                "known": self.keeps_dart(seats[place]),
+            }
+            for place, (_, own) in enumerate(found)
+        ]
+
+    def _own_dart(self, seat: Seat, share: Share | None) -> tuple[str, dict[str, str]]:
+        """A key of the player for the first dart, and what they chose of theirs."""
+        if seat.bot:
+            return "", ROBOT
+        if seat.name is None:
+            place = share.seat if share and share.seat else seat.place + 1
+            return f"#{place}", self.evening.dart_of(seat) or (
+                share.dart if share else {}
+            )
+        key = key_of(seat.name)
+        profile = self.profiles.players.get(key)
+        return key, profile.dart if profile else {}
+
+    def _highest(self, seat: Seat, share: Share | None) -> int:
+        """The best visit of somebody, as far as anybody knows."""
+        profile = self.profiles.players.get(key_of(seat.name or ""))
+        return max(
+            share.highest if share else 0, profile.highest_visit if profile else 0
+        )
+
+    def _worn(self, seat: Seat, share: Share) -> dict[str, Any]:
+        """The dart of somebody who is no part of the game."""
+        return shown(
+            apart([self._own_dart(seat, share)])[0], self._highest(seat, share)
+        )
+
+    def _likes(self, seat: Seat, bust: bool) -> list[str]:
+        """What the dart in this seat is like now."""
+        if seat.bot:
+            return []
+        own = self.tricks.story(self.serial, seat.place + 1)
+        if own.busts or (bust and seat.place == self.up):
+            return ["plaster"]
+        if own.good >= HOT:
+            return ["hot"]
+        hour = self.facts.hour
+        late = hour is not None and (hour >= LATE or hour < EARLY)
+        return ["sleepy"] if late and not own.awake else []
+
+    def _show_darts(self, game: dict[str, Any], evening: Evening) -> None:
+        """The darts of the seats, and of everybody in the evening."""
+        bust = bool((game["drill"] or game).get("bust"))
+        found = [(seat, evening.known(seat)) for seat in self.seats_taken]
+        worn = apart([self._own_dart(seat, share) for seat, share in found])
+        game["darts_worn"] = [
+            shown(dart, self._highest(seat, share), self._likes(seat, bust))
+            for dart, (seat, share) in zip(worn, found, strict=True)
+        ]
+        for one in game["evening"]["players"]:
+            share = evening.shares[one["key"]]
+            # Somebody who isn't in the game has no seat, and nobody beside them.
+            nowhere = Seat(-1, share.name or None, share.bot)
+            one["dart"] = (
+                game["darts_worn"][one["player"] - 1]
+                if one["player"]
+                else self._worn(nowhere, share)
+            )
+
     def snapshot(self) -> dict[str, Any]:
         seat = self.bot_seat
+        evening = self.facts.evening()
         common = {
             "double_out": self.double_out,
             **{rule: getattr(self, rule) for rule in X01_RULES},
@@ -2021,7 +2165,7 @@ class PracticeGame:
             "next_player": None,
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
-            "evening": self.facts.evening().snapshot(self.seats_taken),
+            "evening": evening.snapshot(self.seats_taken),
             # Copies: Home Assistant keeps the attributes of every state it wrote.
             "legs": [dict(leg) for leg in self.legs],
             "summary": copy.deepcopy(self.summary),
@@ -2039,6 +2183,7 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        self._show_darts(game, evening)
         return game
 
     # -- analysis ----------------------------------------------------------------

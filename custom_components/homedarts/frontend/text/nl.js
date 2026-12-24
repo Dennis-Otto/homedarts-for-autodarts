@@ -229,6 +229,7 @@ export default {
   "export_button": "Exporteren",
   "exporting": "Exporteren …",
   "export_failed": "Exporteren mislukt",
+  "dress": "De dart van {name} aankleden",
   "manage_player": "{name} beheren",
   "manage_rename": "Hernoemen",
   "manage_merge": "Samenvoegen met …",

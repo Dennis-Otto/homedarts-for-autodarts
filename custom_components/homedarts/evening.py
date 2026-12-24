@@ -26,6 +26,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple, Self
 
+from .darts import valid
 from .moments import parse_moment, stamp
 from .profiles import clean_name
 
@@ -90,6 +91,9 @@ class Share(Kept):
     name: str = ""
     guest: int = 0
     bot: bool = False
+    # Of a guest: the seat of the first dart, from 1, and the dart as they dressed it.
+    seat: int = 0
+    dart: dict[str, str] = field(default_factory=dict)
     # Whether the player has thrown or won: before, there is only an account below.
     here: bool = False
     # Legs and matches won against somebody, and the most points of a visit.
@@ -113,6 +117,7 @@ class Share(Kept):
             only_numbers(counts)
         for names in (made.last, made.kind):
             names.update({key: str(name) for key, name in names.items()})
+        made.dart = valid(made.dart) or {}
         return made
 
     def join(self, other: Share) -> None:
@@ -174,6 +179,15 @@ def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
 
+# When the evening began, the darts by the keys, the guests by their seats and what waits.
+type Dresses = tuple[
+    datetime | None,
+    dict[str, dict[str, str]],
+    dict[int, str],
+    dict[int, tuple[dict[str, str], datetime]],
+]
+
+
 class Evening:
     """The evening of a board."""
 
@@ -191,6 +205,9 @@ class Evening:
         # The guests without a name by the seat, from 0, and how many players and guests
         # there were, for the next key and the next number.
         self.guests: dict[int, str] = {}
+        # The darts that guests dressed before their first one landed, by the seat, and
+        # when: they wait for the evening that it begins.
+        self.waiting: dict[int, tuple[dict[str, str], datetime]] = {}
         self.players = 0
         self.unnamed = 0
         # The tricks that were told, for each level, and the big moments.
@@ -222,6 +239,7 @@ class Evening:
         tells whether a match goes on past midnight."""
         self.began, self.legs, self.matches = None, 0, 0
         self.shares, self.together, self.guests = {}, Share(), {}
+        self.waiting = {}
         self.players = self.unnamed = 0
         self.tricks, self.moments = (), ()
         self.left_out, self.doubt = visit, None
@@ -242,13 +260,19 @@ class Evening:
         """A visit whose newest dart landed then: the first one of an evening, or one
         more."""
         if self.over(at):
+            waiting = self.waiting.items()
             self.clear()
+            self.waiting = {
+                place: (dart, since)
+                for place, (dart, since) in waiting
+                if not self._over(since, at)
+            }
         if self.began is None:
             self.began = at
 
     # -- the players -----------------------------------------------------------------
 
-    def _known(self, seat: Seat) -> Share | None:
+    def known(self, seat: Seat) -> Share | None:
         """The share of who sits there, if they have one."""
         if seat.name is None and not seat.bot:
             return self.shares.get(self.guests.get(seat.place, ""))
@@ -260,7 +284,7 @@ class Evening:
 
     def share(self, seat: Seat, at: datetime) -> Share:
         """What the evening brought a player before a visit at this time."""
-        return Share() if self.over(at) else self._known(seat) or Share()
+        return Share() if self.over(at) else self.known(seat) or Share()
 
     def everybody(self, at: datetime) -> Share:
         """What it brought all of them together before that."""
@@ -268,15 +292,16 @@ class Evening:
 
     def of(self, seat: Seat) -> Share:
         """The share of who sits there, which begins now where there was none."""
-        share = self._known(seat)
+        share = self.known(seat)
         if share is None:
             self.players += 1
             share = Share(key=str(self.players), name=seat.name or "", bot=seat.bot)
             self.shares[share.key] = share
             if seat.name is None and not seat.bot:
                 self.unnamed += 1
-                share.guest = self.unnamed
+                share.guest, share.seat = self.unnamed, seat.place + 1
                 self.guests[seat.place] = share.key
+                share.dart, _ = self.waiting.pop(seat.place, ({}, None))
         return share
 
     def _here(self, seat: Seat) -> Share:
@@ -290,9 +315,47 @@ class Evening:
         self.guests = {
             places.get(place, place): key for place, key in self.guests.items()
         }
+        self.waiting = {
+            places.get(place, place): dart for place, dart in self.waiting.items()
+        }
+
+    def dress(self, place: int, dart: dict[str, str], now: datetime) -> None:
+        """The dart of the guest in this seat, in this evening or in the one that begins
+        with the next visit."""
+        share = self.known(Seat(place, None))
+        self.waiting.pop(place, None)
+        if dart and (share is None or self.over(now)):
+            self.waiting[place] = dart, now
+        if share is not None:
+            share.dart = dart
+
+    def dart_of(self, seat: Seat) -> dict[str, str]:
+        """The dart that the guest in this seat dressed; empty without one."""
+        if seat.place in self.waiting:
+            return self.waiting[seat.place][0]
+        share = self.known(seat)
+        return share.dart if share else {}
+
+    def dresses(self) -> Dresses:
+        """The darts of the guests, to have them again after an undo."""
+        darts = {key: share.dart for key, share in self.shares.items()}
+        return self.began, darts, dict(self.guests), dict(self.waiting)
+
+    def dress_again(self, dresses: Dresses, now: datetime) -> None:
+        """After an undo, what the guests have chosen until then. Whoever has not thrown
+        any more waits with it for the first dart, in the seat they have."""
+        began, darts, guests, waiting = dresses
+        here = self.shares if began == self.began else {}
+        for key, share in here.items():
+            share.dart = darts.get(key, share.dart)
+        gone = {place: key for place, key in guests.items() if key not in here}
+        self.waiting = {
+            **{place: (darts[key], now) for place, key in gone.items() if darts[key]},
+            **waiting,
+        }
 
     def _find(self, name: str) -> Share | None:
-        return self._known(Seat(0, name)) if key_of(name) else None
+        return self.known(Seat(0, name)) if key_of(name) else None
 
     def knows(self, name: str) -> bool:
         """Whether a player with this name was there."""
@@ -444,7 +507,7 @@ class Evening:
 
     def snapshot(self, seats: Sequence[Seat]) -> dict[str, Any]:
         """The evening for the cards; `seats` are those of the game being played."""
-        found = [(self._known(seat), seat.place + 1) for seat in seats]
+        found = [(self.known(seat), seat.place + 1) for seat in seats]
         places = {share.key: place for share, place in found if share}
         last = max(self.last_at or self.began, self.began) if self.began else None
         return {
@@ -483,6 +546,10 @@ class Evening:
             "shares": [asdict(share) for share in self.shares.values()],
             "together": asdict(self.together),
             "guests": {str(place): key for place, key in self.guests.items()},
+            "waiting": {
+                str(place): [dart, stamp(since)]
+                for place, (dart, since) in self.waiting.items()
+            },
             "players": self.players,
             "unnamed": self.unnamed,
             "tricks": list(self.tricks),
@@ -509,6 +576,12 @@ class Evening:
             for place, key in (guests if isinstance(guests, dict) else {}).items()
             if place.isdecimal() and key in self.shares
         }
+        waiting = data.get("waiting")
+        for place, one in (waiting if isinstance(waiting, dict) else {}).items():
+            dart, since = one if isinstance(one, list) and len(one) == 2 else (0, 0)
+            worn, when = valid(dart), parse_moment(since)
+            if place.isdecimal() and worn and when and when.tzinfo:
+                self.waiting[int(place)] = worn, when
         # No key is ever given twice.
         numbers = [int(key) for key in self.shares if key.isdecimal()]
         self.players = max([_count(data.get("players")), *numbers])

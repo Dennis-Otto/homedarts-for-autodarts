@@ -1,0 +1,32 @@
+{
+ "color": [
+  "#e5383b",
+  "#ff8a3d",
+  "#ffc21a",
+  "#2a9d5b",
+  "#12a5a5",
+  "#3a86ff",
+  "#8b5cf6",
+  "#ff6fae"
+ ],
+ "face": [
+  "happy",
+  "cool",
+  "cheeky",
+  "starry",
+  "grumpy",
+  "moustache",
+  "amazed",
+  "cyclops"
+ ],
+ "hat": [
+  "none",
+  "cap",
+  "wool",
+  "crown",
+  "cowboy",
+  "propeller",
+  "chef",
+  "viking"
+ ]
+}

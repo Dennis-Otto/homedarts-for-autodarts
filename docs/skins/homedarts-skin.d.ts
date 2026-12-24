@@ -581,8 +581,30 @@ export interface Player extends Standing {
   bot: number | null;
   /** The address of the picture of the person whom the player is linked to. */
   avatar: string | null;
+  /** The little dart of the player, for the figures of your scenes. */
+  dart: HeroDart;
   /** 1 or 2 in a team match. */
   team: 1 | 2 | null;
+}
+
+/**
+ * The dart of a player as they dressed it, or as their name has decided: a hero for your scenes. Draw what you like of it: the
+ * color alone tells the players apart, as no two of a game have the same without choosing it.
+ */
+export interface HeroDart {
+  /** The color of its flight, as `#rrggbb`. */
+  color: string;
+  /** `robot` is the bot's. @open Draw a face that you don't know as `happy`. */
+  face: "happy" | "cool" | "cheeky" | "starry" | "grumpy" | "moustache" | "amazed" | "cyclops" | "robot";
+  /** `antenna` is the bot's. @open Leave out a hat that you don't know. */
+  hat: "none" | "cap" | "wool" | "crown" | "cowboy" | "propeller" | "chef" | "viking" | "antenna";
+  /**
+   * What the evening does to it just now: `hot` after three good visits in a row, `plaster` after a bust until the next visit that
+   * counts, `sleepy` late at night until a visit of 100 wakes it, or a good one without points. Empty most of the time. @open
+   */
+  now: ("hot" | "plaster" | "sleepy")[];
+  /** What it has for good: a `cape` since the first 180. @open */
+  earned: "cape"[];
 }
 
 export interface Match {
@@ -675,6 +697,7 @@ export interface EveningPlayer {
   named: boolean;
   bot: boolean;
   avatar: string | null;
+  dart: HeroDart;
   /** The same person in the game that is played now; `null` for whoever sits it out. */
   player: Player | null;
   /** Against somebody: whoever plays alone wins against nobody. */

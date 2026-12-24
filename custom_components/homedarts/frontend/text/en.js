@@ -232,6 +232,7 @@ export default {
   "export_button": "Export",
   "exporting": "Exporting …",
   "export_failed": "Export failed",
+  "dress": "Dress {name}’s dart",
   "manage_player": "Manage {name}",
   "manage_rename": "Rename",
   "manage_merge": "Merge into …",

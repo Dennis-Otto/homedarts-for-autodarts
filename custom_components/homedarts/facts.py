@@ -342,6 +342,8 @@ class Teller(Moments):
         self._match = match
         # The visit booked last and the seat that threw it, for what it brings besides.
         self._booked: tuple[int, int] | None = None
+        # The hour on the clock at the last look at the board, None before.
+        self.hour: int | None = None
         # A visit, and its tricks that the events of the board have told already.
         self._heard: tuple[int, set[str]] = (-1, set())
 
@@ -350,6 +352,7 @@ class Teller(Moments):
         they brought, for whoever hears of the events of the board."""
         match = self._match
         last = self.last
+        self.hour = now.hour
         at = self.land(match.visit_id, len(match._thrown()), now)
         facts, _ = self._facts(at, ended=False)
         self.tell(

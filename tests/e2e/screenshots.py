@@ -2053,6 +2053,36 @@ def players_card(page: Page) -> None:
     part_shot(page, "players-evening", "homedarts-players-card", [".evening-section"])
 
 
+def dress_dart(browser: Browser) -> None:
+    """The editor of a dart, on a tablet and on a phone."""
+    for name, size in (
+        ("dress-dart", {"width": 1280, "height": 820}),
+        ("dress-dart-phone", {"width": 390, "height": 844}),
+    ):
+        context = new_context(
+            browser,
+            viewport=size,
+            device_scale_factor=2,
+            locale=LOCALE,
+            color_scheme="dark",
+        )
+        page = context.new_page()
+        page.goto(f"{HA}/homedarts-auto/players")
+        page.locator("homedarts-players-card .profile .dress").first.click()
+        dialog = page.locator("homedarts-players-card .dresser")
+        for part, value in (
+            ("color", "#12a5a5"),
+            ("face", "cool"),
+            ("hat", "propeller"),
+        ):
+            dialog.locator(f"input[name={part}][value='{value}']").check(force=True)
+        dialog.locator(".choices").evaluate("(choices) => (choices.scrollTop = 0)")
+        settle(page)
+        page.screenshot(path=str(OUTPUT / f"{name}.png"))
+        saved(OUTPUT / f"{name}.png")
+        context.close()
+
+
 # The box of some parts of a card, scrolled below the toolbar: the card's full
 # width, from the first part to the last.
 PARTS = """
@@ -4500,6 +4530,7 @@ def people(browser: Browser) -> None:
     # boards of the lobby and the tournaments would go on blinking behind the heatmap.
     players_matches(on_board())
     players_card(alone(context))
+    dress_dart(browser)
     doubles_card(alone(context))
     lobby_screen(on_board())
     lobby_bot(on_board())
