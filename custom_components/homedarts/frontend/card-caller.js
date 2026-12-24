@@ -112,7 +112,7 @@ export class CardCaller {
 
   voiceHint() {
     return (
-      `<p class="awake-hint voice-hint" role="status" hidden><span><span class="voice-words"></span> ` +
+      `<p class="voice-hint" role="status" hidden><span><span class="voice-words"></span> ` +
       `<a href="${documentation(BETTER_VOICE)}" target="_blank" rel="noreferrer">${escapeHtml(this.t("voice_better"))}</a></span>` +
       `<button type="button" aria-label="${escapeHtml(this.t("hint_close"))}">×</button></p>`
     );

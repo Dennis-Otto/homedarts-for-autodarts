@@ -832,11 +832,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   @media (any-pointer: coarse) { .fullscreen-toggle { width: 44px; height: 44px; } }
   /* Once, where the browser can't keep the screen on: what to do instead. It is a row of
      its own in the header, so every layout of the scoreboard keeps its grid areas. */
-  .awake-hint {
+  .awake-hint, .voice-hint {
     flex: 1 0 100%; box-sizing: border-box; min-width: 0; margin: 0; padding: .6em 1em; border-radius: 12px; font-size: clamp(13px, 1.6cqi, 18px);
     color: var(--ad-warn-text); background: color-mix(in srgb, ${STATUS_COLORS.takeout} 14%, var(--ad-own-tile, transparent));
   }
-  .awake-hint a { color: inherit; font-weight: 700; }
+  :is(.awake-hint, .voice-hint) a { color: inherit; font-weight: 700; }
 
   /* Full height: numbers and tables take the width (cqi) and the height (cqh) of the
      scores, less what the names, routes and details below them need. */
