@@ -6,7 +6,7 @@
  */
 
 import { styles } from "./older-browsers.js";
-import { documentation, escapeHtml, fill, translate } from "./texts.js";
+import { documentation, escapeHtml, fill, learn, translate } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
@@ -42,8 +42,8 @@ export function momentsOf({ moments, celebrations, show_only: only }) {
 export const MOMENT_KINDS = ["big", "small", "fails"];
 const BIG = ["match_won", "match_drawn", "leg_won", "leg_tied", "drill_finished", "personal_best", "player_out", "highlight"];
 const FAILS = ["bust", "score_halved", "sent_back"];
-export function kindOfMoment({ type, points, scored, marks }) {
-  if (FAILS.includes(type)) return "fails";
+export function kindOfMoment({ type, points, scored, marks, mood }) {
+  if (FAILS.includes(type) || mood === "fail") return "fails";
   const high = type === "visit" && ((scored ?? points) >= 100 || marks >= 9);
   return high || BIG.includes(type) ? "big" : "small";
 }
@@ -52,6 +52,14 @@ export function kindOfMoment({ type, points, scored, marks }) {
 export function ruleOf(config, kind) {
   const levels = [momentsOf(config), levelOf(config.moment_rules?.[kind]) ?? "full"];
   return MOMENT_LEVELS[Math.max(...levels.map((level) => MOMENT_LEVELS.indexOf(level)))];
+}
+
+// How often a trick may come, from the most to none; `level` of a trick says from which of them on
+// it is told, see tricks.py. Whoever doesn't want to be teased gets no trick of darts that went wrong.
+export const TRICK_LEVELS = ["party", "normal", "rare", "off"];
+const tricksOf = ({ tricks }) => TRICK_LEVELS.indexOf(tricks === false ? "off" : TRICK_LEVELS.includes(tricks) ? tricks : "normal");
+export function wantsTrick(config, { level, mood }) {
+  return TRICK_LEVELS.indexOf(level) >= tricksOf(config) && (config.teasing !== false || mood !== "fail");
 }
 
 // The settings as the card goes by them: the level of the moments, whose default knows nothing
@@ -72,22 +80,22 @@ export function showConfig(config) {
   };
 }
 
-// Brings the module with the show, once for the page. A file that didn't come, as while a tablet
+// Brings a module, the one with the show or the one with the tricks, once for the page. A file that didn't come, as while a tablet
 // wakes up before its Wi-Fi, is asked for again with the next game, at an address of its own, as
 // some browsers keep the failure.
-export function showLoader(base, load = (address) => import(address)) {
+export function showLoader(base, load = (address) => import(address), file = "homedarts-show.js", ready = (made) => made.shows(SHOW_TOOLS)) {
   let module = null;
   let tries = 0;
   return () => {
-    const address = new URL("homedarts-show.js", base);
+    const address = new URL(file, base);
     address.search = new URL(base).search;
     if (tries) address.searchParams.set("try", tries);
     module ??= load(address.href).then(
-      (made) => made.shows(SHOW_TOOLS),
+      ready,
       (error) => {
         module = null;
         tries += 1;
-        console.warn("HomeDarts: the show of the scoreboard did not load", error);
+        console.warn(`HomeDarts: ${file} did not load`, error);
         return null;
       }
     );
@@ -95,6 +103,14 @@ export function showLoader(base, load = (address) => import(address)) {
   };
 }
 export const loadShow = showLoader(import.meta.url);
+// How late the picture of the first trick may come, in milliseconds.
+const LATE = 3000;
+// Their titles are texts of the cards from then on, for skins as well.
+const loadTricks = showLoader(import.meta.url, undefined, "homedarts-tricks.js", (made) => {
+  const tricks = made.tricks();
+  learn(tricks.titles);
+  return tricks;
+});
 
 // The films as the integration lists them, once for all scoreboards of the page, and anew after a
 // minute: a film that somebody copied is there with the next match.
@@ -131,6 +147,10 @@ export class Showtime {
     this.source = null;
     // The way to stop hearing of the clips, while the card listens to them.
     this.clips = null;
+    // The pictures of the tricks once a trick came, and the one that waits for them.
+    this.stickers = null;
+    this.surprised = false;
+    this.late = null;
   }
 
   // What the show asks of its card -------------------------------------------------------------
@@ -196,6 +216,13 @@ export class Showtime {
     return darts === 0 || darts >= 3 || voided || won;
   }
 
+  // Whether somebody can throw while a fact of a visit shows: the visit ended before its third dart,
+  // such as with a bust, or its darts are pulled already.
+  goesOn({ visit }) {
+    const { darts, told } = this.card._callerState;
+    return darts < 3 || told?.visit !== visit;
+  }
+
   get names() {
     return this.card._callerState.names;
   }
@@ -203,6 +230,19 @@ export class Showtime {
   // Whether the clip of a highlight plays once it is recorded.
   get replays() {
     return this.card._config.replay === true && this.level === "full" && !this.preview && !this.card._overlay;
+  }
+
+  // Whether the scoreboard lies over the video of a stream.
+  get overlay() {
+    return Boolean(this.card._overlay);
+  }
+
+  // Whether tricks come at all. Over a stream they do where somebody asked for them, and only in
+  // the overlay that has room for them.
+  get tricks() {
+    const { _overlay: overlay, _ownConfig: own, _config: config } = this.card;
+    const place = !overlay || (overlay.layout === "full" && own.tricks !== undefined);
+    return TRICK_LEVELS[tricksOf(config)] !== "off" && this.level !== "off" && !this.preview && place;
   }
 
   // Whether somebody can tap here at all.
@@ -243,14 +283,33 @@ export class Showtime {
   // of the card; returns whether something else takes their place.
   follow(previous, current, otherwise) {
     this.look(current.match);
-    if (!this.show || this.preview) return false;
-    return this.show.follow({
-      facts: factsOf(previous, current),
-      clear: clearsMoments(previous, current),
-      names: current.names,
-      stakes: current.stakes,
-      otherwise,
-    });
+    if (this.preview) return false;
+    const facts = factsOf(previous, current).filter((fact) => this.wants(fact));
+    const clear = clearsMoments(previous, current);
+    const { names, stakes } = current;
+    if (clear) this.late = null;
+    const ready = this.show && this.stickers;
+    const trick = ready ? null : facts.find((fact) => fact.type === "trick");
+    if (trick && !this.show?.taken(facts)) {
+      const { beds } = facts.find((fact) => fact.type === "visit") ?? {};
+      this.surprise({ facts: [{ ...trick, beds }], clear: false, names, stakes });
+    }
+    if (!this.show) return false;
+    return this.show.follow({ facts: facts.filter((fact) => fact !== trick), clear, names, stakes, otherwise });
+  }
+
+  // The first trick comes before its picture, which nobody had to load until now. It shows as
+  // soon as the picture is there, unless the game went on or it took too long.
+  async surprise(late) {
+    const began = Date.now();
+    Object.assign(this, { late, surprised: true });
+    await this.ask();
+    if (this.late === late && this.show && this.stickers && Date.now() - began < LATE) this.show.follow(late);
+  }
+
+  // Whether this scoreboard tells of a fact: of each one, but for the tricks that nobody wants here.
+  wants(fact) {
+    return fact.type !== "trick" || (this.tricks && wantsTrick(this.card._config, fact));
   }
 
   // Whether there is something to show: asked for with the first update and with every new match,
@@ -272,8 +331,10 @@ export class Showtime {
     const list = this.level === "full" && typeof hass.callWS === "function" ? await listFilms(hass, anew) : null;
     const some = list && list.films.length + list.problems.length > 0;
     // A show that is there also hears that the last film is gone.
-    const more = this.only || this.tense || this.replays || this.adds || this.source;
+    const more = this.only || this.tense || this.replays || this.adds || this.source || this.surprised;
     const shows = this.show || some || more ? await loadShow() : null;
+    // A skin with moments has the titles of the tricks before the first one comes.
+    if (shows && this.tricks && (this.surprised || this.source)) this.stickers ??= await loadTricks();
     this.asking = false;
     if (!shows || !this.card.isConnected) return;
     if (list) shows.films.take(list);

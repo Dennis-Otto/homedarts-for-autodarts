@@ -533,8 +533,8 @@ test("every board gets a second screen that the tabs leave out, whatever the tab
   });
   // A calm tablet leaves the moments to the TV; the rest counts for both.
   const moment_rules = { fails: "off" };
-  const scoreboard = { moments: "off", moment_rules, moments_screen: false, moments_sound: false, tension: true, replay: true };
-  assert.deepEqual(show({ scoreboard }).cards, [{ ...card, moment_rules, moments_sound: false, tension: true, replay: true }]);
+  const scoreboard = { moments: "off", moment_rules, moments_screen: false, moments_sound: false, tricks: "party", teasing: false, tension: true, replay: true };
+  assert.deepEqual(show({ scoreboard }).cards, [{ ...card, moment_rules, moments_sound: false, tricks: "party", teasing: false, tension: true, replay: true }]);
   const [tablet] = dashboardStrategy(hass(board("dev1", "a")), { scoreboard }).views.filter((view) => view.path === "scoreboard");
   assert.deepEqual(tablet.cards[0], { type: card.type, device_id: "dev1", full_height: true, ...scoreboard });
 });

@@ -77,6 +77,9 @@ EARLIER = [
     [[T19, S20, S20], [BULL, OUTER_BULL, S20], [T20, S5, S1]],
 ]
 
+# Chance decides about the small surprises of the scoreboard, so no step and no picture
+# has one but those that ask for it.
+SCOREBOARD = {"type": "custom:homedarts-scoreboard-card", "tricks": "off"}
 CARDS = {
     "board": [{"type": "custom:homedarts-card", "grid_options": {"columns": "full"}}],
     "training": [
@@ -85,7 +88,7 @@ CARDS = {
     "status": [
         {"type": "custom:homedarts-status-card", "grid_options": {"columns": "full"}}
     ],
-    "scoreboard": [{"type": "custom:homedarts-scoreboard-card", "caller": True}],
+    "scoreboard": [{**SCOREBOARD, "caller": True}],
     "players": [{"type": "custom:homedarts-players-card", "export": True}],
     "doubles": [{"type": "custom:homedarts-doubles-card"}],
     "leaderboard": [{"type": "custom:homedarts-leaderboard-card"}],
@@ -182,7 +185,7 @@ def dashboard() -> dict:
                     {
                         "type": "grid",
                         "column_span": 2,
-                        "cards": [{"type": "custom:homedarts-scoreboard-card"}],
+                        "cards": [SCOREBOARD],
                     },
                 ],
             },
@@ -193,7 +196,7 @@ def dashboard() -> dict:
                 "panel": True,
                 "cards": [
                     {
-                        "type": "custom:homedarts-scoreboard-card",
+                        **SCOREBOARD,
                         "full_height": True,
                         "idle_after": 10,
                         "idle_interval": 60,
@@ -207,7 +210,7 @@ def dashboard() -> dict:
                 "panel": True,
                 "cards": [
                     {
-                        "type": "custom:homedarts-scoreboard-card",
+                        **SCOREBOARD,
                         "full_height": True,
                         "idle": False,
                         "keypad": True,
@@ -221,7 +224,7 @@ def dashboard() -> dict:
                 "panel": True,
                 "cards": [
                     {
-                        "type": "custom:homedarts-scoreboard-card",
+                        **SCOREBOARD,
                         "full_height": True,
                         "idle": False,
                     }
@@ -671,7 +674,12 @@ async def main() -> None:
         await demo.ws(
             "lovelace/config/save",
             url_path=STRATEGY_DASHBOARD,
-            config={"strategy": {"type": "custom:homedarts"}},
+            config={
+                "strategy": {
+                    "type": "custom:homedarts",
+                    "scoreboard": {"tricks": "off"},
+                }
+            },
         )
         await demo.socket.close()
 

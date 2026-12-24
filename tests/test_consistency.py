@@ -393,6 +393,7 @@ CARD_TEXT_FAMILIES = (
     ("rules_", ""),
     ("skill_", ""),
     ("skill_", "_value"),
+    ("tricks_", ""),
     ("style_", ""),
     ("tier_", ""),
     ("tournament_", ""),

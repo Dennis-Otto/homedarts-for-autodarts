@@ -91,6 +91,8 @@ export function words(event: GameEvent): string {
       return `${event.player.name} ${event.previousName}`;
     case "number_taken":
       return event.owner.name;
+    case "trick":
+      return `${event.trick === "breakfast" ? event.value : event.mood} ${Math.floor(event.dice * 3)}`;
     case "target_done":
       return `${event.target} ${event.hits}`;
     default:

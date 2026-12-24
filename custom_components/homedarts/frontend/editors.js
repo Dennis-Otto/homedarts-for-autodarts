@@ -20,7 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
-import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf } from "./showtime.js";
+import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf, TRICK_LEVELS } from "./showtime.js";
 
 const deviceField = { name: "device_id", selector: { device: { filter: { integration: "homedarts" } } } };
 const titleField = { name: "title", selector: { text: {} } };
@@ -86,6 +86,7 @@ const FORM_HELPERS = {
   moments: "moments_helper",
   moment_rules: "moment_rules_helper",
   replay: "replay_helper",
+  tricks: "tricks_helper",
   ...Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}_helper`])),
   idle_section: "idle_section_helper",
   idle_panels: "idle_panels_helper",
@@ -140,7 +141,7 @@ export function cardForm(schema, defaults) {
     computeHelper: (field) => {
       if (field.helper) return pageText(field.helper);
       const helper = FORM_HELPERS[field.name] && pageText(FORM_HELPERS[field.name]);
-      return field.name === "moments" ? `${standardHint("moments")}. ${helper}` : (helper ?? standardHint(field.name));
+      return ["moments", "tricks"].includes(field.name) ? `${standardHint(field.name)}. ${helper}` : (helper ?? standardHint(field.name));
     },
     assertConfig: (config) => {
       if (standing.moments) standing.moments = momentsOf({ ...config, moments: undefined });
@@ -313,7 +314,8 @@ export const FORMS = {
       schema: [
         dropdown("moments", "moments", MOMENT_LEVELS),
         momentRules(pageText),
-        toggles(["moments_screen", "moments_sound", "tension", "replay", "show_only"], SCOREBOARD_DEFAULTS),
+        dropdown("tricks", "tricks", TRICK_LEVELS),
+        toggles(["teasing", "moments_screen", "moments_sound", "tension", "replay", "show_only"], SCOREBOARD_DEFAULTS),
       ],
     },
     // The overlay of a stream is for a browser source of OBS, not for the screen at the board.
@@ -398,7 +400,13 @@ export const strategyForm = (hass) => [
         },
       },
       momentRules((key) => translate(hass, key)),
-      toggles(["moments_screen", "moments_sound", "tension", "replay"], SCOREBOARD_DEFAULTS),
+      {
+        name: "tricks",
+        selector: {
+          select: { mode: "dropdown", options: TRICK_LEVELS.map((value) => ({ value, label: translate(hass, `tricks_${value}`) })) },
+        },
+      },
+      toggles(["teasing", "moments_screen", "moments_sound", "tension", "replay"], SCOREBOARD_DEFAULTS),
     ],
   },
   {

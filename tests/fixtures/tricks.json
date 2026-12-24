@@ -1,0 +1,307 @@
+{
+  "three_doubles": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "two_doubles": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "three_triples": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "three_twenties": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "three_of_a_kind": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "same_bed": {
+    "mood": "funny",
+    "rarity": 2,
+    "secret": false
+  },
+  "shanghai_hand": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "tight_group": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "neighbours": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "world_tour": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "straight": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "both_bulls": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "all_red": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "all_green": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "checkerboard": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "sandwich": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "upstairs": {
+    "mood": "cheer",
+    "rarity": 1,
+    "secret": false
+  },
+  "slide": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "rescue": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "repdigit": {
+    "mood": "funny",
+    "rarity": 2,
+    "secret": false
+  },
+  "ton": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "echo": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "copycat": {
+    "mood": "funny",
+    "rarity": 2,
+    "secret": false
+  },
+  "counter": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "landing": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "premiere": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "best_so_far": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "steady": {
+    "mood": "funny",
+    "rarity": 2,
+    "secret": false
+  },
+  "phoenix": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "overtake": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "comeback": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "long_night": {
+    "mood": "funny",
+    "rarity": 2,
+    "secret": false
+  },
+  "cheer_up": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "three_misses": {
+    "mood": "fail",
+    "rarity": 3,
+    "secret": false
+  },
+  "breakfast": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "lonely_one": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "wrong_door": {
+    "mood": "fail",
+    "rarity": 1,
+    "secret": false
+  },
+  "crash": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "first_dart_bust": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "serial_bust": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "on_one": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "double_trouble": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "wire": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "bogey": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "white_horse": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "closed_shop": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "hole_in_one": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "bunker": {
+    "mood": "fail",
+    "rarity": 1,
+    "secret": false
+  },
+  "home_run": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "diet": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "revenge": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": false
+  },
+  "own_goal": {
+    "mood": "fail",
+    "rarity": 3,
+    "secret": false
+  },
+  "nine_lives": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "back_to_start": {
+    "mood": "funny",
+    "rarity": 3,
+    "secret": false
+  },
+  "seven_leagues": {
+    "mood": "cheer",
+    "rarity": 2,
+    "secret": false
+  },
+  "pi": {
+    "mood": "funny",
+    "rarity": 3,
+    "secret": true
+  },
+  "answer": {
+    "mood": "funny",
+    "rarity": 3,
+    "secret": true
+  },
+  "jackpot": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": true
+  },
+  "thirteen": {
+    "mood": "funny",
+    "rarity": 3,
+    "secret": true
+  },
+  "advent": {
+    "mood": "cheer",
+    "rarity": 3,
+    "secret": true
+  },
+  "night_owl": {
+    "mood": "funny",
+    "rarity": 3,
+    "secret": true
+  }
+}

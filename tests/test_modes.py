@@ -23,6 +23,7 @@ from custom_components.homedarts.modes import (
 )
 from custom_components.homedarts.party import PARTY_GAMES, make_party
 from custom_components.homedarts.practice import GAMES, PracticeGame
+from custom_components.homedarts.tricks import Tricks
 
 from .local_helpers import NOW, dart, throw
 
@@ -141,7 +142,7 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     restored.restore(json.loads(saved))
     # The number of the match came after the modes, and starts at 0; a match
     # that ends in a draw came with version 2.8, and 99 at treble 20 and the facts
-    # of the visits with 2.12.
+    # of the visits with 2.12, as the tricks.
     stored = json.loads(text(restored))
     assert stored["drills"].pop("treble_20") == TrebleDrill().stored()
     assert stored.pop("serial") == 0
@@ -150,6 +151,7 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("moments") == {"last": 0, "told": []}
     assert stored.pop("places") == list(range(1, len(stored["players"]) + 1))
     assert stored.pop("last_leg") is None
+    assert stored.pop("tricks") == Tricks().stored()
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved

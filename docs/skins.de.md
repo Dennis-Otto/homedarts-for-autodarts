@@ -59,7 +59,7 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 
 <img src="images/de/playground.png" alt="Die Spielwiese: links die Anzeigetafel auf einem Fernseher während eines 501, die Punkte des Spielers am Board groß und leuchtend, darunter Schaltflächen, um das Spiel abzuspielen und zu einer 180, zum Überwerfen oder zu einem gewonnenen Leg zu springen; rechts der Code des Skins mit einem Feld für jede seiner Farben und Schaltflächen mit Ideen zum Ausprobieren" width="760">
 
-- **33 aufgezeichnete Spiele** laufen von selbst oder Zug um Zug, und eine Schaltfläche führt zu jedem Ereignis: zu einer 180, zum Überwerfen, zu einem verlorenen Leben bei Killer.
+- **34 aufgezeichnete Spiele** laufen von selbst oder Zug um Zug, und eine Schaltfläche führt zu jedem Ereignis: zu einer 180, zum Überwerfen, zu einem verlorenen Leben bei Killer.
 - **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen.
 - **Auch deine eigenen Dateien:** Zieh sie auf die Seite, oder lass sie einem Ordner folgen, während du in deinem eigenen Editor schreibst.
 - **Für eine KI:** *Für eine KI kopieren* nimmt den Code, die Regeln und alles mit, was nicht stimmt.
@@ -255,6 +255,7 @@ const moment = (event, state, ui) => {
 - **`ui.room`** ist die Größe dessen, was dort lebt, denn ein Moment über dem ganzen Bildschirm ist größer als die Szene.
 - **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. Es hat den `player` und die `points` oder den `checkout`. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
 - **`ui.alone`** ist `true` auf einem [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm), wo keine Szene zu sehen ist. Was deine Szene von selbst zeigt, braucht dort einen Moment.
+- **`trick`** ist eine kleine Überraschung für jeden, etwa drei Doppel oder wieder einmal 26: `event.trick` ist ihr [Name](tricks.de.md#die-kunststücke), `event.mood` sagt, ob sie jubelt, scherzt oder neckt, `event.timesAll`, wie oft sie an diesem Abend schon kam, damit ein Gag wachsen kann, und `` ui.t(`trick_${event.trick}`) `` ist ihr Titel in der Sprache des Benutzers. Zufall und [Einstellungen](tricks.de.md#wie-oft) haben schon entschieden: Was bei dir ankommt, ist erwünscht. Wo du `undefined` zurückgibst, zeigt sich der Sticker der Karte; fang also mit den wenigen an, die in deine Welt passen.
 - **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
 
 ## Einstellungen, Schriften und Dateien

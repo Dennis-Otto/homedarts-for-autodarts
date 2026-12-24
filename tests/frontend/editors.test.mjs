@@ -202,7 +202,12 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [["lobby"], "lobby_games"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
     [["corrections", "keypad"]],
-    ["moments", ["big", "small", "fails"], ["moments_screen", "moments_sound", "tension", "replay", "show_only"]],
+    [
+      "moments",
+      ["big", "small", "fails"],
+      "tricks",
+      ["teasing", "moments_screen", "moments_sound", "tension", "replay", "show_only"],
+    ],
     [["overlay", "overlay_layout"], "overlay_color"],
     "accent_color",
   ]);
@@ -291,17 +296,27 @@ test("the big moments have a section of their own, and stay off where they were 
   const form = await formOf("homedarts-scoreboard-card");
   const section = form.schema.find((field) => field.name === "moments_section");
   assert.deepEqual([section.type, section.flatten, form.computeLabel(section)], ["expandable", true, "Big moments"]);
-  const [level, rules, switches] = section.schema;
+  const [level, rules, tricks, switches] = section.schema;
   assert.equal(form.computeLabel(level), "Celebrate with");
   assert.deepEqual([rules.type, rules.name, rules.flatten, form.computeLabel(rules)], ["expandable", "moment_rules", undefined, "Which moments"]);
   assert.deepEqual(rules.schema.map((field) => form.computeLabel(field)), ["Big moments", "Small surprises", "What goes wrong"]);
   assert.deepEqual(labels(rules.schema[0]), labels(level));
   assert.deepEqual(labels(level), ["Films, glow and confetti", "Glow and confetti", "Nothing"]);
   assert.match(form.computeHelper(level), /^Default: Films, glow and confetti\. The films are your own: files such as 180\.mp4/);
-  // Nothing new shows by itself: the heartbeat and the second screen are off.
+  assert.equal(form.computeLabel(tricks), "Party fun");
+  assert.deepEqual(labels(tricks), [
+    "Party: about every fourth visit",
+    "Normal: about every eighth visit",
+    "Rare: only for rare darts",
+    "Off",
+  ]);
+  assert.match(form.computeHelper(tricks), /^Default: Normal: about every eighth visit\. Three doubles, 26 once more/);
+  assert.throws(() => form.assertConfig({ tricks: "always" }), /The option tricks does not accept "always"/);
+  // The heartbeat and the second screen are off.
   assert.deepEqual(
     switches.schema.map((field) => [form.computeLabel(field), field.default]),
     [
+      ["Also tease about darts that went wrong", true],
       ["Films on the whole screen", true],
       ["Films with their sound", true],
       ["Heartbeat before a dart that can win", false],
@@ -509,8 +524,13 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.match(form.computeHelper(rules.schema[2]), /^A bust/);
   assert.deepEqual(
-    scoreboard.schema[9].schema.map((field) => [field.name, field.default]),
+    [scoreboard.schema[9].name, ...scoreboard.schema[9].selector.select.options.map((option) => option.value)],
+    ["tricks", "party", "normal", "rare", "off"]
+  );
+  assert.deepEqual(
+    scoreboard.schema[10].schema.map((field) => [field.name, field.default]),
     [
+      ["teasing", true],
       ["moments_screen", true],
       ["moments_sound", true],
       ["tension", false],

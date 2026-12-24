@@ -149,6 +149,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 - Ein Caller, der das Spiel über den Browser des Bildschirms ansagt, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst, und für blinde und sehbehinderte Spieler jeden Dart, den Checkout-Weg und das nächste Ziel
 - Ein Ruhemodus mit Bestenliste, Bestleistungen, den Darts von heute und einer Uhr
 - [Eigene Filme](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) für die 180, den Game Shot oder das Match, über den ganzen Bildschirm wie im Bowlingcenter, und ein zweiter Bildschirm dafür
+- [Partyspaß](https://dennis-otto.github.io/homedarts-for-autodarts/de/tricks.html) für jeden: ein kleines bewegtes Bild für drei Doppel, für die nächste 26 oder für die beste Aufnahme bisher, für Anfänger so oft wie für starke Spieler
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/de/skins.html), die der Anzeigetafel ein anderes Aussehen geben, aus dem Marketplace oder [selbst gemacht](#mach-deinen-eigenen-skin)
 - Ein [Stream-Overlay](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#stream-overlay) für OBS: Punkte, Weg und Aufnahme über dem Bild deines Streams, durchsichtig oder auf einer Keyfarbe
 
@@ -233,6 +234,7 @@ HomeDarts ersetzt die Autodarts-App nicht: Online spielst du weiter dort, und Ho
 - [Spiele und Regeln](https://dennis-otto.github.io/homedarts-for-autodarts/de/games.html): alle Spiele im Überblick, vier Wege, eines zu starten, Matches, Teams, Handicaps, das Ausbullen, die Match-Zusammenfassung, Turniere und die Regeln von X01, den Cricket-Spielen, den Partyspielen und den Trainingsspielen
 - [Anzeigetafel am Board](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html): ein Tablet oder Fernseher neben dem Board: Einrichtung, Quer- und Hochformat, Spielauswahl, Turniere, Caller und Ruhemodus
 - [Filme für die großen Momente](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html): deine eigenen Clips für die 180, den Game Shot oder das Match auf der Anzeigetafel, Schritt für Schritt
+- [Partyspaß](https://dennis-otto.github.io/homedarts-for-autodarts/de/tricks.html): kleine Überraschungen für jeden, etwa drei Doppel, wieder einmal 26 oder die beste Aufnahme bisher, und wie oft sie kommen
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/de/skins.html): ein anderes Aussehen für die Anzeigetafel: wählen, installieren, und alles, was ein eigener kann
 - [Dein erster Skin in zehn Minuten](https://dennis-otto.github.io/homedarts-for-autodarts/de/first-skin.html): Mach ein eigenes Aussehen, Schritt für Schritt vom Browser bis zu deiner Anzeigetafel, selbst oder mit einer KI
 - [Statistik und Spieler](https://dennis-otto.github.io/homedarts-for-autodarts/de/statistics.html): Trainingssessions, Bestleistungen, Trefferbild und Dart-Positionen, wohin zielen, Fortschritt über die Zeit, Doubles, Spielerprofile, die Wertung, Erfolge, Trends, Bestenliste, Wochenbericht, Trainingskalender, Exporte und Backups

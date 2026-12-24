@@ -36,7 +36,8 @@ export function pointsOf(moment) {
 // both before a leg however it was won.
 function fits(moment, fact) {
   const wanted = pointsOf(moment);
-  if (!wanted) return moment === fact.type ? 0 : -1;
+  // A trick has a name of its own, before the one for all of them.
+  if (!wanted) return moment === fact.trick ? 1000 : moment === fact.type ? 0 : -1;
   const scored = fact.type === "visit" && fact.beds.length === 3 && !fact.bust ? (fact.scored ?? fact.points) : null;
   const points = wanted.finish ? (fact.type === "leg_won" ? fact.checkout : null) : scored;
   if (typeof points !== "number") return -1;

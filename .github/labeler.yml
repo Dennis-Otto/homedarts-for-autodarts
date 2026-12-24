@@ -98,6 +98,7 @@
           - custom_components/homedarts/records.py
           - custom_components/homedarts/report.py
           - custom_components/homedarts/summary.py
+          - custom_components/homedarts/tricks.py
           - custom_components/homedarts/training.py
           - tests/test_journal.py
           - tests/test_match_summary*.py

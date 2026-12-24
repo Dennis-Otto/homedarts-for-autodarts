@@ -91,6 +91,9 @@ GAME_SETTINGS: dict[int | str, tuple[str, ...]] = {
 }
 
 
+# The party games whose points are those on the board.
+SUMS = ("count_up", "gotcha")
+
 # The rows that Wild Mouse closes besides its numbers, as targets.
 ROW_TARGETS = {
     DOUBLES: "any_double",
@@ -211,6 +214,11 @@ class GameMode:
     def wins(self, dart: dict[str, Any]) -> bool:
         """Whether this dart would do it, where decisive() says that one can."""
         return False
+
+    def standing(self, count: Count) -> dict[str, Any]:
+        """What the tricks have to know of the game once the visit counts like this,
+        besides what it counts: the parts of tricks.Seen that only some games have."""
+        return {}
 
     def passes(self) -> bool:
         """Whether a visit without darts can end, so the next player throws."""
@@ -609,6 +617,19 @@ class X01Mode(MatchMode):
             or self._opening() < len(match._scoring())
         )
         return STRAIGHT if opened else match.in_mode
+
+    def standing(self, count: Count) -> dict[str, Any]:
+        match = self.match
+        start = match.players[match.current].remaining
+        left = start - (count.scored or 0)
+        alone = len(match._side(match.current)) == len(match.players)
+        return {
+            "sums": True,
+            "start": start,
+            "left": left,
+            "double_out": match.double_out,
+            "ahead": None if alone else self._to_beat() - left,
+        }
 
     def _to_beat(self) -> int:
         """The lowest score of the others, which wins once the rounds are over; alone,
@@ -1547,6 +1568,17 @@ class PartyMode(MatchMode):
             return False
         # The last dart of the last round: what its best bed makes of the leg.
         return party.leads(current, [*darts, party.best()])
+
+    def standing(self, count: Count) -> dict[str, Any]:
+        party, current = self.party, self.match.current
+        points = party.points[current] + (count.scored or 0)
+        others = [other for seat, other in enumerate(party.points) if seat != current]
+        return {
+            "sums": party.kind in SUMS,
+            "ahead": points - max(others) if party.kind in SUMS and others else None,
+            "lives": party.lives[current] if isinstance(party, Killer) else None,
+            "goal": party.goal,
+        }
 
     def wins(self, dart: dict[str, Any]) -> bool:
         party, current = self.party, self.match.current
