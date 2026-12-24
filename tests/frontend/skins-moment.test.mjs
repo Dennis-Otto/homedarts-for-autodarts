@@ -305,6 +305,27 @@ test("the full show waits until the skin has what it needs, and then everything 
   assert.equal(scene(), "<i>full</i>");
 });
 
+test("without a graphics card, a skin stays light, and nothing large comes", async (t) => {
+  const prepared = [];
+  const skin = () => register({ prepare: () => prepared.push(1), scenes: { game: (_, ui) => ui.html`<i>${ui.effects}</i>` } });
+  const shown = async () => {
+    const now = await play(skin());
+    await rest();
+    now.give({ "binary_sensor.hand_detected": "on" });
+    await rest();
+    await settled();
+    frame();
+    return $(now.card, ".main > .scene").shadowRoot.querySelector(".room").innerHTML;
+  };
+  const page = await play(register({ scenes: { game: (_, ui) => ui.html`<i></i>` } }));
+  const { registry } = page.card._look;
+  t.after(() => (registry.drawn = true));
+  registry.drawn = false;
+  assert.deepEqual([await shown(), prepared], ["<i>light</i>", []]);
+  registry.drawn = true;
+  assert.deepEqual([await shown(), prepared], ["<i>full</i>", [1]]);
+});
+
 test("a skin that can't get what it needs stays light, and is asked again after a minute", async (t) => {
   let tries = 0;
   const id = register({

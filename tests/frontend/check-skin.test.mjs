@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { browserAt, check, main, marksOf, PICTURES, report, serve, skinAt, summaryOf } from "../../docs/playground/check-skin.mjs";
+import { browserAt, check, main, marksOf, openBrowser, PICTURES, report, serve, skinAt, summaryOf } from "../../docs/playground/check-skin.mjs";
 import { SIZES } from "../../docs/playground/check.js";
 import { wordsFor } from "../../docs/playground/texts.js";
 
@@ -116,6 +116,11 @@ test("the report says the worst first, with the place of each finding", () => {
     "Arcade 1.0\nREPAIR  Broken. (501 and 1 more, move 5, tv, 9 times)\nLOOK AT  Folder.\nCONSIDER  Standard. (golf, move 1)\n1 to repair, 1 to look at, 1 to consider"
   );
   assert.equal(report({ about: { name: "Arcade", version: "1.0" }, found: [] }), "Arcade 1.0\nNothing to complain about: every game, on every screen.");
+  // Without a graphics card, it says as what it has seen the skin.
+  const plain = "Checked without a graphics card, so as the skin looks where ui.effects is \"light\".";
+  assert.equal(report({ about: null, found: [], graphics: true }).includes(plain), false);
+  assert.ok(report({ about: null, found: [], graphics: false }).endsWith(`\n${plain}`));
+  assert.ok(summaryOf({ about: null, found: [], graphics: false }).endsWith(`\n\n${plain}\n`));
   assert.match(report({ about: null, found: [{ level: "error", words: "Nothing.", names: [], times: 1 }] }), /^REPAIR {2}Nothing\.\n1 to repair/);
 });
 
@@ -179,6 +184,12 @@ const installed = (() => {
   }
 })();
 
+test("a browser that doesn't start says why", async () => {
+  await assert.rejects(openBrowser(join(scratch, "no-browser")), /no-browser didn't start: .*ENOENT/);
+  // Node.js knows none of the options of a browser, and ends.
+  await assert.rejects(openBrowser(process.execPath), /didn't start: it ended with 9$/);
+});
+
 test("a skin is checked in the installed browser, with pictures", { skip: installed ? false : "no Chrome here", timeout: 180000 }, async () => {
   const text = `(window.homedartsSkins ??= []).push({
     id: "bad", name: "Bad", version: "1.0", api: 1, issues: "https://example.org", from: import.meta.url,
@@ -205,7 +216,7 @@ test("a skin is checked in the installed browser, with pictures", { skip: instal
   writeFileSync(join(loop, "homedarts-skin.d.ts"), readFileSync(join(ROOT, "docs/skins/homedarts-skin.d.ts"), "utf8").replaceAll("\n", "\r\n"));
   const { found: hung, folder: where } = await check({ place: loop, site, longest: 3 });
   assert.equal(where, loop);
-  assert.match(hung[0].words, /^Drawing the first game didn't come to an end in 3 seconds/);
+  assert.match(hung[0].words, /^Drawing the first game didn't come to an end in 3 seconds\. .*[Ll]ook for a loop without an end/);
   // The width of a PNG stands behind its first sixteen bytes.
   assert.equal(readFileSync(join(pictures, "501-phone.png")).readUInt32BE(16), SIZES.phone.width);
 });

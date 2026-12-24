@@ -214,6 +214,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
     );
     height: calc(100dvh - var(--ad-taken));
   }
+  :host([alone]) .scoreboard.full:not(.fullscreen) {
+    --ad-taken: calc(
+      var(--header-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
+        var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+    );
+  }
   /* The new game screen scrolls with the page, its start button stays at the bottom. */
   .scoreboard.full.choosing {
     height: auto;
@@ -224,7 +230,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
      scoreboard. Where the new game screen is taller than the screen, the card scrolls in
      it. Two quick taps leave full screen instead of zooming. */
   :host(:fullscreen) { overflow-y: auto; background: var(--primary-background-color, #111); }
-  :host(:fullscreen) ha-card { height: auto; min-height: 100%; border: none; border-radius: 0; }
+  :host(:fullscreen) ha-card { height: auto; min-height: 100%; border: 0; border-radius: 0; }
   /* The same where the browser offers no full screen: a popover above everything else on the
      page, whose own colors, border and size go. */
   :host([data-filled]) {
@@ -234,7 +240,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
     padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
       var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   }
-  :host([data-filled]) ha-card { height: auto; min-height: 100%; border: none; border-radius: 0; }
+  :host([data-filled]) ha-card { height: auto; min-height: 100%; border: 0; border-radius: 0; }
   .scoreboard.fullscreen {
     --ad-taken: calc(
       var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
@@ -1295,6 +1301,18 @@ export function scoreboardCard(PadCard) {
 
     get preview() {
       return super.preview;
+    }
+
+    // Home Assistant tells a card how its view lays it out. Alone in its view, no gap of other
+    // cards is around it, so its full height leaves none: below a dark look on a wall, a pale
+    // strip would stay.
+    set layout(value) {
+      this._layout = value;
+      this.toggleAttribute("alone", value === "panel");
+    }
+
+    get layout() {
+      return this._layout;
     }
 
     // Back on the screen counts as a look at it: the idle time starts again.

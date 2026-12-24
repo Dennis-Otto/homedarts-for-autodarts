@@ -74,7 +74,7 @@ const FEATURES = [
   { name: "CSS nesting", pattern: /^\s*&[\s.:[]/m, safari: 16.5, chrome: 112, firefox: 117 },
   { name: "relative colours", pattern: /(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(from\s/, safari: 18, chrome: 119, firefox: 128 },
   { name: "@scope", pattern: /@scope\b/, safari: 17.4, chrome: 118, firefox: 146 },
-  { name: "@property", pattern: /@property\b/, safari: 16.4, chrome: 85, firefox: 128 },
+  { name: "@property", pattern: /@property\b/, safari: 16.4, chrome: 85, firefox: 128, fallback: "a hint for the author of a skin names it, and nothing uses it" },
   { name: "style queries", pattern: /@container\s+style\(/, safari: 18, chrome: 111, firefox: Infinity },
   { name: "anchor positioning", pattern: /anchor-name|position-anchor/, safari: 26, chrome: 125, firefox: Infinity },
   { name: "field-sizing", pattern: /field-sizing/, safari: Infinity, chrome: 123, firefox: Infinity },

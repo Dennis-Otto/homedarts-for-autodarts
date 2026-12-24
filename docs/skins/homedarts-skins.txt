@@ -14,18 +14,26 @@ If you write a skin for somebody:
 - Take sizes from cqw and cqh, so that the scene fits a phone and a TV. Look at one side and at
   eight, at a long name, and at a game with sixty beds to aim at.
 - Load nothing from the internet. Leave out logos and fonts that nobody may pass on.
-- Keep text readable: a contrast of 4.5 to 1 at least.
-- Say how to install it: the file goes into the folder www of Home Assistant, and /local/<file> into
-  the resources of the dashboards as a JavaScript module. Then "Look" in the editor of the card.
+- Keep text readable: a contrast of 4.5 to 1 at least, and letters of at least 14 pixels in a scene
+  of a TV (1280 x 720), 10 on a tablet and 8 on a phone, also with eight players.
+- The words of the card come from ui.t, which knows English, German, Dutch, French and Spanish
+  (ui.language: en, de, nl, fr, es). Translate your own words into these five.
+- For a big moment, such as a 180, a bust or a won match, use moment(event, state, ui), see "Big
+  moments": it takes the place of the confetti and the glow of the card, which can't be changed
+  otherwise. A scene and a moment reach neither the title nor the tiles of the darts; only colors can.
+- Answer with the whole file in one block of code, in the language of whoever asks. They put it into
+  the playground, https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html, where it
+  runs at once, and send you back what "Check my skin" finds. If you can run commands yourself, do the
+  check yourself, see "Check it".
 
 
 # The rules
 
 ## Make your own
 
-**Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
+**Your first one?** Your first skin in ten minutes goes step by step. This is what is behind it.
 
-<img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
+**Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
 
 - **33 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
 - **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages.
@@ -56,14 +64,14 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
       <div class="wall" style="--rows: ${Math.ceil(game.sides.length / 4)}">
         ${game.sides.map((side) => ui.html`
           <div class="side ${side.up ? "up" : ""}" data-key=${side.key}>
-            ${side.name} <b>${side.score ?? "–"}</b> <small>${(side.up || game.over) && game.note}</small>
+            ${side.name} <b>${side.score}</b> <small>${(side.up || game.over) && game.note}</small>
           </div>`)}
       </div>`,
   },
 });
 ```
 
-[Save it], install it as [a single file] and choose it.
+Save it, install it as a single file and choose it.
 
 **See each change on your own board:** open the dashboard with `?homedarts_skin=live` at the end of its address, such as `http://homeassistant.local:8123/dashboard-darts/0?homedarts_skin=live`. This page looks every second whether a file of a skin in `www` has changed, shows it at once and says in a corner what became of it. Every other page stays as it is, and browsers keep a file of the folder `www` for a month: load such a page once with **Ctrl+F5**, on a Mac **⌘+Shift+R**, or change the address of the resource, such as `/local/homedarts-first.js?v=2`.
 
@@ -72,9 +80,9 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
 - **`issues`** is the page where people report what is wrong with the skin.
 - **`api: 1`** is the interface that the skin is made for.
 
-[homedarts-chalk.js] is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts]. Visual Studio Code reads it: put it beside your file, begin the file with `/// <reference path="homedarts-skin.d.ts" />`, and the editor completes the fields inside of `push({ … })` as you type.
+homedarts-chalk.js is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in homedarts-skin.d.ts. Visual Studio Code reads it: put it beside your file, begin the file with `/// <reference path="homedarts-skin.d.ts" />`, and the editor completes the fields inside of `push({ … })` as you type.
 
-**You work with an AI?** Give it [homedarts-skins.txt]: the rules, the types, the examples and the state of every game in one file. Then say what you have in mind.
+**You work with an AI?** Give it homedarts-skins.txt: the rules, the types, the examples and the state of every game in one file. Then say what you have in mind.
 
 ## A scene
 
@@ -100,13 +108,13 @@ Everything else is there when you want it. A few of the fields:
 - **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
 - **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
 
-**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them. A keypad stands beside the scene or below it.
+**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only `colors` can, also as a function of the game: the tiles turn red after a bust, for example. A keypad stands beside the scene or below it.
 
 What a scene returns:
 
 - **`` ui.html`…` ``** makes HTML and makes every value safe that you put in. A name such as `<b>` stays a name. Lists go in as they are, and `null`, `undefined` and `false` are nothing. The card brings what shows up to date with it: elements that are the same stay, so transitions run. `data-key` ties an element to a player wherever it moves.
 - **`null`** gives this game the standard look. Draw the games that you like, and leave the others.
-- **A living scene,** for a canvas or animations of your own: [see below].
+- **A living scene,** for a canvas or animations of your own: see below.
 
 `ui` has the words of the card as well: `ui.bed("BULL")`, `ui.target("any_double")`, `ui.number(57.3, 1)` and `ui.t("score_legs")` in the language and the number format of the user.
 
@@ -168,6 +176,17 @@ const scenes = { game: (state) => (state.game.mode === "x01" ? night : null) };
 - **`ui.frame`** draws with every frame while the scene shows. **`ui.signal`** ends your listeners and requests with the scene. **`ui.render`** brings an element up to date with `ui.html`.
 - **`ui.after(700, blink)`** calls you once after so many milliseconds. Its clock stands still on a page that nobody sees and ends with the scene, so a scene that rests costs nothing. **`ui.room`** is the size of the place.
 
+**A light that runs around a frame** is a dash of an SVG, as `@property` does nothing inside a scene. `ui.html` takes SVG as it takes HTML:
+
+```js
+const styles = `
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring rect { fill: none; stroke: #ff7a00; stroke-width: 6; stroke-dasharray: 8 92; animation: run 2s linear infinite; }
+  @keyframes run { to { stroke-dashoffset: -100; } }
+`;
+const ring = (ui) => ui.html`<svg class="ring"><rect width="100%" height="100%" pathLength="100"/></svg>`;
+```
+
 **HTML can move, too.** An element that is the same stays, so its CSS animation plays once. Give it a `data-key` that changes with the dart, and each dart brings a new one, which plays it again:
 
 ```js
@@ -201,18 +220,18 @@ const moment = (event, state, ui) => {
 | `` ui.html`…` `` | Your HTML over the card, for two and a half seconds. Animate it with CSS |
 | `{ html, over, ms, sound }` | The same over the `"scene"`, the `"card"` or the whole `"screen"`, for longer, or with one of your `sounds` |
 | `ui.film("180.mp4")` | A film or a picture beside the skin, over the whole screen, with its sound |
-| `{ mount(root, state, ui) { … } }` | A moment that draws by itself, as a [scene that lives], for a canvas or a 3D world |
+| `{ mount(root, state, ui) { … } }` | A moment that draws by itself, as a scene that lives, for a canvas or a 3D world |
 | `null` | Nothing at all |
 | `undefined`, or no `return` | The standard glow and confetti |
 
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
-- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow, or the large files aren't there yet.
+- **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`.
 - **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
-- **`highlight`** is an event of its own, for whoever wants a [replay]: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
-- **`ui.alone`** is `true` on a [second screen], where no scene is to be seen. What your scene shows by itself needs a moment there.
-- **The films of a user come first.** Somebody who has a [film for the 180] sees that one, with every skin.
+- **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
+- **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
+- **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
 ## Settings, fonts and files
 
@@ -245,42 +264,15 @@ node check-skin.mjs dist --pictures pictures
 - run: node check-skin.mjs . --pictures pictures
 ```
 
-**Other devices have other fonts.** What just fits on Windows can be cut off on Linux or on a tablet, as its letters are wider. Leave a tenth of the width free, or bring [a font] along.
+**Your skin draws 3D?** A runner of GitHub has no graphics card, so `ui.effects` is `"light"` there, and the check sees your skin as such a device does. It says so at its end. The full show is checked on a computer with a graphics card, in the playground or in a terminal.
 
-## Test it
+**Other devices have other fonts.** What just fits on Windows can be cut off on Linux or on a tablet, as its letters are wider. Leave a tenth of the width free, or bring a font along.
 
-[homedarts-fake-ui.mjs] is a stand-in for `ui`, so that a scene draws in Node, without a browser:
 
-```js
-import assert from "node:assert/strict";
-import test from "node:test";
-import { fakeUi } from "./homedarts-fake-ui.mjs";
-import { scenes } from "../dist/arcade-parts.js";
-
-test("a name stays a name", () => {
-  const sides = [{ key: "1", name: "<b>", up: true, score: 501 }];
-  const { html } = scenes.game({ game: { kind: "x01", sides, note: "" } }, fakeUi());
-  assert.match(html, /&lt;b&gt;/);
-});
-```
-
-The states of all games, also with eight players, are in [homedarts-skins.txt]. What you export for your tests alone, call `_draw` or so: with `_` in front, the card says nothing about it.
-
-## Publish it
-
-1. Create a repository on GitHub, such as `homedarts-arcade`, with a readme that has a picture.
-2. Put the files into a folder `dist/`, the first one with the name of the repository: `dist/homedarts-arcade.js`. That is where the Marketplace looks for it; another name needs `"filename"` in `hacs.json`. If you rename the repository later, rename the file with it, or nobody gets an update any more.
-3. Add `hacs.json` with `{ "name": "Arcade for HomeDarts", "homeassistant": "2026.8.0" }`.
-4. Choose a licence that lets others use it, such as MIT, Apache-2.0, GPL-3.0 or AGPL-3.0. The examples here are MIT-0: take what you like, without a word about it. Only the font of *Chalk*, Kalam by the Indian Type Foundry, has a licence of its own, the [SIL Open Font License]: pass it on with the font.
-5. Create a release. People then install the skin [with its address].
-
-**Let people try it before they install it,** with a link to the playground and the name of your repository, such as `https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=your-name/homedarts-arcade`. It is the code of somebody else, so the page asks before it runs, and keeps it away from everything else and from the internet. For you, it is the shortest way as well: what you change there stays in your browser, *Copy the code* and *Open this file on GitHub* bring it into your repository, and *Load it again* shows what is there now.
-
-Only take pictures, fonts and logos that you may pass on.
 
 ## What you can rely on
 
-- **Everything that [homedarts-skin.d.ts] names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
+- **Everything that homedarts-skin.d.ts names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
 - `scenes.game`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
@@ -665,7 +657,7 @@ export interface Ui {
   readonly motion: "full" | "reduced";
   /**
    * How much show there shall be. `full`: films, 3D, large files. `light`: HTML, CSS and SVG, and nothing to
-   * load. One word for many reasons: the user wants it light, less motion, a slow device, mobile data, or `prepare`
+   * load. One word for many reasons: the user wants it light, less motion, a slow device or one without a graphics card, mobile data, or `prepare`
    * isn't done yet.
    */
   readonly effects: "full" | "light";

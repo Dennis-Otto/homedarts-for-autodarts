@@ -29,7 +29,7 @@ An older browser, such as that of an iPad that ends at iPadOS 15 (iPad Air 2, iP
 1. **Create the dashboard.** Go to **Settings → Dashboards → Add dashboard → HomeDarts**. The [automatic dashboard](cards.md#automatic-dashboard) has a *Scoreboard* view that shows the [scoreboard card](cards.md#scoreboard-card) across the whole screen.
 2. **Open the view on the screen.** Sign in as the screen's user and open the dashboard's *Scoreboard* view. Its address ends in `/scoreboard`, with several boards in `/scoreboard-1`, `/scoreboard-2` and so on; bookmark it or put it on the home screen of the tablet.
 3. **Go full screen.** Tap the full-screen button at the top right of the scoreboard, the last one of its top bar: the bars of the browser, Home Assistant's header and its sidebar disappear, and the screen stays on while the scoreboard fills it. The button, Escape or a double tap leaves full screen again. [Full screen](#full-screen) says which browsers keep the screen on, and what helps in the others.
-4. **Switch on what you like.** Open the dashboard's menu (⋮) → **Edit dashboard**. In the section *Scoreboard view*, switch on the [caller](#the-caller) and the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
+4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. In the section *Scoreboard view*, switch on the [caller](#the-caller) and the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -211,7 +211,7 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 With `caller: true`, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant.
 
-1. Switch on `caller` in the card's editor, or for the automatic dashboard in its settings: menu (⋮) → **Edit dashboard** → *Scoreboard view*.
+1. Switch on `caller` in the card's editor, or for the automatic dashboard in its settings: the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*.
 2. Browsers play sound only after a tap: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
 
 It calls only what counts, in the language of the screen's user: English, German, Dutch, French or Spanish.

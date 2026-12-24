@@ -19,7 +19,7 @@ test("the address names a repository of GitHub, and maybe a branch, or nothing",
 
 const SHA = "0123456789";
 // GitHub with these files in dist/, or whatever else a test says; `asked` hears each address.
-function github(files, answers = {}) {
+function github(files, answers = {}, skin = "homedartsSkins") {
   const asked = [];
   const fetch = async (address, options) => {
     asked.push([address.replace("https://", ""), options.headers?.accept ?? null]);
@@ -28,7 +28,7 @@ function github(files, answers = {}) {
     if (given instanceof Error) throw given;
     const status = typeof given === "number" ? given : 200;
     const listed = given && typeof given === "object" ? given : files;
-    return { ok: status < 400, status, text: async () => `${SHA}\n`, json: async () => listed, blob: async () => new Blob([address.split("/").pop()]) };
+    return { ok: status < 400, status, text: async () => `${SHA}\n`, json: async () => listed, blob: async () => new Blob([`${address.split("/").pop()} ${skin}`]) };
   };
   return { asked, fetch };
 }
@@ -65,6 +65,8 @@ test("what goes wrong with GitHub has words of the page", async () => {
   const fails = (files, answers) => filesOf(REPO, github(files, answers).fetch).then(assert.fail, ({ code }) => code);
   assert.equal(await fails([], { commits: 404 }), "repo_none");
   assert.equal(await fails([file("readme.md")]), "repo_none");
+  // Many a repository has some JavaScript at its top, and no skin.
+  assert.equal(await filesOf(REPO, github([file("eslint.config.mjs")], {}, "export default []").fetch).then(assert.fail, ({ code }) => code), "repo_none");
   assert.equal(await fails([], { commits: 403 }), "repo_busy");
   assert.equal(await fails([file("a.js")], { raw: 429 }), "repo_busy");
   assert.equal(await fails([file("a.js")], { raw: 500 }), "repo_away");

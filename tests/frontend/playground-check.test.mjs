@@ -95,7 +95,7 @@ test("a text that isn't there, is cut off or can't be read is found with its pla
     const found = await check("size", { name: "501", size: "phone" });
     assert.ok(found.every(({ size, long, name }) => size === "phone" && long && name === "501"));
     const kinds = summed(found);
-    assert.deepEqual(codes(kinds), ["broken", side ? "cut_off" : "small"]);
+    assert.deepEqual(codes(kinds), ["broken", { right: "cut_off", left: "cut_off", bottom: "cut_low", top: "cut_low" }[side] ?? "small"]);
     assert.equal(kinds[1].side ?? null, side);
     assert.deepEqual([kinds[0].value, kinds[0].around, kinds[0].times], ["undefined", "undefined", keyMoves(RECORDED["501"].moves.length).length]);
   }
@@ -123,21 +123,67 @@ test("a text that isn't there, is cut off or can't be read is found with its pla
   assert.deepEqual(await check("size", { name: "501", size: "phone" }), []);
 });
 
+test("dots excuse a name that goes on, and never half a line", async () => {
+  const { check } = await showing(draws('<div class="tile"><p class="dots up">Alexander</p></div>'));
+  styles.set("tile", { overflow: "hidden" });
+  styles.set("dots up", { overflow: "hidden", textOverflow: "ellipsis" });
+  places.set("tile", box(0, 0, 200, 100));
+  places.set("dots up", box(20, 20, 100, 30));
+  for (const [text, code, side] of [
+    [box(20, 20, 500, 30), null],
+    [box(20, 20, 500, 60), "cut_low", "bottom"],
+    [box(20, 5, 50, 40), "cut_low", "top"],
+    // Of which hardly anything is there to be seen.
+    [box(20, 42, 50, 30), "hidden", "bottom"],
+    [box(20, -10, 50, 40), "hidden", "top"],
+  ]) {
+    places.set("Alexander", text);
+    const found = summed(await check("size", { name: "501", size: "tablet" })).filter((one) => /cut|hidden/.test(one.code));
+    assert.deepEqual(found.map((one) => [one.code, one.side, one.tag]), code ? [[code, side, '<p class="dots">']] : [], `${side}`);
+  }
+});
+
+test("a finding can be marked in the picture", async () => {
+  const { made } = await showing(draws("<p>${game.name}</p>"));
+  places.set("501", box(30, 40, 90, 20));
+  const marks = () => [...window.document.querySelectorAll("div")].filter((one) => one.style.border.includes("#ff2d95"));
+  made.show({ ...made.view, move: 1 });
+  for (const wrong of ["Golf", "x"]) made.point(wrong);
+  assert.equal(marks().length, 0);
+  made.point("501");
+  assert.deepEqual([marks().length, marks()[0].style.left, marks()[0].style.width], [1, "22px", "106px"]);
+  made.show({ ...made.view, mark: "501" });
+  assert.equal(marks().length, 0);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(marks().length, 1);
+  // Whoever goes on meanwhile sees no mark of before.
+  made.show({ ...made.view, mark: "501" });
+  made.show({ ...made.view, mark: null });
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(marks().length, 0);
+});
+
 test("a field that is nothing in every game has a wrong name, one that some games have is fine", async () => {
   const { made, check } = await showing(
     skin("({ game }, ui) => ui.html`<p>${game.note}</p>${game.sides.map((side) => ui.html`<div data-key=${side.key} class=a><b class=n>${side.name}</b> ${side.nickname} <i>${side.number && ui.html`<u>${side.number}</u>`}</i> ${side.score - side.nobody}</div>`)}`")
   );
-  // While somebody writes, both are a hint.
-  assert.deepEqual(
-    made.heard.filter(({ code }) => code).map(({ level, code, tag }) => [level, code, tag]),
-    [["hint", "empty_field", "</b> "], ["hint", "empty_field", "<i>"], ["warning", "no_number", "</i> "]]
-  );
+  // While somebody writes, the stage looks at the other games before it says anything.
+  const said = () => made.heard.filter(({ code }) => code).map(({ level, code, tag }) => [level, code, tag]);
+  assert.deepEqual(said(), [["warning", "no_number", "</i> "]]);
+  for (let times = 0; times < 60 && said().length < 2; times += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(said().slice(1), [["warning", "never_filled", "</b> "]]);
+  assert.deepEqual([made.probing, window.document.querySelectorAll("homedarts-scoreboard-card").length], [false, 1]);
   const found = [];
   for (const name of ["501", "killer"]) found.push(...(await check("game", { name })));
   found.push(...(await check("leaving")));
-  const list = summed(found).filter(({ code }) => /never|empty|number/.test(code));
+  const list = summed(found).filter(({ code }) => /never|number/.test(code) && code !== "no_number");
   assert.deepEqual(list.map(({ level, code, value, tag }) => [level, code, value, tag]), [["warning", "never_filled", "undefined", "</b> "]]);
   assert.match(wordsFor(list[0], "de"), /^Die Szene setzt in jedem Spiel undefined in ihr HTML, nach <\/b> /);
+  // What goes wrong in a game that nobody looks at is for that game.
+  await made.run({ files: { "x.js": skin("({ game }, ui) => { if (game.kind === 'killer') throw new Error('odd'); return ui.html`<b>${game.nickname}</b>`; }") }, main: "x.js" });
+  made.show({ ...made.view, move: 3 });
+  await made.probe();
+  assert.deepEqual(said(), [["warning", "never_filled", "<b>"]]);
   // The next code of the author begins anew.
   await made.run({ files: { "x.js": draws("<b>${game.name}</b>") }, main: "x.js" });
   assert.deepEqual(made.blanks.list(), []);
@@ -323,8 +369,9 @@ test("both languages have the same words, each game and each finding", () => {
 
 test("a finding reads as a sentence, with its line where it has one", () => {
   assert.equal(wordsFor({ code: "slow", ms: 140 }, "en"), "A drawing took 140 ms. Above 100, a dart feels late.");
-  assert.match(wordsFor({ code: "cut_off", value: "Mia", side: "left" }, "de"), /^„Mia“ ist links abgeschnitten\./);
+  assert.match(wordsFor({ code: "cut_off", value: "Mia", tag: "<b>", side: "left" }, "de"), /^„Mia“ in <b> ist links abgeschnitten\./);
   assert.equal(wordsFor({ text: "odd" }, "de"), "odd");
+  assert.equal(wordsFor({ text: "SyntaxError: Unexpected token '}'", file: "a.js", line: 3 }, "en", "a.js"), "Line 3: SyntaxError: Unexpected token '}'. Something is missing or too much here, or a few lines above or below: a quote, a comma or a bracket.");
   assert.equal(wordsFor({ text: "odd", file: "a.js", line: 3 }, "de"), "a.js, Zeile 3: odd");
   assert.equal(wordsFor({ text: "odd", file: "a.js", line: 3 }, "en", "a.js"), "Line 3: odd");
   assert.equal(wordsFor({ code: "internet", file: "a.js" }, "en").includes("{value}"), true);

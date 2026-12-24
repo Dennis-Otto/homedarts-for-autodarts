@@ -109,7 +109,8 @@ label > :is(select, input) { color: var(--text); }
 #shade { pointer-events: none; counter-reset: line; }
 #shade .row { display: block; min-height: 1.55em; }
 #shade .row::before {
-  counter-increment: line; content: counter(line); position: absolute; left: 0; width: 40px; text-align: right; color: #7d8b9b;
+  counter-increment: line; content: counter(line); position: sticky; left: 0; display: inline-block; box-sizing: border-box; width: 48px;
+  margin-left: -56px; margin-right: 8px; padding-right: 8px; text-align: right; background: var(--night); color: #7d8b9b;
 }
 #shade .wrong { background: rgba(255, 90, 80, 0.22); }
 #shade .wrong::before { color: #ff8a80; font-weight: 700; }
@@ -124,7 +125,7 @@ label > :is(select, input) { color: var(--text); }
   #where { flex-basis: 100%; text-align: center; }
   /* A phone zooms into a field with smaller letters. */
   .sheet > * { font-size: 16px; padding-left: 48px; }
-  #shade .row::before { width: 34px; }
+  #shade .row::before { width: 42px; margin-left: -48px; margin-right: 6px; }
 }
 .comment { color: #8b9bad; font-style: italic; }
 .text { color: #9fdc9a; }

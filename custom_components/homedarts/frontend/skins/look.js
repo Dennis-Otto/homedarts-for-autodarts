@@ -295,7 +295,7 @@ export class Look {
   // device wants it light, and not before the skin has what it needs.
   get effects() {
     const { show } = this.showtime;
-    return this.skin?.ready && show && !show.light && !show.slow ? "full" : "light";
+    return this.skin?.ready && show && !show.light && !show.slow && this.registry.graphics ? "full" : "light";
   }
 
   // Tells the card whether the skin has moments of its own.
@@ -313,7 +313,7 @@ export class Look {
     if (show) for (const begin of this.early.splice(0)) begin(show);
     // A second screen shows no scene to wait for.
     const drawn = this.middle && (this.shown || showtime.only || !skin?.parts?.scenes?.game);
-    if (source !== this || !drawn || !show || show.light || show.slow || this.host.preview) return;
+    if (source !== this || !drawn || !show || show.light || show.slow || this.host.preview || !this.registry.graphics) return;
     this.registry.prepare(skin, this.helpers(skin), (sound) => show.sounds.ahead(sound));
   }
 

@@ -159,8 +159,8 @@ def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
     page.get_by_role("button", name="Killer", exact=True).click()
     expect(page.locator("#game")).to_have_value("killer")
     page.get_by_role("button", name="All", exact=True).click()
-    expect(page.locator(".screen iframe")).to_have_count(3)
-    for index in range(3):
+    expect(page.locator(".screen iframe")).to_have_count(4)
+    for index in range(4):
         screen = page.frame_locator(".screen iframe").nth(index)
         expect(screen.locator(".side")).to_have_count(4, timeout=20_000)
     page.get_by_role("button", name="TV", exact=True).click()

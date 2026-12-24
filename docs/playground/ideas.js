@@ -18,12 +18,16 @@ export const IDEAS = [
   {
     id: "glow",
     find: /\.side\.up \{ opacity: 1; \}(?!\n {4}\.side\.up b)/,
-    put: ".side.up { opacity: 1; }\n    .side.up b { color: #ffcc00; text-shadow: 0 0 .3em #ffcc00; }",
+    // In the accent color that the skin has by now.
+    put: (code) => {
+      const color = /accent: "(#[0-9a-f]{6})"/i.exec(code)?.[1] ?? "#ffcc00";
+      return `.side.up { opacity: 1; }\n    .side.up b { color: ${color}; text-shadow: 0 0 .3em ${color}; }`;
+    },
   },
   {
     id: "legs",
     find: /\$\{side\.name\} <b>/,
-    put: '${side.name} · ${ui.t("score_legs")} ${side.legs} <b>',
+    put: '${side.name} ${"★".repeat(side.legs ?? 0)} <b>',
   },
   {
     id: "flash",
@@ -44,7 +48,7 @@ export function changesOf({ find, put, also }, code) {
   return [{ find, put }, ...(also ? [also] : [])]
     .map((one) => {
       const { index, 0: old } = one.find.exec(code);
-      return { from: index, to: index + old.length, text: one.put };
+      return { from: index, to: index + old.length, text: typeof one.put === "function" ? one.put(code) : one.put };
     })
     .sort((one, other) => other.from - one.from);
 }
