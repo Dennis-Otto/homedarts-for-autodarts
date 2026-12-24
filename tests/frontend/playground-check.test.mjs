@@ -125,8 +125,8 @@ test("a text that isn't there, is cut off or can't be read is found with its pla
 
 test("the score of the thrower and what to throw next should be read at a glance on a TV, which is only advice", async () => {
   const { check } = await showing(draws('<p class="score">${game.up?.score}</p><p class="again">${game.up?.score}</p><p class="note">${game.note}</p>'));
-  const faint = async (size = "tv") => {
-    const found = await check(size === "tv" ? "game" : "size", { name: "501", size });
+  const faint = async (size = "tv", name = "501") => {
+    const found = await check(size === "tv" ? "game" : "size", { name, size });
     assert.ok(found.every(({ level, code }) => code !== "faint" || level === "hint"));
     return new Set(found.filter(({ code }) => code === "faint").map(({ tag }) => tag));
   };
@@ -139,6 +139,8 @@ test("the score of the thrower and what to throw next should be read at a glance
   places.set("in score", box(9, 9, 50, 24));
   assert.deepEqual(await faint(), new Set(['<p class="note">', '<p class="score">']));
   assert.deepEqual(await faint("tablet"), new Set());
+  // Eight players share the room of two.
+  assert.deepEqual(await faint("tv", "count-up-eight"), new Set());
   // What nobody can read at all has a finding of its own.
   places.set("in note", box(9, 9, 50, 13));
   assert.deepEqual(await faint(), new Set(['<p class="score">']));

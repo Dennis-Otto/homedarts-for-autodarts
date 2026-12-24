@@ -19,8 +19,10 @@ const SLOW = 100;
 // metres.
 const SMALL = { tv: 14, tablet: 10, phone: 8, column: 8 };
 // What everybody looks for from three metres, the score of whoever throws and what to throw next,
-// should be read at a glance: twice as large as what good eyes can just make out there.
+// should be read at a glance: twice as large as what good eyes can just make out there. A party of
+// more than so many sides has no room for it.
 const GLANCE = 2 * SMALL.tv;
+const PARTY = 4;
 // Less than this of a text says nothing any more.
 const HARDLY = 0.4;
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
@@ -191,7 +193,8 @@ const tagOf = ({ localName, classList }) => `<${localName}${classList.length ? `
 // What everybody looks for on the TV, where a scene writes it smaller than a glance needs; where it
 // stands in several places, the largest counts.
 function* faint(stage, texts) {
-  const { up, note } = stage.cards[0]._look.shown.state.game;
+  const { up, note, sides } = stage.cards[0]._look.shown.state.game;
+  if (sides.length > PARTY) return;
   for (const wanted of [up?.score, note].filter((one) => one !== null && one !== undefined)) {
     const found = texts.filter(({ text }) => text === String(wanted)).sort((one, other) => other.box.height - one.box.height);
     if (found.length && found[0].box.height >= SMALL.tv && found[0].box.height < GLANCE) yield found[0];

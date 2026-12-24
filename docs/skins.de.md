@@ -81,7 +81,7 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
     .side { font-size: min(5cqw, 17cqh / var(--rows)); opacity: .6; transition: opacity .3s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side.up { opacity: 1; }
     b { display: block; font-size: 2.5em; line-height: 1.1; }
-    small { display: block; min-height: 1.3em; font-size: .65em; white-space: normal; }
+    small { display: block; min-height: 1.3em; font-size: .6em; white-space: normal; }
   `,
   scenes: {
     game: ({ game }, ui) => ui.html`
