@@ -394,6 +394,7 @@ export const PAD_CSS = `
   .pad-extra { display: flex; flex-wrap: wrap; gap: 6px; }
   .pad-extra button { flex: 1 1 5.5em; }
   .pad .secondary { color: var(--ad-accent-text); border-color: var(--ad-accent); background: var(--ad-own-tile, none); }
+  .pad .secondary.go { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
   /* The board instead of the keys: a tap says where the dart is. Zoomed in, it draws
      only within its own box, never over the keys and the edge of the card. */
   .pad .view { margin-left: auto; }

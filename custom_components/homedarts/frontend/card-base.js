@@ -643,7 +643,10 @@ export function cardBases(Base) {
           }
         : null;
       const next = this._nextKey(view);
-      return { dart: null, multiplier: this._multiplier, disabled, scoreable: Boolean(entry), score, next, ...extra, ...base };
+      // Home Assistant takes no fourth dart: a tap sends none, and the pad shows it.
+      this._visitFull = visitThrows(this._state("visit")).length >= 3;
+      const full = this._visitFull;
+      return { dart: null, multiplier: this._multiplier, disabled, full, scoreable: Boolean(entry), score, next, ...extra, ...base };
     }
 
     // What the button that ends the visit says: alone, nobody else throws next, and after the
@@ -839,6 +842,7 @@ export function cardBases(Base) {
       const focus = this._padFocus(action);
       const pick = this._pick;
       const data = (extra) => ({ ...this._entryData(), ...extra });
+      if (!pick && this._visitFull && ["bed", "spot"].includes(action)) return;
       if (action === "multiplier") {
         if (pick) pick.multiplier = Number(value);
         else this._multiplier = Number(value);
