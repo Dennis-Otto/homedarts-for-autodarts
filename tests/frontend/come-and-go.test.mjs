@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { $, $$, DEVICE, READY, TODAY, entityId, loadCards, makeHass, mount, settle, text, timers, update, window } from "./dom.mjs";
+import { recorded } from "./skins.mjs";
 
 const { lobbyChange, lobbyChoice, partyView, tournamentMatches } = await loadCards();
 
@@ -433,6 +434,10 @@ test("the band says every state in which the board counts nothing, in the words 
   assert.deepEqual(says(failed), ["Calibration failed", "No dart counts until the error is fixed.", ""]);
   assert.deepEqual(says({ "binary_sensor.camera_problem": "on" }), ["Check cameras", "The board can miss darts until then.", ""]);
   assert.equal(says({ "sensor.local_status": "of_tomorrow" }), null);
+  // A training game waits as well, also where the sensor of the remaining score is switched off.
+  const { card } = setup({ ...STOPPED, "sensor.practice_target": recorded("bobs_27", "the second double").drill });
+  t.mock.timers.tick(3000);
+  assert.equal(band(card)[0], "Detection stopped");
 });
 
 test("a dart that counts all the same takes the band away until something else is wrong", (t) => {
