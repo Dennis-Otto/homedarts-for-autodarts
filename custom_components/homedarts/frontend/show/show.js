@@ -269,6 +269,7 @@ export class Show {
     const heard = time.sounds && (time.only || time.tense || time.source || this.surprised || films.all.some((one) => !one.picture));
     const on = this.card.callerAudio.unlocked;
     this.sound.hidden = !time.taps || time.preview || time.caller || !heard;
+    if (on) this.sounds.awake();
     this.sound.setAttribute("aria-pressed", String(on));
     this.sound.firstElementChild.setAttribute("icon", on ? "mdi:volume-high" : "mdi:volume-off");
     this.panel.draw();
