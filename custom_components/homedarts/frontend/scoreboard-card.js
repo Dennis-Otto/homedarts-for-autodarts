@@ -44,7 +44,7 @@ import {
 } from "./page.js";
 import { BASE_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
-import { deadDarts, gameName, gameState, gameView, planOffers, visitCounts } from "./games.js";
+import { dartMarks, deadDarts, gameName, gameState, gameView, planOffers, visitCounts } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, newBestHtml, playersView } from "./players.js";
@@ -2723,6 +2723,11 @@ export function scoreboardCard(PadCard) {
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
       // A dart that counted nothing in a Cricket game is struck through.
       const dead = deadDarts(view, darts);
+      // In Cricket a dart counts marks, not points.
+      const marks = dartMarks(view, darts).map((count) => {
+        if (count === null) return null;
+        return count === 3 ? fill(t("say_marks"), { marks: count }) : t(`mark_${count}`);
+      });
       // On a dartboard without Autodarts every dart is entered by hand; only corrections stand out.
       const marked = this._manualBoard() ? ["corrected", "bot"] : ["manual", "corrected", "bot"];
       const slots = [0, 1, 2].map((index) => {
@@ -2732,7 +2737,7 @@ export function scoreboardCard(PadCard) {
         const picked = Boolean(this._pick) && this._pick.dart === dart.dart;
         const style = ["dart", ...flags, ...(picked ? ["picked"] : []), ...(dead[index] ? ["dead"] : [])].join(" ");
         const bed = label(this._hass, dart);
-        const points = dartPoints(dart);
+        const points = marks[index] ?? dartPoints(dart);
         // The space keeps the bed and the points apart for screen readers.
         const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${points}</span>`;
         const nothing = dead[index] ? t("cricket_dead") : "";

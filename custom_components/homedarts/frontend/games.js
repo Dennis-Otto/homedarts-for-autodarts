@@ -269,6 +269,28 @@ export function cricketView(state) {
   };
 }
 
+// Marks of a Cricket dart: a treble is three, the outer bull one, the bull two.
+export function cricketMarks(key, numbers) {
+  if (key === "BULL" || key === "25") return numbers.includes(25) ? (key === "BULL" ? 2 : 1) : 0;
+  const match = /^([SDT])(\d{1,2})$/.exec(key);
+  return match && numbers.includes(Number(match[2])) ? "SDT".indexOf(match[1]) + 1 : 0;
+}
+
+// The marks of every dart on the board in a Cricket game, null where they aren't known. A dart
+// of Wild Mouse marks its number, or doubles or triples once.
+export function dartMarks(view, darts) {
+  if (view?.mode !== "cricket") return darts.map(() => null);
+  const { counted, visit } = view.cricket;
+  const offset = darts.length - counted.length;
+  if (counted.length !== visit.length || offset < 0) return darts.map(() => null);
+  return darts.map((_, index) => {
+    if (index < offset) return null;
+    const target = counted[index - offset];
+    if (target === null) return 0;
+    return WILD_TARGETS.includes(target) ? 1 : cricketMarks(visit[index - offset], [Number(target)]);
+  });
+}
+
 // The darts on the board that counted nothing in a Cricket game: on a number nobody
 // needs any more, or none of the game. The game's darts are the last ones of the visit.
 export function deadDarts(view, darts) {
