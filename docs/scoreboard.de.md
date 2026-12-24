@@ -354,7 +354,7 @@ overlay_color: "#FF00FF"
 ## Tipps
 
 - **Filme bei den großen Momenten:** Hol einen Clip für die 180, den Game Shot oder das Match [auf die Anzeigetafel](films.de.md), wie im Bowlingcenter, und ein Fernseher neben dem Tablet kann dafür [die Bühne](films.de.md#ein-zweiter-bildschirm) sein.
-- **Ein anderes Aussehen:** Ein [Skin](skins.de.md) gibt der Anzeigetafel andere Farben oder ein eigenes Bild, etwa eine Kreidetafel, und du kannst selbst einen machen.
+- **Ein anderes Aussehen:** Ein [Skin](skins.de.md) gibt der Anzeigetafel andere Farben oder ein eigenes Bild, etwa die 3D-Halle von [Big Show](skins.de.md#big-show) oder die LEDs von [Pixel](skins.de.md#pixel), und du kannst selbst einen machen.
 - **Die Live-Karte auf einem zweiten Bildschirm:** Ein Handy oder zweites Tablet mit der [Live-Karte](cards.de.md#live-karte) zeigt die Scheibe mit jedem Dart dort, wo er gelandet ist, neben der Anzeigetafel.
 - **Bilder der Spieler:** [Verknüpfe die Spieler mit Personen](statistics.de.md#spieler-und-personen) von Home Assistant; Anzeigetafel, Spielauswahl und Ruhemodus zeigen ihre Bilder, und Spieler, die zu Hause sind, stehen vorn.
 - **Licht und Ton:** Die [Lichtshow](automations.de.md#light-show) und der [Übungs-Caller](automations.de.md#practice-caller) reagieren auf dasselbe Spiel, mit den Lampen und Lautsprechern deines Zuhauses.

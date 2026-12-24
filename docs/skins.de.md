@@ -12,11 +12,39 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 **Du willst einen eigenen?** Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) läuft schon einer in deinem Browser: Ändere etwas, und du siehst es sofort. [Dein erster Skin in zehn Minuten](first-skin.de.md) führt dich von dort bis zu deiner Anzeigetafel, allein oder mit einer KI.
 
-**Auf dieser Seite:** [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+
+## Zwei für den Anfang
+
+Beide zeichnen jedes Spiel, auf Fernseher, Tablet und Handy, und beide sind kostenlos. Die Schaltfläche öffnet den Skin im Marketplace deines Home Assistant, wo du **Installieren** wählst. Danach wählst du ihn unter [**Aussehen**](#aussehen-wählen).
+
+### Big Show
+
+**Ein TV-Finale für dein Dartboard:** eine Halle in 3D, ein Publikum, das den Atem anhält, und dein Name in Gold, wenn du gewinnst.
+
+<a href="https://github.com/user-attachments/assets/9042185c-24a4-4722-8e76-05fd3390e31d"><img src="images/skins/big-show-de.webp" alt="Der Film von Big Show: Alex betritt in goldenen Buchstaben die Bühne einer Halle, drei Darts landen in der Triple 20, und eine goldene 180 steht zwischen Feuer und Papier. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+
+[![Home Assistant öffnen und Big Show im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
+
+[Was Big Show kann](https://github.com/Dennis-Otto/homedarts-big-show/blob/main/README.de.md)
+
+### Pixel
+
+**Der LED-Dartautomat der Achtziger:** jedes Spiel auf einer Wand aus Lampen, und eine 180, die wie ein Jackpot einläuft.
+
+<a href="https://github.com/user-attachments/assets/3b08dd2e-5ab0-447e-9136-33d11f458f19"><img src="images/skins/pixel-de.webp" alt="Der Film von Pixel: ein 301-Match auf einer Wand aus LEDs und eine 180, die wie ein Jackpot einläuft, mit Funken. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+
+[![Home Assistant öffnen und Pixel im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
+
+[Was Pixel kann](https://github.com/Dennis-Otto/homedarts-pixel/blob/main/README.de.md)
+
+Home Assistant 2026.10 und älter haben noch keinen Marketplace: Dort installiert sie [HACS](#skin-installieren).
 
 ## Aussehen wählen
 
 Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
+
+Ein Tablet an der Wand, das die Anzeigetafel schon zeigt, holt sich einen Skin, den du gerade auf dem Handy installiert hast, von selbst.
 
 Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Alles andere, etwa die Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
 
@@ -38,7 +66,9 @@ skin_chalk:
 2. Wähle **Installieren**, und lade die Seite neu, wenn Home Assistant danach fragt.
 3. Wähle den Skin unter [**Aussehen**](#aussehen-wählen).
 
-Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei Skins für den Anfang, beide frei zu benutzen:
+In HACS, und für einen Skin, den der Marketplace nicht führt, reicht die Adresse, etwa `https://github.com/Dennis-Otto/homedarts-big-show` oder `https://github.com/Dennis-Otto/homedarts-pixel`: In HACS trägst du sie unter **⋮ → Benutzerdefinierte Repositories** ein, mit dem Typ *Dashboard*.
+
+Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei kleine, beide frei zu benutzen und zu ändern:
 
 - [homedarts-chalk.js](skins/homedarts-chalk.js) und seine Schrift [kalam.woff2](skins/kalam.woff2), nebeneinander in `www`: *Kreide*, das Bild oben, für jedes Spiel. Ohne die Schrift schreibt er in schlichten Buchstaben.
 - [homedarts-midnight.js](skins/homedarts-midnight.js): *Mitternacht*, das gewohnte Aussehen in den Farben der Nacht
@@ -47,7 +77,7 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 
 ## Wenn etwas nicht passt
 
-- **Statt des Skins siehst du das gewohnte Aussehen.** Die Liste unter *Aussehen* sagt hinter dem Namen des Skins, warum: Er ist nicht installiert, er braucht ein neueres HomeDarts, seine Dateien wurden nicht geladen, oder er hatte einen Fehler. Einzelheiten stehen in der Konsole des Browsers, mit der Adresse, bei der du sie melden kannst.
+- **Statt des Skins siehst du das gewohnte Aussehen.** Eine leise Zeile unter dem Titel der Anzeigetafel sagt einmal, warum, ebenso die Liste unter *Aussehen* hinter dem Namen des Skins: Er ist nicht installiert, er braucht ein neueres HomeDarts, seine Dateien wurden nicht geladen, oder er hatte einen Fehler. Einzelheiten stehen in der Konsole des Browsers, mit der Adresse, bei der du sie melden kannst.
 - **Ein Skin hält die Seite an.** Lade sie neu: Nach dem zweiten Mal lässt HomeDarts diese Version des Skins aus, bis er ein Update bekommt. Mit `?homedarts_skin=standard` am Ende der Adresse startet eine Seite ganz ohne Skins.
 - **Etwas stimmt nicht, und du weißt nicht, wessen Fehler es ist.** Wähle unter *Aussehen* den *Standard*. Ist der Fehler noch da, [melde ihn bitte HomeDarts](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues/new/choose); ist er weg, möchte der Autor des Skins davon wissen.
 

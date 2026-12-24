@@ -157,6 +157,32 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 [Anzeigetafel am Board →](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html)
 
+### Gib ihr ein anderes Aussehen
+
+Zwei Skins sind fertig für deine Anzeigetafel, beide kostenlos. Die Schaltfläche öffnet den Skin im Marketplace deines Home Assistant, wo du **Installieren** wählst. Danach wählst du ihn im Editor der Anzeigetafel unter **Aussehen**.
+
+#### Big Show
+
+**Ein TV-Finale für dein Dartboard:** eine Halle in 3D, ein Publikum, das den Atem anhält, und dein Name in Gold, wenn du gewinnst.
+
+<a href="https://github.com/user-attachments/assets/9042185c-24a4-4722-8e76-05fd3390e31d"><img src="images/skins/big-show-de.webp" alt="Der Film von Big Show: Alex betritt in goldenen Buchstaben die Bühne einer Halle, drei Darts landen in der Triple 20, und eine goldene 180 steht zwischen Feuer und Papier. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+
+[![Home Assistant öffnen und Big Show im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
+
+[Was Big Show kann](https://github.com/Dennis-Otto/homedarts-big-show/blob/main/README.de.md)
+
+#### Pixel
+
+**Der LED-Dartautomat der Achtziger:** jedes Spiel auf einer Wand aus Lampen, und eine 180, die wie ein Jackpot einläuft.
+
+<a href="https://github.com/user-attachments/assets/3b08dd2e-5ab0-447e-9136-33d11f458f19"><img src="images/skins/pixel-de.webp" alt="Der Film von Pixel: ein 301-Match auf einer Wand aus LEDs und eine 180, die wie ein Jackpot einläuft, mit Funken. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+
+[![Home Assistant öffnen und Pixel im Marketplace anzeigen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
+
+[Was Pixel kann](https://github.com/Dennis-Otto/homedarts-pixel/blob/main/README.de.md)
+
+[Mehr über Skins, auch mit HACS →](https://dennis-otto.github.io/homedarts-for-autodarts/de/skins.html)
+
 ### Mach deinen eigenen Skin
 
 Deine Anzeigetafel, dein Aussehen. Auf der **[Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de)** läuft schon ein Skin, direkt in deinem Browser: Ändere eine Farbe oder eine Zeile, und du siehst es sofort, in jedem Spiel, auf Fernseher, Tablet und Handy. *Prüfe meinen Skin* sagt, was nicht stimmt, und eine KI hilft, wenn du magst. Nichts zu installieren.
