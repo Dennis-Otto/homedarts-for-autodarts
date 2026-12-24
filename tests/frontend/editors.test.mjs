@@ -488,7 +488,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.equal(scoreboard.name, "scoreboard");
   assert.equal(scoreboard.flatten, undefined);
   // First how it looks, then what it offers.
-  assert.deepEqual([scoreboard.schema[0].name, form.computeLabel(scoreboard.schema[0])], ["skin", "Look"]);
+  assert.deepEqual([scoreboard.schema[0].name, form.computeLabel(scoreboard.schema[0])], ["skin", "Look: Standard"]);
   assert.deepEqual(
     scoreboard.schema[1].schema.map((field) => [field.name, field.default]),
     [

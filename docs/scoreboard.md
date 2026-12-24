@@ -363,7 +363,7 @@ overlay_color: "#FF00FF"
 ## Tips
 
 - **Films at the big moments:** put a clip for the 180, the game shot or the match [onto the scoreboard](films.md), as at a bowling alley, and a TV beside the tablet can be [the stage](films.md#a-second-screen) for them.
-- **Another look:** a [skin](skins.md) gives the scoreboard other colors or a picture of its own, such as a chalkboard, and you can make one yourself.
+- **Another look:** a [skin](skins.md) gives the scoreboard other colors or a picture of its own, such as the 3D hall of [Big Show](skins.md#big-show) or the LEDs of [Pixel](skins.md#pixel), and you can make one yourself.
 - **The live card on a second screen:** a phone or a second tablet with the [live card](cards.md#live-card) shows the board with every dart where it landed, next to the scoreboard.
 - **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first.
 - **Light and sound:** the [light show](automations.md#light-show) and the [practice caller](automations.md#practice-caller) react to the same game, with the lights and speakers of your home.

@@ -6,7 +6,7 @@
  */
 
 import { containerQueries, LegacyContainers, styles } from "./older-browsers.js";
-import { cssColor, fill, formatNumber, formatPercent, language, pageText, translate } from "./texts.js";
+import { cssColor, documentation, fill, formatNumber, formatPercent, language, pageText, translate } from "./texts.js";
 import { dartKey, dartPoints, visitThrows } from "./entities.js";
 import { onCast } from "./page.js";
 import { tileWords } from "./styles.js";
@@ -31,6 +31,7 @@ const LOOK_TOOLS = {
   dartKey,
   dartPoints,
   deadDarts,
+  documentation,
   fill,
   formatNumber,
   formatPercent,
