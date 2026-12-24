@@ -2141,12 +2141,17 @@ def progress_cards(page: Page) -> None:
 def heatmap_animation(page: Page) -> None:
     """The heatmap from beds to numbers and positions, then Alex's own darts."""
     tag = "homedarts-training-card"
+    # The whole card in the window, so that nothing scrolls. In a lower one, the first
+    # click scrolled the page to one of two places, and at one of them the heatmap ended
+    # a fraction of a pixel below the window: the last row of its picture wasn't its own.
+    page.set_viewport_size({"width": page.viewport_size["width"], "height": 2000})
     page.goto(f"{HA}/homedarts-demo/positions")
     page.wait_for_function(
         f"() => ({find(tag)})().some((c) =>"
         " c.shadowRoot.querySelectorAll('.heat-layer .position').length > 100)",
         timeout=60000,
     )
+    ready(page)
     # The heatmap of the card, where the switches are.
     recorder = Recorder(page, f"{tag} .heat")
 
@@ -4837,6 +4842,33 @@ def skin_at_home(browser: Browser, code: str) -> None:
     context.close()
 
 
+# The Roboto of Home Assistant, by its weights.
+ROBOTO = {"Light": 300, "Regular": 400, "Medium": 500, "Bold": 700, "Black": 900}
+WEAR_ROBOTO = """
+for (const [weight, data] of FONTS) {
+  const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+  document.fonts.add(new FontFace('Roboto', bytes, { weight }));
+}
+"""
+
+
+def roboto() -> str:
+    """A script that gives every page and frame of the website Roboto, the font that it
+    asks for first and that Home Assistant brings to its own pages.
+
+    The container of the browser has no font that the page names, only the one of the
+    system. Chromium rounds the height of its letters by the scale of the screen, which
+    it takes for 1 until it knows the 2 of the page: the move of the game in
+    playground.png stood a pixel higher in some of the runs. A font of the page has one
+    height, and the script gives it whole, so that no text waits for it."""
+    fonts = []
+    for name, weight in ROBOTO.items():
+        address = f"{HA}/static/fonts/roboto/Roboto-{name}.woff2"
+        with urllib.request.urlopen(address, timeout=10) as answer:
+            fonts.append([str(weight), base64.b64encode(answer.read()).decode()])
+    return WEAR_ROBOTO.replace("FONTS", json.dumps(fonts))
+
+
 def playground(browser: Browser) -> None:
     """The playground for skins of the website: the code of a skin beside the scoreboard
     that wears it, and the way of the guide from there to the own board."""
@@ -4852,6 +4884,7 @@ def playground(browser: Browser) -> None:
         # So the game waits for somebody to start it.
         reduced_motion="reduce",
     )
+    context.add_init_script(roboto())
     with tempfile.TemporaryDirectory() as folder:
         handler = partial(Quiet, directory=str(website(Path(folder))))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
