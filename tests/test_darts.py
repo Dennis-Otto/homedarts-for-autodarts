@@ -43,17 +43,14 @@ def parts(one: dict) -> dict:
 
 def test_the_cards_know_the_darts():
     """What the cards are held against; this writes it with DARTS=write."""
-    together = [
-        (key_of(name) or name, by_name(key_of(name) or name), False)
-        for name in NAMES[:8]
-    ]
+    # A guest goes by the seat, which no name can be.
+    keys = {name: name if name[0] == "#" else key_of(name) for name in NAMES}
+    together = [(keys[name], by_name(keys[name]), False) for name in NAMES[:8]]
     table = {
         "colors": list(COLORS),
         "faces": list(FACES),
         "hats": list(HATS),
-        "names": {
-            name: by_name(key_of(name) if name[0] != "#" else name) for name in NAMES
-        },
+        "names": {name: by_name(keys[name]) for name in NAMES},
         "together": [one["color"] for one in apart(together)],
     }
     if os.environ.get("DARTS") == "write":

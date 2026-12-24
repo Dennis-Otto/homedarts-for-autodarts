@@ -37,6 +37,25 @@ export const dartOfGuest = (practice, seat) => {
   return knownDart(guest?.dart) ?? dartByName(null, seat);
 };
 
+// The darts of those who will play together, as the game has them (darts.py, apart): whoever chose a color
+// keeps it, and of the others no two have the same. `players` are the names, or null for a guest, with their darts.
+export function apart(players) {
+  const seen = players.map(({ name, dart }, index) => {
+    const first = dartByName(name, index + 1);
+    const chosen = ["color", "face", "hat"].some((part) => dart[part] !== first[part]);
+    return { key: name === null ? `#${index + 1}` : nameKey(name), dart, chosen };
+  });
+  const taken = new Set(seen.filter(({ chosen }) => chosen).map(({ dart }) => dart.color));
+  for (const one of seen.filter(({ chosen }) => !chosen).sort((a, b) => (a.key < b.key ? -1 : 1))) {
+    const { color: colors } = TO_WEAR;
+    const first = colors.indexOf(one.dart.color);
+    const color = colors.map((_, step) => colors[(first + step) % 8]).find((free) => !taken.has(free)) ?? one.dart.color;
+    taken.add(color);
+    one.dart = { ...one.dart, color };
+  }
+  return seen.map(({ dart }) => dart);
+}
+
 export const DART_CSS = `
   .dress {
     flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0;

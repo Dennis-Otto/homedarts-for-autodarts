@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { $, $$, DEVICE, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
-import { dartByName, openDresser, TO_WEAR } from "../../custom_components/homedarts/frontend/dresser.js";
+import { apart, dartByName, openDresser, TO_WEAR } from "../../custom_components/homedarts/frontend/dresser.js";
 import { hero, HERO_FACES, HERO_HATS, heroOf } from "../../custom_components/homedarts/frontend/tricks/hero.js";
 import { DART_WORDS } from "../../custom_components/homedarts/frontend/tricks/words.js";
 
@@ -36,6 +36,20 @@ test("a name has the dart that the integration has for it, and there is as much 
     const [guest, seat] = name.split("#");
     assert.deepEqual(worn(dartByName(guest === "" ? null : name, Number(seat))), dart, name);
   }
+  // Those who play together, as well: no two have the same color without choosing it.
+  const seat = (name) => (name[0] === "#" ? null : name);
+  const together = Object.keys(KNOWN.names).slice(0, 8);
+  // The guests of the table sit in the first two seats, and the order of the others doesn't matter.
+  const seated = [...together.slice(6), ...together.slice(0, 6)].map((name, index) => ({ name: seat(name), dart: dartByName(seat(name), index + 1) }));
+  const colors = apart(seated).map(({ color }) => color);
+  assert.deepEqual([...colors.slice(2), ...colors.slice(0, 2)], KNOWN.together);
+  assert.equal(new Set(colors).size, 8);
+  // Whoever chose a color keeps it, and where all are taken, two have the same.
+  const chosen = (color) => ({ name: "Alex", dart: { ...dartByName("Alex"), color, face: "cool", hat: "none" } });
+  const sam = { name: "Sam", dart: dartByName("Sam") };
+  const [one, two] = apart([chosen(sam.dart.color), sam]);
+  assert.ok(one.color === sam.dart.color && two.color !== one.color);
+  assert.equal(apart([...TO_WEAR.color.map(chosen), sam]).at(-1).color, sam.dart.color);
   // Every one of them is drawn, and the bot's besides.
   assert.deepEqual(Object.keys(HERO_FACES), [...KNOWN.faces, "robot"]);
   assert.deepEqual(Object.keys(HERO_HATS), [...KNOWN.hats, "antenna"]);

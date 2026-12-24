@@ -83,7 +83,7 @@ import {
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
-import { DART_CSS, dartOf, dartOfGuest, dressButton, openDresser } from "./dresser.js";
+import { apart, DART_CSS, dartOf, dartOfGuest, dressButton, openDresser } from "./dresser.js";
 import {
   callerAudio,
   wakeCaller,
@@ -1849,18 +1849,20 @@ export function scoreboardCard(PadCard) {
       );
     }
 
-    // The dart of somebody in the new game: that of the profile, or of the guest in this seat. What a guest
+    // The darts of those in the new game: that of the profile, or of the guest in this seat. What a guest
     // dressed before the first dart, only this screen knows until then.
-    _dartIn(name, index) {
-      if (name) return dartOf(this._state("profiles"), name);
-      return this._guestDarts?.get(index) ?? dartOfGuest(this._state("practice"), index + 1);
+    _dartsIn(players) {
+      const guest = (index) => this._guestDarts?.get(index) ?? dartOfGuest(this._state("practice"), index + 1);
+      return apart(
+        players.map((name, index) => (name ? { name, dart: dartOf(this._state("profiles"), name) } : { name: null, dart: guest(index) }))
+      );
     }
 
     // The editor of a dart. It says what became of it, as the profiles hear of it a moment later.
     async _dress(index) {
       const name = this._lobby.players[index] || null;
       const shown = name ?? `${this._t("score_player")} ${index + 1}`;
-      await openDresser(this, { name, seat: index + 1, shown, dart: this._dartIn(name, index) }, (dart) => {
+      await openDresser(this, { name, seat: index + 1, shown, dart: this._dartsIn(this._lobby.players)[index] }, (dart) => {
         if (name === null) (this._guestDarts ??= new Map()).set(index, dart);
         this._update();
       });
@@ -2458,7 +2460,7 @@ export function scoreboardCard(PadCard) {
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
           dart: (name, index, shown) =>
-            dressButton(this._dartIn(name, index), fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
+            dressButton(this._dartsIn(choice.players)[index], fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
           distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),
