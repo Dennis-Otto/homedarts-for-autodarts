@@ -28,7 +28,7 @@ const SELECTORS = {
 
 // Puts the looks into `schema`, a list of fields of the form, at this place. `t` gives a text
 // of the cards and `lang` their language; `config` is what the form shows first.
-export function addLookFields(registry, { fill }, { form, schema, at, t, lang, config }) {
+export function addLookFields(registry, { documentation, fill }, { form, schema, at, t, lang, config }) {
   const words = (value) => wordsOf(value, lang);
   const skins = [...registry.known.values()];
   const options = [
@@ -55,14 +55,15 @@ export function addLookFields(registry, { fill }, { form, schema, at, t, lang, c
   const look = {
     name: "skin",
     label: t("skin"),
-    helper: t("skin_helper"),
+    helper: moreLooks(t, documentation(["skins.html", "de/skins.html"])),
     default: "standard",
     selector: { select: { mode: "dropdown", options } },
   };
   // The chosen look stays in the list when it isn't installed any more.
+  let wanted;
   const choose = (chosen) => {
     options.length = installed;
-    const wanted = chosen?.skin;
+    wanted = chosen?.skin;
     if (wanted && !options.some(({ value }) => value === wanted)) {
       options.push({ value: wanted, label: fill(t("look_missing"), { name: wanted }) });
     }
@@ -70,7 +71,13 @@ export function addLookFields(registry, { fill }, { form, schema, at, t, lang, c
   schema.splice(at, 0, look, ...settings);
   const mine = new Set([look, ...settings, ...settings.flatMap((section) => section.schema)]);
   const { computeLabel, computeHelper, assertConfig } = form;
-  form.computeLabel = (field) => (mine.has(field) ? field.label : computeLabel(field));
+  // A list of Home Assistant stays empty where nobody chose: so its name says what holds then. A form
+  // hands over what is chosen now, but the editor of a card its translations in that place.
+  form.computeLabel = (field, ...more) => {
+    if (field !== look) return mine.has(field) ? field.label : computeLabel(field);
+    const chosen = more.length && typeof more[0] !== "function" ? more[0]?.skin : wanted;
+    return chosen ? look.label : `${look.label}: ${t("look_standard")}`;
+  };
   form.computeHelper = (field) => (mine.has(field) ? field.helper : computeHelper(field));
   if (assertConfig) {
     form.assertConfig = (chosen) => {
@@ -79,6 +86,17 @@ export function addLookFields(registry, { fill }, { form, schema, at, t, lang, c
     };
   }
   choose(config);
+}
+
+// The words below the list, with the way to more looks: a form of Home Assistant shows an element
+// there as it shows a text.
+function moreLooks(t, address) {
+  const words = document.createElement("span");
+  const link = Object.assign(document.createElement("a"), { href: address, target: "_blank", rel: "noreferrer", textContent: t("skin_more") });
+  // The words around it have a color of the theme, and the one of the browser is unreadable on a dark one.
+  link.style.color = "var(--primary-color)";
+  words.append(t("skin_helper"), " ", link);
+  return words;
 }
 
 // A choice that nobody made shows nothing: the words below it name what holds then.

@@ -311,7 +311,13 @@ test("the editor offers the looks that are installed, and the settings of the ch
   const bare = register({ name: "Bare" });
   const form = await CARD.getConfigForm();
   const field = form.schema[2];
-  assert.deepEqual([field.name, form.computeLabel(field), field.default], ["skin", "Look", "standard"]);
+  assert.deepEqual([field.name, form.computeLabel(field), field.default], ["skin", "Look: Standard", "standard"]);
+  // A form hands over what is chosen now, the editor of a card its translations: it says the choice before.
+  assert.deepEqual([form.computeLabel(field, { skin: id }), form.computeLabel(field, {}), form.computeLabel(field, undefined)], ["Look", "Look: Standard", "Look: Standard"]);
+  form.assertConfig({ skin: id });
+  assert.deepEqual([form.computeLabel(field), form.computeLabel(field, () => "")], ["Look", "Look"]);
+  form.assertConfig({});
+  assert.equal(form.computeLabel(field, () => ""), "Look: Standard");
   const { options } = field.selector.select;
   assert.deepEqual(options[0], { value: "standard", label: "Standard" });
   assert.deepEqual(options.slice(-2), [
@@ -343,7 +349,9 @@ test("the editor offers the looks that are installed, and the settings of the ch
 test("the editor says beside its name why a look doesn't show", async () => {
   const words = async (skin) => {
     const form = await CARD.getConfigForm();
-    assert.match(form.computeHelper(form.schema[2]), /^How the scoreboard looks\. The page Skins/);
+    // Below the list is the way to more of them.
+    const helper = form.computeHelper(form.schema[2]);
+    assert.deepEqual([helper.textContent, helper.querySelector("a").href], ["How the scoreboard looks. Get more looks", "https://dennis-otto.github.io/homedarts-for-autodarts/skins.html"]);
     return form.schema[2].selector.select.options.find(({ value }) => value === skin).label;
   };
   assert.equal(await words(register({})), "Test");
@@ -378,7 +386,7 @@ test("the automatic dashboard hands the look and its settings to the scoreboard"
   const form = editor.querySelector("ha-form");
   const [field] = form.schema[2].schema;
   assert.deepEqual([form.computeLabel(field), field.selector.select.options.at(-1).label], ["Aussehen", "gone (nicht installiert)"]);
-  assert.match(form.computeHelper(field), /^So sieht die Anzeigetafel aus\./);
+  assert.match(form.computeHelper(field).textContent, /^So sieht die Anzeigetafel aus\. Mehr Skins holen$/);
   const section = form.schema[2].schema.find(({ name }) => name === `skin_${id}`);
   assert.equal(form.computeLabel(section), "Einstellungen von Chalk");
   assert.equal(form.computeLabel(section.schema[0]), "Ziel markieren");

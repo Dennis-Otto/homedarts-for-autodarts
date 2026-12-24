@@ -1105,9 +1105,9 @@ def skins(browser: Browser) -> None:
     )
     page.goto(view)
     page.wait_for_function(loaded, timeout=30000)
+    # The page is open already, as on a tablet at the wall while somebody installs the skin
+    # on a phone: it comes by itself, and nobody loads the page again.
     resource = page.evaluate(ADD_RESOURCE, "/local/homedarts-chalk.js")
-    page.goto(view)
-    page.wait_for_function(loaded, timeout=30000)
 
     def wait(condition: str) -> dict:
         page.wait_for_function(
