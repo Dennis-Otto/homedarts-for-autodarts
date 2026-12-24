@@ -103,7 +103,8 @@ export interface SkinParts {
    * The sounds by their names, as files beside the skin: `{ cheer: "cheer.mp3" }`. A film as a sound gives
    * its sound track. A function makes one: it gives the bytes of a file that browsers can play, such as a WAV,
    * each time that it sounds. The card gets the files together with `prepare`. Play them with `sound` or `ui.play`.
-   * A file of up to 64 KB is decoded then as well, so that a hit comes with its picture also on a slow tablet.
+   * A file of up to 64 KB is decoded ahead of time, once the user has switched the sound on, so that a hit comes with its
+   * picture also on a slow tablet.
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
@@ -403,9 +404,11 @@ export interface Ui {
 /** What a living scene and a living moment have besides. */
 export interface LivingUi extends Ui {
   /**
-   * Draws with every frame until `callback` returns `false`, only while the scene shows and somebody
-   * sees the page. `time` is in milliseconds, `delta` since the last frame, at most 100. The same
-   * function asked for twice is one loop, so `update` can start it anew.
+   * Draws with every frame until `callback` returns `false`, only while the scene shows, isn't scrolled away
+   * and somebody sees the page. `update` comes before it in the same frame, so it draws what is new at once. While the
+   * scene is scrolled away, each `update` has `animate: false` and one frame after it. `time` is in
+   * milliseconds, `delta` since the last frame, at most 100. The same function asked for twice is one loop, so
+   * `update` can start it anew.
    */
   frame(callback: (time: number, delta: number) => unknown): void;
   /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
