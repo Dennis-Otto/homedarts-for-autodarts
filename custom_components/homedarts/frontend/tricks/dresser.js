@@ -103,7 +103,7 @@ export function dresser(root, { name, dart, first, all, t, escapeHtml, fill, sty
     dialog.style.setProperty("--flight", chosen.color);
     for (const key of PARTS) for (const input of dialog.querySelectorAll(`input[name=${key}]`)) input.checked = input.value === chosen[key];
     const ground = oval(0, 46, 78, 12, "#0004", PLAIN);
-    const figure = hero({ ...chosen, earned: dart.earned }, chosen.color, { arms: arms([-30, -56], [30, -56]) });
+    const figure = hero({ ...chosen, earned: dart.earned }, undefined, { arms: arms([-30, -56], [30, -56]) });
     part(".picture").innerHTML = sketch("-210 -330 420 440", `${shines}${ground}<g transform="translate(0 34) scale(2.85)"><g class="hops new">${figure}</g></g>`);
     part(".lives").innerHTML = Object.entries(LIVES)
       .map(([life, more]) => `<li>${sketch("-44 -118 88 126", hero({ ...chosen, ...more }))}${text(life)}</li>`)
@@ -114,7 +114,8 @@ export function dresser(root, { name, dart, first, all, t, escapeHtml, fill, sty
     show();
   };
 
-  dialog.addEventListener("change", ({ target }) => wear({ [target.name]: target.value }));
+  // From the list, never from the page: what is chosen ends up in the picture.
+  dialog.addEventListener("change", ({ target }) => wear({ [target.name]: all[target.name].find((one) => one === target.value) }));
   part(".dice").addEventListener("click", () => {
     const any = (list, but) => list.filter((one) => one !== but)[Math.floor(Math.random() * (list.length - 1))];
     wear(Object.fromEntries(PARTS.map((key) => [key, any(all[key], chosen[key])])));
