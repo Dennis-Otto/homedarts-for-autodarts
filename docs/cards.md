@@ -336,7 +336,7 @@ The darts of the visit along the bottom are buttons while `corrections` is on, w
 - **Keypad:** with `keypad: true`, a keypad shows while *Practice manual entry* is on, for darts the board missed or a player without cameras; on a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, for example on a TV without touch, and on one [over Bluetooth](bluetooth.md), which enters its own darts, it starts hidden unless the card sets `keypad: true`.
     - On a dartboard without Autodarts, **Keypad** at the top of the card hides the keypad and shows it again; each browser keeps its choice for the board, so the tablet at the board and a phone each keep their own. On a board with Autodarts, *Practice manual entry* switches it.
     - Every tap on a bed enters a dart with [`homedarts.throw_dart`](entities.md#enter-a-dart-homedartsthrow_dart), and the next dart starts from S again.
-    - *Next player* ends the visit without a takeout; it needs a second tap.
+    - *Next player* ends the visit without a takeout; it needs a second tap. When you play alone, the button says *Next turn*, and after the dart that wins a leg *Continue*. Once the match is over, it goes.
     - While the bot is at the board, the keypad waits.
 - **Score:** in X01, *Keys | Board | Score* has a third view, the score of a visit: its digits in as many rows as the numbers of the keys, the score typed and what it leaves in the head, and **OK**, which sends [`homedarts.enter_visit`](entities.md#enter-a-visits-score-homedartsenter_visit).
     - A score that no visit makes from where the player stands, such as 179, or 180 before the opening double with double in, says so, and **OK** waits for another.

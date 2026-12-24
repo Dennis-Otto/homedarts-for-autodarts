@@ -342,6 +342,8 @@ export default {
   "pad_bot_wait": "The bot is throwing; the pad waits for your turn.",
   "pad_seen": "Where the board saw it",
   "next_player": "Next player",
+  "next_turn": "Next turn",
+  "go_on": "Continue",
   "undo_visit": "Undo last visit",
   "undo_before": "Undo the visit before it, too",
   "undo_hint": "Takes back the last visit until a dart of the next one is entered; again, the visit before it",

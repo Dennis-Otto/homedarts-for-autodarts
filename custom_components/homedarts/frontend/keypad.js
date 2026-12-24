@@ -334,7 +334,7 @@ export function padHtml(pad, ui) {
   const confirming = (action) => (pad.confirm === action ? " confirm" : "");
   const actions = pad.dart
     ? button("cancel", undefined, escapeHtml(t("pad_cancel")), ` class="secondary"`)
-    : button("next", undefined, confirm("next", "next_player"), ` class="secondary${confirming("next")}"`) +
+    : (pad.next === null ? "" : button("next", undefined, confirm("next", pad.next ?? "next_player"), ` class="secondary${confirming("next")}"`)) +
       (pad.undo === undefined
         ? ""
         : button(

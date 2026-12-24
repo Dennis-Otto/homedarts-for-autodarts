@@ -239,8 +239,9 @@ test("the scoreboard's keypad takes the score of a visit", () => {
   assert.equal($(card, '.pad [data-pad="score"]').getAttribute("aria-pressed"), "true");
   assert.equal($(card, ".pad-numbers"), null);
   assert.equal($(card, '.pad [data-value="BULL"]'), null);
-  // The next player keeps its place below the digits, as below the keys.
-  assert.equal(text(card, '.pad [data-pad="next"]'), "Next player");
+  // The button that ends the visit keeps its place below the digits, as below the keys. Alone,
+  // it is for the next turn.
+  assert.equal(text(card, '.pad [data-pad="next"]'), "Next turn");
   assert.equal(text(card, ".score-line"), "–");
   assert.equal($(card, '[data-pad="enter"]').disabled, true);
   assert.equal($(card, '[data-pad="erase"]').disabled, true);
