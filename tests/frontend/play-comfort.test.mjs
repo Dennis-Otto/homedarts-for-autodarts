@@ -970,7 +970,10 @@ test("the button that ends the visit says what comes next, and goes with the end
     const button = $(card, '.pad [data-pad="next"]');
     return button && button.textContent;
   };
-  assert.equal(said("501", "a visit under way"), "Next player");
+  assert.equal(said("501", "a visit under way"), "Next: Sam");
+  assert.equal(said("301", "two teams"), "Next: Lea");
+  // In the bull-off, the darts decide who throws.
+  assert.equal(said("501", "bull-off, the second dart measured"), "Next player");
   assert.equal(said("301", "alone, before the first dart"), "Next turn");
   assert.equal(said("around_the_clock", "two numbers hit"), "Next turn");
   // The dart that wins the leg is on the board: the next leg follows.
@@ -979,6 +982,35 @@ test("the button that ends the visit says what comes next, and goes with the end
   assert.equal(said("101", "the match won"), null);
   assert.equal(said("cricket", "a match that ended level"), null);
   assert.equal(said("around_the_clock", "played to its end"), null);
+});
+
+test("with the visit over, one tap passes the turn, and a double tap only once", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const two = visit(dart(20, 3, { dart: 1 }), dart(20, 1, { dart: 2 }));
+  const three = visit(dart(20, 3, { dart: 1 }), dart(20, 1, { dart: 2 }), dart(5, 1, { dart: 3 }));
+  for (const tag of ["homedarts-scoreboard-card", "homedarts-card"]) {
+    const { hass } = setup({ ...two, "switch.practice_manual_entry": "on" });
+    const card = mount(tag, hass, { keypad: true });
+    const next = () => $(card, '[data-pad="next"]');
+    const passed = () => actions(hass).filter(([service]) => service === "next_player").length;
+    // In the middle of the visit it asks, and the question goes with the third dart.
+    next().click();
+    assert.deepEqual([text(card, '[data-pad="next"]'), passed()], ["Confirm?", 0]);
+    card.hass = update(hass, three);
+    assert.equal(text(card, '[data-pad="next"]'), "Next player");
+    next().click();
+    next().click();
+    assert.equal(passed(), 1);
+    // Without an answer, the button works again after a while.
+    t.mock.timers.tick(4000);
+    next().click();
+    assert.equal(passed(), 2);
+    // The next player has the board: their button asks again.
+    card.hass = update(hass, visit());
+    assert.equal(text(card, '[data-pad="next"]'), "Next player");
+    next().click();
+    assert.deepEqual([text(card, '[data-pad="next"]'), passed()], ["Confirm?", 2]);
+  }
 });
 
 test("after three darts, the keypad takes no fourth and points to the next player", () => {

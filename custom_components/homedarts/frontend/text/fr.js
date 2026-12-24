@@ -397,6 +397,7 @@ export default {
   "pad_bot_wait": "Le bot lance\u00a0; le pavé attend votre tour.",
   "pad_seen": "Là où la cible l'a vue",
   "next_player": "Joueur suivant",
+  "next_name": "À {name} de jouer",
   "next_turn": "Volée suivante",
   "go_on": "Continuer",
   "undo_visit": "Annuler la dernière volée",

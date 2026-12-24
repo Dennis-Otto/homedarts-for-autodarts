@@ -397,6 +397,7 @@ export default {
   "pad_bot_wait": "De bot gooit; het toetsenblok wacht op jouw beurt.",
   "pad_seen": "Waar het bord hem zag",
   "next_player": "Volgende speler",
+  "next_name": "Volgende: {name}",
   "next_turn": "Volgende beurt",
   "go_on": "Verder",
   "undo_visit": "Laatste beurt ongedaan maken",

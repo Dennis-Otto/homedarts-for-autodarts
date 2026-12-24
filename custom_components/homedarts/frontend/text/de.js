@@ -398,6 +398,7 @@ export default {
   "pad_bot_wait": "Der Bot wirft; das Tastenfeld wartet, bis du dran bist.",
   "pad_seen": "Wo das Board ihn erkannt hat",
   "next_player": "Nächster Spieler",
+  "next_name": "Weiter mit {name}",
   "next_turn": "Nächste Aufnahme",
   "go_on": "Weiter",
   "undo_visit": "Letzte Aufnahme zurück",

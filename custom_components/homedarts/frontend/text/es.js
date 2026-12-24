@@ -397,6 +397,7 @@ export default {
   "pad_bot_wait": "El bot está lanzando; el teclado espera tu turno.",
   "pad_seen": "Donde lo vio la diana",
   "next_player": "Siguiente jugador",
+  "next_name": "Sigue {name}",
   "next_turn": "Siguiente turno",
   "go_on": "Continuar",
   "undo_visit": "Deshacer la última tirada",

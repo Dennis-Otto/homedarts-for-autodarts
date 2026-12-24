@@ -401,6 +401,7 @@ export default {
   "pad_bot_wait": "The bot is throwing; the pad waits for your turn.",
   "pad_seen": "Where the board saw it",
   "next_player": "Next player",
+  "next_name": "Next: {name}",
   "next_turn": "Next turn",
   "go_on": "Continue",
   "undo_visit": "Undo last visit",
