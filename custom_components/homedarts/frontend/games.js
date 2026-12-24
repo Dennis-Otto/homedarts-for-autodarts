@@ -501,6 +501,15 @@ export function gameView(stateOf) {
   return { ...view, match: finite(match), fresh: fresh === true };
 }
 
+// What the darts of a visit count, given their points: nothing after a bust or before the
+// dart that opens the leg, and in X01 what they took off the score.
+export function visitCounts(view, points) {
+  if ((view.practice ?? view.party ?? view.drill)?.bust) return "0";
+  const { from, remaining, opened } = view.practice ?? {};
+  if (from > remaining) return String(from - remaining);
+  return opened === false ? "0" : points;
+}
+
 function gameOnBoard(stateOf) {
   const drill = drillView(stateOf("drill"));
   if (drill) {
