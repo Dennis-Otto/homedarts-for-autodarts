@@ -48,6 +48,9 @@ const iconButton = (icon, label) => {
   return button;
 };
 
+// The best that a visit, or the leg that it won, has set.
+const bestOf = ({ visit }, facts) => facts.find((fact) => fact.type === "personal_best" && fact.visit === visit);
+
 // The films that somebody tried on this page: each of them is a moment of its own.
 let tries = 0;
 
@@ -81,8 +84,8 @@ export class Show {
     // What the user wants less of gets its light form, whoever has one.
     const ruled = (source) => (fact, light, facts) => source(fact, light || time.rule(fact) === "light", facts);
     this.stage.sources = [
-      (fact, light) => this.filmFor(fact, light),
-      (fact, light) => this.skinned(fact, light),
+      (fact, light, facts) => this.filmFor(fact, light, facts),
+      (fact, light, facts) => this.skinned(fact, light, facts),
       (fact, light, facts) => this.stickerFor(fact, light, facts),
       ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t })] : []),
       (fact, light) => (fact.type === "highlight" && !light ? this.replayOf(fact) : undefined),
@@ -123,24 +126,38 @@ export class Show {
     return this.stage.slow;
   }
 
-  filmFor(fact, light) {
+  // A film for a personal best plays for the leg that set it, where that has none of its own.
+  filmFor(fact, light, facts = []) {
     if (light || this.light) return undefined;
-    const found = this.films.find(fact, this.names);
+    const best = fact.type === "leg_won" && bestOf(fact, facts);
+    const found = this.films.find(fact, this.names) ?? (best ? this.films.find(best, this.names) : null);
     return found ? film(this.films.source(found, unknown(found))) : undefined;
   }
 
   // What the skin has for a fact. It is asked once, also where the picture of a trick had to know.
-  skinned(fact, light) {
+  // A visit that set a best is one moment with it: the skin hears of the visit first.
+  skinned(fact, light, facts = []) {
     const { asked } = this;
     this.asked = null;
-    return asked?.fact === fact ? asked.answer : this.time.source?.celebrate(fact, light);
+    if (asked?.fact === fact) return asked.answer;
+    if (fact.type !== "personal_best") return this.time.source?.celebrate(fact, light);
+    const visit = facts.find(({ type, visit: number }) => type === "visit" && number === fact.visit);
+    const answer = visit && this.skinned(visit, light);
+    if (answer !== undefined) return answer;
+    const own = this.time.source?.celebrate(fact, light);
+    return own && { ...own, best: true };
+  }
+
+  // Whether what plays now tells of the best.
+  toldBest() {
+    return this.stage.playing?.best === true;
   }
 
   // Whether the user has a film for the points of a visit, such as 26.mp4, or the skin a moment:
   // it comes before the picture of a trick.
   taken(facts) {
     const visit = facts.find(({ type }) => type === "visit");
-    if (!visit || this.filmFor(visit)) return Boolean(visit);
+    if (!visit || this.filmFor(visit, false, facts)) return Boolean(visit);
     const answer = this.skinned(visit, this.time.rule(visit) === "light");
     this.asked = { fact: visit, answer };
     return Boolean(answer);
@@ -219,7 +236,9 @@ export class Show {
     // Nobody looks for a film while darts fly.
     if (clear) this.panel.yield();
     const { playing } = this.stage;
-    const wanted = facts.filter((fact) => this.time.rule(fact) !== "off");
+    // Over the next player, a best is no moment: the card has a small line for it.
+    const late = (fact) => fact.type === "personal_best" && this.time.tooLate(fact);
+    const wanted = facts.filter((fact) => this.time.rule(fact) !== "off" && !late(fact));
     const plays = this.stage.follow({ facts: wanted, clear, otherwise });
     // What goes on hears of the takeout, and of everything else that doesn't end it.
     if (playing && playing === this.stage.playing) this.stage.tell();

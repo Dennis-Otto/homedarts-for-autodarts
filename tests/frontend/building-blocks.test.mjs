@@ -370,7 +370,7 @@ test("the scoreboard can have seven colours of its own, and is that of the theme
     ".caller-toggle, .keypad-toggle",
     ".lobby-toggle",
     ".fullscreen-toggle",
-    ".scoreboard :is(.pill > span, .waits)",
+    ".scoreboard .pill > span",
     ".awake-hint",
     ".banner.rethrow",
     ".dart.bot",
