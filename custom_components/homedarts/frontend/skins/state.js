@@ -39,6 +39,15 @@ const aimedRow = (key) => (key === null ? null : (AIMED_ROWS[key] ?? key.replace
 
 // Players ---------------------------------------------------------------------------------
 
+// The dart of a player (darts.py); of an integration that knows none, the plain red one.
+const dartFor = (dart) => ({
+  color: text(dart?.color) ?? "#e5383b",
+  face: text(dart?.face) ?? "happy",
+  hat: text(dart?.hat) ?? "none",
+  now: [...list(dart?.now)],
+  earned: [...list(dart?.earned)],
+});
+
 // The values of each kind of game that a side has as well as its players. `score` is the one
 // big number of the game.
 const VALUES = {
@@ -86,6 +95,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,
       avatar: ui.avatar(shown),
+      dart: dartFor(attributes.darts_worn?.[player - 1]),
       team: whole(seat.team),
       up: player === up,
       won: winners.includes(player),
@@ -356,7 +366,7 @@ function dartsOf(throws, events, dead, { dartKey, dartPoints }) {
 // What the evening has brought so far (evening.py), with whoever plays now among its players. The
 // integration tells a trick for each level on its own, so that whoever wants fewer counts only those.
 function eveningOf(evening, players, ui) {
-  const guests = list(evening?.players).map(({ key, name, bot, guest, player, legs, matches, highest_visit: highest }) => {
+  const guests = list(evening?.players).map(({ key, name, bot, guest, player, dart, legs, matches, highest_visit: highest }) => {
     const seated = players.find(({ seat }) => seat === player) ?? null;
     // A guest without a name is called as in the game, and has a number once the seat is gone.
     const unnamed = player === null || player === undefined ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${player}`;
@@ -367,6 +377,7 @@ function eveningOf(evening, players, ui) {
       named: text(name) !== null,
       bot: bot === true,
       avatar: ui.avatar(shown),
+      dart: dartFor(dart),
       player: seated,
       legsWon: whole(legs) ?? 0,
       matchesWon: whole(matches) ?? 0,

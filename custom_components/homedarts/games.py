@@ -22,6 +22,7 @@ from typing import Any, Protocol
 from .bot import BOT_DARTS, Bot, aim_dart
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
+from .evening import Seat, key_of
 from .lifecycle import GameLifecycle
 from .local_api import number
 from .manual import ManualDarts, stored_position
@@ -1071,6 +1072,12 @@ class BoardGames:
         """The players of the tournament that the board plays, also those who left."""
         director, _ = self._seat()
         return list(director.tournament.players) if director.tournament else []
+
+    def keeps_dart(self, name: str) -> bool:
+        """Whether a player has a profile, or plays the game or the tournament."""
+        seat = Seat(-1, name)
+        entrants = {key_of(one) for one in self.entrants}
+        return self.practice.keeps_dart(seat) or key_of(name) in entrants
 
     def leave_match(self, name: str, now: datetime) -> list[Announcement]:
         """A player who has to go home leaves the match being played, which goes on

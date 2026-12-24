@@ -161,6 +161,7 @@ export class Show {
     return stickers.sticker({ ...fact, beds }, title, {
       styles: this.card.styles,
       context: () => (this.sounds.ready && this.time.sounds ? this.card.callerAudio.context : null),
+      wears: this.time.dartOf(fact.seat),
       still: this.stage.slow || calm(),
       // Who wants no big moments gets a small picture, and nothing goes dark over a video.
       small: light,

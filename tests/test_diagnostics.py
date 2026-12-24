@@ -24,8 +24,9 @@ from .local_helpers import (
 
 # Durations and times of the connection history differ from run to run, and so do the
 # numbers of the facts of a game, which come from the clock.
+# Also what a dart is like `now`: it is sleepy at night.
 VOLATILE = props(
-    "last_success", "last_poll_seconds", "offline_seconds", "started", "id"
+    "last_success", "last_poll_seconds", "offline_seconds", "started", "id", "now"
 )
 PLAYERS = ("Alexandra", "Samuel")
 S1 = ("S1", 1, 1)

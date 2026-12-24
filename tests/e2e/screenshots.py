@@ -339,13 +339,15 @@ async ([time, wait]) => {
 
 
 # Chromium draws every picture whole and sharp, and animates on its main thread, so
-# that nothing it draws depends on the timing of its other threads.
+# that nothing it draws depends on the timing of its other threads. Never add
+# --run-all-compositor-stages-before-draw: with it, Chromium waits without a limit for
+# every part of a frame, and a single one that doesn't come stops the pictures of the
+# page for good (#1035, docs/development.md#the-same-images-in-every-run).
 STEADY_CHROMIUM = [
     "--disable-checker-imaging",
     "--disable-partial-raster",
     "--disable-threaded-animation",
     "--disable-threaded-scrolling",
-    "--run-all-compositor-stages-before-draw",
 ]
 
 
@@ -2051,6 +2053,36 @@ def players_card(page: Page) -> None:
     part_shot(page, "players-evening", "homedarts-players-card", [".evening-section"])
 
 
+def dress_dart(browser: Browser) -> None:
+    """The editor of a dart, on a tablet and on a phone."""
+    for name, size in (
+        ("dress-dart", {"width": 1280, "height": 820}),
+        ("dress-dart-phone", {"width": 390, "height": 844}),
+    ):
+        context = new_context(
+            browser,
+            viewport=size,
+            device_scale_factor=2,
+            locale=LOCALE,
+            color_scheme="dark",
+        )
+        page = context.new_page()
+        page.goto(f"{HA}/homedarts-auto/players")
+        page.locator("homedarts-players-card .profile .dress").first.click()
+        dialog = page.locator("homedarts-players-card .dresser")
+        for part, value in (
+            ("color", "#12a5a5"),
+            ("face", "cool"),
+            ("hat", "propeller"),
+        ):
+            dialog.locator(f"input[name={part}][value='{value}']").check(force=True)
+        dialog.locator(".choices").evaluate("(choices) => (choices.scrollTop = 0)")
+        settle(page)
+        page.screenshot(path=str(OUTPUT / f"{name}.png"))
+        saved(OUTPUT / f"{name}.png")
+        context.close()
+
+
 # The box of some parts of a card, scrolled below the toolbar: the card's full
 # width, from the first part to the last.
 PARTS = """
@@ -2139,12 +2171,17 @@ def progress_cards(page: Page) -> None:
 def heatmap_animation(page: Page) -> None:
     """The heatmap from beds to numbers and positions, then Alex's own darts."""
     tag = "homedarts-training-card"
+    # The whole card in the window, so that nothing scrolls. In a lower one, the first
+    # click scrolled the page to one of two places, and at one of them the heatmap ended
+    # a fraction of a pixel below the window: the last row of its picture wasn't its own.
+    page.set_viewport_size({"width": page.viewport_size["width"], "height": 2000})
     page.goto(f"{HA}/homedarts-demo/positions")
     page.wait_for_function(
         f"() => ({find(tag)})().some((c) =>"
         " c.shadowRoot.querySelectorAll('.heat-layer .position').length > 100)",
         timeout=60000,
     )
+    ready(page)
     # The heatmap of the card, where the switches are.
     recorder = Recorder(page, f"{tag} .heat")
 
@@ -4493,6 +4530,7 @@ def people(browser: Browser) -> None:
     # boards of the lobby and the tournaments would go on blinking behind the heatmap.
     players_matches(on_board())
     players_card(alone(context))
+    dress_dart(browser)
     doubles_card(alone(context))
     lobby_screen(on_board())
     lobby_bot(on_board())
@@ -4695,6 +4733,9 @@ def first_skin(page: Page, address: str) -> str:
         press(page.locator("#idealist button").nth(0), 2000)
     page.evaluate("() => document.querySelector('.bench').scrollIntoView()")
     page.evaluate(CODE, [["${side.name}", "🎯 ${side.name}"]])
+    # The finger comes to a scoreboard that wears the change already: without this, its
+    # picture showed the names with the target in one run and without it in the next.
+    drawn(page)
     recorder.step = 4
     press(page.locator("#sizes button").last, 2600)
     page.evaluate("() => window.playground.resize('tv')")
@@ -4832,6 +4873,33 @@ def skin_at_home(browser: Browser, code: str) -> None:
     context.close()
 
 
+# The Roboto of Home Assistant, by its weights.
+ROBOTO = {"Light": 300, "Regular": 400, "Medium": 500, "Bold": 700, "Black": 900}
+WEAR_ROBOTO = """
+for (const [weight, data] of FONTS) {
+  const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+  document.fonts.add(new FontFace('Roboto', bytes, { weight }));
+}
+"""
+
+
+def roboto() -> str:
+    """A script that gives every page and frame of the website Roboto, the font that it
+    asks for first and that Home Assistant brings to its own pages.
+
+    The container of the browser has no font that the page names, only the one of the
+    system. Chromium rounds the height of its letters by the scale of the screen, which
+    it takes for 1 until it knows the 2 of the page: the move of the game in
+    playground.png stood a pixel higher in some of the runs. A font of the page has one
+    height, and the script gives it whole, so that no text waits for it."""
+    fonts = []
+    for name, weight in ROBOTO.items():
+        address = f"{HA}/static/fonts/roboto/Roboto-{name}.woff2"
+        with urllib.request.urlopen(address, timeout=10) as answer:
+            fonts.append([str(weight), base64.b64encode(answer.read()).decode()])
+    return WEAR_ROBOTO.replace("FONTS", json.dumps(fonts))
+
+
 def playground(browser: Browser) -> None:
     """The playground for skins of the website: the code of a skin beside the scoreboard
     that wears it, and the way of the guide from there to the own board."""
@@ -4847,6 +4915,7 @@ def playground(browser: Browser) -> None:
         # So the game waits for somebody to start it.
         reduced_motion="reduce",
     )
+    context.add_init_script(roboto())
     with tempfile.TemporaryDirectory() as folder:
         handler = partial(Quiet, directory=str(website(Path(folder))))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)

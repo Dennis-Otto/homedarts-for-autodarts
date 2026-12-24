@@ -4,7 +4,8 @@
  * flies into the free gap between the scores, and is gone before three seconds are over.
  */
 
-import { at, BLUE, box, circle, come, CREAM, GOLD, GREEN, heroOf, INK, line, MOVES_CSS, path, PINK, PLAIN, RED, star, swing, text, times, WHITE } from "./parts.js";
+import { at, BLUE, box, circle, come, CREAM, GOLD, GREEN, INK, line, MOVES_CSS, path, PINK, PLAIN, RED, star, swing, text, times, WHITE } from "./parts.js";
+import { heroOf, HERO_CSS } from "./hero.js";
 import { CHEERS } from "./cheers.js";
 import { FAILS } from "./fails.js";
 import { OWN } from "./own.js";
@@ -31,7 +32,7 @@ const WIDE = 268;
 const VOLUME = 0.6;
 
 export const STICKER_CSS = `
-  ${MOVES_CSS}
+  ${MOVES_CSS}${HERO_CSS}
   .sticker { position: absolute; transform-origin: 0 0; will-change: transform; }
   .sticker.flies { animation: home ${FLIES}ms cubic-bezier(.5,0,.2,1) ${LARGE}ms forwards; }
   @keyframes home { to { transform: translate(var(--x), var(--y)) scale(var(--s)); } }
@@ -86,7 +87,7 @@ const moreOf = (fact) => (fact.golden ? 1 : (Math.min(fact[GROWS[fact.trick]] ??
 const sizeOf = ({ golden }) => [340, golden ? 296 : 270];
 
 // `place` is where it lies on the card, and `flies` where it goes from there, see place.js; `wears` is
-// how the player who threw dresses the dart, see heroOf().
+// the dart of the player who threw, see hero.js.
 export function draw(fact, title, { still = false, place = { x: 0, y: 0, width: 340, height: 270 }, flies = null, wears } = {}) {
   const { trick, mood, golden } = fact;
   const [badge, ray] = MOODS[golden ? "gold" : mood] ?? MOODS.funny;

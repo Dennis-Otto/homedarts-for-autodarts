@@ -348,7 +348,7 @@ test("player names are shown as text, never as markup", () => {
   assert.equal(text(card, ".versus .who"), evil);
   assert.equal(text(card, ".match .game"), evil);
   assert.equal(text(card, ".match b"), `${evil} 1`);
-  assert.ok(!$(card, ".profiles").innerHTML.includes("<img"));
+  assert.equal($(card, "[onerror]"), null);
 });
 
 test("the players card speaks German, also without a locale", () => {

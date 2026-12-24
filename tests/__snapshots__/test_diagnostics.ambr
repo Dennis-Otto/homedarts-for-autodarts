@@ -78,6 +78,23 @@
         'bust': False,
         'checkout': None,
         'darts': 0,
+        'darts_worn': list([
+          dict({
+            'color': '#ffc21a',
+            'earned': list([
+            ]),
+            'face': 'moustache',
+            'hat': 'cap',
+          }),
+          dict({
+            'color': '#e5383b',
+            'earned': list([
+              'cape',
+            ]),
+            'face': 'amazed',
+            'hat': 'cap',
+          }),
+        ]),
         'double_in': False,
         'double_out': True,
         'draw': False,
@@ -481,6 +498,15 @@
         'bot': None,
         'bull_mode': '25_50',
         'bull_off': None,
+        'darts_worn': list([
+          dict({
+            'color': '#3a86ff',
+            'earned': list([
+            ]),
+            'face': 'amazed',
+            'hat': 'cowboy',
+          }),
+        ]),
         'double_in': False,
         'double_out': True,
         'draw': False,

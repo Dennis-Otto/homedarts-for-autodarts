@@ -9,6 +9,7 @@ import { EXPORT_FORMATS, LOBBY_LIMITS, nameKey, PLAYERS_DEFAULTS, PLAYERS_KEYS }
 import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
+import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
 import {
   badgesHtml,
   badgesView,
@@ -28,7 +29,9 @@ import {
 // Files of the action homedarts.export, downloaded with the user's login.
 const EXPORT_DOWNLOADS = "/api/homedarts/export/";
 
-const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}
+const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${DART_CSS}
+  .profile-name .dress { margin: -10px 2px -10px -8px; }
+  .compare .profile-name .dress { margin: -6px 0 0; }
   .players-card { display: flex; flex-direction: column; gap: 16px; padding: 18px; box-sizing: border-box; }
   .profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 ${balancedCss(".profiles", 210, 10, 36)}
@@ -287,6 +290,10 @@ export function playersCard(CardBase) {
       this._el.matches?.addEventListener("click", (event) => this._matchClick(event));
       this._menu = null;
       if (this._el.dialog) this._buildManage();
+      this._el.profiles.addEventListener("click", (event) => {
+        const name = event.target.closest("[data-dress]")?.dataset.dress;
+        if (name !== undefined && !this.preview) this._dress(name);
+      });
       // The players whose badge gallery shows all its badges.
       this._openBadges = new Set();
       root.querySelector(".badges-list")?.addEventListener("click", (event) => {
@@ -304,6 +311,11 @@ export function playersCard(CardBase) {
     };
 
     // The menu of a profile and the dialog that asks before its action.
+    async _dress(name) {
+      const [look] = await askDarts(this, [{ name }], 0);
+      await openDresser(this, { shown: name, look, save: (own) => keepDart(this, { name }, own) });
+    }
+
     _buildManage() {
       const { profiles, dialog } = this._el;
       profiles.addEventListener("click", (event) => {

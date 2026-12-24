@@ -1,23 +1,28 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
 form of a player for the training card, the summary of a match of the history for
 the players card, the sounds of a voice pack for the caller of the scoreboard, the
-films for its big moments and the clips of the highlights for its replay, the own training plans of a board for the editor of
-the training card, and the power and the light of a board for the Board view of the
-automatic dashboard."""
+films for its big moments and the clips of the highlights for its replay, the own training
+plans of a board for the editor of the training card, the darts of the players as they
+dress them, and the power and the light of a board for the Board view of the automatic
+dashboard."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
 
 from .calls import speaks
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
+from .darts import valid
+from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
@@ -31,7 +36,8 @@ from .plans import (
     own_stored,
     read_plans,
 )
-from .profiles import NAME_LENGTH
+from .practice import PARTY_PLAYERS
+from .profiles import NAME_LENGTH, clean_name
 from .voices import PACK_LENGTH, async_voice_pack
 
 if TYPE_CHECKING:
@@ -53,6 +59,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_plans)
     websocket_api.async_register_command(hass, ws_save_plans)
     websocket_api.async_register_command(hass, ws_controls)
+    websocket_api.async_register_command(hass, ws_darts)
+    websocket_api.async_register_command(hass, ws_dress_dart)
 
 
 def _no_board(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -281,6 +289,101 @@ async def ws_save_plans(
         return
     await board.async_save_plans(plans)
     connection.send_result(msg["id"], {"plans": own_stored(plans)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/dress_dart",
+        vol.Required("device_id"): str,
+        # The player, or the seat of a guest without a name, from 1.
+        vol.Optional("name"): vol.All(str, vol.Length(min=1, max=100)),
+        vol.Optional("seat", default=1): vol.All(int, vol.Range(1, PARTY_PLAYERS)),
+        # The parts that the player chose, or None for the dart of the name again.
+        vol.Required("dart"): vol.Any(None, dict),
+    }
+)
+@websocket_api.async_response
+async def ws_dress_dart(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Dress the dart of a player, on this board and on every other one that knows the
+    name, or of a guest on this one. For every user who may control the board, as a tablet
+    on the wall does, and only for somebody who plays or has a profile: nobody fills the
+    profiles with names from here."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    game = er.async_get(hass).async_get_entity_id(
+        "select", DOMAIN, f"{board.board_id}_practice_game"
+    )
+    if not connection.user.permissions.check_entity(game or "", POLICY_CONTROL):
+        connection.send_error(
+            msg["id"], websocket_api.ERR_UNAUTHORIZED, "This user only looks on"
+        )
+        return
+    dart, name = valid(msg["dart"] or {}), clean_name(msg.get("name", "")) or None
+    if dart is None or ("name" in msg and not name):
+        connection.send_error(
+            msg["id"], websocket_api.ERR_INVALID_FORMAT, "No dart that anybody can wear"
+        )
+        return
+    if name and not board.games.keeps_dart(name):
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, "Nobody with this name plays here"
+        )
+        return
+    await board.async_dress(name, msg["seat"] - 1, dart)
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        other: AutodartsGamesCoordinator | None = entry.runtime_data.local
+        if name is None or other is None or other is board:
+            continue
+        if key_of(name) in other.games.practice.profiles.players:
+            await other.async_dress(name, 0, dart)
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/darts",
+        vol.Required("device_id"): str,
+        # Who would play, in the order of the seats: a guest without a name can bring a
+        # choice along that no game knows yet.
+        vol.Required("players"): vol.All(
+            [
+                {
+                    vol.Required("name"): vol.Any(
+                        None, vol.All(str, vol.Length(max=100))
+                    ),
+                    vol.Optional("dart"): vol.Any(None, dict),
+                }
+            ],
+            vol.Length(max=100),
+        ),
+        # So many of them play together, and the others rest.
+        vol.Optional("playing", default=PARTY_PLAYERS): vol.All(
+            int, vol.Range(0, PARTY_PLAYERS)
+        ),
+    }
+)
+@callback
+def ws_darts(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The darts of players who are about to play, as the game will show them, for the new
+    game screen and the editor. The rule is here alone, see darts.py."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    players = [
+        (clean_name(one["name"] or "") or None, valid(one.get("dart")))
+        for one in msg["players"]
+    ]
+    looks = board.games.practice.looks(players, msg["playing"])
+    for (name, _), look in zip(players, looks, strict=True):
+        look["known"] = look["known"] or bool(name and board.games.keeps_dart(name))
+    connection.send_result(msg["id"], {"players": looks})
 
 
 @websocket_api.websocket_command(

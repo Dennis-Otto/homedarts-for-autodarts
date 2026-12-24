@@ -271,6 +271,8 @@ export class Replay {
   }
 }
 
+// The colors of the players' darts on the new game screen, which the recording never opens.
+const DARTS = ["#e5383b", "#3a86ff", "#ffc21a", "#2a9d5b", "#8b5cf6", "#ff8a3d", "#12a5a5", "#ff6fae"];
 // What the cards of a board without positions get.
 const NO_POSITIONS = { known: false, positions: [], spread: [] };
 
@@ -310,6 +312,15 @@ export function hassOf(replay, { entities, devices, language, dark, timeZone, no
       const player = message.player ?? "";
       if (message.type === "homedarts/positions") {
         return replay.positions[player] ?? { ...NO_POSITIONS, player: player || null };
+      }
+      // A dart can be tried on, and the recording keeps its own.
+      if (message.type === "homedarts/dress_dart") {
+        notice();
+        return null;
+      }
+      if (message.type === "homedarts/darts") {
+        const looks = message.players.map((_, index) => ({ color: DARTS[index % DARTS.length], face: "happy", hat: "cap", now: [], earned: [] }));
+        return { players: looks.map((dart) => ({ dart, own: {}, first: dart, known: true })) };
       }
       const answer =
         message.type === "homedarts/form"

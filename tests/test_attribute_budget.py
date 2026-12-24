@@ -185,6 +185,9 @@ def summary() -> dict:
     }
 
 
+DART = {"color": "#8b5cf6", "face": "moustache", "hat": "propeller"}
+
+
 def evening() -> dict:
     """A long evening of eight players, whose lists are full."""
     keys = [str(number) for number in range(1, 9)]
@@ -197,7 +200,7 @@ def evening() -> dict:
         "legs": 99,
         "matches": 99,
         "shares": [
-            {"key": key, "name": name, **share}
+            {"key": key, "name": name, "dart": DART, **share}
             for key, name in zip(keys, NAMES, strict=True)
         ],
         "tricks": [

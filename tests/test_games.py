@@ -600,7 +600,8 @@ def test_a_renamed_player_keeps_everything_in_every_store():
     assert profiles.snapshot()["head_to_head"][0]["players"] == ["Kim", "Sammy"]
     renamed = games.rename_player(" sammy ", "Sam", NOW)
     assert renamed == {"old": "Sammy", "new": "Sam", "merged": False}
-    assert profiles.players["sam"].summary() == {**profile, "name": "Sam"}
+    renamed = profiles.players["sam"].summary()
+    assert renamed == {**profile, "name": "Sam", "dart": renamed["dart"]}
     assert profiles.players["sam"].person == "person.sam"
     assert games.progress.players["sam"].stored() == {**progress, "name": "Sam"}
     assert "maximum" in games.progress.players["sam"].badges

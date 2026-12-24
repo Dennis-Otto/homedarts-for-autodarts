@@ -78,11 +78,13 @@ import {
   LONGEST_TIMER,
   rematchChoice,
   rematchHtml,
+  seatsFor,
   startGameData,
 } from "./lobby.js";
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
+import { askDarts, closeDresser, DART_CSS, dressButton, keepDart, openDresser } from "./dresser.js";
 import {
   callerAudio,
   wakeCaller,
@@ -163,7 +165,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -589,6 +591,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${OWN_COLOURS_CSS}
   .lobby-player.resting { color: var(--ad-muted-text); background: none; outline: 1px dashed var(--ad-line, rgba(127,127,127,.4)); }
   /* In a narrow column the moves go below the name and the start score. */
   .lobby-player { flex-wrap: wrap; row-gap: 4px; }
+  .lobby-player .dress { width: 48px; margin: -6px 0; background: none; border: 0; }
   .lobby-player .who { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
   .lobby-moves { display: inline-flex; gap: 6px; margin-left: auto; }
   .lobby-player button { min-width: 48px; padding: 0; }
@@ -1847,6 +1850,61 @@ export function scoreboardCard(PadCard) {
       );
     }
 
+    // Whom the integration is asked about: a guest brings along what was chosen here, and so does a new name.
+    _lineup() {
+      const { players, darts = [], tournament } = this._lobby;
+      const asked = players.map((name, index) => ({ name: name || null, dart: darts[index]?.brought ?? null }));
+      return { asked, playing: tournament ? 0 : seatsFor(this._lobby) };
+    }
+
+    // The darts in the new game, as the game will show them: asked again when somebody comes, goes or moves,
+    // and when the profiles have changed.
+    async _askDarts() {
+      const { asked, playing } = this._lineup();
+      const [key, profiles] = [JSON.stringify([asked, playing]), this._state("profiles")];
+      if (!asked.length || (this._askedDarts?.key === key && this._askedDarts.profiles === profiles)) return;
+      const mine = (this._askedDarts = { key, profiles });
+      const looks = await askDarts(this, asked, playing).catch(() => null);
+      // Another question is on its way, or nobody waits for this answer any more.
+      if (!looks || !this._lobby || this._askedDarts !== mine) return;
+      const { players, darts = [] } = this._lobby;
+      this._lobby.darts = looks.map((look, index) => {
+        const { brought, had, at } = darts[index] ?? {};
+        // What a guest has on in this seat stays with the guest when the row moves.
+        const guest = !players[index] && !brought ? { brought: look.own, had: look.own, at: index } : { brought, had, at };
+        return { ...look, ...guest };
+      });
+      mine.key = JSON.stringify([this._lineup().asked, playing]);
+      this._update();
+    }
+
+    // The editor of a dart. The integration keeps the choice of whoever it knows; that of a new name, and of a guest
+    // who plays for the first time, waits in the row until the game has started.
+    async _dress(index) {
+      const look = this._lobby.darts[index];
+      const name = this._lobby.players[index];
+      const shown = name || `${this._t("score_player")} ${index + 1}`;
+      const save = async (own) => {
+        const row = this._lobby.darts[index];
+        const kept = row.known && (Boolean(name) || row.at === index);
+        if (kept) await keepDart(this, name ? { name } : { seat: index + 1 }, own);
+        if (!name || !kept) Object.assign(row, { brought: own, had: kept ? own : row.had });
+        this._askedDarts = null;
+        this._update();
+      };
+      await openDresser(this, { shown, look, save });
+    }
+
+    // What waits in the rows, for the integration once the game has started.
+    async _bringDarts({ players, darts = [] }) {
+      for (const [index, name] of players.entries()) {
+        const { brought, had, at } = darts[index] ?? {};
+        const same = at === index && JSON.stringify(brought) === JSON.stringify(had);
+        // Whoever sits out has no seat to keep it for.
+        if (brought && !same) await keepDart(this, name ? { name } : { seat: index + 1 }, brought).catch(() => null);
+      }
+    }
+
     _lobbyAction(action, value) {
       // The screen waits for the answer to its start.
       if (this.preview || this._starting) return;
@@ -1862,6 +1920,10 @@ export function scoreboardCard(PadCard) {
       }
       const choice = this._lobby;
       if (!choice) return;
+      if (action === "dress") {
+        this._dress(Number(value));
+        return;
+      }
       // A change answers the refusal of the last start.
       this._lobbyError = "";
       if (action === "close") {
@@ -1971,6 +2033,7 @@ export function scoreboardCard(PadCard) {
       try {
         if (choice.tournament) await this._startTournament(tournamentStartData(choice, options));
         else await this._action("start_game", startGameData(choice, options));
+        await this._bringDarts(choice);
         this._lobby = null;
         if (this._detectionOff()) this._toggleDetection();
       } catch (failure) {
@@ -2434,6 +2497,8 @@ export function scoreboardCard(PadCard) {
           tournamentRunning: this._tournamentRunning(),
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
+          dart: (index, shown) =>
+            dressButton(choice.darts?.[index]?.dart, fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
           distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),
@@ -2534,6 +2599,9 @@ export function scoreboardCard(PadCard) {
       this._wear();
       const middle = this._draw(surface, data, ui);
       const lobby = surface === "lobby";
+      if (lobby) this._askDarts();
+      // A game that starts elsewhere needs the scoreboard.
+      else closeDresser(this);
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
       // The hints of the new game screen are read out when they change; what is typed stays.
