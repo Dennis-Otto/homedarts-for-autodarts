@@ -4,6 +4,24 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.20.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.19.2...v2.20.0) (2026-12-25)
+
+### Features
+
+- **In Cricket, each dart shows its marks.** The darts below the scoreboard told points that count for nothing in Cricket, such as 60 for a T20. They now say *3 marks*, *1 mark* or *No marks*, in every Cricket game, and where a tile is too narrow for the words, the sign of a chalkboard: /, X or Ⓧ.
+- **The keypad names who throws next.** The button that ends the visit now says *Next: Sam*, with the picture of the player where a person of Home Assistant is linked. While the darts still decide who throws next, as in the bull-off, it keeps saying *Next player*.
+- **One tap passes the turn once the visit is over.** After three darts or a bust, the button for the next player no longer asks *Confirm?*. In the middle of a visit it still does, and a quick double tap never takes the turn of the next player.
+- **The result of a game can stay on the scoreboard.** The new game screen opened by itself eight seconds after a game, also while everybody still looked at the scores. The new setting *New game screen opens after* takes the time you like, and 0 keeps the result until you tap *New game*.
+
+### Bug fixes
+
+- **The switch between the keys and the board of the keypad no longer lies over the status of the board,** which could happen in Safari on an iPad after a change between the two.
+
+### Fixed
+
+- **In Golf and Baseball with many players, the row of whoever throws comes into sight with the turn.** On a tablet lying down with eight players, the last rows of the table lay below the edge, also when it was their turn.
+- **The check of the playground no longer calls a text cut off that is pressed into its place.** In an SVG, `textLength` makes a long name narrower, but Chrome and Firefox tell the width that it had before. The check now asks the text itself.
+
 ## [2.19.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.19.1...v2.19.2) (2026-12-24)
 
 ### Bug fixes
