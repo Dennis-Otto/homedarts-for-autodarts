@@ -811,6 +811,8 @@ async def test_failed_attempts_wait_longer_up_to_five_minutes(hass, ble):
     assert connectivity(hass) == "on"
 
 
+# Two thousand tries take longer than a test may in the copy of mutmut, which counts every call.
+@pytest.mark.mutation_unsafe
 async def test_a_board_that_fails_for_days_is_tried_again_all_the_same(hass, ble):
     """A board switched off for a week fails 2,000 times, five minutes apart."""
     due = []
