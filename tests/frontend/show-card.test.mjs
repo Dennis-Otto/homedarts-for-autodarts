@@ -544,6 +544,9 @@ test("the panel lists the films with their moments, tries one, and says what is 
   button.click();
   button.click();
   assert.equal($$(card, ".films-panel").length, 1);
+  // Nothing of the card shines through, with the ground of a skin or a see-through one of a theme.
+  const css = $$(card, "style").map((sheet) => sheet.textContent).join("");
+  assert.match(css, /\.films-panel \{[^}]*background: var\(--ad-own-background, linear-gradient\([^;]+, var\(--primary-background-color, #fff\)\);/);
   assert.deepEqual(
     $$(card, ".films-panel li").map((row) => row.textContent.replace(/\s+/g, " ").trim()),
     [
