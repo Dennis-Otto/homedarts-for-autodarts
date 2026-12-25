@@ -3791,6 +3791,17 @@ def big_moments(browser: Browser) -> None:
     card.locator('[data-lobby="open"]').click(timeout=30000)
     films.click(timeout=15000)
     panel.wait_for(timeout=5000)
+    # A theme whose cards are see-through leaves the list a ground of its own.
+    ground = panel.evaluate(
+        """(panel) => {
+          const { style } = panel.getRootNode().host;
+          style.setProperty('--ha-card-background', 'transparent');
+          const color = getComputedStyle(panel).backgroundColor;
+          style.removeProperty('--ha-card-background');
+          return color;
+        }"""
+    )
+    check(ground.startswith("rgb("), f"The list of films is see-through: {ground}")
     film = base64.b64decode(page.evaluate(MAKE_FILM))
     clip = {"name": "IMG_0001.WEBM", "mimeType": "video/webm", "buffer": film}
     panel.locator("[data-moment]").select_option("180")

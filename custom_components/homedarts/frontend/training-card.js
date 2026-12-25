@@ -148,7 +148,8 @@ const TRAINING_CSS = `${BASE_CSS}${DIALOG_CSS}
   .heat-caption {
     position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 3px 10px; border-radius: 999px;
     font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; color: var(--primary-text-color);
-    background: var(--ha-card-background, var(--card-background-color, #fff)); box-shadow: 0 1px 4px rgba(0,0,0,.25);
+    --ad-card-fill: var(--ha-card-background, var(--card-background-color, #fff));
+    background: linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.25);
   }
   .heat-caption:empty { opacity: 0; }
   .heat-bed { stroke: rgba(0,0,0,.25); stroke-width: .6; }

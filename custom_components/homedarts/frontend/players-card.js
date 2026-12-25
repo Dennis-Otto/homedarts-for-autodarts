@@ -54,7 +54,8 @@ ${balancedCss(".profiles", 210, 10, 36)}
   .manage-menu {
     position: absolute; top: 48px; right: 8px; z-index: 2; display: flex; flex-direction: column;
     min-width: 160px; padding: 6px 0; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25);
-    background: var(--card-background-color, var(--ha-card-background, #fff));
+    --ad-card-fill: var(--card-background-color, var(--ha-card-background, #fff));
+    background: linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #fff);
     border: 1px solid var(--divider-color, rgba(127,127,127,.3));
   }
   .manage-menu button {

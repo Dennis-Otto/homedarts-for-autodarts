@@ -466,7 +466,8 @@ export const DIALOG_CSS = `
   .manage-dialog {
     width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; border-radius: 16px;
     border: 1px solid var(--divider-color, rgba(127,127,127,.3)); color: var(--primary-text-color);
-    background: var(--card-background-color, var(--ha-card-background, #fff));
+    --ad-card-fill: var(--card-background-color, var(--ha-card-background, #fff));
+    background: linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #fff);
   }
   .manage-dialog::backdrop { background: rgba(0,0,0,.45); }
   .manage-dialog h2 { margin: 0 0 12px; font-size: 18px; }
