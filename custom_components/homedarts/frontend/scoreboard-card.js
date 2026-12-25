@@ -44,7 +44,7 @@ import {
 } from "./page.js";
 import { BASE_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
-import { deadDarts, gameName, gameState, gameView, planOffers, visitCounts } from "./games.js";
+import { CRICKET_MARKS, dartMarks, deadDarts, gameName, gameState, gameView, planOffers, visitCounts } from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, newBestHtml, playersView } from "./players.js";
@@ -65,7 +65,6 @@ import {
   tournamentView,
 } from "./tournament.js";
 import {
-  LOBBY_DELAY,
   lobbyAverages,
   lobbyChange,
   lobbyChoice,
@@ -511,6 +510,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .with-pad .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); }
   @media (max-height: 640px) { .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); } }
   .dart .points { color: var(--ad-muted-text); }
+  /* The marks of a dart in Cricket: in words, and as a sign where the words have no room. */
+  .dart .points .sign { display: none; }
+  .dart .points .sign::before { content: attr(data-sign); }
+  @container (max-width: 96px) {
+    .visit .dart .points .said { display: none; }
+    .visit .dart .points .sign { display: inline; }
+  }
   .sum { min-width: 0; border: 1px solid transparent; color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-own-tile, transparent)); }
   /* The last visit, which a tap undoes; the second tap that confirms is red. */
   button.sum { position: relative; font: inherit; cursor: pointer; touch-action: manipulation; }
@@ -998,6 +1004,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     /* The words and the score of the tile beside the darts side by side need its room. */
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
+    .scoreboard.full .visit .dart .points .said { display: none; }
+    .scoreboard.full .visit .dart .points .sign { display: inline; }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
     /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
        want to correct them only on a phone on its side, whose scores need the rest. */
@@ -1061,9 +1069,9 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
      scores keep a short line each, beside them the board takes the pad's column from
      the top to the bottom. Its zoom switch sits on the board's corner, as on a map, so
      the head keeps one line. */
-  .scoreboard.full:has(.pad.on-board) > .main { flex: 1 1 0; min-height: 96px; }
-  .scoreboard.full:has(.pad.on-board) > .pad-area { flex: 4 1 0; min-height: 0; display: flex; flex-direction: column; }
-  .scoreboard.full.with-pad:has(.pad.on-board) > .pad-area { align-self: stretch; }
+  .scoreboard.full.board-pad > .main { flex: 1 1 0; min-height: 96px; }
+  .scoreboard.full.board-pad > .pad-area { flex: 4 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .scoreboard.full.with-pad.board-pad > .pad-area { align-self: stretch; }
   .scoreboard.full .pad.on-board {
     flex: 1 1 0; min-height: 0;
     grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(160px, 1fr) auto auto;
@@ -1258,6 +1266,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage .overlay .dart.bot { background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-plate)); }
   .stage .overlay .dart .segment { font-size: 3.6cqh; }
   .stage .overlay .dart .points { font-size: 2cqh; }
+  .stage .overlay .dart .points .said { display: none; }
+  .stage .overlay .dart .points .sign { display: inline; }
   .stage .overlay .sum .muted { font-size: 1.8cqh; }
   .stage .overlay .sum .value { font-size: 4cqh; }
   /* A chalkboard or a scorecard beside the stream, in smaller type than on the screen at the board. */
@@ -1327,6 +1337,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
 const SCORE_FIRST = 250;
 
 // The class of the card, on the base with the pad.
+// The marks of a dart in its tile: the words, and the sign that a chalkboard has for them. It is
+// a picture, which the styles draw: as a text, it would be one that the name of the button lacks.
+const marksHtml = (count, said) =>
+  `<span class="said">${said}</span><span class="sign" role="img" aria-label="${said}" data-sign="${CRICKET_MARKS[count] || count}"></span>`;
+
 export function scoreboardCard(PadCard) {
   return class AutodartsScoreboardCard extends PadCard {
     static keys = SCOREBOARD_KEYS;
@@ -2107,8 +2122,10 @@ export function scoreboardCard(PadCard) {
       const current = main.querySelector('.player[aria-current="true"]');
       const turn = current && `${[...current.parentElement.children].indexOf(current)} ${pad}`;
       if (turn && turn !== this._turn) {
-        const [tile, room] = [current, main].map((element) => element.getBoundingClientRect());
-        main.scrollTop += Math.min(tile.top - room.top, 0) || Math.max(tile.bottom - room.bottom, 0);
+        const [tile, room, row] = [current, main, main.querySelector(".scorecard .active")].map((element) => element?.getBoundingClientRect());
+        // Golf and Baseball have a row for each player below: it comes along where there is room for both.
+        const bottom = row && row.bottom - tile.top <= room.bottom - room.top ? row.bottom : tile.bottom;
+        main.scrollTop += Math.min(tile.top - room.top, 0) || Math.max(bottom - room.bottom, 0);
       }
       this._turn = turn;
     }
@@ -2384,7 +2401,8 @@ export function scoreboardCard(PadCard) {
         clearTimeout(this._lobbyTimer);
       } else if ((previous?.state === "running" || summaryEnded) && !this.preview && this.isConnected) {
         clearTimeout(this._lobbyTimer);
-        this._lobbyTimer = setTimeout(() => this._openLobby(true), LOBBY_DELAY);
+        const seconds = Math.min(Number(this._config.lobby_after) || 0, 600);
+        if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), seconds * 1000);
       }
       this._scheduleIdle(state);
     }
@@ -2668,6 +2686,8 @@ export function scoreboardCard(PadCard) {
       this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
       el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));
+      // A class, as Safari can miss a rule with :has() when only the pad inside changes.
+      el.board.classList.toggle("board-pad", pad?.board === true);
       el.board.classList.toggle("manual", this._manualBoard());
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
@@ -2723,6 +2743,12 @@ export function scoreboardCard(PadCard) {
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
       // A dart that counted nothing in a Cricket game is struck through.
       const dead = deadDarts(view, darts);
+      // In Cricket a dart counts marks, not points.
+      const marks = dartMarks(view, darts).map((count) => {
+        if (count === null) return null;
+        const said = count === 3 ? fill(t("say_marks"), { marks: count }) : t(`mark_${count}`);
+        return { said, html: marksHtml(count, escapeHtml(said)) };
+      });
       // On a dartboard without Autodarts every dart is entered by hand; only corrections stand out.
       const marked = this._manualBoard() ? ["corrected", "bot"] : ["manual", "corrected", "bot"];
       const slots = [0, 1, 2].map((index) => {
@@ -2732,9 +2758,9 @@ export function scoreboardCard(PadCard) {
         const picked = Boolean(this._pick) && this._pick.dart === dart.dart;
         const style = ["dart", ...flags, ...(picked ? ["picked"] : []), ...(dead[index] ? ["dead"] : [])].join(" ");
         const bed = label(this._hass, dart);
-        const points = dartPoints(dart);
+        const points = marks[index]?.said ?? dartPoints(dart);
         // The space keeps the bed and the points apart for screen readers.
-        const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${points}</span>`;
+        const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${marks[index]?.html ?? points}</span>`;
         const nothing = dead[index] ? t("cricket_dead") : "";
         const title = nothing ? ` title="${escapeHtml(nothing)}"` : "";
         // The label names the dart and what a tap does: "T20 60 – Correct dart 1".

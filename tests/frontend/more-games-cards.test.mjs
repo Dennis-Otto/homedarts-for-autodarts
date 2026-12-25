@@ -156,7 +156,20 @@ test("a dart that counted nothing in Cricket is struck through on both cards", (
       ["dart dead tappable", "Counted nothing"],
     ]
   );
-  assert.match($$(board, ".visit .dart")[1].getAttribute("aria-label"), /^S14 14 – Counted nothing – Correct dart 2$/);
+  // Marks count in Cricket, not the points on the board.
+  assert.deepEqual(
+    $$(board, ".visit .dart .points .said").map((words) => words.textContent),
+    ["3 marks", "No marks"]
+  );
+  // Where the words have no room, the signs of a chalkboard say the same.
+  assert.deepEqual(
+    $$(board, ".visit .dart .points .sign").map((sign) => [sign.dataset.sign, sign.textContent, sign.getAttribute("aria-label")]),
+    [
+      ["Ⓧ", "", "3 marks"],
+      ["0", "", "No marks"],
+    ]
+  );
+  assert.match($$(board, ".visit .dart")[1].getAttribute("aria-label"), /^S14 No marks – Counted nothing – Correct dart 2$/);
   assert.equal($(board, ".main td.aim-score").getAttribute("title"), "Scores here: another player still has it open");
   const live = setup("homedarts-card", states).card;
   assert.deepEqual(

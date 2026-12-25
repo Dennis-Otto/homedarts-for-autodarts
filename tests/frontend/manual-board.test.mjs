@@ -372,6 +372,46 @@ test("the player at the board comes into sight with the turn where the scores sc
   assert.equal(main.scrollTop, 0);
 });
 
+test("in Golf, the row of the player at the board comes into sight with the tile, where there is room for both", (t) => {
+  // Eight players in two rows of tiles of 60 px, and below them a line of 20 px for each.
+  const names = ["Alex", "Sam", "Kim", "Lea", "Tom", "Mia", "Ben", "Eva"];
+  const turn = (player) => ({
+    "sensor.practice_remaining": {
+      state: "0",
+      attributes: {
+        game: "golf",
+        player,
+        name: names[player - 1],
+        round: 1,
+        rounds: 9,
+        target: "1",
+        scores: names.map((name, index) => ({ player: index + 1, name, points: 0, legs: 0, sets: 0, scorecard: [] })),
+      },
+    },
+  });
+  const original = window.HTMLElement.prototype.getBoundingClientRect;
+  t.after(() => (window.HTMLElement.prototype.getBoundingClientRect = original));
+  let height = 250;
+  window.HTMLElement.prototype.getBoundingClientRect = function () {
+    const [tile, row] = [this.classList.contains("player"), this.matches(".scorecard tbody tr")];
+    if (!tile && !row) return { top: 0, bottom: height };
+    const place = [...this.parentElement.children].indexOf(this);
+    const top = (tile ? Math.floor(place / 4) * 60 : 140 + place * 20) - this.closest(".main").scrollTop;
+    return { top, bottom: top + (tile ? 60 : 20) };
+  };
+  const scrolled = (player) => {
+    const hass = board(turn(1));
+    const card = mount("homedarts-scoreboard-card", hass, { full_height: true });
+    card.hass = update(hass, turn(player));
+    return $(card, ".main").scrollTop;
+  };
+  // The last line ends at 300 px. The tile of the second row begins at 60 px.
+  assert.deepEqual([scrolled(3), scrolled(8)], [0, 50]);
+  // Without room for both, the tile counts, which is in sight already.
+  height = 150;
+  assert.equal(scrolled(8), 0);
+});
+
 test("on a small phone, the header of the scoreboard gives its words up for the scores", () => {
   const card = mount("homedarts-scoreboard-card", board(), { full_height: true });
   // Its status only asks for the darts there; with an Autodarts board, it stays.

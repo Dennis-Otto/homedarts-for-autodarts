@@ -110,3 +110,31 @@ test("the players card shows the picture next to the name", () => {
   assert.equal($$(card, ".avatar").length, 0);
   assert.equal(card._relevant("person.nobody", undefined), undefined);
 });
+
+test("the button that ends the visit names the next player, with the picture", () => {
+  const states = {
+    ...READY,
+    ...LINKED,
+    "sensor.local_visit_score": X01["sensor.local_visit_score"],
+    "sensor.practice_remaining": {
+      state: "501",
+      attributes: { ...X01["sensor.practice_remaining"].attributes, player: 2, name: "Sam", next_player: 1 },
+    },
+    "switch.practice_manual_entry": "on",
+  };
+  const hass = withPeople(makeHass({ states }));
+  const card = mount("homedarts-scoreboard-card", hass, { keypad: true });
+  const next = '[data-pad="next"]';
+  assert.equal(text(card, next), "Next: alex");
+  assert.deepEqual(avatars(card, next), [PICTURE]);
+  // The first of the two taps asks, without the name.
+  $(card, next).click();
+  assert.equal(text(card, next), "Confirm?");
+  assert.deepEqual(avatars(card, next), []);
+  // A name is text, never markup.
+  const { attributes } = states["sensor.practice_remaining"];
+  const scores = [{ ...attributes.scores[0], name: "<b>Al</b>" }, attributes.scores[1]];
+  const odd = { ...states, "sensor.practice_remaining": { state: "501", attributes: { ...attributes, scores } } };
+  const other = mount("homedarts-scoreboard-card", withPeople(makeHass({ states: odd })), { keypad: true });
+  assert.equal(text(other, next), "Next: <b>Al</b>");
+});

@@ -11,6 +11,7 @@ import {
   cricketTable,
   cricketView,
   dashboardStrategy,
+  dartMarks,
   deadDarts,
   drillBeds,
   drillView,
@@ -253,6 +254,17 @@ test("darts that counted nothing in a Cricket game are the last of the visit", (
   // Darts beyond a won leg are not the game's.
   assert.deepEqual(deadDarts(game([null], ["S1", "S2"]), darts.slice(0, 2)), [false, false]);
   assert.deepEqual(deadDarts({ mode: "x01" }, darts), [false, false, false]);
+});
+
+test("a dart in a Cricket game has its marks, as far as they are known", () => {
+  const game = (counted, visit) => ({ mode: "cricket", cricket: { counted, visit } });
+  const darts = [{}, {}, {}];
+  assert.deepEqual(dartMarks(game(["20", "25", "25"], ["D20", "25", "BULL"]), darts), [2, 1, 2]);
+  assert.deepEqual(dartMarks(game(["15", "triples", null], ["T15", "T15", "S3"]), darts), [3, 1, 0]);
+  // A dart before the leg began and darts beyond a won leg count for no game.
+  assert.deepEqual(dartMarks(game(["19", "18"], ["T19", "S18"]), darts), [null, 3, 1]);
+  assert.deepEqual(dartMarks(game([null], ["S1", "S2"]), darts), [null, null, null]);
+  assert.deepEqual(dartMarks({ mode: "x01" }, darts), [null, null, null]);
 });
 
 test("team Cricket shows a column per team, the partner at the board in bold", () => {

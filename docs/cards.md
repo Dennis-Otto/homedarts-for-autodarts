@@ -292,7 +292,7 @@ The [automatic dashboard](#automatic-dashboard) has a *Scoreboard* view that sho
 
 ### New game screen
 
-Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again.
+Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
@@ -338,7 +338,7 @@ The darts of the visit along the bottom are buttons while `corrections` is on, w
 - **Keypad:** with `keypad: true`, a keypad shows while *Practice manual entry* is on, for darts the board missed or a player without cameras; on a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, for example on a TV without touch, and on one [over Bluetooth](bluetooth.md), which enters its own darts, it starts hidden unless the card sets `keypad: true`.
     - On a dartboard without Autodarts, **Keypad** at the top of the card hides the keypad and shows it again; each browser keeps its choice for the board, so the tablet at the board and a phone each keep their own. On a board with Autodarts, *Practice manual entry* switches it.
     - Every tap on a bed enters a dart with [`homedarts.throw_dart`](entities.md#enter-a-dart-homedartsthrow_dart), and the next dart starts from S again. After three darts, the keys and the board turn grey, and the button that ends the visit stands out.
-    - *Next player* ends the visit without a takeout; it needs a second tap. When you play alone, the button says *Next turn*, and after the dart that wins a leg *Continue*. Once the match is over, it goes.
+    - *Next: Sam*, with the name and the picture of whoever throws next, ends the visit without a takeout. After three darts or a bust one tap is enough, before that it needs a second one. Where that isn't decided yet, it says *Next player*. When you play alone, the button says *Next turn*, and after the dart that wins a leg *Continue*. Once the match is over, it goes.
     - While the bot is at the board, the keypad waits.
 - **Score:** in X01, *Keys | Board | Score* has a third view, the score of a visit: its digits in as many rows as the numbers of the keys, the score typed and what it leaves in the head, and **OK**, which sends [`homedarts.enter_visit`](entities.md#enter-a-visits-score-homedartsenter_visit).
     - A score that no visit makes from where the player stands, such as 179, or 180 before the opening double with double in, says so, and **OK** waits for another.
@@ -427,6 +427,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `caller_volume` | number, 0–100 | `100` | How loud the caller and the cheer are, in percent, beside the volume of the device |
 | `lobby` | boolean | `true` | Offer the [new game screen](#new-game-screen) and the [plan of the day](games.md#training-plans) |
 | `lobby_games` | list of games | every game | The games the new game screen offers, for example `["501", cricket, killer]`; the plan of the day is offered only if all its games are among them |
+| `lobby_after` | seconds, 0–600 | `8` | How long the result of a game stays before the new game screen opens by itself; `0` keeps it until you tap **New game** |
 | `idle` | boolean | `true` | Switch [idle mode](#idle-mode) on |
 | `idle_after` | seconds, 10–3600 | `180` | Time without darts and taps before idle mode starts |
 | `idle_interval` | seconds, 3–120 | `10` | Time each panel shows |

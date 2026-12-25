@@ -89,6 +89,7 @@ const FORM_HELPERS = {
   call_darts: "call_darts_helper",
   lobby_section: "lobby_section_helper",
   lobby_games: "lobby_games_helper",
+  lobby_after: "lobby_after_helper",
   moments_section: "moments_section_helper",
   moments: "moments_helper",
   moment_rules: "moment_rules_helper",
@@ -288,6 +289,7 @@ export const FORMS = {
       schema: [
         toggles(["lobby"], SCOREBOARD_DEFAULTS),
         { name: "lobby_games", selector: { select: { multiple: true, mode: "dropdown", options: gameOptions(pageHass) } } },
+        secondsField("lobby_after", 0, 600),
       ],
     },
     {

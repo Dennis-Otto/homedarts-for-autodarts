@@ -53,6 +53,10 @@ test("after a bust, the keypad takes no further dart and no score, only the next
   $(card, '.pad [data-value="5"]').click();
   assert.equal(text(card, ".score-line .typed"), "–");
 
+  // One tap passes the turn, as after three darts.
+  $(card, '.pad [data-pad="next"]').click();
+  assert.deepEqual(hass.calls.map((call) => call.service ?? call[1]), ["next_player"]);
+
   // The next player enters darts as ever.
   card.hass = update(hass, { ...leg(501, 501, { player: 2, name: "Sam" }), ...visit() });
   assert.equal($(card, '.pad [data-value="5"]').disabled, false);

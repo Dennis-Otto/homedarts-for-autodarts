@@ -913,6 +913,32 @@ test("the screen that opens by itself waits the idle time before idle mode takes
   assert.equal(choosing(early.card), false);
 });
 
+test("the result stays as long as you like before the new game screen opens by itself", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: 1_000_000 });
+  const decided = (winner) => ({
+    "sensor.practice_remaining": {
+      state: "0",
+      attributes: { game: 501, player: 1, winner, scores: [{ player: 1, remaining: 0 }, { player: 2, remaining: 60 }] },
+    },
+  });
+  const after = (options) => {
+    const { hass, card } = setup(decided(null), { idle: false, ...options });
+    card.hass = update(hass, decided(1));
+    return card;
+  };
+  const late = after({ lobby_after: 30 });
+  const never = after({ lobby_after: 0 });
+  t.mock.timers.tick(29999);
+  assert.equal(choosing(late), false);
+  t.mock.timers.tick(1);
+  assert.equal(choosing(late), true);
+  // Without a time, only a tap opens it.
+  t.mock.timers.tick(3_600_000);
+  assert.equal(choosing(never), false);
+  tap(never, ".lobby-toggle");
+  assert.equal(choosing(never), true);
+});
+
 test("a renamed name or start score field keeps its seat, which its entity tells", () => {
   const game = { "number.practice_players": "3", "select.practice_game": { state: "501", attributes: { options: OPTIONS } } };
   const hass = withPeople(makeHass({ states: { ...READY, ...BOARD, ...PROFILES, ...game } }));

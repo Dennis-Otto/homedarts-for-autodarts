@@ -8,16 +8,9 @@ import { fill } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { dartKey, keyScore, visitThrows } from "./entities.js";
 import { hitBeds, newestVisit } from "./training.js";
-import { CHECKOUT_DRILLS, playerName, targetBeds, upScore, WILD_TARGETS } from "./games.js";
+import { CHECKOUT_DRILLS, cricketMarks, playerName, targetBeds, upScore, WILD_TARGETS } from "./games.js";
 
 // What the caller says --------------------------------------------------------
-
-// Marks of a Cricket dart: a treble is three, the outer bull one, the bull two.
-function cricketMarks(key, numbers) {
-  if (key === "BULL" || key === "25") return numbers.includes(25) ? (key === "BULL" ? 2 : 1) : 0;
-  const match = /^([SDT])(\d{1,2})$/.exec(key);
-  return match && numbers.includes(Number(match[2])) ? "SDT".indexOf(match[1]) + 1 : 0;
-}
 
 // What a finished visit counted: the X01 score, Cricket marks or party points.
 // Null where nothing fits: busts and game shots have calls of their own, Killer

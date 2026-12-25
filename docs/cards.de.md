@@ -292,7 +292,7 @@ Das [automatische Dashboard](#automatisches-dashboard) hat eine Ansicht *Anzeige
 
 ### Spielauswahl
 
-Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder.
+Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder. `lobby_after` legt fest, nach wie vielen Sekunden, und mit `0` bleibt stattdessen das Ergebnis stehen.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Auswahl, Cricket wird gewählt, Sam kommt zu Alex, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -338,7 +338,7 @@ Die Darts der Aufnahme unten sind Tasten, solange `corrections` an ist, und das 
 - **Tastenfeld:** Mit `keypad: true` erscheint ein Tastenfeld, solange *Übungsspiel manuelle Eingabe* an ist, für Darts, die das Board übersehen hat, oder einen Spieler ohne Kameras; an einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer die Karte setzt `keypad: false`, etwa auf einem Fernseher ohne Touch, und an einer [über Bluetooth](bluetooth.de.md), die ihre Darts selbst einträgt, ist es zuerst ausgeblendet, außer die Karte setzt `keypad: true`.
     - An einer Dartscheibe ohne Autodarts blendet **Tastenfeld** oben in der Karte das Tastenfeld aus und wieder ein; jeder Browser behält seine Wahl für das Board, sodass das Tablet am Board und ein Handy jeweils ihre eigene behalten. An einem Board mit Autodarts schaltet es *Übungsspiel manuelle Eingabe*.
     - Jeder Tipp auf ein Feld gibt mit [`homedarts.throw_dart`](entities.de.md#dart-eingeben-homedartsthrow_dart) einen Dart ein, und der nächste Dart beginnt wieder bei S. Nach drei Darts werden die Tasten und die Scheibe grau, und die Taste, die die Aufnahme beendet, hebt sich hervor.
-    - *Nächster Spieler* beendet die Aufnahme ohne Entnahme; er braucht einen zweiten Tipp. Spielst du allein, heißt die Taste *Nächste Aufnahme*, und nach dem Dart, der ein Leg gewinnt, *Weiter*. Nach dem Ende des Matches verschwindet sie.
+    - *Weiter mit Sam*, mit Namen und Bild des nächsten Spielers, beendet die Aufnahme ohne Entnahme. Nach drei Darts oder einem Bust reicht ein Tipp, vorher braucht die Taste einen zweiten. Steht noch nicht fest, wer dran ist, heißt sie *Nächster Spieler*. Spielst du allein, heißt die Taste *Nächste Aufnahme*, und nach dem Dart, der ein Leg gewinnt, *Weiter*. Nach dem Ende des Matches verschwindet sie.
     - Solange der Bot am Board ist, wartet das Tastenfeld.
 - **Punkte:** In X01 hat *Tasten | Scheibe | Punkte* eine dritte Ansicht, die Punkte einer Aufnahme: die Ziffern in so vielen Reihen wie die Zahlen der Tasten, die getippten Punkte und ihr Rest im Kopf, und **OK**, das [`homedarts.enter_visit`](entities.de.md#aufnahmepunkte-eingeben-homedartsenter_visit) schickt.
     - Punkte, die keine Aufnahme vom Rest des Spielers aus ergibt, etwa 179, oder 180 vor dem Eröffnungs-Double mit Double-In, sagen das, und **OK** wartet auf andere.
@@ -427,6 +427,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `caller_volume` | Zahl, 0–100 | `100` | Wie laut Caller und Jubel sind, in Prozent, neben der Lautstärke des Geräts |
 | `lobby` | Wahrheitswert | `true` | Die [Spielauswahl](#spielauswahl) und den [Plan des Tages](games.de.md#trainingspläne) anbieten |
 | `lobby_games` | Liste von Spielen | jedes Spiel | Die Spiele, die die Spielauswahl anbietet, etwa `["501", cricket, killer]`; den Plan des Tages gibt es nur, wenn alle seine Spiele dazugehören |
+| `lobby_after` | Sekunden, 0–600 | `8` | Wie lange das Ergebnis eines Spiels bleibt, bevor sich die Spielauswahl von selbst öffnet; `0` zeigt es, bis du auf **Neues Spiel** tippst |
 | `idle` | Wahrheitswert | `true` | Den [Ruhemodus](#ruhemodus) einschalten |
 | `idle_after` | Sekunden, 10–3600 | `180` | Zeit ohne Darts und Tippen, bis der Ruhemodus beginnt |
 | `idle_interval` | Sekunden, 3–120 | `10` | Zeit, die jede Seite zu sehen ist |

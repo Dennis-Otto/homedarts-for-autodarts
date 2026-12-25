@@ -123,6 +123,8 @@ export const SCOREBOARD_DEFAULTS = {
   call_target: false,
   // The new game screen; without a list of games it offers every game of the board.
   lobby: true,
+  // Seconds after a game until it opens by itself; 0 leaves the result on the screen.
+  lobby_after: 8,
   // Panels in turn when no game runs and nobody threw or tapped for a while.
   idle: true,
   idle_after: 180,

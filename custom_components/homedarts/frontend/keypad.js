@@ -5,6 +5,7 @@
 import { escapeHtml, fill } from "./texts.js";
 import { boardSvg, fmt, NORM, numbersSvg, R } from "./board.js";
 import { UNDO_ICON } from "./styles.js";
+import { avatarHtml } from "./entities.js";
 import { BOARD_NUMBERS, over, upScore } from "./games.js";
 
 // Correcting and entering darts ---------------------------------------------------
@@ -334,10 +335,15 @@ export function padHtml(pad, ui) {
     button("bed", "MISS", escapeHtml(t("miss")), ` class="miss"`),
   ].join("");
   const confirm = (action, key) => escapeHtml(t(pad.confirm === action ? "confirm" : key));
+  // The player whose turn it is next is named with the picture, where that is known.
+  const next = () =>
+    pad.up && pad.confirm !== "next"
+      ? `<span class="up">${avatarHtml(pad.up.picture)}${escapeHtml(fill(t("next_name"), { name: pad.up.name }))}</span>`
+      : confirm("next", pad.next ?? "next_player");
   const confirming = (action) => (pad.confirm === action ? " confirm" : "");
   const actions = pad.dart
     ? button("cancel", undefined, escapeHtml(t("pad_cancel")), ` class="secondary"`)
-    : (pad.next === null ? "" : button("next", undefined, confirm("next", pad.next ?? "next_player"), ` class="secondary${pad.full ? " go" : ""}${confirming("next")}"`)) +
+    : (pad.next === null ? "" : button("next", undefined, next(), ` class="secondary${pad.full ? " go" : ""}${confirming("next")}"`)) +
       (pad.undo === undefined
         ? ""
         : button(

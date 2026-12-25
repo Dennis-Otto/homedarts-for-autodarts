@@ -35,7 +35,7 @@ import {
 import { chooseKeypad, keypadChoice, neighbours, onCast, scrollerOf, withFocus } from "./page.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
-import { gameView } from "./games.js";
+import { gameView, playerName } from "./games.js";
 import { summaryView } from "./game-panels.js";
 import {
   boardPoint,
@@ -87,6 +87,7 @@ export function cardBases(Base) {
       if (!containerQueries()) this._containers = new LegacyContainers(this.shadowRoot);
       this._watchedStates = [];
       this._confirm = null;
+      this._passing = null;
       this._initHints();
       // The control of the last tap, which keeps its place when it is drawn anew.
       this.shadowRoot.addEventListener("click", (event) => (this._tapped = event.target.closest("[data-focus]")), true);
@@ -454,6 +455,23 @@ export function cardBases(Base) {
 
     _confirmChanged() {}
 
+    // Whether a tap passes the turn. In the middle of a visit it asks first; with the visit
+    // over, one tap does. A second one before Home Assistant has answered is a double tap: it
+    // would take the turn of the next player as well.
+    _passes() {
+      if (!this._visitFull) return this._confirmed("next");
+      if (this._passing) return false;
+      clearTimeout(this._confirmTimer);
+      this._confirm = null;
+      this._passing = setTimeout(() => this._passed(), 4000);
+      return true;
+    }
+
+    _passed() {
+      clearTimeout(this._passing);
+      this._passing = null;
+    }
+
     _moreInfo(entityId) {
       if (!entityId || this.preview) return;
       this.dispatchEvent(
@@ -651,7 +669,11 @@ export function cardBases(Base) {
       const state = (name) => this._state(name);
       const [full, bust] = [visitOver(state), visitBust(state)];
       Object.assign(this, { _visitFull: full, _visitBust: bust });
-      return { dart: null, multiplier: this._multiplier, disabled, full, bust, scoreable: Boolean(entry), score, next, ...extra, ...base };
+      if (!full) this._passed();
+      // The question goes when the third dart comes: one tap is enough from then on.
+      const confirm = full && extra.confirm === "next" ? null : extra.confirm;
+      const up = this._nextUp(view, next);
+      return { dart: null, multiplier: this._multiplier, disabled, full, bust, scoreable: Boolean(entry), score, next, up, ...extra, confirm, ...base };
     }
 
     // What the button that ends the visit says: alone, nobody else throws next, and after the
@@ -662,6 +684,18 @@ export function cardBases(Base) {
       if (over && !visitThrows(this._state("visit")).length) return null;
       if (game?.won === true) return "go_on";
       return view.drill || game?.scores?.length === 1 ? "next_turn" : "next_player";
+    }
+
+    // Who throws next, with the picture, for the button that ends the visit: only where the
+    // integration knows it, and not after the dart that wins a leg.
+    _nextUp(view, next) {
+      const seat = next === "next_player" ? this._state("practice")?.attributes?.next_player : null;
+      const game = view.practice ?? view.cricket ?? view.party;
+      const score = Number.isInteger(seat) ? game?.scores?.find((item) => item.player === seat) : null;
+      if (!score) return null;
+      const ui = this._ui();
+      const name = playerName(ui, score, true);
+      return { name, picture: ui.avatar(name) };
     }
 
     // A score typed on the keypad goes in with what it takes besides itself.
@@ -877,8 +911,8 @@ export function cardBases(Base) {
         // The question after a score goes, and the score stays to be changed.
         if (this._asking) this._asking = null;
         else this._pick = null;
-      } else if (this._confirmed(action)) {
-        // Passing the turn and undoing the last visit need a second tap.
+      } else if (action === "next" ? this._passes() : this._confirmed(action)) {
+        // Passing the turn before the visit is over and undoing the last one need a second tap.
         this._call("homedarts", action === "next" ? "next_player" : "undo_visit", data({}));
       }
       this._update();
