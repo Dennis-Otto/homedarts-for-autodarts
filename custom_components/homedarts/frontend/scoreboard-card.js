@@ -512,6 +512,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .dart .points { color: var(--ad-muted-text); }
   /* The marks of a dart in Cricket: in words, and as a sign where the words have no room. */
   .dart .points .sign { display: none; }
+  .dart .points .sign::before { content: attr(data-sign); }
   @container (max-width: 96px) {
     .visit .dart .points .said { display: none; }
     .visit .dart .points .sign { display: inline; }
@@ -1336,9 +1337,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
 const SCORE_FIRST = 250;
 
 // The class of the card, on the base with the pad.
-// The marks of a dart in its tile: the words, and the sign that a chalkboard has for them.
+// The marks of a dart in its tile: the words, and the sign that a chalkboard has for them. It is
+// a picture, which the styles draw: as a text, it would be one that the name of the button lacks.
 const marksHtml = (count, said) =>
-  `<span class="said">${said}</span><span class="sign" role="img" aria-label="${said}">${CRICKET_MARKS[count] || count}</span>`;
+  `<span class="said">${said}</span><span class="sign" role="img" aria-label="${said}" data-sign="${CRICKET_MARKS[count] || count}"></span>`;
 
 export function scoreboardCard(PadCard) {
   return class AutodartsScoreboardCard extends PadCard {
