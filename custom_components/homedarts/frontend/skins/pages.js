@@ -2,6 +2,7 @@
  * The pages of a skin: each lies over the whole scoreboard, takes taps and brings what is in it.
  * A page with a name has a button at the top; one that is an intro opens with a new game and
  * goes with its first dart, and an outro opens once a game is over and goes with the next one.
+ * One can also stand in the place of the new game screen.
  */
 
 import { livingHelpers } from "./helpers.js";
@@ -33,6 +34,8 @@ export class Pages {
     this.due = null;
     // Whether the game was over at the last update.
     this.over = true;
+    // The page that stands in the place of the new game screen.
+    this.starter = undefined;
   }
 
   // With every update of the card: `state` is that of the game, or null without one.
@@ -43,8 +46,10 @@ export class Pages {
       this.buttons([]);
       this.game = undefined;
       this.due = null;
+      this.starter = undefined;
       return;
     }
+    this.starter = Object.keys(pages).find((id) => pages[id]?.newGame);
     const { language } = this.look.helpers(skin);
     this.buttons(
       Object.entries(pages)
@@ -97,6 +102,14 @@ export class Pages {
     this.look.host._el.lobby.after(this.bar);
   }
 
+  // Somebody taps the button for a new game: whether a page has opened for it. One that fails leaves
+  // the new game screen of the card.
+  newGame() {
+    if (this.starter === undefined) return false;
+    this.show(this.starter);
+    return this.open !== null;
+  }
+
   // Opens a page in the place of the one that is open. What opened by itself, as an intro or an
   // outro, goes on its own: `by` says which.
   show(id, by = null) {
@@ -130,6 +143,11 @@ export class Pages {
       close: () => this.open === open && this.close(),
       open: (other) => this.open === open && this.show(other),
       start: (game) => this.start(open, game),
+      newGame: () => {
+        if (this.open !== open) return;
+        this.close();
+        host._openNewGame();
+      },
       games: () => host._pageGames(),
       people: () => host._pagePeople(),
     };
@@ -195,5 +213,6 @@ export class Pages {
     this.close(false);
     this.buttons([]);
     this.game = undefined;
+    this.starter = undefined;
   }
 }

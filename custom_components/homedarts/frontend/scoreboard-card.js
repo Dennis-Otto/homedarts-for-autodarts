@@ -2075,8 +2075,8 @@ export function scoreboardCard(PadCard) {
       // The screen waits for the answer to its start.
       if (this.preview || this._starting) return;
       if (action === "open") {
-        this._openLobby(false);
-        this._lobbyFocus();
+        // A skin can have a page of its own for it.
+        if (!this._look?.pages.newGame()) this._openNewGame();
         return;
       }
       if (action === "again") {
@@ -2169,6 +2169,11 @@ export function scoreboardCard(PadCard) {
 
     _say(text) {
       if (text) this._el.said.textContent = text;
+    }
+
+    _openNewGame() {
+      this._openLobby(false);
+      this._lobbyFocus();
     }
 
     // Opened by a tap, or by itself a few seconds after a game ended.

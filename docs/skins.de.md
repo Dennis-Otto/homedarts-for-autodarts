@@ -313,6 +313,7 @@ const pages = {
 - **`name`** gibt der Seite einen Knopf oben im Scoreboard. Ohne ihn öffnet sie nur `ui.open("rules")` in einer anderen Seite.
 - **`intro: true`** öffnet die Seite mit jedem neuen Spiel. Sie geht mit dem ersten Dart, also muss sie niemand schließen, um zu spielen.
 - **`outro: true`** öffnet die Seite, sobald ein Spiel vorbei ist, etwa für das nächste Spiel einer Party. Sie geht, wenn das beginnt. Ohne eigenen Hintergrund scheint das Ergebnis durch.
+- **`newGame: true`** öffnet die Seite für ein Tippen auf den Knopf für ein neues Spiel, anstelle der Ansicht „Neues Spiel“. Nur die hat Turniere, also gib deiner Seite einen Knopf mit `ui.newGame()`, der sie öffnet.
 - **`mount`** kann `{ update(state, ui), destroy() }` zurückgeben. `state` ist `null`, solange kein Spiel läuft.
 - **`ui.close()`** schließt die Seite, und Escape auch. Ein Touchscreen hat kein Escape, also braucht jede Seite einen Knopf.
 - **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** startet ein Spiel, nach einem Tippen oder nach einem Countdown, den alle sehen und anhalten können. `starts: [501, 301]` gibt bei X01 jedem Spieler einen eigenen Startwert, und `in`, `out`, `outerBull`, `rounds`, `bullOff` und `threeInABed` sind die Regeln des Spiels; was du weglässt, bleibt wie im letzten Spiel. Ein laufendes Spiel beendet es nur mit `replace: true`; frag vorher. `ui.games()` sind die Spiele, die das Board anbietet, und `ui.people()` seine Spieler mit ihren Averages.

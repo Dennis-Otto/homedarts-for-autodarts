@@ -256,6 +256,53 @@ test("a page ends a game that is being played only where it says so", async () =
   assert.equal(hass.calls.filter(([, service]) => service === "start_game").length, 1);
 });
 
+test("a page stands in the place of the new game screen, and leads to it", async () => {
+  const { page: wall, got } = kept({ name: undefined, newGame: true });
+  const { card } = await wear({ rules: kept().page, wall }, NOTHING);
+  $(card, ".lobby-toggle").click();
+  assert.equal(got.states.length, 1);
+  assert.equal($(card, ".lobby"), null);
+  got.ui.newGame();
+  assert.equal(page(card), null);
+  assert.equal(got.destroyed, 1);
+  assert.ok($(card, ".lobby"));
+  // A page that is closed opens nothing any more.
+  $(card, '[data-lobby="close"]').click();
+  got.ui.newGame();
+  assert.equal($(card, ".lobby"), null);
+});
+
+test("the button in the middle opens the page for a new game as well", async () => {
+  const { page: wall, got } = kept({ newGame: true });
+  const { card } = await wear({ wall }, NOTHING);
+  $(card, ".lobby-cta").click();
+  assert.equal(got.states.length, 1);
+});
+
+test("the new game screen opens where the page for it fails, or the look has none", async () => {
+  const broken = { newGame: true, mount() { throw new Error("no wall"); } };
+  const { card, hass } = await wear({ broken }, NOTHING);
+  $(card, ".lobby-toggle").click();
+  assert.equal(page(card), null);
+  assert.ok($(card, ".lobby"));
+  assert.match(said.at(-1), /failed in a page \(no wall\)/);
+
+  // A skin whose pages are for something else keeps it as well.
+  const plain = (await wear({ rules: kept().page }, NOTHING)).card;
+  $(plain, ".lobby-toggle").click();
+  assert.equal(page(plain), null);
+  assert.ok($(plain, ".lobby"));
+
+  const { page: wall, got } = kept({ newGame: true });
+  const other = (await wear({ wall }, NOTHING)).card;
+  other.setConfig({ ...other._config, skin: "" });
+  other.hass = update(hass, X01);
+  frame();
+  $(other, ".lobby-toggle").click();
+  assert.equal(got.states.length, 0);
+  assert.ok($(other, ".lobby"));
+});
+
 test("a page that fails goes, and the console says why", async () => {
   const broken = {
     mounts: { name: "A", mount() { throw new Error("no mount"); } },

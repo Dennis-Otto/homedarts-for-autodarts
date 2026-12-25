@@ -479,6 +479,11 @@ export interface Page {
    * result should show through. The first page that has it counts.
    */
   outro?: boolean;
+  /**
+   * Opens for a tap on the button for a new game, in the place of the new game screen of HomeDarts. That one has more, such
+   * as tournaments, so lead there with `ui.newGame()`. The first page that has it counts.
+   */
+  newGame?: boolean;
   /** The page opens. `root` is its empty room, a size container that scrolls. `state` is `null` without a game. */
   mount(root: HTMLElement, state: GameState | null, ui: PageUi): LivePage | void;
 }
@@ -501,6 +506,8 @@ export interface PageUi extends LivingUi {
    * the board doesn't offer, one that is being played without `replace`, or a refusal, which the new game screen explains.
    */
   start(game: GameStart): Promise<boolean>;
+  /** Closes the page and opens the new game screen of HomeDarts, which also has tournaments and ends a game. */
+  newGame(): void;
   /** The games that the board offers now, with their names in the language of the card. Empty where nobody may start one. */
   games(): { id: string; name: string }[];
   /** The players that the board knows, those at home first. `average` is that of three darts. */
