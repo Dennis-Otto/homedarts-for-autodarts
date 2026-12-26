@@ -11,7 +11,7 @@ import {
   cricketTable,
   cricketView,
   dashboardStrategy,
-  dartMarks,
+  dartWorths,
   deadDarts,
   drillBeds,
   drillView,
@@ -195,9 +195,6 @@ test("Wild Mouse closes doubles, triples and three in a bed besides the numbers"
   assert.deepEqual(beds("S20", "bed"), ["SI20", "SO20"]);
   assert.deepEqual(beds("BULL", "25"), ["Bull", "25"]);
   assert.equal(cricketView({ ...wild, attributes: { ...wild.attributes, target: "X", target_row: 7 } }).target, null);
-  // A T20 marked the 20 three times, a second one triples once, and the bed once more.
-  const count = visitCount({ mode: "cricket", cricket: view }, ["T20", "T20", "T20"], null);
-  assert.deepEqual(count, { kind: "marks", marks: 5 });
   // Other Cricket games know nothing of these targets.
   const cricket = cricketView({ ...wild, attributes: { ...wild.attributes, game: "cricket", scores: [] } });
   assert.deepEqual([cricket.targets, cricket.targetRow, cricket.bed, cricket.target], [[], null, false, null]);
@@ -256,15 +253,18 @@ test("darts that counted nothing in a Cricket game are the last of the visit", (
   assert.deepEqual(deadDarts({ mode: "x01" }, darts), [false, false, false]);
 });
 
-test("a dart in a Cricket game has its marks, as far as they are known", () => {
-  const game = (counted, visit) => ({ mode: "cricket", cricket: { counted, visit } });
+test("a dart has its worth in the game, as far as it is known", () => {
+  const marks = (value) => ({ value, unit: "marks" });
+  const game = (...darts) => ({ mode: "cricket", worth: { ...marks(5), darts } });
   const darts = [{}, {}, {}];
-  assert.deepEqual(dartMarks(game(["20", "25", "25"], ["D20", "25", "BULL"]), darts), [2, 1, 2]);
-  assert.deepEqual(dartMarks(game(["15", "triples", null], ["T15", "T15", "S3"]), darts), [3, 1, 0]);
-  // A dart before the leg began and darts beyond a won leg count for no game.
-  assert.deepEqual(dartMarks(game(["19", "18"], ["T19", "S18"]), darts), [null, 3, 1]);
-  assert.deepEqual(dartMarks(game([null], ["S1", "S2"]), darts), [null, null, null]);
-  assert.deepEqual(dartMarks({ mode: "x01" }, darts), [null, null, null]);
+  assert.deepEqual(dartWorths(game(marks(2), marks(1), marks(2)), darts), [marks(2), marks(1), marks(2)]);
+  // A dart before the leg began counts for no game, and one that the board hasn't told of yet is none.
+  assert.deepEqual(dartWorths(game(marks(3), marks(1)), darts), [null, marks(3), marks(1)]);
+  assert.deepEqual(dartWorths(game(marks(3), marks(1)), [{}]), [null]);
+  // Where a dart is worth its bed, and without a game, there is nothing to say.
+  assert.deepEqual(dartWorths(game(), darts), [null, null, null]);
+  assert.deepEqual(dartWorths({ mode: "idle" }, darts), [null, null, null]);
+  assert.deepEqual(dartWorths({ mode: "x01", worth: null }, darts), [null, null, null]);
 });
 
 test("team Cricket shows a column per team, the partner at the board in bold", () => {

@@ -171,17 +171,19 @@ test("in X01 a visit counts from where the integration says it started, also aft
 
 test("Cricket calls the marks of the visit, party games their points, Killer and training games nothing", () => {
   const numbers = [20, 19, 18, 17, 16, 15, 25];
-  const cricket = (keys, won = false) => ({
+  const cricket = (keys, marks, won = false) => ({
     mode: "cricket",
     cricket: { player: 1, won, winner: null, numbers, visit: keys, scores: [] },
+    worth: marks === null ? null : { value: marks, unit: "marks", darts: [] },
   });
-  assert.deepEqual(visitCount(cricket([]), ["T20", "D19", "S5"], null), { kind: "marks", marks: 5 });
-  assert.deepEqual(visitCount(cricket([]), ["BULL", "25", "MISS"], null), { kind: "marks", marks: 3 });
-  const noBull = { mode: "cricket", cricket: { won: false, numbers: [20, 19, 18, 17, 16, 15, 14] } };
-  assert.deepEqual(visitCount(noBull, ["BULL", "S14"], null), { kind: "marks", marks: 1 });
-  assert.equal(visitCount(cricket([], true), ["T20"], null), null);
-  const two = callerState(visit(), cricket(["T20", "T19"]));
-  const nine = callerState(visit(), cricket(["T20", "T19", "T18"]), two);
+  // The integration counts the marks that close a number or score, as three trebles that nobody needs are none.
+  assert.deepEqual(visitCount(cricket([], 5), ["T20", "D19", "S5"], null), { kind: "marks", marks: 5 });
+  assert.deepEqual(visitCount(cricket([], 0), ["T20", "T20", "T20"], null), { kind: "marks", marks: 0 });
+  assert.equal(visitCount(cricket([], 3, true), ["T20"], null), null);
+  // Darts from before the game are worth nothing in it.
+  assert.equal(visitCount(cricket([], null), [], null), null);
+  const two = callerState(visit(), cricket(["T20", "T19"], 6));
+  const nine = callerState(visit(), cricket(["T20", "T19", "T18"], 9), two);
   assert.deepEqual(callerCalls(two, nine, all), [{ kind: "marks", marks: 9 }]);
 
   const party = (kind, target, won = false) => ({
@@ -255,7 +257,7 @@ test("calls read like a caller in the card's language", () => {
   assert.equal(callerText({ kind: "fanfare" }, t), "");
 });
 
-test("the scoreboard celebrates a 180, a ton, nine marks, a game shot and the match", () => {
+test("the scoreboard celebrates a 180, a ton, five marks and more, a game shot and the match", () => {
   const state = (overrides) => ({ darts: 0, visit: "", count: null, won: false, winner: null, ...overrides });
   const visit = (count) => state({ darts: 3, visit: "T20 T20 T20", count });
   const score = (value) => ({ kind: "score", score: value });
@@ -265,7 +267,10 @@ test("the scoreboard celebrates a 180, a ton, nine marks, a game shot and the ma
   assert.equal(celebrationOf(state(), visit(score(100))), "ton");
   assert.equal(celebrationOf(state(), visit(score(99))), null);
   assert.equal(celebrationOf(state(), visit({ kind: "marks", marks: 9 })), "nine");
-  assert.equal(celebrationOf(state(), visit({ kind: "marks", marks: 8 })), null);
+  assert.deepEqual(
+    [8, 7, 6, 5, 4, 0].map((marks) => celebrationOf(state(), visit({ kind: "marks", marks }))),
+    ["ton40", "ton40", "ton", "ton", null, null]
+  );
   assert.equal(celebrationOf(state(), visit({ kind: "runs", runs: 9 })), null);
   // The same visit once more is no new moment, nor is a visit of fewer darts.
   assert.equal(celebrationOf(visit(score(180)), visit(score(180))), null);

@@ -3174,6 +3174,29 @@ def waits_for_the_takeout(screens: list[Screen]) -> None:
     check(after == scores, f"The restart changed the scores {scores} to {after}")
 
 
+# The head of the scoreboard on a phone on its side: whether the title and the buttons are in one
+# row, and how much of the card is empty below the keys.
+PHONE_ON_ITS_SIDE = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const box = (name) => root.querySelector(name).getBoundingClientRect();
+  const [board, title, button, pad] = ['.scoreboard', '.title', '.lobby-toggle', '.pad'].map(box);
+  return {{
+    row: title.top < button.bottom && button.top < title.bottom,
+    below: Math.round(board.bottom - pad.bottom),
+  }};
+}}"""
+
+
+def one_row(screens: list[Screen]) -> None:
+    """With the keypad on a phone on its side, the title and the buttons share one row, and
+    the keys reach the bottom of the card."""
+    for screen in screens:
+        if screen.name == "iPhone on its side":
+            head = screen.page.evaluate(PHONE_ON_ITS_SIDE)
+            if not head["row"] or head["below"] > 24:
+                screen.problems.append(f"{screen.name}: the head and the keys {head}")
+
+
 def screen_views(screens: list[Screen]) -> None:
     """Every view and the scoreboard's own screens on every screen at once: the board
     plays each game once, and every screen shows it."""
@@ -3224,6 +3247,7 @@ def screen_views(screens: list[Screen]) -> None:
     wait_for(pages, f"() => {root}.querySelector('.pad')")
     thrown(pages, [T20, SINGLE_20])
     look(screens, "scoreboard-keypad-four-players")
+    one_row(screens)
     click("[data-pad='board']")
     wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     look(screens, "scoreboard-board-to-tap")
@@ -3587,6 +3611,8 @@ STEADY_GAMES = (
         ["D5 S5 S1", "D12 S12 S3", "D17 S1 S1", "D12 D12 S5"],
     ),
     ("checkout_121", ["Alex"], {}, ["T20 S11 BULL", "T20 T20 D20"]),
+    # What the visit is worth has words of another length with every dart.
+    ("golf", ["Alex", "Sam"], {}, ["S1 D1 S20", "T1", "S2 S5"]),
 )
 
 
@@ -4690,6 +4716,65 @@ async ([path, entry]) => {
 """
 
 
+def what_a_visit_is_worth(page: Page, entry: str) -> None:
+    """Golf on the keypad: the tiles say strokes, one tap keeps an early dart, and the tile
+    of the last visit still says what it was worth. In Cricket the marks count."""
+    board = f"({SCOREBOARD_CARDS})()[0]?.shadowRoot"
+
+    def key(bed: str) -> None:
+        ring = "SDT".index(bed[0]) + 1
+        page.evaluate(
+            f'() => {board}.querySelector(\'[data-pad="multiplier"]'
+            f'[data-value="{ring}"]\').click()'
+        )
+        page.evaluate(
+            f"() => {board}.querySelector('.pad-number[data-value=\"{bed}\"]').click()"
+        )
+
+    def says(tile: str, *darts: str) -> None:
+        shown = f"""() => [{board}.querySelector('.visit .sum').textContent,
+          ...[...{board}.querySelectorAll('.visit .dart .words')].map((one) => one.textContent)]"""
+        try:
+            page.wait_for_function(
+                f"(wanted) => JSON.stringify(({shown})()) === JSON.stringify(wanted)",
+                arg=[tile, *darts],
+                timeout=15000,
+            )
+        except PlaywrightTimeout:
+            check(False, f"The visit says {page.evaluate(shown)}, not {[tile, *darts]}")
+
+    def play(game: str) -> None:
+        players = ["Alex", "Sam"]
+        page.evaluate(
+            CALL_ACTION,
+            [
+                "start_game",
+                {"config_entry_id": entry, "game": game, "players": players},
+            ],
+        )
+
+    page.goto(f"{HA}/{MANUAL_DASHBOARD}/scoreboard")
+    page.wait_for_function(f"() => {board}?.querySelector('.pad')", timeout=30000)
+    play("golf")
+    page.wait_for_function(
+        f"() => {board}.querySelector('.title').textContent === 'Golf'", timeout=15000
+    )
+    key("S1")
+    says("Visit 4 strokes", "4 strokes")
+    key("D1")
+    says("Visit 1 stroke", "4 strokes", "1 stroke")
+    page.evaluate(f"() => {board}.querySelector('[data-pad=\"next\"]').click()")
+    says("Last 1 stroke")
+    play("cricket")
+    page.wait_for_function(
+        f"() => {board}.querySelector('.title').textContent === 'Cricket'",
+        timeout=15000,
+    )
+    for bed in ("T18", "S18", "T12"):
+        key(bed)
+    says("Visit 4 marks", "3 marks", "1 mark", "No marks")
+
+
 def manual_board(browser: Browser) -> None:
     """A dartboard without Autodarts: set up from the menu, its darts entered with
     taps on the keypad of the live card and the scoreboard, its status card with
@@ -4870,6 +4955,7 @@ def manual_board(browser: Browser) -> None:
             for view in views:
                 view.evaluate(f"() => {root}.querySelector({selector!r}).click()")
 
+        one_row(screens)
         click('[data-pad="score"]')
         look(screens, "manual-scoreboard-score")
         # The question after a score keeps the pad's height, and so does Cancel.
@@ -4897,6 +4983,7 @@ def manual_board(browser: Browser) -> None:
             screen.close()
             found += screen.problems
         check(not found, "Layout problems:\n" + "\n".join(found))
+        what_a_visit_is_worth(page, entry)
     finally:
         page.evaluate(REMOVE_MANUAL_BOARD, [MANUAL_DASHBOARD, entry])
         page.close()

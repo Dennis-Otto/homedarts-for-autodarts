@@ -323,22 +323,34 @@ const aimOf = (view, { aimBeds }) => [
 
 // Events ----------------------------------------------------------------------------------
 
+// What a visit or a dart is worth, with the words for it in the language of the card.
+const worthOf = (worth, card, ui) =>
+  worth && { value: worth.value, unit: worth.unit, words: card.worthText(worth, ui.t) };
+
 // The facts of the last visits (facts.py), each with the players that it names in place of
 // their seats. One that names somebody who is gone is history.
-export function eventsOf(facts, players) {
+export function eventsOf(facts, players, card, ui) {
   const at = (seat) => players.find((player) => player.seat === seat);
   return list(facts).flatMap(({ seat, corrected, previous_name: held, times_all: timesAll, ...fact }) => {
     const named = { player: at(seat) };
     for (const key of ["by", "owner"]) if (key in fact) named[key] = at(fact[key]);
     if (fact.winners) named.winners = fact.winners.map(at);
     if (Object.values(named).flat().includes(undefined)) return [];
-    const before = fact.type === "personal_best" ? { previousName: text(held) } : fact.type === "trick" ? { timesAll: whole(timesAll) ?? 1 } : {};
-    return [{ corrected: corrected === true, event: { ...fact, ...before, ...named } }];
+    const own = {
+      personal_best: () => ({ previousName: text(held) }),
+      trick: () => ({ timesAll: whole(timesAll) ?? 1 }),
+      visit: () => {
+        const worth = card.worthView(fact.worth);
+        return { worth: worthOf(worth, card, ui), great: card.greatOf(worth) };
+      },
+    }[fact.type]?.();
+    return [{ corrected: corrected === true, event: { ...fact, ...own, ...named } }];
   });
 }
 
 // The darts in the board: as the game has them, with the place where the board saw them.
-function dartsOf(throws, events, dead, { dartKey, dartPoints }) {
+function dartsOf(throws, events, dead, worths, card, ui) {
+  const { dartKey, dartPoints } = card;
   const told = new Map(events.filter(({ type }) => type === "dart").map((event) => [event.dart, event]));
   const places = Math.min(3, Math.max(throws.length, ...told.keys()));
   return Array.from({ length: places }, (_, index) => {
@@ -347,16 +359,19 @@ function dartsOf(throws, events, dead, { dartKey, dartPoints }) {
     const total = !event && dart.total === true;
     const bed = event?.bed ?? (total ? null : dartKey(dart));
     const seen = dart && dartKey(dart) === bed;
+    const points = event?.points ?? dartPoints(dart);
+    // What the game never told of was thrown before it began.
+    const before = !event && !total;
     const [, ring, number] = /^([SDT])(\d+)$/.exec(bed ?? "") ?? [];
     return {
       bed,
       number: ring ? Number(number) : { 25: 25, BULL: 25 }[bed] ?? 0,
       multiplier: { S: 1, D: 2, T: 3, 25: 1, BULL: 2 }[ring ?? bed] ?? 0,
-      points: event?.points ?? dartPoints(dart),
+      points,
+      worth: before ? null : worthOf(worths[index] ?? { value: points, unit: "points" }, card, ui),
       x: seen ? (dart.x ?? null) : null,
       y: seen ? (dart.y ?? null) : null,
-      // What the game never told of was thrown before it began.
-      dead: Boolean(dead[index]) || (!event && !total),
+      dead: Boolean(dead[index]) || before,
     };
   });
 }
@@ -429,10 +444,10 @@ export function skinState(card, input) {
   const players = playersOf({ view, game, attributes, bullOff, up: over ? null : seat, winners, ui });
   if (!players.length) return null;
   const at = (number) => players.find((player) => player.seat === number) ?? null;
-  const told = eventsOf(attributes.moments, players);
+  const told = eventsOf(attributes.moments, players, card, ui);
   const visit = whole(attributes.visit_id) ?? 0;
   const events = told.map(({ event }) => event).filter((event) => event.visit === visit);
-  const darts = dartsOf(throws, events, card.deadDarts(view, throws), card);
+  const darts = dartsOf(throws, events, card.deadDarts(view, throws), card.dartWorths(view, throws), card, ui);
   const more = GAMES[view.mode](view, { ...input, card });
   const bust = Boolean((game ?? drill)?.bust);
   const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" ? null : game.scored) }[view.mode];
@@ -491,6 +506,8 @@ export function skinState(card, input) {
       points: darts.reduce((sum, dart) => sum + dart.points, 0),
       scored: over ? null : (scored?.() ?? null),
       marks: view.mode === "cricket" ? (whole(attributes.visit_marks) ?? 0) : null,
+      worth: worthOf(view.worth, card, ui),
+      great: card.greatOf(view.worth),
       bust,
       done: events.some((event) => event.type === "visit"),
       events,

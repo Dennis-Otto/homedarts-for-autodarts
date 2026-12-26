@@ -11,6 +11,7 @@ import { Sounds } from "../../custom_components/homedarts/frontend/show/sound.js
 import { FADE, LONGEST, rankOf, Stage, wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
 import { Tension } from "../../custom_components/homedarts/frontend/show/tension.js";
 import { words } from "../../custom_components/homedarts/frontend/show/words.js";
+import { greatOf, worthText } from "../../custom_components/homedarts/frontend/games.js";
 
 const { document } = window;
 const { TEXT } = await loadCards();
@@ -21,7 +22,7 @@ const tap = (target) => target.dispatchEvent(new window.MouseEvent("click", { bu
 let told = 0;
 const fact = (type, more = {}) => ({ id: (told += 1), type, seat: 1, ...more });
 const visit = (points, more = {}) =>
-  fact("visit", { beds: ["T20", "T20", "T20"], points, scored: points, bust: false, ...more });
+  fact("visit", { beds: ["T20", "T20", "T20"], points, worth: { value: points, unit: "points" }, bust: false, ...more });
 
 // A stage on a board of its own, with what it would ask of its card. `answers` says what plays
 // by the type of a moment; what a moment of it did is in `log`.
@@ -802,7 +803,7 @@ test("the edge of the scoreboard beats while a dart can win, and one hears it wi
 });
 
 test("the second screen says in words what the confetti is for", () => {
-  const said = { names: { 1: "Alex", 2: "<b>Sam</b>", 3: null }, t: (key) => TEXT.en[key] };
+  const said = { names: { 1: "Alex", 2: "<b>Sam</b>", 3: null }, t: (key) => TEXT.en[key] ?? key, greatOf, worthText };
   const shown = (what) => {
     const answer = words(what, said);
     if (!answer) return null;
@@ -814,7 +815,9 @@ test("the second screen says in words what the confetti is for", () => {
     return [...room.querySelectorAll(".words > *")].map((part) => part.textContent);
   };
   assert.deepEqual(shown(visit(180)), ["180", "Alex"]);
-  assert.deepEqual(shown(visit(180, { scored: null, seat: 3 })), ["180", ""]);
+  // In Cricket the marks are what is great, and 180 on numbers that nobody needs are nothing.
+  const marks = (value) => shown(visit(180, { worth: { value, unit: "marks" }, seat: 3 }));
+  assert.deepEqual([marks(9), marks(5), marks(4), marks(0)], [["9 marks", ""], ["5 marks", ""], null, null]);
   assert.deepEqual([shown(visit(99)), shown(visit(180, { bust: true })), shown(fact("dart"))], [null, null, null]);
   assert.deepEqual(shown(fact("leg_won", { winners: [2] })), ["Game shot!", "<b>Sam</b>"]);
   assert.deepEqual(shown(fact("match_won", { winners: [1, 2] })), ["Alex & <b>Sam</b>", "Winner"]);

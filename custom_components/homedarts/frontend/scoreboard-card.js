@@ -44,7 +44,18 @@ import {
 } from "./page.js";
 import { BASE_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
-import { CRICKET_MARKS, dartMarks, deadDarts, gameName, gameState, gameView, planOffers, visitCounts } from "./games.js";
+import {
+  dartWorths,
+  deadDarts,
+  gameName,
+  gameState,
+  gameView,
+  planOffers,
+  worthParts,
+  worthSign,
+  worthText,
+  worthView,
+} from "./games.js";
 import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, newBestHtml, playersView } from "./players.js";
@@ -163,6 +174,32 @@ export const SURFACES = {
 };
 
 // Two tiles beside each other on a narrow screen, an odd last one in the middle.
+// What a visit is worth without its words, in a tile that is too narrow for them.
+const NUMBER_ALONE = (words) => `
+    .sum .worth${words} { font-size: 1em; }
+    .sum .worth${words} .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+`;
+// A phone on its side with the keypad, where the keys leave the height for it: the title and the
+// buttons share one row over both halves, so that the picture gets the room of the second one.
+const ONE_ROW = `
+    .scoreboard.full.with-pad { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
+    .scoreboard.full.with-pad:has(> .outcome[hidden]) {
+      grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "header header" "main pad" "visit pad";
+    }
+    .scoreboard.full.with-pad:has(> .waits:not([hidden])) {
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+      grid-template-areas: "header header" "waits pad" "banner pad" "main pad" "visit pad";
+    }
+    .scoreboard.full.with-pad > header { align-items: center; }
+    .scoreboard.full.with-pad > header > .header-actions { flex: 0 0 auto; }
+    .scoreboard.full.with-pad:is(.manual, *) > header:is(.keypad-switch, *) > .heading {
+      flex: 1 1 0; max-width: none; min-width: 8em; display: flex; align-items: center; gap: 10px;
+    }
+    .scoreboard.full.with-pad .title { flex: 0 1 auto; }
+    .scoreboard.full.with-pad .meta {
+      flex: 1 1 0; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    }
+`;
 const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
@@ -511,11 +548,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .with-pad .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); }
   @media (max-height: 640px) { .sum .muted { font-size: clamp(11px, 1.6cqi, 28px); } }
   .dart .points { color: var(--ad-muted-text); }
-  /* The marks of a dart in Cricket: in words, and as a sign where the words have no room. */
+  /* What a dart is worth in Cricket, Golf and others: in words, and as a sign where they have no room. */
   .dart .points .sign { display: none; }
   .dart .points .sign::before { content: attr(data-sign); }
   @container (max-width: 96px) {
-    .visit .dart .points .said { display: none; }
+    .visit .dart .points .words { display: none; }
     .visit .dart .points .sign { display: inline; }
   }
   .sum { min-width: 0; border: 1px solid transparent; color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-own-tile, transparent)); }
@@ -543,6 +580,23 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby-player.bot .bot-icon { font-size: 1.3em; }
   .sum .muted { color: inherit; }
   .sum .value { font-size: clamp(22px, 4.2cqi, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  /* What the visit is worth, with its word, keeps to its tile: a long word makes the number smaller,
+     never the row higher, and stays large enough to read. */
+  .sum .value.fitted {
+    container-type: inline-size; width: 100%; min-height: 1em; display: flex; justify-content: center; white-space: nowrap;
+  }
+  .sum .worth {
+    --unit: .42;
+    font-size: min(
+      1em,
+      100cqi / (var(--digits) * .6 + var(--letters) * .55 * var(--unit)),
+      (100cqi - var(--letters) * 6.1px) / (var(--digits) * .6)
+    );
+  }
+  .sum .unit { font-size: max(11px, var(--unit) * 1em); }
+  /* Where the word has no room beside it, the number stands alone, and only a screen reader says the word. */
+  @container (max-width: 63px) { ${NUMBER_ALONE(".long")} }
+  @container (max-width: 58px) { ${NUMBER_ALONE(".counted")} }
   /* The new game screen: large targets for a finger, readable from the oche. */
   .lobby-toggle, .lobby-cta, .lobby button { font: inherit; cursor: pointer; touch-action: manipulation; }
   .lobby-toggle {
@@ -1005,7 +1059,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     /* The words and the score of the tile beside the darts side by side need its room. */
     .scoreboard.full .visit { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(8.5em, .8fr); }
     .scoreboard.full .visit .dart .segment { font-size: clamp(14px, min(19cqi, 5vh), 40px); }
-    .scoreboard.full .visit .dart .points .said { display: none; }
+    .scoreboard.full .visit .dart .points .words { display: none; }
     .scoreboard.full .visit .dart .points .sign { display: inline; }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
     /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
@@ -1016,6 +1070,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     @media (orientation: landscape) and (max-height: 440px) {
       .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
     }
+  }
+  /* On a low touch screen, the tile beside the darts is as high as one that a finger taps: its word
+     goes above the number, which leaves both the width for what the visit counts. */
+  @media (max-height: 500px) and (any-pointer: coarse) {
+    .scoreboard.full .visit .sum { flex-direction: column; gap: 0; }
+    .scoreboard.full .visit .sum .worth { --unit: .55; }
   }
   /* Darts entered or corrected on a landscape screen: the pad beside the scores, where
      it is in reach without scrolling. */
@@ -1125,6 +1185,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     }
     .scoreboard.full.with-pad .pad { gap: 4px; }
     .scoreboard.full.with-pad :is(.pad-numbers, .pad-score) { gap: 3px; }
+    /* The keys grow into the height that is left below them, and scroll where they have too little. */
+    .scoreboard.full.with-pad > .pad-area { display: flex; flex-direction: column; }
+    .scoreboard.full.with-pad .pad:not(.on-board) { flex: 1 0 auto; display: flex; flex-direction: column; }
+    .scoreboard.full.with-pad .pad:not(.on-board) > :is(.pad-numbers, .pad-score) { flex: 1 0 auto; grid-auto-rows: 1fr; }
     .scoreboard.full.with-pad .pad button { min-height: 40px; padding: 0 4px; }
     .scoreboard.full.with-pad .pad-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr)); gap: 4px; }
     .scoreboard.full.with-pad .pad-extra button { line-height: 1.1; }
@@ -1150,6 +1214,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
   }
+  /* A phone on its side has one row where its keys fit below it: with seven keys in a row, or with
+     ten, they are that much lower. */
+  @media (orientation: landscape) and (min-height: 401px) and (max-height: 440px) { ${ONE_ROW} }
+  @media (orientation: landscape) and (min-height: 358px) and (max-height: 400px) { @container (min-width: 637px) { ${ONE_ROW} } }
+  @media (orientation: landscape) and (min-height: 316px) and (max-height: 357px) { @container (min-width: 896px) { ${ONE_ROW} } }
   /* Little room above the visit, as on a phone on its side: the visit without its
      label, the facts smaller, and a smaller start of the next game; with even less
      room, the number and the start alone. */
@@ -1267,7 +1336,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage .overlay .dart.bot { background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-plate)); }
   .stage .overlay .dart .segment { font-size: 3.6cqh; }
   .stage .overlay .dart .points { font-size: 2cqh; }
-  .stage .overlay .dart .points .said { display: none; }
+  .stage .overlay .dart .points .words { display: none; }
   .stage .overlay .dart .points .sign { display: inline; }
   .stage .overlay .sum .muted { font-size: 1.8cqh; }
   .stage .overlay .sum .value { font-size: 4cqh; }
@@ -1293,6 +1362,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage[data-layout="lower_third"] .overlay > .visit > :is(.dart, .sum) {
     flex-direction: row; justify-content: space-between; gap: 1cqh;
   }
+  .stage[data-layout="lower_third"] .overlay .sum .value { justify-content: flex-end; }
   /* Corner: a box in the top-left corner, a line for each player with the score at its end. */
   .stage[data-layout="corner"] .overlay { top: 4cqh; left: 3cqw; width: 32cqw; align-content: start; }
   .stage[data-layout="corner"] .overlay .players { grid-template-columns: minmax(0, 1fr); gap: .8cqh; }
@@ -1338,10 +1408,25 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
 const SCORE_FIRST = 250;
 
 // The class of the card, on the base with the pad.
-// The marks of a dart in its tile: the words, and the sign that a chalkboard has for them. It is
+// What a dart is worth in its tile: in words, and as a sign, such as those of a chalkboard. It is
 // a picture, which the styles draw: as a text, it would be one that the name of the button lacks.
-const marksHtml = (count, said) =>
-  `<span class="said">${said}</span><span class="sign" role="img" aria-label="${said}" data-sign="${CRICKET_MARKS[count] || count}"></span>`;
+const signHtml = (worth, words) =>
+  `<span class="words">${words}</span><span class="sign" role="img" aria-label="${words}" data-sign="${worthSign(worth)}"></span>`;
+
+// What a visit is worth in the tile beside the darts: the number large and what it counts small,
+// both as large as the tile has room for them.
+function worthHtml(worth, t) {
+  const [before, number, after] = worthParts(worth, t);
+  const unit = (words) => (words ? `<span class="unit">${escapeHtml(words)}</span>` : "");
+  const letters = [before, after].reduce((sum, words) => sum + (words ? words.length + 1 : 0), 0);
+  // A number of points is a number and no more; what has words, or is one, such as Killer, is fitted.
+  if (!letters && number.length < 4) return `<span class="value">${escapeHtml(number)}</span>`;
+  const words = `${letters ? " counted" : ""}${letters > 8 ? " long" : ""}`;
+  return (
+    `<span class="value fitted"><span class="worth${words}" style="--digits:${number.length};--letters:${letters}">` +
+    `${[unit(before && `${before} `), escapeHtml(number), unit(after && ` ${after}`)].join("")}</span></span>`
+  );
+}
 
 export function scoreboardCard(PadCard) {
   return class AutodartsScoreboardCard extends PadCard {
@@ -2240,7 +2325,7 @@ export function scoreboardCard(PadCard) {
       return this._state("practice")?.attributes?.undo === true;
     }
 
-    // The tile beside the darts: the score of the visit being thrown, or, while the board
+    // The tile beside the darts: what the visit being thrown is worth, or, while the board
     // is empty and between games, the last visit, which a tap undoes where it can. A visit
     // that came back so has the undo of the one before it. It takes the place of a button
     // of its own, so nothing moves when the darts are pulled.
@@ -2250,15 +2335,19 @@ export function scoreboardCard(PadCard) {
       const fresh = gameState(view) === "running" && view.fresh;
       const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
       const current = view.mode !== "idle" && darts.length > 0;
-      const score = current ? (usable(visit) ? visitCounts(view, visit.state) : "–") : last ? String(last.score) : "–";
+      const points = current ? (usable(visit) ? Number(visit.state) : null) : (last?.score ?? null);
+      // The game says what the visit is worth; between games, it is worth its points.
+      const worth = worthView(current ? view.worth : last?.worth) ?? (points === null ? null : { value: points, unit: "points" });
       const name = current ? "visit_short" : "last_short";
       const style = current ? "sum" : "sum last";
       // The space keeps the word and the score apart for screen readers and voice control.
-      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span> <span class="value">${escapeHtml(score)}</span>`;
+      const value = worth ? worthHtml(worth, t) : `<span class="value">–</span>`;
+      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span> ${value}`;
       if (!undo) return `<div class="${style}">${content(name)}</div>`;
       const confirm = this._confirm === "undo";
       const shown = confirm ? "undo_short" : name;
       // The name begins with what the tile says, by which voice control finds it.
+      const score = worth ? worthParts(worth, t).filter(Boolean).join(" ") : "–";
       const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : current ? "undo_before" : "undo_visit")}`;
       return (
         `<button type="button" class="${style} tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
@@ -2768,12 +2857,8 @@ export function scoreboardCard(PadCard) {
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
       // A dart that counted nothing in a Cricket game is struck through.
       const dead = deadDarts(view, darts);
-      // In Cricket a dart counts marks, not points.
-      const marks = dartMarks(view, darts).map((count) => {
-        if (count === null) return null;
-        const said = count === 3 ? fill(t("say_marks"), { marks: count }) : t(`mark_${count}`);
-        return { said, html: marksHtml(count, escapeHtml(said)) };
-      });
+      // What a dart counts in the game: marks in Cricket, strokes in Golf, not its points.
+      const worths = dartWorths(view, darts);
       // On a dartboard without Autodarts every dart is entered by hand; only corrections stand out.
       const marked = this._manualBoard() ? ["corrected", "bot"] : ["manual", "corrected", "bot"];
       const slots = [0, 1, 2].map((index) => {
@@ -2783,9 +2868,11 @@ export function scoreboardCard(PadCard) {
         const picked = Boolean(this._pick) && this._pick.dart === dart.dart;
         const style = ["dart", ...flags, ...(picked ? ["picked"] : []), ...(dead[index] ? ["dead"] : [])].join(" ");
         const bed = label(this._hass, dart);
-        const points = marks[index]?.said ?? dartPoints(dart);
+        const worth = worths[index];
+        const points = worth ? worthText(worth, t) : dartPoints(dart);
+        const shown = worth && worth.unit !== "points" ? signHtml(worth, escapeHtml(points)) : points;
         // The space keeps the bed and the points apart for screen readers.
-        const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${marks[index]?.html ?? points}</span>`;
+        const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${shown}</span>`;
         const nothing = dead[index] ? t("cricket_dead") : "";
         const title = nothing ? ` title="${escapeHtml(nothing)}"` : "";
         // The label names the dart and what a tap does: "T20 60 – Correct dart 1".
