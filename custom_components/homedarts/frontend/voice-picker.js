@@ -482,8 +482,10 @@ export function voiceElements(Base) {
 
     _engineRow({ name, at_home: atHome, voices, more }, index) {
       const called = (voice) => (voice.name ? `${voice.name} (${voice.language})` : voice.language);
-      const known = (voice) => (voice.announcer ? "voice_announcer" : voice.moods.length < voices[0].moods.length || !voice.moods.length ? null : "voice_with_moods");
-      const listed = (voice) => (known(voice) ? this._t(known(voice), { voice: called(voice) }) : called(voice));
+      // Whatever every voice has is worth no word beside each.
+      const some = voices.some(({ moods }) => !moods.length);
+      const kind = ({ announcer, moods }) => (announcer ? "voice_announcer" : some && moods.length ? "voice_with_moods" : null);
+      const listed = (voice) => (kind(voice) ? this._t(kind(voice), { voice: called(voice) }) : called(voice));
       const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
       // A single voice needs no list to choose from.
       const several = voices.length > 1;
