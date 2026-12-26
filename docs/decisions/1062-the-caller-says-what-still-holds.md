@@ -4,7 +4,7 @@ description: "Why the caller asks the state of the game before each call, which 
 
 # The caller says what still holds
 
-- Status: accepted
+- Status: accepted; since [1086](1086-a-dart-ends-what-only-prepares-it.md), a dart ends what only prepares a throw also with nothing new to say, and the last dart of a visit ends the one before
 - Date: 2026-12-24
 
 ## Context
