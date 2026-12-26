@@ -4,6 +4,12 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.23.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.22.0...v2.23.0) (2026-12-26)
+
+### Features
+
+- **Small surprises come often enough for a party.** With *Party*, every visit that has something special in it now brings one, without chance, and where several fit, the one that nobody has seen for longest. With *Normal*, the default, the first of each kind in an evening always comes, such as the first 26, and after that about every third or fourth visit has one, where it was every eighth. *Rare* stays as it was. Nobody is teased more than twice in a row, whichever setting you chose: then comes something kind. A greater moment still goes first, and the next dart ends each of them at once. A dashboard that has *Normal* or *Party* set follows by itself. An automation for the board event `trick` hears of more of them now, too: ask for the `level` that you want, as the [example with the light](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html#light-in-the-color-of-the-mood) does.
+
 ## [2.22.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.21.0...v2.22.0) (2026-12-26)
 
 ### Features
