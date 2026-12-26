@@ -19,6 +19,8 @@ const PAUSE = 350;
 // How long a voice of Windows took for the calls of a game in German, in milliseconds: "Triple 20",
 // "Alex, du brauchst 121", "Triple 20, Triple 11, Double 14" and "16: Doppel 8", "60" and "140".
 const SPOKEN = {
+  target: () => 1500,
+  numbers: ({ numbers }) => 900 * numbers.length,
   dart: () => 1060,
   require: () => 3280,
   setup: () => 2210,
@@ -121,13 +123,14 @@ class Match {
 class Room {
   constructor(t, options = EVERYTHING) {
     t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-    Object.assign(this, { t, options, state: null, heard: [], told: [] });
-    this.queue = new CallerQueue(() => {
+    Object.assign(this, { t, options, state: null, heard: [], told: [], shortened: 0 });
+    const hush = () => {
       const one = this.heard.at(-1);
       one.cut = true;
-      one.end = Date.now();
+      one.end = Date.now() + BREATH;
       clearTimeout(this.timer);
-    });
+    };
+    this.queue = new CallerQueue(hush, () => (this.shortened += 1));
   }
 
   say(call, at) {
@@ -225,18 +228,19 @@ test("with every dart and the route on, a dart every two and a half seconds make
   assert.ok(most <= 1500, `A call began ${most} ms late`);
 });
 
-test("a scoreboard with the usual calls says each of them to its end", async (t) => {
+test("a scoreboard with the usual calls says what counts to its end, and the rest until somebody throws", async (t) => {
   const room = new Room(t, {});
   const match = new Match();
   room.shows({ ...match.sensor(), attributes: { ...match.sensor().attributes, match: 6 } });
   room.shows(match.sensor());
-  for (const [beds, kinds] of [
-    [["T20", "S20", "S20"], ["game_on", "score", "require"]],
-    [["S20", "S19", "S5"], ["score", "require"]],
-    [["S1", "D10"], ["leg", "game_on"]],
-    // Whoever throws first has a dart in the board before the caller gets to what they require.
-    [["T20", "T19", "S9"], ["bust", "require"]],
-  ]) {
+  // Who has to throw and what they require ends with their first dart.
+  const visits = [
+    [["T20", "S20", "S20"], ["game_on …", "score"]],
+    [["S20", "S19", "S5"], ["require …", "score"]],
+    [["S1", "D10"], ["require …", "leg"]],
+    [["T20", "T19", "S9"], ["game_on …", "bust"]],
+  ];
+  for (const [beds] of visits) {
     for (const bed of beds) {
       await room.waits(2500);
       match.throws(bed);
@@ -245,8 +249,136 @@ test("a scoreboard with the usual calls says each of them to its end", async (t)
     await room.waits(5000);
     match.pulls();
     room.shows(match.sensor());
-    assert.deepEqual(room.kinds(), kinds, beds.join());
   }
+  await room.waits(9000);
+  assert.deepEqual(room.kinds(), [...visits.flatMap(([, kinds]) => kinds), "require"]);
+});
+
+// A player who throws while the caller speaks: when the first word after each dart began, how long
+// what was said before went on, and when it was silent after the last dart, in milliseconds.
+function answers({ heard }, darts) {
+  const before = (at) => heard.filter(({ begin }) => begin < at);
+  const last = darts.at(-1);
+  return {
+    first: darts.map((at) => heard.find(({ begin }) => begin >= at)?.begin - at),
+    rest: darts.map((at) => Math.max(0, ...before(at).map(({ end }) => end - at))),
+    // The crowd after a 180 is no word.
+    silent: Math.max(0, ...heard.filter(({ call }) => call.kind !== "fanfare").map(({ end }) => end - last)),
+  };
+}
+
+test("from the seat of a quick player: silent within a second and a half after the last dart", async (t) => {
+  for (const [name, options] of [
+    ["every dart, the route and the target", EVERYTHING],
+    ["the usual calls", {}],
+  ]) {
+    for (const pace of [700, 1000, 1500, 2000, 2500]) {
+      for (const beds of [["T20", "S11", "S10"], ["S20", "S1", "T20"], ["T20", "T20", "S1"], ["S7", "S9", "MISS"], ["T20", "T20", "T20"]]) {
+        const room = new Room(t, options);
+        const match = new Match({ start: beds.at(-1) === "T20" ? 301 : 121 });
+        match.up = 2;
+        room.shows(match.sensor());
+        match.pulls();
+        room.shows(match.sensor());
+        const darts = [];
+        for (const bed of beds) {
+          await room.waits(pace);
+          match.throws(bed);
+          room.shows(match.sensor());
+          darts.push(Date.now());
+        }
+        await room.waits(4000);
+        const { rest, silent } = answers(room, darts);
+        const which = `${name}, ${beds}, a dart every ${pace} ms: ${JSON.stringify(answers(room, darts))}`;
+        assert.ok(silent <= 1500, `silent too late with ${which}`);
+        // What a player needs before a throw is over with it, and only a dart is said to its end.
+        assert.ok(rest[0] <= BREATH && rest.every((ms) => ms <= 1100), `spoke on with ${which}`);
+        const after = room.heard.filter(({ begin }) => begin >= darts.at(-1)).map(({ call }) => call.kind);
+        assert.deepEqual(after.filter((kind) => !["dart", "fanfare"].includes(kind)), ["score"], which);
+        t.mock.timers.reset();
+      }
+    }
+  }
+});
+
+test("a training game says nothing of the next target after the last dart, and says it with the next visit", async (t) => {
+  const room = new Room(t);
+  const clock = (target, thrown) => ({ mode: "drill", drill: { kind: "around_the_clock", target, finished: false, thrown, route: [] } });
+  const shows = (view) => {
+    const state = callerState(undefined, view, room.state);
+    const calls = callerCalls(room.state, state, EVERYTHING, null);
+    room.state = state;
+    room.queue.follow("board", state, { news: null, calls, say: (call) => room.say(call, Date.now()) });
+  };
+  shows({ mode: "idle" });
+  shows(clock("1", []));
+  await room.waits(500);
+  shows(clock("2", ["S1"]));
+  await room.waits(1800);
+  shows(clock("3", ["S1", "S2"]));
+  await room.waits(1800);
+  const last = Date.now();
+  shows(clock("4", ["S1", "S2", "S3"]));
+  await room.waits(4000);
+  const said = () => room.heard.splice(0).map(({ call, cut }) => `${call.target ?? call.key}${cut ? " …" : ""}`);
+  assert.ok(room.heard.at(-1).end - last <= 1500);
+  assert.deepEqual(said(), ["1 …", "S1", "2 …", "S2", "3 …", "S3"]);
+  shows(clock("4", []));
+  await room.waits(4000);
+  assert.deepEqual(said(), ["4"]);
+  // A last dart that misses leaves the target where it was, and nobody hears it again.
+  shows(clock("4", ["S1", "S2", "S5"]));
+  await room.waits(6000);
+  said();
+  shows(clock("4", []));
+  await room.waits(4000);
+  assert.deepEqual(said(), []);
+});
+
+test("a result is said to its end within its visit, and without a name once the next player throws", async (t) => {
+  const { room, match, throws, pulls } = await visiting(t, ["T20", "S11", "D5"]);
+  pulls();
+  throws("T20");
+  throws("S11");
+  throws("BULL");
+  const say = (call) => room.say(call, Date.now());
+  assert.equal(match.won, true);
+  await room.waits(200);
+  assert.deepEqual(room.heard.at(-1).call, { kind: "leg", number: 1, name: "Sam", seen: true });
+  // Another card of the board, or another sensor, changes nothing of it.
+  room.queue.follow("board", room.state, { news: [], calls: [], say });
+  assert.equal(room.shortened, 0);
+  pulls();
+  // Two more wait: a leg that goes to somebody who didn't throw needs its name.
+  const before = { ...room.state, told: { ...room.state.told, visit: match.visit - 1 } };
+  const legs = [{ kind: "leg", number: 2, name: "Sam", seen: true }, { kind: "leg", number: 3, name: "Sam" }];
+  room.queue.follow("board", before, { news: [], calls: legs, say });
+  throws("S20");
+  assert.equal(room.shortened, 1);
+  await room.waits(12000);
+  const won = room.heard.filter(({ call }) => call.kind === "leg");
+  assert.deepEqual(won.map(({ call, cut }) => [call.number, call.name, cut]), [
+    [1, "Sam", undefined],
+    [2, undefined, undefined],
+    [3, "Sam", undefined],
+  ]);
+});
+
+test("the first dart of a visit is called, also in one step with the score of the visit before", async (t) => {
+  const { room, match } = await visiting(t, ["S20"]);
+  match.throws("S5");
+  room.shows(match.sensor());
+  await room.waits(500);
+  match.throws("S7");
+  match.pulls();
+  match.throws("S19");
+  room.shows(match.sensor());
+  await room.waits(6000);
+  assert.deepEqual(room.heard.slice(0, 3).map(({ call, cut }) => [call.key ?? call.score, Boolean(cut)]), [
+    ["S5", false],
+    [32, false],
+    ["S19", false],
+  ]);
 });
 
 // A room in the middle of a visit, whose caller has said everything so far.
@@ -295,7 +427,30 @@ test("darts that fly faster than the words leave out those of before, and never 
   throws("S7");
   pulls();
   await room.waits(8000);
-  assert.deepEqual(room.kinds(), ["dart", "score", "require", "route"]);
+  assert.deepEqual(room.kinds(), ["dart …", "score", "require", "route"]);
+});
+
+test("a dart is said to its end while the visit goes on, and the last one with what it brought where the caller is silent", async (t) => {
+  const { room, throws } = await visiting(t, []);
+  throws("S20");
+  await room.waits(500);
+  throws("T17");
+  await room.waits(6000);
+  throws("S7");
+  await room.waits(6000);
+  assert.deepEqual(room.kinds(), ["dart", "dart", "route", "dart", "score"]);
+});
+
+test("without the scores, the last dart is said at once in place of the one before", async (t) => {
+  const { room, throws } = await visiting(t, ["S20"], { ...EVERYTHING, call_scores: false });
+  throws("S5");
+  await room.waits(500);
+  throws("S7");
+  await room.waits(6000);
+  assert.deepEqual(room.heard.map(({ call, cut }) => [call.key, Boolean(cut)]), [
+    ["S5", true],
+    ["S7", false],
+  ]);
 });
 
 test("the advice for a throw ends with the throw, in the middle of a word", async (t) => {
@@ -411,16 +566,22 @@ test("the advice of a game holds while another sensor catches up with it", () =>
   queue.clear();
 });
 
-test("the numbers of a leg hold until it is over, whatever is thrown", () => {
+test("the numbers of a leg wait until it is over, and end with a throw once they are said", () => {
   const said = [];
   const queue = new CallerQueue(() => said.push("cut"));
   const say = (call) => (said.push(call.numbers ?? call.kind), new Promise(() => {}));
   const leg = (number, numbers, visit) => ({ mode: "cricket", match: 1, leg: number, numbers, visit, darts: visit ? 1 : 0 });
   queue.follow("board", leg(1, [20, 3], ""), { news: [], calls: [{ kind: "numbers", numbers: [20, 3] }], say });
+  // Whoever throws while they are said has heard enough of them.
   queue.follow("board", leg(1, [20, 3], "S1"), { news: [], calls: [{ kind: "dart", key: "S1" }], say });
-  assert.deepEqual(said, [[20, 3]]);
-  queue.follow("board", leg(2, [7, 5], ""), { news: [], calls: [{ kind: "numbers", numbers: [7, 5] }], say });
   assert.deepEqual(said, [[20, 3], "cut"]);
+  queue.clear();
+  // Those that wait, as for the end of the leg before, wait on.
+  queue.follow("board", leg(1, [20, 3], ""), { news: [], calls: [{ kind: "leg" }, { kind: "numbers", numbers: [20, 3] }], say });
+  queue.follow("board", leg(1, [20, 3], "S1"), { news: [], calls: [], say });
+  assert.equal(queue.waiting.length, 1);
+  queue.follow("board", leg(2, [7, 5], ""), { news: [], calls: [{ kind: "numbers", numbers: [7, 5] }], say });
+  assert.deepEqual(queue.waiting.map(({ call }) => call.numbers), [[7, 5]]);
   queue.clear();
 });
 

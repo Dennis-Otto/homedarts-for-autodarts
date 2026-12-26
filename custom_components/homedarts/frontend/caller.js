@@ -152,9 +152,10 @@ export function callerState(visit, view, previous = null, practice = undefined) 
         : null);
   // What a training or a party game aims at next; the checkout training has its route instead.
   const { drill, party } = current;
-  const aim = drill
+  const aims = drill
     ? !drill.finished && !CHECKOUT_DRILLS.includes(drill.kind) && drill.target
     : party && !party.won && party.winner === null && !party.needsPlayers && party.target;
+  const target = aims || null;
   return {
     darts: keys.length,
     visit: keys.join(" "),
@@ -173,7 +174,10 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     start,
     route: current.practice?.route ?? current.drill?.route ?? [],
     setup: current.practice?.setup?.leave ?? current.drill?.setup?.leave ?? null,
-    target: aim || null,
+    target,
+    // What the player has aimed at so far. The last dart of a visit can move the target on, which
+    // is for the visit after it.
+    aimed: keys.length > 2 && previous ? previous.aimed : target,
     bust: game?.bust === true,
     // A visit that counts nothing more: a bust, in a game or a checkout training, which calls
     // no bust of its own.
@@ -369,9 +373,9 @@ export function callerCalls(previous, current, options, news = previous && newsO
     else if (!saysLeft(beds, current.remaining)) calls.push({ kind: "route", route: beds });
   }
   // The target of a training or a party game when it moves on, and for each player whose
-  // turn comes, except the bot.
-  const aim = current.target !== previous.target || current.player !== previous.player;
-  if (options.call_target === true && current.target !== null && aim && !current.bot) {
+  // turn comes, except the bot. After the last dart of a visit, nobody aims at anything.
+  const aim = current.target !== previous.aimed || current.player !== previous.player;
+  if (options.call_target === true && current.target !== null && aim && current.darts < 3 && !current.bot) {
     calls.push({ kind: "target", target: current.target });
   }
   return calls;

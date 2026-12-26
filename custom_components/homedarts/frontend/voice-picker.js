@@ -338,7 +338,9 @@ export function voiceElements(Base) {
     // What somebody said here, else what is known, else nothing but that names may come.
     _allows(of, known) {
       const said = this._allowed.get(of) ?? {};
-      return { grows: null, names: true, ...known, ...said, limit: said.limit || known.limit };
+      // Whoever switched new names off for a voice before doesn't want them back without a word.
+      const names = !this._packs?.some(({ budget }) => budget?.names === false);
+      return { grows: null, names, ...known, ...said, limit: said.limit || known.limit };
     }
 
     // The new pack is chosen as soon as its recording starts: whoever saves the settings and

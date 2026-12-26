@@ -320,11 +320,16 @@ test("a voice that may cost says so, and whether it says new names by itself", a
   await settle();
   assert.equal(asked.at(-1).new_names, false);
   assert.equal(asked.at(-1).budget.grows, false);
+  element.remove();
+  // Whoever switched it off for a voice finds it off the next time.
+  const again = await picker({ packs: [{ ...PACKS[0], budget: { limit: 5, spent: 0, grows: false, names: false } }] });
+  await again.press("Record a better voice");
+  assert.equal(allow(again.element, "names").checked, false);
 });
 
 test("files of somebody's own in a recorded pack are said to stay", async () => {
   const { element } = await picker({ packs: [{ ...PACKS[0], own: 3 }] });
-  assert.equal(rows(element)[1][1], "419 calls, recorded by HomeDarts. 3 files of your own in it stay as they are");
+  assert.equal(rows(element)[1][1], "419 calls, recorded by HomeDarts. Files of your own in it, which stay as they are: 3");
 });
 
 test("each mood of a voice is there to hear, and how much feeling the pack gets", async () => {

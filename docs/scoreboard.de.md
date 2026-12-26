@@ -228,7 +228,7 @@ Er sagt nur an, was zählt, in der Sprache des Benutzers am Bildschirm: Deutsch,
 - Darts nach dem Überwerfen oder einem Game shot werden nicht angesagt. Killer, Golf und die anderen Trainingsspiele bekommen keine Punktansagen.
 - **Für blinde und sehbehinderte Spieler**, wenn du es einschaltest: jeden Dart, den Checkout-Weg und das nächste Ziel ([Details](#für-blinde-und-sehbehinderte-spieler)).
 
-**Er bleibt am Spiel dran.** Was eine Aufnahme brachte und wer ein Leg gewonnen hat, sagt er immer. Alles andere sagt er nur, solange es stimmt: einen Dart, bis der nächste steckt, und was jemand braucht oder worauf er zielen soll, bis er wirft, auch mitten im Wort. Eine Aufnahme, die du zurücknimmst oder korrigierst, sagt er nicht zu Ende.
+**Er bleibt am Spiel dran und verstummt, wenn du wirfst.** Was eine Aufnahme brachte und wer ein Leg gewonnen hat, sagt er immer. Was jemand braucht oder worauf er zielen soll, endet mit dem nächsten Dart, auch mitten im Wort: Danach hörst du nur, was jetzt gilt. Nach dem letzten Dart einer Aufnahme ist das, was sie gebracht hat, und kein Ziel mehr. Eine Aufnahme, die du zurücknimmst oder korrigierst, sagt er nicht zu Ende.
 
 Ein Bildschirm, der weg war, auf einer anderen Ansicht oder ohne seine Verbindung zu Home Assistant, sagt nichts an und feiert nichts, was in der Zwischenzeit geschah, etwa ein Match, das in den Minuten davor endete; ab seiner Rückkehr sagt er das Spiel wieder an.
 
@@ -250,7 +250,7 @@ call_target: true
 
 - `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt.
 - `call_route: true`: In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, den Rest und das Feld, das als Nächstes kommt: „62: Triple 10“.
-- `call_target: true`: In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist.
+- `call_target: true`: In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist. Ein Ziel, das mit dem letzten Dart einer Aufnahme weitergeht, sagt er, wenn die nächste Aufnahme beginnt.
 
 Eine Aufnahme von Sam bei 81 in einem Match, mit allen dreien:
 
@@ -262,7 +262,7 @@ Eine Aufnahme von Sam bei 81 in einem Match, mit allen dreien:
 | Der dritte Dart in die Doppel 16 | „Doppel 16“, „Game shot, und das erste Leg, Sam!“ |
 | Die Darts sind gezogen | „Alex beginnt. Game on!“ |
 
-Wer wirft, ohne das Ende abzuwarten, verpasst nichts, was zählt: Der nächste Dart wird sofort angesagt und die Aufnahme an ihrem Ende.
+Wer wirft, ohne das Ende abzuwarten, verpasst nichts, was zählt: Der Caller bricht ab, der nächste Dart wird sofort angesagt und die Aufnahme an ihrem Ende. Steckt der letzte Dart einer Aufnahme, während der Caller noch spricht oder höchstens zweieinhalb Sekunden nach dem Dart davor, hörst du sofort, was die Aufnahme gebracht hat, ohne diesen Dart.
 
 Die Aufnahmen des Bots bekommen die Darts, aber keinen Weg und kein Ziel. Mit einem [Voice-Pack](#voice-packs) spielen die Darts, Wege und Ziele die Dateien ihrer Felder, und die Stimme des Browsers sagt eine Ansage, für die dem Pack eine Datei fehlt.
 

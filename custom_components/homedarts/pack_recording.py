@@ -45,6 +45,7 @@ from .export import ExportFolderError, export_folder
 from .moods import EXPRESSIVE, Feeling, Mood, Way, felt
 from .pack_calls import CALLS, NAME_MOOD, Call, pack_calls, pack_words
 from .pack_files import (
+    BEFORE,
     MARK,
     RECIPE,
     Budget,
@@ -233,6 +234,7 @@ async def async_state(
         await async_calls(hass, voice, recipe), files
     )
     names = set((mark.names or {}).values())
+    names -= await hass.async_add_executor_job(own_files, folder, mark.spoken, ())
     return State(lacking, len(files - known.keys() - names))
 
 
@@ -297,7 +299,14 @@ def _bring_along(before: Path, pack: Path, home: str) -> set[str]:
     return the names of these files without their type; runs in the executor."""
     mark = read_mark(before, home)
     known = dict((mark and mark.recipe.sounds) or dict.fromkeys(CALLS, Sound("")))
+    names = set(((mark and mark.names) or {}).values())
+    if mark:
+        # The names are those of the recording before; one that has none forgets them.
+        known.update({file: mark.spoken.get(file, Sound("")) for file in names})
     ours = known.keys() - own_files(before, known, known)
+    for file in names & ours:
+        for aside in files_of(before / BEFORE, file):
+            aside.unlink()
     brought = set()
     for path in before.iterdir():
         if path.name in (MARK, RECIPE) or (path.is_file() and path.stem in ours):
@@ -512,8 +521,9 @@ async def async_record_pack(
             for call in calls if anew else outdated:
                 if call.file in known or call.file not in files:
                     known[call.file] = _outdated(known.get(call.file))
-            names = Names.of(players)
-            named = {**((before and before.names) or {}), **names.files}
+            named = (before and before.names) or {}
+            names = _ours(Names.of(players), sounds, named)
+            named = {**named, **names.files}
             if not anew and recipe.asks_like(old):
                 # Whoever pays for a name gets it once.
                 names = names.without(sounds)
@@ -625,6 +635,19 @@ def this_month() -> str:
     return dt_util.now().strftime("%Y-%m")
 
 
+def _ours(
+    names: Names, sounds: Mapping[str, object], named: Mapping[str, str]
+) -> Names:
+    """The names that a recording may say: not one whose sound is there although no
+    recording knows it, as somebody has put it there."""
+    files = {
+        key: file
+        for key, file in names.files.items()
+        if key not in sounds or key in named
+    }
+    return Names(names.spelling, files)
+
+
 def _within(budget: Budget, names: Names) -> Names:
     """The new names for which the month still has room."""
     new = [names.spelling[key] for key in names.files]
@@ -652,13 +675,18 @@ async def _forget(
     kept = {key: file for key, file in mark.names.items() if key in here}
     spoken = {file: sound for file, sound in mark.spoken.items() if file not in gone}
     left = replace(mark, names=kept, spoken=spoken)
+    # A name that somebody has spoken themselves is no longer that of the recording.
+    known = {file: mark.spoken[file] for file in gone if file in mark.spoken}
+    own = await hass.async_add_executor_job(own_files, folder, known, known)
+    gone = [file for file in gone if file not in own]
     await hass.async_add_executor_job(remember, folder, left, gone)
     return left
 
 
 def _outdated(sound: Sound | None) -> Sound:
     """What a recipe keeps of a sound that is about to be said anew, so that a power
-    failure leaves nothing that it doesn't know."""
+    failure leaves nothing that it doesn't know. Its file still tells whether it is
+    somebody's own."""
     return Sound("", None, sound.audio if sound else None)
 
 
@@ -706,7 +734,7 @@ async def _complete(
         about = {call.file: _outdated(sounds.get(call.file)) for call in lacking}
         mark = replace(mark, recipe=replace(recipe, sounds={**sounds, **about}))
     if names is not None:
-        names = await _not_own(hass, folder, mark, names)
+        names, mark = await _not_own(hass, folder, mark, names)
         unsure |= {file for file in names.files.values() if file not in mark.spoken}
         # The names first, then their files: a file that nobody knows of would stay
         # behind its player.
@@ -780,12 +808,17 @@ async def _complete(
 
 async def _not_own(
     hass: HomeAssistant, folder: Path, mark: Mark, names: Names
-) -> Names:
-    """The names without those for which somebody has put a file of their own there."""
+) -> tuple[Names, Mark]:
+    """The names without those for which somebody has put a file of their own there, which
+    are none of the recording from then on."""
     known = {file: mark.spoken.get(file, Sound("")) for file in names.files.values()}
     own = await hass.async_add_executor_job(own_files, folder, known, known)
+    if not own:
+        return names, mark
     left = {key: file for key, file in names.files.items() if file not in own}
-    return Names(names.spelling, left)
+    ours = {key: file for key, file in (mark.names or {}).items() if file not in own}
+    spoken = {file: sound for file, sound in mark.spoken.items() if file not in own}
+    return Names(names.spelling, left), replace(mark, names=ours, spoken=spoken)
 
 
 def _require_same(hass: HomeAssistant, engine: str, recipe: Recipe) -> None:
