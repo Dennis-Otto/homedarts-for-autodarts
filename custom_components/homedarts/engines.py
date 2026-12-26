@@ -6,8 +6,11 @@ sentence in a mood.
 from __future__ import annotations
 
 import asyncio
+import logging
+import math
 from collections.abc import Awaitable, Callable, Mapping
 from functools import partial
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant, callback
@@ -16,7 +19,17 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
-from .elevenlabs import async_perform, client_of, explained
+from .elevenlabs import (
+    OddClientError,
+    Said,
+    async_account,
+    async_perform,
+    causes,
+    client_of,
+    cost_of,
+    explained,
+    price_of,
+)
 from .moods import (
     CLOUD,
     ELEVENLABS,
@@ -29,6 +42,8 @@ from .moods import (
     ways,
 )
 from .pack_files import AUDIO_TYPES, Recipe, Voice
+from .voice_budget import Purse, Terms, Why
+from .voices import printable
 
 if TYPE_CHECKING:
     from homeassistant.components.tts import TextToSpeechEntity
@@ -41,10 +56,16 @@ PATIENCE = 60
 # The engines in the internet that nobody pays for by the word: a subscription that is there
 # anyway, and the voice that Home Assistant starts with.
 _NO_BILL = {CLOUD, "google_translate"}
+# The answers of a provider that are about the question.
+_CANT = {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND, HTTPStatus.UNPROCESSABLE_ENTITY}
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
 _ACTORS = {GEMINI, ELEVENLABS}
-# Says one sentence: the type of its sound, such as .mp3, and the sound.
-Speak = Callable[[], Awaitable[tuple[str, bytes]]]
+# The answers that are about whoever asks: they stay the same a moment later.
+_NOT_US = {HTTPStatus.UNAUTHORIZED, HTTPStatus.PAYMENT_REQUIRED, HTTPStatus.FORBIDDEN}
+# Says one sentence.
+Speak = Callable[[], Awaitable[Said]]
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @callback
@@ -129,9 +150,46 @@ def missing_voice(
     return of[0] if of and not voices.keys() & set(of) else None
 
 
-def printable(text: str) -> str:
-    """A text for a message, with control characters as ?."""
-    return "".join(char if char.isprintable() else "?" for char in text)
+async def async_purse(
+    hass: HomeAssistant, voice: Voice, model: str | None, cap: float = math.inf
+) -> Purse | None:
+    """What pays for the sentences of a voice, None for one that nobody pays for. ElevenLabs
+    itself tells what a character costs and when its month turns."""
+    engine = voice.engine
+    if not await async_may_cost(hass, engine):
+        return None
+
+    async def look() -> Terms:
+        account = await async_account(hass, engine)
+        return Terms(price_of(account, model), account.resets)
+
+    tells = platform_of(hass, engine) == ELEVENLABS
+    return Purse(hass, engine, look if tells else None, cap)
+
+
+async def async_say(
+    hass: HomeAssistant,
+    purse: Purse | None,
+    voice: Voice,
+    recipe: Recipe,
+    way: Way,
+    text: str,
+    why: Why,
+) -> tuple[str, bytes]:
+    """The type of a sentence, such as .mp3, and its sound, in one of the ways of a recipe.
+    Whatever HomeDarts has an engine say comes through here, and what may cost through its
+    purse: it counts before the engine hears a word."""
+    speak = speaker(hass, voice, recipe, way, text)
+    if purse is None:
+        return (await _async_say(voice.engine, speak))[:2]
+    receipt = await purse.async_pay(way.tagged(text), why)
+    try:
+        said = await _async_say(voice.engine, speak)
+    except HomeAssistantError as err:
+        await purse.async_settle(receipt, cost_of(err))
+        raise
+    await purse.async_settle(receipt, said.cost)
+    return said[:2]
 
 
 def speaker(
@@ -140,35 +198,42 @@ def speaker(
     """What says a sentence in one of the ways of a recipe. An engine that doesn't speak
     the language refuses it here, before the first sound."""
     words = way.tagged(text)
+
+    async def by_home_assistant(source: str | None = None) -> Said:
+        from homeassistant.components import tts
+
+        asked = source or _source(hass, voice, words, recipe, way)
+        return Said(*await tts.async_get_media_source_audio(hass, asked))
+
     client = client_of(hass, voice.engine) if recipe.platform == ELEVENLABS else None
-    if client and voice.voice and recipe.model:
-        settings = {**recipe.settings, **way.settings}
-        ask = partial(async_perform, client, voice, recipe.model, words, settings)
-        return partial(_async_say, voice.engine, ask)
+    if not client or not voice.voice or not recipe.model:
+        return partial(by_home_assistant, _source(hass, voice, words, recipe, way))
+    model, settings = recipe.model, {**recipe.settings, **way.settings}
+
+    async def by_client() -> Said:
+        try:
+            return await async_perform(client, voice, model, words, settings)
+        except OddClientError:
+            _LOGGER.debug("The client of ElevenLabs looks different than expected")
+            return await by_home_assistant()
+
+    return by_client
+
+
+def _source(
+    hass: HomeAssistant, voice: Voice, text: str, recipe: Recipe, way: Way
+) -> str:
+    """What the engine is asked for, as a media source."""
+    from homeassistant.components import tts
+
     options = {
         **({"voice": voice.voice} if voice.voice else {}),
         **({"model": recipe.model} if recipe.model else {}),
         **way.options,
     }
-    source = _source(hass, voice, words, options or None)
-    from homeassistant.components import tts
-
-    return partial(
-        _async_say,
-        voice.engine,
-        partial(tts.async_get_media_source_audio, hass, source),
-    )
-
-
-def _source(
-    hass: HomeAssistant, voice: Voice, text: str, options: dict[str, str] | None
-) -> str:
-    """What the engine is asked for, as a media source."""
-    from homeassistant.components import tts
-
     try:
         return tts.generate_media_source_id(
-            hass, text, voice.engine, voice.language, options, cache=False
+            hass, text, voice.engine, voice.language, options or None, cache=False
         )
     except HomeAssistantError as err:
         raise ServiceValidationError(
@@ -182,24 +247,51 @@ def _source(
         ) from err
 
 
-async def _async_say(engine: str, ask: Speak) -> tuple[str, bytes]:
+def says_no(err: BaseException) -> bool:
+    """Whether an engine can't say something in that way, such as in a mood that its
+    provider no longer has, rather than not now: one that is busy, out of order or slow
+    says nothing about the way. Most tell by the status of their provider, and an error
+    without one may be either."""
+    status = _status(err)
+    return status is None or status in _CANT
+
+
+def gives_up(err: BaseException) -> bool:
+    """Whether an engine says the same a moment later, such as with a wrong key."""
+    return _status(err) in _NOT_US
+
+
+def _status(err: BaseException) -> int | None:
+    """What the provider of an engine answered, None where nobody knows."""
+    for cause in causes(err):
+        if isinstance(cause, TimeoutError):
+            return HTTPStatus.REQUEST_TIMEOUT
+        for name in ("status_code", "code", "status"):
+            if isinstance(status := getattr(cause, name, None), int):
+                return status
+    return None
+
+
+async def _async_say(engine: str, ask: Speak) -> Said:
     """The type of a sound and the sound. Whatever goes wrong in the engine is an error
     of Home Assistant, also an engine that never answers: nobody could record any more."""
     try:
         async with asyncio.timeout(PATIENCE):
-            extension, audio = await ask()
+            extension, audio, cost = await ask()
     except TimeoutError as err:
         raise HomeAssistantError(
             f"{engine} said nothing within {PATIENCE} seconds"
         ) from err
     except Exception as err:
-        raise explained(err) from err
+        if (told := explained(err)) is err:
+            raise
+        raise told from err
     if not audio:
         raise HomeAssistantError(f"{engine} gave an empty sound")
     suffix = f".{extension.lower()}"
     if suffix not in AUDIO_TYPES:
         raise HomeAssistantError(f"{engine} speaks {extension}, not mp3")
-    return suffix, audio
+    return Said(suffix, audio, cost)
 
 
 # The moods to show first where an engine is asked for several in the same way.

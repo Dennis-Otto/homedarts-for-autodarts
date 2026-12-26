@@ -281,7 +281,8 @@ Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Ro
 - **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, und ebenso eine, die [innerhalb eines Limits wächst](#elevenlabs), jede andere mit einem Tipp auf **… neue Ansagen aufnehmen**.
 - **Eigene Dateien bleiben.** Leg deine eigene `180.mp3` in eine aufgenommene Stimme, und keine Aufnahme, kein Update und keine andere Auswahl ersetzt sie je. Die Einstellungen sagen, wie viele es sind. Eine Aufnahme aus der Zeit vor Version 2.21 hat sich nicht gemerkt, was sie selbst aufgenommen hat: Was sie ersetzt, liegt im versteckten Ordner `.before` der Stimme, falls etwas von dir dabei ist.
 - **Wer aufnehmen darf:** Administratoren. Alle anderen wählen unter den Stimmen, die da sind, und hören sie an.
-- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet auf diesen Tipp, außer du lässt sie [innerhalb eines Limits wachsen](#elevenlabs). Die Einstellungen sagen, bei welcher das so sein kann, und ob sie die Namen neuer Spieler von selbst aufnimmt, ist dort ein Schalter: Jeder kostet ein paar Zeichen. Eine Stimme ohne Limit, etwa eine von früher, sagt höchstens 500 Zeichen Namen im Monat. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet auf diesen Tipp, außer du lässt sie [innerhalb eines Limits wachsen](#elevenlabs), und die Einstellungen sagen, bei welcher Stimme das so sein kann. Ein Pack, das die Aktion aufgenommen hat, hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Misslingt ein Satz,** wartet HomeDarts einen Moment und fragt noch einmal. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet danach einen halben Tag, oder bis du wieder tippst, und was misslang, zählt mit, denn auch dafür kann der Anbieter etwas verlangen.
 
 ### Stimmungen und Party
 
@@ -312,15 +313,17 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
 3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören.
-4. Sag, wie viele Zeichen die Stimme im Monat verbrauchen darf, beantworte, ob sie jeden Monat von selbst weiter aufnimmt, und tippe auf **Diese Stimme aufnehmen**.
+4. Setz das Limit: wie viele Zeichen ElevenLabs im Monat höchstens zählen darf. Beantworte, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden, und tippe auf **Diese Stimme aufnehmen**.
 
 - **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen die ganze Stimme zählt und wie viele dein Konto noch hat. Das günstigere Modell, *Turbo*, zählt die Hälfte.
-- **Das Limit gilt für immer.** Die wichtigsten Ansagen kommen zuerst. Ist das Limit oder dein Guthaben aufgebraucht, bleibt, was da ist, und spricht. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp. Neue Namen und die Ansagen späterer Versionen zählen zum selben Limit.
-- **Anders überlegt?** **Limit ändern** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler.
+- **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
+- **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Weil die wichtigsten Ansagen zuerst kommen, ist das das meiste eines Spiels. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
+- **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
+- **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben und die Namen neuer Spieler zählen dann zusammen höchstens 500 Zeichen im Monat.
 - **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
 - **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
 
-Jede andere Stimme im Internet, die etwas kosten kann, etwa eine von OpenAI, fragt genauso nach einem Limit.
+Jede andere Stimme im Internet, die etwas kosten kann, etwa eine von OpenAI, fragt genauso nach einem Limit. Jeder Anbieter hat sein eigenes.
 
 ### Voice-Packs
 

@@ -1,8 +1,8 @@
 ---
-description: "Why ElevenLabs speaks through the client that Home Assistant keeps, and why a voice that costs has a budget for each month."
+description: "Why ElevenLabs speaks through the client that Home Assistant keeps, and why the limit of a voice that costs is kept in one place, before each sentence."
 ---
 
-# ElevenLabs through Home Assistant's client, within a budget
+# ElevenLabs through Home Assistant's client, within a limit
 
 - Status: accepted
 - Date: 2026-12-26
@@ -27,12 +27,25 @@ Option 3, with option 1 behind it. HomeDarts never reads the key: the client has
 
 There is no clean way in Home Assistant for this. An integration offers others its entities and actions, and what it keeps for itself may change with any release. So this is a convenience that may break, and it is built that way: a client that doesn't look as expected is left alone, and ElevenLabs then is an engine like every other, with the voice, the model and the tags, and only the stability of its own settings. Two tests notice a change before a user does. `tests/test_elevenlabs.py` compares what is used with the source of the integration in the Home Assistant of the tests, which Renovate brings up to date. The browser test sends a recording through the client that Home Assistant installs, also in the nightly run against the next release; its answers come from a function instead of from the internet.
 
-An engine that may cost gets a budget with the recording: how many characters a month it may use for this voice. The settings say before how many the voice counts and, where the account tells, how many are left. The pack fills in the order of what a game needs most, and stops before the first sentence that the budget doesn't reach. Whether it goes on by itself the next month, also with the calls of later releases, is a question that the settings ask before the first recording and that has no answer of its own: nothing is spent without somebody who said so. It can be changed later, as the limit can. When the account has no credits, the recording stops as well, and asks again at the earliest half a day later. Without a yes, as in a pack from before, only a tap records new calls.
+### The limit is a promise about money
+
+Whatever happens, less is recorded rather than more. So one place decides about every sentence that somebody may get a bill for, `voice_budget.py` on the server, and no page, action or timer goes around it:
+
+- **It belongs to the engine, not to a pack.** The bill comes from the provider, and a pack can be copied, deleted and recorded anew. All voices of an engine, the names of new players, the samples and the actions share one limit, kept in `.storage/homedarts.voice_budget`. The packs of 2.21 kept a count of their own for names, which it takes over.
+- **A sentence counts before the engine hears it,** and the count is on the disk by then. A failure, a timeout, a restart or a power failure forgets nothing. Only what the provider itself says that a sentence has cost, in the header `character-cost`, corrects it. The price of a model comes from the account, never from the page.
+- **A month opens once.** It is that of the account where the account tells when it turns, else that of the calendar. A clock that goes back opens no month a second time, and a sentence counts in the month in which it was said. Where the account tells its turn only later, what was said before counts in its month as well.
+- **"Not now" is not "no".** An engine that is busy, slow or out of reach is asked once more a moment later, and then half a day later at the earliest. Only an answer about the question itself takes a mood out of a recording, and only when it comes twice.
+- **Without a limit, nothing is recorded** in the settings and nothing by itself. Samples and the names of new players, which 2.21 recorded with a yes, stop together at 500 characters. The action is the exception: whoever wrote an automation that names a paid engine has said yes to it, and a release in between must not break it. It records without a limit, but no sentence twice, answers with the characters it has counted, and a repair suggests a limit.
+- **Whether a pack goes on by itself** the next month, also with the calls of later releases, is a question that the settings ask before the first recording and that has no answer of its own. When the account has no credits, the recording stops as well.
+
+A test throws random events at it: errors before and after the bill, restarts, a wrong clock, two browsers, an automation, new players and a limit that changes. At no moment may the bill be higher than what somebody allowed.
 
 ## Consequences
 
-- Samples in the settings count at ElevenLabs, but not in the budget: each is a tap of its own, and the settings say what it costs.
-- The month of the budget is that of the calendar, while an account fills up on a day of its own. In between, a voice may wait for credits although its budget is new.
+- An engine whose provider bills something that nobody sent, such as a minimum for each sentence, and doesn't say so, can cost more than was counted. ElevenLabs says it.
+- Somebody else who uses the same account isn't counted, only what HomeDarts has it say. Where the account can go on after its credits, the settings say so.
+- Whether an engine is asked for one sentence at a time matters: the answer about the cost comes with the sound.
+- A clock that is wrong while the account is silent can open a month too early. Nobody could know.
 - The model costs of today are in `moods.py` for the case that the account doesn't tell them.
 - A model that doesn't act would read a tag aloud, so only `eleven_v4`, `eleven_v4_turbo` and `eleven_v3` get tags.
 - Voice design, speech to speech, sound effects and music go past Home Assistant's integration as well. Whether they may use the same client is decided with them.

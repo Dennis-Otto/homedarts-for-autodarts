@@ -77,10 +77,11 @@ def speaks_at(hass: HomeAssistant, engine: str, platform: str, state: str) -> No
 
 
 @pytest.fixture
-def engine(hass):
-    """Piper, which speaks at home."""
+def engine(hass, hass_storage):
+    """Piper, which speaks at home. Home Assistant keeps nothing for the next test."""
     speaks_at(hass, ENGINE, "wyoming", "unknown")
-    with Engine() as fake:
+    # A pack that is paid for is on the disk after each sound, which takes its time.
+    with Engine() as fake, patch("os.fsync"):
         yield fake
 
 
@@ -110,6 +111,10 @@ async def ask(client, kind: str, **message) -> dict:
     return answer
 
 
+# What somebody allows an engine that may cost, enough for every pack of these tests.
+ALLOWS = {"limit": 1_000_000, "grows": False, "names": True}
+
+
 async def record(hass, client, **what) -> dict:
     """Record to the end, and how the recording ended."""
     answer = await ask(client, "record_voice", language="de-CH", **what)
@@ -135,7 +140,9 @@ def names_of(pack: Path) -> dict[str, str]:
     return json.loads((pack / MARK).read_text("utf-8"))["names"]
 
 
-async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_client):
+async def test_the_settings_show_the_engines_and_their_voices(
+    hass, hass_ws_client, hass_storage
+):
     """Those at home first, by what their integration says of itself, each voice once,
     and an engine without voices by its languages."""
     await engines.async_get_integration(hass, "homeassistant")
@@ -167,6 +174,8 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
     plain |= {"announcer": False}
     british = {"language": "en_GB", "moods": [], "announcer": False}
     free = {"costs": False, "characters": None, "account": None, "more": None}
+    free |= {"budget": None}
+    unlimited = {"limit": None, "spent": 0, "grows": False, "names": False}
     characters = answer["result"]["engines"][2]["characters"]
     assert answer["result"]["engines"] == [
         {
@@ -201,6 +210,7 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
             # So it may also send a bill.
             "costs": True,
             "characters": characters,
+            "budget": unlimited | {"engine": "tts.nobodys"},
         },
     ]
     assert 4_000 < characters["sober"] < characters["lively"] < characters["party"]
@@ -236,6 +246,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
         "total": total,
         "state": "done",
         "error": None,
+        "stopped": False,
     }
     pack = board.folder / PACK
     said = words(pack)
@@ -789,7 +800,8 @@ async def test_a_pack_of_another_home_is_a_copied_one(
     assert (await ask(client, "voice_pack", pack="shared"))["result"][
         "recorded"
     ] is False
-    assert (await record(hass, client, pack="shared"))["state"] == "failed"
+    copied = await ask(client, "record_voice", language="de-CH", pack="shared")
+    assert "wurde nicht erzeugt" in copied["error"]["message"]
     with pytest.raises(ServiceValidationError) as error:
         await generate(hass, pack="shared")
     assert error.value.translation_key == "voice_pack_recorded"
@@ -799,13 +811,15 @@ async def test_a_pack_of_another_home_is_a_copied_one(
 async def test_a_pack_copied_there_is_never_changed(hass, hass_ws_client, board):
     client = await hass_ws_client(hass)
     pack = recorded(board.folder / "russ-bray", "180.mp3")
-    for name in ("russ-bray", "../media"):
-        end = await record(hass, client, pack=name)
-        assert end["state"] == "failed"
-        assert "wurde nicht erzeugt" in end["error"]
+
+    async def refused(name: str) -> bool:
+        answer = await ask(client, "record_voice", language="de-CH", pack=name)
+        return "wurde nicht erzeugt" in answer["error"]["message"]
+
+    assert await refused("russ-bray") and await refused("../media")
     # Also with a mark that lost its voice.
     (pack / MARK).write_text("{}", "utf-8")
-    assert (await record(hass, client, pack="russ-bray"))["state"] == "failed"
+    assert await refused("russ-bray")
     assert (await ask(client, "voice_packs"))["result"]["packs"][0]["missing"] == 0
     assert words(pack).keys() == {"180"}
 
@@ -855,7 +869,7 @@ async def test_an_engine_that_costs_says_nothing_twice(
     speaks_at(hass, CLOUD, "elevenlabs", "unknown")
     voice = {"engine": CLOUD, "language": "en", "name": "Brian"}
     client = await hass_ws_client(hass)
-    await record(hass, client, voice=voice)
+    await record(hass, client, voice=voice, budget=ALLOWS)
     pack = board.folder / "Brian en"
     (pack / "draw.mp3").unlink()
     engine.rendered.clear()

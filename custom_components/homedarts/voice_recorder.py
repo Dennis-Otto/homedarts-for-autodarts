@@ -10,12 +10,14 @@ into the folder stays as it is, also one that HomeDarts recorded in another home
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import json
 import logging
 import math
 import re
 from collections.abc import Awaitable, Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -32,24 +34,23 @@ from homeassistant.util.hass_dict import HassKey
 
 from .calls import phrases, speaks
 from .const import DOMAIN
-from .elevenlabs import Account, OutOfCreditsError, announcers, async_account
+from .elevenlabs import Account, announcers, async_account
 from .engines import (
     async_at_home,
     async_may_cost,
+    async_purse,
+    async_say,
     engine_entity,
     missing_voice,
     moods_of,
     platform_of,
     require_engine,
-    speaker,
 )
 from .moments import parse_moment
 from .moods import ELEVENLABS, Feeling, Mood, felt, pointed, ways
 from .pack_calls import CALLS
 from .pack_files import (
     AUDIO_TYPES,
-    NAMES_LIMIT,
-    Budget,
     Mark,
     Voice,
     pack_sounds,
@@ -58,20 +59,19 @@ from .pack_files import (
 )
 from .pack_recording import (
     Names,
-    PausedError,
     async_calls,
-    async_change_budget,
     async_complete_voice_pack,
     async_record_pack,
     async_state,
+    async_voice_of,
     failed,
     new_recipe,
     packs_folder,
     price,
     recording,
-    this_month,
 )
 from .spelling import spelled
+from .voice_budget import NoRoomError, PausedError, Why, books
 from .voices import PACK_LENGTH, async_home, valid_pack, voice_folder
 
 if TYPE_CHECKING:
@@ -85,9 +85,14 @@ LAST: HassKey[Recording] = HassKey(f"{DOMAIN}_voice_recording")
 
 KEEPING: HassKey[Keeping] = HassKey(f"{DOMAIN}_voice_names")
 
-# After an engine had no credits left, nobody asks it again for so long without a tap.
-BROKE: HassKey[dict[str, datetime]] = HassKey(f"{DOMAIN}_voice_no_credits")
-BROKE_FOR = timedelta(hours=12)
+# After a voice that may cost had failed, also for want of credits, nobody asks its engine
+# again for so long without a tap: each attempt may cost as much as a sound that is there.
+FAILED: HassKey[dict[str, datetime]] = HassKey(f"{DOMAIN}_voice_failed")
+FAILED_FOR = timedelta(hours=12)
+# What the engines that may cost have said as samples since Home Assistant started, and how
+# much of it is kept: the same words again cost nothing, on whatever screen.
+SAMPLES: HassKey[Samples] = HassKey(f"{DOMAIN}_voice_samples")
+MANY_SAMPLES = 60
 # After so long without a dart, nobody plays a game any more that still stands there.
 LEFT_STANDING = timedelta(minutes=10)
 
@@ -101,10 +106,19 @@ class Recording:
     pack: str
     done: int = 0
     total: int = 0
-    # recording, done, failed or, by an engine that has said what it may, paused, the last
-    # two with the reason in the language of the user.
+    # recording, done, failed or, by an engine that has said what it may or by somebody who
+    # stopped it, paused, the last two with the reason in the language of the user.
     state: str = "recording"
     error: str | None = None
+    stopped: bool = False
+
+
+@dataclass
+class Samples:
+    """What was said, by what it was asked with, and one question at a time."""
+
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    said: dict[str, tuple[str, bytes]] = field(default_factory=dict)
 
 
 @dataclass
@@ -119,8 +133,6 @@ class Keeping:
     touched: datetime | None = None
     speaks: bool = False
     aside: bool = False
-    # Who waits to change something in a pack.
-    waits: int = 0
 
 
 @callback
@@ -188,10 +200,13 @@ def _packs(voices: Path, home: str) -> Packs:
     ]
 
 
-async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
+async def async_voice_packs(
+    hass: HomeAssistant, admin: bool = True
+) -> list[dict[str, Any]]:
     """The packs to choose from: the number of their sounds, and of a pack that the
     integration recorded how many calls it lacks or says with other words than today, and
-    names where it has any, and how many files are somebody's own."""
+    names where it has any, and how many files are somebody's own. What a voice costs is for
+    the administrators, who may change it."""
     found = voice_folder(hass)
     if found is None:
         return []
@@ -214,22 +229,28 @@ async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "missing": missing,
                 # The files that somebody has put into a recorded pack, which stay.
                 "own": own,
-                "budget": await _budget(hass, mark),
+                "budget": (
+                    await _budget(hass, mark.voice.engine)
+                    if admin and mark and mark.voice
+                    else None
+                ),
             }
         )
     return packs
 
 
-async def _budget(hass: HomeAssistant, mark: Mark | None) -> dict[str, Any] | None:
-    """What a pack may cost in a month and what it has cost, and what of it goes without a
-    tap; None where nobody pays."""
-    if not mark or not mark.voice or not await async_may_cost(hass, mark.voice.engine):
+async def _budget(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
+    """What an engine may cost in a month and what it has cost, with all its voices, and what
+    of it goes without a tap; None where nobody pays."""
+    if not await async_may_cost(hass, engine):
         return None
+    allowed = await books(hass).async_of(engine)
     return {
-        "limit": mark.budget.limit,
-        "spent": math.ceil(mark.budget.after("", this_month()).spent),
-        "grows": mark.budget.grows and mark.budget.limit is not None,
-        "names": mark.budget.names > 0,
+        "engine": engine,
+        "limit": allowed.limit,
+        "spent": math.ceil(allowed.spent),
+        "grows": allowed.grows,
+        "names": allowed.names,
     }
 
 
@@ -299,6 +320,7 @@ async def _engine(
         "costs": costs,
         "characters": await _characters(hass, first, model) if costs else None,
         "account": account.told() if account else None,
+        "budget": await _budget(hass, engine),
         # Those for announcers first, then those with moods.
         "voices": sorted(
             voices, key=lambda one: (not one["announcer"], not one["moods"])
@@ -330,19 +352,34 @@ async def async_voice_samples(
     model: str | None = None,
 ) -> list[dict[str, str]]:
     """Sentences as a pack of this voice would say them: with its moods and a bit of its
-    punctuation, or, without a feeling, each in the mood asked for."""
+    punctuation, or, without a feeling, each in the mood asked for. An engine that may cost
+    says each of them once."""
     require_engine(hass, voice.engine)
     recipe = new_recipe(hass, voice, feeling or Feeling.LIVELY, model=model)
+    purse = await async_purse(hass, voice, recipe.model)
+    samples = hass.data.setdefault(SAMPLES, Samples())
     language = speaks(voice.language)
-    sounds = []
-    for text, mood in say:
+
+    async def hear(text: str, mood: Mood) -> tuple[str, bytes]:
         heard = felt(mood, feeling) if feeling else mood
-        words = pointed(spelled(text, language), heard)
-        suffix, audio = await speaker(hass, voice, recipe, recipe.way(heard), words)()
-        sounds.append(
-            {"type": AUDIO_TYPES[suffix], "audio": base64.b64encode(audio).decode()}
-        )
-    return sounds
+        words, way = pointed(spelled(text, language), heard), recipe.way(heard)
+        if purse is None:
+            return await async_say(hass, None, voice, recipe, way, words, Why.SAMPLE)
+        asked = json.dumps([asdict(voice), recipe.model, way.kept(), words])
+        async with samples.lock:
+            if asked not in samples.said:
+                samples.said[asked] = await async_say(
+                    hass, purse, voice, recipe, way, words, Why.SAMPLE
+                )
+                if len(samples.said) > MANY_SAMPLES:
+                    del samples.said[next(iter(samples.said))]
+            return samples.said[asked]
+
+    sounds = [await hear(text, mood) for text, mood in say]
+    return [
+        {"type": AUDIO_TYPES[suffix], "audio": base64.b64encode(audio).decode()}
+        for suffix, audio in sounds
+    ]
 
 
 def _pack_for(voices: Path, name: str, voice: Voice, home: str) -> str:
@@ -378,29 +415,43 @@ def _refuse_busy(hass: HomeAssistant) -> None:
         )
 
 
+async def _require_limit(hass: HomeAssistant, engine: str) -> None:
+    """Refuse an engine that may cost as long as nobody has said how much."""
+    if not await async_may_cost(hass, engine):
+        return
+    if (await books(hass).async_of(engine)).limit is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="voice_pack_no_limit"
+        )
+
+
 async def async_record_voice(
     hass: HomeAssistant,
     voice: Voice,
     name: str,
     language: str,
     feeling: Feeling = Feeling.LIVELY,
-    new_names: bool = True,
     model: str | None = None,
-    allowed: dict[str, Any] | None = None,
+    allows: dict[str, Any] | None = None,
 ) -> str:
     """Record a pack with a voice and the names of the players, in the background,
     and return its folder; `language` is that of the user, for a failure. A pack of the
     same voice gets everything anew, as long as nobody pays for it, else what is new. An
-    engine that may cost says the names of players to come only with `new_names`, and
-    everything within what is `allowed`: its limit, its price, and whether it grows."""
+    engine that may cost needs a limit, now or from before; what somebody `allows` it from
+    now on holds for everything that it says."""
     _refuse_busy(hass)
+    costs = await async_may_cost(hass, voice.engine)
+    if costs and allows:
+        await books(hass).async_allow(voice.engine, **allows)
+    await _require_limit(hass, voice.engine)
     folder = packs_folder(hass)
     home = await async_home(hass)
     try:
         pack = await hass.async_add_executor_job(_pack_for, folder, name, voice, home)
     except OSError as err:
         raise failed(name, err) from err
-    anew = not await async_may_cost(hass, voice.engine)
+    recipe = new_recipe(hass, voice, feeling, name, model)
+    purse = await async_purse(hass, voice, recipe.model)
     # Another tap may have come first meanwhile.
     _refuse_busy(hass)
     last = hass.data[LAST] = Recording(pack)
@@ -408,43 +459,56 @@ async def async_record_voice(
         hass,
         pack,
         voice,
-        new_recipe(hass, voice, feeling, name, model),
+        recipe,
         players(hass)[0],
-        anew=anew,
-        budget=Budget(NAMES_LIMIT if new_names else 0, **(allowed or {})),
+        anew=not costs,
+        purse=purse,
+        go_on=lambda: not last.stopped,
         step=_step(hass, last),
     )
-    _start(hass, last, work, language)
+    _start(hass, last, work, voice.engine, language)
     return last.pack
 
 
-@callback
-def async_complete_voice(hass: HomeAssistant, pack: str, language: str) -> None:
+async def async_complete_voice(hass: HomeAssistant, pack: str, language: str) -> None:
     """Record what a pack of the integration lacks: the calls that came with a later
     release, and the names of the players in a pack that has names."""
+    _refuse_busy(hass)
+    voice = await async_voice_of(hass, pack)
+    await _require_limit(hass, voice.engine)
+    # Another tap may have come first meanwhile.
     _refuse_busy(hass)
     last = hass.data[LAST] = Recording(pack)
     names, stay = players(hass)
     work = async_complete_voice_pack(
-        hass, pack, names, calls=True, stay=stay, step=_step(hass, last)
+        hass,
+        pack,
+        names,
+        calls=True,
+        stay=stay,
+        go_on=lambda: not last.stopped,
+        step=_step(hass, last),
     )
-    _start(hass, last, work, language)
+    _start(hass, last, work, voice.engine, language)
 
 
-async def async_set_budget(
-    hass: HomeAssistant, pack: str, limit: int, grows: bool, new_names: bool
-) -> None:
-    """Change what a pack may cost in a month; what it has said this month counts on."""
-    _refuse_busy(hass)
-    keeping = hass.data.setdefault(KEEPING, Keeping())
-    keeping.waits += 1
-    try:
-        await async_change_budget(
-            hass, pack, limit=limit, grows=grows, names=NAMES_LIMIT if new_names else 0
-        )
-    finally:
-        keeping.waits -= 1
+async def async_set_budget(hass: HomeAssistant, pack: str, **allows: Any) -> None:
+    """Change what the engine of a pack may cost in a month, from its next sentence on, also
+    while it speaks. What it has said this month counts on."""
+    voice = await async_voice_of(hass, pack)
+    await books(hass).async_allow(voice.engine, **allows)
+    # Whoever says yes is heard at once, also after a failure.
+    hass.data.get(FAILED, {}).pop(voice.engine, None)
     _keep_packs(hass)
+
+
+@callback
+def async_stop_recording(hass: HomeAssistant) -> None:
+    """End the recording that somebody asked for after the sound that is on its way: that
+    one is paid already."""
+    if _tapped(hass):
+        hass.data[LAST].stopped = True
+        _tell(hass)
 
 
 def _step(hass: HomeAssistant, last: Recording) -> Any:
@@ -463,14 +527,28 @@ def _tell(hass: HomeAssistant) -> None:
 
 @callback
 def _start(
-    hass: HomeAssistant, last: Recording, work: Awaitable[Any], language: str
+    hass: HomeAssistant,
+    last: Recording,
+    work: Awaitable[Any],
+    engine: str,
+    language: str,
 ) -> None:
     """Record in the background, whoever closes the page meanwhile."""
+
+    async def record() -> None:
+        await work
+        if last.stopped:
+            why = PausedError("voice_pack_stopped")
+            costs = await async_may_cost(hass, engine)
+            grows = costs and (await books(hass).async_of(engine)).grows
+            raise why.by_itself() if grows or not costs else why
+        # It speaks again, for whatever comes by itself as well.
+        hass.data.get(FAILED, {}).pop(engine, None)
 
     async def run() -> None:
         state = "failed"
         try:
-            await work
+            await record()
             state = "done"
         except PausedError as err:
             state = "paused"
@@ -492,34 +570,43 @@ def _start(
 async def async_reason(
     hass: HomeAssistant, err: HomeAssistantError, language: str
 ) -> str:
-    """An error of the voice packs in the language of the user."""
+    """An error of the voice packs in the language of the user, and what caused it as well,
+    where that is one of ours."""
     text = (await phrases(hass, language)).get(err.translation_key or "")
-    return text.format(**(err.translation_placeholders or {})) if text else str(err)
+    if not text:
+        return str(err)
+    values = dict(err.translation_placeholders or {})
+    if "error" in values and isinstance(err.__cause__, HomeAssistantError):
+        values["error"] = await async_reason(hass, err.__cause__, language)
+    return text.format(**values)
 
 
 async def async_keep_packs(hass: HomeAssistant) -> None:
     """Record the names of new players in the packs that have names, and remove those
     of players who are gone. While nobody plays, the calls that such a pack lacks come as
     well, until a game begins: somebody chose its engine here for whatever it says. An
-    engine that may cost gets them only with a tap, or within the limit of a pack that
-    grows, and names only as far as the pack allows. What fails, as while the engine is off, is tried again when the players
-    change. All of it steps aside for a recording that somebody asks for."""
+    engine that may cost gets both only where somebody has said yes to it, and within its
+    limit. What fails, as while the engine is off, is tried again when the players change,
+    at an engine that may cost only half a day later. All of it steps aside for a recording
+    that somebody asks for."""
     found = voice_folder(hass)
     if found is None:
         return
     home = await async_home(hass)
     keeping = hass.data.setdefault(KEEPING, Keeping())
+    failures = hass.data.setdefault(FAILED, {})
     for pack, _, mark in await hass.async_add_executor_job(_packs, found[1], home):
         if mark is None or mark.voice is None or not mark.speaks_names:
             continue
         names, stay = players(hass)
         engine = mark.voice.engine
-        costs = await async_may_cost(hass, engine)
-        grows = mark.budget.grows and mark.budget.limit is not None
-        calls = _quiet(hass) and (grows or not costs)
-        broke = hass.data.setdefault(BROKE, {})
-        if engine in broke and dt_util.utcnow() - broke[engine] < BROKE_FOR:
-            continue
+        speaks, grows = True, True
+        if costs := await async_may_cost(hass, engine):
+            allowed = await books(hass).async_of(engine)
+            speaks, grows = (allowed.room(why) > 0 for why in (Why.NAME, Why.GROWS))
+            if engine in failures and dt_util.utcnow() - failures[engine] < FAILED_FOR:
+                speaks = grows = False
+        calls = _quiet(hass) and grows
         if _tapped(hass):
             keeping.aside = True
             return
@@ -531,12 +618,17 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
                 names,
                 calls=calls,
                 stay=stay,
-                thrifty=costs,
+                by_itself=True,
+                say_names=speaks,
                 go_on=partial(_goes_on, hass, calls),
             )
+        except NoRoomError as err:
+            _LOGGER.debug("The voice pack %s waits for the next month: %s", pack, err)
         except HomeAssistantError as err:
-            if isinstance(err.__cause__, OutOfCreditsError):
-                broke[engine] = dt_util.utcnow()
+            # What is refused before the engine is asked, such as while it is off, has
+            # cost nothing.
+            if costs and not isinstance(err, ServiceValidationError):
+                failures[engine] = dt_util.utcnow()
             _LOGGER.debug("The voice pack %s lacks sounds: %s", pack, err)
         finally:
             keeping.speaks = False
@@ -545,7 +637,7 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
 @callback
 def _goes_on(hass: HomeAssistant, calls: bool) -> bool:
     """Whether what a pack gets by itself may go on after a sound."""
-    if _tapped(hass) or hass.data[KEEPING].waits:
+    if _tapped(hass):
         hass.data[KEEPING].aside = True
         return False
     return not calls or _quiet(hass)

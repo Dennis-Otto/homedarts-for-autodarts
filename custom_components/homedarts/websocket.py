@@ -26,6 +26,7 @@ from .calls import speaks
 from .card import CARD_RESOURCES
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
 from .darts import valid
+from .elevenlabs import is_off
 from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
@@ -45,12 +46,14 @@ from .plans import (
 )
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
+from .voice_budget import MOST
 from .voice_recorder import (
     RECORDING_CHANGED,
     async_complete_voice,
     async_reason,
     async_record_voice,
     async_set_budget,
+    async_stop_recording,
     async_voice_engines,
     async_voice_packs,
     async_voice_samples,
@@ -80,6 +83,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_sample)
     websocket_api.async_register_command(hass, ws_record_voice)
     websocket_api.async_register_command(hass, ws_voice_budget)
+    websocket_api.async_register_command(hass, ws_stop_recording)
     websocket_api.async_register_command(hass, ws_films)
     websocket_api.async_register_command(hass, ws_clips)
     websocket_api.async_register_command(hass, ws_plans)
@@ -253,7 +257,8 @@ async def ws_voice_packs(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """The voice packs to choose from in the settings of the caller, for every user."""
-    connection.send_result(msg["id"], {"packs": await async_voice_packs(hass)})
+    packs = await async_voice_packs(hass, admin=connection.user.is_admin)
+    connection.send_result(msg["id"], {"packs": packs})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_recording"})
@@ -292,11 +297,18 @@ async def ws_voice_engines(
     """The engines that can record a voice pack in a language, with their voices; for
     administrators, who may record."""
     engines = await async_voice_engines(hass, msg["language"])
-    connection.send_result(msg["id"], {"engines": engines})
+    connection.send_result(
+        msg["id"], {"engines": engines, "elevenlabs_off": is_off(hass)}
+    )
 
 
-# How many characters somebody allows in a month.
-LIMIT = vol.All(int, vol.Range(min=1, max=100_000_000))
+# How many characters somebody allows an engine in a month, 0 for none, and what of them it
+# may say by itself: what a pack lacks, and the names of new players.
+ALLOWS = {
+    vol.Required("limit"): vol.All(int, vol.Range(min=0, max=MOST)),
+    vol.Required("grows"): bool,
+    vol.Required("names"): bool,
+}
 # The voice of an engine to hear or to record.
 VOICE = {
     vol.Required("engine"): cv.entity_domain("tts"),
@@ -364,22 +376,12 @@ async def ws_voice_sample(
             **VOICE,
             vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
         },
-        # Whether an engine that may cost says the names of players to come by itself.
-        vol.Optional("new_names", default=True): bool,
         vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
             str, vol.Coerce(Feeling)
         ),
-        # How many characters the engine may say for the pack in a month, now and later, and
-        # what of a whole one each costs, for an engine that somebody pays for.
-        vol.Optional("budget"): {
-            vol.Required("limit"): LIMIT,
-            vol.Optional("price", default=1.0): vol.All(
-                vol.Coerce(float), vol.Range(min=0.01, max=10)
-            ),
-            # Whether what the pack lacks then comes by itself, each month: only once
-            # somebody has said so.
-            vol.Optional("grows", default=False): bool,
-        },
+        # What somebody allows an engine that may cost, for everything that it says from then
+        # on. Without a limit, now or from before, it is refused.
+        vol.Optional("budget"): ALLOWS,
     }
 )
 @websocket_api.require_admin
@@ -398,13 +400,12 @@ async def ws_record_voice(
                 voice["name"],
                 language,
                 msg["feeling"],
-                msg["new_names"],
                 voice.get("model"),
                 msg.get("budget"),
             )
         else:
             pack = msg.get("pack", "")
-            async_complete_voice(hass, pack, language)
+            await async_complete_voice(hass, pack, language)
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, language)
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
@@ -667,9 +668,7 @@ def ws_controls(
         # The language of the user, for an error.
         vol.Required("language"): LANGUAGE,
         vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
-        vol.Required("limit"): LIMIT,
-        vol.Required("grows"): bool,
-        vol.Required("new_names"): bool,
+        vol.Required("budget"): ALLOWS,
     }
 )
 @websocket_api.require_admin
@@ -677,14 +676,24 @@ def ws_controls(
 async def ws_voice_budget(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Change what an engine that may cost says for a pack in a month, and what of it goes
-    without a tap."""
+    """Change what the engine of a pack may cost in a month, with all its voices, and what
+    of it goes without a tap."""
     try:
-        await async_set_budget(
-            hass, msg["pack"], msg["limit"], msg["grows"], msg["new_names"]
-        )
+        await async_set_budget(hass, msg["pack"], **msg["budget"])
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
         return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/stop_recording"})
+@websocket_api.require_admin
+@callback
+def ws_stop_recording(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """End the recording of a voice pack after its next sound; homedarts/voice_recording
+    tells when it has."""
+    async_stop_recording(hass)
     connection.send_result(msg["id"])

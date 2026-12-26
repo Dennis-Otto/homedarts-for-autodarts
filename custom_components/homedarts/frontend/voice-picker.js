@@ -24,6 +24,8 @@ const NATURAL = "tts.home_assistant_cloud";
 const ELEVENLABS = "elevenlabs";
 // Where Home Assistant sets up its integration for it, which asks for the key.
 const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
+// And where it says what is wrong with one that is there.
+const REPAIR = `/config/integrations/integration/${ELEVENLABS}`;
 const PIPER_DOCS = "https://www.home-assistant.io/integrations/piper/";
 
 const VOICE_CSS = `
@@ -62,6 +64,8 @@ const VOICE_CSS = `
 // How much feeling a pack has, see moods.py, and what a new one has.
 const FEELINGS = ["sober", "lively", "party"];
 const LIVELY = "lively";
+// The limit to begin with for a pack that has none, in characters a month.
+const SOME = 5000;
 
 // What the engines have said on this page: nobody waits, or pays, twice for the same sample,
 // however often or impatiently they tap.
@@ -86,15 +90,16 @@ export function voiceElements(Base) {
       this._recording = null;
       this._error = "";
       this._feeling = LIVELY;
-      // Whether an engine that may cost says the names of new players by itself, and the engine
-      // whose sample is on its way.
-      // What somebody allows an engine or a pack that costs: the limit of a month, whether it goes
-      // on by itself, null until they say so, and whether new names come by themselves. And whose
-      // question is still open, and which pack shows its limit.
+      // What somebody has filled in here for an engine that costs, by its engine: one limit holds
+      // for all its voices. Then the engine whose questions are still open, the pack that shows its
+      // limit, and whether it is recorded once that is kept.
       this._allowed = new Map();
       this._question = null;
       this._limitOf = null;
+      this._recordsThen = false;
+      // The engine whose sample is on its way, and whether ElevenLabs is there without an answer.
       this._speaking = null;
+      this._elevenOff = false;
       this.shadowRoot.addEventListener("click", (event) => {
         const button = event.target.closest("button");
         if (button) this[button.dataset.do](button.dataset);
@@ -102,7 +107,7 @@ export function voiceElements(Base) {
       this.shadowRoot.addEventListener("change", (event) => {
         const { name, value, checked, type, dataset } = event.target;
         if (dataset.allow) {
-          const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : Number(value);
+          const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : value;
           this._allowed.set(dataset.of, { ...this._allowed.get(dataset.of), [dataset.allow]: given });
         }
         if (name === "voice") this._choose(value);
@@ -181,7 +186,7 @@ export function voiceElements(Base) {
       const before = this._recording;
       this._recording = recording;
       const bar = this.shadowRoot.querySelector("progress");
-      if (recording?.state === "recording" && bar) {
+      if (recording?.state === "recording" && bar && recording.stopped === before?.stopped) {
         bar.max = recording.total || 1;
         bar.value = recording.done;
         this.shadowRoot.querySelector(".state").textContent = this._howFar(recording);
@@ -303,8 +308,9 @@ export function voiceElements(Base) {
     }
 
     async _loadEngines() {
-      const { engines } = await this._ask({ type: "homedarts/voice_engines", language: voiceLanguage(this._hass) }, { engines: [] });
-      this._engines = engines;
+      const answer = await this._ask({ type: "homedarts/voice_engines", language: voiceLanguage(this._hass) }, { engines: [] });
+      this._engines = answer.engines;
+      this._elevenOff = answer.elevenlabs_off === true;
       this._draw();
     }
 
@@ -327,44 +333,75 @@ export function voiceElements(Base) {
       return models[select ? select.value : 0];
     }
 
-    // What a complete pack counts, and what somebody allows for it.
-    _costOf(index) {
-      const { characters, engine } = this._engines[index];
-      const price = this._modelOf(index)?.price ?? 1;
-      const count = Math.ceil(characters[this._feeling] * price);
-      return { price, count, ...this._allows(engine, { limit: Math.ceil(count / 1000) * 1000 }) };
+    // What a complete pack counts, by what the account says that a character costs.
+    _count(index) {
+      return Math.ceil(this._engines[index].characters[this._feeling] * (this._modelOf(index)?.price ?? 1));
     }
 
-    // What somebody said here, else what is known, else nothing but that names may come.
-    _allows(of, known) {
-      const said = this._allowed.get(of) ?? {};
-      // Whoever switched new names off for a voice before doesn't want them back without a word.
-      const names = !this._packs?.some(({ budget }) => budget?.names === false);
-      return { grows: null, names, ...known, ...said, limit: said.limit || known.limit };
+    // What an engine may say: what somebody has filled in here, else what holds already, else what
+    // a whole voice needs. Nothing answers for them whether it goes on by itself, until they have.
+    _allows({ engine, limit, grows, names }, enough) {
+      const said = this._allowed.get(engine) ?? {};
+      const asked = String(said.limit ?? limit ?? enough).trim();
+      // Whoever has a pack of it without new names doesn't get them without a word.
+      const known = limit !== null || names || this._packs?.some(({ budget }) => budget?.engine === engine);
+      return {
+        limit: asked,
+        valid: /^\d{1,8}$/.test(asked),
+        grows: said.grows ?? (limit === null ? null : grows),
+        names: said.names ?? (known ? names : true),
+      };
+    }
+
+    // What to send of it, or null while a question is open, which then says so.
+    _allowance(budget, enough) {
+      const { limit, valid, grows, names } = this._allows(budget, enough);
+      this._error = "";
+      if (valid && grows !== null) {
+        this._question = null;
+        return { limit: Number(limit), grows, names };
+      }
+      // Nobody spends anything month after month without a word: the questions want an answer.
+      this._question = budget.engine;
+      this._draw();
+      this.shadowRoot.querySelector(".open input").focus();
+      return null;
     }
 
     // The new pack is chosen as soon as its recording starts: whoever saves the settings and
     // closes the page has it on the scoreboard once it is there.
     async _record({ index }) {
-      const name = this._voiceOf(index).name ?? this._engines[index].name;
+      const { budget, name: engine } = this._engines[index];
+      const name = this._voiceOf(index).name ?? engine;
       const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling };
-      if (this._engines[index].costs) {
-        const { limit, price, grows, names } = this._costOf(index);
-        // Nobody spends anything month after month without a word: the question wants an answer.
-        if (grows === null) {
-          this._question = this._engines[index].engine;
-          this._draw();
-          this.shadowRoot.querySelector(".open input").focus();
-          return;
-        }
-        this._question = null;
-        Object.assign(asked, { new_names: names, budget: { limit, price, grows } });
+      if (budget) {
+        asked.budget = this._allowance(budget, this._enough(index));
+        if (!asked.budget) return;
       }
       await this._start(asked);
     }
 
+    // The limit to begin with: a whole voice, rounded up.
+    _enough(index) {
+      return Math.ceil(this._count(index) / 1000) * 1000;
+    }
+
+    // A pack of an engine that may cost needs a limit first, also one of an automation.
     async _complete({ pack }) {
+      const { budget } = this._packs.find((one) => one.pack === pack);
+      if (budget && budget.limit === null) {
+        this._limitOf = pack;
+        this._recordsThen = true;
+        this._draw();
+        this.shadowRoot.querySelector(".box input").focus();
+        return;
+      }
       await this._start({ pack });
+    }
+
+    async _stop() {
+      await this._ask({ type: "homedarts/stop_recording" }, null);
+      this._draw();
     }
 
     async _start(what) {
@@ -373,6 +410,7 @@ export function voiceElements(Base) {
       const answer = await this._ask({ type: "homedarts/record_voice", language: language(this._hass), ...what }, null);
       if (answer) {
         this._opened = false;
+        this._allowed.clear();
         if (answer.pack !== this._data) {
           this._former = former;
           this._chooseSoon(answer.pack);
@@ -447,29 +485,37 @@ export function voiceElements(Base) {
       return this._row(pack, pack, hint, pack === own, "_pack", limit + complete) + shown;
     }
 
-    // What a pack may cost, for whoever changes their mind.
+    // What a pack may cost, for whoever changes their mind or has never been asked.
     _limitBox(pack, budget) {
-      return `<div class="box">${this._allowance(this._packKey(pack), this._allows(this._packKey(pack), { ...budget, limit: budget.limit ?? 5000 }))}
-        <button type="button" class="main" data-do="_keepLimit" data-pack="${escapeHtml(pack)}" data-focus="keep limit">${escapeHtml(this._t("voice_budget_keep"))}</button></div>`;
-    }
-
-    // A pack may be called like an engine.
-    _packKey(pack) {
-      return `pack ${pack}`;
+      const first = this._recordsThen ? `<p role="status">${escapeHtml(this._t("voice_limit_first"))}</p>` : "";
+      const keep = this._t(this._recordsThen ? "voice_budget_record" : "voice_budget_keep");
+      return `<div class="box">${first}${this._questions(budget, SOME)}
+        <button type="button" class="main" data-do="_keepLimit" data-pack="${escapeHtml(pack)}" data-focus="keep limit">${escapeHtml(keep)}</button></div>`;
     }
 
     _limit({ pack }) {
       this._limitOf = this._limitOf === pack ? null : pack;
+      this._recordsThen = false;
+      this._question = null;
+      this._allowed.clear();
       this._draw();
     }
 
     async _keepLimit({ pack }) {
-      const { budget } = this._packs.find((one) => one.pack === pack);
-      const { limit, grows, names } = this._allows(this._packKey(pack), { ...budget, limit: budget.limit ?? 5000 });
-      this._error = "";
-      const message = { type: "homedarts/voice_budget", language: language(this._hass), pack, limit, grows, new_names: names };
-      if ((await this._ask(message, "refused")) !== "refused") this._limitOf = null;
+      const budget = this._allowance(this._packs.find((one) => one.pack === pack).budget, SOME);
+      if (!budget) return;
+      const message = { type: "homedarts/voice_budget", language: language(this._hass), pack, budget };
+      const kept = (await this._ask(message, "refused")) !== "refused";
+      const records = kept && this._recordsThen;
+      if (kept) {
+        this._limitOf = null;
+        this._recordsThen = false;
+        this._allowed.clear();
+      }
+      // The list of the engines has the limit as well.
+      if (this._opened) this._loadEngines();
       await this._loadPacks();
+      if (records) await this._start({ pack });
     }
 
     _row(value, name, hint, checked, sample = "", more = "") {
@@ -488,9 +534,13 @@ export function voiceElements(Base) {
     }
 
     _progress(recording) {
+      const { stopped } = recording;
+      const stop = this._admin
+        ? `<button type="button" data-do="_stop" data-focus="stop"${stopped ? " disabled" : ""}>${escapeHtml(this._t(stopped ? "voice_stopping" : "voice_stop"))}</button>`
+        : "";
       return `<div class="box"><p class="state" id="state">${escapeHtml(this._howFar(recording))}</p>
         <progress max="${recording.total || 1}" value="${recording.done}" aria-labelledby="state"></progress>
-        <p role="status">${escapeHtml(this._t("voice_recording_hint"))}</p></div>`;
+        <p role="status">${escapeHtml(this._t("voice_recording_hint"))}</p>${stop}</div>`;
     }
 
     _better() {
@@ -508,11 +558,13 @@ export function voiceElements(Base) {
       return `${button}<div class="box">${hint}${ways}${connected ? "" : this._connect()}</div>`;
     }
 
-    // ElevenLabs stands here also before somebody has connected it.
+    // ElevenLabs stands here also before somebody has connected it, and while it doesn't answer,
+    // as with a key that is no longer valid: connecting it once more would only make a second one.
     _connect() {
-      return `<div class="engine"><div><strong>ElevenLabs</strong><p>${escapeHtml(this._t("voice_eleven"))}</p>
-        <p>${escapeHtml(this._t("voice_eleven_key"))}</p></div>
-        <a href="${CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t("voice_eleven_connect"))}</a></div>`;
+      const off = this._elevenOff;
+      const words = off ? ["voice_eleven_off"] : ["voice_eleven", "voice_eleven_key"];
+      return `<div class="engine"><div><strong>ElevenLabs</strong>${words.map((key) => `<p>${escapeHtml(this._t(key))}</p>`).join("")}</div>
+        <a href="${off ? REPAIR : CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t(off ? "voice_eleven_look" : "voice_eleven_connect"))}</a></div>`;
     }
 
     _numbers(values) {
@@ -529,36 +581,44 @@ export function voiceElements(Base) {
         <div class="chips">${choices.join("")}</div><p>${escapeHtml(this._t("voice_feeling_hint"))}</p></fieldset>`;
     }
 
-    // Said before anything is spent: what the pack counts, what the account has left, what
-    // somebody allows in a month, and what of it goes without a tap.
-    _costs({ costs, account, engine }, index) {
-      if (!costs) return "";
-      const cost = this._costOf(index);
-      const { count } = cost;
-      const words = [this._t("voice_costs", this._numbers({ count }))];
-      if (!account) words.push(this._t("voice_may_cost"));
-      else if (account.left === null) words.push(this._t("voice_left_unknown"));
-      else {
+    // Said before anything is spent: what the pack counts, that it may cost money, what the account
+    // has left and whether it goes on after that, and what somebody allows in a month.
+    _costs({ budget, account }, index) {
+      if (!budget) return "";
+      const words = [this._t("voice_costs", this._numbers({ count: this._count(index) })), this._t("voice_may_cost")];
+      if (account?.left === null) words.push(this._t("voice_left_unknown"));
+      else if (account) {
         words.push(this._t("voice_left", this._numbers({ left: account.left, limit: account.limit })));
         if (account.resets) words.push(this._t("voice_left_until", { date: formatDateTime(this._hass, account.resets * 1000) }));
+        if (account.extends) words.push(this._t("voice_extends"));
       }
-      return `<div><p>${escapeHtml(words.join(" "))} ${escapeHtml(this._t("voice_sample_costs"))}</p>${this._allowance(engine, cost)}</div>`;
+      words.push(this._t("voice_sample_costs"));
+      return `<div><p>${escapeHtml(words.join(" "))}</p>${this._questions(budget, this._enough(index))}</div>`;
     }
 
-    // The limit of a month, the question whether it goes on by itself, which nothing here answers
-    // for anybody, and new names.
-    _allowance(of, { limit, grows, names }) {
-      const field = (allow, type, more) => `<input type="${type}" data-of="${escapeHtml(of)}" data-allow="${allow}" data-focus="${escapeHtml(`${allow} ${more.focus ?? ""} ${of}`)}" ${more.html}>`;
+    // The limit of a month for a whole engine, what it has said of it, the question whether missing
+    // calls come by themselves, which nothing here answers for anybody, and new names.
+    _questions(budget, enough) {
+      const { engine } = budget;
+      const { limit, valid, grows, names } = this._allows(budget, enough);
+      const field = (allow, type, html, more = "") =>
+        `<input type="${type}" data-of="${escapeHtml(engine)}" data-allow="${allow}" data-focus="${escapeHtml(`${allow} ${more} ${engine}`)}" ${html}>`;
       const answer = (yes) => {
-        const html = `name="grows ${escapeHtml(of)}" value="${yes ? "yes" : "no"}"${grows === yes ? " checked" : ""}`;
-        return `<label>${field("grows", "radio", { focus: yes, html })}${escapeHtml(this._t(yes ? "voice_grow_yes" : "voice_grow_no"))}</label>`;
+        const html = `name="grows ${escapeHtml(engine)}" value="${yes ? "yes" : "no"}"${grows === yes ? " checked" : ""}`;
+        return `<label>${field("grows", "radio", html, yes)}${escapeHtml(this._t(yes ? "voice_grow_yes" : "voice_grow_no"))}</label>`;
       };
-      const open = this._question === of && grows === null;
-      return `<label class="limit"><span>${escapeHtml(this._t("voice_limit"))}</span>${field("limit", "number", { html: `inputmode="numeric" min="500" step="500" value="${limit}"` })}</label>
-        <p>${escapeHtml(this._t("voice_limit_hint"))}</p>
-        <fieldset class="feeling${open ? " open" : ""}"><legend>${escapeHtml(this._t("voice_grow_ask", this._numbers({ limit })))}</legend>
-          <div class="chips">${answer(true)}${answer(false)}</div>${open ? `<p class="error" role="alert">${escapeHtml(this._t("voice_grow_first"))}</p>` : ""}</fieldset>
-        <label>${field("names", "checkbox", { html: names ? "checked" : "" })}${escapeHtml(this._t("voice_new_names"))}</label>`;
+      const asks = this._question === engine;
+      const wrong = (key) => `<p class="error" role="alert">${escapeHtml(this._t(key))}</p>`;
+      const noNumber = asks && !valid;
+      const noAnswer = asks && valid && grows === null;
+      const hints = [this._t("voice_limit_hint")];
+      if (budget.spent) hints.push(this._t("voice_counted", this._numbers({ spent: budget.spent })));
+      const number = `inputmode="numeric" min="0" step="1" value="${escapeHtml(limit)}"${noNumber ? ' aria-invalid="true"' : ""}`;
+      return `<label class="limit${noNumber ? " open" : ""}"><span>${escapeHtml(this._t("voice_limit"))}</span>${field("limit", "number", number)}</label>
+        ${noNumber ? wrong("voice_limit_number") : ""}<p>${escapeHtml(hints.join(" "))}</p>
+        <fieldset class="feeling${noAnswer ? " open" : ""}"><legend>${escapeHtml(this._t("voice_grow_ask", this._numbers({ limit: valid ? Number(limit) : 0 })))}</legend>
+          <div class="chips">${answer(true)}${answer(false)}</div>${noAnswer ? wrong("voice_grow_first") : ""}</fieldset>
+        <label>${field("names", "checkbox", names ? "checked" : "")}${escapeHtml(this._t("voice_new_names"))}</label>`;
     }
 
     // The models of ElevenLabs, where the account has several.

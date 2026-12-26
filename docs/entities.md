@@ -1243,10 +1243,13 @@ Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine o
 | `pack` | folder name | The name of the pack, up to 64 letters, digits, spaces, dots, dashes and underscores, such as `piper-en`; required |
 | `voice` | text | A voice of the engine, such as `en_GB-alan-medium` for Piper; without one, the engine's own |
 | `feeling` | `sober`, `lively`, `party` | [How the calls sound](scoreboard.md#moods-and-party), `lively` by default; `sober` has every call once, about 500 sounds |
+| `limit` | 0 to 100,000,000 | For an engine that may cost, such as ElevenLabs: how many characters it may say in a month, with all its voices |
 
 In detail:
 
 - **`language`:** The calls are in its language, English, German, Dutch, French or Spanish, and English for any other.
+- **`limit`:** The [limit of the engine](scoreboard.md#elevenlabs), which stays set, and one from the settings holds as well. Without any, the action records all the same, and a repair notice suggests a limit.
+- **An engine that may cost** says only what the pack lacks or what has got other words or another voice since, so a second call of the same action costs nothing. When the limit is reached, what is recorded stays in the pack, and the action fails with the reason; call it again in the next month.
 
 ```yaml
 action: homedarts.generate_voice_pack
@@ -1259,7 +1262,7 @@ data:
 
 The pack has the points `0`, said as "No score", to `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` to `yr_170`, and every dart for the dart caller: `s1` to `s20`, `d1` to `d20`, `t1` to `t20`, `bull`, `bullseye` and `outside`, and `bs_target_is` and `bs_any_double` for the targets of the training and party games, and [the calls that darts-caller has no file for](scoreboard.md#voice-packs). The names of players are only in a pack recorded in [the settings of the caller](scoreboard.md#a-better-voice), which list the engines to choose from. It takes as long as the engine needs for so many short sentences, a few minutes. One pack is recorded at a time; a second call meanwhile is refused. The sounds are recorded next to the pack and replace it only when all of them are done, so a pack that fails halfway leaves the one before as it was. The action replaces only a pack it recorded itself, and files that somebody has put into that one stay in it: a folder of that name with other files, such as a pack of darts-caller, stays as it is, and the action asks for another name.
 
-**Response:** with `response_variable`, `pack` is the name of the pack, `folder` its folder and `sounds` the number of its sounds.
+**Response:** with `response_variable`, `pack` is the name of the pack, `folder` its folder and `sounds` the number of its sounds. For an engine that may cost, `characters` is what the action has counted.
 
 ### Link a player to a person: `homedarts.link_player`
 

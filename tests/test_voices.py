@@ -17,6 +17,7 @@ from homeassistant.exceptions import (
     ServiceValidationError,
     Unauthorized,
 )
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.homedarts import pack_files, pack_recording, voices
@@ -328,7 +329,11 @@ def recipe_of(pack: Path) -> dict:
 
 
 @pytest.fixture
-def engine(hass):
+def engine(hass, hass_storage):
+    """Piper, which speaks at home, so nobody pays for it."""
+    er.async_get(hass).async_get_or_create(
+        "tts", "wyoming", ENGINE, suggested_object_id=ENGINE.split(".")[1]
+    )
     hass.states.async_set(ENGINE, "unknown")
     with Engine() as fake:
         yield fake
@@ -443,7 +448,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     # How it was made stands beside its sounds, for whoever has the same voice.
     assert recipe_of(pack) == {
         "version": 1,
-        "platform": None,
+        "platform": "wyoming",
         "engine": ENGINE,
         "language": "de-DE",
         "voice": "de_DE-thorsten-medium",

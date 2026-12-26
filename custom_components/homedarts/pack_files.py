@@ -16,7 +16,7 @@ import os
 import re
 from collections import Counter
 from collections.abc import Container, Iterable, Mapping
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePath
 from typing import Any
 from zlib import crc32
@@ -158,39 +158,19 @@ class Recipe:
 # How many characters new names may use in a month at an engine that somebody may pay for,
 # where nobody said otherwise.
 NAMES_LIMIT = 500
+MONTH = re.compile(r"\d{4}-\d\d")
 
 
 @dataclass(frozen=True)
 class Budget:
-    """What an engine that may cost may say for a pack in a month, in characters: `names`
-    of new players without a tap, 0 for none, and everything together up to a `limit`, None
-    where nobody has set one. A pack that `grows` gets what it lacks by itself within its
-    limit. A character may cost less than a whole one, by the model: that is the `price`.
-    What it has `spent` is that of a month, such as 2026-12."""
+    """What 2.21 kept in a pack about an engine that may cost: how many characters the names
+    of new players may use in a month, 0 for none, and what they have used in which month,
+    such as 2026-12. It is read once, for voice_budget.py, which decides now, and stays as it
+    is for whoever goes back to that version."""
 
     names: int = NAMES_LIMIT
     month: str = ""
     spent: float = 0
-    limit: int | None = None
-    price: float = 1
-    grows: bool = False
-
-    def after(self, text: str, month: str) -> Budget:
-        """What it has said after a sentence; each month begins with nothing."""
-        spent = self.spent if self.month == month else 0
-        return replace(self, month=month, spent=spent + len(text) * self.price)
-
-    def names_within(self, names: Iterable[str], month: str) -> list[str]:
-        """The names that need no tap: up to the limit of the pack, else up to that of
-        names."""
-        found: list[str] = []
-        room = self.names if self.limit is None else self.limit
-        now = self
-        for name in names if self.names else ():
-            if (after := now.after(name, month)).spent <= room:
-                now = after
-                found.append(name)
-        return found
 
 
 @dataclass(frozen=True)
@@ -333,15 +313,11 @@ def read_mark(pack: Path, home: str) -> Mark | None:
 
 def _read_budget(saved: object) -> Budget:
     saved = saved if isinstance(saved, dict) else {}
-    names, month, limit = (saved.get(key) for key in ("names", "month", "limit"))
-    numbers = read_numbers(saved)
+    names, month = saved.get("names"), saved.get("month")
     return Budget(
         names if isinstance(names, int) else NAMES_LIMIT,
-        month if isinstance(month, str) else "",
-        numbers.get("spent", 0),
-        limit if isinstance(limit, int) else None,
-        numbers.get("price", 1),
-        saved.get("grows") is True,
+        month if isinstance(month, str) and MONTH.fullmatch(month) else "",
+        max(0, read_numbers(saved).get("spent", 0)),
     )
 
 
@@ -467,15 +443,19 @@ def name_files(players: Iterable[str], calls: Iterable[str]) -> dict[str, str]:
 # -- writing ------------------------------------------------------------------------
 
 
-def write(folder: Path, name: str, content: bytes) -> None:
+def write(folder: Path, name: str, content: bytes, lasting: bool = False) -> None:
     """A file of a pack that may be played meanwhile; runs in the executor. What is left of
     an earlier try goes first, and is never written through: a pack may come from anywhere,
-    also with a link that leads elsewhere."""
+    also with a link that leads elsewhere. One that is `lasting` is there even if the power
+    fails right after it."""
     unfinished = folder / f".{name}"
     unfinished.unlink(missing_ok=True)
     try:
         with unfinished.open("xb") as file:
             file.write(content)
+            if lasting:
+                file.flush()
+                os.fsync(file.fileno())
         unfinished.replace(folder / name)
     except OSError:
         unfinished.unlink(missing_ok=True)
@@ -529,7 +509,12 @@ def audio_format(path: Path) -> str:
 
 
 def keep_sound(
-    folder: Path, file: str, suffix: str, audio: bytes, known: bool = True
+    folder: Path,
+    file: str,
+    suffix: str,
+    audio: bytes,
+    known: bool = True,
+    lasting: bool = False,
 ) -> None:
     """A recorded sound in a pack, in place of an earlier one, which an engine may have
     spoken in another format; one that isn't `known` to be of a recording goes into a
@@ -539,7 +524,7 @@ def keep_sound(
         before.mkdir(exist_ok=True)
         if not (before / path.name).exists():
             write(before, path.name, path.read_bytes())
-    write(folder, f"{file}{suffix}", audio)
+    write(folder, f"{file}{suffix}", audio, lasting)
     for other in AUDIO_TYPES.keys() - {suffix}:
         (folder / f"{file}{other}").unlink(missing_ok=True)
 
@@ -551,5 +536,15 @@ def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
     for file in gone:
         for path in (*files_of(folder, file), *files_of(folder / BEFORE, file)):
             path.unlink()
-    write(folder, RECIPE, recipe_text(mark).encode())
-    write(folder, MARK, mark_text(mark).encode())
+    for name, text in ((RECIPE, recipe_text(mark)), (MARK, mark_text(mark))):
+        content = text.encode()
+        # A pack that is paid for is kept after each sound, and most of it stays the same.
+        if not _holds(folder / name, content):
+            write(folder, name, content, lasting=True)
+
+
+def _holds(path: Path, content: bytes) -> bool:
+    try:
+        return path.read_bytes() == content
+    except OSError:
+        return False

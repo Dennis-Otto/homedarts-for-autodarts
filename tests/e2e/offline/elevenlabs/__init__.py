@@ -9,6 +9,7 @@ internet. Every sentence is a tone, as with the stand-in voice.
 """
 
 import json
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -34,7 +35,6 @@ CREDITS = {
     "tier": "free",
     "character_count": 1_800,
     "character_limit": 10_000,
-    "next_character_count_reset_unix": 1_798_761_600,
 }
 
 
@@ -60,13 +60,20 @@ def answer(request: httpx.Request) -> httpx.Response:
             ],
         )
     if path == "/v1/user/subscription":
-        return httpx.Response(200, json=CREDITS)
+        turns = int(time.time()) + 20 * 86_400
+        return httpx.Response(
+            200, json=CREDITS | {"next_character_count_reset_unix": turns}
+        )
     asked = json.loads(request.content)
     steady = (asked.get("voice_settings") or {}).get("stability", 0.5)
     known = path.removeprefix("/v1/text-to-speech/") in {voice for voice, *_ in VOICES}
     if not known or steady not in (0.0, 0.5, 1.0):
         return httpx.Response(400, json={"detail": {"message": f"Refused: {asked}"}})
-    return httpx.Response(200, content=tone(asked["text"]))
+    [price] = [
+        model["price"] for model in MODELS if model["model_id"] == asked["model_id"]
+    ]
+    cost = {"character-cost": str(round(len(asked["text"]) * price))}
+    return httpx.Response(200, content=tone(asked["text"]), headers=cost)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

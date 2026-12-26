@@ -4465,6 +4465,11 @@ def grows(page: Page, voice: Locator) -> None:
     expect(said).to_contain_text("The limit of 300 characters", timeout=60000)
     chosen = voice.locator(".voice", has=page.locator("input:checked"))
     expect(chosen).to_contain_text("Still growing")
+    counted = re.search(r"growing: (\d+) of 300", chosen.inner_text())
+    check(
+        counted is not None and 200 < int(counted[1]) <= 300,
+        f"The voice has said: {chosen.inner_text()}",
+    )
     check(voice.locator(".error").count() == 0, "The settings show an error")
     page.evaluate(REMOVE_VOICE, entry)
 

@@ -25,7 +25,6 @@ from custom_components.homedarts.pack_files import (
     BEFORE,
     MARK,
     RECIPE,
-    Budget,
     Mark,
     Recipe,
     Sound,
@@ -37,9 +36,11 @@ from custom_components.homedarts.pack_files import (
     remember,
     write,
 )
+from custom_components.homedarts.voice_budget import books
 
 from .local_helpers import until
 from .test_voice_recorder import (
+    ALLOWS,
     CLOUD,
     MOODY,
     PACK,
@@ -72,7 +73,10 @@ def few():
     def of_these(*args, **how):
         return [call for call in calls(*args, **how) if call.file in FEW]
 
-    with patch.object(pack_recording, "pack_calls", of_these):
+    with (
+        patch.object(pack_recording, "pack_calls", of_these),
+        patch.object(pack_recording, "BREATH", 0),
+    ):
         yield
 
 
@@ -411,16 +415,16 @@ async def test_after_a_full_disk_it_goes_on_in_the_same_pack(
     client = await hass_ws_client(hass)
     real, written = pack_files.write, []
 
-    def full(folder, name, content):
+    def full(folder, name, content, *how, **more):
         if name.endswith(".mp3"):
             written.append(name)
             if len(written) == 10:
                 (folder / f".{name}").write_bytes(b"half")
                 raise OSError("No space left on device")
-        real(folder, name, content)
+        real(folder, name, content, *how, **more)
 
     with patch.object(pack_files, "write", full):
-        end = await record(hass, client, voice=voice)
+        end = await record(hass, client, voice=voice, budget=ALLOWS)
     assert (end["state"], end["done"]) == ("failed", 9)
     assert end["error"].endswith("No space left on device")
     pack = board.folder / "Brian en"
@@ -439,6 +443,15 @@ def test_a_file_that_cant_be_written_leaves_nothing(tmp_path):
     ):
         write(tmp_path, "180.mp3", b"ID3")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_what_is_lasting_is_on_the_disk_before_it_has_its_name(tmp_path):
+    """So a power failure leaves the whole file or none."""
+    written = []
+    with patch("os.fsync", lambda _: written.append((tmp_path / "a.mp3").exists())):
+        write(tmp_path, "a.mp3", b"ID3", lasting=True)
+        write(tmp_path, "b.mp3", b"ID3")
+    assert written == [False]
 
 
 async def test_a_new_pack_that_cant_begin_leaves_no_folder(
@@ -514,10 +527,10 @@ def test_the_recipe_is_there_before_the_words_leave_the_hidden_file(tmp_path):
     mark = read_mark(tmp_path, "here")
     real = pack_files.write
 
-    def full(folder, name, content):
+    def full(folder, name, content, **how):
         if name == RECIPE:
             raise OSError("full")
-        real(folder, name, content)
+        real(folder, name, content, **how)
 
     with patch.object(pack_files, "write", full), pytest.raises(OSError, match="full"):
         remember(tmp_path, mark)
@@ -569,7 +582,7 @@ async def test_an_old_pack_of_a_voice_that_costs_gets_its_new_words_with_a_tap(
     voice = {"engine": CLOUD, "language": "en-GB", "name": "Brian"}
     client = await hass_ws_client(hass)
     pack.rename(board.folder / "Brian en-GB")
-    await record(hass, client, voice=voice, feeling="party")
+    await record(hass, client, voice=voice, feeling="party", budget=ALLOWS)
     said = words(board.folder / "Brian en-GB")
     assert (said["180"], said["45"]) == ("180!", "45!")
 
@@ -592,91 +605,127 @@ async def test_an_engine_that_took_the_name_of_another_gets_no_name(
     await board.local.async_set_daily_goal(300)
     await spoken(hass)
     assert engine.rendered == []
+    # Not even with a limit from some other voice of it.
+    await books(hass).async_allow(ENGINE, limit=9_000)
     end = await record(hass, client, pack=PACK)
     assert (
         end["state"] == "failed" and "eine andere Text-to-Speech-Engine" in end["error"]
     )
     # Whoever records the voice again has chosen it, and gets it as a whole.
-    end = await record(hass, client, voice=VOICE)
+    end = await record(hass, client, voice=VOICE, budget=ALLOWS)
     assert end["state"] == "done" and len(engine.rendered) == SOUNDS + 3
 
 
-async def test_new_names_cost_no_more_than_somebody_allowed(
+def fails(engine, error: Exception, times: int = 1000):  # noqa: F811
+    """The engine is asked for something, and fails so many times; how often it was asked."""
+    audio, asked = engine.audio, []
+
+    async def failing(hass, media_id):
+        asked.append(media_id)
+        if len(asked) <= times:
+            raise error
+        return await audio(hass, media_id)
+
+    engine.module.async_get_media_source_audio = failing
+    return asked
+
+
+def provider_says(status: int, **headers: str) -> HomeAssistantError:
+    """The error of an engine whose provider answers with a status."""
+    error = HomeAssistantError(f"status {status}")
+    error.__cause__ = ProviderError(status, headers)
+    return error
+
+
+class ProviderError(Exception):
+    def __init__(self, status: int, headers: dict[str, str]) -> None:
+        super().__init__(f"HTTP {status}")
+        self.status_code = status
+        self.headers = headers
+
+
+# -- an engine that is busy --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "error", [provider_says(429), provider_says(503), TimeoutError()]
+)
+async def test_an_engine_that_is_busy_keeps_its_moods(
     hass,
     hass_ws_client,
     board,  # noqa: F811
-    engine,  # noqa: F811
+    nabu,
+    error,
 ):
-    speaks_at(hass, CLOUD, "elevenlabs", "unknown")
-    voice = {"engine": CLOUD, "language": "en", "name": "Brian"}
+    """However often it says so: "not now" says nothing about a mood."""
     client = await hass_ws_client(hass)
-    await record(hass, client, voice=voice)
-    pack = board.folder / "Brian en"
-    engine.rendered.clear()
-    assert read_mark(pack, await voices.async_home(hass)).budget.names == 500
-    saved = json.loads((pack / MARK).read_text("utf-8"))
-    (pack / MARK).write_text(
-        json.dumps(saved | {"budget": {"names": 10, "month": "", "spent": 0}}), "utf-8"
-    )
-    played(board.local, "Kim", "Maximilian", "Robin")
-    await board.local.async_set_daily_goal(300)
-    await spoken(hass)
-    assert engine.rendered == ["Kim", "Robin"]
-    budget = json.loads((pack / MARK).read_text("utf-8"))["budget"]
-    assert (budget["names"], budget["spent"], budget["limit"]) == (10, 8, None)
-    # A tap says the rest.
-    await record(hass, client, pack=pack.name)
-    assert engine.rendered[-1] == "Maximilian"
-    # Whoever wants none gets none without a tap.
-    await record(hass, client, voice=voice, new_names=False)
-    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
-    assert listed["budget"]["names"] is False
-    engine.rendered.clear()
-    played(board.local, "Lee")
-    await board.local.async_set_daily_goal(400)
-    await spoken(hass)
-    assert engine.rendered == []
+    asked = fails(nabu, error, 1)
+    end = await record(hass, client, voice=CONRAD)
+    pack = board.folder / end["pack"]
+    assert end["state"] == "done"
+    # The same way once more, and nothing else.
+    assert asked[0] == asked[1] and len(asked) == len(set(asked)) + 1
+    assert "happy" in recipe_of(pack)["moods"]
+    # Still busy a moment later: the recording ends, and goes on from there.
+    (pack / "180.mp3").unlink()
+    asked = fails(nabu, error, 2)
+    end = await record(hass, client, pack=pack.name)
+    assert end["state"] == "failed" and len(asked) == 2
+    assert "happy" in recipe_of(pack)["moods"]
+    fails(nabu, error, 0)
+    nabu.rendered.clear()
+    end = await record(hass, client, pack=pack.name)
+    assert end["state"] == "done" and len(nabu.rendered) == 1
 
 
-async def test_only_a_name_that_was_said_has_cost_something(
+@pytest.mark.parametrize(
+    ("answers", "keeps"),
+    [
+        # Refused, said calmly, and then: refused again, busy, or said after all.
+        ((400, 200, 400), False),
+        ((400, 200, 429), True),
+        ((400, 200, 200), True),
+        # Refused, and busy when it is asked for the calm way.
+        ((400, 429), True),
+    ],
+)
+async def test_only_a_refusal_takes_a_mood_away(
     hass,
     hass_ws_client,
     board,  # noqa: F811
-    engine,  # noqa: F811
+    nabu,
+    answers,
+    keeps,
 ):
-    """An engine that is off for a while doesn't use up what names may cost."""
-    speaks_at(hass, CLOUD, "elevenlabs", "unknown")
     client = await hass_ws_client(hass)
-    await record(hass, client, voice={"engine": CLOUD, "language": "en", "name": "B"})
-    pack = board.folder / "B en"
-    engine.fail_at = len(engine.rendered)
-    for goal in (200, 300, 400):
-        played(board.local, "Maximilian")
-        await board.local.async_set_daily_goal(goal)
-        await spoken(hass)
+    end = await record(hass, client, voice=CONRAD)
+    pack = board.folder / end["pack"]
+    (pack / "180.mp3").unlink()
+    audio, left = nabu.audio, list(answers)
 
-    def spent() -> int:
-        return json.loads((pack / MARK).read_text("utf-8"))["budget"]["spent"]
+    async def answer(hass, media_id):
+        status = left.pop(0) if left else 200
+        if status != 200:
+            raise provider_says(status)
+        return await audio(hass, media_id)
 
-    assert spent() == 0
-    engine.fail_at = None
-    played(board.local, "Maximilian")
-    await board.local.async_set_daily_goal(500)
-    await spoken(hass)
-    assert (pack / "maximilian.mp3").is_file() and spent() == len("Maximilian")
+    nabu.module.async_get_media_source_audio = answer
+    end = await record(hass, client, pack=pack.name)
+    assert end["state"] == ("failed" if answers == (400, 429) else "done")
+    assert ("happy" in recipe_of(pack)["moods"]) is keeps
 
 
-def test_the_budget_of_new_names():
-    budget = Budget(10, "2026-12", 6)
-    assert budget.after("Al", "2026-12") == Budget(10, "2026-12", 8)
-    assert budget.after("Al", "2027-01") == Budget(10, "2027-01", 2)
-    names = ["Kim", "Maximilian", "Al", "Lee"]
-    assert budget.names_within(names, "2026-12") == ["Kim"]
-    assert budget.names_within(names, "2027-01") == ["Kim", "Al", "Lee"]
-    # With a limit for everything, names count to it, at the price of the model.
-    limited = Budget(10, "2026-12", 6, limit=12, price=0.5)
-    assert limited.names_within(names, "2026-12") == ["Kim", "Al", "Lee"]
-    assert Budget(0, limit=100).names_within(names, "2026-12") == []
+async def test_an_engine_that_knows_nobody_isnt_asked_again(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    nabu,
+):
+    """With a wrong key, a second attempt a moment later is one for nothing."""
+    client = await hass_ws_client(hass)
+    asked = fails(nabu, provider_says(401))
+    end = await record(hass, client, voice=CONRAD)
+    assert end["state"] == "failed" and len(asked) == 1
 
 
 # -- whoever taps goes first -----------------------------------------------------------

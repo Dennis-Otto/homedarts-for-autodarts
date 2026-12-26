@@ -1,10 +1,11 @@
 """ElevenLabs through Home Assistant's own integration: what is used of it, with which
 settings each call is asked for, what the account tells, and a pack that grows within a
-budget. No sentence ever reaches ElevenLabs here: its client is a stand-in."""
+limit. No sentence ever reaches ElevenLabs here: its client is a stand-in."""
 
 import ast
-import asyncio
 import json
+import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -16,12 +17,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.homedarts import elevenlabs, pack_recording, voice_recorder
+from custom_components.homedarts import elevenlabs, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
-from custom_components.homedarts.pack_files import MARK, Budget, read_mark, read_recipe
+from custom_components.homedarts.pack_files import MARK, read_recipe
+from custom_components.homedarts.voice_budget import books
 
-from .local_helpers import until
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -46,12 +47,20 @@ VOICE = {
 PACK = "Brian de"
 
 
+def allows(limit: int, *, grows: bool = False, names: bool = True) -> dict:
+    """What somebody says yes to in the settings."""
+    return {"limit": limit, "grows": grows, "names": names}
+
+
 class ApiError(Exception):
     """An error of its client, with what the server says."""
 
-    def __init__(self, status_code: int, **detail: str) -> None:
-        super().__init__(f"status_code: {status_code}")
+    def __init__(
+        self, status_code: int, cost: float | None = None, **detail: str
+    ) -> None:
+        super().__init__(f"headers: ..., status_code: {status_code}")
         self.status_code = status_code
+        self.headers = {} if cost is None else {"character-cost": str(cost)}
         self.body = {"detail": detail}
 
 
@@ -65,6 +74,7 @@ class Client:
             character_limit=10_000,
             character_count=1_800,
             next_character_count_reset_unix=1_800_000_000,
+            max_credit_limit_extension=0,
         )
         self.told = [
             SimpleNamespace(model_id="eleven_multilingual_v2", name="Multilingual"),
@@ -75,7 +85,10 @@ class Client:
             ),
             SimpleNamespace(model_id="eleven_v4", name=None, model_rates=None),
         ]
-        self.text_to_speech = SimpleNamespace(convert=self.convert)
+        self.text_to_speech = SimpleNamespace(
+            convert=self.convert,
+            with_raw_response=SimpleNamespace(convert=self.convert_raw),
+        )
         self.models = SimpleNamespace(list=self.list_models)
         self.user = SimpleNamespace(subscription=SimpleNamespace(get=self.get))
 
@@ -87,6 +100,21 @@ class Client:
                 raise ApiError(402, code="insufficient_credits", message="No credits")
         for part in (b"ID3 ", how["text"].encode()):
             yield part
+
+    def heads(self, text: str) -> dict[str, str]:
+        """The head of an answer, with what the sentence has cost."""
+        return {"content-type": "audio/mpeg", "character-cost": str(len(text))}
+
+    @asynccontextmanager
+    async def convert_raw(self, voice_id: str, **how):
+        """The same with the head of the answer."""
+        parts = [part async for part in self.text_to_speech.convert(voice_id, **how)]
+
+        async def data():
+            for part in parts:
+                yield part
+
+        yield SimpleNamespace(headers=self.heads(how["text"]), data=data())
 
     async def list_models(self):
         if self.told is None:
@@ -101,6 +129,18 @@ class Client:
     @property
     def texts(self) -> list[str]:
         return [asked["text"] for asked in self.asked]
+
+
+@pytest.fixture(autouse=True)
+async def seconds(hass):
+    """The date may jump in a test, and what counts seconds goes on: else every connection
+    and every timeout would be over at once."""
+
+    def now() -> float:
+        return time.clock_gettime(time.CLOCK_MONOTONIC)
+
+    with patch.object(hass.loop, "time", now):
+        yield
 
 
 @pytest.fixture
@@ -199,7 +239,9 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
         "left": 8_200,
         "limit": 10_000,
         "resets": 1_800_000_000,
+        "extends": False,
     }
+    assert (eleven["costs"], eleven["budget"]["limit"]) == (True, None)
     # The one for announcers first, by its labels, and every mood in each.
     assert [(one["voice"], one["announcer"]) for one in eleven["voices"]] == [
         ("b1", True),
@@ -210,6 +252,10 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
     assert 4_000 < costs["sober"] < costs["lively"] < costs["party"] < 9_000
     # Nobody asked it to say anything.
     assert client.asked == []
+    # An account that goes on after its credits, for money, says so.
+    for extension in (5_000, "unlimited"):
+        client.account.max_credit_limit_extension = extension
+        assert (await elevenlabs.async_account(hass, ELEVEN)).extends is True
 
 
 async def test_a_key_that_may_ask_for_nothing_is_no_obstacle(
@@ -233,9 +279,43 @@ async def test_a_key_that_may_ask_for_nothing_is_no_obstacle(
     assert elevenlabs.client_of(hass, "tts.nobodys") is None
 
 
+async def test_an_account_that_looks_different_hides_no_engine(
+    hass, hass_ws_client, client
+):
+    """Whatever the client answers, the page shows the engines."""
+
+    async def odd():
+        return SimpleNamespace(items=[1])
+
+    client.models = SimpleNamespace(list=odd)
+    client.account = "unlimited"
+    socket = await hass_ws_client(hass)
+    answer = await ask(socket, "voice_engines", language="de")
+    [eleven] = [one for one in answer["result"]["engines"] if one["account"]]
+    assert [model["id"] for model in eleven["account"]["models"]] == list(EXPRESSIVE)
+    assert eleven["account"]["left"] is None
+    # Nor does a list with something else in it.
+    client.models = SimpleNamespace(list=client.list_models)
+    client.told = [None, SimpleNamespace(model_id="eleven_v4", model_rates="free")]
+    [model] = (await elevenlabs.async_account(hass, ELEVEN)).models
+    assert (model.id, model.name, model.price) == ("eleven_v4", "Eleven v4", 1)
+
+
+async def test_elevenlabs_without_an_answer_is_off(hass, hass_ws_client, client):
+    """Such as with a key that is no longer valid: connecting it once more would be the
+    wrong advice."""
+    socket = await hass_ws_client(hass)
+    ask_for = {"language": "de"}
+    answer = await ask(socket, "voice_engines", **ask_for)
+    assert answer["result"]["elevenlabs_off"] is False
+    client.entry.mock_state(hass, ConfigEntryState.SETUP_ERROR)
+    answer = await ask(socket, "voice_engines", **ask_for)
+    assert answer["result"]["elevenlabs_off"] is True
+
+
 async def test_each_call_has_settings_of_its_own(hass, hass_ws_client, board, client):  # noqa: F811
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget={"limit": 20_000})
+    end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
     pack = board.folder / PACK
     assert (end["pack"], end["state"]) == (PACK, "done")
     assert len(words(pack)) == SOUNDS + 2
@@ -261,8 +341,9 @@ async def test_each_call_has_settings_of_its_own(hass, hass_ws_client, board, cl
         "settings": {"stability": 0.0},
     }
     # What it has cost, and what it may cost, is nobody else's business.
-    saved = json.loads((pack / MARK).read_text("utf-8"))["budget"]
-    assert saved["spent"] == sum(map(len, client.texts))
+    assert (await books(hass).async_of(ELEVEN)).spent == sum(map(len, client.texts))
+    kept = (pack / MARK).read_text("utf-8")
+    assert "20000" not in kept and "20_000" not in kept
     assert "budget" not in recipe and "spent" not in recipe
 
 
@@ -282,6 +363,14 @@ async def test_without_the_client_the_engine_gets_the_model_and_the_tags(
     assert answer["success"] is True
     assert engine.rendered == ["[shouts] 180!"]
     assert engine.asked[-1]["options"] == {"voice": "b1", "model": "eleven_v4"}
+    # One that has the right name and gives something else is none either.
+    for number, odd in enumerate((client.get, lambda voice_id: None)):
+        client.text_to_speech = SimpleNamespace(convert=odd)
+        client.entry.runtime_data = SimpleNamespace(client=client)
+        say = [{"text": str(number), "mood": "shout"}]
+        answer = await ask(socket, "voice_sample", language="de", voice=voice, say=say)
+        assert answer["success"] is True, answer
+    assert len(engine.rendered) == 3
     # A model that doesn't act would read the tag aloud.
     assert ways("elevenlabs", "b1", [], [], "eleven_multilingual_v2") == {}
 
@@ -290,7 +379,7 @@ async def test_without_the_client_the_engine_gets_the_model_and_the_tags(
 
 
 @pytest.mark.freeze_time("2026-12-27 12:00:00+00:00")
-async def test_a_pack_grows_within_the_budget_of_each_month(
+async def test_a_pack_grows_within_the_limit_of_each_month(
     hass,
     hass_ws_client,
     board,  # noqa: F811
@@ -298,10 +387,12 @@ async def test_a_pack_grows_within_the_budget_of_each_month(
     freezer,
 ):
     """The most useful calls first, and the rest next month by itself."""
+    client.account.next_character_count_reset_unix = 1_798_840_800  # 2027-01-01 22:00
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget={"limit": 700, "grows": True})
+    end = await record(hass, socket, voice=VOICE, budget=allows(700, grows=True))
     assert end["state"] == "paused"
     assert end["error"].startswith("Das Limit von 700 Zeichen für diesen Monat")
+    assert end["error"].endswith("nächsten Monat von selbst.")
     pack = board.folder / PACK
     said = words(pack)
     assert {"alex", "180", "gameshot", "60"} <= said.keys() and "t20" not in said
@@ -314,12 +405,17 @@ async def test_a_pack_grows_within_the_budget_of_each_month(
     await voice_recorder.async_keep_packs(hass)
     assert (await record(hass, socket, pack=PACK))["state"] == "paused"
     assert len(client.asked) == before
+    # The month is that of the account: it turns in the evening of the first.
+    freezer.move_to("2027-01-01 12:00:00+00:00")
+    await voice_recorder.async_keep_packs(hass)
+    assert len(client.asked) == before
     freezer.move_to("2027-01-02 12:00:00+00:00")
+    client.account.next_character_count_reset_unix += 31 * 86_400
     await voice_recorder.async_keep_packs(hass)
     more = words(pack)
     assert len(more) > len(said) and sum(map(len, client.texts[before:])) <= 700
     # More is allowed, and it goes on from there: nothing is said twice.
-    end = await record(hass, socket, voice=VOICE, budget={"limit": 50_000})
+    end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
     assert end["state"] == "done" and len(client.texts) == SOUNDS + 2
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert (listed["missing"], listed["budget"]["limit"]) == (0, 50_000)
@@ -331,14 +427,16 @@ async def test_a_pack_grows_within_the_budget_of_each_month(
 
 
 async def test_a_cheaper_model_reaches_further(hass, hass_ws_client, board, client):  # noqa: F811
+    """What a character costs is what the account says, whatever a page thinks."""
+    client.heads = lambda text: {}
     socket = await hass_ws_client(hass)
     voice = VOICE | {"model": "eleven_v4_turbo"}
-    await record(hass, socket, voice=voice, budget={"limit": 700, "price": 0.5})
-    assert 1_300 < sum(map(len, client.texts)) <= 1_400
+    await record(hass, socket, voice=voice, budget=allows(700))
+    assert 1_650 < sum(map(len, client.texts)) <= 1_750
     assert client.asked[0]["model_id"] == "eleven_v4_turbo"
     # The better model says everything anew.
     client.asked.clear()
-    await record(hass, socket, voice=VOICE, budget={"limit": 90_000})
+    await record(hass, socket, voice=VOICE, budget=allows(90_000))
     assert len(client.texts) == SOUNDS + 2
     assert recipe_of(board.folder / PACK)["model"] == "eleven_v4"
 
@@ -353,11 +451,10 @@ async def test_without_credits_what_is_there_stays(
     """And nobody asks again and again: at the earliest half a day later, or with a tap."""
     client.credits = 500
     socket = await hass_ws_client(hass)
-    end = await record(
-        hass, socket, voice=VOICE, budget={"limit": 9_000, "grows": True}
-    )
+    end = await record(hass, socket, voice=VOICE, budget=allows(9_000, grows=True))
     assert end["state"] == "paused"
     assert end["error"].startswith("Bei ElevenLabs reicht das Guthaben nicht")
+    assert "von selbst" in end["error"]
     pack = board.folder / PACK
     said = words(pack)
     assert "180" in said and end["done"] == len(said)
@@ -381,9 +478,55 @@ async def test_without_credits_from_the_start_there_is_no_pack(
 ):
     client.credits = 0
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget={"limit": 9_000})
+    end = await record(hass, socket, voice=VOICE, budget=allows(9_000))
     assert (end["state"], end["done"]) == ("paused", 0)
+    # Whoever said no to more by itself reads that it waits for them.
+    assert end["error"].endswith("bis du wieder aufnimmst.")
     assert not (board.folder / PACK).exists()
+
+
+async def test_a_key_that_is_no_longer_valid_says_so_once(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+):
+    """And not once for every mood of a call."""
+
+    async def refused(voice_id, **how):
+        client.asked.append(how)
+        raise ApiError(401, code="invalid_api_key", message="Invalid API key")
+        yield b""
+
+    client.text_to_speech.convert = refused
+    socket = await hass_ws_client(hass)
+    end = await record(hass, socket, voice=VOICE, budget=allows(9_000))
+    assert end["state"] == "failed" and len(client.asked) == 1
+    assert "nimmt den Schlüssel nicht mehr an" in end["error"]
+
+
+async def test_a_client_that_goes_away_midway_costs_nothing_twice(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+    engine,  # noqa: F811
+):
+    """Such as when somebody enters a new key meanwhile: the rest comes through the
+    engine."""
+    convert = client.convert
+
+    async def gone(voice_id, **how):
+        if len(client.asked) == 10:
+            client.entry.runtime_data = None
+        async for part in convert(voice_id, **how):
+            yield part
+
+    client.text_to_speech.convert = gone
+    socket = await hass_ws_client(hass)
+    end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
+    assert end["state"] == "done" and len(client.asked) == 11
+    assert len(engine.rendered) == SOUNDS + 2 - 11
 
 
 def test_the_errors_of_elevenlabs_in_its_words():
@@ -397,31 +540,30 @@ def test_the_errors_of_elevenlabs_in_its_words():
     paid = ApiError(403, code="voice_access_denied", message="Not for free users")
     assert str(explained(paid)) == "Not for free users"
     assert str(explained(HomeAssistantError("off"))) == "off"
-    assert str(explained(ApiError(500))) == "status_code: 500"
     assert str(explained(KeyError())) == "KeyError"
-    odd = ApiError(500)
-    odd.body = "<html>"
-    assert str(explained(odd)) == "status_code: 500"
+    # Never with the head of the answer, which its own words begin with.
+    odd = ApiError(422)
+    for body in ("<html>", {"detail": [{"msg": "x"}]}, {}, {"detail": {"message": 5}}):
+        odd.body = body
+        assert str(explained(odd)) == "ElevenLabs answers with 422"
+
+
+def test_what_a_sentence_has_cost_by_the_head_of_its_answer():
+    assert elevenlabs.cost_in({"Character-Cost": "12"}) == 12
+    assert elevenlabs.cost_in({"character-cost": "0"}) == 0
+    for odd in (None, {}, {"character-cost": "many"}, {"character-cost": "-5"}):
+        assert elevenlabs.cost_in(odd) is None
+    assert elevenlabs.cost_in({"character-cost": "nan"}) is None
+    # Also of one that failed, and that Home Assistant passes on.
+    error = HomeAssistantError("Failed")
+    error.__cause__ = ApiError(500, cost=0)
+    assert elevenlabs.cost_of(error) == 0
+    assert elevenlabs.cost_of(ApiError(500)) is None
 
 
 def test_a_model_that_doesnt_act_is_none_of_a_recipe():
     assert read_recipe({"model": "eleven_v3"}).model == "eleven_v3"
     assert read_recipe({"model": "eleven_multilingual_v2"}).model is None
-
-
-def test_a_budget_is_read_with_care(tmp_path):
-    for saved, budget in (
-        ({"limit": 5, "price": "x", "month": 7, "spent": []}, Budget(limit=5)),
-        ({"limit": "5", "names": "all"}, Budget()),
-        ("5", Budget()),
-        (
-            {"limit": 5, "price": 0.5, "spent": 1.5, "month": "2026-12", "grows": True},
-            Budget(500, "2026-12", 1.5, 5, 0.5, True),
-        ),
-    ):
-        mark = {"engine": "tts.a", "language": "en", "home": "here", "budget": saved}
-        (tmp_path / MARK).write_text(json.dumps(mark), "utf-8")
-        assert read_mark(tmp_path, "here").budget == budget
 
 
 async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
@@ -433,8 +575,7 @@ async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     """Also within its limit, as long as nobody has said that it may; only new names
     come, if somebody wanted them to."""
     socket = await hass_ws_client(hass)
-    budget = {"limit": 20_000}
-    await record(hass, socket, voice=VOICE, budget=budget)
+    await record(hass, socket, voice=VOICE, budget=allows(20_000))
     pack = board.folder / PACK
     (pack / "draw.mp3").unlink()
     client.asked.clear()
@@ -444,7 +585,7 @@ async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     assert client.texts == ["Kim"]
     await record(hass, socket, pack=PACK)
     assert len(client.asked) == 2
-    await record(hass, socket, voice=VOICE, budget=budget, new_names=False)
+    await record(hass, socket, voice=VOICE, budget=allows(20_000, names=False))
     played(board.local, "Lee")
     await board.local.async_set_daily_goal(400)
     await spoken(hass)
@@ -456,68 +597,24 @@ async def test_a_limit_can_be_changed_later(
     hass_ws_client,
     board,  # noqa: F811
     client,
-    freezer,
 ):
     """What the month has cost counts on, and a yes is heard at once."""
     socket = await hass_ws_client(hass)
-    await record(hass, socket, voice=VOICE, budget={"limit": 700})
+    await record(hass, socket, voice=VOICE, budget=allows(700))
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     spent = listed["budget"]["spent"]
-    assert listed["budget"] == {
-        "limit": 700,
-        "spent": spent,
-        "grows": False,
-        "names": True,
-    }
+    assert listed["budget"] == allows(700) | {"engine": ELEVEN, "spent": spent}
     asked = len(client.asked)
-    change = {"language": "de", "pack": PACK, "new_names": False}
-    answer = await ask(socket, "voice_budget", limit=1_000, grows=True, **change)
+    change = {"language": "de", "pack": PACK}
+    more = allows(1_000, grows=True, names=False)
+    answer = await ask(socket, "voice_budget", budget=more, **change)
     assert answer["success"] is True
     await spoken(hass)
     assert spent < sum(map(len, client.texts)) <= 1_000 and len(client.asked) > asked
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert (listed["budget"]["limit"], listed["budget"]["names"]) == (1_000, False)
-    # Not while somebody records, nor for what is no recording of ours.
-    with patch.object(voice_recorder, "_tapped", return_value=True):
-        answer = await ask(socket, "voice_budget", limit=5, grows=True, **change)
-    assert "Gerade wird ein Voice-Pack erzeugt" in answer["error"]["message"]
+    # Not for what is no recording of ours.
     for pack in ("../media", "russ-bray"):
         change["pack"] = pack
-        answer = await ask(socket, "voice_budget", limit=5, grows=True, **change)
+        answer = await ask(socket, "voice_budget", budget=more, **change)
         assert "wurde nicht erzeugt" in answer["error"]["message"]
-    change["pack"] = PACK
-    full = OSError("full")
-    with patch.object(pack_recording, "remember", side_effect=full):
-        answer = await ask(socket, "voice_budget", limit=5, grows=True, **change)
-    assert answer["error"]["message"].endswith("full")
-
-
-async def test_a_limit_doesnt_wait_for_what_a_pack_gets_by_itself(
-    hass,
-    hass_ws_client,
-    board,  # noqa: F811
-    client,
-):
-    socket = await hass_ws_client(hass)
-    await record(hass, socket, voice=VOICE, budget={"limit": 700, "grows": True})
-    convert, gate = client.convert, asyncio.Event()
-
-    async def slow(voice_id, **how):
-        await gate.wait()
-        async for part in convert(voice_id, **how):
-            yield part
-
-    client.text_to_speech.convert = slow
-    change = {"language": "de", "pack": PACK, "new_names": True, "grows": True}
-    await ask(socket, "voice_budget", limit=5_000, **change)
-    await until(lambda: hass.data[voice_recorder.KEEPING].speaks)
-    asked = len(client.asked)
-    task = hass.async_create_task(
-        voice_recorder.async_set_budget(hass, PACK, 710, True, True)
-    )
-    await until(lambda: hass.data[voice_recorder.KEEPING].waits)
-    gate.set()
-    await task
-    await spoken(hass)
-    # The sound that was on its way, and nothing beyond the new limit.
-    assert len(client.asked) == asked + 1

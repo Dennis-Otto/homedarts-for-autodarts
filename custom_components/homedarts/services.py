@@ -85,6 +85,7 @@ from .voice import dart as dart_said
 from .voice import name as voice_name
 from .voice import names as voice_names
 from .voice import visit as visit_said
+from .voice_budget import MOST
 from .voices import PACK_LENGTH, async_voice_sound
 
 if TYPE_CHECKING:
@@ -392,6 +393,7 @@ GENERATE_VOICE_PACK_SCHEMA = vol.Schema(
         vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
             cv.string, vol.Coerce(Feeling)
         ),
+        vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MOST)),
     }
 )
 
@@ -1149,6 +1151,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             call.data["pack"],
             call.data.get("voice") or None,
             call.data["feeling"],
+            call.data.get("limit"),
         )
         return generated if call.return_response else None
 

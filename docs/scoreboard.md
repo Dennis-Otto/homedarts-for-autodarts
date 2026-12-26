@@ -281,7 +281,8 @@ The browser's voice sounds different on every device, and like a robot on many, 
 - **When a recording breaks off,** as when the engine ends or Home Assistant starts anew, what is there stays and speaks. A voice at home gets the rest by itself while nobody plays, and one that [grows within a limit](#elevenlabs) as well, any other with a tap on **Record … new calls**.
 - **Files of your own stay.** Put your own `180.mp3` into a recorded voice, and no recording, no update and no other choice ever replaces it. The settings say how many there are. A recording from before version 2.21 didn't keep what it had recorded itself: what it replaces lies in the hidden folder `.before` of the voice, in case something of yours is among it.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
-- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A voice whose provider may charge for it waits for this tap, unless you let it [grow within a limit](#elevenlabs). The settings say of which voice that may be true, and whether it records the names of new players by itself is a switch there: each costs a few characters. A voice without a limit, as one from before, says at most 500 characters of names a month. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A voice whose provider may charge for it waits for this tap, unless you let it [grow within a limit](#elevenlabs), and the settings say of which voice that may be true. A pack that the action recorded has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **If a sentence fails,** HomeDarts waits a moment and asks once more. A voice whose provider may charge for it then waits half a day, or until you tap again, and what failed counts, as the provider may charge for it too.
 
 ### Moods and party
 
@@ -312,15 +313,17 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
 3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one.
-4. Say how many characters the voice may use in a month, answer whether it goes on recording by itself each month, and tap **Record this voice**.
+4. Set the limit: how many characters ElevenLabs may count in a month. Answer whether missing calls are recorded by themselves each month, and tap **Record this voice**.
 
 - **Before anything is spent,** the settings say how many characters the whole voice counts and how many your account has left. The cheaper model, *Turbo*, counts half.
-- **The limit holds for good.** The most important calls come first. When the limit or your credits are used up, what is there stays and speaks. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap. New names and the calls of later releases count within the same limit.
-- **Changed your mind?** **Change limit** beside the voice has all of it: the limit, the monthly recording and the names of new players.
+- **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls and automations. Its month is that of your account, where ElevenLabs tells it.
+- **When the limit or your credits are used up,** what is there stays and speaks, and as the most important calls come first, that is most of a game. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
+- **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
+- **Without a limit,** nothing is recorded in the settings. Samples together with the names of new players then count at most 500 characters a month.
 - **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
 - **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
 
-Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way.
+Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
 
 ### Voice packs
 
