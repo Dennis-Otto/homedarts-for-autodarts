@@ -6,9 +6,12 @@ sentence in a mood.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
+import aiohttp
+import httpx
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -29,6 +32,16 @@ PATIENCE = 60
 # The engines in the internet that nobody pays for by the word: a subscription that is there
 # anyway, and the voice that Home Assistant starts with.
 _NO_BILL = {CLOUD, "google_translate"}
+# The answers of a provider that are about the question.
+_CANT = {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND, HTTPStatus.UNPROCESSABLE_ENTITY}
+# The errors of a connection that was refused, lost or too slow, in the words of the two
+# libraries that Home Assistant asks providers with: they say nothing about the question.
+_OUT_OF_REACH = (
+    OSError,
+    httpx.TransportError,
+    aiohttp.ClientConnectionError,
+    aiohttp.ClientPayloadError,
+)
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
 _ACTORS = {GEMINI}
 
@@ -139,6 +152,30 @@ def request(hass: HomeAssistant, voice: Voice, way: Way, text: str) -> str:
                 "error": str(err),
             },
         ) from err
+
+
+def says_no(err: BaseException) -> bool:
+    """Whether an engine can't say something in that way, such as in a mood that its
+    provider no longer has, rather than not now: one that is busy, out of order, slow or
+    out of reach says nothing about the way. Most tell by the status of their provider, and
+    an error without one may be either."""
+    for cause in _causes(err):
+        if isinstance(cause, _OUT_OF_REACH):
+            return False
+        for name in ("status_code", "code", "status"):
+            if isinstance(status := getattr(cause, name, None), int):
+                return status in _CANT
+    return True
+
+
+def _causes(err: BaseException) -> Iterator[BaseException]:
+    """An error and what caused it, each once: an engine may raise an error from itself."""
+    seen: list[BaseException] = []
+    cause: BaseException | None = err
+    while cause is not None and cause not in seen:
+        seen.append(cause)
+        yield cause
+        cause = cause.__cause__
 
 
 async def async_say(hass: HomeAssistant, engine: str, source: str) -> tuple[str, bytes]:
