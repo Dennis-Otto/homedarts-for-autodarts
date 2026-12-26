@@ -1,5 +1,5 @@
 ---
-description: "Why ElevenLabs speaks through the client that Home Assistant's integration keeps, what happens when that changes, and why a voice that costs has a budget of its own for each month."
+description: "Why ElevenLabs speaks through the client that Home Assistant keeps, and why a voice that costs has a budget for each month."
 ---
 
 # ElevenLabs through Home Assistant's client, within a budget
