@@ -642,7 +642,7 @@ For example, in words of your own:
 | Leg tied | `A tie! Once more from the start.` |
 | Leg won on the round limit | `After {{ rounds }} rounds, the leg goes to {{ team or who }} on {{ remaining }}!` |
 | Bull-off throw | `{{ who }}, throw for the bull` |
-| Bull-off won | `{{ who }} to throw first. Game on!`, or `{{ who }} wins the bull{{ ' by ' ~ distance ~ ' millimeters' if distance is number }}` |
+| Bull-off won | `{{ who }} to throw first. Game on!`, or `{{ who }} wins the bull{{ ', ' ~ distance ~ ' millimeters from the center' if distance is number }}` |
 | Word for a player without a name | `Player` |
 
 ### Calls in the language of Home Assistant

@@ -162,6 +162,15 @@ Die Details stehen unter [Was du selbst änderst](new-name.de.md#was-du-selbst-�
 
 Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskarte. Soll nichts mehr gezählt werden, schalte **Trainingssession** und *Sessions automatisch starten* aus.
 
+### Der Abstand beim Ausbullen stimmt nicht
+
+Der Abstand kommt aus der Position, die das Board für den Dart meldet. [So wird ausgebullt](games.de.md#ausbullen).
+
+- **Es geht um etwa einen Millimeter:** Genauer sehen die Kameras einen Dart nicht. Kalibriere das Board, wenn auch Darts nah am Draht oft im falschen Feld landen.
+- **Der Abstand gehört zum falschen Dart:** Werft jeder nur einen Dart. Ein zweiter zählt für den nächsten Spieler.
+- **Ein Dart hat keinen Abstand:** Er wurde von Hand eingegeben oder korrigiert, oder seine Position passte nicht zu seinem Feld.
+- **Nichts davon:** Lade gleich nach dem Ausbullen die [Diagnosedaten](#diagnosedaten-herunterladen) herunter, bevor Home Assistant neu startet, und hänge sie an einen Fehlerbericht. Unter `bull_offs` steht jeder Dart, wie ihn das Board gemeldet hat.
+
 ### Nach einer Entnahme zählen keine Darts
 
 Der Status bleibt *Darts werden entnommen*, obwohl das Board leer ist, und neue Darts zählen nicht. Board Manager 2.0.2 beginnt manchmal direkt nach einer Entnahme eine neue und bleibt darin hängen, wie ein Spieler berichtet hat. Solange *Hängende Entnahme lösen* an ist, [setzt die Integration das Board](entities.de.md#eine-entnahme-die-das-board-nie-beendet) nach zehn Sekunden zurück, und es geht weiter; das Protokoll nennt jedes Zurücksetzen auf Stufe Info.
@@ -239,6 +248,7 @@ Ein Spieler hat einen Board-PC mit Ubuntu 24.04 und drei Kameras von Autodarts 1
 - unter `local_readings` die Bewegung, ob die Kameras laufen, die Bildraten und die Last des Board-PCs;
 - die Board-Manager-Generation, die Verbindungen und das Leseintervall;
 - das Übungsspiel mit seinen Regeln und ob gerade ausgebullt wird;
+- unter `bull_offs`, was das Board bei den letzten fünf Malen Ausbullen seit dem Start von Home Assistant gemeldet hat, mit dem Feld und der Position jedes Darts;
 - die Zahl der gespeicherten Sessions, Bestleistungen, Spielerprofile, Matches und Darts aufs Double;
 - unter `connection` den Verlauf der Verbindung: verpasste Lesevorgänge in Folge, die Art des letzten Fehlers, das letzte erfolgreiche Lesen, wie lange das Board schon fehlt, die Dauer des letzten Lesens, Abfragen mit unbekanntem Format und für die Echtzeitverbindung Verbindungsaufbauten, fehlgeschlagene Versuche, den aktuellen Abstand bis zum nächsten Versuch, den Grund des letzten Abbruchs und die Zahl übersprungener Nachrichten, außerdem unter `stuck_takeout`, ob hängende Entnahmen gelöst werden, ob gerade eine abgewartet wird und wie viele Zurücksetzungen das Board angenommen oder abgelehnt hat, und unter `stuck_hand`, ob eine Hand als hängend gilt, ob gerade eine abgewartet wird und wie viele Neustarts das Board angenommen oder abgelehnt hat, mit dem letzten.
 

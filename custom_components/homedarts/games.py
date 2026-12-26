@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from .bot import BOT_DARTS, Bot, aim_dart
+from .bull_log import BullOffLog
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
@@ -188,6 +189,8 @@ class BoardGames:
         self.revision = 0
         # Raised whenever the next match of a tournament is due at another time.
         self.fixtures = 0
+        # What the board said during the last bull-offs, for the diagnostics.
+        self.bull_log = BullOffLog()
         # Board positions of the darts in the last state the training took.
         self._positions: list[tuple[float, float] | None] = []
         # The game and the statistics before each of the last visits of the players
@@ -301,6 +304,15 @@ class BoardGames:
         while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
             visits -= 1
+        while self.practice.bulling and self.manual.lands(state):
+            # A dart at the bull beside that of the player before is the next one's, also
+            # where both come in one state.
+            if self.practice.bull_follower:
+                self.manual.end_visit()
+                held = self.manual.apply(self.manual.held(state))
+                self._track(data, held, source, now)
+            landed = self.manual.apply(self.manual.next_dart(state))
+            self._track(data, landed, source, now)
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)
@@ -365,6 +377,7 @@ class BoardGames:
         visit = self.training.visit()
         aligned = _aligned(self._positions, len(visit))
         played = self.practice.track(visit, aligned, now=now)
+        self.bull_log.follow(state, self._positions, self.practice, now)
         # The third dart was announced before the game knew it: a bust counts nothing.
         thrown.update(self.practice.visit_result() if thrown else {})
         for kind, attributes in self._recorded(played, now):

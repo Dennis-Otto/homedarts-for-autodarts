@@ -1498,7 +1498,7 @@ def lobby(browser: Browser) -> None:
 
 
 def more_games(browser: Browser) -> None:
-    """A team match, Tactics and Golf on the scoreboard."""
+    """A team match, Tactics, Golf and a bull-off on the scoreboard."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
     page.add_init_script(CAPTURE_ERRORS)
     page.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -1560,6 +1560,30 @@ def more_games(browser: Browser) -> None:
         state["scorecard"][0][0] == "Alex" and state["scorecard"][0][-1] == "2",
         f"Scorecard of Golf {state}",
     )
+
+    # The first dart stays in the board, and the one beside it is Sam's.
+    call("switch", "turn_on", "practice_bull_off")
+    call("select", "select_option", "practice_game", option="301")
+    wait("state.title === 'Bull-off'")
+    near = {**aimed("S6"), "coords": {"x": 0.135, "y": 0}}
+    tiles = page.locator("homedarts-scoreboard-card .player")
+    for darts, shown in (
+        ([near], ["S6", "23.0", "–"]),
+        ([near, aimed("25")], ["S6", "23.0", "25", "15.7"]),
+    ):
+        control({"event": "Throw detected", "throws": darts})
+        try:
+            tiles.filter(has_text=shown[-1]).last.wait_for(timeout=15000)
+        finally:
+            texts = " | ".join(tiles.all_text_contents())
+            check(
+                all(text in texts for text in shown),
+                f"Bull-off with {len(darts)} dart(s) in the board: {texts}",
+            )
+    takeout()
+    state = wait("state.players[1][1] === '301' && state.players[1][2]")
+    check(state["players"][1][0] == "Sam", f"The match after the bull-off {state}")
+    call("switch", "turn_off", "practice_bull_off")
     call("number", "set_value", "practice_players", value=1)
     call("select", "select_option", "practice_game", option="off")
     errors = page_errors(page, [])

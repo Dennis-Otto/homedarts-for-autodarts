@@ -643,7 +643,7 @@ Mit Home Assistant auf Deutsch sagt der Übungs-Caller seine Ansagen ohne eigene
 | Leg won on the round limit | `Rundengrenze, das Leg geht an {{ team or who }} mit {{ remaining }} Rest!` |
 | Match won on the round limit | `Rundengrenze, das Match geht an {{ team or who }}!` |
 | Bull-off throw | `{{ who }}, dein Wurf aufs Bull` |
-| Bull-off won | `{{ who }} beginnt. Game on!`, oder `{{ who }} gewinnt das Ausbullen{{ ' mit ' ~ (distance \| round \| int) ~ ' Millimetern' if distance is number }}` |
+| Bull-off won | `{{ who }} beginnt. Game on!`, oder `{{ who }} gewinnt das Ausbullen{{ ', ' ~ (distance \| round \| int) ~ ' Millimeter von der Mitte' if distance is number }}` |
 | Word for a player without a name | `Spieler` |
 
 ### Deutscher Wochenbericht

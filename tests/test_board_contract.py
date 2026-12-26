@@ -567,8 +567,8 @@ async def test_the_end_to_end_double_says_the_words_of_the_scenario_as_2_1_does(
     # As a real board sends a dart.
     real = next(frame for frame in states("2.1.0") if frame["data"]["throws"])
     assert shape(data["throws"]) == shape(real["data"]["throws"][:1])
-    # It reads as what the scenario said.
-    assert board_state(data)["throws"] == darts
+    # It reads as what the scenario said, seen by all cameras.
+    assert board_state(data)["throws"] == [{**darts[0], "method": "UnanimousCam"}]
     assert board_state(data)["status"] == "Takeout in progress"
 
 

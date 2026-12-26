@@ -162,6 +162,15 @@ Since 2.0 the actions of the integration start with `homedarts.`, such as `homed
 
 To start over, press **New training session** or *New session* on the training card. To stop counting, turn off the **Training session** switch and *Start sessions automatically*.
 
+### The bull-off measures a wrong distance
+
+The distance comes from the position that the board reports for the dart. [How the bull-off works](games.md#bull-off).
+
+- **It is about a millimeter:** the cameras see a dart no closer than that. Calibrate the board if darts near a wire often land in the wrong bed as well.
+- **The distance belongs to the wrong dart:** throw one dart each. A second one counts for the next player.
+- **A dart has no distance:** it was entered or corrected by hand, or its position didn't fit its bed.
+- **None of these:** [download the diagnostics](#download-diagnostics) right after the bull-off, before Home Assistant restarts, and attach them to a bug report. Under `bull_offs` is every dart as the board reported it.
+
 ### Darts are not counted after a takeout
 
 The status stays *Takeout in progress* although the board is empty, and new darts are not counted. Board Manager 2.0.2 sometimes starts a takeout again right after one and keeps it, as a player reported. While *Free a stuck takeout* is on, the integration [resets the board](entities.md#a-takeout-the-board-never-finishes) after ten seconds and play goes on; the log names every reset at info level.
@@ -232,7 +241,7 @@ A player moved a board PC with Ubuntu 24.04 and three cameras from Autodarts 1.x
 
 ### Download diagnostics
 
-**Settings → Devices & services → HomeDarts for Autodarts →** the board's menu (⋮) → **Download diagnostics**. The file contains the board state, the settings summary, under `options` the number beside the button of a dartboard with Bluetooth, whether a power and a light are chosen and how many training plans of your own there are, under `local_readings` the motion, whether the cameras run, the frame rates and the load of the board PC, the Board Manager generation, connection states and the poll interval, the practice game with its rules and whether a bull-off runs, and the numbers of stored sessions, personal bests, player profiles, matches and darts at a double. Under `connection`, it also shows the connection history: failed reads in a row, the kind of the last error, the last successful read, how long the board has been away, the duration of the last read, reads answered in an unknown format and, for the realtime connection, connects, failed attempts, the current back-off, why it last ended and how many frames were skipped, and under `stuck_takeout` whether stuck takeouts are freed, whether one is being timed, and how many resets the board took or refused, and under `stuck_hand` whether a hand counts as stuck, whether one is being timed, and how many restarts the board took or refused, with the last one. The board ID, the board name, addresses and player names are redacted; error messages are not included.
+**Settings → Devices & services → HomeDarts for Autodarts →** the board's menu (⋮) → **Download diagnostics**. The file contains the board state, the settings summary, under `options` the number beside the button of a dartboard with Bluetooth, whether a power and a light are chosen and how many training plans of your own there are, under `local_readings` the motion, whether the cameras run, the frame rates and the load of the board PC, the Board Manager generation, connection states and the poll interval, the practice game with its rules and whether a bull-off runs, under `bull_offs` what the board said during the last five bull-offs since Home Assistant started, with the bed and the position of every dart, and the numbers of stored sessions, personal bests, player profiles, matches and darts at a double. Under `connection`, it also shows the connection history: failed reads in a row, the kind of the last error, the last successful read, how long the board has been away, the duration of the last read, reads answered in an unknown format and, for the realtime connection, connects, failed attempts, the current back-off, why it last ended and how many frames were skipped, and under `stuck_takeout` whether stuck takeouts are freed, whether one is being timed, and how many resets the board took or refused, and under `stuck_hand` whether a hand counts as stuck, whether one is being timed, and how many restarts the board took or refused, with the last one. The board ID, the board name, addresses and player names are redacted; error messages are not included.
 
 ### Enable debug logging
 

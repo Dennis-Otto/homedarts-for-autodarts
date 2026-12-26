@@ -190,9 +190,18 @@ class ManualDarts:
             return 0
         return len(self._places(board))
 
-    def held(self, state: dict[str, Any]) -> dict[str, Any]:
-        """The board as it was before its new darts: only the hidden ones."""
-        places = set(self._places(segments(state) or []))
+    def lands(self, state: dict[str, Any]) -> bool:
+        """Whether the board shows a dart more in the visit than in its last state."""
+        return self.board_darts(state) > len(self._readings)
+
+    def next_dart(self, state: dict[str, Any]) -> dict[str, Any]:
+        """The board with the first of its new darts alone."""
+        return self.held(state, len(self._readings) + 1)
+
+    def held(self, state: dict[str, Any], keep: int = 0) -> dict[str, Any]:
+        """The board as it was before its new darts: only the hidden ones, and as
+        many of the visit's as `keep` says."""
+        places = set(self._places(segments(state) or [])[keep:])
         throws = [
             throw
             for place, throw in enumerate(state.get("throws", []))

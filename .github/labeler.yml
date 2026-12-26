@@ -49,6 +49,7 @@
           - custom_components/homedarts/board.py
           - custom_components/homedarts/bot.py
           - custom_components/homedarts/brackets.py
+          - custom_components/homedarts/bull_log.py
           - custom_components/homedarts/checkout.py
           - custom_components/homedarts/cricket.py
           - custom_components/homedarts/doubles.py
@@ -68,6 +69,7 @@
           - custom_components/homedarts/tournament.py
           - tests/test_board.py
           - tests/test_bot*.py
+          - tests/test_bull_off.py
           - tests/test_checkout.py
           - tests/test_cricket*.py
           - tests/test_doubles.py

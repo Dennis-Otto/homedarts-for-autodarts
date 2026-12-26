@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Any
 
-from .board import RADIUS_MM, TREBLE_MM, distance_mm
+from .board import RADIUS_MM, TREBLE_MM, measured_mm
 from .facts import (
     HITS,
     KILLER,
@@ -122,7 +122,8 @@ class BullOff:
     bull, the measured distance decides, and a dart the board did not measure
     loses to a measured one; so the distance decides inside, if players want,
     but only between measured darts. Darts off the board, and darts none of
-    which the board measured, throw again.
+    which the board measured, throw again. A position that contradicts the bed
+    of its dart measures nothing, see measured_mm.
     """
 
     def __init__(self, order: list[int]) -> None:
@@ -138,15 +139,20 @@ class BullOff:
     def thrower(self) -> int:
         return self.order[self.index]
 
+    @property
+    def follower(self) -> int | None:
+        """Who throws after the player at the board; None for the last one."""
+        return next(iter(self.order[self.index + 1 :]), None)
+
     def book(
         self,
         dart: dict[str, Any],
         position: tuple[float, float] | None,
         by_distance: bool = False,
     ) -> int | None:
-        """The first dart of the visit counts; the winner once everybody threw."""
+        """The player's dart; the winner once everybody threw."""
         self.hits[self.thrower] = hit_key(dart)
-        self.distances[self.thrower] = distance_mm(position)
+        self.distances[self.thrower] = measured_mm(dart, position)
         self.index += 1
         if self.index < len(self.order):
             return None

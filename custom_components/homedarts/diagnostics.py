@@ -72,6 +72,8 @@ async def async_get_config_entry_diagnostics(
             "stored_sessions": len(local.games.training.history),
         },
         "practice_game": _practice(local),
+        # What the board said of every dart, with the seats of the players.
+        "bull_offs": local.games.bull_log.view(),
         "tournament": _tournament(local),
         # Counts only: the bests, profiles and matches carry the names of players.
         "records": {

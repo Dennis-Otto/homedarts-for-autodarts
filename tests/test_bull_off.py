@@ -1,0 +1,458 @@
+"""Whose dart the bull-off measures, and how far away it was, with states of the board as
+Board Manager 2.1 sends them.
+
+Their shape and their times are those of the recordings in tests/fixtures and of two more
+of Board Manager 2.1.1 that the project OcheCore published, 84 darts, many of them at the
+bull. In all of them, the bed of a dart was the one at its position, no dart changed its
+position from one state to the next, and once the board took back a dart that nobody had
+thrown: https://github.com/mondeggo/OcheCore/blob/main/docs/discovery.md
+"""
+
+import json
+import math
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+
+from custom_components.homedarts.board import (
+    BED_TOLERANCE_MM,
+    BULL_MM,
+    RADIUS_MM,
+    bounced_off,
+    measured_mm,
+)
+from custom_components.homedarts.bull_log import BULL_OFFS, STATES
+from custom_components.homedarts.local_api import board_state
+from custom_components.homedarts.party import BullOff
+from custom_components.homedarts.training import RESET_AFTER_TAKEOUT
+
+from .local_helpers import NOW, dart
+from .test_facts import moments, new, of
+
+FIXTURES = Path(__file__).parent / "fixtures"
+RECORDINGS = [
+    *sorted(FIXTURES.glob("board_manager_2.1.0_*.jsonl")),
+    *sorted(FIXTURES.glob("board_manager/*/ws-frames.jsonl")),
+]
+# A dart that bounced off, as the board of 2.1 sent it.
+BOUNCED = {
+    "bed": "Outside",
+    "bouncer": True,
+    "coordsX": 0,
+    "coordsY": 0,
+    "failed": True,
+    "method": "Failed",
+    "multiplier": 0,
+    "segmentName": "Miss",
+    "segmentNumber": 0,
+}
+
+
+def thrown(bed: str, distance: float, degrees: float = 0) -> dict:
+    """A dart as the board sends it: its bed, so many millimetres from the centre."""
+    number, multiplier, name = dart(bed).values()
+    angle = math.radians(degrees)
+    return {
+        "bed": "Single",
+        "bouncer": False,
+        "coordsX": distance / RADIUS_MM * math.sin(angle),
+        "coordsY": distance / RADIUS_MM * math.cos(angle),
+        "failed": False,
+        "method": "UnanimousCam",
+        "multiplier": multiplier,
+        "segmentName": name,
+        "segmentNumber": number,
+    }
+
+
+class Match:
+    """A match that begins with a bull-off by distance, at a board that sends states."""
+
+    def __init__(self, *names: str, **rules) -> None:
+        self.games = new(
+            "501",
+            list(names or ("Alex", "Sam")),
+            bull_off=True,
+            **{"bull_off_distance": True, **rules},
+        )
+        self.now = NOW
+        self.events: list[tuple[str, dict]] = []
+
+    def sends(self, event: str, *darts: dict, after: float = 1) -> None:
+        self.now += timedelta(seconds=after)
+        self.games._reports.now = self.now
+        status = "takeoutInProgress" if event == "takeoutStarted" else "throw"
+        state = board_state(
+            {
+                "connected": True,
+                "event": event,
+                "running": True,
+                "status": status,
+                "throws": list(darts),
+            }
+        )
+        told = self.games.follow_visit({}, state, "board", self.now)
+        self.events += [(kind, details) for kind, details, _ in told]
+
+    def lands(self, *darts: dict) -> None:
+        """The darts on the board, with a new one."""
+        self.sends("throwDetected", *darts, after=4)
+
+    def pulls(self, *darts: dict) -> None:
+        self.sends("takeoutStarted", *darts)
+        self.sends("takeoutFinished", after=1.5)
+
+    @property
+    def throws(self) -> list[tuple[int, str | None, float | None]] | None:
+        bull_off = self.games.practice_snapshot()["bull_off"]
+        return bull_off and [
+            (item["player"], item["hit"], item["distance"])
+            for item in bull_off["throws"]
+        ]
+
+    @property
+    def up(self) -> int:
+        return self.games.practice.up + 1
+
+    @property
+    def won(self) -> tuple[int, str, float | None]:
+        (won,) = [told for kind, told in self.events if kind == "bull_off_won"]
+        return won["player"], won["hit"], won["distance"]
+
+
+# -- how far away a dart was --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "path", RECORDINGS, ids=lambda path: str(path.relative_to(FIXTURES))
+)
+def test_every_recorded_dart_lies_in_its_bed_and_stays_where_it_was(path):
+    before: list[dict] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        frame = json.loads(line)
+        # Some frames of the older recordings are no states, but motions or cameras.
+        if frame.get("type") != "state":
+            continue
+        throws = board_state(frame["data"]).get("throws", [])
+        for index, throw in enumerate(throws):
+            segment = throw["segment"]
+            coords = throw.get("coords")
+            at = coords and (coords["x"], coords["y"])
+            assert bounced_off(segment, at) is (at is None)
+            assert at is None or measured_mm(segment, at) == pytest.approx(
+                math.hypot(*at) * RADIUS_MM, abs=0.05
+            )
+            assert index >= len(before) or throw == before[index]
+        before = throws
+
+
+@pytest.mark.parametrize(
+    ("bed", "distance", "measured"),
+    [
+        ("BULL", 0.0, 0.0),
+        # The wire of a real bull is at 6.4 to 6.9 mm.
+        ("BULL", BULL_MM + BED_TOLERANCE_MM, 9.0),
+        ("BULL", BULL_MM + BED_TOLERANCE_MM + 0.1, None),
+        ("BULL", 23.0, None),
+        ("25", 5.1, 5.1),
+        ("25", 4.0, None),
+        ("25", 19.0, 19.0),
+        ("25", 19.5, None),
+        ("S20", 16.0, 16.0),
+        ("S20", 3.0, None),
+        ("S20", 130.0, 130.0),
+        ("S5", 130.0, None),
+        ("T20", 130.0, None),
+        ("D20", 165.0, 165.0),
+        ("MISS", 169.0, 169.0),
+        ("MISS", 240.0, 240.0),
+        ("MISS", 0.0, None),
+    ],
+)
+def test_a_position_outside_its_bed_measures_nothing(bed, distance, measured):
+    assert measured_mm(dart(bed), (0.0, distance / RADIUS_MM)) == measured
+    assert measured_mm(dart(bed), None) is None
+
+
+def test_only_the_board_says_that_a_dart_bounced_off():
+    bounced = {"number": 0, "multiplier": 0, "name": "Miss"}
+    # Older boards send no place, or the middle of the board.
+    assert bounced_off(bounced, None) and bounced_off(bounced, (0.0, 0.0))
+    # It landed beside the board, or somebody entered it by hand.
+    assert not bounced_off(bounced, (0.0, 1.2))
+    assert not bounced_off({**bounced, "name": "MISS"}, None)
+
+
+def test_a_bed_that_was_put_right_counts_without_the_distance_it_was_read_at():
+    match = Match()
+    # The bullseye was read as a single, and the board kept that spot.
+    match.lands(wrong := thrown("BULL", 23))
+    match.pulls(wrong)
+    match.lands(close := thrown("25", 8))
+    assert match.throws == [(1, "BULL", None), (2, "25", 8.0)]
+    match.pulls(close)
+    assert match.won == (1, "BULL", None)
+    # In the same bed, nobody can tell which one is closer.
+    match = Match()
+    match.lands(wrong)
+    match.pulls(wrong)
+    match.lands(bull := thrown("BULL", 6))
+    match.pulls(bull)
+    assert match.throws == [(2, None, None), (1, None, None)]
+
+
+# -- whose dart it is ----------------------------------------------------------------
+
+
+def test_the_next_player_throws_beside_a_dart_that_stays_in_the_board():
+    match = Match("Alex", "Sam", "Kim")
+    alex, sam, kim = thrown("S20", 23), thrown("S20", 40), thrown("25", 9)
+    match.lands(alex)
+    assert match.throws[0] == (1, "S20", 23.0) and match.up == 1
+    match.lands(alex, sam)
+    assert match.throws[:2] == [(1, "S20", 23.0), (2, "S20", 40.0)] and match.up == 2
+    match.lands(alex, sam, kim)
+    assert match.throws[2] == (3, "25", 9.0) and match.up == 3
+    # Everybody has thrown: whatever lands now counts for nobody.
+    match.lands(alex, sam, kim, thrown("BULL", 1))
+    assert match.throws[2] == (3, "25", 9.0)
+    match.pulls(alex, sam, kim, thrown("BULL", 1))
+    assert match.won == (3, "25", 9.0) and match.throws is None
+    assert [
+        told["player"] for kind, told in match.events if kind == "turn_changed"
+    ] == [
+        2,
+        3,
+        3,
+    ]
+
+
+def test_darts_that_come_in_one_state_are_those_of_one_player_each():
+    match = Match()
+    # Without the realtime connection, the board is asked every few seconds.
+    match.lands(BOUNCED, alex := thrown("S20", 23), sam := thrown("25", 9))
+    assert match.throws == [(1, "S20", 23.0), (2, "25", 9.0)]
+    match.pulls(BOUNCED, alex, sam)
+    assert match.won == (2, "25", 9.0)
+
+
+def test_the_players_can_leave_their_darts_in_the_next_round_as_well():
+    match = Match()
+    match.lands(first := thrown("25", 12))
+    match.lands(first, tie := thrown("25", 12, degrees=90))
+    match.pulls(first, tie)
+    # The last one throws first now.
+    match.lands(sam := thrown("S1", 30, degrees=18))
+    match.lands(sam, alex := thrown("S6", 25, degrees=90))
+    assert match.throws == [(2, "S1", 30.0), (1, "S6", 25.0)]
+    match.pulls(sam, alex)
+    assert match.won == (1, "S6", 25.0)
+
+
+def test_a_dart_entered_by_hand_stays_that_of_the_player_before():
+    match = Match()
+    match.games.practice.manual_entry = True
+    # The board missed the first dart, which is still in it.
+    match.games.throw_dart(dart("S5"))
+    match.sends("throwDetected")
+    match.lands(sam := thrown("S20", 40))
+    assert match.throws == [(1, "S5", None), (2, "S20", 40.0)]
+    match.pulls(sam)
+    # A dart that nobody measured loses to one that the board did.
+    assert match.won == (2, "S20", 40.0)
+
+
+def test_against_the_bot_a_second_dart_counts_for_nobody():
+    match = Match("Alex", bot_level=60)
+    first, second = thrown("25", 12), thrown("BULL", 2)
+    match.lands(first)
+    match.lands(first, second)
+    assert match.throws == [(1, "25", 12.0), (2, None, None)]
+    match.pulls(first, second)
+    assert match.games.practice.bot_up
+    match.games.manual.add(dart("S20"), (0.0, 0.5), "bot")
+    match.sends("takeoutFinished")
+    assert match.throws == [(1, "25", 12.0), (2, "S20", 85.0)]
+    (state,) = match.games.bull_log.view()
+    assert state["states"][-1]["darts"][0]["bot"] is True
+
+
+def test_a_dart_that_bounced_off_is_thrown_again():
+    match = Match()
+    match.lands(BOUNCED)
+    assert match.throws == [(1, "MISS", None), (2, None, None)]
+    assert not of(moments(match.games), "visit")
+    match.lands(BOUNCED, again := thrown("25", 12))
+    assert match.throws == [(1, "25", 12.0), (2, None, None)]
+    assert of(moments(match.games), "visit")[0]["beds"] == ["MISS", "25"]
+    booking = match.games.practice.booking()
+    assert booking.end == 2 and booking.aims == ["BULL", "BULL"]
+    match.lands(BOUNCED, again, sam := thrown("S20", 40))
+    assert match.throws == [(1, "25", 12.0), (2, "S20", 40.0)]
+    match.pulls(BOUNCED, again, sam)
+    assert match.won == (1, "25", 12.0)
+
+
+def test_the_same_player_throws_on_when_no_dart_stayed_in_the_board():
+    match = Match()
+    match.lands(BOUNCED)
+    match.pulls(BOUNCED)
+    assert match.throws == [(1, None, None), (2, None, None)] and match.up == 1
+    kind, turn = match.events[-1]
+    assert kind == "turn_changed" and turn["player"] == 1 and turn["bull_off"]
+    # A dart beside the board stayed where it landed: it is measured.
+    match.lands(beside := thrown("MISS", 200))
+    match.pulls(beside)
+    assert match.throws == [(1, "MISS", 200.0), (2, None, None)] and match.up == 2
+
+
+# -- a dart that nobody threw --------------------------------------------------------
+
+
+def test_a_dart_that_the_board_takes_back_after_a_takeout_is_nobodys_throw():
+    """The times are recorded: 1.65 s after a takeout at the bull, the board saw an outer
+    bull 12 mm from the centre, and took it back with its own reset 0.42 s later."""
+    match = Match()
+    match.lands(alex := thrown("25", 13))
+    match.pulls(alex)
+    match.sends("throwDetected", thrown("25", 12, degrees=-7), after=1.65)
+    assert match.throws == [(1, "25", 13.0), (2, "25", 12.0)]
+    match.sends("manualReset", after=0.42)
+    # It would have won the bull-off, and Sam's own dart counted for the match.
+    assert match.throws == [(1, "25", 13.0), (2, None, None)] and match.up == 2
+    match.lands(sam := thrown("S20", 40))
+    match.pulls(sam)
+    assert match.won == (1, "25", 13.0)
+    assert match.games.practice.snapshot()["remaining"] == 501
+
+
+def test_in_every_game_such_a_dart_ends_no_visit():
+    games = new("501")
+    match = Match(bull_off_distance=False)
+    match.games = games
+    match.lands(first := thrown("S20", 90))
+    match.pulls(first)
+    match.sends("throwDetected", thrown("25", 12), after=1.65)
+    match.sends("manualReset", after=0.42)
+    state = games.practice_snapshot()
+    assert state["player"] == 2 and state["remaining"] == 501
+    assert games.training.snapshot()["darts"] == 1
+
+
+@pytest.mark.parametrize(
+    ("event", "after"),
+    [
+        # Somebody resets the board later, to end the visit.
+        ("manualReset", RESET_AFTER_TAKEOUT.total_seconds() + 0.1),
+        ("takeoutFinished", 0.4),
+    ],
+)
+def test_any_other_end_of_a_visit_books_its_darts(event, after):
+    match = Match()
+    match.lands(alex := thrown("25", 13))
+    match.pulls(alex)
+    match.sends("throwDetected", thrown("S20", 40), after=0.1)
+    match.sends(event, after=after)
+    assert match.won == (1, "25", 13.0)
+
+
+def test_a_reset_without_a_takeout_before_it_ends_the_visit():
+    match = Match()
+    match.lands(thrown("25", 13))
+    match.sends("manualReset")
+    assert match.throws == [(1, "25", 13.0), (2, None, None)] and match.up == 2
+
+
+# -- who is closest ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "case",
+    json.loads((FIXTURES / "bull_offs.json").read_text(encoding="utf-8")),
+    ids=lambda case: case["about"],
+)
+def test_the_cards_and_the_game_agree_on_who_is_closest(case):
+    """tests/frontend/bull-off.test.mjs asks the cards the same."""
+    bull_off = BullOff(list(range(len(case["throws"]))))
+    bull_off.hits = {seat: hit for seat, (hit, _) in enumerate(case["throws"])}
+    bull_off.distances = {seat: far for seat, (_, far) in enumerate(case["throws"])}
+    closest = bull_off._closest(case["by_distance"])
+    assert [seat + 1 for seat in closest] == case["closest"]
+
+
+# -- what the diagnostics keep -------------------------------------------------------
+
+
+def test_the_diagnostics_keep_what_the_board_said_during_a_bull_off():
+    match = Match()
+    match.lands(alex := thrown("25", 12.34))
+    # The same state again says nothing new.
+    match.lands(alex)
+    match.pulls(alex)
+    match.lands({**(sam := thrown("BULL", 23)), "method": "Cam+1"})
+    match.pulls(sam)
+    match.lands(thrown("T20", 100))
+    (bull_off,) = match.games.bull_log.view()
+    assert bull_off["winner"] == 2 and bull_off["by_distance"] is True
+    states = bull_off["states"]
+    assert [(state["seconds"], state["player"]) for state in states] == [
+        (0.0, 1),
+        (4.0, 1),
+        (9.0, 1),
+        (10.5, 2),
+        (14.5, 2),
+        (15.5, 2),
+        (17.0, None),
+    ]
+    assert [state["event"] for state in states[1:4]] == [
+        "Throw detected",
+        "Takeout started",
+        "Takeout finished",
+    ]
+    assert states[1]["darts"] == [
+        {
+            "bed": "25",
+            "position": [0.0, 0.0726],
+            "distance": 12.3,
+            "cameras": "UnanimousCam",
+        }
+    ]
+    # The distance as the board sent it, also where it contradicts the bed.
+    assert states[4]["darts"] == [
+        {"bed": "BULL", "position": [0.0, 0.1353], "distance": 23.0, "cameras": "Cam+1"}
+    ]
+
+
+def test_the_diagnostics_keep_the_last_bull_offs_only():
+    match = Match()
+    for _ in range(BULL_OFFS + 1):
+        match.games.practice.new_match()
+        match.sends("throwDetected")
+    kept = match.games.bull_log.view()
+    assert len(kept) == BULL_OFFS and all(item["winner"] is None for item in kept)
+    for count in range(STATES + 1):
+        match.lands(thrown("25", 8 + count / 10))
+    assert len(match.games.bull_log.view()[-1]["states"]) == STATES
+    # Without a bull-off, nothing is kept.
+    match.games.practice.bull_off = False
+    match.games.practice.new_match()
+    match.lands(BOUNCED)
+    assert match.games.bull_log.view()[-1]["winner"] is None
+
+
+def test_a_dart_by_hand_is_marked_in_the_diagnostics():
+    match = Match()
+    match.games.practice.manual_entry = True
+    match.games.throw_dart(dart("BULL"))
+    match.sends("throwDetected")
+    (bull_off,) = match.games.bull_log.view()
+    assert bull_off["states"][-1]["darts"] == [
+        {
+            "bed": "BULL",
+            "position": None,
+            "distance": None,
+            "cameras": None,
+            "manual": True,
+        }
+    ]
