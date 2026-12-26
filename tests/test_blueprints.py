@@ -1492,6 +1492,17 @@ async def test_practice_caller_calls_the_bull_off(hass):
         hass,
         [
             ("turn_changed", {**match, "player": 2, "name": "Lea", "bull_off": True}),
+            # Kim has thrown already, beside the dart of Lea.
+            (
+                "turn_changed",
+                {
+                    **match,
+                    "player": 3,
+                    "name": "Kim",
+                    "bull_off": True,
+                    "thrown": True,
+                },
+            ),
             (
                 "bull_off_won",
                 {**match, "player": 1, "name": None, "hit": "BULL", "distance": 3.2},

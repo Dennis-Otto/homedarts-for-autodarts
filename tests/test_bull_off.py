@@ -27,7 +27,7 @@ from custom_components.homedarts.local_api import board_state
 from custom_components.homedarts.party import BullOff
 from custom_components.homedarts.training import RESET_AFTER_TAKEOUT
 
-from .local_helpers import NOW, dart
+from .local_helpers import NOW, board, dart
 from .test_facts import moments, new, of
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -73,17 +73,17 @@ class Match:
         self.games = new(
             "501",
             list(names or ("Alex", "Sam")),
-            bull_off=True,
-            **{"bull_off_distance": True, **rules},
+            **{"bull_off": True, "bull_off_distance": True, **rules},
         )
         self.now = NOW
+        self.state = board()
         self.events: list[tuple[str, dict]] = []
 
     def sends(self, event: str, *darts: dict, after: float = 1) -> None:
         self.now += timedelta(seconds=after)
         self.games._reports.now = self.now
         status = "takeoutInProgress" if event == "takeoutStarted" else "throw"
-        state = board_state(
+        self.state = board_state(
             {
                 "connected": True,
                 "event": event,
@@ -92,8 +92,26 @@ class Match:
                 "throws": list(darts),
             }
         )
-        told = self.games.follow_visit({}, state, "board", self.now)
+        self.follows()
+
+    def follows(self) -> None:
+        """The games follow the last state of the board, also after a change made in
+        Home Assistant."""
+        told = self.games.follow_visit({}, self.state, "board", self.now)
         self.events += [(kind, details) for kind, details, _ in told]
+
+    def enters(self, bed: str) -> None:
+        """A dart entered by hand."""
+        self.games.practice.manual_entry = True
+        self.games.throw_dart(dart(bed))
+        self.follows()
+
+    def ends(self, after: float = 0) -> None:
+        """The visit ends in Home Assistant, with the darts in the board."""
+        self.now += timedelta(seconds=after)
+        self.games._reports.now = self.now
+        self.games.manual.end_visit()
+        self.follows()
 
     def lands(self, *darts: dict) -> None:
         """The darts on the board, with a new one."""
@@ -212,20 +230,114 @@ def test_the_next_player_throws_beside_a_dart_that_stays_in_the_board():
     assert match.throws[0] == (1, "S20", 23.0) and match.up == 1
     match.lands(alex, sam)
     assert match.throws[:2] == [(1, "S20", 23.0), (2, "S20", 40.0)] and match.up == 2
+    # The Board Manager sees no more than three darts at once.
     match.lands(alex, sam, kim)
     assert match.throws[2] == (3, "25", 9.0) and match.up == 3
-    # Everybody has thrown: whatever lands now counts for nobody.
-    match.lands(alex, sam, kim, thrown("BULL", 1))
-    assert match.throws[2] == (3, "25", 9.0)
-    match.pulls(alex, sam, kim, thrown("BULL", 1))
+    match.pulls(alex, sam, kim)
     assert match.won == (3, "25", 9.0) and match.throws is None
-    assert [
-        told["player"] for kind, told in match.events if kind == "turn_changed"
-    ] == [
-        2,
-        3,
-        3,
-    ]
+    turns = [told for kind, told in match.events if kind == "turn_changed"]
+    assert [turn["player"] for turn in turns] == [2, 3, 3]
+    # Nobody has to call those to the board who have thrown already.
+    assert [turn.get("thrown") for turn in turns] == [True, True, None]
+
+
+def test_whatever_lands_after_the_last_player_counts_for_nobody():
+    match = Match()
+    alex, sam, more = thrown("S20", 23), thrown("25", 9), thrown("BULL", 1)
+    match.lands(alex)
+    match.lands(alex, sam)
+    match.lands(alex, sam, more)
+    assert match.throws == [(1, "S20", 23.0), (2, "25", 9.0)]
+    match.pulls(alex, sam, more)
+    assert match.won == (2, "25", 9.0)
+
+
+def test_the_turn_after_a_takeout_calls_the_next_player():
+    match = Match()
+    match.lands(alex := thrown("S20", 23))
+    match.pulls(alex)
+    kind, turn = match.events[-1]
+    assert kind == "turn_changed" and turn["bull_off"] and "thrown" not in turn
+
+
+@pytest.mark.parametrize("sams", ["S20", "S5"])
+@pytest.mark.parametrize("names", [("Alex", "Sam"), ("Alex", "Sam", "Kim")])
+def test_a_dart_put_right_in_autodarts_stays_that_of_who_threw_it(names, sams):
+    match = Match(*names)
+    alex, sam = thrown("S20", 23), thrown(sams, 40, -18 if sams == "S5" else 0)
+    match.lands(alex)
+    match.lands(alex, sam)
+    # The board reads Alex's dart as a bullseye now, beside which Sam has thrown.
+    right = thrown("BULL", 23)
+    match.sends("throwDetected", right, sam)
+    assert match.throws[:2] == [(1, "S20", 23.0), (2, sams, 40.0)] and match.up == 2
+    if len(names) == 3:
+        match.lands(right, sam, thrown("25", 9))
+        assert match.throws[1:] == [(2, sams, 40.0), (3, "25", 9.0)]
+
+
+def test_a_dart_of_a_player_before_is_put_right_after_an_undo():
+    match = Match()
+    match.lands(alex := thrown("S20", 23))
+    match.lands(alex, sam := thrown("25", 9))
+    match.pulls(alex, sam)
+    assert match.won == (2, "25", 9.0)
+    # The visit of Sam comes back, and then that of Alex in its place.
+    for back in (
+        [(1, "S20", 23.0), (2, "25", 9.0)],
+        [(1, "S20", 23.0), (2, None, None)],
+    ):
+        match.games.undo_visit(match.now)
+        match.follows()
+        assert match.throws == back
+    match.games.correct_dart(1, dart("BULL"))
+    match.follows()
+    match.ends()
+    assert match.throws == [(1, "BULL", None), (2, None, None)] and match.up == 2
+
+
+def test_only_a_single_dart_among_others_was_put_right():
+    match = Match(bull_off=False)
+    first, second = thrown("S20", 90), thrown("S5", 90, -18)
+    match.lands(first)
+    match.lands(first, second)
+    match.ends()
+    # A dart of the ended visit has another bed: no dart was thrown.
+    match.sends("throwDetected", first, thrown("T5", 100, -18))
+    counted = match.games.training.snapshot
+    assert counted()["darts"] == 2 and match.games.practice_snapshot()["visit"] == []
+    # Both have another bed: they were pulled, and Sam threw two.
+    match.sends("throwDetected", one := thrown("S1", 90, 18), thrown("S6", 90, 90))
+    assert counted()["darts"] == 4 and match.up == 2
+    # Sam's own dart is put right as before.
+    match.sends("throwDetected", one, thrown("T6", 100, 90))
+    assert match.games.practice_snapshot()["visit"] == ["S1", "T6"]
+
+
+def test_a_dart_by_hand_is_the_next_players_as_well():
+    match = Match("Alex", "Sam", "Kim")
+    match.lands(alex := thrown("S20", 23))
+    # The board misses the dart of Sam.
+    match.enters("S5")
+    assert match.throws == [(1, "S20", 23.0), (2, "S5", None), (3, None, None)]
+    match.lands(alex, kim := thrown("25", 9))
+    assert match.throws[1:] == [(2, "S5", None), (3, "25", 9.0)]
+    match.enters("BULL")
+    assert match.throws[2] == (3, "25", 9.0)
+    match.pulls(alex, kim)
+    assert match.won == (3, "25", 9.0)
+
+
+def test_by_hand_alone_everybody_enters_one_dart():
+    match = Match()
+    match.state = {"running": False, "status": "Stopped", "numThrows": 0, "throws": []}
+    match.follows()
+    match.enters("S20")
+    assert match.up == 1 and match.throws == [(1, "S20", None), (2, None, None)]
+    match.enters("25")
+    assert match.up == 2 and match.throws == [(1, "S20", None), (2, "25", None)]
+    match.ends()
+    assert match.won == (2, "25", None)
 
 
 def test_darts_that_come_in_one_state_are_those_of_one_player_each():
@@ -252,10 +364,8 @@ def test_the_players_can_leave_their_darts_in_the_next_round_as_well():
 
 def test_a_dart_entered_by_hand_stays_that_of_the_player_before():
     match = Match()
-    match.games.practice.manual_entry = True
     # The board missed the first dart, which is still in it.
-    match.games.throw_dart(dart("S5"))
-    match.sends("throwDetected")
+    match.enters("S5")
     match.lands(sam := thrown("S20", 40))
     assert match.throws == [(1, "S5", None), (2, "S20", 40.0)]
     match.pulls(sam)
@@ -328,9 +438,8 @@ def test_a_dart_that_the_board_takes_back_after_a_takeout_is_nobodys_throw():
 
 
 def test_in_every_game_such_a_dart_ends_no_visit():
-    games = new("501")
-    match = Match(bull_off_distance=False)
-    match.games = games
+    match = Match(bull_off=False)
+    games = match.games
     match.lands(first := thrown("S20", 90))
     match.pulls(first)
     match.sends("throwDetected", thrown("25", 12), after=1.65)
@@ -355,6 +464,84 @@ def test_any_other_end_of_a_visit_books_its_darts(event, after):
     match.sends("throwDetected", thrown("S20", 40), after=0.1)
     match.sends(event, after=after)
     assert match.won == (1, "25", 13.0)
+
+
+def after_a_takeout(*names: str, **rules) -> Match:
+    """Alex has thrown a single 20, and the board reset itself after the takeout."""
+    match = Match(*names, bull_off=False, **rules)
+    match.lands(alex := thrown("S20", 90))
+    match.pulls(alex)
+    match.sends("manualReset", after=2.06)
+    return match
+
+
+def left(match: Match) -> list[int]:
+    """What everybody has left."""
+    return [row["remaining"] for row in match.games.practice_snapshot()["scores"]]
+
+
+def test_a_player_who_throws_right_after_the_reset_ends_the_visit_of_the_bot_once():
+    match = after_a_takeout("Alex", bot_level=60)
+    assert match.games.practice.bot_up
+    # Board Manager 2.1 lists the first dart under the event before it.
+    match.sends("manualReset", again := thrown("S20", 90), after=0.84)
+    match.sends("throwDetected", again, after=0.001)
+    seats = [fact["seat"] for fact in of(moments(match.games), "visit")]
+    assert seats == [1, 2]
+    state = match.games.practice_snapshot()
+    assert state["player"] == 1 and state["remaining"] == 501 - 20 - 20
+
+
+def test_the_visit_of_a_quick_bot_counts_after_the_reset():
+    match = after_a_takeout("Alex", bot_level=60)
+    match.games.manual.add(dart("S20"), None, "bot")
+    match.follows()
+    match.ends(after=0.3)
+    assert match.up == 1 and left(match) == [481, 481]
+
+
+def test_a_score_entered_after_the_reset_counts():
+    match = after_a_takeout()
+    match.games.practice.manual_entry = True
+    match.games.enter_visit(match.state, 100)
+    match.follows()
+    match.ends(after=0.3)
+    assert match.up == 1 and left(match) == [481, 401]
+
+
+def test_a_dart_of_the_board_that_ends_its_visit_under_the_reset_counts():
+    """Both darts came in one state, which names the reset before them."""
+    match = Match()
+    match.lands(alex := thrown("25", 13))
+    match.pulls(alex)
+    match.lands(sam := thrown("25", 13))
+    match.pulls(sam)
+    match.sends("manualReset", after=2.06)
+    match.sends("manualReset", again := thrown("S20", 40), thrown("25", 9), after=0.5)
+    assert match.throws == [(2, "S20", 40.0), (1, "25", 9.0)]
+    match.pulls(again, thrown("25", 9))
+    assert match.won == (1, "25", 9.0)
+
+
+def test_a_dart_that_somebody_put_right_is_no_mistake_of_the_board():
+    match = Match(bull_off=False)
+    match.lands(alex := thrown("S20", 90))
+    match.pulls(alex)
+    match.sends("throwDetected", thrown("S5", 90, -18), after=1.65)
+    match.games.correct_dart(1, dart("S20"))
+    match.follows()
+    match.sends("manualReset", after=0.42)
+    assert left(match) == [481, 481]
+
+
+def test_a_reset_after_a_takeout_that_left_the_darts_in_the_board_ends_their_visit():
+    match = Match(bull_off=False)
+    match.lands(alex := thrown("T20", 100))
+    # In the recordings, only the first dart of the next visit comes under this event.
+    # An empty board alone says that the darts were pulled.
+    match.sends("takeoutFinished", alex)
+    match.sends("manualReset")
+    assert match.up == 2 and left(match) == [441, 501]
 
 
 def test_a_reset_without_a_takeout_before_it_ends_the_visit():
@@ -443,9 +630,7 @@ def test_the_diagnostics_keep_the_last_bull_offs_only():
 
 def test_a_dart_by_hand_is_marked_in_the_diagnostics():
     match = Match()
-    match.games.practice.manual_entry = True
-    match.games.throw_dart(dart("BULL"))
-    match.sends("throwDetected")
+    match.enters("BULL")
     (bull_off,) = match.games.bull_log.view()
     assert bull_off["states"][-1]["darts"] == [
         {

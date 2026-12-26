@@ -1708,14 +1708,15 @@ class PracticeGame:
         )
 
     @property
-    def bull_follower(self) -> bool:
-        """Whether the next dart at the bull is somebody else's: the player at the
+    def bull_follower(self) -> int | None:
+        """The seat that the next dart at the bull belongs to, once the player at the
         board has thrown theirs, which stays in the board where it missed the bull
-        (WDF 21), and another player follows. The bot waits for the takeout."""
+        (WDF 21). None before that and for the last player; the bot waits for the
+        takeout."""
         bulling = self.bulling
         if bulling is None or self.bull_dart is None:
-            return False
-        return bulling.follower not in (None, self.bot_seat)
+            return None
+        return None if bulling.follower == self.bot_seat else bulling.follower
 
     def _book_bull_off(self) -> Events:
         """The dart that counts is booked; the closest dart starts the match."""

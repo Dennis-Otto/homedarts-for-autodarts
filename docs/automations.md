@@ -295,7 +295,7 @@ Leave the calibration button empty when the board's *Calibrate on start* setting
 | Leg tied | `{{ call }}` | Said when a leg of [Shanghai](games.md#shanghai), [Halve-It](games.md#halve-it) or [Bermuda](games.md#bermuda) ends with several players level at the top, so that it is played again. |
 | Leg won on the round limit | `{{ call }}` | Said when the lowest score wins an X01 leg at its [round limit](games.md#x01), unless the leg decides the match: "Round limit, and the leg, Sam!". |
 | Match won on the round limit | `{{ call }}` | Said when the round limit decides the match: "Round limit, and the match, Sam!". |
-| Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called. |
+| Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called, and nobody who has thrown already, beside the dart of the player before. |
 | Bull-off won | empty | Said when the bull-off decides who starts, in one call with the first call of the match; `{{ bull_off_call }}` says "Sam to throw first. Game on!". Empty stays silent. |
 | Word for a player without a name | `Player` | Makes "Player 2" in `who` of your own messages, in a match without names. |
 | Word for the bot | `Bot` | The name of the practice game's [bot](entities.md#bot) in `who` of your own messages, as the scoreboard shows it, for example "Bot, you require 40". |

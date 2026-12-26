@@ -270,7 +270,7 @@ class TrainingSession:
         self.bull_mode = BULL_25_50
         self._initialized = False
         self._removing = False
-        # The last event of the board, and when it reported the end of a takeout.
+        # The last event of the board, and when a takeout left the board empty.
         self._event = ""
         self._cleared: datetime | None = None
         # The current visit has announced its third dart.
@@ -659,13 +659,14 @@ class TrainingSession:
         details = visit_details(darts, self.bull_mode)
         return [("visit_thrown", {**details, **dart_flags(darts)})]
 
-    def _forgotten(self, now: datetime) -> bool:
-        """Whether the board took back what it reported since the last takeout, with
-        its own reset right after it, rather than somebody pulling the darts."""
+    def _taken_back(self, now: datetime) -> bool:
+        """Whether a reset that the board reports now takes back what it saw since the
+        last takeout. A dart of Home Assistant's, such as the bot's, one entered by hand
+        or one that somebody put right, was never the board's mistake."""
         return (
-            self._event == "manual reset"
-            and self._cleared is not None
+            self._cleared is not None
             and now - self._cleared <= RESET_AFTER_TAKEOUT
+            and not any(dart.get(flag) for dart in self._active for flag in DART_FLAGS)
         )
 
     def _observe(
@@ -674,10 +675,13 @@ class TrainingSession:
         observed = segments(state)
         if observed is None:
             return []
+        # The event stays in every state until the next one: only its first state tells
+        # when it happened.
         event = str(state.get("event", "")).lower()
-        if event != self._event and event == "takeout finished":
-            self._cleared = now
+        happens = "" if event == self._event else event
         self._event = event
+        if happens == "takeout finished" and not observed:
+            self._cleared = now
         status = str(state.get("status", "")).lower()
         if (
             not self._initialized
@@ -695,7 +699,7 @@ class TrainingSession:
                 self._removing = False
                 return []
         if len(observed) < len(self._active):
-            if not observed and self._forgotten(now):
+            if not observed and happens == "manual reset" and self._taken_back(now):
                 self._withdraw([])
                 return []
             if not observed or is_takeout(state):

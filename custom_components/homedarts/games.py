@@ -26,7 +26,7 @@ from .errors import ActionRefused
 from .evening import Seat, key_of
 from .lifecycle import GameLifecycle
 from .local_api import number
-from .manual import ManualDarts, stored_position
+from .manual import Extra, ManualDarts, stored_position
 from .modes import VisitRefused
 from .moments import stamp
 from .plans import PlanRunner
@@ -287,6 +287,7 @@ class BoardGames:
         """Whether a player throws while the bot is at the board, which then
         throws the rest of its visit at once, and the next one too where it is
         up again, see follow_visit."""
+        self.manual.reread(state)
         return self.practice.bot_up and bool(self.manual.board_darts(state))
 
     def follow_visit(
@@ -304,19 +305,34 @@ class BoardGames:
         while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
             visits -= 1
+        if self.manual.beside:
+            entered, self.manual.beside = self.manual.beside, None
+            self._pass_the_bull(data, state, source, now)
+            self.manual.extras.append(entered)
         while self.practice.bulling and self.manual.lands(state):
             # A dart at the bull beside that of the player before is the next one's, also
             # where both come in one state.
-            if self.practice.bull_follower:
-                self.manual.end_visit()
-                held = self.manual.apply(self.manual.held(state))
-                self._track(data, held, source, now)
+            if self.practice.bull_follower is not None:
+                self._pass_the_bull(data, state, source, now)
             landed = self.manual.apply(self.manual.next_dart(state))
             self._track(data, landed, source, now)
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)
         return self.drain()
+
+    def _pass_the_bull(
+        self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
+    ) -> None:
+        """The visit at the bull ends because the next player has thrown as well. Their
+        turn says so: nobody has to call them to the board any more."""
+        told = len(self._announced)
+        self.manual.end_visit()
+        held = self.manual.apply(self.manual.held(state))
+        self._track(data, held, source, now)
+        for kind, attributes, _ in self._announced[told:]:
+            if kind == "turn_changed":
+                attributes["thrown"] = True
 
     def drain(self) -> list[Announcement]:
         """The events announced since the last drain, in order: those of a
@@ -1248,6 +1264,10 @@ class BoardGames:
     ) -> None:
         """A dart entered by hand, as if the board had detected it there."""
         self._check_entry()
+        if self.practice.bull_follower is not None:
+            # The next player's dart, beside the one that is in the board already.
+            self.manual.beside = Extra({**segment, "manual": True}, position, 0)
+            return
         if len(self.training.visit()) >= BOT_DARTS:
             raise ActionRefused("visit_full")
         self.manual.add(segment, position, "manual")

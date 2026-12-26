@@ -103,6 +103,9 @@ class ManualDarts:
         # Where each dart of the last visit came from: ("board", place),
         # ("extra", index) or ("hidden", place).
         self.sources: list[tuple[str, int]] = []
+        # A dart entered by hand for the next player of a bull-off, which follow_visit
+        # puts on the board once the visit before has ended.
+        self.beside: Extra | None = None
         self._board: list[dict[str, Any]] = []
         self._readings: list[dict[str, Any]] = []
         self._running = False
@@ -189,6 +192,24 @@ class ManualDarts:
         if board is None or not self._running_state(state):
             return 0
         return len(self._places(board))
+
+    def reread(self, state: dict[str, Any]) -> None:
+        """A dart of an ended visit that the board reads as another bed now, such as one
+        put right in Autodarts, stays hidden. By its new bed, it would be a new dart, and
+        a dart of the visit in its old bed would be taken for it. More than one other bed
+        at once are other darts, and so is one that is alone on the board."""
+        board, before = segments(state) or [], self._board
+        if len(before) < 2 or len(board) < len(before):
+            return
+        changed = [
+            place
+            for place, dart in enumerate(before)
+            if _key(dart) != _key(board[place])
+        ]
+        if len(changed) != 1 or changed[0] in self._places(before):
+            return
+        beds = [_key(dart) for dart in self.hidden]
+        self.hidden[beds.index(_key(before[changed[0]]))] = board[changed[0]]
 
     def lands(self, state: dict[str, Any]) -> bool:
         """Whether the board shows a dart more in the visit than in its last state."""

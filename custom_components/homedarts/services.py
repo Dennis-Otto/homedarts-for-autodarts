@@ -582,12 +582,14 @@ async def _check_turn(
     _check_length(player)
     if practice.kind is None or practice.bot_up:
         return
-    who = practice.thrower
-    if who is None or plain(who) != plain(player):
+    follower = practice.bull_follower
+    seat = practice.up if follower is None else follower
+    who = practice.names[seat]
+    if not who or plain(who) != plain(player):
         raise _invalid(
             "not_their_turn",
             player=player,
-            name=await voice_name(hass, practice, practice.current),
+            name=await voice_name(hass, practice, seat),
         )
 
 
