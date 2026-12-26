@@ -1049,6 +1049,9 @@
     "voice_pack_engine_missing": {
       "message": "El motor de texto a voz {engine} no existe o no responde ahora."
     },
+    "voice_pack_other_engine": {
+      "message": "{engine} es ahora otro motor de texto a voz que el que alguien eligió para esta voz. Vuelve a grabar la voz para usarlo."
+    },
     "voice_pack_busy": {
       "message": "Ya se está generando un paquete de voz. Inténtalo de nuevo cuando termine."
     },

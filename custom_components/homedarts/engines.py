@@ -165,6 +165,18 @@ async def async_say(hass: HomeAssistant, engine: str, source: str) -> tuple[str,
     return suffix, audio
 
 
+# The moods to show first where an engine is asked for several in the same way.
+_TELLING = (
+    *(Mood.CALM, Mood.HAPPY, Mood.SHOUT, Mood.ANNOYED, Mood.WHISPER),
+    *(Mood.TIPSY, Mood.SLEEPY, Mood.SURPRISED, Mood.TEASING, Mood.EXCITED),
+)
+
+
 def moods_of(moods: Ways) -> list[Mood]:
-    """The moods of a voice in the order of their names in moods.py."""
-    return [mood for mood in Mood if mood in moods]
+    """The moods of a voice that sound different, in the order of moods.py: Piper has one
+    speaker for a shout and for a surprise."""
+    told: list[Mood] = []
+    for mood in _TELLING:
+        if mood in moods and moods[mood] not in [moods[other] for other in told]:
+            told.append(mood)
+    return [mood for mood in Mood if mood in told]

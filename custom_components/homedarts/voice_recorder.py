@@ -47,17 +47,17 @@ from .moods import Feeling, Mood, felt, pointed, ways
 from .pack_calls import CALLS
 from .pack_files import (
     AUDIO_TYPES,
+    NAMES_LIMIT,
     Mark,
     Voice,
     pack_sounds,
-    plain_sounds,
     read_mark,
     recorded_files,
 )
 from .pack_recording import (
     async_complete_voice_pack,
-    async_lacking,
     async_record_pack,
+    async_state,
     failed,
     new_recipe,
     packs_folder,
@@ -99,11 +99,14 @@ class Recording:
 class Keeping:
     """The one task that keeps the packs up to date, however often the players change
     while it waits for an engine, whether they did since it looked, and when a game last
-    began or ended."""
+    began or ended; whether it is what an engine speaks for right now, and whether it
+    stepped aside for somebody who tapped."""
 
     running: bool = False
     changed: bool = False
     touched: datetime | None = None
+    speaks: bool = False
+    aside: bool = False
 
 
 @callback
@@ -174,7 +177,7 @@ def _packs(voices: Path, home: str) -> Packs:
 async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The packs to choose from: the number of their sounds, and of a pack that the
     integration recorded how many calls it lacks or says with other words than today, and
-    names where it has any."""
+    names where it has any, and how many files are somebody's own."""
     found = voice_folder(hass)
     if found is None:
         return []
@@ -182,10 +185,11 @@ async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
     home = await async_home(hass)
     packs = []
     for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
-        missing = 0
+        missing = own = 0
         if mark and mark.voice:
             files = recorded_files(sounds)
-            missing = len(await async_lacking(hass, mark.voice, mark, files))
+            state = await async_state(hass, found[1] / pack, mark.voice, mark, files)
+            missing, own = len(state.lacking), state.own
             if mark.speaks_names:
                 missing += len(names - CALLS - sounds.keys())
         packs.append(
@@ -194,6 +198,8 @@ async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "sounds": sum(len(files) for files in sounds.values()),
                 "recorded": mark is not None,
                 "missing": missing,
+                # The files that somebody has put into a recorded pack, which stay.
+                "own": own,
             }
         )
     return packs
@@ -239,6 +245,7 @@ async def async_voice_engines(
                     "engine": state.entity_id,
                     "name": state.name,
                     "at_home": await async_at_home(hass, state.entity_id),
+                    "costs": await async_may_cost(hass, state.entity_id),
                     "voices": sorted(voices.values(), key=lambda one: not one["moods"]),
                     # A voice with moods that somebody could add.
                     "more": missing_voice(hass, state.entity_id, language, voices),
@@ -270,17 +277,6 @@ async def async_voice_samples(
     return sounds
 
 
-def _as_recorded(pack: Path, mark: Mark) -> bool:
-    """Whether a pack has nothing but what was recorded into it: files that the user
-    added, such as a second game shot, could be recorded over. Runs in the executor."""
-    known = {file for file in CALLS if "+" not in file}
-    known |= {*(mark.names or {}).values(), *(mark.recipe.sounds or ())}
-    files = list(plain_sounds(pack))
-    return len({path.stem for path in files}) == len(files) and all(
-        path.suffix in AUDIO_TYPES and path.stem in known for path in files
-    )
-
-
 def _pack_for(voices: Path, name: str, voice: Voice, home: str) -> str:
     """The folder of a new pack, named after its voice: that of an earlier recording
     with the same voice, else one that isn't taken. Runs in the executor."""
@@ -293,15 +289,22 @@ def _pack_for(voices: Path, name: str, voice: Voice, home: str) -> str:
         if not folder.exists():
             return pack
         mark = read_mark(folder, home)
-        same = mark is not None and mark.home is not None and mark.voice == voice
-        if mark and same and _as_recorded(folder, mark):
+        if mark and mark.home is not None and mark.voice == voice:
             return pack
         number += 1
 
 
-def _refuse_busy(hass: HomeAssistant) -> None:
+@callback
+def _tapped(hass: HomeAssistant) -> bool:
+    """Whether a recording goes on that somebody has asked for in the settings."""
     last = hass.data.get(LAST)
-    if recording(hass) or (last and last.state == "recording"):
+    return last is not None and last.state == "recording"
+
+
+def _refuse_busy(hass: HomeAssistant) -> None:
+    """One recording at a time; what the packs get by themselves steps aside for it."""
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    if _tapped(hass) or (recording(hass) and not keeping.speaks):
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="voice_pack_busy"
         )
@@ -313,10 +316,12 @@ async def async_record_voice(
     name: str,
     language: str,
     feeling: Feeling = Feeling.LIVELY,
+    new_names: bool = True,
 ) -> str:
     """Record a pack with a voice and the names of the players, in the background,
     and return its folder; `language` is that of the user, for a failure. A pack of the
-    same voice gets everything anew, as long as nobody pays for it, else what is new."""
+    same voice gets everything anew, as long as nobody pays for it, else what is new. An
+    engine that may cost says the names of players to come only with `new_names`."""
     _refuse_busy(hass)
     folder = packs_folder(hass)
     home = await async_home(hass)
@@ -335,6 +340,7 @@ async def async_record_voice(
         new_recipe(hass, voice, feeling, name),
         players(hass)[0],
         anew=anew,
+        names_limit=NAMES_LIMIT if new_names else 0,
         step=_step(hass, last),
     )
     _start(hass, last, work, language)
@@ -384,6 +390,10 @@ def _start(
         finally:
             last.state = state
             _tell(hass)
+            keeping = hass.data.setdefault(KEEPING, Keeping())
+            if keeping.aside:
+                keeping.aside = False
+                _keep_packs(hass)
 
     _tell(hass)
     hass.async_create_background_task(run(), f"{DOMAIN} voice pack")
@@ -401,18 +411,24 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
     """Record the names of new players in the packs that have names, and remove those
     of players who are gone. While nobody plays, the calls that such a pack lacks come as
     well, until a game begins: somebody chose its engine here for whatever it says. An
-    engine that may cost gets them only with a tap. What fails, as while the engine is
-    off, is tried again when the players change."""
+    engine that may cost gets them only with a tap, and names only as far as the pack
+    allows. What fails, as while the engine is off, is tried again when the players
+    change. All of it steps aside for a recording that somebody asks for."""
     found = voice_folder(hass)
     if found is None:
         return
     home = await async_home(hass)
+    keeping = hass.data.setdefault(KEEPING, Keeping())
     for pack, _, mark in await hass.async_add_executor_job(_packs, found[1], home):
         if mark is None or mark.voice is None or not mark.speaks_names:
             continue
         names, stay = players(hass)
-        quiet = partial(_quiet, hass)
-        calls = quiet() and not await async_may_cost(hass, mark.voice.engine)
+        costs = await async_may_cost(hass, mark.voice.engine)
+        calls = _quiet(hass) and not costs
+        if _tapped(hass):
+            keeping.aside = True
+            return
+        keeping.speaks = True
         try:
             await async_complete_voice_pack(
                 hass,
@@ -420,10 +436,22 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
                 names,
                 calls=calls,
                 stay=stay,
-                go_on=quiet if calls else None,
+                thrifty=costs,
+                go_on=partial(_goes_on, hass, calls),
             )
         except HomeAssistantError as err:
             _LOGGER.debug("The voice pack %s lacks sounds: %s", pack, err)
+        finally:
+            keeping.speaks = False
+
+
+@callback
+def _goes_on(hass: HomeAssistant, calls: bool) -> bool:
+    """Whether what a pack gets by itself may go on after a sound."""
+    if _tapped(hass):
+        hass.data[KEEPING].aside = True
+        return False
+    return not calls or _quiet(hass)
 
 
 @callback

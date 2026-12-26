@@ -28,6 +28,7 @@ from urllib.parse import quote
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import instance_id
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .engines import printable
@@ -41,6 +42,8 @@ PACK_LENGTH = 64
 # starts and ends with a letter or a digit. Home Assistant serves no file of a
 # media folder whose path holds .., so a pack name has none either.
 PACK_NAME = re.compile(r"(?!.*\.\.)\w(?:[\w .-]{0,62}\w)?")
+# The file last played of each sound with several, by the pack and the key.
+PLAYED: HassKey[dict[tuple[str, str], str]] = HassKey(f"{DOMAIN}_voice_played")
 # What a voice assistant answers when no sound of a pack fits.
 NO_SOUND = {"key": "", "media_content_id": "", "media_content_type": ""}
 
@@ -119,14 +122,24 @@ async def async_voice_sound(
     for key in keys:
         files = sounds.get(key.strip().lower())
         if files:
-            # Variety on stage, not security.
-            file = random.choice(files)
+            file = _another(hass, pack, key, files)
             return {
                 "key": key,
                 "media_content_id": f"media-source://media_source/{_place(source, pack, file)}",
                 "media_content_type": AUDIO_TYPES[PurePath(file).suffix.lower()],
             }
     return dict(NO_SOUND)
+
+
+def _another(hass: HomeAssistant, pack: str, key: str, files: list[str]) -> str:
+    """One of the files of a sound at random, and never the same one twice in a row."""
+    played = hass.data.setdefault(PLAYED, {})
+    last = played.get((pack, key))
+    # Variety on stage, not security.
+    file = random.choice([one for one in files if one != last] or files)
+    if len(files) > 1:
+        played[pack, key] = file
+    return file
 
 
 def pack_name_error(pack: str) -> ServiceValidationError:

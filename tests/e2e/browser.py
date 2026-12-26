@@ -4289,9 +4289,9 @@ def better_voice(browser: Browser) -> None:
     check(
         "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
     )
-    # The voice with moods comes first, and each of them is there to hear.
+    # The voice with moods comes first, and each that sounds different is there to hear.
     moods = engine.locator("[data-mood]")
-    expect(moods).to_have_count(10)
+    expect(moods).to_have_count(4)
     moods.first.click()
     engine.locator("select").select_option(label="Alan (medium) (en_GB)")
     expect(moods).to_have_count(0)

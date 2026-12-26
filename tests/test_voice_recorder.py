@@ -43,6 +43,8 @@ from .test_voices import (
 
 CLOUD = "tts.cloud"
 MOODY = "en_GB-semaine-medium"
+# Its moods that sound different: it has four speakers.
+FOUR = ["calm", "happy", "annoyed", "tipsy"]
 VOICE = {"engine": ENGINE, "language": "en-GB", "name": "Alan (low)", "voice": "alan"}
 PACK = "Alan low en-GB"
 
@@ -166,9 +168,10 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
             "engine": ENGINE,
             "name": "Piper",
             "at_home": True,
+            "costs": False,
             "voices": [
                 # The one with moods first.
-                british | {"voice": MOODY, "name": "Semaine", "moods": list(Mood)},
+                british | {"voice": MOODY, "name": "Semaine", "moods": FOUR},
                 british | {"voice": "alan", "name": "Alan"},
                 british | {"voice": "both", "name": "B"},
             ],
@@ -178,6 +181,7 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
             "engine": CLOUD,
             "name": "Cloud",
             "at_home": False,
+            "costs": False,
             "voices": [plain],
             "more": None,
         },
@@ -186,6 +190,7 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
             "engine": "tts.nobodys",
             "name": "Nobody's",
             "at_home": False,
+            "costs": True,
             "voices": [plain],
             "more": None,
         },
@@ -239,10 +244,11 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
+    complete = {"missing": 0, "own": 0}
     assert (await ask(client, "voice_packs"))["result"] == {
         "packs": [
-            {"pack": PACK, "sounds": total, "recorded": True, "missing": 0},
-            {"pack": "russ-bray", "sounds": 2, "recorded": False, "missing": 0},
+            {"pack": PACK, "sounds": total, "recorded": True} | complete,
+            {"pack": "russ-bray", "sounds": 2, "recorded": False} | complete,
         ]
     }
 
@@ -567,7 +573,7 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     for file in (*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3")):
         file.unlink()
     for file, text in OLD.items():
-        (pack / f"{file}.mp3").write_bytes(text.encode())
+        (pack / f"{file}.mp3").write_bytes(b"ID3 " + text.encode())
     (pack / "draw.mp3").unlink()
     recorded(pack, "gameshot+2.mp3")
     before = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
@@ -604,10 +610,11 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     assert after["t20"][0].split("?")[0].endswith("t20.wav") and "?" in after["t20"][0]
 
 
-async def test_a_pack_of_2_20_gets_the_moods_of_its_voice(
+async def test_a_pack_of_2_20_gets_the_moods_of_its_voice_with_a_tap(
     hass, hass_ws_client, board, engine
 ):
-    """As soon as its engine is there: what it knows of the moods goes into the recipe."""
+    """By itself, it gets the takes and the new words, in the voice that it has: another
+    speaker, or four of them, is nothing that an update should decide."""
     pack = recorded(board.folder / PACK, "45.mp3", "180.mp3", "alex.mp3")
     mark = {
         "engine": ENGINE,
@@ -627,8 +634,12 @@ async def test_a_pack_of_2_20_gets_the_moods_of_its_voice(
     assert engine.rendered == [] and not (pack / RECIPE).exists()
     speaks_at(hass, ENGINE, "wyoming", "unknown")
     engine.options.append("speaker")
+    engine.voices["en-GB"] = [MOODY]
     await voice_recorder.async_keep_packs(hass)
-    assert len(engine.rendered) == SOUNDS + 1
+    assert len(engine.rendered) == SOUNDS
+    assert {one["options"].get("speaker") for one in engine.asked} == {None}
+    assert recipe_of(pack)["moods"] == {}
+    await record(hass, client, voice=VOICE | {"voice": MOODY, "name": "Alan (low)"})
     assert recipe_of(pack)["moods"]["calm"] == {"options": {"speaker": "prudence"}}
 
 
@@ -808,7 +819,8 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     recipe = recipe_of(pack)
     assert (recipe["platform"], recipe["feeling"]) == ("wyoming", "lively")
     assert recipe["moods"]["shout"] == {"options": {"speaker": "poppy"}}
-    assert recipe["sounds"]["busted"] == {"say": "No score", "mood": "annoyed"}
+    busted = {"say": "No score", "mood": "annoyed"}
+    assert recipe["sounds"]["busted"].items() >= busted.items()
     before = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
     engine.rendered.clear()
     end = await record(hass, client, voice=voice, feeling="party")
@@ -948,11 +960,9 @@ def test_the_folder_of_a_new_pack(tmp_path):
     mark.write_text(mark_text(Mark(voice, {"a/b": "player-1"}, "here")), "utf-8")
     recorded(second, "180.mp3", "player-1.mp3")
     assert pack_for("thorsten (medium)") == "thorsten medium de_DE 2"
-    # A file that the user added to a recorded pack could be recorded over.
-    for added in ("gameshot+2.mp3", "180.wav", "cover.jpg"):
-        recorded(second, added)
-        assert pack_for("thorsten (medium)") == "thorsten medium de_DE 3"
-        (second / added).unlink()
+    # Also with files of the user's own in it, which stay.
+    recorded(second, "gameshot+2.mp3", "180.wav", "cover.jpg", ".107.mp3")
+    assert pack_for("thorsten (medium)") == "thorsten medium de_DE 2"
     # So would the same voice of another home.
     mark.write_text(mark_text(Mark(voice, {}, "elsewhere")), "utf-8")
     assert pack_for("thorsten (medium)") == "thorsten medium de_DE 3"

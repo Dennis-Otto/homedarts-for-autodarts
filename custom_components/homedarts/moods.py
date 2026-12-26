@@ -130,17 +130,20 @@ Ways = dict[Mood, Way]
 def read_ways(saved: object) -> Ways:
     """The ways that a recipe keeps, without anything that is none."""
     return {
-        Mood(mood): Way(_texts(way.get("options")))
+        Mood(mood): Way(_options(way.get("options")))
         for mood, way in (saved.items() if isinstance(saved, dict) else ())
         if mood in Mood and isinstance(way, dict)
     }
 
 
-def _texts(saved: object) -> dict[str, str]:
+def _options(saved: object) -> dict[str, str]:
+    """The options of an engine from a recipe, which may come from anywhere: those that a
+    table here has, and as a voice only the variant of one."""
     return {
         key: value
         for key, value in (saved.items() if isinstance(saved, dict) else ())
-        if isinstance(key, str) and isinstance(value, str)
+        if isinstance(value, str)
+        and (key in ("speaker", "style") or (key == "voice" and VARIANT in value))
     }
 
 

@@ -1049,6 +1049,9 @@
     "voice_pack_engine_missing": {
       "message": "Le moteur de synthèse vocale {engine} n'existe pas ou ne répond pas en ce moment."
     },
+    "voice_pack_other_engine": {
+      "message": "{engine} est maintenant un autre moteur de synthèse vocale que celui choisi pour cette voix. Enregistrez la voix à nouveau pour l'utiliser."
+    },
     "voice_pack_busy": {
       "message": "Un pack de voix est en cours de génération. Réessayez quand il sera terminé."
     },

@@ -333,6 +333,8 @@ async def ws_voice_sample(
             **VOICE,
             vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
         },
+        # Whether an engine that may cost says the names of players to come by itself.
+        vol.Optional("new_names", default=True): bool,
         vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
             str, vol.Coerce(Feeling)
         ),
@@ -349,7 +351,12 @@ async def ws_record_voice(
     try:
         if voice := msg.get("voice"):
             pack = await async_record_voice(
-                hass, _voice(voice), voice["name"], language, msg["feeling"]
+                hass,
+                _voice(voice),
+                voice["name"],
+                language,
+                msg["feeling"],
+                msg["new_names"],
             )
         else:
             pack = msg.get("pack", "")
