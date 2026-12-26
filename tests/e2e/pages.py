@@ -285,9 +285,9 @@ def where(page: Page) -> str:
 # The stand-in of an engine that speaks (offline/stand_in_voice), set up as a user sets up
 # Piper; and gone again, with the ID of its entry.
 ADD_VOICE = """
-async () => {
+async (handler) => {
   const { hass } = document.querySelector('home-assistant');
-  const flow = { handler: 'stand_in_voice' };
+  const flow = { handler: handler ?? 'stand_in_voice' };
   const { result } = await hass.callApi('POST', 'config/config_entries/flow', flow);
   return result.entry_id;
 }

@@ -266,7 +266,7 @@ export function voiceElements(Base) {
         silenceCaller();
         await playCall(parts, "", { ...options, round: callerVoice.round });
       } catch (error) {
-        this._error = [this._t("voice_sample_failed"), error?.message].filter(Boolean).join(" ");
+        this._error = [this._t("voice_sample_failed"), error.message].filter(Boolean).join(" ");
       }
       this._draw();
     }

@@ -938,7 +938,10 @@ down; the scenario checks that no entry of Radio Browser exists. A second stand-
 `tests/e2e/offline/stand_in_voice`, is an engine that speaks: every sentence is a tone
 between two silences, so the browser test records a voice pack and measures the pauses
 and the loudness of a call. It has the names of Piper's voices with moods, and takes a
-speaker as Piper does. Only the demo of the
+speaker as Piper does. A third one, `tests/e2e/offline/elevenlabs`, takes the place of
+Home Assistant's integration for ElevenLabs. Its client is the real one, which Home Assistant
+installs, so a change of it fails the browser test, but what it sends never leaves the
+container. Only the demo of the
 images loads the icons of the built-in integrations that the integrations page shows,
 through Home Assistant's own proxy from its CDN.
 
