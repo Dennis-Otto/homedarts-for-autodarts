@@ -419,7 +419,8 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
     well, until a game begins: somebody chose its engine here for whatever it says. An
     engine that may cost gets them only with a tap, and names only as far as the pack
     allows. What fails, as while the engine is off, is tried again when the players
-    change, at an engine that may cost only half a day later. All of it steps aside for a recording that somebody asks for."""
+    change, at an engine that may cost only half a day later. All of it steps aside for a
+    recording that somebody asks for."""
     found = voice_folder(hass)
     if found is None:
         return

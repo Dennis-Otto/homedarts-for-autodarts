@@ -5,6 +5,7 @@ has made."""
 import asyncio
 import json
 import struct
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 from unittest.mock import patch
@@ -767,6 +768,30 @@ async def test_a_name_that_fails_takes_the_room_of_the_next_one(
     await comes(hass, board, "Al")
     # The one attempt has filled the month, and the next one is not even asked for.
     assert budget_of(costly)["spent"] == 25 and "al" not in words(costly)
+
+
+async def test_a_full_month_takes_no_mood_away(
+    hass,
+    board,  # noqa: F811
+    nabu,
+    costly,
+):
+    """The name was refused in its mood and said calmly, and then there was no room to ask
+    a second time: nobody knows yet that the voice can't say it so."""
+    speaks_at(hass, CLOUD, NABU, "unknown")
+    mark = read_mark(costly, await pack_recording.async_home(hass))
+    mood = Way({"voice": "Conrad||cheerful"})
+    performer = pack_recording.Performer(
+        hass,
+        Voice(CLOUD, "de-DE", "Conrad"),
+        replace(mark.recipe, ways={Mood.HAPPY: mood}),
+        pack_recording.Purse(hass, costly, Budget(10, "", 0)),
+    )
+    fails(nabu, provider_says(400), 1)
+    call = pack_recording.Call("kim", "Maxim", Mood.HAPPY)
+    assert (await performer.say(call))[1].endswith(b"Maxim")
+    assert performer.recipe.ways == {Mood.HAPPY: mood}
+    assert budget_of(costly)["spent"] == 10
 
 
 def test_the_budget_of_new_names():
