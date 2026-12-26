@@ -1068,7 +1068,10 @@
       "message": "The voice pack {pack} has no valid folder name: up to 64 letters, digits, spaces, dots, dashes and underscores that start and end with a letter or a digit."
     },
     "voice_pack_engine_missing": {
-      "message": "The text-to-speech engine {engine} does not exist."
+      "message": "The text-to-speech engine {engine} does not exist or does not answer right now."
+    },
+    "voice_pack_other_engine": {
+      "message": "{engine} is another text-to-speech engine now than the one that somebody chose for this voice. Record the voice again to use it."
     },
     "voice_pack_busy": {
       "message": "A voice pack is being generated. Try again when it is done."
@@ -1980,6 +1983,10 @@
         "voice": {
           "name": "Voice",
           "description": "Optional. A voice of the engine, for example en_GB-alan-medium for Piper. Without one, the engine's own."
+        },
+        "feeling": {
+          "name": "Feeling",
+          "description": "Optional. How the calls sound: plain as before, lively with the moods of the great moments and several takes of them, or as for a party, where every call has something more."
         }
       }
     },
@@ -2401,6 +2408,13 @@
         "checkout_day": "Checkout day",
         "jdc_week": "JDC week",
         "weak_spot": "Weak spot"
+      }
+    },
+    "feeling": {
+      "options": {
+        "sober": "Plain",
+        "lively": "Lively",
+        "party": "Party"
       }
     }
   }

@@ -78,6 +78,25 @@ def aim(target: str | None) -> str | None:
     return None if target is None else AIMS.get(target, target)
 
 
+# What a visit or a dart can be worth, see Worth: in most games points, but strokes in
+# Golf, runs in Baseball and marks in Cricket; `lives` are those that Killer takes, and
+# before that a dart makes a `killer` or picks a `number`; `hits` are the targets of a game
+# that goes round the board.
+POINTS, MARKS, STROKES, RUNS = "points", "marks", "strokes", "runs"
+LIVES, KILLER, NUMBER, HITS = "lives", "killer", "number", "hits"
+
+
+class Worth(NamedTuple):
+    """What a visit, or a dart of it, is worth in the game that is played: so many of what
+    the game counts, whatever the beds are worth. The cards say it in their language."""
+
+    value: int
+    unit: str = POINTS
+
+    def told(self) -> dict[str, Any]:
+        return self._asdict()
+
+
 class Fact(NamedTuple):
     """A fact as the rules of a game work it out.
 
@@ -115,6 +134,10 @@ class Count(NamedTuple):
     # What the darts did besides, such as a lost life.
     effects: tuple[Fact, ...] = ()
     leg: Leg | None = None
+    # What the visit is worth in the game, and each of its darts; none for darts that are
+    # worth their beds.
+    worth: Worth | None = None
+    each: tuple[Worth, ...] = ()
 
 
 class Landed(NamedTuple):
@@ -608,6 +631,7 @@ class Teller(Moments):
             "scored": count.scored,
             "marks": count.marks,
             "bust": count.bust,
+            "worth": count.worth.told() if count.worth else None,
         }
         return Fact("visit", details, count.done, whole=True)
 

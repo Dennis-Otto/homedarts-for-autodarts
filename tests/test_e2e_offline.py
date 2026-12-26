@@ -12,7 +12,10 @@ from pathlib import Path
 import pytest
 import yaml
 from homeassistant import config_entries
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.data_entry_flow import FlowResultType
+
+from custom_components.homedarts.card import CARD_RESOURCES, CardResources
 
 E2E = Path(__file__).parents[1] / "tests" / "e2e"
 STAND_IN = E2E / "offline" / "radio_browser"
@@ -38,6 +41,44 @@ def test_an_engine_that_speaks_is_a_stand_in_as_well():
     assert manifest["requirements"] == []
     # The settings say of it that nothing leaves the home.
     assert manifest["iot_class"].startswith("local")
+
+
+async def test_an_update_of_the_cards_is_a_stand_in_as_well(hass):
+    """The browser test can't restart Home Assistant with other files, so the action of
+    the stand-in gives the cards another folder."""
+    compose = yaml.safe_load((E2E / "compose.yaml").read_text(encoding="utf-8"))
+    folder = "offline/stand_in_update"
+    assert (
+        f"./{folder}:/config/custom_components/stand_in_update:ro"
+        in compose["services"]["homeassistant"]["volumes"]
+    )
+    configuration = (E2E / "demo.configuration.yaml").read_text(encoding="utf-8")
+    assert "\nstand_in_update:\n" in configuration
+    spec = importlib.util.spec_from_file_location(
+        "e2e_offline_stand_in_update", E2E / folder / "__init__.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    pages = hass.data[DATA_EXTRA_MODULE_URL] = UrlManager(lambda *_: None, [])
+    pages.add("/homedarts/2.20.1-89abcdef/homedarts-strategy.js")
+    hass.data[CARD_RESOURCES] = CardResources(
+        "/homedarts/2.20.1-89abcdef/homedarts-strategy.js", "2.20.1-89abcdef"
+    )
+    assert await module.async_setup(hass, {})
+
+    async def install(version, cached):
+        data = {"version": version, "cached": cached}
+        await hass.services.async_call(
+            "stand_in_update", "install", data, blocking=True
+        )
+        return hass.data[CARD_RESOURCES].folder
+
+    assert await install("98.0.0", False) == "98.0.0-0123abcd"
+    assert pages.urls == {"/homedarts/98.0.0-0123abcd/homedarts-strategy.js"}
+    # A proxy that keeps the pages gives them the folder before.
+    assert await install("99.0.0", True) == "99.0.0-0123abcd"
+    assert pages.urls == {"/homedarts/98.0.0-0123abcd/homedarts-strategy.js"}
 
 
 def test_the_stand_in_takes_the_place_of_radio_browser():

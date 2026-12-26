@@ -36,6 +36,8 @@ from .export import EXPORT_CONTENTS, EXPORT_FORMATS, async_export
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import KEPT_HIGHLIGHTS, MAX_KEPT, async_save_highlight
 from .manual import parse_bed
+from .moods import Feeling
+from .pack_recording import async_generate_voice_pack
 from .party import GOLF_HOLES, GOTCHA_TARGETS, MAX_ROUNDS, PARTY_GAMES, WORLD_ORDERS
 from .positions import MAX_DISTANCE
 from .practice import (
@@ -84,7 +86,7 @@ from .voice import dart as dart_said
 from .voice import name as voice_name
 from .voice import names as voice_names
 from .voice import visit as visit_said
-from .voices import PACK_LENGTH, async_generate_voice_pack, async_voice_sound
+from .voices import PACK_LENGTH, async_voice_sound
 
 if TYPE_CHECKING:
     # Home Assistant 2026.10 validates with probatio and makes "voluptuous" an alias
@@ -390,6 +392,9 @@ GENERATE_VOICE_PACK_SCHEMA = vol.Schema(
         ),
         vol.Required("pack"): PACK,
         vol.Optional("voice"): vol.All(cv.string, vol.Strip, vol.Length(max=255)),
+        vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
+            cv.string, vol.Coerce(Feeling)
+        ),
     }
 )
 
@@ -1160,6 +1165,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             call.data["language"],
             call.data["pack"],
             call.data.get("voice") or None,
+            call.data["feeling"],
         )
         return generated if call.return_response else None
 

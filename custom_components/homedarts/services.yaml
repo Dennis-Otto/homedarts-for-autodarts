@@ -437,6 +437,16 @@ generate_voice_pack:
       example: "en_GB-alan-medium"
       selector:
         text:
+    feeling:
+      required: false
+      default: lively
+      selector:
+        select:
+          translation_key: feeling
+          options:
+            - sober
+            - lively
+            - party
 
 link_player:
   fields:

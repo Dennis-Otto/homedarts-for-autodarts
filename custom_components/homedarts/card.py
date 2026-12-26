@@ -52,9 +52,12 @@ _CODING = re.compile(
 
 @dataclass(slots=True)
 class CardResources:
-    """The address of the module that the dashboard resources keep for Cast."""
+    """The address of the module that the dashboard resources keep for Cast, and the
+    folder of all files of the cards in it, which a page that stays open compares with
+    that of its own (new-version.js)."""
 
     url: str
+    folder: str
     # Boards are set up side by side; one at a time looks at the resources.
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -76,7 +79,7 @@ async def async_register_card(hass: HomeAssistant) -> None:
         hass.http.register_view(FileView(name, content, compressed, tag))
     url = versioned(tag, STRATEGY)
     add_extra_js_url(hass, url)
-    hass.data[CARD_RESOURCES] = CardResources(url)
+    hass.data[CARD_RESOURCES] = CardResources(url, tag)
 
 
 async def async_add_card_resources(hass: HomeAssistant) -> None:

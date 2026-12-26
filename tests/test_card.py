@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.config_entries import SOURCE_IGNORE
+from homeassistant.core import CoreState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from hypothesis import given
@@ -417,6 +418,27 @@ async def test_an_address_of_no_or_another_version_never_goes_stale(
     response = await client.get(url, headers={"If-None-Match": etag})
     assert response.status == 304
     assert response.headers["Cache-Control"] == "no-cache"
+
+
+async def test_a_page_that_stays_open_hears_which_cards_there_are(hass, hass_ws_client):
+    """The page compares the folder with that of its own cards, once Home Assistant is
+    done with its start: only then can it load itself again."""
+    assert await async_setup_component(hass, "homedarts", {})
+    client = await hass_ws_client(hass)
+
+    async def cards():
+        await client.send_json_auto_id({"type": "homedarts/cards"})
+        answer = await client.receive_json()
+        assert answer["success"] is True
+        return answer["result"]
+
+    # Without the web frontend, nobody got any cards.
+    assert await cards() == {"folder": None, "running": True}
+    hass.config.components.add("frontend")
+    with patch("custom_components.homedarts.card.add_extra_js_url"):
+        await async_register_card(hass)
+    hass.set_state(CoreState.starting)
+    assert await cards() == {"folder": tag(), "running": False}
 
 
 def test_the_module_of_every_page_stays_small():

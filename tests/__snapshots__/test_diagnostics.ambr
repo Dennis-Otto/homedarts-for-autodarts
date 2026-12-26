@@ -134,6 +134,7 @@
             'seat': 1,
             'type': 'visit',
             'visit': 2,
+            'worth': None,
           }),
           dict({
             'bed': 'BULL',
@@ -156,6 +157,7 @@
             'seat': 2,
             'type': 'visit',
             'visit': 3,
+            'worth': None,
           }),
           dict({
             'bed': 'BULL',
@@ -206,6 +208,10 @@
             'seat': 2,
             'type': 'visit',
             'visit': 4,
+            'worth': dict({
+              'unit': 'points',
+              'value': 180,
+            }),
           }),
           dict({
             'dart': None,
@@ -274,6 +280,7 @@
         'weak_spot': None,
         'winner': None,
         'won': False,
+        'worth': None,
       }),
       'quality': dict({
         'corrected': 0,
@@ -543,6 +550,7 @@
         'undo': False,
         'visit_id': 1,
         'weak_spot': None,
+        'worth': None,
       }),
       'quality': dict({
         'corrected': 0,

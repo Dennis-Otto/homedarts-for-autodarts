@@ -772,6 +772,7 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
     _unrecorded_attributes = frozenset(
         {
             "visit",
+            "worth",
             "legs",
             "scores",
             "results",

@@ -10,7 +10,7 @@ Ein Tablet oder Fernseher neben dem Board macht deinen Dartraum zur Bühne: der 
 
 <img src="images/de/scoreboard.webp" alt="Animation: die Anzeigetafel in einem 501-Match; nach jeder Aufnahme wechselt der Wurf zwischen Alex und Sam, und Alex checkt 141 mit T20 T19 D12 zum Sieg" width="760">
 
-**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
+**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
 
 ## Was du brauchst
 
@@ -106,7 +106,7 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
     <img src="images/de/scoreboard-portrait.png" alt="Die Anzeigetafel auf einem Tablet im Hochformat: die Cricket-Kreidetafel von Alex und Sam mit T19 als nächstem Ziel und der aktuellen Aufnahme am unteren Rand" width="400">
 
-- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte von oben bis unten ein. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
+- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
 - **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
 
@@ -139,7 +139,7 @@ Die Anzeigetafel zeigt immer, was gespielt wird, und der Spieler am Board ist he
 - **Ausbullen:** Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft
 - **Trainingsspiele:** Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote
 
-Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und ihre Punkte, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100 und bei neun Marks in Cricket. An ihrer Stelle spielt die Anzeigetafel [eigene Filme](films.de.md), etwa einen Clip von ein paar Sekunden für die 180. *Feiern mit: Nichts* in den Einstellungen der Karte schaltet alles davon ab, und mit reduzierter Bewegung im System bleibt es aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
+Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und [was sie im Spiel wert sind](cards.de.md#was-die-aufnahme-wert-ist), etwa *6 Marks* bei Cricket, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100, bei Cricket ab fünf Marks. An ihrer Stelle spielt die Anzeigetafel [eigene Filme](films.de.md), etwa einen Clip von ein paar Sekunden für die 180. *Feiern mit: Nichts* in den Einstellungen der Karte schaltet alles davon ab, und mit reduzierter Bewegung im System bleibt es aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
 
 <img src="images/de/celebration.webp" alt="Animation: eine 180 auf der Anzeigetafel. Alex wirft drei Triple 20, ein goldenes Leuchten erhellt die Anzeigetafel und Konfetti fliegt aus ihrer Mitte, dann zeigt die Anzeigetafel 321 wie zuvor" width="760">
 
@@ -271,15 +271,38 @@ Die Aufnahmen des Bots bekommen die Darts, aber keinen Weg und kein Ziel. Mit ei
 Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Roboter, etwa auf einem kleinen PC mit Linux; die App von Home Assistant auf Android hat gar keine. Home Assistant kann jede Ansage einmal mit einer Stimme einsprechen, die wie ein Mensch klingt, und der Caller spielt diese Aufnahmen von da an auf jedem Bildschirm ab:
 
 1. Öffne die Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) der Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte ihr Editor, dann **Caller-Optionen**.
-2. Tippe unter **Stimme** auf **Bessere Stimme aufnehmen**. Du siehst, welche Sprachausgaben Home Assistant hat, wählst eine Stimme deiner Sprache und hörst mit **Anhören** eine Probe.
-3. Tippe auf **Diese Stimme aufnehmen** und speichere. Es dauert ein paar Minuten und läuft weiter, wenn du die Seite schließt; bis dahin sagt die Stimme des Browsers an.
+2. Tippe unter **Stimme** auf **Bessere Stimme aufnehmen**. Du siehst, welche Sprachausgaben Home Assistant hat, wählst eine Stimme deiner Sprache und [wie sie rufen soll](#stimmungen-und-party) und hörst mit **Anhören** eine Probe.
+3. Tippe auf **Diese Stimme aufnehmen** und speichere. Es dauert ein paar Minuten und läuft weiter, wenn du die Seite schließt. Die wichtigsten Ansagen kommen zuerst, die Stimme spricht also von der ersten Minute an, und was ihr bis dahin fehlt, sagt die Stimme des Browsers.
 
-<img src="images/de/caller-voice.png" alt="Die Stimme des Callers in den Einstellungen des automatischen Dashboards: Die Stimme des Browsers ist ausgewählt, und unter Bessere Stimme aufnehmen steht Piper, das zu Hause spricht, mit der Stimme Thorsten und den Knöpfen Anhören und Diese Stimme aufnehmen" width="520">
+<img src="images/de/caller-voice.png" alt="Die Stimme des Callers in den Einstellungen des automatischen Dashboards: Unter Bessere Stimme aufnehmen stehen Sachlich, Lebendig und Party, darunter Piper, das zu Hause spricht, mit einer Stimme, die Stimmungen kennt, einem Knopf zum Anhören jeder Stimmung und den Knöpfen Anhören und Diese Stimme aufnehmen" width="480">
 
 - **Noch keine Sprachausgabe?** Die Einstellungen zeigen die zwei Wege zu einer: [Piper](https://www.home-assistant.io/integrations/piper/) ist kostenlos und spricht bei dir zu Hause, [Home Assistant Cloud](https://www.nabucasa.com/) ist ein Abo mit den natürlichsten Stimmen.
 - **Die Namen deiner Spieler** gehören zur Aufnahme, sodass „Alex, du brauchst 40“ eine Stimme ist. Ein neuer Spieler wird aufgenommen, sobald sein erstes Spiel beginnt, und die erste Ansage mit seinem Namen wartet einen Moment darauf; eine Ansage, die vor der Aufnahme kommt, lässt den Namen weg. Ein umbenannter Spieler wird neu aufgenommen, und der Name eines gelöschten verschwindet. Namen sind persönlich: Nur die Sprachausgabe, die du für diese Stimme gewählt hast, bekommt sie je, und die Einstellungen sagen, ob sie zu Hause oder im Internet spricht. Die Hörprobe einer Sprachausgabe im Internet hat einen erfundenen Namen.
+- **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, jede andere mit einem Tipp auf **… neue Ansagen aufnehmen**.
+- **Eigene Dateien bleiben.** Leg deine eigene `180.mp3` in eine aufgenommene Stimme, und keine Aufnahme, kein Update und keine andere Auswahl ersetzt sie je. Die Einstellungen sagen, wie viele es sind. Eine Aufnahme aus der Zeit vor Version 2.21 hat sich nicht gemerkt, was sie selbst aufgenommen hat: Was sie ersetzt, liegt im versteckten Ordner `.before` der Stimme, falls etwas von dir dabei ist.
 - **Wer aufnehmen darf:** Administratoren. Alle anderen wählen unter den Stimmen, die da sind, und hören sie an.
-- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet auf diesen Tipp. Die Einstellungen sagen, bei welcher das so sein kann, und ob sie die Namen neuer Spieler von selbst aufnimmt, ist dort ein Schalter: Jeder kostet ein paar Zeichen, und es sind nie mehr als 500 im Monat. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+
+### Stimmungen und Party
+
+Eine Stimme, die eine 180 wie die Uhrzeit ansagt, macht keinen Spaß. Deshalb hat jede Ansage eine Stimmung: Eine 180 ist ein Schrei, Überwerfen nervt, und bei einer 26 zieht er dich auf. **So soll er rufen** entscheidet, wie viel davon die Aufnahme bekommt:
+
+| Auswahl | Was du hörst |
+| --- | --- |
+| **Sachlich** | Jede Ansage gleich, wie ein Schiedsrichter sie sagt |
+| **Lebendig** | Die großen Momente haben ihre Stimmung, und 180, 140, 100, Überworfen, keine Punkte, ein Leg und das Match gibt es in zwei oder drei Fassungen, damit keine 180 klingt wie die davor |
+| **Party** | All das, und auch jede andere Ansage hat etwas mehr |
+
+Wie gut das gelingt, hängt von der Stimme ab. Unter einer Stimme mit Stimmungen steht für jede ein Knopf, hör sie dir also vor der Aufnahme an:
+
+- **Piper**, kostenlos und zu Hause, hat eine deutsche Stimme mit sieben Stimmungen, *thorsten_emotional*, und eine englische, *semaine*, deren vier Stimmungen vier Menschen sind. Sie stehen in der Liste vorn. Fehlen sie bei dir, aktualisiere Piper.
+- **Home Assistant Cloud** hat auf Deutsch einen fröhlichen Conrad und auf Englisch viele Stimmen, die schreien, flüstern und murren, etwa Aria.
+- **Google Gemini** spielt jede Stimmung, ab Home Assistant 2026.12. Ohne Abo spricht es aber nur wenige Sätze am Tag, viel weniger, als eine Aufnahme hat.
+- **Jede andere Stimme** ruft dort etwas lebhafter, wo ein Ausrufezeichen steht, und hat trotzdem alle Fassungen.
+
+Nimmst du dieselbe Stimme mit einer anderen Auswahl auf, ändert das ihre Aufnahme. Eine aus der Zeit vor Version 2.21 bekommt die Fassungen von selbst, ihre Stimmungen aber erst, wenn du die Stimme noch einmal aufnimmst: Bis dahin spricht sie wie immer.
+
+Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `recipe.json` neben den Sounds, damit die Stimme später genauso ergänzt werden kann. Namen von Spielern und Schlüssel stehen dort nicht.
 
 ### Voice-Packs
 
@@ -319,6 +342,16 @@ Läuft kein Spiel oder ist ein Match oder Trainingsspiel entschieden und wirft o
 <img src="images/de/scoreboard-idle.png" alt="Ruhemodus der Anzeigetafel: die Bestenliste mit Alex, Sam und Kim, ihren Bildern, 3-Dart-Averages und gewonnenen Legs" width="760">
 
 Ein Dart, ein neues Spiel oder ein Tipp irgendwohin beendet den Ruhemodus; eine Spielauswahl, die du geöffnet hattest, kommt so zurück, wie du sie verlassen hast. `idle_panels` wählt die Seiten und ihre Reihenfolge, `idle_interval`, wie lange jede zu sehen ist. Auf Geräten, die reduzierte Bewegung wünschen, wechseln die Seiten ohne Überblendung. [Alle Seiten](cards.de.md#ruhemodus).
+
+## Nach einem Update
+
+Ein Bildschirm, der immer an ist, bekommt die Karten einer neuen Version von selbst. Nach dem Update und dem Neustart von Home Assistant bemerkt jede Seite mit einer Karte von HomeDarts, dass es andere Karten gibt als ihre, und lädt sich neu, sobald niemand sie vermisst:
+
+- **Wann:** sobald der Ruhemodus beginnt, oder fünf Minuten nach dem letzten Tipp und dem letzten Dart. Ein laufendes Spiel oder Turnier hält die Seite fest, außer es hat sechs Stunden lang niemand weitergespielt; ebenso alles, was du gerade bearbeitest, etwa das Dashboard, seine Einstellungen, während eine Stimme aufgenommen wird, oder ein Feld, in das du tippst, und ein Tab hinter anderen.
+- **Wie sie zurückkommt:** im Ruhemodus, wenn sie darin war, mit dem Spiel und seinen Punkten, und im Vollbild: Die Anzeigetafel füllt sofort die Seite, ohne Kopfzeile und Seitenleiste von Home Assistant, und nimmt mit dem ersten Tipp den ganzen Bildschirm ein, denn dafür verlangen Browser einen. Der Ton des [Callers](#der-caller) kommt zurück wie nach jedem Neuladen. War nur die Verbindung zu Home Assistant weg, kommt das Vollbild genauso zurück.
+- **Kommen wieder die alten Karten,** aus dem Cache des Browsers oder eines Proxys vor Home Assistant, versucht es die Seite einmal und sagt es dann allen, die sie antippen. Leere diesen Cache und lade die Seite neu; in der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+
+Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) behält seine Karten, bis du das Dashboard neu streamst.
 
 ## Stream-Overlay
 
@@ -379,7 +412,7 @@ overlay_color: "#FF00FF"
 - **Der Caller bleibt stumm:** Tippe nach jedem Neuladen der Seite einmal auf **Caller**: Browser spielen Ton erst nach einem Tipp ab. Prüfe die Lautstärke des Geräts.
 - **Der Caller spricht trotz Voice-Pack mit der Stimme des Browsers:** Der Name des Packs ist der Name seines Ordners in `homedarts/voices` des Medienordners, in derselben Groß- und Kleinschreibung. Ansagen, für die das Pack keine Datei hat, spricht immer der Browser; siehe die [Dateien eines Packs](#voice-packs). Dateien, die nach dem Einschalten des Callers kopiert wurden, zählen nach dem nächsten Tipp auf **Caller**.
 - **Die Spielauswahl öffnet sich nicht:** Sie öffnet sich nie in der Vorschau des Karteneditors und nicht mit `lobby: false`.
-- **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Lade die Seite neu. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+- **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Er lädt die neue von selbst, sobald niemand spielt oder tippt, siehe [nach einem Update](#nach-einem-update). Lade die Seite neu, um sie sofort zu haben. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 - **Der Ruhemodus beginnt während eines Spiels:** Der Ruhemodus wartet `idle_after` Sekunden ohne Darts und Tippen, und nur, wenn kein Spiel läuft oder das Spiel entschieden ist. Erhöhe `idle_after` oder setze `idle: false`.
 - **Ein Tipp auf einen Dart bewirkt nichts:** Der Dart gehört dem Bot, die Karte hat `corrections: false`, oder es ist die Vorschau des Karteneditors.
 - **Das Tastenfeld erscheint nicht:** Auf dem Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast), wo niemand tippt, erscheint es nie. Sonst braucht es `keypad: true` in der Karte (im automatischen Dashboard: seine Einstellungen, *Ansicht Anzeigetafel*) und eingeschaltete *Übungsspiel manuelle Eingabe*, und es wartet, solange der Bot am Board ist. An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer die Karte setzt `keypad: false`, und an einer [über Bluetooth](bluetooth.de.md), sobald die Karte `keypad: true` setzt. Auf einem Bildschirm, auf dem **Tastenfeld** oben in der Karte es ausgeblendet hat, zeigt es ein Tipp darauf wieder.

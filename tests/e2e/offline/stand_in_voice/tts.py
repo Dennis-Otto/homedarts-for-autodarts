@@ -15,8 +15,13 @@ RATE = 8000
 # The silence that engines leave around a sentence, in seconds.
 SILENCE = 0.25
 VOICES = {
-    "en_GB": [Voice("en_GB-alan-medium", "Alan (medium)")],
+    "en_GB": [
+        Voice("en_GB-alan-medium", "Alan (medium)"),
+        # Those with moods, whose speakers the integration knows.
+        Voice("en_GB-semaine-medium", "Semaine (medium)"),
+    ],
     "de_DE": [
+        Voice("de_DE-thorsten_emotional-medium", "Thorsten emotional (medium)"),
         Voice("de_DE-thorsten-high", "Thorsten (high)"),
         Voice("de_DE-kerstin-low", "Kerstin (low)"),
     ],
@@ -56,7 +61,7 @@ class StandInVoice(TextToSpeechEntity):
     def __init__(self, entry: ConfigEntry) -> None:
         self._attr_unique_id = entry.entry_id
         self._attr_supported_languages = list(VOICES)
-        self._attr_supported_options = ["voice"]
+        self._attr_supported_options = ["voice", "speaker"]
 
     @callback
     def async_get_supported_voices(self, language: str) -> list[Voice] | None:

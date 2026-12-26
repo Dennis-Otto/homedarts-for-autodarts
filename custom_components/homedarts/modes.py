@@ -18,6 +18,7 @@ import copy
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from datetime import datetime
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from .bot import NEAR
@@ -46,7 +47,7 @@ from .cricket import (
 )
 from .doubles import aimed_at, hits
 from .drills import CatchDrill, CheckoutDrill, Drill, TrebleDrill
-from .facts import Count, Fact, Leg, aim
+from .facts import MARKS, Count, Fact, Leg, Worth, aim
 from .form import FEW_NUMBERS, Effort
 from .party import Gotcha, Killer, PartyGame, Shanghai, Visit, inner_single
 from .positions import SCORING_AIM, cricket_aims, x01_aims
@@ -575,6 +576,7 @@ class X01Mode(MatchMode):
             bust=outcome == "bust",
             scored=left - remaining,
             leg=leg,
+            worth=Worth(left - remaining),
         )
 
     def aimed(self, index: int) -> str | None:
@@ -1223,7 +1225,16 @@ class CricketMode(MatchMode):
             marks=visit.counted,
             effects=tuple(self._effects(visit.darts)),
             leg=leg,
+            worth=Worth(visit.counted, MARKS),
+            each=tuple(self._each()),
         )
+
+    def _each(self) -> Iterator[Worth]:
+        """The marks that each dart of the visit closes a number with or scores."""
+        darts = range(len(self.match._scoring()) + 1)
+        sums = [self._play(at).counted for at in darts]
+        for before, after in pairwise(sums):
+            yield Worth(after - before, MARKS)
 
     def _effects(self, darts: int) -> Iterator[Fact]:
         """The numbers that the darts of the visit close, and those of Hidden Cricket
@@ -1632,6 +1643,8 @@ class PartyMode(MatchMode):
             else None,
             effects=() if result.bust else tuple(party.effects(current, darts)),
             leg=leg,
+            worth=party.worth(current, darts),
+            each=tuple(party.each(current, thrown)),
         )
 
     def aimed(self, index: int) -> str | None:

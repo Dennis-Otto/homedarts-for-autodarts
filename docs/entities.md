@@ -32,7 +32,7 @@ Every board is one device with the entities below. Its name is the one the board
 In detail:
 
 - **Detection status:** Attribute: `reason`, `calibration_failed` while the board reports an error after a calibration that failed, otherwise empty, also for an error whose reason the integration doesn't know.
-- **Detected visit score:** A detected dart keeps its position while the camera sees it move by less than about 1.7 mm, so it stands still on the card; a dart that moved farther, or that was placed in Home Assistant, shows where it is now. A `bed` the board sends in an unknown form is empty. Darts corrected or entered in Home Assistant and the darts of the [bot](#bot) belong to the visit, marked `corrected`, `manual` or `bot`; `dart` numbers the darts of the current visit (1–3), as [`homedarts.correct_dart`](#correct-a-dart-homedartscorrect_dart) counts them. The `recent_visits` attribute lists the last ten completed visits, newest first, with `time`, `score`, `darts`, `segments` and `manual` for a visit with darts entered or corrected by hand. The recorder stores neither attribute.
+- **Detected visit score:** A detected dart keeps its position while the camera sees it move by less than about 1.7 mm, so it stands still on the card; a dart that moved farther, or that was placed in Home Assistant, shows where it is now. A `bed` the board sends in an unknown form is empty. Darts corrected or entered in Home Assistant and the darts of the [bot](#bot) belong to the visit, marked `corrected`, `manual` or `bot`; `dart` numbers the darts of the current visit (1–3), as [`homedarts.correct_dart`](#correct-a-dart-homedartscorrect_dart) counts them. The `recent_visits` attribute lists the last ten completed visits, newest first, with `time`, `score`, `darts`, `segments`, `manual` for a visit with darts entered or corrected by hand, and `worth`, what the visit was [worth in its game](#what-the-last-visits-did), such as `{"value": 6, "unit": "marks"}`, or 0 points after a bust. The recorder stores neither attribute.
 - **Last event:** It changes with every dart, so it starts disabled.
 
 The visit score is the plain sum of the darts, without game rules such as busts. The last dart, its score and the visit score follow corrections, darts entered by hand and the bot's darts; *Darts in visit* counts the darts the board itself sees.
@@ -184,7 +184,7 @@ Home Assistant keeps your best values, the days you trained and your darts per d
 
 | Record | Best value | From |
 | --- | --- | --- |
-| `highest_visit` | highest | a visit of up to three darts |
+| `highest_visit` | highest | a visit of up to three darts, by the points that its game counts: none in Cricket |
 | `highest_checkout` | highest | a won X01 leg with double out |
 | `fewest_darts_101` to `fewest_darts_1001` | fewest | a won X01 leg with double out that started from 101, 301, 501, 701, 901 or 1001, played alone, not as a team |
 | `best_cricket_mpr` | highest | the marks per round of a won Cricket leg, played alone |
@@ -331,7 +331,7 @@ In detail:
 - **The match:** `match`, a number that goes up with every new match, and `fresh`, which is `true` until its first dart.
 - **The leg:** `leg`, its number in the match, from 1, which also counts a leg that ended in a tie (in a training game, how often it was started), `starter`, the player who threw first in it, `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
 - **The player at the board:** `player`, `name` and `opened` (has opened with double in, or plays without it).
-- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
+- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, `worth`, what the visit is worth in the game so far, with each dart in `darts`, as [below](#what-the-last-visits-did), and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
 - **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart). `result` says who won the leg from the dart that decides it, and none while the leg goes on: `decides` (`leg`, `set` or `match`, the most that the leg decides), `winners` (the players who won, both partners of a team, nobody in a draw), `draw`, and `final`, which is `false` until the darts are pulled, as a correction can still take it back. The winner isn't always the player at the board: in Killer and in Cut-Throat, a dart can make somebody else win.
 - **What is at stake,** in `stakes`: the most that the next dart can decide for the player at the board or their team, `leg`, `set` or `match`, and none while no single dart can. It counts a dart that wins the leg, such as the double that is left in X01, the last life in Killer or the last number in Cricket for whoever isn't behind on points, and the last dart of a leg's last round. A dart that makes somebody else win is none, and `match` can also be the end of a [match that is drawn](games.md#best-of-and-draws). There is none in a bull-off, once the visit is complete, and in the training games, also for the last dart of a checkout there. `stakes_beds` lists every bed that does it, such as `D20`, or `S20` and `D10` with straight out, and `MISS` where the last dart of the last round wins anywhere.
 - **Who throws next,** in `next_player`: the player whose turn it is once the darts are pulled, as it stands; in Killer, whoever is out is passed over. There is none alone and in training games, once the match is won, and while it isn't decided: in a bull-off, and in the last visit of a leg with a limit of rounds.
@@ -369,7 +369,7 @@ moments:
 | `type` | What happened | Besides |
 | --- | --- | --- |
 | `dart` | A dart landed | `bed` (such as `T20`, `25`, `BULL` or `MISS`), `points` of the bed, `target` (what it was to hit) |
-| `visit` | The visit is complete: with its third dart, a bust or the dart that decides the leg, or when the darts are pulled before | `beds`, `points` of the beds, `scored`, `marks` in Cricket, `bust` |
+| `visit` | The visit is complete: with its third dart, a bust or the dart that decides the leg, or when the darts are pulled before | `beds`, `points` of the beds, `scored`, `marks` in Cricket, `worth`, `bust` |
 | `bust` | The visit went too far, also in the checkout trainings | |
 | `leg_won` | A leg is won; `seat` is the winner | `winners`, `decides` (`leg`, `set` or `match`), `how` (`darts`, `rounds` after the last round, `shanghai`, or `last_one` in Killer), `checkout`, `darts` |
 | `match_won`, `match_drawn` | The match ends with it | `winners` for a won one |
@@ -383,13 +383,14 @@ moments:
 | `target_done` | Round the World or a training game goes on to its next target | `target`, `hits` |
 | `checkout_attempt` | An attempt at a finish ended in the checkout training, the 121 checkout or Catch 40 | `goal`, `success`, `darts` |
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
-| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on. It is told with the dart that sets it, and counts once the darts are pulled | `record`, `value`, `previous`, `previous_name` |
+| `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on in a game that counts them. It is told with the dart that sets it, and counts once the darts are pulled | `record`, `value`, `previous`, `previous_name` |
 | `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
 | `bot_pace` | The [bot](#bot) that adapts has sped up or slackened with the visit; `seat` is that of the bot | `trend` (`up` or `down`), `before` and `level`, the level when it last did so and the one it plays now |
 | `bot_closer` | A weak bot takes the first step closer to the board, as it has got nowhere for some visits; `seat` is that of the bot | |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
 - **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.
+- **`worth`** says what the visit is worth in every game, as the tile [*Visit*](cards.md#what-the-visit-is-worth) of the scoreboard does: `value` and `unit`. The unit is `points`, `marks` in Cricket, `strokes` in Golf, `runs` in Baseball, `hits` where a game goes round the board, and in Killer `number`, `killer` or `lives`. There is none in a bull-off.
 - **`target`** is a number for any of its beds, `any_double`, `any_treble`, `any_bull`, one bed such as `D16`, or in the row of Wild Mouse for it `three_in_a_bed`. `BULL` is always the bullseye. There is none where the game wants nothing in particular, as for a killer who hunts the others.
 
 The facts are for cards and templates. An automation starts from a [board event](#board-events), which comes once: a state with the same facts is written with every change of the sensor.
@@ -1241,7 +1242,7 @@ response_variable: sound
 
 ### Record a voice pack: `homedarts.generate_voice_pack`
 
-Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine of Home Assistant: every call of the caller in 474 sounds, named as in the voice packs of darts-caller where it has the call, in `homedarts/voices` of the media folder. With [Piper](https://www.home-assistant.io/integrations/piper/), the voice never leaves your home. For administrators; automations can use it, too.
+Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine of Home Assistant: every call of the caller, the great ones in several takes, in about 590 sounds, named as in the voice packs of darts-caller where it has the call, in `homedarts/voices` of the media folder. With [Piper](https://www.home-assistant.io/integrations/piper/), the voice never leaves your home. For administrators; automations can use it, too.
 
 | Field | Values | Description |
 | --- | --- | --- |
@@ -1249,6 +1250,7 @@ Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine o
 | `language` | language | The language of the voice as the engine lists it, such as `en-GB` or `en_GB`; required. |
 | `pack` | folder name | The name of the pack, up to 64 letters, digits, spaces, dots, dashes and underscores, such as `piper-en`; required |
 | `voice` | text | A voice of the engine, such as `en_GB-alan-medium` for Piper; without one, the engine's own |
+| `feeling` | `sober`, `lively`, `party` | [How the calls sound](scoreboard.md#moods-and-party), `lively` by default; `sober` has every call once, about 500 sounds |
 
 In detail:
 
@@ -1263,7 +1265,7 @@ data:
   pack: piper-en
 ```
 
-The pack has the points `0`, said as "No score", to `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` to `yr_170`, and every dart for the dart caller: `s1` to `s20`, `d1` to `d20`, `t1` to `t20`, `bull`, `bullseye` and `outside`, and `bs_target_is` and `bs_any_double` for the targets of the training and party games, and [the calls that darts-caller has no file for](scoreboard.md#voice-packs). The names of players are only in a pack recorded in [the settings of the caller](scoreboard.md#a-better-voice), which list the engines to choose from. It takes as long as the engine needs for 474 short sentences, a few minutes. One pack is recorded at a time; a second call meanwhile is refused. The sounds are recorded next to the pack and replace it only when all of them are done, so a pack that fails halfway leaves the one before as it was. The action replaces only a pack it recorded itself: a folder of that name with other files, such as a pack of darts-caller, stays as it is, and the action asks for another name.
+The pack has the points `0`, said as "No score", to `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` to `yr_170`, and every dart for the dart caller: `s1` to `s20`, `d1` to `d20`, `t1` to `t20`, `bull`, `bullseye` and `outside`, and `bs_target_is` and `bs_any_double` for the targets of the training and party games, and [the calls that darts-caller has no file for](scoreboard.md#voice-packs). The names of players are only in a pack recorded in [the settings of the caller](scoreboard.md#a-better-voice), which list the engines to choose from. It takes as long as the engine needs for so many short sentences, a few minutes. One pack is recorded at a time; a second call meanwhile is refused. The sounds are recorded next to the pack and replace it only when all of them are done, so a pack that fails halfway leaves the one before as it was. The action replaces only a pack it recorded itself, and files that somebody has put into that one stay in it: a folder of that name with other files, such as a pack of darts-caller, stays as it is, and the action asks for another name.
 
 **Response:** with `response_variable`, `pack` is the name of the pack, `folder` its folder and `sounds` the number of its sounds.
 

@@ -4,6 +4,29 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.21.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.3...v2.21.0) (2026-12-26)
+
+### Features
+
+- **The caller has feelings.** A recorded voice shouts a 180, groans at a bust and teases you for a 26, and 180, 140, 100, a bust, a leg and the match come in two or three takes, so that no 180 sounds like the one before. In *Voice*, *Record a better voice* asks how it should call: *Plain*, *Lively* or *Party*.
+- **Voices with moods come first in the list, with a button to hear each mood.** Piper has a German voice with seven of them, free and at home, and Home Assistant Cloud and Google Gemini know them as well. Any other voice calls livelier where there is an exclamation mark.
+- **A recorded voice speaks from the first minute on.** The most important calls are recorded first. When a recording breaks off, what is there stays, and the rest comes by itself or with a tap.
+- **Each recording keeps how it was made,** in the file `recipe.json` beside its sounds: the voice, its settings, and the words and the mood of every call. It has no names of players and no keys.
+- **A voice that may cost something says so before you record it,** and gets new calls only after a tap. A switch decides whether it records the names of new players by itself, never more than 500 characters a month. A voice at home still gets everything by itself while nobody plays.
+- **A voice that you recorded before gets the new takes by itself.** For its moods, record it once more: until then it speaks as it always did.
+
+### Bug fixes
+
+- **Files of your own in a recorded voice stay.** An update that brought new words replaced your own `180.mp3` as well. Now nothing does, and the settings say how many files of yours are in a voice. What an older recording has replaced lies in its hidden folder `.before`.
+- **A tap on *Record* no longer hears that a voice is being recorded,** when that is only HomeDarts filling up another one: whoever taps goes first.
+
+## [2.20.3](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.2...v2.20.3) (2026-12-26)
+
+### Bug fixes
+
+- **A screen that stays on gets a new version by itself.** Until now, an open page kept the old cards until somebody loaded it again, so an update never reached a scoreboard that is on for days. After an update, a page with a card of HomeDarts now loads itself again once nobody misses it: as idle mode begins, or after five minutes without a tap and a dart, never during a game or while you edit something. The scoreboard comes back as it was. Load each open page once more after this update; from then on, they do it themselves. [After an update](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#after-an-update) has the details.
+- **Full screen survives a lost connection.** When Home Assistant restarted or the Wi-Fi was away for a moment, the scoreboard dropped out of full screen. It now fills the page again at once, and the whole screen with the next tap.
+
 ## [2.20.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.1...v2.20.2) (2026-12-26)
 
 ### Bug fixes
