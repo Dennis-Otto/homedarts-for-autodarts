@@ -517,7 +517,7 @@ export function voicePack(result) {
     const urls = Array.isArray(files) ? files.filter((url) => typeof url === "string" && url.startsWith("/media/")) : [];
     if (urls.length) sounds.set(key, urls);
   }
-  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true } : null;
+  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true, language: result.language ?? null } : null;
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,

@@ -234,7 +234,34 @@ Ein Bildschirm, der weg war, auf einer anderen Ansicht oder ohne seine Verbindun
 
 Zwei Anzeigetafeln desselben Boards in einer Ansicht, etwa eine große und eine kleinere daneben, sagen jede Ansage einmal an: Ein Tipp auf **Caller** schaltet den Caller für beide ein, und was die eine angesagt hat, lässt die andere aus. Eine Ansage, die nur eine von beiden macht, weil die andere diese Art von Ansage ausgeschaltet hat, sagt diese eine an. Einen Dart oder einen Weg, den beide verschieden ansagen, etwa einen Dart mit seinem Feld auf der einen und mit seinen Punkten auf der anderen, sagt eine von beiden einmal an, mit ihren Worten.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match` und `call_sounds` schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds` und [`call_sayings`](#mehr-als-zahlen-sprüche) schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+
+### Mehr als Zahlen: Sprüche
+
+Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Darts in der Wand, serviert bei einer 26 Frühstück, lobt jeden, der sich wieder fängt, und fragt, wo du bleibst, wenn du dran bist.
+
+> „26.“ „Mit Ei oder ohne?“
+
+- **Wann:** nach drei Fehlwürfen, sehr wenigen Punkten, einer 26, einer guten oder einer überragenden Aufnahme, beim Überwerfen und bei einem Double, das immer wieder nicht fällt, wenn jemand aufholt oder ein Vorsprung schmilzt, am Ende eines Legs und eines Matches, bei einer Revanche, zu Beginn des Abends und spät in der Nacht. Auch der Bot bekommt etwas ab, von einem, der selbst eine Maschine ist: wenn er hochfährt, wenn er trifft und danebenwirft, und wenn einer, der sich dir anpasst, aufdreht oder nachlässt. Auch die Uhr sieht er: Wer viel schneller wirft als sonst, bekommt etwas zu hören, und wer lange mit dem Dart in der Hand dasteht, auch. Gemessen wird jeder an seinem eigenen Tempo. Wirft niemand, obwohl jemand dran ist, fragt er nach, höchstens zweimal, und dann ist er still.
+- **Er ist nie im Weg.** Ein Spruch füllt nur eine Stille: Dein nächster Dart beendet ihn sofort, jede Ansage geht vor, und vor einem Dart, der das Match gewinnen kann, sagt er nichts. Ein Film oder ein Skin mit einem eigenen Ton tritt an seine Stelle.
+- **Er ist fair.** Niemand wird zweimal geneckt, ohne dass dazwischen etwas Nettes kommt, niemand hört mehr als zwei hintereinander, solange andere mitspielen, auch wer führt, bekommt etwas ab, und nach mehreren schwachen Aufnahmen kommt etwas Freundliches. Kein Spruch kommt an einem Abend zweimal, solange noch andere seiner Art da sind.
+- **Das Publikum macht mit:** Es raunt, lacht, klatscht oder macht „psst“. `call_sounds: false` lässt es weg, zusammen mit dem Jubel bei einer 180.
+
+Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, steht in den Einstellungen des Callers unter **Sprüche**. Das Board merkt es sich für alle seine Bildschirme:
+
+| Einstellung | Auswahl |
+| --- | --- |
+| Wie oft | *Nie*, *Ab und zu* (etwa bei jeder achten Aufnahme, die Vorgabe), *Oft* (etwa bei jeder fünften) oder *Bei jeder Gelegenheit* (bei jeder zweiten oder dritten) |
+| Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest |
+| Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus |
+| Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben |
+| Alle Sprüche | Die ganze Liste nach Anlässen, jeder mit einem Schalter und einer Hörprobe |
+
+<img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste aller Sprüche" width="520">
+
+**Einen Spruch satt?** Das 👎 neben der Taste des Callers erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp verbannt diesen Spruch für immer, auf jedem Board; in der Liste schaltest du ihn wieder ein.
+
+Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
 
 ### Für blinde und sehbehinderte Spieler
 
@@ -331,6 +358,7 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Das nächste Ziel | `bs_target_is`, dann das Ziel: `20` oder `s20`, `d16`, `t20`, `bs_any_double` für ein beliebiges Double, `bull` für das Bull und `bullseye` für das Bullseye allein |
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
 | Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen, `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2`; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
+| Nur dort: ein [Spruch](#mehr-als-zahlen-sprüche) | `say_` und seine Kennung, etwa `say_de_bust_01`; steht der Name eines Spielers darin, die Teile um den Namen, `say_de_wait_01_1` |
 | Nur dort: alles andere | `leave_yourself` und eine Punktzahl, `bs_any_triple`, `player_1` bis `player_4` für Spieler ohne Namen, `bot`, `caller_on` |
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.

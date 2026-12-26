@@ -234,7 +234,34 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match` and `call_sounds` switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds` and [`call_sayings`](#more-than-numbers-sayings) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+
+### More than numbers: sayings
+
+The caller also has something to say besides the numbers: he teases three darts in the wall, serves breakfast with a 26, praises whoever recovers and wonders where you are when it is your turn.
+
+> "26." "How would you like your eggs?"
+
+- **When:** after three misses, very few points, a 26, a good visit or an outstanding one, a bust and a double that is missed again and again, when somebody catches up or a lead melts, at the end of a leg and a match, in a rematch, at the beginning of the evening and late at night. The bot gets its share from him, who is a machine as well: while it boots, when it hits and misses, and when one that adapts to you speeds up or slackens. He sees the clock as well: whoever throws much faster than usual hears of it, and so does whoever stands there with a dart in the hand for long. Each player is measured against their own pace. If nobody throws although somebody is up, he asks, twice at most, and then he is quiet.
+- **He never gets in the way.** A saying only fills a silence: your next dart ends it at once, every call goes first, and before a dart that can win the match he says nothing. A film or a skin with a sound of its own takes its place.
+- **He is fair.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, whoever leads gets a share, and after several weak visits comes something kind. No saying comes twice in an evening while others of its kind are left.
+- **The crowd plays along:** it groans, laughs, claps or goes "shh". `call_sounds: false` leaves it out, together with the cheers for a 180.
+
+What he says is about the throwing, never about you. How much of it you want to hear is in the settings of the caller, under **Sayings**. The board keeps it for all its screens:
+
+| Setting | Choices |
+| --- | --- |
+| How often | *Never*, *Now and then* (about every eighth visit, the default), *Often* (about every fifth) or *Whenever he can* (every second or third) |
+| How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on |
+| Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again |
+| Only nice ones for | Players who are left out of the cheek |
+| All sayings | The whole list by occasion, each with a switch and a sample |
+
+<img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of all sayings" width="520">
+
+**Heard enough of one?** The 👎 beside the button of the caller shows for some seconds after he has said something. A tap bans that saying for good, on every board; in the list, you can switch it on again.
+
+`call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
 ### For blind and low-vision players
 
@@ -331,6 +358,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
 | Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name, `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2`; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
+| Only there: a [saying](#more-than-numbers-sayings) | `say_` and its identifier, such as `say_en_bust_01`; with the name of a player in it, the parts around the name, `say_en_wait_01_1` |
 | Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `bot`, `caller_on` |
 
 The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.

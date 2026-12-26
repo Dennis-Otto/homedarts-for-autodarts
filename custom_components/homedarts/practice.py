@@ -59,6 +59,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .profiles import Profiles, clean_name, renamed_seats
+from .sayings import Sayings
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -379,6 +380,8 @@ class PracticeGame:
         self.evening = Evening()
         # The small surprises of the visits, see tricks.py.
         self.tricks = Tricks(self.evening)
+        # What the caller has to say besides the numbers, see sayings.py.
+        self.sayings = Sayings(self.evening, self._luck)
         # The number of the visit at the board, which grows with every visit and leg
         # and comes back with an undo, and that of the first visit of the match.
         self.visit_id = 1
@@ -394,6 +397,11 @@ class PracticeGame:
         # Darts of the current visit thrown before the leg began.
         self._skip = 0
         self._announced: str | None = None
+
+    def _luck(self, visit: int) -> random.Random:
+        """Chance for the sayings of a visit, the same however often it is asked."""
+        self.tricks.rolls(visit)
+        return random.Random(f"{self.tricks.seed}.{visit}.saying")
 
     @property
     def goes_on(self) -> bool:
@@ -572,6 +580,7 @@ class PracticeGame:
         self.facts.restore(saved.get("moments"))
         tricks = saved.get("tricks")
         self.tricks.restore(tricks)
+        self.sayings.restore(saved.get("sayings"))
         if "evening" in saved:
             self.evening.restore(saved["evening"])
         else:
@@ -643,6 +652,7 @@ class PracticeGame:
             "serial": self.serial,
             "moments": self.facts.stored(),
             "tricks": self.tricks.stored(),
+            "sayings": self.sayings.stored(),
             "evening": self.evening.stored(),
             "visit_id": self.visit_id,
             "first_visit": self._first_visit,
@@ -1628,6 +1638,7 @@ class PracticeGame:
             del self.players[seat], self.tallies[seat], self._places[seat]
             self.facts.leave(seat + 1, self._first_visit)
             self.tricks.leave(seat + 1)
+            self.sayings.leave(seat + 1)
             self._leave_last_leg(seat + 1)
             self.set_starter = seat_after(self.set_starter, seat, players)
             self.starter = seat_after(self.starter, seat, players)

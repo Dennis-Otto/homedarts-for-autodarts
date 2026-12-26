@@ -186,6 +186,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._language_unsub: CALLBACK_TYPE | None = None
         self._idle_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
+        self._silence_unsub: CALLBACK_TYPE | None = None
         # What the games announce before the entities of the board and the
         # automations listen, see _announce_held; None once they do.
         self._held: list[tuple[str, dict[str, Any], str]] | None = []
@@ -255,6 +256,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._idle_unsub = self._fixture_unsub = self._midnight_unsub = None
         self._language_unsub = self._held_unsub = None
         self._cancel_bot()
+        self._cancel_silence()
         await self._async_settle()
         await self.store.async_shutdown()
 
@@ -565,6 +567,32 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if deleted:
             await self._async_changed()
         return deleted
+
+    async def async_set_sayings(
+        self,
+        *,
+        often: str | None = None,
+        cheek: str | None = None,
+        children: bool | None = None,
+        spared: dict[str, bool] | None = None,
+        banned: dict[str, bool] | None = None,
+    ) -> None:
+        """What the caller has to say besides the numbers, and what not, see
+        sayings.Settings; what isn't named stays as it is."""
+        settings = self.games.sayings
+        settings.often = often or settings.often
+        settings.cheek = cheek or settings.cheek
+        settings.children = settings.children if children is None else children
+        for name, spare in (spared or {}).items():
+            settings.spare(name, spare)
+        for saying, ban in (banned or {}).items():
+            settings.ban(saying, ban)
+        # No visit changes with it, so an undo stays possible.
+        self.games.revision += 1
+        await self.store.async_save()
+        self.data = {**(self.data or {}), **self.games.snapshots()}
+        self.async_update_listeners()
+        self._schedule_silence()
 
     async def async_new_evening(self) -> None:
         """Forget what the evening has brought so far, see evening.py, with the visit
@@ -1016,13 +1044,39 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _schedule_bot(self) -> None:
-        """The bot's next dart, or the end of its visit, after its delay."""
+        """The bot's next dart, or the end of its visit, after its delay; for a player,
+        what the caller says once they take too long."""
+        self._schedule_silence()
         if not self.games.practice.bot_up:
             self._cancel_bot()
         elif self._bot_unsub is None:
             self._bot_unsub = async_call_later(
                 self.hass, self.games.practice.bot_delay, self._bot_step
             )
+
+    @callback
+    def _schedule_silence(self) -> None:
+        """When the caller asks for the player at the board, see clock.py."""
+        self._cancel_silence()
+        if due := self.games.silence(dt_util.now()):
+            self._silence_unsub = async_track_point_in_utc_time(
+                self.hass, self._break_silence, due
+            )
+
+    @callback
+    def _cancel_silence(self) -> None:
+        if self._silence_unsub:
+            self._silence_unsub()
+            self._silence_unsub = None
+
+    @callback
+    def _break_silence(self, _now: datetime) -> None:
+        self._silence_unsub = None
+        if self.games.break_silence(dt_util.now()):
+            self.store.save_later()
+            self.data = {**(self.data or {}), **self.games.snapshots()}
+            self.async_update_listeners()
+        self._schedule_silence()
 
     @callback
     def _cancel_bot(self) -> None:

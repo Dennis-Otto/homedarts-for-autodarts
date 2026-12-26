@@ -32,6 +32,7 @@ from pages import (
     expect_state,
     find,
     open_card_form,
+    open_scoreboard_options,
     open_voices,
     probe,
     run_until,
@@ -3845,6 +3846,94 @@ KEYS_BELOW_HINT = f"""() => {{
 }}"""
 
 
+# What the caller has to say besides the numbers, as the people at the board want it.
+SET_SAYINGS = f"""(change) => {{
+  const {{ hass }} = document.querySelector('home-assistant');
+  const device_id = ({SCOREBOARD_CARDS})()[0]._deviceId;
+  return hass.callWS({{ type: 'homedarts/set_sayings', device_id, ...change }});
+}}"""
+# The words of the newest saying of the game, null while there is none.
+SAYING = f"""async () => {{
+  const {{ hass }} = document.querySelector('home-assistant');
+  const [card] = ({SCOREBOARD_CARDS})();
+  const said = card._state('practice').attributes.moments.filter(({{ type }}) => type === 'saying').pop();
+  if (!said) return null;
+  const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
+  const {{ sayings }} = await hass.callWS(asked);
+  return {{ ...sayings.find(({{ id }}) => id === said.say.en), fact: said.id }};
+}}"""
+
+
+def sayings(browser: Browser) -> None:
+    """The caller says something besides the numbers, once the score is said; the next dart ends
+    it, and the thumb beside his button bans it for good."""
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
+    )
+    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    page.evaluate(EVERY_CALL)
+    page.evaluate(
+        CALL_ACTION,
+        ["start_game", {"game": "501", "players": ["Alex", "Sam"], "legs": 2}],
+    )
+    expect_state([page], {"practice_game": "501"})
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
+    # The crowd is served beside the cards, as a sound that the browser can play.
+    crowd = page.evaluate(
+        """async () => {
+          const context = new OfflineAudioContext(1, 1, 48000);
+          const seconds = async (name) => {
+            const answer = await fetch(`/homedarts/crowd-${name}.mp3`);
+            return (await context.decodeAudioData(await answer.arrayBuffer())).duration;
+          };
+          return Promise.all(['laugh', 'groan', 'applause', 'hush'].map(seconds));
+        }"""
+    )
+    check(all(1 < seconds < 4 for seconds in crowd), f"The crowd lasts {crowd} s")
+    said = "(words) => __spoken.some(({ text }) => text === words)"
+    darts = [aimed("S20"), aimed("S5"), aimed("S1")]
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    page.wait_for_function(f"async () => ({SAYING})()", timeout=10000)
+    saying = page.evaluate(SAYING)
+    words = saying["say"].replace("{name}", "Alex")
+    page.wait_for_function(said, arg=words, timeout=15000)
+    heard = page.evaluate("() => __spoken.map(({ text }) => text)")
+    check(heard.index("26") < heard.index(words), f"The caller said {heard}")
+    ban = page.locator("homedarts-scoreboard-card .saying-ban")
+    expect(ban).to_be_visible()
+    expect(ban).to_have_attribute("aria-label", re.compile("^Never again: "))
+    ban.click()
+    expect(ban).to_have_text("✓")
+    settings = page.evaluate(SET_SAYINGS, {})
+    check(settings["banned"] == [saying["id"]], f"The board keeps {settings}")
+    # While he says the next one, Sam throws.
+    page.wait_for_function("() => !speechSynthesis.speaking")
+    pulled([page])
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    before = saying["fact"]
+    page.wait_for_function(
+        f"async (before) => ((await ({SAYING})())?.fact ?? 0) > before",
+        arg=before,
+        timeout=10000,
+    )
+    saying = page.evaluate(SAYING)
+    words = saying["say"].replace("{name}", "Sam")
+    page.wait_for_function(said, arg=words, timeout=15000)
+    page.evaluate(
+        SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
+    )
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
 def caller(browser: Browser) -> None:
     """The caller stays silent until a tap switches it on, falls silent for a player who throws
     while it speaks, is there again after a reload, and says so where it has no voice."""
@@ -3855,6 +3944,8 @@ def caller(browser: Browser) -> None:
     state = page.evaluate(f"() => {toggle}.getAttribute('aria-pressed')")
     check(state == "false", f"Caller before the tap: {state}")
     page.evaluate(EVERY_CALL)
+    # What he has to say besides the numbers comes by chance, see the step after this one.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
     page.evaluate(
         CALL_ACTION,
         ["start_game", {"game": "101", "players": ["Alex", "Sam"], "legs": 2}],
@@ -4403,6 +4494,22 @@ def strategy_editor(browser: Browser) -> None:
         fields == ["device_id", "title", "scoreboard", "overlay_view"],
         f"Strategy editor fields {fields}",
     )
+    # What the caller has to say besides the numbers is kept by the board at once.
+    settings = open_scoreboard_options(page).locator("ha-form-homedarts_sayings")
+    settings.wait_for(timeout=15000)
+    settings.scroll_into_view_if_needed()
+    often = settings.locator("input[name=often]:checked")
+    before = often.get_attribute("value")
+    settings.locator("input[name=often][value=always]").check(force=True)
+    expect(often).to_have_attribute("value", "always")
+    settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
+    settings.locator("[data-sure=no]").click()
+    expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
+    settings.locator("summary").click()
+    listed = settings.locator("li").count()
+    check(listed > 150, f"The list has {listed} sayings")
+    settings.locator(f"input[name=often][value={before}]").check(force=True)
+    expect(often).to_have_attribute("value", str(before))
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
@@ -5202,6 +5309,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("skins in Safari", 1, lambda: skins_in_safari(playwright)),
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
+        Step("sayings of the caller", 1, lambda: sayings(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),

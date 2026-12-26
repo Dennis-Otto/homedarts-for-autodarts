@@ -393,6 +393,8 @@ test("events name players in place of seats, and one of somebody who is gone is 
     { id: 3, visit: 3, seat: 1, type: "number_taken", dart: 1, owner: 3 },
     { id: 4, visit: 3, seat: 3, type: "bust", dart: 1 },
     { id: 5, visit: 3, seat: 1, type: "leg_won", dart: 1, winners: [1, 3] },
+    // What the caller says is none of its business.
+    { id: 6, visit: 3, seat: 1, type: "saying", dart: null, moment: "leg", teases: false, say: { en: "en_leg_01" } },
   ];
   assert.deepEqual(eventsOf(facts, players), [
     { corrected: true, event: { id: 1, visit: 3, type: "life_lost", dart: 1, by: players[0], lives: 2, player: players[1] } },
