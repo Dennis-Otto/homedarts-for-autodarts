@@ -228,7 +228,7 @@ It calls only what counts, in the language of the screen's user: English, German
 - Darts after a bust or a game shot are not called. Killer, Golf and the other training games get no score calls.
 - **For blind and low-vision players**, when you switch it on: every dart, the route of a checkout and the next target ([details](#for-blind-and-low-vision-players)).
 
-**It keeps up with the game.** What a visit scored and who won a leg is always said. Everything else is said only as long as it holds: a dart until the next one lands, and what somebody requires or should aim at until they throw, even in the middle of a word. A visit that you take back or correct is not said to its end.
+**It keeps up with the game, and falls silent when you throw.** What a visit scored and who won a leg is always said. What somebody requires or should aim at ends with the next dart, even in the middle of a word: after it, you hear only what holds now. After the last dart of a visit, that is what the visit brought, and nothing to aim at. A visit that you take back or correct is not said to its end.
 
 A screen that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile, such as a match that ended in the minutes before; it calls the game again from its return.
 
@@ -250,7 +250,7 @@ call_target: true
 
 - `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again.
 - `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, the score that is left and the bed that comes next: "62: Treble 10".
-- `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes.
+- `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes. A target that moves on with the last dart of a visit is said when the next visit begins.
 
 A visit of Sam at 81 in a match, with all three on:
 
@@ -262,7 +262,7 @@ A visit of Sam at 81 in a match, with all three on:
 | The third dart in double 16 | "Double 16", "Game shot, and the first leg, Sam!" |
 | The darts are pulled | "Alex to throw first. Game on!" |
 
-Whoever throws without waiting for the end misses nothing that counts: the next dart is called at once, and the visit at its end.
+Whoever throws without waiting for the end misses nothing that counts: the caller breaks off, the next dart is called at once, and the visit at its end. Where the last dart of a visit lands while the caller still speaks, or within two and a half seconds after the one before, you hear at once what the visit brought, without that dart.
 
 The bot's turns get the darts, but no route and no target. With a [voice pack](#voice-packs), the darts, routes and targets play the files of their beds, and the browser's voice says a call the pack lacks a file for.
 

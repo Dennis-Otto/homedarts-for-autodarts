@@ -261,8 +261,9 @@ const KEEP_AFTER = 0.04;
 const LOUDNESS = 0.12;
 const LOUDEST = 0.98;
 
-// A sound that is cut off fades out within so many seconds: one that just stops clicks.
-const CUT = 0.05;
+// A sound that is cut off fades out within so many seconds: one that just stops clicks, and one
+// that fades sounds like somebody who falls silent.
+const CUT = 0.12;
 
 // Where a decoded sound begins and ends, in seconds, and how much louder it has to be played.
 export function soundShape(buffer) {
@@ -365,7 +366,7 @@ export async function nextSound(urls, played, fetch) {
 // them is longer than it should be, however busy the device is.
 export function playSounds(sounds, context, even, volume = 1) {
   let at = Math.max(context.currentTime, callerVoice.rest);
-  const gains = [];
+  const [begins, gains] = [[], []];
   const sources = sounds.map((sound) => {
     const source = context.createBufferSource();
     source.buffer = sound.buffer;
@@ -375,6 +376,7 @@ export function playSounds(sounds, context, even, volume = 1) {
     source.connect(gain);
     gain.connect(context.destination);
     source.start(at, sound.from, sound.length);
+    begins.push(at);
     at += sound.length + COMMA;
     return source;
   });
@@ -403,6 +405,14 @@ export function playSounds(sounds, context, even, volume = 1) {
     playing.stop = () => {
       silence();
       done();
+    };
+    // Ends with the sound that is heard now; before the first one, with that.
+    playing.shorten = () => {
+      const last = Math.max(0, begins.filter((begin) => begin <= context.currentTime).length - 1);
+      sources[sources.length - 1].onended = null;
+      for (const source of sources.slice(last + 1)) source.stop(0);
+      sources[last].onended = done;
+      callerVoice.rest = begins[last] + sounds[last].length + FULL_STOP;
     };
     sources[sources.length - 1].onended = done;
   });
@@ -495,7 +505,7 @@ function hushCaller() {
 }
 
 // The calls of the page, one after the other: a call never talks over the one before.
-export const callerTurns = new CallerQueue(hushCaller);
+export const callerTurns = new CallerQueue(hushCaller, () => callerVoice.playing?.shorten?.());
 
 // The caller falls silent: what it plays stops, and the calls waiting are dropped.
 export function silenceCaller() {

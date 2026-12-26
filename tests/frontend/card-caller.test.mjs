@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, readyCrowd, restoreSound, robotVoice, silenceCaller, switchSound, utter } =
+const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, switchSound, utter } =
   await loadCards();
 
 // A browser with a voice: what it is told to say, until somebody ends it.
@@ -935,7 +935,7 @@ test("a call that is cut off fades out, and doesn't click", async () => {
   const [source] = callerAudio.context.started;
   callerAudio.context.currentTime = 3;
   tap();
-  assert.deepEqual([source.gain.gain.levels, source.stopped], [[0], 3.05]);
+  assert.deepEqual([source.gain.gain.levels, source.stopped], [[0], 3.12]);
 });
 
 test("the crowd is made of sixty voices, a roar, hands and a whistle, by the engine of the browser", async () => {
@@ -974,4 +974,64 @@ test("the crowd is made of sixty voices, a roar, hands and a whistle, by the eng
   assert.equal(await readyCrowd(), null);
   delete window.OfflineAudioContext;
   assert.equal(await makeCrowd(), null);
+});
+
+test("a dart ends what the player had to know before it, in every voice, also with nothing new to say", async () => {
+  const begins = x01(121, [], { checkout: "T20 T11 D14" });
+  const dart = x01(61, ["T20"], { checkout: "T15 D8" });
+  // The browser's voice, a pack, and a pack that lacks the score: its call is the browser's.
+  for (const [voice, sounds] of [
+    ["", null],
+    ["home", ["caller_on", "alex", "yr_121"]],
+    ["home", ["caller_on", "alex"]],
+  ]) {
+    loaded();
+    const { tap, shows } = scoreboard(voice ? { caller_voice: voice } : {}, sounds ? inHome(sounds) : {});
+    tap();
+    await turns();
+    silenceCaller();
+    words();
+    const started = callerAudio.context.started;
+    started.length = 0;
+    await shows(begins);
+    await turns();
+    const said = words();
+    const packs = sounds?.includes("yr_121");
+    assert.deepEqual([said, started.length], packs ? [[], 2] : [["Alex, you require 121"], 0]);
+    await shows(dart);
+    await turns();
+    assert.deepEqual([words(), callerTurns.speaking, callerTurns.waiting], [["cancel"], null, []]);
+    assert.ok(started.every((source) => source.stopped > 0 && source.gain.gain.levels.at(-1) === 0));
+  }
+});
+
+test("a call that is shortened ends with the sound that is heard", async () => {
+  loaded();
+  const { tap } = scoreboard();
+  tap();
+  // The browser's voice has no parts.
+  callerTurns.shorten();
+  assert.deepEqual(words(), ["Caller on"]);
+  await ends();
+  const { context } = callerAudio;
+  const sound = { buffer: {}, from: 0, length: 1, gain: 1 };
+  for (const [time, last] of [
+    [0, 0],
+    [1.5, 1],
+    [2.5, 2],
+  ]) {
+    context.started.length = 0;
+    Object.assign(context, { currentTime: 0 });
+    callerVoice.rest = 0.1;
+    let over = false;
+    const playing = playSounds([sound, sound, sound], context, true).then(() => (over = true));
+    context.currentTime = time;
+    callerTurns.shorten();
+    await settle();
+    assert.deepEqual(context.started.map(({ stopped }) => stopped === undefined), [true, last > 0, last > 1]);
+    assert.deepEqual([over, callerVoice.rest.toFixed(2)], [false, (0.1 + 1.12 * last + 1.35).toFixed(2)]);
+    context.started[last].onended();
+    await playing;
+    assert.equal(over, true);
+  }
 });

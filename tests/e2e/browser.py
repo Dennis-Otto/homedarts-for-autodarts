@@ -3582,8 +3582,8 @@ def steady_heights(browser: Browser) -> None:
 
 
 # A voice for the browser of the test, which has none: it takes its time for the words, as a
-# voice does, and writes down what it says and when. So does the page with the facts of the game,
-# as Home Assistant tells them.
+# voice does, and writes down what it says, from when until when. So does the page with the facts of
+# the game, as Home Assistant tells them.
 STAND_IN_VOICE = """
 (() => {
   const spoken = (window.__spoken = []);
@@ -3594,9 +3594,11 @@ STAND_IN_VOICE = """
     const words = waiting.shift();
     voice.speaking = Boolean(words);
     if (!words) return;
-    spoken.push({ text: words.text, at: performance.now(), cut: false });
+    const lasts = 200 + 80 * words.text.length;
+    const at = performance.now();
+    spoken.push({ text: words.text, at, until: at + lasts, cut: false });
     words.onstart?.();
-    timer = setTimeout(() => { next(); words.onend?.(); }, 200 + 80 * words.text.length);
+    timer = setTimeout(() => { next(); words.onend?.(); }, lasts);
   };
   const voice = {
     speaking: false,
@@ -3605,7 +3607,7 @@ STAND_IN_VOICE = """
     cancel() {
       clearTimeout(timer);
       waiting.length = 0;
-      if (voice.speaking) spoken.at(-1).cut = true;
+      if (voice.speaking) Object.assign(spoken.at(-1), { cut: true, until: performance.now() });
       voice.speaking = false;
     },
   };
@@ -3657,8 +3659,8 @@ KEYS_BELOW_HINT = f"""() => {{
 
 
 def caller(browser: Browser) -> None:
-    """The caller stays silent until a tap switches it on, keeps up with a player who throws
-    faster than it speaks, is there again after a reload, and says so where it has no voice."""
+    """The caller stays silent until a tap switches it on, falls silent for a player who throws
+    while it speaks, is there again after a reload, and says so where it has no voice."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
     )
@@ -3684,28 +3686,35 @@ def caller(browser: Browser) -> None:
     for count in range(1, len(darts) + 1):
         thrown([page], [aimed(name) for name in darts[:count]])
     says = "(words) => __spoken.some(({ text }) => text === words)"
-    page.wait_for_function(says, arg="Double 16")
+    result = "Game shot, and the first leg, Alex!"
+    first = "Sam to throw first. Game on!"
+    page.wait_for_function(says, arg=result)
+    page.wait_for_function("() => !speechSynthesis.speaking")
     pulled([page])
-    page.wait_for_function(says, arg="Sam to throw first. Game on!")
+    # Sam doesn't wait for the end of it.
+    page.wait_for_function(says, arg=first)
+    thrown([page], [aimed("S5")])
+    page.wait_for_function(says, arg="5")
+    page.wait_for_function("() => !speechSynthesis.speaking")
     heard, facts = page.evaluate("() => [__spoken, __facts]")
-    said = [call["text"] for call in heard if not call["cut"]]
-    check(
-        "Double 16" in said and "Game shot, and the first leg, Alex!" in said,
-        f"The caller said {heard}",
-    )
-    words = {"T20": "Treble 20", "S9": "9", "D16": "Double 16"}
-    landed = {
-        words[fact["bed"]]: fact["at"]
-        for fact in facts
-        if fact["type"] == "dart" and fact["bed"] in words
-    }
+    landed = {fact["bed"]: fact["at"] for fact in facts if fact["type"] == "dart"}
+    calls = {call["text"]: call for call in heard}
+    said = {"Treble 20": "T20", "9": "S9", result: "D16", "5": "S5"}
     late = {
-        call["text"]: round(call["at"] - landed[call["text"]])
-        for call in heard
-        if call["text"] in landed
+        text: round(calls[text]["at"] - landed[bed])
+        for text, bed in said.items()
+        if text in calls
     }
     print(f"  the caller began {late} ms after the darts", flush=True)
     check(max(late.values()) <= 1500, f"The caller is late: {late} ms")
+    check(result in late and not calls[result]["cut"], f"The caller said {heard}")
+    # What a player needs before the throw ends with it, and the last dart of a visit leaves only
+    # what it brought.
+    rest = round(calls[first]["until"] - landed["S5"])
+    check(calls[first]["cut"] and rest <= 500, f"{rest} ms more of {first} {heard}")
+    after = [call["text"] for call in heard if call["at"] >= landed["D16"]]
+    after = after[: after.index(result)]
+    check(not after or after == ["Double 16"], f"After the last dart: {after}")
 
     # The device remembers the sound: it is back after a reload, where the browser lets a page
     # that somebody has tapped sound again.
