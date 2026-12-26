@@ -38,6 +38,8 @@ image_upload:
 media_source:
 person:
 onboarding:
+# The browser test gives open pages another version of the cards with it.
+stand_in_update:
 system_log:
 websocket_api:
 # Finds boards that announce themselves via mDNS, like Board Manager 2.

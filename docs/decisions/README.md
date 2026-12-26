@@ -57,3 +57,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1055](1055-a-recorded-voice-has-the-names-of-the-players.md) | A recorded voice has the names of the players | accepted |
 | [1062](1062-the-caller-says-what-still-holds.md) | The caller says what still holds | accepted; since [1086](1086-a-dart-ends-what-only-prepares-it.md), a dart ends what only prepares a throw also with nothing new to say, and the last dart of a visit ends the one before |
 | [1086](1086-a-dart-ends-what-only-prepares-it.md) | A dart ends what only prepares it | accepted |
+| [1092](1092-an-open-page-loads-itself-again.md) | An open page loads itself again for new cards | accepted |

@@ -72,6 +72,7 @@ export * from "./editors.js";
 export * from "./dashboard.js";
 export * from "./looks.js";
 export * from "./dresser.js";
+export * from "./new-version.js";
 export * from "./card-base.js";
 export * from "./live-card.js";
 export * from "./training-card.js";

@@ -276,6 +276,8 @@ export default {
   "keypad_toggle_hint": "Toon of verberg het toetsenblok voor handmatig ingevoerde darts op dit scherm",
   "awake_hint": "Deze browser kan het scherm hier niet aan laten. Zet de schermtime-out uit in de instellingen van de tablet.",
   "awake_hint_link": "Zo blijft het aan",
+  "cards_old": "Deze pagina toont nog de kaarten van versie {old}, terwijl versie {now} is geïnstalleerd. Leeg de cache van de browser, of die van een proxy voor Home Assistant, en laad de pagina opnieuw.",
+  "cards_old_help": "Wat je kunt doen",
   "legs_to_win_set": "legs om een set te winnen",
   "master_in": "Master in",
   "master_out": "Master out",

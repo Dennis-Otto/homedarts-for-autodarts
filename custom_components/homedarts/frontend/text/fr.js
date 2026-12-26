@@ -276,6 +276,8 @@ export default {
   "keypad_toggle_hint": "Afficher ou masquer le pavé des fléchettes saisies à la main sur cet écran",
   "awake_hint": "Ce navigateur ne peut pas garder l'écran allumé ici. Désactivez la mise en veille de l'écran dans les réglages de la tablette.",
   "awake_hint_link": "Comment le garder allumé",
+  "cards_old": "Cette page montre encore les cartes de la version {old}, alors que la version {now} est installée. Videz le cache du navigateur, ou celui d'un proxy devant Home Assistant, et rechargez la page.",
+  "cards_old_help": "Que faire",
   "legs_to_win_set": "manches pour gagner un set",
   "master_in": "Master in",
   "master_out": "Master out",
