@@ -133,7 +133,7 @@ export default {
   "bot_about_number": "3-dart average",
   "bot_tip_closer": "If nobody gets anywhere, the bot takes a step closer to the board. You may, too.",
   "bot_tip_straight": "With Out on Straight, a leg ends sooner.",
-  "bot_closer": "The bot stands a step closer now: you may, too",
+  "bot_closer": "The bot stands closer: you may, too",
   "bot_up": "speeds up",
   "bot_down": "slackens",
   "score_player": "Player",

@@ -59,7 +59,7 @@ GUESS = 25.0
 # the mean of all visits, so that the first ones say the most.
 SHORT, LONG = 0.3, 0.1
 # The visits that what is known beforehand counts as: a guess, and the statistics.
-GUESSED, KNOWN = 0.6, 5.0
+GUESSED, KNOWN = 0.2, 5.0
 # The visits after which a player has shown something, the part of it that the form
 # keeps at least, and how much of it each visit leaves. Chance shows more than is there:
 # a part of what the visits stray is taken off.
@@ -68,6 +68,12 @@ SHOWS, KEPT, FADES, CHANCE = 6, 0.75, 0.992, 0.4
 # they are worth, and at most; and so many times that, a visit counts at most.
 STRAY_POINTS, STRAY_MARKS = (6.0, 0.45, 29.0), (0.5, 0.45, 1.8)
 FAR = 1.4
+# The form of a weak player looks better than the player is: no visit brings less than
+# nothing, so the good ones stand out, and what they have shown stays. So much of the
+# level counts, at the points and the doubles and in Cricket; worked out in the matches
+# of the tests, so that players of every level win about as often.
+WEAK_POINTS: Final = ((8, 0.85), (15, 1.0))
+WEAK_MARKS: Final = ((9, 0.53), (15, 0.87), (20, 0.95), (30, 0.95), (45, 1.0))
 # The darts at a double that the level of the player counts as, the most that the
 # statistics do, and how much of the earlier ones each dart leaves.
 DOUBLES_GUESSED, DOUBLES_KNOWN, DOUBLES_KEPT = 6, 20, 0.98
@@ -142,7 +148,7 @@ class Memory:
         strays = min(least + part * self.now, most)
         self.seen += 1
         # A stranger may be far from the guess: the first visits count further.
-        far = strays * FAR * (1 + 2 / self.seen)
+        far = strays * FAR * (1 + 1 / self.seen)
         for name, weight in (("short", SHORT), ("long", LONG)):
             known = getattr(self, name)
             step = min(max(value - known, -far), far)
@@ -247,8 +253,9 @@ class Form:
         scoring = next(one for one in (points, marks, GUESS) if one is not None)
         usual = does(scoring, DOUBLES) * DOUBLES_GUESSED
         share = (self.hits + usual) / (self.tries + DOUBLES_GUESSED)
+        double, throws = level_of(share, DOUBLES), scoring if marks is None else marks
         return Levels(
-            scoring,
-            level_of(share, DOUBLES),
-            scoring if marks is None else marks,
+            scoring * between(WEAK_POINTS, scoring),
+            double * between(WEAK_POINTS, double),
+            throws * between(WEAK_MARKS, throws),
         )

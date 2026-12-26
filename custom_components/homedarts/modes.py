@@ -822,7 +822,9 @@ class X01Mode(MatchMode):
             left=player.remaining,
             tries=tries,
             hits=int(tries > 0 and outcome == "won"),
-            nowhere=player.remaining <= NEAR,
+            # Close to the finish, or a player who hits nothing at all.
+            nowhere=player.remaining <= NEAR
+            or (match.current != match.bot_seat and remaining == player.remaining),
         )
 
     def ending(self) -> bool:

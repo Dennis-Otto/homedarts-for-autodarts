@@ -132,7 +132,7 @@ export default {
   "bot_about_number": "3-dart-gemiddelde",
   "bot_tip_closer": "Komt niemand verder, dan doet de bot een stap naar het bord. Jij mag dat ook.",
   "bot_tip_straight": "Met Out op Straight is een leg eerder klaar.",
-  "bot_closer": "De bot staat nu een stap dichterbij: jij mag dat ook",
+  "bot_closer": "De bot staat dichterbij: jij mag dat ook",
   "bot_up": "zet aan",
   "bot_down": "neemt gas terug",
   "score_player": "Speler",

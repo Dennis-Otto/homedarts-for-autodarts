@@ -132,7 +132,7 @@ export default {
   "bot_about_number": "Media de 3 dardos",
   "bot_tip_closer": "Si nadie avanza, el bot da un paso hacia la diana. Tú también puedes.",
   "bot_tip_straight": "Con Salida en Straight, un leg acaba antes.",
-  "bot_closer": "El bot está ahora un paso más cerca: tú también puedes",
+  "bot_closer": "El bot está más cerca: tú también puedes",
   "bot_up": "aprieta",
   "bot_down": "afloja",
   "score_player": "Jugador",

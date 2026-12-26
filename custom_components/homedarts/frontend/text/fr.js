@@ -132,7 +132,7 @@ export default {
   "bot_about_number": "Moyenne 3 fléchettes",
   "bot_tip_closer": "Si personne n'avance, le bot fait un pas vers la cible. Vous aussi, vous pouvez.",
   "bot_tip_straight": "Avec Sortie sur Straight, une manche finit plus tôt.",
-  "bot_closer": "Le bot est maintenant un pas plus près\u00a0: vous aussi, vous pouvez",
+  "bot_closer": "Le bot est plus près\u00a0: vous pouvez aussi",
   "bot_up": "accélère",
   "bot_down": "ralentit",
   "score_player": "Joueur",

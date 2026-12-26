@@ -132,7 +132,7 @@ export default {
   "bot_about_number": "3-Dart-Average",
   "bot_tip_closer": "Wenn niemand weiterkommt, geht der Bot einen Schritt näher an die Scheibe. Du darfst auch.",
   "bot_tip_straight": "Mit Out auf Straight ist ein Leg eher zu Ende.",
-  "bot_closer": "Der Bot steht jetzt einen Schritt näher: Du darfst auch",
+  "bot_closer": "Der Bot steht näher: Du darfst auch",
   "bot_up": "legt zu",
   "bot_down": "lässt nach",
   "score_player": "Spieler",

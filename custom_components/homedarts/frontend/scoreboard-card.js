@@ -313,6 +313,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   }
   .outcome.offers .banner { font-size: clamp(17px, 2.8cqi, 44px); }
   .banner.rethrow { color: var(--ad-warn-text); background: color-mix(in srgb, ${STATUS_COLORS.takeout} 18%, var(--ad-own-tile, transparent)); }
+  .banner.closer { color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 16%, var(--ad-own-tile, transparent)); }
   .main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; }
   /* At full height the scores are a container of the room left: what is in it sizes by
      that room, and a long table scrolls inside instead of the page. "safe" keeps the
@@ -2613,7 +2614,7 @@ export function scoreboardCard(PadCard) {
       el.banner.hidden = !banner;
       // The result stays on one line: 3 : 1.
       this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
-      el.banner.classList.toggle("rethrow", bannerKind === "rethrow");
+      for (const kind of ["rethrow", "closer"]) el.banner.classList.toggle(kind, bannerKind === kind);
       // The same idle panel with a new minute or number keeps its element, so it does not fade in again.
       const shown = el.main.firstElementChild;
       if (surface === "panel" && shown?.dataset.panel === data.panel) {

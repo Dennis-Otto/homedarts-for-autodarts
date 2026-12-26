@@ -249,14 +249,21 @@ test("the bot shows who it is, and with an arrow that it speeds up or slackens",
 });
 
 test("both boards say that the bot stands closer, and that its players may, too", () => {
-  const words = "The bot stands a step closer now: you may, too";
-  const meta = (states) => cards(states).map((card) => text(card, ".meta, .practice-meta").includes(words));
-  assert.deepEqual(meta(withBot({ closer: true })), [true, true]);
-  assert.deepEqual(meta(withBot({ closer: false })), [false, false]);
-  assert.deepEqual(meta(chalkboard({ closer: true })), [true, true]);
-  assert.deepEqual(meta(chalkboard({})), [false, false]);
-  // Over is over.
-  assert.deepEqual(meta(withBot({ closer: true }, { winner: 1 })), [false, false]);
+  const words = "The bot stands closer: you may, too";
+  // On the scoreboard large enough to read from the oche, on the live card in its line.
+  const says = (states) => {
+    const [scoreboard, live] = cards(states);
+    const banner = $(scoreboard, ".banner");
+    return [!banner.hidden && banner.textContent === words && banner.className.includes("closer"), text(live, ".practice-meta").includes(words)];
+  };
+  assert.deepEqual(says(withBot({ closer: true })), [true, true]);
+  assert.deepEqual(says(withBot({ closer: false })), [false, false]);
+  assert.deepEqual(says(chalkboard({ closer: true })), [true, true]);
+  assert.deepEqual(says(chalkboard({})), [false, false]);
+  // A tie comes first, and over is over.
+  const tie = [{ id: 1, visit: 3, seat: 1, type: "leg_tied", at: null }];
+  assert.deepEqual(says(chalkboard({ closer: true }, undefined, { moments: tie })), [false, true]);
+  assert.deepEqual(says(withBot({ closer: true }, { winner: 1 })), [false, false]);
 });
 
 const chalkboard = (bot, scores = [{ player: 1, name: "Alex" }, { player: 2, name: null, bot: true }], more = {}) =>

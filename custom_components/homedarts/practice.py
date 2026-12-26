@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import random
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
@@ -68,7 +68,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .profiles import Profiles, clean_name, renamed_seats
-from .rival import EVEN, MOODS, WAITS, Rival
+from .rival import CLOSEST, EVEN, MOODS, WAITS, Rival
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -342,6 +342,9 @@ class PracticeGame:
         # board, and whether a player did since its last one.
         self.bot_tries = 0
         self._moved = False
+        # The time now, for what happens without a dart; without a clock, no evening is
+        # over before its next one.
+        self.clock: Callable[[], datetime] | None = None
         # A start score of their own per player; 0 plays the game's.
         self.starts = [0] * MAX_PLAYERS
         self.golf_holes = GOLF_HOLES[0]
@@ -1227,10 +1230,11 @@ class PracticeGame:
         return [form.levels() for form in forms if form.known]
 
     def _form(self, index: int) -> Form:
-        """The form of the player in a seat: what the evening says, and where it says
-        nothing yet, the statistics."""
+        """The form of the player in a seat: what the evening says, unless it is over,
+        and where it says nothing yet, the statistics."""
         seat = self.seated(index)
-        share = self.evening.known(seat)
+        over = self.clock is not None and self.evening.over(self.clock())
+        share = None if over else self.evening.known(seat)
         form = Form.restored(share.form if share else {})
         profile = self.profiles.players.get(key_of(seat.name or ""))
         if profile:
@@ -1247,11 +1251,14 @@ class PracticeGame:
         return self.rival.throws("doubles" if double else self._bot_skill())
 
     @property
-    def bot_closer(self) -> int:
+    def bot_closer(self) -> float:
         """How many steps closer to the board the bot stands."""
-        more = WAITS[self.rival.mood] if self.bot_adapts else 0
         cricket = self.mode.cricket is not None
-        return steps(self.bot_level, self.bot_tries, cricket, more)
+        if not self.bot_adapts:
+            return steps(self.bot_level, self.bot_tries, cricket)
+        mood = self.rival.mood
+        closer = steps(self.bot_level, self.bot_tries, cricket, WAITS[mood])
+        return min(closer, CLOSEST[mood])
 
     @property
     def bot_pause(self) -> float:
