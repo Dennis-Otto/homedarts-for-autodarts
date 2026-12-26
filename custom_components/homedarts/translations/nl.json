@@ -1047,7 +1047,10 @@
       "message": "Het stempakket {pack} heeft geen geldige mapnaam: tot 64 letters, cijfers, spaties, punten, streepjes en underscores, die met een letter of een cijfer beginnen en eindigen."
     },
     "voice_pack_engine_missing": {
-      "message": "De tekst-naar-spraakengine {engine} bestaat niet."
+      "message": "De tekst-naar-spraakengine {engine} bestaat niet of antwoordt nu niet."
+    },
+    "voice_pack_other_engine": {
+      "message": "{engine} is nu een andere tekst-naar-spraakengine dan de engine die iemand voor deze stem heeft gekozen. Neem de stem opnieuw op om hem te gebruiken."
     },
     "voice_pack_busy": {
       "message": "Er wordt al een stempakket gemaakt. Probeer het opnieuw als het klaar is."
@@ -1951,6 +1954,10 @@
         "voice": {
           "name": "Stem",
           "description": "Optioneel. Een stem van de engine, bijvoorbeeld nl_NL-mls-medium voor Piper. Zonder stem spreekt de engine met zijn eigen stem."
+        },
+        "feeling": {
+          "name": "Gevoel",
+          "description": "Optioneel. Hoe de teksten klinken: zakelijk zoals vroeger, levendig met de stemmingen van de grote momenten en meerdere versies daarvan, of zoals op een feest, waar elke tekst nog iets meer heeft."
         }
       }
     },
@@ -2354,6 +2361,13 @@
         "checkout_day": "Checkoutdag",
         "jdc_week": "JDC-week",
         "weak_spot": "Zwakke plek"
+      }
+    },
+    "feeling": {
+      "options": {
+        "sober": "Zakelijk",
+        "lively": "Levendig",
+        "party": "Feest"
       }
     }
   }

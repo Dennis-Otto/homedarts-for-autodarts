@@ -2644,7 +2644,8 @@ def caller_voice(page: Page) -> None:
     """The voice of the caller in the settings of the automatic dashboard, with an engine
     at home that can record a better one."""
     size = page.viewport_size
-    page.set_viewport_size({"width": 700, "height": 1100})
+    # As on a phone, where most people set it up.
+    page.set_viewport_size({"width": 480, "height": 1300})
     page.goto(f"{HA}/homedarts-auto/live")
     page.wait_for_function(
         f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",

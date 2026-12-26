@@ -271,15 +271,38 @@ The bot's turns get the darts, but no route and no target. With a [voice pack](#
 The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux; the app of Home Assistant on Android has none at all. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
 
 1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**.
-2. Under **Voice**, tap **Record a better voice**. You see the text-to-speech engines that Home Assistant has, choose a voice of your language and tap **Listen** for a sample.
-3. Tap **Record this voice** and save. It takes a few minutes and goes on when you close the page; until it is done, the browser's voice calls.
+2. Under **Voice**, tap **Record a better voice**. You see the text-to-speech engines that Home Assistant has, choose a voice of your language and [how it should call](#moods-and-party), and tap **Listen** for a sample.
+3. Tap **Record this voice** and save. It takes a few minutes and goes on when you close the page. The most important calls come first, so the voice speaks from the first minute on, and the browser's voice says what it lacks until then.
 
-<img src="images/en/caller-voice.png" alt="The voice of the caller in the settings of the automatic dashboard: the browser's voice is chosen, and below Record a better voice stands Piper, which speaks at home, with the voice Alan and the buttons Listen and Record this voice" width="520">
+<img src="images/en/caller-voice.png" alt="The voice of the caller in the settings of the automatic dashboard: below Record a better voice stand Plain, Lively and Party, then Piper, which speaks at home, with a voice that has moods, a button to hear each mood, and the buttons Listen and Record this voice" width="480">
 
 - **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
 - **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player is recorded as the first game begins, and the first call with the name waits a moment for it; a call that comes before the sound is there leaves the name out. A renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
+- **When a recording breaks off,** as when the engine ends or Home Assistant starts anew, what is there stays and speaks. A voice at home gets the rest by itself while nobody plays, any other with a tap on **Record … new calls**.
+- **Files of your own stay.** Put your own `180.mp3` into a recorded voice, and no recording, no update and no other choice ever replaces it. The settings say how many there are. A recording from before version 2.21 didn't keep what it had recorded itself: what it replaces lies in the hidden folder `.before` of the voice, in case something of yours is among it.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
-- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A voice whose provider may charge for it waits for this tap. The settings say of which voice that may be true, and whether it records the names of new players by itself is a switch there: each costs a few characters, and never more than 500 a month. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+
+### Moods and party
+
+A voice that says a 180 like the time of day is no fun. So every call has a mood: a 180 is a shout, a bust annoys, and a 26 earns you a tease. **How to call** decides how much of it the recording gets:
+
+| Choice | What you hear |
+| --- | --- |
+| **Plain** | Every call alike, as a referee says it |
+| **Lively** | The great moments have their mood, and 180, 140, 100, a bust, no score, a leg and the match come in two or three takes, so that no 180 sounds like the one before |
+| **Party** | All of that, and every other call has something more as well |
+
+How well a voice does that depends on the voice. Below a voice that has moods, there is a button for each of them, so listen before you record:
+
+- **Piper**, free and at home, has a German voice with seven moods, *thorsten_emotional*, and an English one, *semaine*, whose four moods are four people. They stand first in the list. If yours are missing, update Piper.
+- **Home Assistant Cloud** has a cheerful Conrad in German, and in English many voices that shout, whisper and grumble, such as Aria.
+- **Google Gemini** plays every mood, from Home Assistant 2026.12 on. Its free plan says only a few sentences a day, though, far fewer than a recording has.
+- **Any other voice** calls a little livelier where there is an exclamation mark, and still has all the takes.
+
+A recording of the same voice with another choice changes that recording. One from before version 2.21 gets the takes by itself, but its moods only when you record the voice once more: until then, it speaks as it always did.
+
+What was recorded, with which voice and in which mood, stands in `recipe.json` beside the sounds, so that the voice can be completed in the same way later. It has no names of players and no keys.
 
 ### Voice packs
 

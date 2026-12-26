@@ -21,6 +21,7 @@ class FakeAudioContext {
   currentTime = 0;
   resume() {}
   async decodeAudioData(file) {
+    if (typeof file !== "string") file = new TextDecoder().decode(file);
     if (file === "broken") throw new Error("No sound");
     return { file, sampleRate: 1000, length: 1, numberOfChannels: 1, getChannelData: () => [1] };
   }
@@ -41,19 +42,22 @@ class FakeAudioContext {
 const task = () => new Promise((done) => setTimeout(done, 5));
 
 const PACKS = [
-  { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57 },
-  { pack: "russ-bray", sounds: 600, recorded: false, missing: 0 },
+  { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57, own: 0 },
+  { pack: "russ-bray", sounds: 600, recorded: false, missing: 0, own: 0 },
 ];
 const PIPER = {
   engine: "tts.piper",
   name: "Piper",
   at_home: true,
   voices: [
-    { language: "en_GB", voice: "alan", name: "Alan" },
-    { language: "en_US", voice: "amy", name: "Amy" },
+    { language: "en_GB", voice: "alan", name: "Alan", moods: ["calm", "shout"] },
+    { language: "en_US", voice: "amy", name: "Amy", moods: [] },
   ],
+  costs: false,
+  more: null,
 };
-const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", at_home: false, voices: [{ language: "en", voice: null, name: null }] };
+const PLAIN = { language: "en", voice: null, name: null, moods: [] };
+const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", at_home: false, costs: true, voices: [PLAIN], more: null };
 const PLAYERS = {
   entities: { "sensor.players": { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" } },
   states: { "sensor.players": { state: "2", attributes: { players: [{ name: "Sam" }, { name: "Robin" }] } } },
@@ -62,13 +66,14 @@ const PLAYERS = {
 // The element as the form of Home Assistant shows it, with the answers of the integration.
 async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {} } = {}) {
   const asked = [];
-  const api = [];
   const told = { tell: null, stopped: 0, packs };
   const answers = {
     "homedarts/voice_packs": () => ({ packs: told.packs }),
     "homedarts/voice_engines": () => ({ engines }),
     "homedarts/record_voice": (message) => ({ pack: message.pack ?? "Alan en_GB" }),
     "homedarts/voice_pack": ({ pack }) => ({ pack, sounds, recorded: true }),
+    // Each sentence comes back as it is.
+    "homedarts/voice_sample": ({ say }) => ({ sounds: say.map(({ text }) => ({ type: "audio/mpeg", audio: btoa(text) })) }),
   };
   const hass = {
     ...makeHass(),
@@ -79,11 +84,6 @@ async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLO
       asked.push(message);
       if (message.type in refuse) throw refuse[message.type];
       return answers[message.type](message);
-    },
-    callApi: async (...call) => {
-      api.push(call);
-      if (refuse.api) throw new Error("away");
-      return { path: "/api/tts_proxy/1.mp3" };
     },
     fetchWithAuth: async (url) => ({ ok: true, arrayBuffer: async () => url.split("/").at(-1) }),
     connection: {
@@ -109,7 +109,7 @@ async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLO
     for (let turn = 0; turn < 12; turn += 1) await settle();
     await task();
   };
-  return { element, asked, api, told, values, button, press, hass };
+  return { element, asked, told, values, button, press, hass };
 }
 
 const rows = (element) =>
@@ -178,42 +178,157 @@ test("without sound in the browser, a sample stays silent", async () => {
   assert.deepEqual(heard, []);
 });
 
+const samples = (asked) => asked.filter(({ type }) => type === "homedarts/voice_sample");
+
 test("an engine says a sample, with a real name only at home", async () => {
-  const { element, press, api, asked } = await picker();
-  window.fetch = async () => ({ ok: true, arrayBuffer: async () => "sample" });
+  const { element, press, asked } = await picker();
   await press("Record a better voice");
   assert.deepEqual(asked.at(-1), { type: "homedarts/voice_engines", language: "en" });
   const [piper, cloud] = $$(element, ".engine");
   assert.match(piper.textContent, /Speaks at home: nothing leaves your home/);
   // A single voice stands beside the name instead of in a list.
   assert.match(cloud.textContent, /Cloud <i>, en.*the names of your players go to its provider/s);
-  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["Alan (en_GB)", "Amy (en_US)"]);
-  piper.querySelector("select").value = "1";
+  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["With moods: Alan (en_GB)", "Amy (en_US)"]);
+  const list = piper.querySelector("select");
+  list.value = "1";
+  list.dispatchEvent(new window.Event("change", { bubbles: true }));
   await press("Listen to Piper");
   await press("Listen to Cloud");
-  assert.deepEqual(api, [
-    [
-      "POST",
-      "tts_get_url",
-      {
-        engine_id: "tts.piper",
-        language: "en_US",
-        message: "One hundred and eighty! Robin, you require 40.",
-        options: { voice: "amy" },
-      },
-    ],
-    ["POST", "tts_get_url", { engine_id: "tts.cloud", language: "en", message: "One hundred and eighty! Alex, you require 40." }],
+  const say = (name) => [
+    { text: "One hundred and eighty!", mood: "shout" },
+    { text: `${name}, you require 40`, mood: "calm" },
+  ];
+  const asks = { type: "homedarts/voice_sample", language: "en", feeling: "lively" };
+  assert.deepEqual(samples(asked), [
+    { ...asks, voice: { engine: "tts.piper", language: "en_US", voice: "amy" }, say: say("Robin") },
+    { ...asks, voice: { engine: "tts.cloud", language: "en" }, say: say("Alex") },
   ]);
-  assert.deepEqual(heard.splice(0), ["sample", "sample"]);
-  // The voice that was chosen stays while the settings are drawn anew.
-  window.fetch = async () => ({ ok: true, arrayBuffer: async () => "broken" });
-  callerVoice.sounds.clear();
+  assert.deepEqual(heard.splice(0), ["One hundred and eighty!", "Robin, you require 40", "One hundred and eighty!", "Alex, you require 40"]);
+  // The voice that was chosen stays while the settings are drawn anew, and the same sample is
+  // not asked for twice.
   await press("Listen to Piper");
-  assert.equal($(element, ".error").textContent, "The engine gave no sample. Look whether it runs, and try again.");
+  assert.equal(heard.splice(0).length, 2);
+  assert.equal(samples(asked).length, 2);
   assert.equal($(element, "select").value, "1");
   await press("Record a better voice");
   assert.equal($(element, ".engine"), null);
-  delete window.fetch;
+});
+
+test("a sample that never comes says so, and the next tap asks again", async () => {
+  const refuse = { "homedarts/voice_sample": new Error("away") };
+  const { element, press, asked } = await picker({ refuse });
+  await press("Record a better voice");
+  await press("Listen to Piper");
+  assert.equal($(element, ".error").textContent, "The engine gave no sample. Look whether it runs, and try again.");
+  await press("Listen to Piper");
+  assert.equal(samples(asked).length, 2);
+  assert.deepEqual(heard, []);
+  assert.equal($(element, "[role=status]"), null);
+});
+
+test("impatient taps ask an engine once, and the page says that it speaks", async () => {
+  const { element, button, press, asked, hass } = await picker({ engines: [{ ...CLOUD, engine: "tts.slow" }] });
+  await press("Record a better voice");
+  const { callWS } = hass;
+  let speak;
+  const spoken = new Promise((done) => (speak = done));
+  hass.callWS = async (message) => {
+    const answer = await callWS(message);
+    await spoken;
+    return answer;
+  };
+  for (let tap = 0; tap < 3; tap += 1) button("Listen to Cloud").click();
+  await settle();
+  assert.equal($(element, "[role=status]").textContent, "The sample is being spoken …");
+  speak();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.equal(samples(asked).length, 1);
+  // Nor is it said three times.
+  assert.equal(heard.splice(0).length, 2);
+  assert.equal($(element, "[role=status]"), null);
+  // Also in settings that are opened anew.
+  const again = await picker({ engines: [{ ...CLOUD, engine: "tts.slow" }] });
+  await again.press("Record a better voice");
+  await again.press("Listen to Cloud");
+  assert.equal(samples(again.asked).length, 0);
+  assert.equal(heard.length, 2);
+});
+
+test("a tap on another voice is the one that is heard, also when the first one fails", async () => {
+  const { element, button, press, hass } = await picker({ engines: [{ ...PIPER, engine: "tts.one" }, { ...CLOUD, engine: "tts.two" }] });
+  await press("Record a better voice");
+  const { callWS } = hass;
+  let fail;
+  const failed = new Promise((_, reject) => (fail = reject));
+  hass.callWS = async (message) => (message.voice?.engine === "tts.one" ? failed : callWS(message));
+  button("Listen to Piper").click();
+  button("Listen to Cloud").click();
+  fail(new Error("away"));
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.equal(heard[1], "Alex, you require 40");
+  assert.equal($(element, ".error"), null);
+});
+
+test("a voice that may cost says so, and whether it says new names by itself", async () => {
+  const { element, press, asked } = await picker();
+  await press("Record a better voice");
+  const [piper, cloud] = $$(element, ".engine");
+  assert.doesNotMatch(piper.textContent, /charge/);
+  assert.match(cloud.textContent, /Its provider may charge money or credits for every call and every sample\./);
+  const names = $(element, "input[name=names]");
+  assert.match(names.closest("label").textContent, /at most 500 a month/);
+  assert.equal(names.checked, true);
+  names.checked = false;
+  names.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await press("Shouts");
+  assert.equal($(element, "input[name=names]").checked, false);
+  $$(element, "[data-do=_record]")[1].click();
+  await settle();
+  assert.equal(asked.at(-1).new_names, false);
+  element.remove();
+  // Whoever switched it off for a voice finds it off the next time.
+  const again = await picker({ packs: [{ ...PACKS[0], new_names: false }] });
+  await again.press("Record a better voice");
+  assert.equal($(again.element, "input[name=names]").checked, false);
+});
+
+test("files of somebody's own in a recorded pack are said to stay", async () => {
+  const { element } = await picker({ packs: [{ ...PACKS[0], own: 3 }] });
+  assert.equal(rows(element)[1][1], "419 calls, recorded by HomeDarts. Files of your own in it, which stay as they are: 3");
+});
+
+test("each mood of a voice is there to hear, and how much feeling the pack gets", async () => {
+  const { element, press, asked } = await picker({ engines: [{ ...PIPER, engine: "tts.moods", more: "de_DE-moody" }] });
+  await press("Record a better voice");
+  const chips = () => $$(element, "[data-mood]").map((chip) => chip.textContent);
+  assert.deepEqual(chips(), ["▶ Calm", "▶ Shouts"]);
+  assert.match($(element, ".engine").textContent, /Piper has a voice with moods as well: de_DE-moody\. Update Piper/);
+  await press("Shouts");
+  // The mood as it is, whatever the pack gets.
+  assert.deepEqual(samples(asked), [
+    {
+      type: "homedarts/voice_sample",
+      language: "en",
+      voice: { engine: "tts.moods", language: "en_GB", voice: "alan" },
+      say: [{ text: "One hundred and eighty!", mood: "shout" }],
+    },
+  ]);
+  assert.deepEqual(heard.splice(0), ["One hundred and eighty!"]);
+  const party = $(element, 'input[value="party"]');
+  assert.deepEqual($$(element, "input[name=feeling]").map(({ value, checked }) => [value, checked]), [["sober", false], ["lively", true], ["party", false]]);
+  party.checked = true;
+  party.dispatchEvent(new window.Event("change", { bubbles: true }));
+  // Another voice has none.
+  const list = $(element, "select");
+  list.value = "1";
+  list.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.deepEqual(chips(), []);
+  assert.match($(element, ".engine").textContent, /This voice has no moods/);
+  assert.equal($(element, 'input[value="party"]').checked, true);
+  await press("Listen to Piper");
+  assert.equal(samples(asked).at(-1).feeling, "party");
+  await press("Record this voice");
+  assert.equal(asked.at(-1).feeling, "party");
 });
 
 test("one tap records a voice, chooses it and shows how far it is", async () => {
@@ -224,15 +339,17 @@ test("one tap records a voice, chooses it and shows how far it is", async () => 
     type: "homedarts/record_voice",
     language: "en",
     voice: { engine: "tts.piper", language: "en_GB", name: "Alan", voice: "alan" },
+    feeling: "lively",
   });
   // Chosen at once, so that the page may be closed.
   assert.deepEqual(values, ["Alan en_GB"]);
   told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0 });
-  assert.deepEqual(rows(element).at(-1), ["Alan en_GB", "Speaks as soon as it is recorded, the browser's voice until then", true]);
+  assert.deepEqual(rows(element).at(-1), ["Alan en_GB", "Is being recorded, and speaks with what is there already", true]);
   assert.match($(element, ".box").textContent, /close the page if you like: the recording goes on/);
   // Meanwhile, nothing else can be recorded.
   assert.equal($$(element, "button").some((button) => /Record/.test(button.textContent)), false);
   const bar = $(element, "progress");
+  assert.equal($(element, ".state").textContent, "Alan en_GB: about to begin");
   told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0 });
   assert.equal(bar.max, 1);
   told.tell({ pack: "Alan en_GB", state: "recording", done: 120, total: 476 });
@@ -251,6 +368,7 @@ test("an engine without voices records with its own name", async () => {
   await press("Record a better voice");
   await press("Record this voice");
   assert.deepEqual(asked.at(-1).voice, { engine: "tts.cloud", language: "en", name: "Cloud <i>" });
+  assert.equal(asked.at(-1).new_names, true);
 });
 
 test("an earlier pack gets its new calls with a tap", async () => {
@@ -271,11 +389,23 @@ test("a recording that fails says why, and the voice from before comes back", as
   const { element, press, told, values } = await picker({ data: "russ-bray" });
   await press("Record a better voice");
   await press("Record this voice");
-  told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 476 });
-  told.tell({ pack: "Alan en_GB", state: "failed", done: 5, total: 476, error: "Piper is not running" });
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 476 });
+  told.tell({ pack: "Alan en_GB", state: "failed", done: 0, total: 476, error: "Piper is not running" });
   await task();
   assert.deepEqual(values, ["Alan en_GB", "russ-bray"]);
   assert.equal($(element, ".error").textContent, "Piper is not running");
+});
+
+test("a recording that breaks off keeps what is there, and stays the choice", async () => {
+  const { element, press, told, values } = await picker({ data: "russ-bray" });
+  await press("Record a better voice");
+  await press("Record this voice");
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 476 });
+  told.tell({ pack: "Alan en_GB", state: "failed", done: 5, total: 476, error: "Piper is not running" });
+  await task();
+  assert.deepEqual(values, ["Alan en_GB"]);
+  assert.equal($(element, ".error").textContent, "Piper is not running");
+  assert.equal($(element, ".error + p").textContent, "5 calls are there and stay. A tap records the rest.");
 });
 
 test("a voice whose recording failed before the answer came is not chosen", async () => {

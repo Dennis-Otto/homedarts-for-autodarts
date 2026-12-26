@@ -938,7 +938,8 @@ place as a custom integration in the container, and its config flow turns the of
 down; the scenario checks that no entry of Radio Browser exists. A second stand-in,
 `tests/e2e/offline/stand_in_voice`, is an engine that speaks: every sentence is a tone
 between two silences, so the browser test records a voice pack and measures the pauses
-and the loudness of a call. Only the demo of the
+and the loudness of a call. It has the names of Piper's voices with moods, and takes a
+speaker as Piper does. Only the demo of the
 images loads the icons of the built-in integrations that the integrations page shows,
 through Home Assistant's own proxy from its CDN.
 

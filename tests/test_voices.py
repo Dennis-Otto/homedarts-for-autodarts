@@ -19,16 +19,24 @@ from homeassistant.exceptions import (
 )
 from homeassistant.setup import async_setup_component
 
-from custom_components.homedarts import voices
+from custom_components.homedarts import pack_files, pack_recording, voices
 from custom_components.homedarts.const import DOMAIN
-from custom_components.homedarts.voices import sound_key, valid_pack
+from custom_components.homedarts.pack_files import (
+    MARK,
+    RECIPE,
+    checksum,
+    sound_key,
+)
+from custom_components.homedarts.voices import valid_pack
 
 from .local_helpers import until
 
 ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
-# How many calls a recorded pack has.
-SOUNDS = 501
+# How many sounds a recorded pack has: every call once, without any feeling, and with the
+# further takes of the great ones and the loud scores for what is left.
+CALLS = 501
+SOUNDS = 587
 
 
 def folders(hass, tmp_path: Path) -> Path:
@@ -141,6 +149,7 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
         },
         # Somebody copied it there, so nothing in it is changed.
         "recorded": False,
+        "language": None,
         "names": False,
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
@@ -169,9 +178,9 @@ def test_only_the_links_of_a_pack_are_followed(tmp_path):
     pack = recorded(tmp_path / "names", *(f"{number}.mp3" for number in range(20)))
     (pack / "alex.mp3").symlink_to(pack / "1.mp3")
     with patch.object(
-        voices.Path, "resolve", autospec=True, side_effect=Path.resolve
+        pack_files.Path, "resolve", autospec=True, side_effect=Path.resolve
     ) as resolve:
-        assert len(voices.pack_sounds(pack, "here")) == 21
+        assert len(pack_files.pack_sounds(pack, "here")) == 21
     # The folder of the pack, and its one link.
     assert [call.args[0].name for call in resolve.call_args_list] == [
         "names",
@@ -184,7 +193,7 @@ async def test_a_huge_folder_is_read_only_so_far(
 ):
     recorded(folders(hass, tmp_path) / "names", "a.mp3", "b.mp3", "c.mp3")
     client = await hass_ws_client(hass)
-    with patch.object(voices, "MAX_SOUNDS", 2):
+    with patch.object(pack_files, "MAX_SOUNDS", 2):
         answer = await pack_of(client, "names")
     assert list(answer["result"]["sounds"]) == ["a", "b"]
 
@@ -237,9 +246,23 @@ class Engine:
         self.wait: asyncio.Event | None = None
         # Runs once the engine has spoken the first sound.
         self.meanwhile = None
+        # Its options and voices, as its entity tells them.
+        self.options = ["voice"]
+        self.voices: dict[str, list[str]] = {}
         self.module = types.ModuleType("homeassistant.components.tts")
+        self.module.get_engine_instance = lambda hass, engine: self
         self.module.generate_media_source_id = self.media_id
         self.module.async_get_media_source_audio = self.audio
+
+    @property
+    def supported_options(self) -> list[str]:
+        return self.options
+
+    def async_get_supported_voices(self, language: str):
+        return [
+            types.SimpleNamespace(voice_id=voice, name=voice)
+            for voice in self.voices.get(language, [])
+        ] or None
 
     def media_id(self, hass, message, engine, language, options, cache=None):
         if self.refuse:
@@ -290,8 +313,18 @@ def words(pack: Path) -> dict[str, str]:
     return {
         path.stem: path.read_bytes().removeprefix(b"ID3 ").decode()
         for path in pack.iterdir()
-        if not path.name.startswith(".")
+        if not path.name.startswith(".") and path.name != RECIPE
     }
+
+
+def sound_of(text: str) -> bytes:
+    """What the stand-in makes of a text."""
+    return b"ID3 " + text.encode()
+
+
+def recipe_of(pack: Path) -> dict:
+    """What the pack keeps of how it was made."""
+    return json.loads((pack / RECIPE).read_text("utf-8"))
 
 
 @pytest.fixture
@@ -305,15 +338,17 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     hass, tmp_path, engine, integration
 ):
     voices_folder = folders(hass, tmp_path)
-    answer = await generate(hass, language="de-DE", voice="de_DE-thorsten-medium")
+    answer = await generate(
+        hass, language="de-DE", voice="de_DE-thorsten-medium", feeling="sober"
+    )
     pack = voices_folder / "piper-en"
     assert answer == {
         "pack": "piper-en",
         "folder": str(pack.resolve()),
-        "sounds": SOUNDS,
+        "sounds": CALLS,
     }
     said = words(pack)
-    assert len(said) == SOUNDS
+    assert len(said) == CALLS
     assert {key: said[key] for key in ("0", "1", "180", "s20", "d20", "t20")} == {
         "0": "Keine Punkte",
         "1": "1",
@@ -390,7 +425,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     }
     assert "legs_level_11" not in said and "gameshot_l12_n" not in said
     # An automation may use an engine in the cloud: no names of players without a word.
-    assert "names" not in json.loads((pack / voices.MARK).read_text("utf-8"))
+    assert "names" not in json.loads((pack / MARK).read_text("utf-8"))
     assert "yr_171" not in said and "yr_1" not in said
     # Every sound in the language and with the voice asked for, rendered anew.
     assert engine.asked[0] == {
@@ -399,12 +434,26 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "options": {"voice": "de_DE-thorsten-medium"},
         "cache": False,
     }
-    assert json.loads((pack / voices.MARK).read_text()) == {
+    assert json.loads((pack / MARK).read_text()) == {
         "engine": ENGINE,
         "language": "de-DE",
         "voice": "de_DE-thorsten-medium",
         "home": await voices.async_home(hass),
-        "said": said,
+    }
+    # How it was made stands beside its sounds, for whoever has the same voice.
+    assert recipe_of(pack) == {
+        "version": 1,
+        "platform": None,
+        "engine": ENGINE,
+        "language": "de-DE",
+        "voice": "de_DE-thorsten-medium",
+        "name": None,
+        "feeling": "sober",
+        "moods": {},
+        "sounds": {
+            file: {"say": text, "mood": "calm", "audio": checksum(sound_of(text))}
+            for file, text in said.items()
+        },
     }
     # Nothing is left beside the pack.
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
@@ -432,11 +481,9 @@ async def test_a_generated_pack_replaces_the_one_before_and_nothing_else(
     voices_folder = folders(hass, tmp_path)
     await generate(hass)
     pack = voices_folder / "piper-en"
-    (pack / "180.mp3").write_bytes(b"ID3 an old 180")
-    (pack / "old.mp3").write_bytes(b"ID3 gone")
+    (pack / "45.mp3").unlink()
     await generate(hass)
-    assert words(pack)["180"] == "180"
-    assert not (pack / "old.mp3").exists()
+    assert words(pack)["45"] == "45"
     # An empty folder of that name is no recorded pack.
     (voices_folder / "fresh").mkdir()
     assert (await generate(hass, pack="fresh"))["sounds"] == SOUNDS
@@ -494,7 +541,7 @@ async def test_a_pack_that_fails_halfway_leaves_the_one_before(
         return rename(path, target)
 
     with (
-        patch.object(voices.Path, "rename", refused),
+        patch.object(pack_recording.Path, "rename", refused),
         pytest.raises(HomeAssistantError) as error,
     ):
         await generate(hass)
@@ -503,7 +550,7 @@ async def test_a_pack_that_fails_halfway_leaves_the_one_before(
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
     # A new pack has none before it.
     with (
-        patch.object(voices.Path, "rename", refused),
+        patch.object(pack_recording.Path, "rename", refused),
         pytest.raises(HomeAssistantError),
     ):
         await generate(hass, pack="fresh")
@@ -561,9 +608,7 @@ async def test_one_pack_at_a_time(hass, tmp_path, engine, integration):
     engine.wait = asyncio.Event()
     first = hass.async_create_task(generate(hass))
     await asyncio.sleep(0)
-    await until(
-        lambda: voices.GENERATING in hass.data and hass.data[voices.GENERATING].locked()
-    )
+    await until(lambda: pack_recording.recording(hass))
     with pytest.raises(ServiceValidationError) as error:
         await generate(hass, pack="second")
     assert error.value.translation_key == "voice_pack_busy"

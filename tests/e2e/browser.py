@@ -4389,6 +4389,13 @@ def better_voice(browser: Browser) -> None:
     check(
         "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
     )
+    # The voice with moods comes first, and each that sounds different is there to hear.
+    moods = engine.locator("[data-mood]")
+    expect(moods).to_have_count(4)
+    moods.first.click()
+    engine.locator("select").select_option(label="Alan (medium) (en_GB)")
+    expect(moods).to_have_count(0)
+    voice.locator("input[value=party]").check()
     engine.locator("[data-do=_engine]").click()
     page.evaluate(DRAWS_WITH_ANSWER)
     engine.locator("[data-do=_record]").click()
@@ -4419,7 +4426,7 @@ def better_voice(browser: Browser) -> None:
     )
     check(max(loudness) < 1.15 * min(loudness), f"The sounds are as loud as {loudness}")
     # Every call, and the names of the players of the demo.
-    check(measured["sounds"] > 474, f"The pack has {measured['sounds']} sounds")
+    check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     page.evaluate(REMOVE_VOICE, entry)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])

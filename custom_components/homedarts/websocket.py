@@ -30,6 +30,9 @@ from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
+from .moods import Feeling, Mood
+from .pack_files import Voice
+from .pack_recording import PACK_CHANGED
 from .plans import (
     MAX_DARTS,
     MAX_NAME,
@@ -49,15 +52,10 @@ from .voice_recorder import (
     async_record_voice,
     async_voice_engines,
     async_voice_packs,
+    async_voice_samples,
     recording_state,
 )
-from .voices import (
-    PACK_CHANGED,
-    PACK_LENGTH,
-    Voice,
-    async_mark,
-    async_voice_pack,
-)
+from .voices import PACK_LENGTH, async_mark, async_voice_pack
 
 if TYPE_CHECKING:
     # Home Assistant 2026.10 validates with probatio and makes "voluptuous" an alias
@@ -78,6 +76,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_pack_changes)
     websocket_api.async_register_command(hass, ws_voice_recording)
     websocket_api.async_register_command(hass, ws_voice_engines)
+    websocket_api.async_register_command(hass, ws_voice_sample)
     websocket_api.async_register_command(hass, ws_record_voice)
     websocket_api.async_register_command(hass, ws_films)
     websocket_api.async_register_command(hass, ws_clips)
@@ -206,8 +205,9 @@ async def ws_voice_pack(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every sound of a voice pack by its key, with the addresses the scoreboard
-    loads them from with its login, whether the integration recorded it, and whether it
-    gets the names of the players; not found for a pack without sounds."""
+    loads them from with its login, whether the integration recorded it and in which
+    language of the integration, and whether it gets the names of the players; not found
+    for a pack without sounds."""
     mark = await async_mark(hass, msg["pack"])
     sounds = await async_voice_pack(hass, msg["pack"], mark)
     if not sounds:
@@ -221,6 +221,7 @@ async def ws_voice_pack(
             "pack": msg["pack"],
             "sounds": sounds,
             "recorded": mark is not None,
+            "language": speaks(mark.voice.language) if mark and mark.voice else None,
             "names": mark is not None and mark.speaks_names,
         },
     )
@@ -292,6 +293,56 @@ async def ws_voice_engines(
     connection.send_result(msg["id"], {"engines": engines})
 
 
+# The voice of an engine to hear or to record.
+VOICE = {
+    vol.Required("engine"): cv.entity_domain("tts"),
+    vol.Required("language"): LANGUAGE,
+    vol.Optional("voice"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+}
+
+
+def _voice(asked: dict[str, Any]) -> Voice:
+    return Voice(asked["engine"], asked["language"], asked.get("voice"))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/voice_sample",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("voice"): VOICE,
+        # How much feeling the pack would have; without it, each mood as it is.
+        vol.Optional("feeling"): vol.All(str, vol.Coerce(Feeling)),
+        vol.Required("say"): vol.All(
+            [
+                {
+                    vol.Required("text"): vol.All(str, vol.Length(min=1, max=200)),
+                    vol.Required("mood"): vol.All(str, vol.Coerce(Mood)),
+                }
+            ],
+            vol.Length(min=1, max=4),
+        ),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_voice_sample(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Some sentences in the moods of a voice, as a pack would have them, each as the type
+    of its sound and the sound in base64: nothing of it is kept."""
+    said = [(line["text"], line["mood"]) for line in msg["say"]]
+    try:
+        sounds = await async_voice_samples(
+            hass, _voice(msg["voice"]), said, msg.get("feeling")
+        )
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"], {"sounds": sounds})
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/record_voice",
@@ -300,11 +351,14 @@ async def ws_voice_engines(
         # A pack of the integration that gets what it lacks, or the voice of a new one.
         vol.Exclusive("pack", "what"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
         vol.Exclusive("voice", "what"): {
-            vol.Required("engine"): cv.entity_domain("tts"),
-            vol.Required("language"): LANGUAGE,
+            **VOICE,
             vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
-            vol.Optional("voice"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         },
+        # Whether an engine that may cost says the names of players to come by itself.
+        vol.Optional("new_names", default=True): bool,
+        vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
+            str, vol.Coerce(Feeling)
+        ),
     }
 )
 @websocket_api.require_admin
@@ -317,8 +371,14 @@ async def ws_record_voice(
     language = msg["language"]
     try:
         if voice := msg.get("voice"):
-            spoken = Voice(voice["engine"], voice["language"], voice.get("voice"))
-            pack = await async_record_voice(hass, spoken, voice["name"], language)
+            pack = await async_record_voice(
+                hass,
+                _voice(voice),
+                voice["name"],
+                language,
+                msg["feeling"],
+                msg["new_names"],
+            )
         else:
             pack = msg.get("pack", "")
             async_complete_voice(hass, pack, language)
