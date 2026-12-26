@@ -1,0 +1,5 @@
+### Features
+
+- **The caller has something to say.** He teases three darts in the wall, serves breakfast with a 26, praises whoever recovers, wonders where you are when it is your turn, and yawns late at night. More than 300 sayings in German, 270 in English and over 140 each in Spanish, French and Dutch, none of them translated, with a crowd that groans, laughs and claps. The bot gets its share, too: after all, he is a machine himself. Your next dart ends each of them at once, every call goes first, and before a match dart he keeps quiet.
+- **You choose how often and how cheeky.** In the settings of the caller, under *Sayings*: from *Never* to *Whenever he can*, and *Nice*, *Cheeky* or *No filter*, which swears and is for adults. It starts with nice ones now and then. Players can be left out of the cheek, and when children are playing, everybody hears only the nice ones.
+- **Heard enough of one?** Tap 👎 beside the button of the caller, and he never says it again. The list in the settings has all of them, each with a switch and a sample.

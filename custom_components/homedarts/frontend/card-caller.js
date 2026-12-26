@@ -4,7 +4,7 @@
  */
 
 import { onCast } from "./page.js";
-import { documentation, escapeHtml, voiceLanguage } from "./texts.js";
+import { documentation, escapeHtml, fill, language, voiceLanguage } from "./texts.js";
 import {
   callNames,
   callerCalls,
@@ -25,9 +25,11 @@ import {
   callerTurns,
   callerVoice,
   cheer,
+  hushCrowd,
   loadAhead,
   nextSound,
   playCall,
+  react,
   readyCrowd,
   restoreSound,
   robotVoice,
@@ -39,12 +41,19 @@ import {
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
+import { ASKING, CROWD_FIRST, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
 const VOICE_AGAIN = 60_000;
 // How long the first call with the name of a new player waits for its sound, in milliseconds:
 // Home Assistant records it as the game begins. A dart ends the wait as it ends the call.
 const NAME_WAIT = 1500;
+// How long the crowd is alone before the caller speaks, and how long the thumb stays that bans what
+// he said, in milliseconds.
+const CROWD_AHEAD = 500;
+// Of three jokes, one gets a laugh: dry ones die when somebody laughs at each of them.
+const LAUGHS = 1 / 3;
+const THUMB = 10_000;
 // How long "Tap for sound" stays large, in milliseconds; the button says it from then on.
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
@@ -60,6 +69,13 @@ export const CALLER_CSS = `
     cursor: pointer; color: #fff; background: rgba(0, 0, 0, .82);
   }
   .with-pad > .sound-hint button { font-size: 22px; }
+  /* Never again, please: beside the button of the caller for a while after he said something.
+     Finger-sized, and its row gets no higher when it comes. */
+  .saying-ban {
+    flex: none; width: 40px; height: 40px; margin-block: -4px; padding: 0; border-radius: 999px; font: inherit; font-size: 1.2em; cursor: pointer; color: inherit;
+    border: 1px solid var(--ad-line, rgba(127, 127, 127, .4)); background: var(--ad-own-tile, none);
+  }
+  .saying-ban[hidden] { display: none; }
   /* What to do about a device without a voice, a row of its own in the header as the hint above. */
   .voice-hint { display: flex; align-items: center; gap: .8em; }
   .voice-hint[hidden] { display: none; }
@@ -88,6 +104,9 @@ export class CardCaller {
     this.curious = false;
     this.landed = 0;
     this.parts = null;
+    // The saying that the thumb bans, and what hides it.
+    this.said = null;
+    this.thumb = null;
   }
 
   get config() {
@@ -122,7 +141,8 @@ export class CardCaller {
     if (!this.config.caller) return "";
     return (
       `<button class="caller-toggle" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
-      `<span class="caller-icon" aria-hidden="true">🔇</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>`
+      `<span class="caller-icon" aria-hidden="true">🔇</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>` +
+      `<button type="button" class="saying-ban" hidden>👎</button>`
     );
   }
 
@@ -148,7 +168,9 @@ export class CardCaller {
       hint: part(".voice-hint"),
       words: part(".voice-words"),
       tap: part(".sound-hint"),
+      ban: part(".saying-ban"),
     };
+    this.parts.ban?.addEventListener("click", () => this.ban());
     this.parts.button?.addEventListener("click", () => this.toggle());
     this.parts.tap.addEventListener("click", () => this.touch());
     part(".voice-hint button").addEventListener("click", () => {
@@ -169,6 +191,7 @@ export class CardCaller {
     document.removeEventListener("visibilitychange", this.seen);
     clearTimeout(this.tapping);
     if (this.parts) this.parts.tap.hidden = true;
+    this.offer(null);
     this.listen(false);
   }
 
@@ -340,7 +363,13 @@ export class CardCaller {
     const calls = callerCalls(previous, current, this.config, news);
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
-    if (calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
+    const saying = this.saying(news, current);
+    if (saying) calls.push(saying);
+    if (saying || calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
+    if (news?.some(({ type }) => type === "dart")) {
+      hushCrowd();
+      this.offer(null);
+    }
     const plays = ({ begun, mode, darts }) => [begun, mode, mode === "idle" && darts > 0].join();
     if (previous && plays(previous) !== plays(current)) this.ahead();
     callerTurns.follow(board, current, {
@@ -350,12 +379,84 @@ export class CardCaller {
     });
   }
 
+  // What the integration lets the caller say besides, for a card that wants to hear it.
+  saying(news, { names }) {
+    const { call_sayings: wanted, teasing } = this.config;
+    const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news);
+    if (!told || (told.teases && teasing === false)) return null;
+    // Whoever corrects a dart or sets up a game is there.
+    if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
+    return { kind: "saying", say: told.say, name: names[told.seat] ?? "" };
+  }
+
+  // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
+  // its own for the moment. A pack says it in its own voice or not at all: then only the crowd is
+  // heard.
+  async aside({ say, name }) {
+    const { voice, volume } = this;
+    const { context } = callerAudio;
+    const { round } = callerVoice;
+    const { _hass: hass, _deviceId: device } = this.card;
+    // The words of the language that the pack speaks, or the browser's voice.
+    const speaks = voice?.language ?? language(hass);
+    const saying = (await sayingBook(hass, device, speaks)).get(say[speaks]);
+    if (!saying || round !== callerVoice.round || callerVoice.sounded >= this.landed) return;
+    const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
+    const crowd = reacts ? saying.crowd : null;
+    const first = CROWD_FIRST.includes(crowd);
+    if (first) {
+      react(crowd, volume);
+      await new Promise((done) => setTimeout(done, CROWD_AHEAD));
+      if (round !== callerVoice.round) return;
+    }
+    const sounds = voice && context ? sayingSounds(saying, name) : [];
+    if (sounds.every((sound) => voice?.sounds.has(sound))) {
+      this.offer(saying);
+      const words = sayingWords(saying, name);
+      const { volume: level = 1, ...tone } = TONES[saying.mood];
+      const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
+      const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
+      await (sounds.length ? playCall(plan, "", how) : sayWords(words, this.lang, volume * level, tone));
+    }
+    if (crowd && !first && round === callerVoice.round) react(crowd, volume);
+  }
+
+  // The thumb that bans a saying shows for a while, or no longer.
+  offer(saying) {
+    clearTimeout(this.thumb);
+    const ban = this.parts?.ban;
+    if (!ban) return;
+    const shows = saying !== null && !this.card._overlay && !onCast();
+    this.said = shows ? saying : null;
+    ban.hidden = !shows;
+    if (!shows) return;
+    ban.textContent = "👎";
+    ban.title = fill(this.t("saying_ban"), { words: saying.say.replace("{name}", "…") });
+    ban.setAttribute("aria-label", ban.title);
+    this.thumb = setTimeout(() => this.offer(null), THUMB);
+  }
+
+  // Nobody hears it any more, on no screen.
+  async ban() {
+    const { said, parts, card } = this;
+    if (!said) return;
+    this.said = null;
+    const message = { type: "homedarts/set_sayings", device_id: card._deviceId, banned: { [said.id]: true } };
+    const done = await card._hass.callWS(message).then(
+      () => true,
+      () => false
+    );
+    parts.ban.textContent = done ? "✓" : "✗";
+    card._text(card._el.said, this.t(done ? "saying_banned" : "saying_failed"));
+  }
+
   // Begins to say a call: in the pack's sounds where it has them, in the browser's voice where
   // not. The crowd leaves its place to the sound of a film or of a skin.
   say(call) {
     this.greeting = null;
     const { lang, voice, volume } = this;
     if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
+    if (call.kind === "saying") return this.aside(call);
     const words = callerText(call, this.t);
     const { context } = callerAudio;
     if (!voice || !context) return sayWords(words, lang, volume);

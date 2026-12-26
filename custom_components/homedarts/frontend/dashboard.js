@@ -243,6 +243,7 @@ const STRATEGY_SCOREBOARD = [
   "caller_voice",
   "caller_volume",
   "call_match",
+  "call_sayings",
   "call_darts",
   "call_route",
   "call_target",
