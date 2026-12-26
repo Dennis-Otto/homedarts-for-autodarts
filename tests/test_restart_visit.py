@@ -10,7 +10,7 @@ import pytest
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
 from homeassistant.util import dt as dt_util
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from custom_components.homedarts.errors import AutodartsConnectionError
@@ -316,6 +316,24 @@ STEPS = st.lists(
     bull_off=st.booleans(),
     bot=st.booleans(),
     steps=STEPS,
+)
+# A dart beside the one that counts at the bull makes the visit a better one.
+@example(
+    kind=101,
+    bull_off=True,
+    bot=False,
+    steps=[*[("dart", "T20")] * 3, ("restart", None)],
+)
+@example(
+    kind=101,
+    bull_off=True,
+    bot=False,
+    steps=[
+        ("dart", "T20"),
+        ("pull", None),
+        *[("dart", "T20")] * 2,
+        ("restart", None),
+    ],
 )
 def test_the_games_are_the_same_with_and_without_restarts(kind, bull_off, bot, steps):
     """Two boards see the same darts; Home Assistant restarts at one of them,

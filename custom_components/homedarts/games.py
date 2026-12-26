@@ -158,8 +158,10 @@ class BoardGames:
         self.practice = PracticeGame()
         self.quality = DetectionQuality()
         self.records = PersonalRecords()
-        # The visit whose bests were looked up last, by its fact, and those.
-        self._ahead: tuple[int, list[tuple[int, dict[str, Any]]]] = (0, [])
+        # The visit whose bests were looked up last, by its fact and darts, and those.
+        self._ahead: tuple[
+            tuple[int, dict[str, Any]], list[tuple[int, dict[str, Any]]]
+        ] = ((0, {}), [])
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
@@ -414,11 +416,13 @@ class BoardGames:
         visit = practice.facts.complete()
         if visit is None or practice.bot_up:
             return []
-        # Another dart, such as after a correction, makes another fact of the visit.
-        if self._ahead[0] == visit["id"]:
-            return self._ahead[1]
         thrown = visit_details(self.training.visit(), self.bull_mode)
         thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
+        # Another dart, such as after a correction, makes another fact of the visit, but
+        # one after the dart that counts at the bull only makes the visit a better one.
+        told = visit["id"], thrown
+        if self._ahead[0] == told:
+            return self._ahead[1]
         bests = [
             (visit["seat"], best)
             for best in self.records.beaten("visit_completed", thrown)
@@ -427,7 +431,7 @@ class BoardGames:
         if not leg.get("bot"):
             beaten = self.records.beaten("leg_won", leg)
             bests += [(leg["player"], best) for best in beaten]
-        self._ahead = visit["id"], bests
+        self._ahead = told, bests
         return bests
 
     def _book_visit(

@@ -6,3 +6,4 @@
 - **The bed and the distance of a bull-off no longer contradict each other.** If you put the bed of a dart right and the board keeps the spot it had misread, the bed counts and no distance shows.
 - **The scoreboard marks the same leader as the game** when darts land beside the board: a dart in any bed leads, and two misses throw again.
 - **The diagnostics keep the last five bull-offs,** with every dart as the board reported it and without names. If a distance still looks wrong, download them right after the bull-off.
+- **Your highest visit in the bull-off shows with its last dart,** also when you go on throwing after the one that counted. It waited for the takeout.
