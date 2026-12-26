@@ -3,8 +3,9 @@ form of a player for the training card, the summary of a match of the history fo
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
 its settings need to record one, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
-card, the darts of the players as they dress them, and the power and the light of a board
-for the Board view of the automatic dashboard."""
+card, the darts of the players as they dress them, the power and the light of a board
+for the Board view of the automatic dashboard, and which cards Home Assistant serves for a
+page that stays open."""
 
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -22,6 +23,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
 
 from .calls import speaks
+from .card import CARD_RESOURCES
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
 from .darts import valid
 from .evening import key_of
@@ -66,6 +68,7 @@ else:
 
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
+    websocket_api.async_register_command(hass, ws_cards)
     websocket_api.async_register_command(hass, ws_positions)
     websocket_api.async_register_command(hass, ws_form)
     websocket_api.async_register_command(hass, ws_match_summary)
@@ -104,6 +107,24 @@ def _board(hass: HomeAssistant, device_id: str) -> AutodartsGamesCoordinator | N
         if local and (DOMAIN, local.board_id) in device.identifiers:
             return local
     return None
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/cards"})
+@callback
+def ws_cards(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The folder of the cards that Home Assistant serves now, which has their version in
+    its name, and whether it is done with its start: a page that stays open asks this
+    after each restart, and loads itself again for other cards than its own."""
+    card = hass.data.get(CARD_RESOURCES)
+    connection.send_result(
+        msg["id"],
+        {
+            "folder": card.folder if card else None,
+            "running": hass.state is CoreState.running,
+        },
+    )
 
 
 @websocket_api.websocket_command(

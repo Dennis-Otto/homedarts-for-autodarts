@@ -47,6 +47,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `homedarts-card.js` | The card module, which names all of them |
 | `showtime.js`, `homedarts-show.js`, `show/` | What plays at the [big moments](#how-a-big-moment-reaches-the-scoreboard): what loads it, and a module of its own |
 | `homedarts-tricks.js`, `tricks/` | The stickers of the [tricks](#how-a-trick-is-found-and-shown), a module of their own that `showtime.js` loads |
+| `new-version.js` | A page that stays open: which cards Home Assistant has now, and when the page loads itself again for them |
 | `looks.js`, `homedarts-skins.js`, `skins/` | The [skins](#how-a-skin-reaches-the-scoreboard): what loads them, and a module of their own |
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.

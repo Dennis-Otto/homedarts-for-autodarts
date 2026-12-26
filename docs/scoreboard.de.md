@@ -10,7 +10,7 @@ Ein Tablet oder Fernseher neben dem Board macht deinen Dartraum zur Bühne: der 
 
 <img src="images/de/scoreboard.webp" alt="Animation: die Anzeigetafel in einem 501-Match; nach jeder Aufnahme wechselt der Wurf zwischen Alex und Sam, und Alex checkt 141 mit T20 T19 D12 zum Sieg" width="760">
 
-**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
+**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
 
 ## Was du brauchst
 
@@ -361,6 +361,16 @@ Läuft kein Spiel oder ist ein Match oder Trainingsspiel entschieden und wirft o
 
 Ein Dart, ein neues Spiel oder ein Tipp irgendwohin beendet den Ruhemodus; eine Spielauswahl, die du geöffnet hattest, kommt so zurück, wie du sie verlassen hast. `idle_panels` wählt die Seiten und ihre Reihenfolge, `idle_interval`, wie lange jede zu sehen ist. Auf Geräten, die reduzierte Bewegung wünschen, wechseln die Seiten ohne Überblendung. [Alle Seiten](cards.de.md#ruhemodus).
 
+## Nach einem Update
+
+Ein Bildschirm, der immer an ist, bekommt die Karten einer neuen Version von selbst. Nach dem Update und dem Neustart von Home Assistant bemerkt jede Seite mit einer Karte von HomeDarts, dass es andere Karten gibt als ihre, und lädt sich neu, sobald niemand sie vermisst:
+
+- **Wann:** sobald der Ruhemodus beginnt, oder fünf Minuten nach dem letzten Tipp und dem letzten Dart. Ein laufendes Spiel oder Turnier hält die Seite fest, außer es hat sechs Stunden lang niemand weitergespielt; ebenso alles, was du gerade bearbeitest, etwa das Dashboard, seine Einstellungen, während eine Stimme aufgenommen wird, oder ein Feld, in das du tippst, und ein Tab hinter anderen.
+- **Wie sie zurückkommt:** im Ruhemodus, wenn sie darin war, mit dem Spiel und seinen Punkten, und im Vollbild: Die Anzeigetafel füllt sofort die Seite, ohne Kopfzeile und Seitenleiste von Home Assistant, und nimmt mit dem ersten Tipp den ganzen Bildschirm ein, denn dafür verlangen Browser einen. Der Ton des [Callers](#der-caller) kommt zurück wie nach jedem Neuladen. War nur die Verbindung zu Home Assistant weg, kommt das Vollbild genauso zurück.
+- **Kommen wieder die alten Karten,** aus dem Cache des Browsers oder eines Proxys vor Home Assistant, versucht es die Seite einmal und sagt es dann allen, die sie antippen. Leere diesen Cache und lade die Seite neu; in der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+
+Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) behält seine Karten, bis du das Dashboard neu streamst.
+
 ## Stream-Overlay
 
 Streame deine Spiele: Die Anzeigetafel allein, ohne ihre Karte, liegt über dem Bild deines Streams in OBS Studio, Streamlabs oder jeder anderen Software mit einer Browserquelle. Sie zeigt das Spiel und sein Format, die Punkte jedes Spielers, den Checkout-Weg des Spielers am Board, die Darts der Aufnahme, den Sieger und das Konfetti der großen Momente, und zwischen den Spielen gar nichts.
@@ -420,7 +430,7 @@ overlay_color: "#FF00FF"
 - **Der Caller bleibt stumm:** Tippe nach jedem Neuladen der Seite einmal auf **Caller**: Browser spielen Ton erst nach einem Tipp ab. Prüfe die Lautstärke des Geräts.
 - **Der Caller spricht trotz Voice-Pack mit der Stimme des Browsers:** Der Name des Packs ist der Name seines Ordners in `homedarts/voices` des Medienordners, in derselben Groß- und Kleinschreibung. Ansagen, für die das Pack keine Datei hat, spricht immer der Browser; siehe die [Dateien eines Packs](#voice-packs). Dateien, die nach dem Einschalten des Callers kopiert wurden, zählen nach dem nächsten Tipp auf **Caller**.
 - **Die Spielauswahl öffnet sich nicht:** Sie öffnet sich nie in der Vorschau des Karteneditors und nicht mit `lobby: false`.
-- **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Lade die Seite neu. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+- **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Er lädt die neue von selbst, sobald niemand spielt oder tippt, siehe [nach einem Update](#nach-einem-update). Lade die Seite neu, um sie sofort zu haben. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 - **Der Ruhemodus beginnt während eines Spiels:** Der Ruhemodus wartet `idle_after` Sekunden ohne Darts und Tippen, und nur, wenn kein Spiel läuft oder das Spiel entschieden ist. Erhöhe `idle_after` oder setze `idle: false`.
 - **Ein Tipp auf einen Dart bewirkt nichts:** Der Dart gehört dem Bot, die Karte hat `corrections: false`, oder es ist die Vorschau des Karteneditors.
 - **Das Tastenfeld erscheint nicht:** Auf dem Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast), wo niemand tippt, erscheint es nie. Sonst braucht es `keypad: true` in der Karte (im automatischen Dashboard: seine Einstellungen, *Ansicht Anzeigetafel*) und eingeschaltete *Übungsspiel manuelle Eingabe*, und es wartet, solange der Bot am Board ist. An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer die Karte setzt `keypad: false`, und an einer [über Bluetooth](bluetooth.de.md), sobald die Karte `keypad: true` setzt. Auf einem Bildschirm, auf dem **Tastenfeld** oben in der Karte es ausgeblendet hat, zeigt es ein Tipp darauf wieder.

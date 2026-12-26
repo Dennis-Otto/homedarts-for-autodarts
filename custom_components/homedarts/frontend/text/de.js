@@ -276,6 +276,8 @@ export default {
   "keypad_toggle_hint": "Das Tastenfeld für von Hand eingegebene Darts auf diesem Bildschirm zeigen oder ausblenden",
   "awake_hint": "Dieser Browser kann den Bildschirm hier nicht eingeschaltet lassen. Schalte die automatische Bildschirmabschaltung in den Einstellungen des Tablets aus.",
   "awake_hint_link": "So bleibt er an",
+  "cards_old": "Diese Seite zeigt noch die Karten von Version {old}, installiert ist Version {now}. Leere den Cache des Browsers oder den eines Proxys vor Home Assistant und lade die Seite neu.",
+  "cards_old_help": "Was zu tun ist",
   "legs_to_win_set": "Legs zum Satzgewinn",
   "master_in": "Master-In",
   "master_out": "Master-Out",

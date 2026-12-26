@@ -40,6 +40,8 @@ services:
       - ./offline/stand_in_voice:/config/custom_components/stand_in_voice:ro
       # ElevenLabs without the internet (offline/elevenlabs/__init__.py).
       - ./offline/elevenlabs:/config/custom_components/elevenlabs:ro
+      # Another version of the cards while pages are open (offline/stand_in_update/__init__.py).
+      - ./offline/stand_in_update:/config/custom_components/stand_in_update:ro
       # The blueprints of the repository, where the integration installs them and
       # leaves them alone, because they are the same: the scenario starts a game by
       # voice, the demo shows them on the blueprints page.

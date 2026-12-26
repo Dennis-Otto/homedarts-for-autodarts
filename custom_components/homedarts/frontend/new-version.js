@@ -1,0 +1,229 @@
+/*
+ * A page that stays open. The screen at the board shows the same page for weeks, with the cards
+ * that Home Assistant gave it then: an update reaches it only once somebody loads the page again.
+ * So the page asks which cards Home Assistant has now, as it loads and each time the connection
+ * comes back, as after the restart that brings an update. Where they are others than its own, it
+ * loads itself again at a moment when nobody misses it, once for each version: where the old
+ * files come again, from a cache or a proxy, it says what to do and stays as it is.
+ */
+
+import { entityIndex, homedartsDevices, resolveKeys, SCOREBOARD_KEYS } from "./entities.js";
+import { gameState, gameView } from "./games.js";
+import { onCast } from "./page.js";
+import { documentation, fill, pageHass, pageText } from "./texts.js";
+import { tournamentView } from "./tournament.js";
+
+// The folder of the files of this page, such as 2.21.0-0123abcd, null where their address has none.
+const FOLDER = /^https?:\/\/[^/]+\/homedarts\/([^/]+)\//;
+export const cardsFolder = (url) => FOLDER.exec(url)?.[1] ?? null;
+const versionIn = (folder) => folder.replace(/-[^-]*$/, "");
+
+// `own` are the cards of this page, or those that Home Assistant had when it asked first where
+// their address doesn't say it, and `now` those that Home Assistant has; `stuck` says that loading
+// the page again brings no others. `asks` is false where no Home Assistant serves the cards, as on
+// the website. `touched` is when somebody used the page last, and `back` when its connection last
+// came back.
+export const openCards = {
+  asks: /^https?:/.test(import.meta.url),
+  own: cardsFolder(import.meta.url),
+  now: null,
+  stuck: false,
+  touched: 0,
+  back: -Infinity,
+  cards: new Set(),
+  connection: null,
+  load: () => window.location.reload(),
+};
+
+// What the page leaves for itself: which version it loaded itself again for, and how the
+// scoreboard was shown. A tab keeps both to itself, until it is closed.
+const TRIED = "homedarts-loaded-for";
+const SHOWN = "homedarts-shown-as";
+
+function kept(key) {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function keep(key, value) {
+  try {
+    window.sessionStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const shownAs = (cards) => ({ full: cards.some((card) => card._fullscreen === true), idle: cards.some((card) => Boolean(card._idle || card._rests)) });
+
+// Home Assistant builds a dashboard anew each time its connection comes back, and now and then as a
+// page loads, within so many milliseconds, and another scoreboard takes the place of the one before. A scoreboard that leaves
+// the page at another time has nobody to follow it: somebody went elsewhere.
+const ANEW = 10_000;
+let left = null;
+export function scoreboardLeaves(card) {
+  left = Date.now() - openCards.back < ANEW ? shownAs([card]) : null;
+}
+
+// How the scoreboard was shown before the page loaded itself or Home Assistant built it again, once:
+// `full` on the whole screen, `idle` in idle mode.
+export function shownBefore() {
+  const shown = kept(SHOWN);
+  if (shown !== null) {
+    window.sessionStorage.removeItem(SHOWN);
+    openCards.back = Date.now();
+  }
+  const before = (Date.now() - openCards.back < ANEW && left) || JSON.parse(shown ?? "{}");
+  left = null;
+  return before;
+}
+
+// When nobody misses the page --------------------------------------------------------------------
+
+// For so long, nobody has touched the page and no dart has landed, in milliseconds.
+const REST = 5 * 60_000;
+// A game or a tournament that nobody has gone on with for so long was left, and it goes on with
+// the new cards just the same.
+const LEFT = 6 * 3_600_000;
+// How often to look whether that is so.
+const LOOKS_EVERY = 10_000;
+
+const GAME = Object.fromEntries(["practice", "drill", "visit", "tournament"].map((name) => [name, SCOREBOARD_KEYS[name]]));
+
+// Whether somebody plays at a board of Home Assistant, on this page or not; `rest` is how long the
+// last dart has to be ago.
+function plays(hass, rest) {
+  return homedartsDevices(hass).some((device) => {
+    const ids = resolveKeys(entityIndex(hass, device), GAME);
+    const stateOf = (name) => hass.states[ids[name]];
+    const running =
+      gameState(gameView(stateOf)) === "running" || ["playing", "waiting"].includes(tournamentView(stateOf("tournament"))?.status);
+    const changes = Object.keys(GAME).map((name) => Date.parse(stateOf(name)?.last_updated ?? ""));
+    const last = Math.max(0, ...changes.filter(Number.isFinite));
+    return Date.now() - last < (running ? LEFT : rest);
+  });
+}
+
+function typing() {
+  let field = document.activeElement;
+  while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement;
+  return Boolean(field?.matches("input, textarea, select, [contenteditable]"));
+}
+
+// Whether the page can load itself again now. Home Assistant says what it has open: a dialog, such
+// as that of the settings, in which a voice is recorded, in the history of the page, what isn't
+// saved yet in isDirtyState, and the edit mode of a dashboard in the address. A tab behind others
+// waits until somebody has looked at it.
+function free(hass) {
+  const cards = [...openCards.cards];
+  const idle = cards.some((card) => card._idle);
+  if (document.visibilityState === "hidden" || onCast() || !cards.length || cards.some((card) => card.preview)) return false;
+  if (window.isDirtyState || window.history.state?.dialog || /[?&]edit=1/.test(window.location.search)) return false;
+  if (!idle && (typing() || Date.now() - openCards.touched < REST)) return false;
+  return !plays(hass, idle ? 0 : REST);
+}
+
+// Loads the page again where that is due and nobody misses it. Idle mode asks as it begins.
+export function loadNewCards() {
+  const { cards, now } = openCards;
+  if (!waits() || !free(pageHass)) return;
+  const shown = shownAs([...cards]);
+  // Once, also where the browser asks before it leaves the page. One that keeps nothing would load
+  // the page again and again.
+  openCards.stuck = true;
+  look();
+  if (!keep(TRIED, now)) return;
+  if (shown.full || shown.idle) keep(SHOWN, JSON.stringify(shown));
+  openCards.load();
+}
+
+// Whether other cards are there, and the page can still get them by itself.
+const waits = () => openCards.now !== null && openCards.now !== openCards.own && !openCards.stuck;
+
+// What Home Assistant has -------------------------------------------------------------------------
+
+const USES = ["pointerdown", "keydown", "wheel"];
+// While Home Assistant starts, it doesn't know the question yet: how often and how long to ask.
+const AGAIN = 10_000;
+const TIMES = 60;
+let asking;
+let looking = null;
+
+function used(event) {
+  openCards.touched = Date.now();
+  if (event.type === "wheel" || waits()) return;
+  // Whoever uses the page can do something about the old cards.
+  for (const use of USES) window.removeEventListener(use, used, true);
+  const { own, now } = openCards;
+  const detail = {
+    id: "homedarts-old-cards",
+    message: fill(pageText("cards_old"), { old: versionIn(own), now: versionIn(now) }),
+    duration: 60_000,
+    dismissable: true,
+    action: {
+      text: pageText("cards_old_help"),
+      action: () => window.open(documentation(["scoreboard.html#after-an-update", "de/scoreboard.html#nach-einem-update"]), "_blank", "noreferrer"),
+    },
+  };
+  document.querySelector("home-assistant").dispatchEvent(new CustomEvent("hass-notification", { detail }));
+}
+
+// The page looks for its moment only while it shows a card and other cards are there.
+function look() {
+  const due = waits() && openCards.cards.size > 0;
+  if (due === Boolean(looking)) return;
+  clearInterval(looking);
+  looking = due ? setInterval(loadNewCards, LOOKS_EVERY) : null;
+}
+
+async function ask(times = TIMES) {
+  clearTimeout(asking);
+  const hass = pageHass;
+  const answer = await hass.callWS({ type: "homedarts/cards" }).catch(() => null);
+  if (!answer?.running || !answer.folder) {
+    if (times > 1) asking = setTimeout(ask, AGAIN, times - 1);
+    return;
+  }
+  openCards.own ??= answer.folder;
+  openCards.now = answer.folder;
+  openCards.stuck = kept(TRIED) === openCards.now;
+  for (const use of USES) window.removeEventListener(use, used, true);
+  if (openCards.now === openCards.own) {
+    if (openCards.stuck) window.sessionStorage.removeItem(TRIED);
+  } else {
+    openCards.touched = Date.now();
+    for (const use of USES) window.addEventListener(use, used, { capture: true, passive: true });
+  }
+  look();
+  loadNewCards();
+}
+
+function again() {
+  openCards.back = Date.now();
+  ask();
+}
+
+// A card is on the page, and one has left it.
+export function cardComes(card) {
+  if (!openCards.asks) return;
+  openCards.cards.add(card);
+  look();
+}
+
+export function cardGoes(card) {
+  openCards.cards.delete(card);
+  look();
+}
+
+// Home Assistant gave a card its states: the first time, and with every other connection, the page
+// asks.
+export function askForCards({ connection }) {
+  if (!openCards.asks || !connection || connection === openCards.connection) return;
+  openCards.connection?.removeEventListener("ready", again);
+  openCards.connection = connection;
+  connection.addEventListener("ready", again);
+  ask();
+}
