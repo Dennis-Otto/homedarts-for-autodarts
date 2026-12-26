@@ -603,6 +603,23 @@ async def async_complete_voice_pack(
             raise failed(pack, err) from err
 
 
+async def async_change_budget(hass: HomeAssistant, pack: str, **changes: Any) -> None:
+    """Change what a recorded pack may cost."""
+    async with _lock(hass):
+        folder = packs_folder(hass) / pack
+        home = await async_home(hass)
+        mark = None
+        if valid_pack(pack):
+            mark = await hass.async_add_executor_job(read_mark, folder, home)
+        if mark is None:
+            raise _recorded_pack(printable(pack))
+        now = replace(mark, budget=replace(mark.budget, **changes))
+        try:
+            await hass.async_add_executor_job(remember, folder, now)
+        except OSError as err:
+            raise failed(pack, err) from err
+
+
 def this_month() -> str:
     """The month of a budget, as the clock on the wall has it."""
     return dt_util.now().strftime("%Y-%m")

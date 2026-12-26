@@ -3,9 +3,11 @@ settings each call is asked for, what the account tells, and a pack that grows w
 budget. No sentence ever reaches ElevenLabs here: its client is a stand-in."""
 
 import ast
+import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import homeassistant.components
 import pytest
@@ -14,11 +16,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.homedarts import elevenlabs, voice_recorder
+from custom_components.homedarts import elevenlabs, pack_recording, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
 from custom_components.homedarts.pack_files import MARK, Budget, read_mark, read_recipe
 
+from .local_helpers import until
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -296,7 +299,7 @@ async def test_a_pack_grows_within_the_budget_of_each_month(
 ):
     """The most useful calls first, and the rest next month by itself."""
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget={"limit": 700})
+    end = await record(hass, socket, voice=VOICE, budget={"limit": 700, "grows": True})
     assert end["state"] == "paused"
     assert end["error"].startswith("Das Limit von 700 Zeichen für diesen Monat")
     pack = board.folder / PACK
@@ -350,7 +353,9 @@ async def test_without_credits_what_is_there_stays(
     """And nobody asks again and again: at the earliest half a day later, or with a tap."""
     client.credits = 500
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget={"limit": 9_000})
+    end = await record(
+        hass, socket, voice=VOICE, budget={"limit": 9_000, "grows": True}
+    )
     assert end["state"] == "paused"
     assert end["error"].startswith("Bei ElevenLabs reicht das Guthaben nicht")
     pack = board.folder / PACK
@@ -425,9 +430,10 @@ async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     board,  # noqa: F811
     client,
 ):
-    """Also within its limit; only new names come, if somebody wanted them to."""
+    """Also within its limit, as long as nobody has said that it may; only new names
+    come, if somebody wanted them to."""
     socket = await hass_ws_client(hass)
-    budget = {"limit": 20_000, "grows": False}
+    budget = {"limit": 20_000}
     await record(hass, socket, voice=VOICE, budget=budget)
     pack = board.folder / PACK
     (pack / "draw.mp3").unlink()
@@ -443,3 +449,75 @@ async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     await board.local.async_set_daily_goal(400)
     await spoken(hass)
     assert len(client.asked) == 2
+
+
+async def test_a_limit_can_be_changed_later(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+    freezer,
+):
+    """What the month has cost counts on, and a yes is heard at once."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget={"limit": 700})
+    [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
+    spent = listed["budget"]["spent"]
+    assert listed["budget"] == {
+        "limit": 700,
+        "spent": spent,
+        "grows": False,
+        "names": True,
+    }
+    asked = len(client.asked)
+    change = {"language": "de", "pack": PACK, "new_names": False}
+    answer = await ask(socket, "voice_budget", limit=1_000, grows=True, **change)
+    assert answer["success"] is True
+    await spoken(hass)
+    assert spent < sum(map(len, client.texts)) <= 1_000 and len(client.asked) > asked
+    [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
+    assert (listed["budget"]["limit"], listed["budget"]["names"]) == (1_000, False)
+    # Not while somebody records, nor for what is no recording of ours.
+    with patch.object(voice_recorder, "_tapped", return_value=True):
+        answer = await ask(socket, "voice_budget", limit=5, grows=True, **change)
+    assert "Gerade wird ein Voice-Pack erzeugt" in answer["error"]["message"]
+    for pack in ("../media", "russ-bray"):
+        change["pack"] = pack
+        answer = await ask(socket, "voice_budget", limit=5, grows=True, **change)
+        assert "wurde nicht erzeugt" in answer["error"]["message"]
+    change["pack"] = PACK
+    full = OSError("full")
+    with patch.object(pack_recording, "remember", side_effect=full):
+        answer = await ask(socket, "voice_budget", limit=5, grows=True, **change)
+    assert answer["error"]["message"].endswith("full")
+
+
+async def test_a_limit_doesnt_wait_for_what_a_pack_gets_by_itself(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+):
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget={"limit": 700, "grows": True})
+    convert, gate = client.convert, asyncio.Event()
+
+    async def slow(voice_id, **how):
+        await gate.wait()
+        async for part in convert(voice_id, **how):
+            yield part
+
+    client.text_to_speech.convert = slow
+    change = {"language": "de", "pack": PACK, "new_names": True, "grows": True}
+    await ask(socket, "voice_budget", limit=5_000, **change)
+    await until(lambda: hass.data[voice_recorder.KEEPING].speaks)
+    asked = len(client.asked)
+    task = hass.async_create_task(
+        voice_recorder.async_set_budget(hass, PACK, 710, True, True)
+    )
+    await until(lambda: hass.data[voice_recorder.KEEPING].waits)
+    gate.set()
+    await task
+    await spoken(hass)
+    # The sound that was on its way, and nothing beyond the new limit.
+    assert len(client.asked) == asked + 1

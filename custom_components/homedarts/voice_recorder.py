@@ -60,6 +60,7 @@ from .pack_recording import (
     Names,
     PausedError,
     async_calls,
+    async_change_budget,
     async_complete_voice_pack,
     async_record_pack,
     async_state,
@@ -118,6 +119,8 @@ class Keeping:
     touched: datetime | None = None
     speaks: bool = False
     aside: bool = False
+    # Who waits to change something in a pack.
+    waits: int = 0
 
 
 @callback
@@ -211,19 +214,23 @@ async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "missing": missing,
                 # The files that somebody has put into a recorded pack, which stay.
                 "own": own,
-                # What it may cost in a month, and what of it this month has cost.
-                "budget": _spent(mark.budget) if mark else None,
+                "budget": await _budget(hass, mark),
             }
         )
     return packs
 
 
-def _spent(budget: Budget) -> dict[str, int] | None:
-    """What a pack may cost in a month and has cost, None where nobody set a limit."""
-    if budget.limit is None:
+async def _budget(hass: HomeAssistant, mark: Mark | None) -> dict[str, Any] | None:
+    """What a pack may cost in a month and what it has cost, and what of it goes without a
+    tap; None where nobody pays."""
+    if not mark or not mark.voice or not await async_may_cost(hass, mark.voice.engine):
         return None
-    spent = budget.after("", this_month()).spent
-    return {"limit": budget.limit, "spent": math.ceil(spent)}
+    return {
+        "limit": mark.budget.limit,
+        "spent": math.ceil(mark.budget.after("", this_month()).spent),
+        "grows": mark.budget.grows and mark.budget.limit is not None,
+        "names": mark.budget.names > 0,
+    }
 
 
 async def _characters(
@@ -424,6 +431,22 @@ def async_complete_voice(hass: HomeAssistant, pack: str, language: str) -> None:
     _start(hass, last, work, language)
 
 
+async def async_set_budget(
+    hass: HomeAssistant, pack: str, limit: int, grows: bool, new_names: bool
+) -> None:
+    """Change what a pack may cost in a month; what it has said this month counts on."""
+    _refuse_busy(hass)
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    keeping.waits += 1
+    try:
+        await async_change_budget(
+            hass, pack, limit=limit, grows=grows, names=NAMES_LIMIT if new_names else 0
+        )
+    finally:
+        keeping.waits -= 1
+    _keep_packs(hass)
+
+
 def _step(hass: HomeAssistant, last: Recording) -> Any:
     @callback
     def step(done: int, total: int) -> None:
@@ -522,7 +545,7 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
 @callback
 def _goes_on(hass: HomeAssistant, calls: bool) -> bool:
     """Whether what a pack gets by itself may go on after a sound."""
-    if _tapped(hass):
+    if _tapped(hass) or hass.data[KEEPING].waits:
         hass.data[KEEPING].aside = True
         return False
     return not calls or _quiet(hass)

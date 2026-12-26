@@ -312,10 +312,11 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
 3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one.
-4. Say how many characters the voice may use in a month, and whether it goes on by itself each month, and tap **Record this voice**.
+4. Say how many characters the voice may use in a month, answer whether it goes on recording by itself each month, and tap **Record this voice**.
 
 - **Before anything is spent,** the settings say how many characters the whole voice counts and how many your account has left. The cheaper model, *Turbo*, counts half.
-- **The limit holds for good.** The most important calls come first. When the limit or your credits are used up, what is there stays and speaks. The rest follows by itself, next month or once your account has credits again, or, without that switch, with a tap. New names and the calls of later releases count within the same limit. To change it, record the same voice again with another limit: only what is missing is said.
+- **The limit holds for good.** The most important calls come first. When the limit or your credits are used up, what is there stays and speaks. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap. New names and the calls of later releases count within the same limit.
+- **Changed your mind?** **Change limit** beside the voice has all of it: the limit, the monthly recording and the names of new players.
 - **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
 - **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
 

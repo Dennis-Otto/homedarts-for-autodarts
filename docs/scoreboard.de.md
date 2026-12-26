@@ -312,10 +312,11 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
 3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören.
-4. Sag, wie viele Zeichen die Stimme im Monat verbrauchen darf und ob sie jeden Monat von selbst weitermacht, und tippe auf **Diese Stimme aufnehmen**.
+4. Sag, wie viele Zeichen die Stimme im Monat verbrauchen darf, beantworte, ob sie jeden Monat von selbst weiter aufnimmt, und tippe auf **Diese Stimme aufnehmen**.
 
 - **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen die ganze Stimme zählt und wie viele dein Konto noch hat. Das günstigere Modell, *Turbo*, zählt die Hälfte.
-- **Das Limit gilt für immer.** Die wichtigsten Ansagen kommen zuerst. Ist das Limit oder dein Guthaben aufgebraucht, bleibt, was da ist, und spricht. Der Rest kommt von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat, oder, ohne diesen Schalter, mit einem Tipp. Neue Namen und die Ansagen späterer Versionen zählen zum selben Limit. Um es zu ändern, nimm dieselbe Stimme mit einem anderen Limit noch einmal auf: Gesagt wird nur, was fehlt.
+- **Das Limit gilt für immer.** Die wichtigsten Ansagen kommen zuerst. Ist das Limit oder dein Guthaben aufgebraucht, bleibt, was da ist, und spricht. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp. Neue Namen und die Ansagen späterer Versionen zählen zum selben Limit.
+- **Anders überlegt?** **Limit ändern** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler.
 - **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
 - **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
 

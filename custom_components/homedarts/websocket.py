@@ -48,6 +48,7 @@ from .voice_recorder import (
     async_complete_voice,
     async_reason,
     async_record_voice,
+    async_set_budget,
     async_voice_engines,
     async_voice_packs,
     async_voice_samples,
@@ -75,6 +76,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_engines)
     websocket_api.async_register_command(hass, ws_voice_sample)
     websocket_api.async_register_command(hass, ws_record_voice)
+    websocket_api.async_register_command(hass, ws_voice_budget)
     websocket_api.async_register_command(hass, ws_films)
     websocket_api.async_register_command(hass, ws_clips)
     websocket_api.async_register_command(hass, ws_plans)
@@ -272,6 +274,8 @@ async def ws_voice_engines(
     connection.send_result(msg["id"], {"engines": engines})
 
 
+# How many characters somebody allows in a month.
+LIMIT = vol.All(int, vol.Range(min=1, max=100_000_000))
 # The voice of an engine to hear or to record.
 VOICE = {
     vol.Required("engine"): cv.entity_domain("tts"),
@@ -347,12 +351,13 @@ async def ws_voice_sample(
         # How many characters the engine may say for the pack in a month, now and later, and
         # what of a whole one each costs, for an engine that somebody pays for.
         vol.Optional("budget"): {
-            vol.Required("limit"): vol.All(int, vol.Range(min=1, max=100_000_000)),
+            vol.Required("limit"): LIMIT,
             vol.Optional("price", default=1.0): vol.All(
                 vol.Coerce(float), vol.Range(min=0.01, max=10)
             ),
-            # Whether what the pack lacks then comes by itself, each month.
-            vol.Optional("grows", default=True): bool,
+            # Whether what the pack lacks then comes by itself, each month: only once
+            # somebody has said so.
+            vol.Optional("grows", default=False): bool,
         },
     }
 )
@@ -633,3 +638,32 @@ def ws_controls(
         msg["id"],
         {key: entry.options[key] for key in CONTROL_DOMAINS if entry.options.get(key)},
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/voice_budget",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Required("limit"): LIMIT,
+        vol.Required("grows"): bool,
+        vol.Required("new_names"): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_voice_budget(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Change what an engine that may cost says for a pack in a month, and what of it goes
+    without a tap."""
+    try:
+        await async_set_budget(
+            hass, msg["pack"], msg["limit"], msg["grows"], msg["new_names"]
+        )
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"])
