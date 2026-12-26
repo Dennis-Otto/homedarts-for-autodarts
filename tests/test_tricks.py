@@ -14,7 +14,7 @@ import pytest
 
 from custom_components.homedarts.board import RADIUS_MM, aim_point
 from custom_components.homedarts.bot import Bot, aim_dart
-from custom_components.homedarts.evening import Seat
+from custom_components.homedarts.evening import Seat, Share
 from custom_components.homedarts.facts import ORDER
 from custom_components.homedarts.films import film_moment
 from custom_components.homedarts.games import BoardGames
@@ -43,6 +43,8 @@ NAMES = ["Alex", "Sam", "Kim", "Lea"]
 # Every trick comes, and the ordinary ones never in gold.
 ALWAYS = Rolls(chance=0, pick=0.5, dice=0.5, gold=1)
 NEVER = Rolls(chance=1, pick=0.5, dice=0.5, gold=1)
+# The levels that somebody sees who wants this one.
+SEES = {level: LEVELS[: at + 1] for at, level in enumerate(LEVELS)}
 
 
 @pytest.fixture(autouse=True)
@@ -432,7 +434,7 @@ def test_after_three_weak_visits_comes_something_kind_and_nothing_that_teases():
     # Darts at a double score little: nobody who wants to end a leg needs comfort.
     ending = Match(players=1, starts=[32, 0, 0, 0])
     ending.throw(*["MISS MISS MISS"] * 3)
-    assert COMFORT not in [fact["trick"] for fact in ending.told]
+    assert COMFORT not in found(ending.seen)
     ending.aim("MISS MISS MISS")
     assert not ending.seen.weak and ending.seen.own.weak == 0
     # In Cricket, a visit without a mark is a weak one; a game without points has none.
@@ -750,6 +752,114 @@ def test_a_trick_suits_whoever_wants_a_normal_evening(fits):
     assert told_with("three_misses", visit, last=teased, kind=everybody) == "party"
 
 
+def test_nobody_is_teased_three_times_in_a_row():
+    """Busts and doubles that nobody hits, alone at the board: after two that tease comes
+    the comfort, and so does something kind that fits."""
+    match = Match(players=1, starts=[40, 0, 0, 0])
+    match.game.tricks.rolls = lambda visit: NEVER
+    told = {}
+    for visit in [
+        *("S5 S12 S1", "S15 S20", "S20", "S5 S12 S1", "S20 D11", "S20 S15"),
+        *("MISS MISS MISS", "S20", "S5 S12 S1", "S20", "S20 S19", "S20"),
+    ]:
+        match.throw(visit)
+        told |= {fact["id"]: fact for fact in match.told}
+    tricks = [fact["trick"] for fact in told.values()]
+    for sees in SEES.values():
+        row = [fact["mood"] == FAIL for fact in told.values() if fact["level"] in sees]
+        assert (True, True, True) not in zip(row, row[1:], row[2:], strict=False)
+    assert tricks.count(COMFORT) == 3 and len(tricks) == 10
+    assert (COMFORT, COMFORT) not in pairwise(tricks)
+
+
+@pytest.mark.parametrize(
+    ("teased", "names", "told"),
+    [
+        # Once more is one time too many for the party.
+        ({"party": 2}, ("wire",), (COMFORT, "party")),
+        ({"party": 1, "normal": 2}, ("wire",), ("wire", "party")),
+        # Whoever wants Normal was teased twice as well.
+        ({"party": 2, "normal": 2}, ("wire",), (COMFORT, "normal")),
+        # A first time would be seen by both.
+        ({"party": 2, "normal": 2}, ("wire", "crash"), (COMFORT, "normal")),
+        ({"party": 0, "normal": 2}, ("crash",), (COMFORT, "normal")),
+        ({"party": 2, "normal": 1}, ("crash",), (COMFORT, "party")),
+        ({"party": 1, "normal": 1}, ("crash",), ("crash", "normal")),
+        # What doesn't tease comes as always.
+        ({"party": 2, "normal": 2}, ("wire", "echo"), ("echo", "party")),
+        ({"party": 2, "normal": 2}, ("crash", "ton"), ("ton", "normal")),
+    ],
+)
+def test_the_comfort_comes_for_whoever_would_be_teased_once_too_often(
+    fits, teased, names, told
+):
+    visit = saw(seen("S20 S5 S1"), "wire", "echo")
+    visit.evening.quiet = dict.fromkeys(LEVELS, 0)
+    visit.evening.teased = teased
+    fits(*names)
+    one = tricks(NEVER).of(visit)
+    assert one is not None and (one["trick"], one["level"]) == told
+
+
+def test_a_comfort_for_who_was_teased_takes_nothing_from_a_later_one(fits):
+    """The first time that waited comes with its next visit, and the comfort after three
+    weak visits comes for everybody."""
+    match = Match(players=1, starts=[501, 0, 0, 0])
+    match.game.tricks.rolls = lambda visit: NEVER
+    told = []
+    for name in ("wire", "crash", "bogey", "echo", "bogey", COMFORT):
+        fits(name)
+        match.throw("S7 S20 S1")
+        told.append(match.told[-1])
+    assert [(fact["trick"], fact["level"]) for fact in told] == [
+        ("wire", "normal"),
+        ("crash", "normal"),
+        (COMFORT, "normal"),
+        ("echo", "normal"),
+        ("bogey", "normal"),
+        (COMFORT, "rare"),
+    ]
+    assert [fact["first"] for fact in told] == [True] * 5 + [False]
+    # A restart knows how often somebody was teased.
+    again = PracticeGame()
+    again.restore(json.loads(json.dumps(match.game.stored())))
+    share = again.evening.shares["1"]
+    assert share.teased == {"rare": 0, "normal": 0, "party": 0}
+    assert Share.restored({"teased": {"party": 2, "normal": "2"}}).teased == {
+        "party": 2
+    }
+
+
+def test_the_first_of_its_kind_comes_behind_one_that_is_only_new_in_the_match(fits):
+    """Somebody who was teased last throws a rare one that the evening knows, and one that
+    nobody has seen: Normal gets that one, without chance."""
+    visit = saw(seen("MISS MISS MISS"), "three_misses")
+    visit.evening.quiet = dict.fromkeys(LEVELS, 0)
+    visit.evening.last = dict.fromkeys(LEVELS, "breakfast")
+    fits("three_misses", "long_night")
+    told = tricks(NEVER).of(visit)
+    assert told is not None
+    assert (told["trick"], told["level"]) == ("long_night", "normal")
+
+
+def test_one_that_fills_the_evening_goes_behind_the_others(fits):
+    """A hole that a beginner misses with every second visit of Golf."""
+    visit = seen("S19 S20 S1")
+    fits("bunker", "wrong_door")
+
+    def told(**came: int) -> str:
+        visit.together.came = came
+        return tricks(NEVER).of(visit)["trick"]
+
+    assert told(bunker=1, echo=6, wrong_door=1) == "bunker"
+    assert told(bunker=3, echo=6, wrong_door=1) == "wrong_door"
+    # Both of them do: again the one that nobody has seen for longest.
+    assert told(bunker=3, echo=3, wrong_door=3) == "bunker"
+    # Where nothing else fits, it comes all the same.
+    fits("bunker")
+    assert told(bunker=3, echo=6, wrong_door=1) == "bunker"
+
+
 def test_who_was_teased_more_than_cheered_is_cheered_first(fits):
     fits("breakfast")
     visit = seen("S20 S5 S1")
@@ -865,10 +975,13 @@ def bed_for(game: PracticeGame, at: int) -> str:
     return "BULL" if aim == "25" else f"T{aim}"
 
 
-def bot_visits(level: int, visits: int, game: str = "501") -> list[tuple]:
+def bot_visits(
+    level: int, visits: int, game: str = "501", players: int = 2
+) -> list[tuple]:
     """So many visits of two players who throw like the bot, in matches of two legs: the
     match, the seat and the trick of each, or None."""
-    match, bot = Match(game, legs_to_win=2), Bot(random.Random(level))
+    match = Match(game, legs_to_win=2, players=players)
+    bot = Bot(random.Random(level))
     del match.game.tricks.rolls
     match.game.tricks.seed = level / 100
     told: list[tuple] = []
@@ -898,12 +1011,20 @@ def bot_visits(level: int, visits: int, game: str = "501") -> list[tuple]:
 
 def shown(told: list[tuple], level: str) -> list[tuple]:
     """What somebody sees who wants this level."""
-    wanted = LEVELS[: LEVELS.index(level) + 1]
     return [
         (match, seat, one)
         for match, seat, one in told
-        if one and one["level"] in wanted
+        if one and one["level"] in SEES[level]
     ]
+
+
+def longest_row(told: list[tuple], level: str) -> int:
+    """How many that tease a player gets in a row at most."""
+    rows, longest = Counter(), 0
+    for _, seat, one in shown(told, level):
+        rows[seat] = rows[seat] + 1 if one["mood"] == FAIL else 0
+        longest = max(longest, rows[seat])
+    return longest
 
 
 # A beginner, a player in a club and a strong one, by their averages.
@@ -916,16 +1037,19 @@ def test_a_surprise_keeps_its_rules_for_everybody_who_sees_it(game, average):
     """Counted for each level as the person sees it who chose it: Party brings one with
     every visit that is one, Normal with about every third or fourth; there, never the
     same twice in a row, two in a row that tease only where one of them is a first, and
-    more cheers than teasing. docs/tricks.md has the numbers of more visits."""
+    more cheers than teasing. Nobody is teased three times in a row. docs/tricks.md has
+    the numbers of more visits."""
     visits = bot_visits(average, 1200, game)
     often = {level: len(visits) / len(shown(visits, level)) for level in LEVELS[1:]}
     assert 2.4 < often["normal"] < 5.6, often
     assert 1 < often["party"] < 2.2, often
-    # The first of each kind, which Normal always gets.
+    assert max(longest_row(visits, level) for level in LEVELS) <= 2
+    # The first of each kind, which Normal always gets; the comfort after two that tease
+    # is for those who saw them.
     firsts: dict[str, dict] = {}
     for _, _, one in visits:
         if one and firsts.setdefault(one["trick"], one) is one:
-            assert one["level"] != "party", one
+            assert one["level"] != "party" or one["trick"] == COMFORT, one
     for level in ("rare", "normal"):
         last: dict[int, tuple] = {}
         for match, seat, one in shown(visits, level):
@@ -948,6 +1072,24 @@ def test_a_surprise_keeps_its_rules_for_everybody_who_sees_it(game, average):
         if one["trick"] != COMFORT
     )
     assert moods[CHEER] > moods[FAIL], moods
+
+
+@pytest.mark.parametrize("average", [25, 50, 85])
+def test_who_plays_alone_is_teased_no_more_than_twice_in_a_row(average):
+    visits = bot_visits(average, 1200, players=1)
+    often = {level: len(visits) / len(shown(visits, level)) for level in LEVELS[1:]}
+    assert 2.4 < often["normal"] < 5.6 and 1 < often["party"] < 2.2, often
+    assert [longest_row(visits, level) for level in LEVELS[1:]] == [2, 2]
+    moods = Counter(one["mood"] for *_, one in shown(visits, "party"))
+    assert moods[FAIL] < 0.45 * moods.total(), moods
+
+
+@pytest.mark.parametrize(("game", "kind"), [("golf", "bunker"), ("halve_it", "diet")])
+def test_one_kind_leaves_room_for_others_in_a_party(game, kind):
+    """What goes wrong for a beginner with every second visit: less than a third."""
+    told = Counter(one["trick"] for *_, one in bot_visits(25, 1200, game) if one)
+    assert told[kind] == max(told.values())
+    assert told[kind] < told.total() / 3, told
 
 
 @pytest.mark.parametrize("average", [25, 50, 85])
