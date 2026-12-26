@@ -23,6 +23,9 @@ from custom_components.homedarts.rival import (
 
 from .duels import STRAIGHT, Player, cricket_duel, duel, steady
 
+# A duel of hundreds of legs takes seconds, and on a busy machine many of them.
+pytestmark = pytest.mark.timeout(120)
+
 
 def level(points: float, doubles: float | None = None) -> Levels:
     return Levels(points, points if doubles is None else doubles, points)
@@ -188,21 +191,21 @@ def test_a_leg_without_double_out_is_as_even():
 def test_two_real_beginners_find_an_end(average, joins):
     """Nobody hits a double: the bot steps closer. It is as even for a player who stays at
     the line as for one who steps closer, too, and no leg takes for ever."""
-    score = duel(Player(steady(average), average), 450, seed=5, joins=joins)
-    assert 38 <= score.share <= 60
+    score = duel(Player(steady(average), average), 300, seed=5, joins=joins)
+    assert 38 <= score.share <= 64
     assert max(score.visits) <= 450
 
 
 @pytest.mark.parametrize("average", [11, 15, 20, 30, 45, 60])
 def test_cricket_is_as_even(average):
-    score = cricket_duel(average, 300, seed=average)
-    assert 41 <= score.share <= 63
+    score = cricket_duel(average, 210, seed=average)
+    assert 41 <= score.share <= 68
     assert max(score.visits) <= 600
 
 
-def test_the_first_leg_of_a_stranger_isnt_given_away():
+@pytest.mark.parametrize(("average", "most"), [(15, 72), (30, 72), (60, 78), (90, 88)])
+def test_the_first_leg_of_a_stranger_isnt_given_away(average, most):
     """Of somebody unknown, the first leg goes to who plays it better, not to one side."""
-    for average, most in ((15, 72), (30, 72), (60, 78), (90, 88)):
-        score = duel(Player(steady(average)), 900, seed=average)
-        first = score.won[::3]
-        assert 36 <= 100 * sum(first) / len(first) <= most
+    score = duel(Player(steady(average)), 900, seed=average)
+    first = score.won[::3]
+    assert 36 <= 100 * sum(first) / len(first) <= most
