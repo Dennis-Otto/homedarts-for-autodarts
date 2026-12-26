@@ -276,6 +276,8 @@ export default {
   "keypad_toggle_hint": "Mostrar u ocultar el teclado para dardos introducidos a mano en esta pantalla",
   "awake_hint": "Este navegador no puede mantener la pantalla encendida aquí. Desactiva el apagado automático de la pantalla en los ajustes de la tableta.",
   "awake_hint_link": "Cómo mantenerla encendida",
+  "cards_old": "Esta página aún muestra las tarjetas de la versión {old}, y está instalada la versión {now}. Vacía la caché del navegador, o la de un proxy delante de Home Assistant, y vuelve a cargar la página.",
+  "cards_old_help": "Qué hacer",
   "legs_to_win_set": "legs para ganar un set",
   "master_in": "Master in",
   "master_out": "Master out",

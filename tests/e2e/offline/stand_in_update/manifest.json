@@ -1,0 +1,11 @@
+{
+  "domain": "stand_in_update",
+  "name": "Stand-in update",
+  "after_dependencies": ["homedarts"],
+  "codeowners": [],
+  "documentation": "https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/tests/e2e/README.md",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "1.0.0"
+}
