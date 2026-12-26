@@ -5,7 +5,8 @@ and the sayings tease. An engine knows other words for it, or none. Piper has a 
 speakers are moods, Home Assistant Cloud has variants of some voices, and Google Gemini
 takes a sentence that describes the style. Any other voice gets no more than what
 punctuation does. The tables here say which voice has which moods; a pack keeps in its
-recipe what was asked for, so that a change of a table never changes the voice of a pack.
+recipe what was asked for, so that a change of a table never changes the voice of a pack
+(docs/decisions/1087-a-mood-is-a-word-of-our-own.md).
 """
 
 from __future__ import annotations
