@@ -585,14 +585,33 @@ export interface Player extends Standing {
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
   named: boolean;
-  /** The 3-dart average that the bot plays with; `null` for a person. */
+  /** The 3-dart average that the bot plays with now; `null` for a person. One that adapts to its players changes it with their visits. */
   bot: number | null;
+  /** The bot as an opponent; `null` for a person. */
+  rival: Rival | null;
   /** The address of the picture of the person whom the player is linked to. */
   avatar: string | null;
   /** The little dart of the player, for the figures of your scenes. */
   dart: HeroDart;
   /** 1 or 2 in a team match. */
   team: 1 | 2 | null;
+}
+
+/** Who the bot is, and how it goes along with its players. */
+export interface Rival {
+  /**
+   * The player that it is: somebody who throws for the first time, a beginner, one of the pub, of a club, or a pro.
+   * `null` for one that adapts, and for a level between them. @open Show the level of a figure that you don't know.
+   */
+  figure: "first_time" | "beginner" | "pub" | "club" | "pro" | null;
+  /** It plays about as well as its players do now, and goes along with them after every visit. */
+  adapts: boolean;
+  /** How it plays against them, where it adapts: it lets them win more often, plays even, or challenges them. */
+  mood: "kind" | "even" | "tough" | null;
+  /** It has sped up or slackened with the last visit of a player. Show it small: a skin of your own draws its own arrow. */
+  trend: "up" | "down" | null;
+  /** Nobody gets anywhere, so it has taken a step closer to the board. The card says that its players may, too. */
+  closer: boolean;
 }
 
 /**
@@ -1250,7 +1269,9 @@ export type GameEvent =
   | CheckoutAttemptEvent
   | DrillFinishedEvent
   | PersonalBestEvent
-  | TrickEvent;
+  | TrickEvent
+  | BotPaceEvent
+  | BotCloserEvent;
 
 /**
  * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
@@ -1487,6 +1508,22 @@ export interface TrickEvent extends EventBase {
    * how many hundreds of darts it was. `null` where it is about nothing of the kind.
    */
   value: number | null;
+}
+
+/**
+ * The bot that adapts speeds up or slackens, as a player has just thrown better or worse than before. `player` is the
+ * bot, and `before` the level at which it last did so: it comes about every third visit, so no moment for the whole screen.
+ */
+export interface BotPaceEvent extends EventBase {
+  type: "bot_pace";
+  trend: "up" | "down";
+  before: number;
+  level: number;
+}
+
+/** A weak bot takes the first step closer to the board, as it has got nowhere for some visits. `player` is the bot. */
+export interface BotCloserEvent extends EventBase {
+  type: "bot_closer";
 }
 
 /**

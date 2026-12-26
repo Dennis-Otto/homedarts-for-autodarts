@@ -184,6 +184,7 @@ test("the choice starts from what the board has set, with every name once", () =
     bull_off: false,
     bull_off_distance: false,
     three_in_a_bed: true,
+    bot_mood: "even",
     tournament: false,
     format: "round_robin",
     third_place: false,
@@ -1184,13 +1185,14 @@ test("the start stays at the bottom below both columns, and a live region reads 
   assert.equal(said.textContent, "Player 3 401");
   lobbyTap(card, "remove", "2");
   lobbyTap(card, "bot", "add");
-  assert.equal(said.textContent, "Bot 60");
+  assert.equal(said.textContent, "Bot Adapts to you all");
+  lobbyTap(card, "bot", "number");
   lobbyTap(card, "bot", "raise");
-  assert.equal(said.textContent, "Bot 70");
+  assert.equal(said.textContent, "Bot Level 70");
   // Taps without a value to read out leave the last one.
   lobbyTap(card, "bot", "remove");
   lobbyTap(card, "toggle", "bull_off");
-  assert.equal(said.textContent, "Bot 70");
+  assert.equal(said.textContent, "Bot Level 70");
   // What holds the start back is read out once, when it appears.
   lobbyTap(card, "game", "killer");
   lobbyTap(card, "remove", "1");
@@ -1575,8 +1577,10 @@ test("a tournament goes by its whole field", () => {
 test("the bot's level for the players goes in the bot's steps and within its levels", () => {
   const level = (averages, names = ["Alex"]) => botMatch(fairChoice({ names }, new Map(averages)));
   assert.equal(level([["alex", 64]]), 60);
-  assert.equal(level([["alex", 65]]), 70);
-  assert.equal(level([["alex", 12]]), 20);
+  assert.equal(level([["alex", 66]]), 70);
+  assert.equal(level([["alex", 12]]), 10);
+  assert.equal(level([["alex", 18]]), 20);
+  assert.equal(level([["alex", 3]]), 5);
   assert.equal(level([["alex", 140]]), 120);
   assert.equal(level([]), null);
   // With several players, what they average; a player without an average doesn't count.
@@ -1646,25 +1650,29 @@ test("a tournament whose game the board doesn't have works out the scores of the
   assert.deepEqual(shownStarts(card), ["501", "250"]);
 });
 
-test("the bot's row suggests the level of the players and shows a fair start of its own", () => {
+test("the number of the bot suggests the level of the players, and a fair start has one of the bot", () => {
   const { hass, card } = setup({
     ...PLAYERS_AVERAGES,
     "number.practice_players": "1",
     "number.practice_bot_level": "40",
+    "select.practice_bot": "level",
   });
   withNames(hass, ["Alex"]);
   card.hass = { ...hass };
   tap(card, ".lobby-toggle");
+  // A level between the players of the bot shows as a number.
+  assert.equal(text(card, ".bot-is"), "Level 40");
+  assert.equal(text(card, ".bot-number b"), "40");
   assert.equal(text(card, ".bot-match"), "At my level: 60");
   assert.equal($(card, ".lobby-from"), null);
   lobbyTap(card, "toggle", "fair_start");
   assert.equal(text(card, ".lobby-from"), "from 330");
   // Tapped, the bot plays at that level, and so as strong as Alex from the same score.
   lobbyTap(card, "bot", "match");
-  assert.equal(text(card, ".lobby-player.bot .lobby-start b"), "60");
+  assert.equal(text(card, ".bot-number b"), "60");
   assert.equal($(card, ".bot-match"), null);
   assert.equal($(card, ".lobby-from"), null);
-  assert.equal(text(card, ".said"), "Bot 60");
+  assert.equal(text(card, ".said"), "Bot Level 60");
 });
 
 // axe-core, the engine of the accessibility check in a real browser, runs its rules that need

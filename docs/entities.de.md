@@ -306,7 +306,9 @@ Spiele X01, [Cricket](#cricket) oder ein [Partyspiel](#partyspiele) am lokalen B
 | Übungsspiel Round-the-World-Reihenfolge | Auswahl, *Konfiguration* | Die Reihenfolge von [Round the World](#partyspiele) vor dem Bull: `ascending` (1 bis 20, der Standard), `descending` (20 bis 1) oder `random`, in jedem Leg neu. |
 | Übungsspiel Gotcha-Zielpunktzahl | Zahl, *Konfiguration* | 101–1001, die Punktzahl, bis zu der [Gotcha](#partyspiele) zählt; standardmäßig `301`. Eine Änderung startet ein Gotcha neu; das Leg endet, wie es *Übungsspiel Out-Modus* verlangt. |
 | Übungsspiel manuelle Eingabe | Schalter, *Konfiguration* | Darts lassen sich [von Hand eingeben](#korrekturen-und-von-hand-eingegebene-darts), mit [`homedarts.throw_dart`](#dart-eingeben-homedartsthrow_dart) oder dem Tastenfeld der Anzeigetafel. Standardmäßig aus. |
-| Übungsspiel Bot-Stärke | Zahl, *Konfiguration* | Der 3-Dart-Average, den der [Bot](#bot) spielt, 20–120; `0`, der Standard, spielt ohne Bot. Eine Änderung startet ein neues Match. |
+| Übungsspiel Bot | Auswahl, *Konfiguration* | Wer der [Bot](#bot) ist: `off`, der Standard, `adaptive`, der sich den Spielern anpasst, `first_time`, `beginner`, `pub`, `club`, `pro` oder `level`, eine eigene Stärke aus *Übungsspiel Bot-Stärke*. Den Bot dazuzusetzen oder nach Hause zu schicken, startet ein neues Match. |
+| Übungsspiel Bot-Laune | Auswahl, *Konfiguration* | Wie der Bot spielt, der sich anpasst: `kind` lässt dich öfter gewinnen, `even`, der Standard, spielt auf Augenhöhe, `tough` fordert dich heraus. |
+| Übungsspiel Bot-Stärke | Zahl, *Konfiguration* | Der 3-Dart-Average, den der [Bot](#bot) spielt, 5–120; `0`, der Standard, spielt ohne Bot. Solange der Bot sich anpasst, ist es die Stärke, die er gerade spielt, und eine Zahl von Hand behält er. |
 | Übungsspiel Bot-Pause | Zahl, *Konfiguration* | Sekunden vor jedem Dart des Bots und bevor seine Aufnahme endet, 0–10 in Schritten von 0,5; standardmäßig `2`. |
 
 Im Einzelnen:
@@ -340,7 +342,7 @@ Im Einzelnen:
 - **Was die letzten Aufnahmen bewirkt haben,** in `moments`: [jeder Dart, jede Aufnahme und jedes Leg als Fakt](#was-die-letzten-aufnahmen-bewirkt-haben).
 - **Jeder Spieler,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (im laufenden Satz oder im entscheidenden Satz eines beendeten Matches), `sets`, `match_legs` (Legs des ganzen Matches), der Match-`average`, im Team-Match das `team` und `key`, der für einen Spieler bis zum Ende des Matches gleich bleibt, auch wenn jemand geht und die Spieler dahinter aufrücken oder ein Spieler einen anderen Namen bekommt, und `lead`, das von 0 bis 1 sagt, wie weit der Spieler im Leg vorn liegt: wie viele gute Aufnahmen der Beste der anderen zum Aufholen braucht, wobei 1 fünf davon sind oder das ganze Leg, wo das kürzer ist ([was eine gute Aufnahme ist](how-it-works.de.md#wie-ein-spiel-steht)).
 - **Teams,** in `teams` im [Team-Match](#teams-und-startpunkte), sonst keins: `team`, `name` und `players` beider Teams.
-- **Der [Bot](#bot),** in `bot`: sein `player` und `level`, sonst keins. Seine Einträge in `scores`, in den `throws` des Ausbullens und in den `players` der Zusammenfassung tragen `bot: true`.
+- **Der [Bot](#bot),** in `bot`: sein `player`, die Stärke `level`, die er gerade spielt, und [wer er ist und was er gerade macht](#bot), sonst keins. Seine Einträge in `scores`, in den `throws` des Ausbullens und in den `players` der Zusammenfassung tragen `bot: true`.
 - **Ein Ausbullen,** in `bull_off`: der `player` am Board, `rethrow`, `by_distance` und `throws` mit `player`, `name`, `hit` und `distance`.
 - **Die letzten 10 Legs,** in `legs`: `game`, `player`, `name`, `darts`, `average`, `checkout`, `ended` und `rounds` bei einem Leg, das die Rundengrenze entschieden hat.
 - **Das letzte beendete Match mehrerer Spieler,** in `summary`: `game`, `ended`, `winner` (keiner bei einem Unentschieden), `draw`, `legs_to_win`, `sets_to_win`, `double_out` und `players` mit `player`, `name`, `legs` (im ganzen Match gewonnen), `sets` und `darts` aller Spieler. X01 ergänzt `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` und `best_leg` (wenigste Darts eines gewonnenen Legs), Cricket `mpr`, `marks` und `best_leg`.
@@ -383,6 +385,8 @@ moments:
 | `drill_finished` | Ein Trainingsspiel ist zu Ende | `completed` (`false` bei einem verlorenen Bob's 27), `score`, `darts` |
 | `personal_best` | Die Aufnahme hat eine [Bestleistung](#bestleistungen-serie-und-tagesziel) übertroffen, eine höchste Aufnahme ab 100 Punkten. Gemeldet wird sie mit dem Dart, der sie bringt, und sie zählt, sobald die Darts gezogen sind | `record`, `value`, `previous`, `previous_name` |
 | `trick` | Die Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` wie im [Board-Ereignis](#board-ereignisse), und `dice`, eine Zahl von 0 bis 1, nach der jeder Bildschirm dieselbe Fassung wählt |
+| `bot_pace` | Der [Bot](#bot), der sich anpasst, hat mit der Aufnahme zugelegt oder nachgelassen; `seat` ist der des Bots | `trend` (`up` oder `down`), `before` und `level`, die Stärke, als er das zuletzt tat, und die, die er jetzt spielt |
+| `bot_closer` | Ein schwacher Bot geht den ersten Schritt näher an die Scheibe, weil er einige Aufnahmen lang nicht weiterkam; `seat` ist der des Bots | |
 
 - **`beds`** ist leer für jeden Dart einer Aufnahme, die als Punktzahl eingegeben wurde: Ihre Felder kennt niemand, und einen `dart` gibt es von ihr nicht.
 - **`scored`** ist, was das Spiel von einer Aufnahme zählt: was in X01 abgeht und was in den Partyspielen dazukommt, weniger als 0 für eine Aufnahme, die die Punkte halbiert. Bei Cricket, Killer und den Trainingsspielen ist es leer.
@@ -444,7 +448,8 @@ evening:
 
 <img src="images/de/bot-match.webp" alt="Animation: ein 301-Match auf der Anzeigetafel. Alex wirft und zieht die Darts, die drei Darts des Bots landen nacheinander, und Alex ist wieder am Board" width="760">
 
-- **Gegen den Computer spielen** in X01 und den Cricket-Spielen: Stell *Übungsspiel Bot-Stärke* auf den 3-Dart-Average, den er spielen soll, von 20 bis 120, starte ein Spiel mit `bot_level` oder setz ihn in der [Spielauswahl](cards.de.md#spielauswahl) der Anzeigetafel dazu. `0` spielt ohne ihn.
+- **Gegen den Computer spielen** in X01 und den Cricket-Spielen: Wähl in *Übungsspiel Bot*, wer der Bot ist, einer, der sich [dir anpasst](games.de.md#gegen-den-bot-spielen), oder ein Spieler von *Zum allerersten Mal* bis *Profi*, stell *Übungsspiel Bot-Stärke* auf den 3-Dart-Average, den er spielen soll, von 5 bis 120, starte ein Spiel mit `bot` oder `bot_level` oder setz ihn in der [Spielauswahl](cards.de.md#spielauswahl) der Anzeigetafel dazu. `0` spielt ohne ihn.
+- **Was er gerade macht:** Das Attribut `bot` von *Übungsspiel Restpunkte* und *Übungsspiel Ziel* hat den Platz des Bots als `player`, die Stärke `level`, die er gerade spielt, den Spieler `figure`, der er ist, etwa `pub`, und ob er sich anpasst (`adapts`); dann seine Laune `mood` und als `trend` `up` oder `down`, wenn er gerade zugelegt oder nachgelassen hat. `closer` sagt, dass er einen Schritt näher an der Scheibe steht, weil niemand weiterkommt.
 - **Sein Platz:** Der Bot sitzt nach den Spielern; mit *Übungsspiel Spielerzahl* auf 1 spielt also einer gegen den Bot, und mit dem Bot spielen bis zu drei Spieler. Partyspiele, Trainingsspiele und Turniere laufen ohne ihn.
 - **Sein Zug:** Der Bot wirft *Übungsspiel Bot-Pause* Sekunden, nachdem die Darts des Spielers vor ihm gezogen sind, Dart für Dart, und beendet seine Aufnahme nach derselben Pause. Seine Darts erscheinen auf den Karten wie erkannte, mit ihren Positionen, und lösen die üblichen Ereignisse mit `bot: true` aus. Wirft ein Spieler, während der Bot noch am Board ist, wirft der Bot den Rest seiner Aufnahme sofort, und die neuen Darts zählen für den Spieler.
 - **Wohin er zielt:** wie ein Spieler auf die Triple 20 zum Punkten, entlang des Checkout-Wegs und auf den [Stellwurf](#stellwürfe), wo es keinen Weg gibt; bei Cricket schließt er die Zahlen und punktet, solange er zurückliegt. Seine Darts streuen um den Zielpunkt, sodass sein Average seiner Stärke entspricht. [Wie der Bot spielt](how-it-works.de.md#bot).
@@ -868,7 +873,9 @@ Richtet ein Spiel mit einem Aufruf ein und startet es, für Automationen, Skript
 | `halve_on_miss` | `true`, `false` | Bermuda: ob eine Aufnahme ohne Treffer die Punkte halbiert |
 | `order` | `ascending`, `descending`, `random` | Die Reihenfolge von Round the World vor dem Bull |
 | `target_score` | 101–1001 | Die Punktzahl, bis zu der Gotcha zählt; `out_mode` entscheidet, wie es endet |
-| `bot_level` | `0` oder 20–120 | Gegen den [Bot](#bot) spielen, in X01 und den Cricket-Spielen, mit diesem 3-Dart-Average; `0` spielt ohne ihn |
+| `bot` | `off`, `adaptive`, `first_time`, `beginner`, `pub`, `club`, `pro` | Gegen den [Bot](#bot) spielen, in X01 und den Cricket-Spielen: gegen einen, der sich dir anpasst, oder gegen einen dieser Spieler; `off` spielt ohne ihn. Nicht zusammen mit `bot_level` |
+| `bot_mood` | `kind`, `even`, `tough` | Wie der Bot spielt, der sich anpasst: Er lässt dich öfter gewinnen, spielt auf Augenhöhe oder fordert dich heraus; das bleibt für die nächsten Spiele |
+| `bot_level` | `0` oder 5–120 | Gegen den [Bot](#bot) mit diesem 3-Dart-Average spielen, den er behält; `0` spielt ohne ihn |
 | `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |
 
 Im Einzelnen:

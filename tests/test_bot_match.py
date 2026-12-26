@@ -18,6 +18,7 @@ from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.errors import AutodartsConnectionError
 from custom_components.homedarts.local_api import AutodartsLocalClient
 from custom_components.homedarts.number import AutodartsBotLevel
+from custom_components.homedarts.profiles import Profile
 
 from .local_helpers import (
     S20,
@@ -32,7 +33,9 @@ from .local_helpers import (
     until,
 )
 from .test_play_comfort import act, kinds, receive, start, throws
+from .test_practice_bot import plain_bot
 from .test_practice_setup import select_game, set_number
+from .test_x01_rules_setup import select
 
 
 async def pass_time(hass, freezer, seconds: float) -> None:
@@ -65,7 +68,7 @@ async def test_the_bot_throws_after_the_players_visit(hass, aioclient_mock, free
     assert state(hass, "number", "practice_players") == "1"
     assert state(hass, "number", "practice_bot_level") == "120"
     remaining = hass.states.get(entity_id(hass, "sensor", "practice_remaining"))
-    assert remaining.attributes["bot"] == {"player": 2, "level": 120}
+    assert remaining.attributes["bot"] == plain_bot(2, 120)
     assert remaining.attributes["players"] == 2
     events = record(hass, coordinator)
     receive(coordinator, board(T20), board())
@@ -316,13 +319,13 @@ async def test_the_bot_settings(hass, aioclient_mock):
     await start(hass, "501")
     await set_number(hass, "practice_bot_level", 60)
     assert practice.bot_seat == 1 and state(hass, "number", "practice_players") == "1"
-    # There is no level from 1 to 19: a step down from 20 sends the bot home,
+    # There is no level from 1 to 4: a step down from 5 sends the bot home,
     # and a step up from 0 seats the weakest bot.
-    await set_number(hass, "practice_bot_level", 20)
-    await set_number(hass, "practice_bot_level", 19)
+    await set_number(hass, "practice_bot_level", 5)
+    await set_number(hass, "practice_bot_level", 4)
     assert practice.bot_level == 0 and practice.bot_seat is None
     await set_number(hass, "practice_bot_level", 1)
-    assert practice.bot_level == 20
+    assert practice.bot_level == 5
     await set_number(hass, "practice_bot_level", 60)
     with pytest.raises(ServiceValidationError) as error:
         await AutodartsBotLevel(entry.runtime_data.local).async_set_native_value(121)
@@ -382,7 +385,11 @@ async def test_the_bot_throws_with_its_cricket_scatter(hass, aioclient_mock, fre
     ) as throw:
         receive(coordinator, board(T20), board())
         await pass_time(hass, freezer, 1.1)
-    assert throw.call_args.kwargs == {"cricket": True, "three_in_a_bed": False}
+    assert throw.call_args.kwargs == {
+        "cricket": True,
+        "three_in_a_bed": False,
+        "closer": 0,
+    }
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -392,7 +399,7 @@ async def test_start_game_with_the_bot(hass, aioclient_mock):
     with pytest.raises(ServiceValidationError) as error:
         await start(hass, players=["A", "B", "C", "D"], bot_level=60)
     assert error.value.translation_key == "bot_seat"
-    for wrong in (10, 121):
+    for wrong in (4, 121):
         with pytest.raises(ServiceValidationError) as error:
             await start(hass, bot_level=wrong)
         assert error.value.translation_key == "invalid_bot_level"
@@ -416,3 +423,80 @@ async def test_tournaments_play_without_the_bot(hass, aioclient_mock):
     await act(hass, "start_tournament", players=["Alex", "Sam", "Kim"], game="301")
     assert practice.bot_level == 0 and practice.bot_seat is None
     assert len(practice.players) == 2
+
+
+async def test_who_the_bot_is_is_a_setting(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    practice = entry.runtime_data.local.games.practice
+    await start(hass, "501", players=["Alex"])
+    assert state(hass, "select", "practice_bot") == "off"
+    assert state(hass, "select", "practice_bot_mood") == "even"
+    await select(hass, "practice_bot", "first_time")
+    assert practice.bot_seat == 1 and practice.bot_level == 8
+    assert state(hass, "select", "practice_bot") == "first_time"
+    assert state(hass, "number", "practice_bot_level") == "8"
+    # A level between the players is one of its own, and stays where it is.
+    await set_number(hass, "practice_bot_level", 47)
+    assert state(hass, "select", "practice_bot") == "level"
+    await select(hass, "practice_bot", "level")
+    assert practice.bot_level == 47
+    # One that adapts begins with a guess for a player whom nobody knows.
+    await select(hass, "practice_bot", "adaptive")
+    assert state(hass, "select", "practice_bot") == "adaptive"
+    assert state(hass, "number", "practice_bot_level") == "25"
+    await select(hass, "practice_bot_mood", "tough")
+    assert state(hass, "number", "practice_bot_level") == "28"
+    assert state(hass, "select", "practice_bot_mood") == "tough"
+    # As it is now, it stays from here on.
+    await select(hass, "practice_bot", "level")
+    assert not practice.bot_adapts and practice.bot_level == 28
+    await select(hass, "practice_bot", "off")
+    assert practice.bot_seat is None
+    await select(hass, "practice_bot", "level")
+    assert practice.bot_level == 60
+    # With the bot, three players at most.
+    await select(hass, "practice_bot", "off")
+    await set_number(hass, "practice_players", 4)
+    with pytest.raises(ServiceValidationError) as error:
+        await select(hass, "practice_bot", "adaptive")
+    assert error.value.translation_key == "bot_seat"
+
+
+async def test_start_game_names_the_bot(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    practice = entry.runtime_data.local.games.practice
+    await start(hass, "501", players=["Alex"], bot="pub")
+    assert practice.bot_level == 35 and practice.bot_seat == 1
+    await start(hass, "501", players=["Alex"], bot="adaptive", bot_mood="kind")
+    assert practice.snapshot()["bot"]["adapts"] and practice.rival.mood == "kind"
+    # Without a word of the bot, it stays as it is; and so does its mood.
+    await start(hass, "cricket", players=["Alex"])
+    assert practice.bot_adapts and practice.bot_seat == 1
+    # The level of an older automation is a level that it keeps.
+    await start(hass, "501", players=["Alex"], bot_level=40)
+    assert not practice.bot_adapts and practice.bot_level == 40
+    await start(hass, "501", players=["Alex"], bot="off")
+    assert practice.bot_seat is None and practice.bot_level == 0
+    for wrong in ({"bot": "robot"}, {"bot": "pub", "bot_level": 40}, {"bot_mood": "x"}):
+        with pytest.raises(vol.Invalid):
+            await start(hass, **wrong)
+    with pytest.raises(ServiceValidationError) as error:
+        await start(hass, players=["A", "B", "C", "D"], bot="adaptive")
+    assert error.value.translation_key == "bot_seat"
+
+
+async def test_a_fair_start_takes_one_that_adapts_for_the_middle(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    practice = entry.runtime_data.local.games.practice
+    fair = {"players": ["Alex", "Sam"], "fair_start": True}
+    # Nobody knows anybody: all of them from the score of the game.
+    await start(hass, "501", bot="adaptive", **fair)
+    assert practice._starts() == [501, 501, 501]
+    for name, average in (("Alex", 60), ("Sam", 30)):
+        practice.profiles.players[name.lower()] = Profile(
+            name, x01_points=average * 10, x01_darts=30
+        )
+    await start(hass, "501", **fair)
+    assert practice._starts() == [501, 250, 380]
+    await start(hass, "501", bot="pro", **fair)
+    assert practice._starts() == [320, 160, 501]

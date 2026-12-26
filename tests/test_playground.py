@@ -110,6 +110,26 @@ SHOWS = (
         tricks=True,
     ),
     Show("501-four", "501", 4, wanted=("match_won",), skill=0.8, skip=20),
+    # A player who gets better and worse, and the bot that goes along.
+    Show(
+        "501-bot",
+        "501",
+        1,
+        {"bot_adapts": True},
+        ("bot_pace",),
+        first=("S20 S5 S1", "S20 S20 S5", "T20 T20 S20", "T20 T20 T20", "S5 S1 S5"),
+        moves=60,
+    ),
+    # Nobody hits a double: the beginner that the bot is steps closer to the board.
+    Show(
+        "301-beginner",
+        "301",
+        1,
+        {"bot_level": 8, "start_scores": [101, 32]},
+        ("bot_closer",),
+        first=("S20 S20 S20", *("S1 MISS MISS",) * 9),
+        moves=60,
+    ),
     Show("cricket", "cricket", wanted=("number_closed", "match_won")),
     Show("cricket-four", "cricket", 4, wanted=("number_closed", "match_won")),
     Show("cut-throat", "cut_throat", 3, wanted=("number_closed", "match_won")),
@@ -302,6 +322,12 @@ def played(show: Show) -> Recorder:
         over = drill["finished"] if drill else state["winner"] or state["draw"]
         if over and not beds:
             break
+        if games.practice.bot_up:
+            # The bot throws by itself, as its timer lets it.
+            games.bot_step()
+            play(games, board())
+            record.see(games.practice_snapshot()["visit"])
+            continue
         if complete(state, beds):
             visits.append(beds)
             beds, fixed = [], fixed[1:]

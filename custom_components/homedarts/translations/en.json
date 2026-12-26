@@ -573,6 +573,27 @@
           "sunday": "Sunday"
         }
       },
+      "practice_bot": {
+        "name": "Practice bot",
+        "state": {
+          "off": "No bot",
+          "adaptive": "Adapts to you",
+          "first_time": "First time ever",
+          "beginner": "Beginner",
+          "pub": "Pub player",
+          "club": "Club player",
+          "pro": "Pro",
+          "level": "Level of its own"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Practice bot mood",
+        "state": {
+          "kind": "Let me win more often",
+          "even": "Even",
+          "tough": "Challenge me"
+        }
+      },
       "practice_golf_holes": {
         "name": "Practice Golf holes"
       },
@@ -1191,7 +1212,7 @@
       "message": "There is no visit to undo. Undo takes back the last completed visit while no dart is on the board and neither the game nor the training session changed since."
     },
     "invalid_bot_level": {
-      "message": "The bot level is 0, for no bot, or a 3-dart average of 20 to 120."
+      "message": "The bot level is 0, for no bot, or a 3-dart average of 5 to 120."
     },
     "bot_seat": {
       "message": "With the bot, up to three players play: the bot takes the fourth seat."
@@ -1754,9 +1775,17 @@
           "name": "Gotcha target score",
           "description": "The score Gotcha counts up to, 101 to 1001; the out mode decides how it ends."
         },
+        "bot": {
+          "name": "Bot",
+          "description": "Who you play against in X01 and the Cricket games: one who adapts to you and plays about as well as you do after every visit, or a player from somebody who throws for the first time to a pro. Not together with Bot level."
+        },
+        "bot_mood": {
+          "name": "Bot mood",
+          "description": "How the bot that adapts plays against you: it lets you win more often, plays even or challenges you. It stays for the next games."
+        },
         "bot_level": {
           "name": "Bot level",
-          "description": "Play against the bot in X01 and the Cricket games: the 3-dart average it plays, 20 to 120; 0 plays without the bot. The bot takes the seat after the players."
+          "description": "Play against the bot in X01 and the Cricket games: the 3-dart average it plays, 5 to 120; 0 plays without the bot. The bot takes the seat after the players. Not together with Bot."
         }
       }
     },
@@ -2296,6 +2325,24 @@
         "jdc_challenge": "JDC Challenge",
         "singles": "Singles training",
         "treble_20": "99 at treble 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "No bot",
+        "adaptive": "Adapts to you",
+        "first_time": "First time ever",
+        "beginner": "Beginner",
+        "pub": "Pub player",
+        "club": "Club player",
+        "pro": "Pro"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Let me win more often",
+        "even": "Even",
+        "tough": "Challenge me"
       }
     },
     "world_order": {

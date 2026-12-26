@@ -467,7 +467,8 @@ An empty message stays silent. The score can use `remaining`, `checkout` (the ro
 | Rematch | In five languages | Sentences that play the match that has just ended once more. |
 | A player leaves | In five languages | Sentences that take a player, `{player}`, out of the match or the tournament. |
 | A player joins the tournament | In five languages | Sentences that bring a player, `{player}`, into the tournament being played. |
-| Bot level | 60 | The 3-dart average the bot plays when a sentence ends in "bot". |
+| Bot | The bot level below | Who the [bot](games.md#playing-against-the-bot) is when a sentence ends in "bot": one that adapts to you, or a player from *First time ever* to *Pro*. |
+| Bot level | 60 | The 3-dart average the bot plays when a sentence ends in "bot", with *The bot level below* as the bot. |
 | Board | | The board to play on. Needed only with more than one board. |
 
 Say for example:

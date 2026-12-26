@@ -573,6 +573,27 @@
           "sunday": "Domingo"
         }
       },
+      "practice_bot": {
+        "name": "Bot de la partida",
+        "state": {
+          "off": "Sin bot",
+          "adaptive": "Se adapta a ti",
+          "first_time": "La primera vez de su vida",
+          "beginner": "Principiante",
+          "pub": "Jugador de bar",
+          "club": "Jugador de club",
+          "pro": "Profesional",
+          "level": "Nivel propio"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Humor del bot de la partida",
+        "state": {
+          "kind": "Déjame ganar más a menudo",
+          "even": "De igual a igual",
+          "tough": "Rétame"
+        }
+      },
       "practice_golf_holes": {
         "name": "Hoyos de Golf de la partida"
       },
@@ -1191,7 +1212,7 @@
       "message": "No hay ninguna tirada que deshacer. Deshacer recupera la última tirada completada mientras no haya ningún dardo en la diana y ni la partida ni la sesión de entrenamiento hayan cambiado desde entonces."
     },
     "invalid_bot_level": {
-      "message": "El nivel del bot es 0 (sin bot) o una media de 3 dardos de 20 a 120."
+      "message": "El nivel del bot es 0 (sin bot) o una media de 3 dardos de 5 a 120."
     },
     "bot_seat": {
       "message": "Con el bot juegan hasta tres jugadores: el bot ocupa el cuarto puesto."
@@ -1754,9 +1775,17 @@
           "name": "Puntuación objetivo de Gotcha",
           "description": "La puntuación hasta la que cuenta Gotcha, de 101 a 1001; el modo de salida decide cómo termina."
         },
+        "bot": {
+          "name": "Bot",
+          "description": "Contra quién juegas en X01 y los juegos de Cricket: contra uno que se adapta a ti y tras cada tirada juega más o menos tan bien como tú, o contra un jugador, desde alguien que lanza por primera vez hasta un profesional. No junto con el nivel del bot."
+        },
+        "bot_mood": {
+          "name": "Humor del bot",
+          "description": "Cómo juega contra ti el bot que se adapta: te deja ganar más a menudo, juega de igual a igual o te reta. Se mantiene en las partidas siguientes."
+        },
         "bot_level": {
           "name": "Nivel del bot",
-          "description": "Juega contra el bot en X01 y los juegos de Cricket: la media de 3 dardos con la que juega, de 20 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores."
+          "description": "Juega contra el bot en X01 y los juegos de Cricket: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."
         }
       }
     },
@@ -2296,6 +2325,24 @@
         "jdc_challenge": "JDC Challenge",
         "singles": "Entrenamiento de simples",
         "treble_20": "99 al triple 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "Sin bot",
+        "adaptive": "Se adapta a ti",
+        "first_time": "La primera vez de su vida",
+        "beginner": "Principiante",
+        "pub": "Jugador de bar",
+        "club": "Jugador de club",
+        "pro": "Profesional"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Déjame ganar más a menudo",
+        "even": "De igual a igual",
+        "tough": "Rétame"
       }
     },
     "world_order": {

@@ -93,6 +93,10 @@ export function words(event: GameEvent): string {
       return event.owner.name;
     case "trick":
       return `${event.trick === "breakfast" ? event.value : event.mood} ${Math.floor(event.dice * 3)}`;
+    case "bot_pace":
+      return `${event.trend === "up" ? "+" : "-"} ${event.level - event.before} ${event.player.rival?.mood}`;
+    case "bot_closer":
+      return String(event.player.rival?.closer);
     case "target_done":
       return `${event.target} ${event.hits}`;
     default:

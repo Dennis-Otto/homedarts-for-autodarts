@@ -100,6 +100,8 @@ class Share(Kept):
     legs: int = 0
     matches: int = 0
     highest: int = 0
+    # How well the player throws now, see form.py.
+    form: dict[str, float] = field(default_factory=dict)
     # How often each trick came.
     came: dict[str, int] = field(default_factory=dict)
     # For each level of the tricks: what the cheers and the teasing add up to, the
@@ -113,7 +115,7 @@ class Share(Kept):
     @classmethod
     def restored(cls, saved: object) -> Self:
         made = super().restored(saved)
-        for counts in (made.came, made.account, made.quiet):
+        for counts in (made.form, made.came, made.account, made.quiet):
             only_numbers(counts)
         for names in (made.last, made.kind):
             names.update({key: str(name) for key, name in names.items()})
@@ -121,14 +123,15 @@ class Share(Kept):
         return made
 
     def join(self, other: Share) -> None:
-        """Takes over what another share of the same player has; the accounts of the
-        tricks are those of the other one, who threw last."""
+        """Takes over what another share of the same player has; the form and the
+        accounts of the tricks are those of the other one, who threw last."""
         self.here = self.here or other.here
         self.legs += other.legs
         self.matches += other.matches
         self.highest = max(self.highest, other.highest)
         for trick, times in other.came.items():
             self.came[trick] = self.came.get(trick, 0) + times
+        self.form = other.form or self.form
         self.account, self.quiet = other.account, other.quiet
         self.last, self.kind = other.last, other.kind
 

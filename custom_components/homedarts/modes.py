@@ -20,7 +20,8 @@ from collections.abc import Iterator
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from .checkout import checkout, setup
+from .bot import NEAR
+from .checkout import HIGHEST, checkout, setup
 from .cricket import (
     BED,
     CRICKET_GAMES,
@@ -46,6 +47,7 @@ from .cricket import (
 from .doubles import aimed_at, hits
 from .drills import CatchDrill, CheckoutDrill, Drill, TrebleDrill
 from .facts import Count, Fact, Leg, aim
+from .form import FEW_NUMBERS, Effort
 from .party import Gotcha, Killer, PartyGame, Shanghai, Visit, inner_single
 from .positions import SCORING_AIM, cricket_aims, x01_aims
 from .scoring import (
@@ -219,6 +221,20 @@ class GameMode:
         """What the tricks have to know of the game once the visit counts like this,
         besides what it counts: the parts of tricks.Seen that only some games have."""
         return {}
+
+    def effort(self) -> Effort | None:
+        """What the darts of the visit say of the player who threw them, before the
+        visit is booked, see form.py. None where the bot doesn't play, and for a visit
+        without darts."""
+        return None
+
+    def ending(self) -> bool:
+        """Whether the end of the leg is near for somebody."""
+        return False
+
+    def at_a_double(self) -> bool:
+        """Whether the next dart is thrown at the double that finishes the leg."""
+        return False
 
     def passes(self) -> bool:
         """Whether a visit without darts can end, so the next player throws."""
@@ -756,8 +772,24 @@ class X01Mode(MatchMode):
         With double in, darts before the opening double score nothing. Returns
         every dart thrown at the double that finishes, and whether it hit.
         """
-        match = self.match
         attempts: list[tuple[str, bool]] = []
+        for dart, points, aimed, double in self._at_doubles(player, darts, opening):
+            if aimed:
+                player.at_double += 1
+            if double:
+                attempts.append((double, hits(dart, double)))
+            if player.first9_darts < 9:
+                player.first9_darts += 1
+                # A bust visit scores nothing, not even its early darts.
+                player.first9_points += 0 if outcome == "bust" else points
+        return attempts
+
+    def _at_doubles(
+        self, player: Player, darts: int, opening: int
+    ) -> Iterator[tuple[dict[str, Any], int, bool, str | None]]:
+        """The darts of the visit that count, each with its points, whether it was
+        thrown at a double, and at which, if anybody knows."""
+        match = self.match
         running = player.remaining
         for index, dart in enumerate(match._thrown()[:darts]):
             points = score(dart, match.bull_mode) if index >= opening else 0
@@ -770,16 +802,35 @@ class X01Mode(MatchMode):
                 # A dart is thrown at a double when that double alone finishes.
                 double = aimed_at(running) if counts else None
                 aimed = double is not None
-            if aimed:
-                player.at_double += 1
-            if double:
-                attempts.append((double, hits(dart, double)))
-            if player.first9_darts < 9:
-                player.first9_darts += 1
-                # A bust visit scores nothing, not even its early darts.
-                player.first9_points += 0 if outcome == "bust" else points
+            yield dart, points, aimed, double
             running -= points
-        return attempts
+
+    def effort(self) -> Effort | None:
+        match = self.match
+        if not match._scoring():
+            return None
+        player = match.players[match.current]
+        opening = self._opening()
+        remaining, outcome, darts = self._evaluate()
+        tries = sum(aimed for *_, aimed, _ in self._at_doubles(player, darts, opening))
+        return Effort(
+            # Before the leg is open, a visit goes for a double, and one that busts was
+            # about to finish.
+            points=None
+            if opening or outcome == "bust"
+            else player.remaining - remaining,
+            left=player.remaining,
+            tries=tries,
+            hits=int(tries > 0 and outcome == "won"),
+            nowhere=player.remaining <= NEAR,
+        )
+
+    def ending(self) -> bool:
+        return min(player.remaining for player in self.match.players) <= HIGHEST[DOUBLE]
+
+    def at_a_double(self) -> bool:
+        remaining, _, _ = self._evaluate()
+        return self.match.double_out and aimed_at(remaining) is not None
 
     def _book_stats(self, checked_out: bool = True) -> None:
         """One record per leg for everybody at the board, then a fresh count.
@@ -1193,6 +1244,43 @@ class CricketMode(MatchMode):
                 if had < MARKS_TO_CLOSE <= has:
                     dead = all(other[row] >= MARKS_TO_CLOSE for other in others)
                     yield Fact("number_closed", {**told, "dead": dead}, at)
+
+    def effort(self) -> Effort | None:
+        match = self.match
+        thrown = match._scoring()
+        if not thrown:
+            return None
+        before, visit, numbers = (
+            match.players[match.current].marks,
+            self._play(),
+            self.numbers(),
+        )
+        # Whether the player still had a number to aim at: the bull is another matter,
+        # and so are doubles, triples and a bed.
+        aims = any(
+            number != BULL and mark < MARKS_TO_CLOSE
+            for number, mark in zip(numbers, before, strict=False)
+        )
+        marks = sum(
+            dart["multiplier"]
+            for dart in thrown
+            if dart["number"] in numbers and dart["number"] != BULL
+        )
+        closed = sum(visit.marks) > sum(before)
+        done = all(mark >= MARKS_TO_CLOSE for mark in visit.marks)
+        return Effort(
+            marks=marks if aims else None,
+            close=len(numbers) > FEW_NUMBERS,
+            nowhere=not closed and not (done and visit.counted),
+        )
+
+    def ending(self) -> bool:
+        """Somebody has closed two of three numbers."""
+        return any(
+            3 * sum(mark >= MARKS_TO_CLOSE for mark in player.marks)
+            >= 2 * len(player.marks)
+            for player in self.match.players
+        )
 
     def decisive(self) -> bool:
         """A dart closes one row, and the third one in the same bed that row besides:

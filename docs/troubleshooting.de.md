@@ -102,7 +102,7 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 - *Die Aufnahme hat schon drei Darts.*: Gib mit `homedarts.next_player` weiter oder zieh die Darts, bevor du den nächsten Dart eingibst.
 - *Die Aufnahme hat keine Darts zum Beenden.*: Ohne Darts gibt `homedarts.next_player` nur weiter, wo ein Spieler aussetzen darf: in X01, den Cricket- und den Partyspielen, nicht aber in Trainingsspielen, beim Ausbullen und während bei Killer die Zahlen gewählt werden.
 - *Es gibt keine Aufnahme zum Zurücknehmen.*: `homedarts.undo_visit` nimmt die letzte abgeschlossene Aufnahme zurück, solange kein Dart im Board steckt und sich weder das Spiel noch die Trainingssession seitdem geändert haben. Zieh zuerst die Darts; die Darts der aktuellen Aufnahme korrigierst du mit `homedarts.correct_dart`.
-- *Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 20 bis 120.*: Korrigiere `bot_level` in der Aktion oder die Einstellung *Übungsspiel Bot-Stärke*.
+- *Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 5 bis 120.*: Korrigiere `bot_level` in der Aktion oder die Einstellung *Übungsspiel Bot-Stärke*.
 - *Mit dem Bot spielen bis zu drei Spieler: …*: Der Bot bekommt in X01 und den Cricket-Spielen einen eigenen Platz. Spiel mit höchstens drei Spielern oder stell die Bot-Stärke auf 0.
 - *Der Exportordner … darf nicht versteckt sein, und Home Assistant muss dort Schreiben erlauben: …*: Lass den Ordner leer für `homedarts/exports` im Medienordner, oder wähle einen Ordner, der nicht mit einem Punkt beginnt, in `www`, in einem Medienordner oder in einem Ordner aus `allowlist_external_dirs`.
 - *Der Export konnte nicht geschrieben werden: …*: Der Ordner ist nicht beschreibbar oder der Speicher voll; die Meldung nennt den Grund.

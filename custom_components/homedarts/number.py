@@ -79,7 +79,7 @@ async def async_setup_entry(
     )
 
 
-def _check_seat(practice: PracticeGame, humans: int, level: int) -> None:
+def check_seat(practice: PracticeGame, humans: int, level: int) -> None:
     """Party games take eight players, the others four; the bot takes a seat of
     its own in X01 and the Cricket games."""
     if humans > practice.seats:
@@ -185,7 +185,7 @@ class AutodartsPracticeNumber(AutodartsStoredEntity, NumberEntity):
         if _unchanged(practice, int(value), self.native_value):
             return
         if self._key == "practice_players":
-            _check_seat(practice, int(value), practice.bot_level)
+            check_seat(practice, int(value), practice.bot_level)
             await self.coordinator.async_set_players(int(value))
         elif self._key == "practice_legs":
             await self.coordinator.async_set_match_format(legs=int(value))
@@ -424,9 +424,11 @@ class AutodartsTournamentPoints(AutodartsStoredEntity, NumberEntity):
 
 class AutodartsBotLevel(AutodartsStoredEntity, NumberEntity):
     """The bot's 3-dart average in X01 and the Cricket games; 0 plays without it.
+    That of a bot that adapts to the players changes by itself, and a number set by
+    hand is one that it keeps.
 
-    There is no level from 1 to 19: such a value steps on to the next level
-    in the direction of the change, from 0 up to 20 and from 20 down to 0.
+    There is no level from 1 to 4: such a value steps on to the next level
+    in the direction of the change, from 0 up to 5 and from 5 down to 0.
     """
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -451,7 +453,7 @@ class AutodartsBotLevel(AutodartsStoredEntity, NumberEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="invalid_bot_level"
             )
-        _check_seat(practice, practice.humans, level)
+        check_seat(practice, practice.humans, level)
         await self.coordinator.async_set_bot(level=level)
 
 

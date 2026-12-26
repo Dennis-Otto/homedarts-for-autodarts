@@ -483,6 +483,16 @@ class Teller(Moments):
             seat = self._match.legs[0]["player"]
         self.tell_best(visit, seat, best, now)
 
+    def tell_of_bot(
+        self, seat: int, kind: str, details: dict[str, Any], now: datetime
+    ) -> None:
+        """What the visit booked last did to the bot in this seat: it speeds up or
+        slackens with its players, or steps closer to the board."""
+        assert self._booked is not None
+        visit, _ = self._booked
+        entry = {"id": self._next(now), "visit": visit, "seat": seat, "type": kind}
+        self._keep(list(self.told), [{**entry, "dart": None, **details}])
+
     def complete(self) -> dict[str, Any] | None:
         """The visit on the board as it was told, once nothing more can be thrown in it;
         None before, and for one that went too far."""

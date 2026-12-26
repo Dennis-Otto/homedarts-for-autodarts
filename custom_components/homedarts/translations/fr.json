@@ -573,6 +573,27 @@
           "sunday": "Dimanche"
         }
       },
+      "practice_bot": {
+        "name": "Bot de la partie",
+        "state": {
+          "off": "Sans bot",
+          "adaptive": "S'adapte à vous",
+          "first_time": "Toute première fois",
+          "beginner": "Débutant",
+          "pub": "Joueur de bar",
+          "club": "Joueur de club",
+          "pro": "Pro",
+          "level": "Niveau à lui"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Humeur du bot de la partie",
+        "state": {
+          "kind": "Laissez-moi gagner plus souvent",
+          "even": "D'égal à égal",
+          "tough": "Mettez-moi au défi"
+        }
+      },
       "practice_golf_holes": {
         "name": "Trous de Golf de la partie"
       },
@@ -1191,7 +1212,7 @@
       "message": "Aucune volée à annuler. L'annulation reprend la dernière volée terminée tant qu'aucune fléchette n'est dans la cible et que ni la partie ni la session d'entraînement n'ont changé depuis."
     },
     "invalid_bot_level": {
-      "message": "Le niveau du bot vaut 0 (sans bot) ou une moyenne 3 fléchettes de 20 à 120."
+      "message": "Le niveau du bot vaut 0 (sans bot) ou une moyenne 3 fléchettes de 5 à 120."
     },
     "bot_seat": {
       "message": "Avec le bot, trois joueurs au maximum peuvent jouer\u00a0: le bot prend la quatrième place."
@@ -1754,9 +1775,17 @@
           "name": "Score cible de Gotcha",
           "description": "Le score jusqu'auquel Gotcha compte, de 101 à 1001\u00a0; le mode de sortie décide de la fin."
         },
+        "bot": {
+          "name": "Bot",
+          "description": "Contre qui vous jouez en X01 et dans les jeux de Cricket\u00a0: un bot qui s'adapte à vous et joue après chaque volée à peu près aussi bien que vous, ou un joueur, de quelqu'un qui lance pour la toute première fois jusqu'au pro. Pas en même temps que le niveau du bot."
+        },
+        "bot_mood": {
+          "name": "Humeur du bot",
+          "description": "Comment le bot qui s'adapte joue contre vous\u00a0: il vous laisse gagner plus souvent, joue d'égal à égal ou vous met au défi. Cela reste pour les parties suivantes."
+        },
         "bot_level": {
           "name": "Niveau du bot",
-          "description": "Jouez contre le bot en X01 et dans les jeux de Cricket\u00a0: la moyenne 3 fléchettes qu'il joue, de 20 à 120\u00a0; 0 joue sans le bot. Le bot prend la place après les joueurs."
+          "description": "Jouez contre le bot en X01 et dans les jeux de Cricket\u00a0: la moyenne 3 fléchettes qu'il joue, de 5 à 120\u00a0; 0 joue sans le bot. Le bot prend la place après les joueurs. Pas en même temps que Bot."
         }
       }
     },
@@ -2296,6 +2325,24 @@
         "jdc_challenge": "JDC Challenge",
         "singles": "Entraînement aux simples",
         "treble_20": "99 au triple 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "Sans bot",
+        "adaptive": "S'adapte à vous",
+        "first_time": "Toute première fois",
+        "beginner": "Débutant",
+        "pub": "Joueur de bar",
+        "club": "Joueur de club",
+        "pro": "Pro"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Laissez-moi gagner plus souvent",
+        "even": "D'égal à égal",
+        "tough": "Mettez-moi au défi"
       }
     },
     "world_order": {

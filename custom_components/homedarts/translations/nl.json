@@ -573,6 +573,27 @@
           "sunday": "Zondag"
         }
       },
+      "practice_bot": {
+        "name": "Oefenspel bot",
+        "state": {
+          "off": "Geen bot",
+          "adaptive": "Past zich aan jou aan",
+          "first_time": "Allereerste keer",
+          "beginner": "Beginner",
+          "pub": "Kroegspeler",
+          "club": "Clubspeler",
+          "pro": "Prof",
+          "level": "Eigen niveau"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Oefenspel bothumeur",
+        "state": {
+          "kind": "Laat me vaker winnen",
+          "even": "Gelijk op",
+          "tough": "Daag me uit"
+        }
+      },
       "practice_golf_holes": {
         "name": "Oefenspel Golf-holes"
       },
@@ -1191,7 +1212,7 @@
       "message": "Er is geen beurt om ongedaan te maken. Ongedaan maken neemt de laatste afgeronde beurt terug zolang er geen dart in het bord zit en het spel en de trainingssessie sindsdien niet zijn veranderd."
     },
     "invalid_bot_level": {
-      "message": "Het botniveau is 0 (geen bot) of een 3-dart-gemiddelde van 20 tot 120."
+      "message": "Het botniveau is 0 (geen bot) of een 3-dart-gemiddelde van 5 tot 120."
     },
     "bot_seat": {
       "message": "Met de bot spelen maximaal drie spelers: de bot neemt de vierde plaats in."
@@ -1754,9 +1775,17 @@
           "name": "Gotcha-doelscore",
           "description": "De score waartot Gotcha telt, 101 tot 1001; de out-modus bepaalt hoe het eindigt."
         },
+        "bot": {
+          "name": "Bot",
+          "description": "Tegen wie je speelt in X01 en de Cricket-spellen: tegen een bot die zich aan jou aanpast en na elke beurt ongeveer zo goed speelt als jij, of tegen een speler, van iemand die voor het allereerst gooit tot een prof. Niet samen met het botniveau."
+        },
+        "bot_mood": {
+          "name": "Bothumeur",
+          "description": "Hoe de bot die zich aanpast tegen jou speelt: hij laat je vaker winnen, speelt gelijk op of daagt je uit. Dat blijft zo voor de volgende spellen."
+        },
         "bot_level": {
           "name": "Botniveau",
-          "description": "Speel tegen de bot in X01 en de Cricket-spellen: het 3-dart-gemiddelde waarop hij speelt, 20 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in."
+          "description": "Speel tegen de bot in X01 en de Cricket-spellen: het 3-dart-gemiddelde waarop hij speelt, 5 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in. Niet samen met Bot."
         }
       }
     },
@@ -2296,6 +2325,24 @@
         "jdc_challenge": "JDC Challenge",
         "singles": "Singletraining",
         "treble_20": "99 op triple 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "Geen bot",
+        "adaptive": "Past zich aan jou aan",
+        "first_time": "Allereerste keer",
+        "beginner": "Beginner",
+        "pub": "Kroegspeler",
+        "club": "Clubspeler",
+        "pro": "Prof"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Laat me vaker winnen",
+        "even": "Gelijk op",
+        "tough": "Daag me uit"
       }
     },
     "world_order": {

@@ -64,6 +64,7 @@ import {
   tournamentStartData,
   tournamentView,
 } from "./tournament.js";
+import { botName } from "./bot-picker.js";
 import {
   lobbyAverages,
   lobbyChange,
@@ -539,7 +540,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .dart.bot { background: color-mix(in srgb, var(--ad-accent) 10%, var(--ad-own-tile, transparent)); }
   /* A dart that counted nothing in a Cricket game. */
   .dart.dead .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
-  .lobby-player.bot .bot-icon { font-size: 1.3em; }
   .sum .muted { color: inherit; }
   .sum .value { font-size: clamp(22px, 4.2cqi, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   /* The new game screen: large targets for a finger, readable from the oche. */
@@ -622,7 +622,29 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby-start.own b { color: var(--ad-accent-text); }
   .lobby-player .lobby-start button { min-width: 40px; }
   .lobby-from { font-size: .85em; font-weight: 400; color: var(--ad-muted-text); font-variant-numeric: tabular-nums; }
-  .lobby-player .bot-match { padding: 0 12px; }
+  /* Who the bot is: a tile for each, the one that adapts across the whole width. */
+  .bot-picture { flex: none; width: 44px; height: 44px; margin: -6px 0; }
+  .bot-picture :is(.line, .way) { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .bot-picture .way { stroke-width: 4.5; }
+  .bot-is { font-size: .8em; font-weight: 400; color: var(--ad-muted-text); }
+  .bot-picker { display: grid; gap: 8px; margin-top: 16px; }
+  .bot-picker .section-label { margin-bottom: 0; }
+  /* The last ones share what is left of their row. */
+  .bot-figures { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lobby .bot-figure {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px; text-align: left; line-height: 1.25; font-weight: 400;
+  }
+  .bot-figures .bot-figure { flex: 1 1 9.5em; flex-direction: column; align-items: flex-start; gap: 6px; justify-content: flex-start; }
+  .bot-figure .bot-picture { width: 52px; height: 52px; margin: 0; }
+  .bot-who { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .bot-who b { display: block; font-size: 1.1em; }
+  .bot-who > span { font-size: .85em; color: var(--ad-muted-text); }
+  .lobby [aria-pressed="true"] .bot-who > span { color: inherit; }
+  .bot-moods { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bot-tips { margin: 0; font-size: .85em; line-height: 1.4; }
+  .bot-by-number { justify-self: start; }
+  .bot-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(16px, 2cqi, 24px); }
+  .bot-number .muted { flex: 1 1 12em; font-size: .75em; }
   .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
@@ -1855,6 +1877,8 @@ export function scoreboardCard(PadCard) {
         draw_points: this._number("tournamentDrawPoints"),
         loss_points: this._number("tournamentLossPoints"),
         bot: this._number("botLevel"),
+        bot_kind: this._state("botKind")?.state,
+        bot_mood: this._state("botMood")?.state,
       };
     }
 
@@ -2023,7 +2047,7 @@ export function scoreboardCard(PadCard) {
         const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
         return `${name} ${choice.starts[index] || choice.game}`;
       }
-      return action === "bot" && choice.bot ? `${this._t("bot")} ${choice.bot}` : "";
+      return action === "bot" && choice.bot ? `${this._t("bot")} ${botName(choice, (key) => this._t(key))}` : "";
     }
 
     _say(text) {

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from .bot import BOT_DARTS, Bot, aim_dart
+from .bot import BOT_DARTS, MIN_LEVEL, Bot, aim_dart
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
@@ -177,6 +177,7 @@ class BoardGames:
         self.manual = ManualDarts()
         # Its darts can be seeded, for tests and the recording of the demo.
         self.bot = Bot(rng)
+        self.practice.rival.rng = self.bot.rng
         self._reports = reports
         # Raised with every change of the training or the games, which the
         # coordinator then saves; the entities' data carries it.
@@ -1031,6 +1032,8 @@ class BoardGames:
         holes: int | None = None,
         rounds: int | None = None,
         bot_level: int | None = None,
+        bot_adapts: bool = False,
+        bot_mood: str | None = None,
         in_mode: str | None = None,
         out_mode: str | None = None,
         bull_mode: str | None = None,
@@ -1041,7 +1044,8 @@ class BoardGames:
     ) -> None:
         """Set up a practice game in one step; unset values stay as they are.
         Double in and double out set the In and Out mode to double or straight.
-        A fair start sets the start scores of an X01 game from the averages."""
+        A fair start sets the start scores of an X01 game from the averages. A bot
+        that adapts to the players needs no level."""
         practice = self.practice
         if names and not all(valid_name(name) for name in names):
             raise ActionRefused("invalid_player_name")
@@ -1077,7 +1081,7 @@ class BoardGames:
             start_scores = self._fair_starts(
                 game,
                 len(names) if names else practice.humans,
-                practice.bot_level if bot_level is None else bot_level,
+                self._fair_bot(bot_level, bot_adapts),
             )
         if start_scores is not None:
             # Players without a start score of their own play the game's.
@@ -1089,8 +1093,13 @@ class BoardGames:
         # The players besides the bot, counted before a new level of the bot
         # changes which seat is its own.
         humans = practice.humans
-        if bot_level is not None:
-            practice.bot_level = bot_level
+        if bot_mood is not None:
+            practice.rival.mood = bot_mood
+        if bot_adapts:
+            # Its level comes with its players, once they have their seats.
+            practice.bot_adapts, practice.bot_level = True, MIN_LEVEL
+        elif bot_level is not None:
+            practice.bot_adapts, practice.bot_level = False, bot_level
         practice.play(game, len(names) if names else humans)
 
     @property
@@ -1155,16 +1164,28 @@ class BoardGames:
             and practice.decides
         )
 
-    def _fair_starts(self, game: int, humans: int, bot_level: int) -> list[int]:
+    def _fair_bot(self, level: int | None, adapts: bool) -> int | None:
+        """The level that a fair start knows the bot by, 0 without it, and None for one
+        that adapts: it plays like the players, whoever they are."""
+        practice = self.practice
+        if adapts or (level is None and practice.bot_adapts):
+            return None
+        return practice.bot_level if level is None else level
+
+    def _fair_starts(self, game: int, humans: int, bot_level: int | None) -> list[int]:
         """The fair start score of each seat, or of each team: the players by
-        their recent average, and the bot by its level, which is its average."""
+        their recent average, and the bot by its level, which is its average, or by the
+        middle of the players to whom it adapts."""
         practice = self.practice
         # Players of a party game who get no seat here count for nobody.
-        humans = min(humans, MAX_PLAYERS - bool(bot_level))
+        humans = min(humans, MAX_PLAYERS - (bot_level != 0))
         averages: list[float | None] = [
             practice.profiles.recent_average(name) for name in practice.names[:humans]
         ]
-        if bot_level:
+        if bot_level is None:
+            known = [average for average in averages if average]
+            averages.append(sum(known) / len(known) if known else None)
+        elif bot_level:
             averages.append(float(bot_level))
         if practice.teams and len(averages) == TEAM_PLAYERS:
             averages = team_averages(averages)
@@ -1293,9 +1314,10 @@ class BoardGames:
         bed, three_in_a_bed = aim_dart(self.practice.snapshot())
         dart, position = self.bot.throw(
             bed,
-            self.practice.bot_level,
+            self.practice.bot_throws,
             cricket=self.practice.cricket is not None,
             three_in_a_bed=three_in_a_bed,
+            closer=self.practice.bot_closer,
         )
         self.manual.add(dart, position, "bot")
 

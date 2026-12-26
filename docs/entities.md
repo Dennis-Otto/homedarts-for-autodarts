@@ -306,7 +306,9 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 | Practice Round the World order | Select, *Configuration* | The order of [Round the World](#party-games) before the bull: `ascending` (1 to 20, the default), `descending` (20 to 1) or `random`, new for every leg. |
 | Practice Gotcha target score | Number, *Configuration* | 101–1001, the score [Gotcha](#party-games) counts up to; `301` by default. A change starts a game of Gotcha anew; the leg ends as *Practice out mode* asks. |
 | Practice manual entry | Switch, *Configuration* | Darts can be [entered by hand](#corrections-and-darts-entered-by-hand), with [`homedarts.throw_dart`](#enter-a-dart-homedartsthrow_dart) or the scoreboard's keypad. Off by default. |
-| Practice bot level | Number, *Configuration* | The 3-dart average the [bot](#bot) plays, 20–120; `0`, the default, plays without the bot. A change starts a new match. |
+| Practice bot | Select, *Configuration* | Who the [bot](#bot) is: `off`, the default, `adaptive`, which adapts to the players, `first_time`, `beginner`, `pub`, `club`, `pro`, or `level`, a level of its own from *Practice bot level*. Seating the bot or sending it home starts a new match. |
+| Practice bot mood | Select, *Configuration* | How the bot that adapts plays: `kind` lets you win more often, `even`, the default, or `tough` challenges you. |
+| Practice bot level | Number, *Configuration* | The 3-dart average the [bot](#bot) plays, 5–120; `0`, the default, plays without the bot. While the bot adapts, it is the level it plays now, and a number set by hand is one that it keeps. |
 | Practice bot delay | Number, *Configuration* | Seconds before each of the bot's darts and before its visit ends, 0–10 in steps of 0.5; `2` by default. |
 
 In detail:
@@ -340,7 +342,7 @@ In detail:
 - **What the evening has brought,** in `evening`: [who has won what, over all games](#the-evening-so-far).
 - **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average`, in a team match the `team`, and `key`, which stays the same for a player to the end of the match, also when the players behind somebody who left move up or a player gets another name, and `lead`, which says from 0 to 1 how far the player is ahead in the leg: how many good visits the best of the others needs to catch up, where 1 is five of them, or the whole leg where that is shorter ([what a good visit is](how-it-works.md#how-a-game-stands)).
 - **Teams,** in `teams` in a [team match](#teams-and-start-scores), otherwise none: `team`, `name` and `players` of both.
-- **The [bot](#bot),** in `bot`: its `player` and `level`, otherwise none. Its entries in `scores`, in the `throws` of the bull-off and in the `players` of the summary carry `bot: true`.
+- **The [bot](#bot),** in `bot`: its `player`, the `level` it plays now, and [who it is and what it is doing](#bot), otherwise none. Its entries in `scores`, in the `throws` of the bull-off and in the `players` of the summary carry `bot: true`.
 - **A bull-off,** in `bull_off`: the `player` at the board, `rethrow`, `by_distance` and `throws` with `player`, `name`, `hit` and `distance`.
 - **The last 10 legs,** in `legs`: `game`, `player`, `name`, `darts`, `average`, `checkout`, `ended`, and `rounds` for a leg the round limit decided.
 - **The last finished match of several players,** in `summary`: `game`, `ended`, `winner` (none for a draw), `draw`, `legs_to_win`, `sets_to_win`, `double_out` and `players` with `player`, `name`, `legs` (won in the whole match), `sets` and `darts` of everybody. X01 adds `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` and `best_leg` (fewest darts of a won leg), Cricket `mpr`, `marks` and `best_leg`.
@@ -383,6 +385,8 @@ moments:
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
 | `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on. It is told with the dart that sets it, and counts once the darts are pulled | `record`, `value`, `previous`, `previous_name` |
 | `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
+| `bot_pace` | The [bot](#bot) that adapts has sped up or slackened with the visit; `seat` is that of the bot | `trend` (`up` or `down`), `before` and `level`, the level when it last did so and the one it plays now |
+| `bot_closer` | A weak bot takes the first step closer to the board, as it has got nowhere for some visits; `seat` is that of the bot | |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
 - **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.
@@ -444,7 +448,8 @@ evening:
 
 <img src="images/en/bot-match.webp" alt="Animation: a 301 match on the scoreboard. Alex throws and pulls the darts, the bot's three darts land one by one, and Alex is at the board again" width="760">
 
-- **Play against the computer** in X01 and the Cricket games: set *Practice bot level* to the 3-dart average it plays, from 20 to 120, or start a game with `bot_level`, or seat it on the scoreboard's [new game screen](cards.md#new-game-screen). `0` plays without it.
+- **Play against the computer** in X01 and the Cricket games: choose who the bot is in *Practice bot*, one that [adapts to you](games.md#playing-against-the-bot) or a player from *First time ever* to *Pro*, set *Practice bot level* to the 3-dart average it plays, from 5 to 120, start a game with `bot` or `bot_level`, or seat it on the scoreboard's [new game screen](cards.md#new-game-screen). `0` plays without it.
+- **What it is doing now:** the attribute `bot` of *Practice remaining score* and *Practice target* has the seat of the bot as `player`, the `level` it plays now, the `figure` it is, such as `pub`, and whether it `adapts`; then its `mood`, and `up` or `down` as `trend` while it has just sped up or slackened. `closer` says that it stands a step closer to the board, because nobody gets anywhere.
 - **Its seat:** the bot sits after the players, so one player plays against the bot with *Practice players* at 1; with the bot, up to three players play. Party games, training games and tournaments are played without it.
 - **Its turn:** the bot throws *Practice bot delay* seconds after the darts of the player before were pulled, dart by dart, and ends its visit after the same pause. Its darts show on the cards like detected ones, with their positions, and fire the usual events with `bot: true`. If a player throws while the bot is still at the board, the bot throws the rest of its visit at once, and the new darts count for the player.
 - **How it aims:** like a player, at the treble 20 to score, along the checkout route, and at the [setup](#setup-hints) where no route exists; in Cricket it closes the numbers and scores while behind. Its darts scatter around the aim point so that its average matches its level. [How the bot plays](how-it-works.md#bot).
@@ -868,7 +873,9 @@ Sets up and starts a game in one call, for automations, scripts, dashboard butto
 | `halve_on_miss` | `true`, `false` | Bermuda: whether a visit without a hit halves the points |
 | `order` | `ascending`, `descending`, `random` | The order of Round the World before the bull |
 | `target_score` | 101–1001 | The score Gotcha counts up to; `out_mode` decides how it ends |
-| `bot_level` | `0` or 20–120 | Play against the [bot](#bot) in X01 and the Cricket games, at this 3-dart average; `0` plays without it |
+| `bot` | `off`, `adaptive`, `first_time`, `beginner`, `pub`, `club`, `pro` | Play against the [bot](#bot) in X01 and the Cricket games: one that adapts to you, or one of these players; `off` plays without it. Not together with `bot_level` |
+| `bot_mood` | `kind`, `even`, `tough` | How the bot that adapts plays: it lets you win more often, plays even or challenges you; it stays for the next games |
+| `bot_level` | `0` or 5–120 | Play against the [bot](#bot) at this 3-dart average, which it keeps; `0` plays without it |
 | `config_entry_id` | HomeDarts entry | Only needed with more than one board |
 
 In detail:

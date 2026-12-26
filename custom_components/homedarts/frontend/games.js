@@ -22,6 +22,22 @@ const teamOf = (score) => (Number.isInteger(score.team) ? score.team : null);
 // Whether a seat among the scores is the bot's.
 export const botOf = (score) => ({ bot: score.bot === true });
 
+// The bot of a game: the level it plays now, and the player that this is, if it is one of
+// them; whether it adapts, and has just sped up or slackened with its players; and whether it
+// stands closer to the board, as nobody gets anywhere. Null without one.
+export function botView(bot) {
+  if (!Number.isInteger(bot?.player)) return null;
+  return {
+    player: bot.player,
+    level: bot.level,
+    figure: named(bot.figure),
+    adapts: bot.adapts === true,
+    mood: named(bot.mood),
+    trend: ["up", "down"].includes(bot.trend) ? bot.trend : null,
+    closer: bot.closer === true,
+  };
+}
+
 // Who wins the leg with the darts on the board, and what the leg decides: not always the player
 // at the board, as in Killer and in Cut-Throat a dart can make somebody else win. Null while the
 // leg goes on.
@@ -104,7 +120,7 @@ export function practiceView(state) {
     teams: teamsView(attributes.teams),
     route: route.filter((bed) => hitBeds(bed).length),
     setup: setupView(attributes.setup),
-    botLevel: finite(attributes.bot?.level),
+    bot: botView(attributes.bot),
     bust: attributes.bust === true,
     won: attributes.won === true,
     darts: finite(attributes.darts) ?? 0,
@@ -244,6 +260,7 @@ export function cricketView(state) {
   const aim = (target) => hitBeds(target).length || (wild && ["D", "T"].includes(target));
   return {
     kind: attributes.game,
+    bot: botView(attributes.bot),
     numbers,
     targets,
     // The row to aim at, as a triple can also count for triples in Wild Mouse.

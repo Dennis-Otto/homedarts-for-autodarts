@@ -94,6 +94,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       seat: player,
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,
+      rival: seat.bot === true ? rivalOf(attributes.bot) : null,
       avatar: ui.avatar(shown),
       dart: dartFor(attributes.darts_worn?.[player - 1]),
       team: whole(seat.team),
@@ -107,6 +108,17 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       ...(score && !bullOff ? { ...values(score), ...own(score) } : {}),
     };
   });
+}
+
+// The bot as an opponent: who it is, and how it goes along with its players.
+function rivalOf(bot) {
+  return {
+    figure: text(bot?.figure),
+    adapts: bot?.adapts === true,
+    mood: text(bot?.mood),
+    trend: text(bot?.trend),
+    closer: bot?.closer === true,
+  };
 }
 
 // A side for each player, or for each of the two teams, with what both partners share.

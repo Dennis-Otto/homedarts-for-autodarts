@@ -30,6 +30,7 @@ from custom_components.homedarts.practice import (
     X01_RULES,
     PracticeGame,
 )
+from custom_components.homedarts.rival import MOODS
 from custom_components.homedarts.scoring import BULL_MODES, MODES, STRAIGHT
 from custom_components.homedarts.training import TrainingSession, segments
 
@@ -170,9 +171,15 @@ class PracticeMachine(RuleBasedStateMachine):
         self.darts, self.positions = [], []
         self._track()
 
-    @rule(level=st.sampled_from([0, 0, 19, 20, 60, 120]))
+    @rule(level=st.sampled_from([0, 0, 4, 8, 20, 60, 120]))
     def bot(self, level) -> None:
         self.game.set_bot(level)
+        self.checkpoint = None
+
+    @rule(mood=st.sampled_from(list(MOODS)))
+    def adapting_bot(self, mood) -> None:
+        self.game.set_mood(mood)
+        self.game.adapt_bot()
         self.checkpoint = None
 
     @rule(seed=st.integers(0, 2**16))
@@ -192,8 +199,9 @@ class PracticeMachine(RuleBasedStateMachine):
                 break
             dart, position = bot.throw(
                 aim(snapshot),
-                self.game.bot_level,
+                self.game.bot_throws,
                 cricket=snapshot["game"] in CRICKET_GAMES,
+                closer=self.game.bot_closer,
             )
             self.darts.append(bed_name(dart["number"], dart["multiplier"]))
             self.positions.append(position)
@@ -330,13 +338,16 @@ class PracticeMachine(RuleBasedStateMachine):
         game = self.game
         seat = game.bot_seat
         snapshot = game.snapshot()
-        assert game.bot_level == 0 or 20 <= game.bot_level <= 120
+        assert game.bot_level == 0 or 5 <= game.bot_level <= 120
         if seat is None:
             assert snapshot["bot"] is None
             assert game.humans == len(game.players)
             return
         assert seat == len(game.players) - 1 and 1 <= game.humans <= MAX_PLAYERS - 1
-        assert snapshot["bot"] == {"player": seat + 1, "level": game.bot_level}
+        assert (
+            snapshot["bot"].items()
+            >= {"player": seat + 1, "level": game.bot_level}.items()
+        )
         assert snapshot["scores"][seat]["bot"] is True
         assert snapshot["scores"][seat]["name"] is None
         # The bot plays X01 and the Cricket games only.
@@ -627,7 +638,7 @@ class VisitMachine(RuleBasedStateMachine):
     def the_game_stays_consistent(self) -> None:
         snapshot = self.game.snapshot()
         json.dumps(snapshot)
-        assert snapshot["bot"] == {"player": 2, "level": 60}
+        assert snapshot["bot"].items() >= {"player": 2, "level": 60}.items()
         for score in snapshot["scores"]:
             assert 0 <= score["remaining"] <= 301
 

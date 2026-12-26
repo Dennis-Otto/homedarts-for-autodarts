@@ -63,7 +63,13 @@ const SINGLE_GAME_KEYS = [
   "number.practice_gotcha_target",
 ];
 
-const BOT_KEYS = ["number.practice_bot_level", "number.practice_bot_delay", "switch.practice_manual_entry"];
+const BOT_KEYS = [
+  "select.practice_bot",
+  "select.practice_bot_mood",
+  "number.practice_bot_level",
+  "number.practice_bot_delay",
+  "switch.practice_manual_entry",
+];
 
 // The settings of the next tournament and its buttons; the sensor gets a tile. A row that
 // only some formats have shows with those.

@@ -54,6 +54,7 @@
           - custom_components/homedarts/doubles.py
           - custom_components/homedarts/drills.py
           - custom_components/homedarts/facts.py
+          - custom_components/homedarts/form.py
           - custom_components/homedarts/games.py
           - custom_components/homedarts/games_coordinator.py
           - custom_components/homedarts/lifecycle.py
@@ -64,8 +65,10 @@
           - custom_components/homedarts/party.py
           - custom_components/homedarts/plans.py
           - custom_components/homedarts/practice.py
+          - custom_components/homedarts/rival.py
           - custom_components/homedarts/scoring.py
           - custom_components/homedarts/tournament.py
+          - tests/test_adapting_bot.py
           - tests/test_board.py
           - tests/test_bot*.py
           - tests/test_checkout.py
@@ -73,12 +76,14 @@
           - tests/test_doubles.py
           - tests/test_*drills.py
           - tests/test_facts*.py
+          - tests/test_form.py
           - tests/test_games.py
           - tests/test_manual_board.py
           - tests/test_manual_darts.py
           - tests/test_modes.py
           - tests/test_party*.py
           - tests/test_plans.py
+          - tests/test_rival.py
           - tests/test_tournament*.py
 "area: statistics":
   - changed-files:
