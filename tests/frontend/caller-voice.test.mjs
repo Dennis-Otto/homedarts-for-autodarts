@@ -663,7 +663,8 @@ test("an unknown pack, or a Home Assistant that cannot hand out its files, leave
   heard.length = 0;
 });
 
-test("for a blind player, the pack calls every dart and the route that is left, the browser what it lacks", async () => {
+test("for a blind player, the pack calls every dart and the route that is left, the browser what it lacks", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
   window.AudioContext = FakeAudioContext;
   const beds = { ...SOUNDS, t20: [url("t20.mp3")], d20: [url("d20.mp3")] };
   const wiring = homeAssistant({ pack: { pack: "russ-bray", sounds: beds } });
@@ -678,6 +679,8 @@ test("for a blind player, the pack calls every dart and the route that is left, 
     { ...visit(T20, dart(20, 2)), ...x01(0, ["T20", "D20"], { won: true }) },
   ]) {
     next = update(next, states);
+    // Whoever has to hear the calls takes their time.
+    t.mock.timers.tick(4000);
     card.hass = next;
     said.push(...(await played()));
   }
