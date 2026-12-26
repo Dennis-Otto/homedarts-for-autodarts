@@ -316,7 +316,7 @@ export default {
   "voice_feeling_lively": "Levendig",
   "voice_feeling_party": "Feest",
   "voice_feeling_hint": "Levendig viert de grote momenten en zegt ze op twee of drie manieren. Feest doet er bij elke tekst nog wat bij.",
-  "voice_with_moods": "met stemmingen",
+  "voice_with_moods": "Met stemmingen: {voice}",
   "voice_moods": "Deze stem kent stemmingen. Tik er een aan om hem te horen:",
   "voice_no_moods": "Deze stem kent geen stemmingen: ze roept alleen wat levendiger waar een uitroepteken staat.",
   "voice_more_moods": "Piper heeft ook een stem met stemmingen: {voice}. Werk Piper bij of kies haar daar, dan staat ze hier.",

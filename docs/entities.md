@@ -1234,7 +1234,7 @@ response_variable: sound
 
 ### Record a voice pack: `homedarts.generate_voice_pack`
 
-Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine of Home Assistant: every call of the caller in 474 sounds, named as in the voice packs of darts-caller where it has the call, in `homedarts/voices` of the media folder. With [Piper](https://www.home-assistant.io/integrations/piper/), the voice never leaves your home. For administrators; automations can use it, too.
+Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine of Home Assistant: every call of the caller, the great ones in several takes, in about 590 sounds, named as in the voice packs of darts-caller where it has the call, in `homedarts/voices` of the media folder. With [Piper](https://www.home-assistant.io/integrations/piper/), the voice never leaves your home. For administrators; automations can use it, too.
 
 | Field | Values | Description |
 | --- | --- | --- |
@@ -1242,6 +1242,7 @@ Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine o
 | `language` | language | The language of the voice as the engine lists it, such as `en-GB` or `en_GB`; required. |
 | `pack` | folder name | The name of the pack, up to 64 letters, digits, spaces, dots, dashes and underscores, such as `piper-en`; required |
 | `voice` | text | A voice of the engine, such as `en_GB-alan-medium` for Piper; without one, the engine's own |
+| `feeling` | `sober`, `lively`, `party` | [How the calls sound](scoreboard.md#moods-and-party), `lively` by default; `sober` has every call once, about 500 sounds |
 
 In detail:
 
@@ -1256,7 +1257,7 @@ data:
   pack: piper-en
 ```
 
-The pack has the points `0`, said as "No score", to `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` to `yr_170`, and every dart for the dart caller: `s1` to `s20`, `d1` to `d20`, `t1` to `t20`, `bull`, `bullseye` and `outside`, and `bs_target_is` and `bs_any_double` for the targets of the training and party games, and [the calls that darts-caller has no file for](scoreboard.md#voice-packs). The names of players are only in a pack recorded in [the settings of the caller](scoreboard.md#a-better-voice), which list the engines to choose from. It takes as long as the engine needs for 474 short sentences, a few minutes. One pack is recorded at a time; a second call meanwhile is refused. The sounds are recorded next to the pack and replace it only when all of them are done, so a pack that fails halfway leaves the one before as it was. The action replaces only a pack it recorded itself: a folder of that name with other files, such as a pack of darts-caller, stays as it is, and the action asks for another name.
+The pack has the points `0`, said as "No score", to `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` to `yr_170`, and every dart for the dart caller: `s1` to `s20`, `d1` to `d20`, `t1` to `t20`, `bull`, `bullseye` and `outside`, and `bs_target_is` and `bs_any_double` for the targets of the training and party games, and [the calls that darts-caller has no file for](scoreboard.md#voice-packs). The names of players are only in a pack recorded in [the settings of the caller](scoreboard.md#a-better-voice), which list the engines to choose from. It takes as long as the engine needs for so many short sentences, a few minutes. One pack is recorded at a time; a second call meanwhile is refused. The sounds are recorded next to the pack and replace it only when all of them are done, so a pack that fails halfway leaves the one before as it was. The action replaces only a pack it recorded itself: a folder of that name with other files, such as a pack of darts-caller, stays as it is, and the action asks for another name.
 
 **Response:** with `response_variable`, `pack` is the name of the pack, `folder` its folder and `sounds` the number of its sounds.
 

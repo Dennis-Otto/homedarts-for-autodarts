@@ -34,8 +34,9 @@ const VOICE_CSS = `
   label small { display: block; color: var(--secondary-text-color); font-size: 12px; }
   input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); flex: none; }
   .engine > div { flex: 1 1 100%; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .feeling { margin: 8px 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .feeling { margin: 12px 0; }
+  .feeling legend { font-size: 14px; font-weight: 600; }
   .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
   .feeling label:has(:checked) { border-color: var(--primary-color); }
   select { flex: 1 1 180px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 8px; font: inherit;
@@ -396,7 +397,7 @@ export function voiceElements(Base) {
 
     _engineRow({ name, at_home: atHome, voices, more }, index) {
       const called = (voice) => (voice.name ? `${voice.name} (${voice.language})` : voice.language);
-      const listed = (voice) => called(voice) + (voice.moods.length ? `, ${this._t("voice_with_moods")}` : "");
+      const listed = (voice) => (voice.moods.length ? this._t("voice_with_moods", { voice: called(voice) }) : called(voice));
       const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
       // A single voice needs no list to choose from.
       const several = voices.length > 1;

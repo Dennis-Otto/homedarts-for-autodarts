@@ -316,7 +316,7 @@ export default {
   "voice_feeling_lively": "Animado",
   "voice_feeling_party": "Fiesta",
   "voice_feeling_hint": "Animado celebra los grandes momentos y los dice de dos o tres maneras. Fiesta le pone algo más a cada frase.",
-  "voice_with_moods": "con estados de ánimo",
+  "voice_with_moods": "Con estados de ánimo: {voice}",
   "voice_moods": "Esta voz tiene estados de ánimo. Toca uno para escucharlo:",
   "voice_no_moods": "Esta voz no tiene estados de ánimo: solo canta algo más viva donde hay un signo de exclamación.",
   "voice_more_moods": "Piper también tiene una voz con estados de ánimo: {voice}. Actualiza Piper o elígela allí, y aparecerá aquí.",

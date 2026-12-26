@@ -61,7 +61,7 @@ def test_the_voices_of_piper_with_moods():
     assert ways(PIPER, "de_DE-thorsten-high", ["voice", "speaker"], []) == {}
     assert ways(PIPER, None, ["voice", "speaker"], []) == {}
     assert ways(PIPER, EMOTIONAL, ["voice"], []) == {}
-    assert ways("google_translate", EMOTIONAL, ["speaker", "style"], []) == {}
+    assert ways("google_translate", "de", ["speaker", "style"], []) == {}
 
 
 def test_the_variants_of_home_assistant_cloud():

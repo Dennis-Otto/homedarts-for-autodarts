@@ -187,7 +187,7 @@ test("an engine says a sample, with a real name only at home", async () => {
   assert.match(piper.textContent, /Speaks at home: nothing leaves your home/);
   // A single voice stands beside the name instead of in a list.
   assert.match(cloud.textContent, /Cloud <i>, en.*the names of your players go to its provider/s);
-  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["Alan (en_GB), with moods", "Amy (en_US)"]);
+  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["With moods: Alan (en_GB)", "Amy (en_US)"]);
   const list = piper.querySelector("select");
   list.value = "1";
   list.dispatchEvent(new window.Event("change", { bubbles: true }));

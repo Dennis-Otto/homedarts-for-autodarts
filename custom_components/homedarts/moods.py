@@ -49,7 +49,8 @@ _FURTHER = {
 # The moods that an exclamation mark helps with, also in a voice without moods.
 _LOUD = {Mood.HAPPY, Mood.EXCITED, Mood.SHOUT, Mood.SURPRISED}
 
-# The engines that know moods, by the integration of Home Assistant that brings them.
+# The engines that know moods, by the integration of Home Assistant that brings them. Piper
+# comes with the Wyoming protocol.
 PIPER = "wyoming"
 CLOUD = "cloud"
 GEMINI = "google_generative_ai_conversation"
@@ -151,8 +152,8 @@ def ways(
     """The moods that a voice has, and how its engine is asked for each: by the
     integration of the engine, the options that it takes and the voices that it has. Empty
     for a voice without moods."""
-    if platform == PIPER and "speaker" in options:
-        speakers = PIPER_SPEAKERS.get(voice or "", {})
+    # Whatever serves this voice, as long as it takes a speaker.
+    if (speakers := PIPER_SPEAKERS.get(voice or "")) and "speaker" in options:
         return {mood: Way({"speaker": name}) for mood, name in speakers.items()}
     if platform == GEMINI and "style" in options:
         return {mood: Way({"style": style}) for mood, style in GEMINI_STYLES.items()}

@@ -319,7 +319,7 @@ export default {
   "voice_feeling_lively": "Lively",
   "voice_feeling_party": "Party",
   "voice_feeling_hint": "Lively celebrates the great moments, and says them in two or three ways. Party adds something to every call.",
-  "voice_with_moods": "with moods",
+  "voice_with_moods": "With moods: {voice}",
   "voice_moods": "This voice has moods. Tap one to hear it:",
   "voice_no_moods": "This voice has no moods: it only calls a little livelier where there is an exclamation mark.",
   "voice_more_moods": "Piper has a voice with moods as well: {voice}. Update Piper or choose it there, and it stands here.",

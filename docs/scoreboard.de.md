@@ -271,15 +271,35 @@ Die Aufnahmen des Bots bekommen die Darts, aber keinen Weg und kein Ziel. Mit ei
 Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Roboter, etwa auf einem kleinen PC mit Linux; die App von Home Assistant auf Android hat gar keine. Home Assistant kann jede Ansage einmal mit einer Stimme einsprechen, die wie ein Mensch klingt, und der Caller spielt diese Aufnahmen von da an auf jedem Bildschirm ab:
 
 1. Öffne die Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) der Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte ihr Editor, dann **Caller-Optionen**.
-2. Tippe unter **Stimme** auf **Bessere Stimme aufnehmen**. Du siehst, welche Sprachausgaben Home Assistant hat, wählst eine Stimme deiner Sprache und hörst mit **Anhören** eine Probe.
-3. Tippe auf **Diese Stimme aufnehmen** und speichere. Es dauert ein paar Minuten und läuft weiter, wenn du die Seite schließt; bis dahin sagt die Stimme des Browsers an.
+2. Tippe unter **Stimme** auf **Bessere Stimme aufnehmen**. Du siehst, welche Sprachausgaben Home Assistant hat, wählst eine Stimme deiner Sprache und [wie sie rufen soll](#stimmungen-und-party) und hörst mit **Anhören** eine Probe.
+3. Tippe auf **Diese Stimme aufnehmen** und speichere. Es dauert ein paar Minuten und läuft weiter, wenn du die Seite schließt. Die wichtigsten Ansagen kommen zuerst, die Stimme spricht also von der ersten Minute an, und was ihr bis dahin fehlt, sagt die Stimme des Browsers.
 
-<img src="images/de/caller-voice.png" alt="Die Stimme des Callers in den Einstellungen des automatischen Dashboards: Die Stimme des Browsers ist ausgewählt, und unter Bessere Stimme aufnehmen steht Piper, das zu Hause spricht, mit der Stimme Thorsten und den Knöpfen Anhören und Diese Stimme aufnehmen" width="520">
+<img src="images/de/caller-voice.png" alt="Die Stimme des Callers in den Einstellungen des automatischen Dashboards: Unter Bessere Stimme aufnehmen stehen Sachlich, Lebendig und Party, darunter Piper, das zu Hause spricht, mit einer Stimme, die Stimmungen kennt, einem Knopf zum Anhören jeder Stimmung und den Knöpfen Anhören und Diese Stimme aufnehmen" width="480">
 
 - **Noch keine Sprachausgabe?** Die Einstellungen zeigen die zwei Wege zu einer: [Piper](https://www.home-assistant.io/integrations/piper/) ist kostenlos und spricht bei dir zu Hause, [Home Assistant Cloud](https://www.nabucasa.com/) ist ein Abo mit den natürlichsten Stimmen.
 - **Die Namen deiner Spieler** gehören zur Aufnahme, sodass „Alex, du brauchst 40“ eine Stimme ist. Ein neuer Spieler wird aufgenommen, sobald sein erstes Spiel beginnt, und die erste Ansage mit seinem Namen wartet einen Moment darauf; eine Ansage, die vor der Aufnahme kommt, lässt den Namen weg. Ein umbenannter Spieler wird neu aufgenommen, und der Name eines gelöschten verschwindet. Namen sind persönlich: Nur die Sprachausgabe, die du für diese Stimme gewählt hast, bekommt sie je, und die Einstellungen sagen, ob sie zu Hause oder im Internet spricht. Die Hörprobe einer Sprachausgabe im Internet hat einen erfundenen Namen.
+- **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, jede andere mit einem Tipp auf **… neue Ansagen aufnehmen**.
 - **Wer aufnehmen darf:** Administratoren. Alle anderen wählen unter den Stimmen, die da sind, und hören sie an.
-- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme im Internet, die etwas kosten kann, wartet auf diesen Tipp; nur die Namen neuer Spieler kommen weiter von selbst. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+
+### Stimmungen und Party
+
+Eine Stimme, die eine 180 wie die Uhrzeit ansagt, macht keinen Spaß. Deshalb hat jede Ansage eine Stimmung: Eine 180 ist ein Schrei, Überwerfen nervt, und eine 26 wird geneckt. **So soll er rufen** entscheidet, wie viel davon die Aufnahme bekommt:
+
+| Auswahl | Was du hörst |
+| --- | --- |
+| **Sachlich** | Jede Ansage gleich, wie ein Schiedsrichter sie sagt |
+| **Lebendig** | Die großen Momente haben ihre Stimmung, und 180, 140, 100, Überworfen, keine Punkte, ein Leg und das Match gibt es in zwei oder drei Fassungen, damit keine 180 klingt wie die davor |
+| **Party** | All das, und auch jede andere Ansage hat etwas mehr |
+
+Wie gut das gelingt, hängt von der Stimme ab. Unter einer Stimme mit Stimmungen steht für jede ein Knopf, hör sie dir also vor der Aufnahme an:
+
+- **Piper**, kostenlos und zu Hause, hat eine deutsche Stimme mit zehn Stimmungen, *thorsten_emotional*, und eine englische, *semaine*, deren Stimmungen vier Menschen sind. Sie stehen in der Liste vorn. Fehlen sie bei dir, aktualisiere Piper.
+- **Home Assistant Cloud** hat auf Deutsch einen fröhlichen Conrad und auf Englisch viele Stimmen, die schreien, flüstern und murren, etwa Aria.
+- **Google Gemini** spielt jede Stimmung, ab Home Assistant 2026.12. Ohne Abo spricht es aber nur wenige Sätze am Tag, viel weniger, als eine Aufnahme hat.
+- **Jede andere Stimme** ruft dort etwas lebhafter, wo ein Ausrufezeichen steht, und hat trotzdem alle Fassungen.
+
+Nimmst du dieselbe Stimme mit einer anderen Auswahl auf, ändert das ihre Aufnahme. Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `recipe.json` neben den Sounds, damit die Stimme später genauso ergänzt werden kann. Namen von Spielern und Schlüssel stehen dort nicht.
 
 ### Voice-Packs
 

@@ -316,7 +316,7 @@ export default {
   "voice_feeling_lively": "Lebendig",
   "voice_feeling_party": "Party",
   "voice_feeling_hint": "Lebendig feiert die großen Momente, und die gibt es in zwei oder drei Fassungen. Party legt bei jeder Ansage noch etwas drauf.",
-  "voice_with_moods": "mit Stimmungen",
+  "voice_with_moods": "Mit Stimmungen: {voice}",
   "voice_moods": "Diese Stimme kennt Stimmungen. Tippe auf eine und hör sie dir an:",
   "voice_no_moods": "Diese Stimme kennt keine Stimmungen und ruft nur dort etwas lebhafter, wo ein Ausrufezeichen steht.",
   "voice_more_moods": "Piper hat auch eine Stimme mit Stimmungen: {voice}. Aktualisiere Piper oder stell sie dort ein, dann steht sie hier.",

@@ -316,7 +316,7 @@ export default {
   "voice_feeling_lively": "Animé",
   "voice_feeling_party": "Fête",
   "voice_feeling_hint": "Animé célèbre les grands moments et les dit de deux ou trois façons. Fête en rajoute à chaque annonce.",
-  "voice_with_moods": "avec des humeurs",
+  "voice_with_moods": "Avec des humeurs\u00a0: {voice}",
   "voice_moods": "Cette voix a des humeurs. Touchez-en une pour l'écouter\u00a0:",
   "voice_no_moods": "Cette voix n'a pas d'humeurs\u00a0: elle annonce seulement un peu plus vivement là où il y a un point d'exclamation.",
   "voice_more_moods": "Piper a aussi une voix avec des humeurs\u00a0: {voice}. Mettez Piper à jour ou choisissez-la là-bas, et elle figurera ici.",
