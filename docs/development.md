@@ -101,7 +101,7 @@ A [trick](tricks.md) is a small surprise in a visit that is complete. `tricks.py
 
 ### How the caller finds something to say
 
-A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besides the numbers. The board decides which one, for whom and when, once for all its screens ([decision](decisions/1094-the-board-decides-what-the-caller-says.md)); the scoreboard says it when nothing more important is to be said.
+A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besides the numbers. The board decides which one, for whom and when, once for all its screens ([decision](decisions/1097-the-board-decides-what-the-caller-says.md)); the scoreboard says it when nothing more important is to be said.
 
 - **The words are data:** `custom_components/homedarts/sayings/<language>.json`, one saying a line, with its moment, how cheeky it is, its mood and what the crowd does. They are written in each language and not translated, so the translation bot leaves them alone, and an identifier belongs to one language. **It stays with its saying for good:** what somebody banned and what a voice pack recorded go by it. A saying that goes takes its number along.
 - **`when`** is what has to be true besides the moment: a word of `_STATES` in `sayings.py`, such as `company`, or a word of `_VALUES` with a value, such as `times=3-` from the third time on.
