@@ -6,7 +6,7 @@ description: "Partyspaß auf der Dart-Anzeigetafel: kleine Überraschungen für 
 
 [← Dokumentation](README.de.md) · [English](tricks.md)
 
-Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Versehen drei Doppel oder setzt alle drei Darts neben das Board, und genau darüber lacht ein Abend. Deshalb sucht die [Anzeigetafel](scoreboard.de.md) in jeder Aufnahme nach etwas Besonderem, und hin und wieder springt ein kleines Bild herein, mit einem Titel zum Schmunzeln. Wir nennen sie Kunststücke.
+Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Versehen drei Doppel oder setzt alle drei Darts neben das Board, und genau darüber lacht ein Abend. Deshalb sucht die [Anzeigetafel](scoreboard.de.md) in jeder Aufnahme nach etwas Besonderem, und immer wieder springt ein kleines Bild herein, mit einem Titel zum Schmunzeln. Wir nennen sie Kunststücke.
 
 <img src="images/de/tricks-evening.svg" alt="Die Sticker für den Verlauf eines Matches: Vorhang auf, Höhenflug, Wie ein Uhrwerk, Phönix ist zurück, Auf der Überholspur, Turbo-Schildkröte und mehr, jeder eine runde Plakette mit einer kleinen Szene und dem Titel auf einem Band" width="760">
 
@@ -29,14 +29,20 @@ Ein [Skin](skins.de.md) kann eigene Bilder für die Kunststücke haben. Hat er k
 
 ## Wie oft
 
-Eine Überraschung, die jedes Mal kommt, ist keine. Also entscheidet der Zufall, und je länger ein Spieler keine hatte, desto sicherer kommt die nächste. Ein seltenes Kunststück wie drei Doppel kommt beim ersten Mal in einem Match immer. Niemand bekommt in einem Match dasselbe zweimal hintereinander. Alle Bildschirme eines Boards zeigen dasselbe. Der [Bot](games.de.md) bekommt keins, aber auf seine Punkte kannst du antworten oder sie nachmachen.
+Du bestimmst, was für ein Abend es wird:
+
+- **Mit *Party*** bringt jede Aufnahme, in der etwas Besonderes steckt, eine Überraschung, ganz ohne Zufall: in den meisten Spielen mehr als jede zweite. Passen mehrere, kommt die, die am längsten niemand gesehen hat. Die letzte kommt nur dann noch einmal, wenn keine andere passt, und eine, die schon ein Viertel des Abends ausmacht, lässt den anderen den Vortritt.
+- **Mit *Normal*** kommt die erste von jeder Sorte an einem Abend immer, egal wer sie wirft: die erste 26, die ersten drei Fehlwürfe, die ersten drei Doppel. Danach wäre eine Überraschung, die jedes Mal kommt, keine mehr. Also entscheidet der Zufall, und je länger ein Spieler keine hatte, desto sicherer kommt die nächste. Dieselbe kommt nie zweimal hintereinander. Und eine, die jemanden zum dritten Mal in Folge necken würde, wartet auf ihre nächste Aufnahme, selbst die erste 26.
+- **Mit *Selten*** bringen nur seltene Darts eine, etwa drei Doppel, beim ersten Mal in einem Match.
+
+Ein größerer Moment geht immer vor, und der nächste Dart beendet jede Überraschung sofort. Alle Bildschirme eines Boards zeigen dasselbe. Der [Bot](games.de.md) bekommt keine, aber auf seine Punkte kannst du antworten oder sie nachmachen.
 
 *Partyspaß* im Abschnitt *Große Momente* der Anzeigetafel-Karte oder des [automatischen Dashboards](cards.de.md#automatisches-dashboard) sagt, wie viel du davon willst:
 
 | Einstellung | Option | Wie oft |
 | --- | --- | --- |
-| *Party* | `tricks: party` | Etwa jede vierte Aufnahme |
-| *Normal* | `tricks: normal` | Etwa jede achte Aufnahme; das ist die Voreinstellung |
+| *Party* | `tricks: party` | Jede Aufnahme, in der etwas Besonderes steckt |
+| *Normal* | `tricks: normal` | Etwa jede dritte Aufnahme, zu Beginn des Abends öfter; das ist die Voreinstellung |
 | *Selten* | `tricks: rare` | Nur bei seltenen Darts |
 | *Aus* | `tricks: "off"` | Nie |
 
@@ -52,11 +58,13 @@ teasing: true
 
 Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die Darts, die Wand und das Board, nie auf den Menschen: Niemand wird ausgelacht, und nirgends steht *Fail*.
 
-- **Nie zweimal hintereinander** für denselben Spieler, egal welche Einstellung du gewählt hast.
-- **Mehr Jubel als Necken:** Wer geneckt wurde, wird erst bejubelt, bevor wieder etwas neckt, und das den ganzen Abend lang.
+- **Nie dreimal hintereinander** für denselben Spieler, egal welche Einstellung du wählst: Nach zweimal Necken kommt etwas Nettes, und wo nur ein drittes Necken passt, kommt stattdessen *Kopf hoch!*
+- **Kaum einmal zweimal hintereinander** mit *Normal* und *Selten*: nur wenn das zweite an diesem Abend zum ersten Mal kommt.
+- **Mehr Jubel als Necken:** Wer geneckt wurde, wird mit *Normal* und *Selten* erst bejubelt, bevor wieder etwas neckt, und das den ganzen Abend lang.
+- **Eine Party nimmt es nicht so genau:** Mit *Party* neckt eine Aufnahme, die nur zum Necken taugt. Passt auch etwas Nettes, kommt nach einem Necken zuerst das. Allein am Board necken zwei von fünf Überraschungen eines Anfängers; wen das stört, der nimmt *Normal* oder schaltet das Necken aus.
 - **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht.
 - **Nach drei schwachen Aufnahmen in Folge** kommt etwas Nettes, und nichts neckt mehr, bis es besser läuft.
-- **Lieber gar nicht?** Schalte *Auch necken, wenn Darts danebengehen* aus (`teasing: false`), zum Beispiel für Kinder. Alles andere bleibt.
+- **Lieber gar nicht?** Schalte *Auch necken, wenn Darts danebengehen* aus (`teasing: false`), zum Beispiel für Kinder. Alles andere bleibt, nur bleibt eine Aufnahme, die geneckt hätte, dann ohne Überraschung, ab und zu auch dort, wo etwas Nettes gepasst hätte.
 
 ## Dein eigener Dart
 
@@ -123,7 +131,7 @@ Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht, also 
 | Auf der Überholspur! | Die Führung, nach drei Aufnahmen im Rückstand | `overtake` |
 | Turbo-Schildkröte! | Die Führung, nach 100 Punkten Rückstand | `comeback` |
 | Dauerbrenner! | Jeder hundertste Dart eines Matches | `long_night` |
-| Kopf hoch! | Die dritte schwache Aufnahme in Folge: etwas Nettes, und nichts Neckendes, bis es besser läuft. Darts auf ein Doppel machen eine Aufnahme nie schwach | `cheer_up` |
+| Kopf hoch! | Die dritte schwache Aufnahme in Folge: etwas Nettes, und nichts Neckendes, bis es besser läuft. Darts auf ein Doppel machen eine Aufnahme nie schwach. Kommt auch anstelle eines dritten Neckens | `cheer_up` |
 
 ### Darts, die danebengehen
 
@@ -175,22 +183,30 @@ Jedes Kunststück ist auch ein [Board-Ereignis](entities.de.md#board-ereignisse)
 
 ## Wie oft, gemessen
 
-Die Zahlen oben sind nicht geraten: Der [Bot](games.de.md) von HomeDarts hat auf jeder von drei Stufen 200 Legs 501 mit Double Out gegen sich selbst gespielt.
+Die Zahlen oben sind nicht geraten: Der [Bot](games.de.md) von HomeDarts hat auf jeder von drei Stufen 36 Abende lang 501 mit Double Out gegen sich selbst gespielt, zu zweit, zu dritt und zu viert, mit je 200 Aufnahmen.
 
-| Average des Spielers | Aufnahmen im Leg | *Party* | *Normal* | *Selten* | Jubel | Scherze | Neckendes | Trost |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, ein Anfänger | 35 | alle 4,3 Aufnahmen | alle 8,0 | alle 29 | 30 % | 49 % | 19 % | 2 % |
-| 50, im Verein | 18 | alle 3,7 Aufnahmen | alle 7,2 | alle 35 | 40 % | 46 % | 15 % | 0 % |
-| 85, ein starker Spieler | 11 | alle 3,8 Aufnahmen | alle 7,7 | alle 43 | 63 % | 32 % | 5 % | 0 % |
+| Average des Spielers | *Party* | *Normal* | davon in den ersten 50 Aufnahmen | später | *Selten* |
+| --- | --- | --- | --- | --- | --- |
+| 25, ein Anfänger | alle 1,3 Aufnahmen | alle 2,9 | alle 2,1 | alle 3,4 | alle 33 |
+| 50, im Verein | alle 1,3 Aufnahmen | alle 2,7 | alle 2,0 | alle 3,2 | alle 35 |
+| 85, ein starker Spieler | alle 1,5 Aufnahmen | alle 3,0 | alle 2,3 | alle 3,3 | alle 49 |
 
-Gezählt sind die Aufnahmen beider Spieler zusammen, und die Anteile sind die von *Party*; *Kopf hoch!* ist der Trost. Ohne Necken bekommt ein Anfänger mit *Party* alle 5,3 Aufnahmen eins und mit *Normal* alle 9,5.
+Gezählt sind die Aufnahmen aller Spieler zusammen. Allein am Board bekommt ein Anfänger mit *Normal* alle 3,6 Aufnahmen eins, die anderen alle 3. Ohne Necken bekommt ein Anfänger mit *Party* alle 1,8 Aufnahmen eins und mit *Normal* alle 3,7.
+
+Was es war, mit *Normal* und mit *Party*; *Kopf hoch!* ist der Trost:
+
+| Average des Spielers | Jubel | Scherze | Neckendes | Trost |
+| --- | --- | --- | --- | --- |
+| 25, ein Anfänger | 30 % und 22 % | 46 % und 48 % | 20 % und 26 % | 3 % und 4 % |
+| 50, im Verein | 39 % und 32 % | 45 % und 55 % | 15 % und 12 % | 0 % |
+| 85, ein starker Spieler | 50 % und 45 % | 43 % und 50 % | 7 % und 4 % | 0 % |
 
 Die anderen Spiele bringen etwa so viele. Mit *Normal* eins in so vielen Aufnahmen:
 
 | Average des Spielers | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, ein Anfänger | 9,4 | 9,3 | 9,4 | 9,7 | 8,9 | 9,2 | 8,8 |
-| 50, im Verein | 8,2 | 8,1 | 7,8 | 8,4 | 7,0 | 8,2 | 8,4 |
-| 85, ein starker Spieler | 8,7 | 6,9 | 6,9 | 6,7 | 5,4 | 6,4 | 6,4 |
+| 25, ein Anfänger | 3,5 | 4,1 | 4,2 | 3,9 | 3,5 | 3,6 | 3,5 |
+| 50, im Verein | 3,1 | 3,6 | 3,9 | 3,3 | 3,0 | 3,2 | 3,3 |
+| 85, ein starker Spieler | 3,4 | 3,4 | 5,0 | 3,1 | 2,7 | 2,8 | 3,0 |
 
-In jedem davon wird jeder öfter bejubelt als geneckt, auch ein Anfänger.
+In jedem davon wird mit *Normal* jeder öfter bejubelt als geneckt, auch ein Anfänger.
