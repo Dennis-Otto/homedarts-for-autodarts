@@ -6,7 +6,7 @@ description: "Party fun on the darts scoreboard: small surprises for three doubl
 
 [← Documentation](README.md) · [Deutsch](tricks.de.md)
 
-Most people never throw a 180. But everybody throws 26, hits three doubles by accident or puts all three darts beside the board, and that is what an evening laughs about. So the [scoreboard](scoreboard.md) looks at every visit for something special in it, and every now and then a small picture jumps in, with a title that makes people smile. We call them tricks.
+Most people never throw a 180. But everybody throws 26, hits three doubles by accident or puts all three darts beside the board, and that is what an evening laughs about. So the [scoreboard](scoreboard.md) looks at every visit for something special in it, and again and again a small picture jumps in, with a title that makes people smile. We call them tricks.
 
 <img src="images/en/tricks-evening.svg" alt="The stickers for the match of a player: Curtain up, Flying high, Like clockwork, Up from the ashes, Beep beep! Overtaking, Turbo tortoise and more, each a round badge with a small scene and its title on a ribbon" width="760">
 
@@ -29,14 +29,20 @@ A [skin](skins.md) can have pictures of its own for the tricks. Where it has non
 
 ## How often
 
-A surprise that comes every time is none. So chance decides, and the longer a player had none, the surer comes the next one. A rare trick, such as three doubles, always comes the first time in a match. Nobody gets the same one twice in a row in a match. All screens of a board show the same. The [bot](games.md) gets none, but you can answer its points or copy them.
+You choose what kind of evening it is:
+
+- **With *Party*,** every visit that has something special in it brings a surprise, without chance: in most games more than every second visit. Where several fit, the one comes that nobody has seen for longest, and the last one comes again only where no other fits.
+- **With *Normal*,** the first of each kind in an evening always comes, whoever throws it: the first 26, the first three misses, the first three doubles. After that, a surprise that came every time would be none, so chance decides, and the longer a player had none, the surer comes the next. The same one never comes twice in a row.
+- **With *Rare*,** only rare darts bring one, such as three doubles, the first time in a match.
+
+A greater moment always goes first, and the next dart ends every surprise at once. All screens of a board show the same. The [bot](games.md) gets none, but you can answer its points or copy them.
 
 *Party fun* in the section *Big moments* of the scoreboard card, or of the [automatic dashboard](cards.md#automatic-dashboard), says how much of it you want:
 
 | Setting | Option | How often |
 | --- | --- | --- |
-| *Party* | `tricks: party` | About every fourth visit |
-| *Normal* | `tricks: normal` | About every eighth visit; this is the default |
+| *Party* | `tricks: party` | Every visit with something special in it |
+| *Normal* | `tricks: normal` | About every third visit, more often as the evening begins; this is the default |
 | *Rare* | `tricks: rare` | Only for rare darts |
 | *Off* | `tricks: "off"` | Never |
 
@@ -52,8 +58,9 @@ teasing: true
 
 Some tricks wink at darts that went wrong. The joke is on the darts, the wall and the board, never on the person: nobody is laughed at, and nothing says *fail*.
 
-- **Never two in a row** for the same player, whichever setting you chose.
+- **Never two in a row** for the same player, unless the second one comes for the first time in the evening.
 - **More cheers than teasing:** whoever was teased is cheered before the next one that teases, over the whole evening.
+- **A party is less careful:** with *Party*, a visit that is only good for teasing teases. Where something kind fits as well, that comes first after a tease. A beginner alone at the board is teased about as often as cheered or joked with; whoever minds that takes *Normal*, or switches the teasing off.
 - **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score.
 - **After three weak visits in a row** comes something kind, and nothing teases until it goes better.
 - **Don't want any?** Switch off *Also tease about darts that went wrong* (`teasing: false`), for children for example. Everything else stays.
@@ -175,22 +182,30 @@ Every trick is a [board event](entities.md#board-events) as well, `trick`, so an
 
 ## How often, measured
 
-We didn't guess the numbers above: the [bot](games.md) of HomeDarts played 200 legs of 501 with double out against itself at each of three levels.
+We didn't guess the numbers above: the [bot](games.md) of HomeDarts played 36 evenings of 501 with double out against itself at each of three levels, for two, three and four players, with 200 visits each.
 
-| Average of the player | Visits in a leg | *Party* | *Normal* | *Rare* | Cheers | Jokes | Teasing | Comfort |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, a beginner | 35 | every 4.3 visits | every 8.0 | every 29 | 30 % | 49 % | 19 % | 2 % |
-| 50, in a club | 18 | every 3.7 visits | every 7.2 | every 35 | 40 % | 46 % | 15 % | 0 % |
-| 85, a strong player | 11 | every 3.8 visits | every 7.7 | every 43 | 63 % | 32 % | 5 % | 0 % |
+| Average of the player | *Party* | *Normal* | of it, the first 50 visits | the later ones | *Rare* |
+| --- | --- | --- | --- | --- | --- |
+| 25, a beginner | every 1.3 visits | every 3.0 | every 2.1 | every 3.5 | every 33 |
+| 50, in a club | every 1.3 visits | every 2.7 | every 2.0 | every 3.2 | every 35 |
+| 85, a strong player | every 1.5 visits | every 3.0 | every 2.3 | every 3.3 | every 49 |
 
-The visits are those of both players together, and the shares those of *Party*; *Chin up!* is the comfort. Without teasing, a beginner gets one every 5.3 visits with *Party* and every 9.5 with *Normal*.
+The visits are those of all players together. Alone at the board, a beginner gets one every 3.7 visits with *Normal*, the others every 3. Without teasing, a beginner gets one every 1.9 visits with *Party* and every 3.8 with *Normal*.
+
+What they were, for *Normal* and *Party*; *Chin up!* is the comfort:
+
+| Average of the player | Cheers | Jokes | Teasing | Comfort |
+| --- | --- | --- | --- | --- |
+| 25, a beginner | 31 % and 22 % | 47 % and 48 % | 21 % and 30 % | 1 % and 1 % |
+| 50, in a club | 39 % and 32 % | 45 % and 55 % | 16 % and 13 % | 0 % |
+| 85, a strong player | 50 % and 45 % | 43 % and 50 % | 7 % and 4 % | 0 % |
 
 The other games bring about as many. With *Normal*, one in how many visits:
 
 | Average of the player | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, a beginner | 9.4 | 9.3 | 9.4 | 9.7 | 8.9 | 9.2 | 8.8 |
-| 50, in a club | 8.2 | 8.1 | 7.8 | 8.4 | 7.0 | 8.2 | 8.4 |
-| 85, a strong player | 8.7 | 6.9 | 6.9 | 6.7 | 5.4 | 6.4 | 6.4 |
+| 25, a beginner | 3.6 | 4.1 | 4.2 | 3.9 | 3.5 | 3.6 | 3.5 |
+| 50, in a club | 3.1 | 3.6 | 3.9 | 3.3 | 3.0 | 3.2 | 3.3 |
+| 85, a strong player | 3.4 | 3.4 | 5.1 | 3.1 | 2.7 | 2.8 | 3.0 |
 
-In each of them, everybody is cheered more often than teased, a beginner as well.
+In each of them, everybody is cheered more often than teased with *Normal*, a beginner as well.

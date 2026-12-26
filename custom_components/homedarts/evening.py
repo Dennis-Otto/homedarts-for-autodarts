@@ -100,7 +100,7 @@ class Share(Kept):
     legs: int = 0
     matches: int = 0
     highest: int = 0
-    # How often each trick came.
+    # How often each trick came, in the order in which they came last.
     came: dict[str, int] = field(default_factory=dict)
     # For each level of the tricks: what the cheers and the teasing add up to, the
     # visits since the last trick, that trick, and the last one that whoever wants no
