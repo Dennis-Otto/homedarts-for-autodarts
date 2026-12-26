@@ -14,7 +14,6 @@ import {
   gameView,
   lobbyGames,
   scoreboardHtml,
-  visitCount,
 } from "../../custom_components/homedarts/frontend/homedarts-card.js";
 
 const ui = {
@@ -62,11 +61,6 @@ test("Hidden Cricket shows a question mark for every number that does not show y
   assert.match(html.main, /<tr class="target"><th>14<\/th>/);
   assert.match(html.main, /<tr class=""><th>Bull<\/th>/);
   assert.deepEqual(cricketBeds(cricket), ["T14"]);
-  // Only marks on the numbers that show count for the caller.
-  assert.deepEqual(visitCount({ mode: "cricket", cricket }, ["S14", "T20", "MISS"], null), {
-    kind: "marks",
-    marks: 1,
-  });
 });
 
 test("Random Cricket shows the numbers it drew, and no other game hides any", () => {

@@ -253,7 +253,8 @@ def test_the_show_runs_as_one_module(tmp_path):
         "films.take({ films: [{ file: '180.mp4', moment: '180', player: null }],\n"
         "  problems: [], folder: null });\n"
         "const beds = ['T20', 'T20', 'T20'];\n"
-        "const found = films.find({ type: 'visit', beds, points: 180 }, {});\n"
+        "const worth = { value: 180, unit: 'points' };\n"
+        "const found = films.find({ type: 'visit', beds, worth }, {});\n"
         "process.stdout.write([found.file, ...Object.keys(made)].join());"
     )
     result = subprocess.run(

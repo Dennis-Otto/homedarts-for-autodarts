@@ -158,7 +158,7 @@ Im Editor der Anzeigetafel stehen sie im Abschnitt *Große Momente*, für das au
 
 | Art | Was dazugehört | Option |
 | --- | --- | --- |
-| *Große Momente* | Ein Leg, das Match, eine Aufnahme ab 100, neun Marks, das Ende eines Trainingsspiels, eine persönliche Bestleistung, ein Spieler, der raus ist | `big` |
+| *Große Momente* | Ein Leg, das Match, eine Aufnahme ab 100, bei Cricket eine ab fünf Marks, das Ende eines Trainingsspiels, eine persönliche Bestleistung, ein Spieler, der raus ist | `big` |
 | *Kleine Überraschungen* | Alles andere, etwa eine geschlossene Zahl, eine Aufnahme mit 41, für die du einen Film hast, oder ein [Kunststück](tricks.de.md), das jubelt oder scherzt | `small` |
 | *Was schiefgeht* | Überworfen, halbierte Punkte, ein Spieler, der zurückmuss, ein [Kunststück](tricks.de.md#necken), das neckt | `fails` |
 

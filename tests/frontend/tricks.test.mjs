@@ -465,7 +465,7 @@ test("over a stream they come only where somebody asked for them, and nothing go
 
 test("a film of the user for the trick or for the points comes before the picture", async (t) => {
   const film = (file, moment) => ({ file, moment, player: null, picture: true, size: 10, changed: 1, url: `/media/${file}` });
-  const visit = { type: "visit", seat: 1, dart: null, beds: ["S20", "S5", "S1"], points: 26, scored: 26, marks: null, bust: false };
+  const visit = { type: "visit", seat: 1, dart: null, beds: ["S20", "S5", "S1"], points: 26, worth: { value: 26, unit: "points" }, bust: false };
   const plays = async (films, ...facts) => {
     const page = await scoreboard(t, { films });
     page.card._showtime.show?.films.all.forEach((one) => (one.checked = true));

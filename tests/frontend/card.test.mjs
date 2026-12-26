@@ -139,7 +139,7 @@ test("colour options reach the style only as valid colours", (t) => {
 
 test("recent visits keep valid entries, newest first, at most five", () => {
   const visits = [
-    { time: "t", score: 180, darts: 3, segments: ["T20", "T20", "T20"] },
+    { time: "t", score: 180, darts: 3, segments: ["T20", "T20", "T20"], worth: { value: 9, unit: "marks" } },
     { score: "140", segments: [] },
     { score: 60.4, segments: ["T20", 5, null] },
     null,
@@ -148,8 +148,8 @@ test("recent visits keep valid entries, newest first, at most five", () => {
   ];
   const result = recentVisits(visits);
   assert.equal(result.length, 5);
-  assert.deepEqual(result[0], { score: 180, segments: ["T20", "T20", "T20"] });
-  assert.deepEqual(result[1], { score: 60, segments: ["T20"] });
+  assert.deepEqual(result[0], { score: 180, segments: ["T20", "T20", "T20"], worth: { value: 9, unit: "marks" } });
+  assert.deepEqual(result[1], { score: 60, segments: ["T20"], worth: undefined });
   assert.deepEqual(recentVisits("junk"), []);
 });
 

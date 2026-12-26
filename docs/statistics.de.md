@@ -70,7 +70,7 @@ Home Assistant behält den besten Wert jeder Bestleistung und meldet `personal_b
 
 | Bestleistung | Aus |
 | --- | --- |
-| Höchste Aufnahme | Jeder Aufnahme mit bis zu drei Darts |
+| Höchste Aufnahme | Einer Aufnahme mit bis zu drei Darts, nach den Punkten, die ihr Spiel zählt: keine bei Cricket |
 | Höchster Checkout | Gewonnenen X01-Legs mit Double-Out, auch im Team-Match, für den Spieler, der ausgecheckt hat |
 | Wenigste Darts für 101 bis 1001 | Gewonnenen X01-Legs mit Double-Out, nicht im Team-Match, gezählt von den Startpunkten des Legs |
 | Beste Marks pro Runde im Cricket | Gewonnenen Cricket-Legs, nicht im Team-Match |
