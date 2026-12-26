@@ -591,6 +591,7 @@ async def async_complete_voice_pack(
     calls: bool,
     stay: Iterable[str] | None,
     thrifty: bool = False,
+    say_names: bool = True,
     go_on: Callable[[], bool] | None = None,
     step: Step | None = None,
 ) -> int:
@@ -601,7 +602,8 @@ async def async_complete_voice_pack(
     that the pack itself recorded are ever removed, and a pack that somebody copied there
     stays as it is. One without names, such as that of the action, stays without: nobody
     has chosen its engine for them. `thrifty` is for an engine that may cost while nobody
-    has tapped: it says no more names than the pack allows in a month."""
+    has tapped: it says no more names than the pack allows in a month. Without `say_names`,
+    no new name comes at all, and the others still go."""
     async with _lock(hass):
         found = voice_folder(hass)
         if found is None or not valid_pack(pack):
@@ -616,7 +618,9 @@ async def async_complete_voice_pack(
             sounds = (
                 await hass.async_add_executor_job(pack_sounds, folder, home)
             ) or {}
-            names = None if mark.names is None else Names.of(players).without(sounds)
+            names = None
+            if mark.names is not None and say_names:
+                names = Names.of(players).without(sounds)
             if names and thrifty:
                 names = _within(mark.budget, names)
             return await _complete(

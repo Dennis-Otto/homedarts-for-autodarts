@@ -419,8 +419,8 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
     well, until a game begins: somebody chose its engine here for whatever it says. An
     engine that may cost gets them only with a tap, and names only as far as the pack
     allows. What fails, as while the engine is off, is tried again when the players
-    change, at an engine that may cost only half a day later. All of it steps aside for a
-    recording that somebody asks for."""
+    change, at an engine that may cost only half a day later; the names of those who are
+    gone go meanwhile. All of it steps aside for a recording that somebody asks for."""
     found = voice_folder(hass)
     if found is None:
         return
@@ -433,8 +433,7 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
         engine = mark.voice.engine
         costs = await async_may_cost(hass, engine)
         failures = hass.data.setdefault(FAILED, {})
-        if engine in failures and dt_util.utcnow() - failures[engine] < FAILED_FOR:
-            continue
+        waits = engine in failures and dt_util.utcnow() - failures[engine] < FAILED_FOR
         calls = _quiet(hass) and not costs
         if _tapped(hass):
             keeping.aside = True
@@ -448,6 +447,7 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
                 calls=calls,
                 stay=stay,
                 thrifty=costs,
+                say_names=not waits,
                 go_on=partial(_goes_on, hass, calls),
             )
         except HomeAssistantError as err:

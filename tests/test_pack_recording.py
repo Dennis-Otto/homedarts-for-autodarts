@@ -10,6 +10,8 @@ from itertools import pairwise
 from pathlib import Path
 from unittest.mock import patch
 
+import aiohttp
+import httpx
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -663,8 +665,13 @@ def fails(engine, error: Exception, times: int = 1000):  # noqa: F811
 
 def provider_says(status: int) -> HomeAssistantError:
     """The error of an engine whose provider answers with a status."""
-    error = HomeAssistantError(f"status {status}")
-    error.__cause__ = ProviderError(status)
+    return passed_on(ProviderError(status))
+
+
+def passed_on(cause: Exception) -> HomeAssistantError:
+    """An error of a provider as Home Assistant's integrations pass it on."""
+    error = HomeAssistantError(str(cause))
+    error.__cause__ = cause
     return error
 
 
@@ -720,6 +727,24 @@ async def test_a_name_that_fails_counts_and_waits_half_a_day(
     await comes(hass, board, "Alex")
     assert {"maximilian", "kim", "robin", "sam"} <= words(costly).keys()
     assert budget_of(costly)["spent"] == tried * 10 + 10 + 3 + 5 + 3
+
+
+async def test_the_name_of_somebody_who_is_gone_goes_also_while_the_engine_waits(
+    hass,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    costly,
+):
+    """A provider that is out of order for half a day is no reason to keep it."""
+    await comes(hass, board, "Kim")
+    asked = fails(engine, provider_says(503))
+    await comes(hass, board, "Robin")
+    tried = len(asked)
+    assert "kim" in words(costly) and hass.data[voice_recorder.FAILED]
+    await board.local.async_delete_player("Kim")
+    await spoken(hass)
+    assert not list(costly.rglob("*kim*")) and "kim" not in names_of(costly)
+    assert len(asked) == tried
 
 
 async def test_an_engine_that_is_off_makes_no_name_wait(
@@ -822,7 +847,20 @@ def test_an_error_that_caused_itself_says_no_more_than_once():
 
 
 @pytest.mark.parametrize(
-    "error", [provider_says(429), provider_says(503), TimeoutError()]
+    "error",
+    [
+        provider_says(429),
+        provider_says(503),
+        TimeoutError(),
+        # A connection that was too slow, refused or lost.
+        passed_on(httpx.ReadTimeout("")),
+        passed_on(httpx.ConnectError("")),
+        passed_on(httpx.RemoteProtocolError("Server disconnected")),
+        passed_on(aiohttp.ServerDisconnectedError()),
+        passed_on(aiohttp.ClientPayloadError()),
+        passed_on(ConnectionResetError()),
+    ],
+    ids=lambda error: type(error.__cause__ or error).__name__,
 )
 async def test_an_engine_that_is_busy_keeps_its_moods(
     hass,
@@ -855,6 +893,8 @@ async def test_an_engine_that_is_busy_keeps_its_moods(
 @pytest.mark.parametrize(
     ("answers", "keeps"),
     [
+        # A connection that is lost, back for the calm way, and lost once more.
+        ((None, 200, None), True),
         # Refused, said calmly, and then: refused again, busy, or said after all.
         ((400, 200, 400), False),
         ((400, 200, 429), True),
@@ -879,6 +919,8 @@ async def test_only_a_refusal_takes_a_mood_away(
 
     async def answer(hass, media_id):
         status = left.pop(0) if left else 200
+        if status is None:
+            raise passed_on(httpx.RemoteProtocolError("Server disconnected"))
         if status != 200:
             raise provider_says(status)
         return await audio(hass, media_id)

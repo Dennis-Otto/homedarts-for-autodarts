@@ -10,6 +10,8 @@ from collections.abc import Iterator, Mapping
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
+import aiohttp
+import httpx
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -32,6 +34,14 @@ PATIENCE = 60
 _NO_BILL = {CLOUD, "google_translate"}
 # The answers of a provider that are about the question.
 _CANT = {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND, HTTPStatus.UNPROCESSABLE_ENTITY}
+# The errors of a connection that was refused, lost or too slow, in the words of the two
+# libraries that Home Assistant asks providers with: they say nothing about the question.
+_OUT_OF_REACH = (
+    OSError,
+    httpx.TransportError,
+    aiohttp.ClientConnectionError,
+    aiohttp.ClientPayloadError,
+)
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
 _ACTORS = {GEMINI}
 
@@ -146,11 +156,11 @@ def request(hass: HomeAssistant, voice: Voice, way: Way, text: str) -> str:
 
 def says_no(err: BaseException) -> bool:
     """Whether an engine can't say something in that way, such as in a mood that its
-    provider no longer has, rather than not now: one that is busy, out of order or slow
-    says nothing about the way. Most tell by the status of their provider, and an error
-    without one may be either."""
+    provider no longer has, rather than not now: one that is busy, out of order, slow or
+    out of reach says nothing about the way. Most tell by the status of their provider, and
+    an error without one may be either."""
     for cause in _causes(err):
-        if isinstance(cause, TimeoutError):
+        if isinstance(cause, _OUT_OF_REACH):
             return False
         for name in ("status_code", "code", "status"):
             if isinstance(status := getattr(cause, name, None), int):
