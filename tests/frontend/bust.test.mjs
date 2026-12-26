@@ -30,15 +30,16 @@ const visit = (...beds) => ({
 const board = (states) =>
   makeHass({ states: { "sensor.local_status": "manual", ...states }, device: { primary_config_entry: "01JBUST" } });
 const sum = (card) => text(card, ".visit .sum .value");
+const worth = (value) => ({ worth: { value, unit: "points", darts: [] } });
 const TWO = visit([20, 3], [20, 3]);
 
 test("after a bust, the keypad takes no further dart and no score, only the next player and an undo", () => {
-  const hass = board({ ...leg(241, 121), ...TWO });
+  const hass = board({ ...leg(241, 121, worth(120)), ...TWO });
   const card = mount("homedarts-scoreboard-card", hass);
   assert.equal(sum(card), "120");
   assert.ok($$(card, '.pad [data-pad="bed"]').every((key) => !key.disabled));
 
-  card.hass = update(hass, { ...leg(121, 121, { bust: true }), ...TWO });
+  card.hass = update(hass, { ...leg(121, 121, { bust: true, ...worth(0) }), ...TWO });
   assert.equal(text(card, ".pill"), "Visit complete");
   assert.equal(sum(card), "0");
   assert.ok($$(card, '.pad :is([data-pad="bed"], [data-pad="multiplier"])').every((key) => key.disabled));
@@ -65,8 +66,8 @@ test("after a bust, the keypad takes no further dart and no score, only the next
 test("the visit says what its darts took off the score, also before the double that opens the leg", () => {
   const darts = visit([20, 1], [20, 2], [20, 3]);
   const said = (states) => sum(mount("homedarts-scoreboard-card", board({ ...states, ...darts })));
-  assert.equal(said(leg(501, 401, { in_mode: "double", opened: true })), "100");
-  assert.equal(said(leg(501, 501, { in_mode: "double", opened: false })), "0");
-  // An integration that doesn't say what the player had before the visit leaves the points.
-  assert.equal(said(leg(undefined, 381)), "120");
+  assert.equal(said(leg(501, 401, { in_mode: "double", opened: true, ...worth(100) })), "100");
+  assert.equal(said(leg(501, 501, { in_mode: "double", opened: false, ...worth(0) })), "0");
+  // Darts from before the game began are worth their points.
+  assert.equal(said(leg(501, 501, { worth: null })), "120");
 });

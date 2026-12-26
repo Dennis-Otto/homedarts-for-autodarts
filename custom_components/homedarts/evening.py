@@ -100,20 +100,21 @@ class Share(Kept):
     legs: int = 0
     matches: int = 0
     highest: int = 0
-    # How often each trick came.
+    # How often each trick came, in the order in which they came last.
     came: dict[str, int] = field(default_factory=dict)
     # For each level of the tricks: what the cheers and the teasing add up to, the
-    # visits since the last trick, that trick, and the last one that whoever wants no
-    # teasing saw.
+    # visits since the last trick, how many that tease came in a row, the last trick, and
+    # the last one that whoever wants no teasing saw.
     account: dict[str, int] = field(default_factory=dict)
     quiet: dict[str, int] = field(default_factory=dict)
+    teased: dict[str, int] = field(default_factory=dict)
     last: dict[str, str] = field(default_factory=dict)
     kind: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def restored(cls, saved: object) -> Self:
         made = super().restored(saved)
-        for counts in (made.came, made.account, made.quiet):
+        for counts in (made.came, made.account, made.quiet, made.teased):
             only_numbers(counts)
         for names in (made.last, made.kind):
             names.update({key: str(name) for key, name in names.items()})
@@ -130,6 +131,7 @@ class Share(Kept):
         for trick, times in other.came.items():
             self.came[trick] = self.came.get(trick, 0) + times
         self.account, self.quiet = other.account, other.quiet
+        self.teased = other.teased
         self.last, self.kind = other.last, other.kind
 
 

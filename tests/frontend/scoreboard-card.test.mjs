@@ -700,11 +700,11 @@ test("Cricket calls the marks of a visit, not points", async () => {
     { player: 1, name: "Alex", marks: [0, 0, 0, 0, 0, 0, 0], points: 0 },
     { player: 2, name: "Sam", marks: [0, 0, 0, 0, 0, 0, 0], points: 0 },
   ];
-  const cricket = (keys) => game({ game: "cricket", target: "T20", scores: players, visit: keys });
+  const cricket = (keys, worth) => game({ game: "cricket", target: "T20", scores: players, visit: keys, worth });
   const { hass, card } = setup(cricket([]), { caller: true });
   tap(card);
   await said();
-  card.hass = update(hass, { ...visit(T20, dart(19, 1), dart(3, 1)), ...cricket(["T20", "S19", "S3"]) });
+  card.hass = update(hass, { ...visit(T20, dart(19, 1), dart(3, 1)), ...cricket(["T20", "S19", "S3"], { value: 4, unit: "marks" }) });
   assert.deepEqual(await said(), ["4 marks"]);
   tap(card);
   await said();

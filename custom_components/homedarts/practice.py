@@ -1452,6 +1452,19 @@ class PracticeGame:
             return {}
         return self.mode.visit_result()
 
+    def worth(self, ended: bool = False) -> dict[str, Any] | None:
+        """What the visit on the board is worth in the game so far, see facts.Worth, with
+        each of its darts where one is worth something else than its bed; with `ended`,
+        what the whole visit was worth, now that its darts are pulled. None in a bull-off
+        and for darts thrown before the game started."""
+        if self.bulling or not self._thrown():
+            return None
+        count = self.mode.count(ended)
+        if count is None or count.worth is None:
+            return None
+        each = {} if ended else {"darts": [dart.told() for dart in count.each]}
+        return {**count.worth.told(), **each}
+
     def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
 
@@ -2202,6 +2215,8 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        # What the visit is worth in the game, which its beds don't say.
+        game["worth"] = self.worth()
         self._show_darts(game, evening)
         return game
 

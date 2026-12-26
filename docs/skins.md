@@ -156,7 +156,7 @@ Everything else is there when you want it. A few of the fields:
 - **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
 - **`match`** has the format, the leg, who won, what the next dart can decide (`stakes`) and with which beds (`stakesBeds`). It is `null` in a training game.
 - **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.
-- **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
+- **`visit`** has what the visit is worth in the game, whether it bust, and in `events` all that it did, such as a life that was lost. Say `visit.worth.words`: it is *6 marks* in Cricket, *1 stroke* in Golf and *26* in X01, in the language of the user. The `points` of the beds are 122 for six marks, and for three darts in Cricket that count nothing they can be more than 100.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
 - **`side.lead`** says from 0 to 1 how far a side is ahead, in every game alike: 0 is level or behind, 1 is five good visits. **`game.progress`** says from 0 to 1 how close the leg is to its end. So a picture can lean towards whoever leads and music can grow, without a rule of any game in your skin. Both change with a dart, never because the darts are pulled, but for a leg that its last round decides, and each leg begins with 0. [How they are worked out](how-it-works.md#how-a-game-stands)
 - **`player.dart`** is the [little dart](tricks.md#your-own-dart) that the player has dressed: `color`, `face` and `hat`, what the evening does to it just now (`hot`, `plaster`, `sleepy`) and the cape that it has earned. Make it the hero of your scenes, or take only the color: without a choice, no two players of a game have the same.
@@ -267,7 +267,7 @@ const styles = `
 
 ```js
 const moment = (event, state, ui) => {
-  if (event.type === "visit" && event.points === 180) return ui.html`<div class="big">180!<small>${event.player.name}</small></div>`;
+  if (event.type === "visit" && event.great === 3) return ui.html`<div class="big">${event.worth.words}!<small>${event.player.name}</small></div>`;
   if (event.type === "match_won") return ui.film("champion.mp4");
 };
 ```
@@ -281,6 +281,7 @@ const moment = (event, state, ui) => {
 | `null` | Nothing at all |
 | `undefined`, or no `return` | The standard glow and confetti |
 
+- **A great visit** says so itself: `event.great` is 3 for a 180 and for nine marks in Cricket, 2 from 140 points or seven marks on, 1 from 100 points or five marks, and else 0. Go by it, and by `event.worth.words` for what you write: the `points` of a visit can be 122 where the game counts six marks, or nothing.
 - **It comes behind the score.** Your scene draws the new state first, and your moment begins with the picture after it, so building something large costs nobody the score. The state that you get has it already.
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
 - **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
