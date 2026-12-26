@@ -2004,10 +2004,11 @@ def new_cards(browser: Browser) -> None:
     panel.click()
     words = "This page still shows the cards of version 98.0.0, and version 99.0.0"
     page.get_by_text(words).first.wait_for(timeout=15000)
-    # What comes after this step gets the cards of today again.
-    page.evaluate(UPDATE, [old.rpartition("-")[0], False])
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
+    # What comes after this step gets the cards of today again. A connection that ends like
+    # this can leave the page with a subscription that nobody can end any more.
+    page.evaluate(UPDATE, [old.rpartition("-")[0], False])
     page.close()
 
 
