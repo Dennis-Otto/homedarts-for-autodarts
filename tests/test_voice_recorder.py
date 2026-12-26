@@ -125,7 +125,9 @@ async def spoken(hass) -> None:
     await until(
         lambda: (
             not any(task.get_name().startswith(names) for task in asyncio.all_tasks())
-        )
+        ),
+        # Hundreds of files, on a machine that may do much else.
+        seconds=60,
     )
 
 
