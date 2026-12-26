@@ -32,7 +32,7 @@ import {
   visitOver,
   visitThrows,
 } from "./entities.js";
-import { chooseKeypad, keypadChoice, neighbours, onCast, scrollerOf, withFocus } from "./page.js";
+import { chooseKeypad, keypadChoice, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
@@ -157,7 +157,22 @@ export function cardBases(Base) {
       this._hass = hass;
       keepPageHass(hass);
       askForCards(hass);
+      if (hass.themes !== this._themes) this._followTheme();
       this._render();
+    }
+
+    // What the browser draws itself, an open list, a date or a scroll bar, is light or dark as
+    // the card is. Home Assistant puts a theme on the dashboard only after the cards have heard
+    // of it, so this waits for the next frame.
+    _followTheme() {
+      this._themes = this._hass?.themes;
+      if (this._themeFrame || !this.isConnected) return;
+      this._themeFrame = window.requestAnimationFrame(() => {
+        this._themeFrame = null;
+        const dark = onDark(this);
+        const scheme = dark === null ? "" : dark ? "dark" : "light";
+        if (this.style.colorScheme !== scheme) this.style.colorScheme = scheme;
+      });
     }
 
     // Home Assistant sets this in the card editor and picker and in the edit mode of a
@@ -191,6 +206,7 @@ export function cardBases(Base) {
     // the keypad shows as another card of the board chose it meanwhile.
     connectedCallback() {
       cardComes(this);
+      this._followTheme();
       if (this._built && (this._summarySeen || this._el.keypadToggle)) this._update();
     }
 

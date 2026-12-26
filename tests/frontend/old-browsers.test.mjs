@@ -54,6 +54,9 @@ async function inAnOlderBrowser(show) {
       delete holder[name];
     }
   }
+  // Such a browser reads a style itself, happy-dom with structuredClone. No page here has a theme.
+  taken.push([window, "getComputedStyle", Object.getOwnPropertyDescriptor(window, "getComputedStyle")]);
+  Object.defineProperty(window, "getComputedStyle", { configurable: true, value: () => ({ getPropertyValue: () => "" }) });
   try {
     return await show();
   } finally {
