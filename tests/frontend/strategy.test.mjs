@@ -697,3 +697,18 @@ test("without a browser the strategy's own module only loads", () => {
   assert.equal(globalThis.window, undefined);
   assert.equal(CARD_MODULE, new URL("../../custom_components/homedarts/frontend/homedarts-card.js", import.meta.url).href);
 });
+
+test("a theme dresses the views with a tab and nothing else", () => {
+  const boards = hass([...board("dev1", "a"), ...board("dev2", "b")]);
+  const plain = dashboardStrategy(boards, {}).views;
+  const { views } = dashboardStrategy(boards, { theme: "Midnight" });
+  assert.equal(views.filter((view) => view.subview).length, 4);
+  assert.deepEqual(
+    views,
+    plain.map((view) => (view.subview ? view : { ...view, theme: "Midnight" }))
+  );
+  // Without a theme no view names one.
+  for (const theme of [undefined, "", null, 3, { name: "Midnight" }]) {
+    for (const view of dashboardStrategy(boards, { theme }).views) assert.ok(!("theme" in view));
+  }
+});

@@ -1090,6 +1090,8 @@ export default {
   "board_settings": "Configuración de la diana",
   "training_settings": "Configuración del entrenamiento",
   "strategy_device_helper": "Opcional. Sin selección, el panel de control muestra todas las dianas.",
+  "strategy_theme": "Tema",
+  "strategy_theme_helper": "Opcional. Un tema de Home Assistant solo para las vistas de este panel de control; todo lo demás conserva su aspecto.",
   "strategy_scoreboard": "Vista del marcador",
   "strategy_scoreboard_helper": "Opciones del marcador en su vista; las que no configures mantienen los valores predeterminados de la tarjeta.",
   "strategy_overlay": "Vista de superposición del stream",

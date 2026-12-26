@@ -1090,6 +1090,8 @@ export default {
   "board_settings": "Bordinstellingen",
   "training_settings": "Trainingsinstellingen",
   "strategy_device_helper": "Optioneel. Zonder selectie toont het dashboard elk bord.",
+  "strategy_theme": "Thema",
+  "strategy_theme_helper": "Optioneel. Een thema van Home Assistant voor alleen de weergaven van dit dashboard; al het andere houdt zijn uiterlijk.",
   "strategy_scoreboard": "Scorebordweergave",
   "strategy_scoreboard_helper": "Opties van het scorebord in zijn weergave; wat je niet instelt, houdt de standaard van de kaart.",
   "strategy_overlay": "Weergave stream-overlay",

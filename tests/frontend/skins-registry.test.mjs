@@ -384,10 +384,11 @@ test("the automatic dashboard hands the look and its settings to the scoreboard"
   editor.hass = hass;
   document.body.append(editor);
   const form = editor.querySelector("ha-form");
-  const [field] = form.schema[2].schema;
+  const { schema } = form.schema.find(({ name }) => name === "scoreboard");
+  const [field] = schema;
   assert.deepEqual([form.computeLabel(field), field.selector.select.options.at(-1).label], ["Aussehen", "gone (nicht installiert)"]);
   assert.match(form.computeHelper(field).textContent, /^So sieht die Anzeigetafel aus\. Mehr Skins holen$/);
-  const section = form.schema[2].schema.find(({ name }) => name === `skin_${id}`);
+  const section = schema.find(({ name }) => name === `skin_${id}`);
   assert.equal(form.computeLabel(section), "Einstellungen von Chalk");
   assert.equal(form.computeLabel(section.schema[0]), "Ziel markieren");
 
