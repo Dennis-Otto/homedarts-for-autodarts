@@ -3853,10 +3853,14 @@ SET_SAYINGS = f"""(change) => {{
   return hass.callWS({{ type: 'homedarts/set_sayings', device_id, ...change }});
 }}"""
 # The words of the newest saying of the game, null while there is none.
-SAYING = f"""async () => {{
+# The newest saying since the fact of another one, once the board tells it, within ten
+# seconds; null without one.
+SAYING = f"""async (before) => {{
   const {{ hass }} = document.querySelector('home-assistant');
   const [card] = ({SCOREBOARD_CARDS})();
-  const said = card._state('practice').attributes.moments.filter(({{ type }}) => type === 'saying').pop();
+  const newest = () => card._state('practice').attributes.moments.filter(({{ type, id }}) => type === 'saying' && id > before).pop();
+  for (let tries = 100; tries && !newest(); tries -= 1) await new Promise((done) => setTimeout(done, 100));
+  const said = newest();
   if (!said) return null;
   const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
   const {{ sayings }} = await hass.callWS(asked);
@@ -3895,8 +3899,8 @@ def sayings(browser: Browser) -> None:
     darts = [aimed("S20"), aimed("S5"), aimed("S1")]
     for count in range(1, len(darts) + 1):
         thrown([page], darts[:count])
-    page.wait_for_function(f"async () => ({SAYING})()", timeout=10000)
-    saying = page.evaluate(SAYING)
+    saying = page.evaluate(SAYING, 0)
+    check(saying is not None, "The caller has nothing to say to a 26")
     words = saying["say"].replace("{name}", "Alex")
     page.wait_for_function(said, arg=words, timeout=15000)
     heard = page.evaluate("() => __spoken.map(({ text }) => text)")
@@ -3913,13 +3917,8 @@ def sayings(browser: Browser) -> None:
     pulled([page])
     for count in range(1, len(darts) + 1):
         thrown([page], darts[:count])
-    before = saying["fact"]
-    page.wait_for_function(
-        f"async (before) => ((await ({SAYING})())?.fact ?? 0) > before",
-        arg=before,
-        timeout=10000,
-    )
-    saying = page.evaluate(SAYING)
+    saying = page.evaluate(SAYING, saying["fact"])
+    check(saying is not None, "The caller has nothing to say to the next one")
     words = saying["say"].replace("{name}", "Sam")
     page.wait_for_function(said, arg=words, timeout=15000)
     page.evaluate(
