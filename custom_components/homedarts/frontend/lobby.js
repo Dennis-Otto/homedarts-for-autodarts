@@ -7,8 +7,8 @@ import { hasOwn, lastOf } from "./older-browsers.js";
 import { documentation, escapeHtml, fill, TEXT } from "./texts.js";
 import { avatarHtml, cleanName, finite, LOBBY_LIMITS, named, nameKey } from "./entities.js";
 import { cueHtml } from "./styles.js";
-import { botChange, botChoice, botName, botPicture, botPickerHtml, botStart, closestLevel } from "./bot-picker.js";
-import { BULL_MODES, gameGroup, inModeOf, outModeOf, X01_MODES } from "./games.js";
+import { botChange, botChoice, botPickerHtml, botRowHtml, botStart, closestLevel, lineupKey } from "./bot-picker.js";
+import { botTitle, BULL_MODES, gameGroup, inModeOf, outModeOf, X01_MODES } from "./games.js";
 import {
   BEST_OF_LIMITS,
   bestOfLegs,
@@ -348,7 +348,7 @@ export function lobbySuggestions(profiles, names, links, chosen) {
 
 // The game that has just ended once more, with its players and settings as the board still
 // has them. As between friends at a board, the next player in the order begins; the bot keeps
-// its seat after the players. Null where the screen doesn't offer the game any more.
+// its seat after the players, and its name. Null where the screen doesn't offer the game any more.
 export function rematchChoice(board, games) {
   if (!games.includes(board.game)) return null;
   const choice = lobbyChoice(board, games);
@@ -356,7 +356,8 @@ export function rematchChoice(board, games) {
   const count = within(board.players, PARTY_PLAYERS, 1);
   const players = choice.players.length || count < 2 ? choice.players : Array(count).fill("");
   const next = (seats) => (seats.length > 1 ? [...seats.slice(1), seats[0]] : seats);
-  return { ...choice, players: next(players), starts: next(choice.starts) };
+  const again = { ...choice, players: next(players), starts: next(choice.starts) };
+  return board.bot_name ? { ...again, bot_name: board.bot_name, bot_named: lineupKey(again) } : again;
 }
 
 // "Rematch" for a match, "Play again" for a game of one player; and who begins, where not the
@@ -539,8 +540,7 @@ export function lobbyHtml(choice, ui) {
   const seats = choice.tournament ? tournamentPlayers(choice.format)[1] : rules.maxPlayers - Number(bot);
   // The bot sits after the players, with who it is and the start score of a fair start.
   const botRow = bot
-    ? `<li class="lobby-player bot">${botPicture(choice)}` +
-      `<span class="who">${text("bot")} <span class="bot-is">${escapeHtml(botName(choice, t))}</span></span>` +
+    ? `<li class="lobby-player bot">${botRowHtml(choice, { button, text, t })}` +
       (rules.x01 && choice.botStart
         ? `<span class="lobby-from">${text("lobby_bot_start", { start: choice.botStart })}</span>`
         : "") +
@@ -690,7 +690,7 @@ export function lobbyHtml(choice, ui) {
       .map((hint) => `<span class="lobby-hint">${escapeHtml(hint)}</span>`)
       .join("");
   // Where the players are below the games, the start bar says who plays, and a tap goes there.
-  const names = [...choice.players.map(shown), ...(bot ? [t("bot")] : [])];
+  const names = [...choice.players.map(shown), ...(bot ? [botTitle(t, choice.bot_name)] : [])];
   const who = button(
     "who",
     undefined,

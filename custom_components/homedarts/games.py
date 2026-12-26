@@ -13,6 +13,7 @@ in Home Assistant, with the timers, the store and the events of a board.
 
 from __future__ import annotations
 
+import copy
 import random
 from collections import deque
 from dataclasses import dataclass
@@ -178,6 +179,8 @@ class BoardGames:
         # Its darts can be seeded, for tests and the recording of the demo.
         self.bot = Bot(rng)
         self.practice.rival.rng = self.bot.rng
+        # The names are drawn by chance of their own, so they move no dart.
+        self.practice.bot_names.rng = copy.copy(self.bot.rng)
         self._reports = reports
         # Raised with every change of the training or the games, which the
         # coordinator then saves; the entities' data carries it.
@@ -331,7 +334,7 @@ class BoardGames:
                 attributes = {
                     **attributes,
                     "game": self.practice.kind,
-                    "name": self.practice.thrower,
+                    **self.practice.throws(),
                 }
             if kind == "visit_completed":
                 # The game still has the visit as it followed it last.
@@ -1021,6 +1024,7 @@ class BoardGames:
         self.progress.rename(old, spelled, profiles, now)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
+        self.practice.bot_makes_room()
         return {"old": old, "new": spelled, "merged": merged}
 
     def start_game(
@@ -1042,6 +1046,7 @@ class BoardGames:
         bot_level: int | None = None,
         bot_adapts: bool = False,
         bot_mood: str | None = None,
+        bot_name: str | None = None,
         in_mode: str | None = None,
         out_mode: str | None = None,
         bull_mode: str | None = None,
@@ -1053,10 +1058,13 @@ class BoardGames:
         """Set up a practice game in one step; unset values stay as they are.
         Double in and double out set the In and Out mode to double or straight.
         A fair start sets the start scores of an X01 game from the averages. A bot
-        that adapts to the players needs no level."""
+        that adapts to the players needs no level. It is another one than before, by
+        the name given or, where that is a player's or none, by one of its own."""
         practice = self.practice
+        bot, bot_before = practice.bot_names, practice.bot_name
         if names and not all(valid_name(name) for name in names):
             raise ActionRefused("invalid_player_name")
+        bot.wanted = clean_name(bot_name or "") or None
         for option, value in (
             ("double_out", double_out),
             ("double_in", double_in),
@@ -1109,6 +1117,9 @@ class BoardGames:
         elif bot_level is not None:
             practice.bot_adapts, practice.bot_level = False, bot_level
         practice.play(game, len(names) if names else humans)
+        if practice.bot_name == bot_before:
+            practice.name_bot()
+        bot.wanted = None
 
     @property
     def match_on(self) -> bool:
@@ -1297,7 +1308,7 @@ class BoardGames:
             "score": points(darts, self.bull_mode),
             "segments": [dart["name"] or hit_key(dart) for dart in darts],
             "game": self.practice.kind,
-            "name": self.practice.thrower,
+            **self.practice.throws(),
         }
         return [("visit_undone", undone, "manual")]
 

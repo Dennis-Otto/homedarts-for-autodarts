@@ -130,6 +130,7 @@ export default {
   "bot_mood_even": "Even",
   "bot_mood_tough": "Challenge me",
   "bot_number": "Set the average yourself",
+  "bot_roll": "Another name for the bot",
   "bot_about_number": "3-dart average",
   "bot_tip_closer": "If nobody gets anywhere, the bot takes a step closer to the board. You may, too.",
   "bot_tip_straight": "With Out on Straight, a leg ends sooner.",

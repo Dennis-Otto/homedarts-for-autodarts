@@ -3,9 +3,9 @@ form of a player for the training card, the summary of a match of the history fo
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
 its settings need to record one, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
-card, the darts of the players as they dress them, the power and the light of a board
-for the Board view of the automatic dashboard, and which cards Home Assistant serves for a
-page that stays open."""
+card, the darts of the players as they dress them, the name of the bot in the next match,
+the power and the light of a board for the Board view of the automatic dashboard, and which
+cards Home Assistant serves for a page that stays open."""
 
 from __future__ import annotations
 
@@ -85,12 +85,31 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_controls)
     websocket_api.async_register_command(hass, ws_darts)
     websocket_api.async_register_command(hass, ws_dress_dart)
+    websocket_api.async_register_command(hass, ws_bot_name)
 
 
 def _no_board(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     connection.send_error(
         msg["id"], websocket_api.ERR_NOT_FOUND, "No loaded Autodarts board"
     )
+
+
+def _looks_on(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    board: AutodartsGamesCoordinator,
+) -> bool:
+    """Whether the user may not control the games of the board, and is told so."""
+    game = er.async_get(hass).async_get_entity_id(
+        "select", DOMAIN, f"{board.board_id}_practice_game"
+    )
+    if connection.user.permissions.check_entity(game or "", POLICY_CONTROL):
+        return False
+    connection.send_error(
+        msg["id"], websocket_api.ERR_UNAUTHORIZED, "This user only looks on"
+    )
+    return True
 
 
 def _board(hass: HomeAssistant, device_id: str) -> AutodartsGamesCoordinator | None:
@@ -530,13 +549,7 @@ async def ws_dress_dart(
     if board is None:
         _no_board(connection, msg)
         return
-    game = er.async_get(hass).async_get_entity_id(
-        "select", DOMAIN, f"{board.board_id}_practice_game"
-    )
-    if not connection.user.permissions.check_entity(game or "", POLICY_CONTROL):
-        connection.send_error(
-            msg["id"], websocket_api.ERR_UNAUTHORIZED, "This user only looks on"
-        )
+    if _looks_on(hass, connection, msg, board):
         return
     dart, name = valid(msg["dart"] or {}), clean_name(msg.get("name", "")) or None
     if dart is None or ("name" in msg and not name):
@@ -600,6 +613,33 @@ def ws_darts(
     for (name, _), look in zip(players, looks, strict=True):
         look["known"] = look["known"] or bool(name and board.games.keeps_dart(name))
     connection.send_result(msg["id"], {"players": looks})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/bot_name",
+        vol.Required("device_id"): str,
+        # Who would play against it: a player who isn't known yet keeps a name, too.
+        vol.Required("players"): vol.All(
+            [vol.All(str, vol.Length(max=100))], vol.Length(max=100)
+        ),
+        # Another name than the one that waits, as from a roll of the die.
+        vol.Optional("another", default=False): bool,
+    }
+)
+@callback
+def ws_bot_name(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The name of the bot in the next match, for the new game screen, or another one. The
+    board remembers it, so that no name comes twice; hence only for who may play."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    if not _looks_on(hass, connection, msg, board):
+        name = board.offer_bot_name(msg["players"], msg["another"])
+        connection.send_result(msg["id"], {"name": name})
 
 
 @websocket_api.websocket_command(

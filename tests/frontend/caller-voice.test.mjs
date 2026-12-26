@@ -197,7 +197,7 @@ test("a call is the sounds of darts-caller's file names, or nothing the pack can
   // In a match, the player at the board first.
   const match = { ...alone, players: 2, player: 2, name: "Sam" };
   assert.deepEqual(sounds(match, "yr_40", "sam"), [{ sound: "sam" }, { sound: "yr_40" }]);
-  assert.deepEqual(sounds({ ...match, bot: true }, "yr_40"), [{ text: "Bot" }, { sound: "yr_40" }]);
+  assert.deepEqual(sounds({ ...match, name: null, bot: true }, "yr_40"), [{ text: "Bot" }, { sound: "yr_40" }]);
   assert.deepEqual(sounds({ ...match, name: null }, "yr_40"), [{ text: "Player 2" }, { sound: "yr_40" }]);
   // Marks, setups and tournaments have no sounds in darts-caller's packs.
   for (const kind of ["marks", "runs", "setup", "limit_match", "tournament_next"]) {

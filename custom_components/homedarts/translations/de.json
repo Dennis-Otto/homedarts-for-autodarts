@@ -1786,6 +1786,10 @@
           "name": "Bot-Laune",
           "description": "Wie der Bot, der sich anpasst, gegen dich spielt: Er lässt dich öfter gewinnen, spielt auf Augenhöhe oder fordert dich heraus. Das gilt auch für die nächsten Spiele."
         },
+        "bot_name": {
+          "name": "Name des Bots",
+          "description": "Der Vorname des Bots in diesem Spiel, zum Beispiel Alex. Die Karten zeigen ihn als „Alex (Bot)“, und der Caller sagt Alex. Ohne Namen, oder mit dem eines Spielers, bekommt der Bot einen eigenen."
+        },
         "bot_level": {
           "name": "Bot-Stärke",
           "description": "Gegen den Bot spielen, in X01 und den Cricket-Spielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."

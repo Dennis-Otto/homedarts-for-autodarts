@@ -129,6 +129,7 @@ export default {
   "bot_mood_even": "D'égal à égal",
   "bot_mood_tough": "Mettez-moi au défi",
   "bot_number": "Régler la moyenne soi-même",
+  "bot_roll": "Un autre nom pour le bot",
   "bot_about_number": "Moyenne 3 fléchettes",
   "bot_tip_closer": "Si personne n'avance, le bot fait un pas vers la cible. Vous aussi, vous pouvez.",
   "bot_tip_straight": "Avec Sortie sur Straight, une manche finit plus tôt.",

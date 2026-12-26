@@ -300,7 +300,7 @@ Lass die Kalibrierungstaste leer, wenn die Board-Einstellung *Beim Start kalibri
 | Bull-off throw | leer | Wird gesagt, wenn der nächste Spieler zum Ausbullen wirft; `{{ call }}` sagt „Sam, dein Wurf aufs Bull“. Der erste Spieler des Ausbullens wird nicht aufgerufen. |
 | Bull-off won | leer | Wird gesagt, wenn das Ausbullen entscheidet, wer beginnt, zusammen mit der ersten Ansage des Matches; `{{ bull_off_call }}` sagt „Sam beginnt. Game on!“. Leer bleibt stumm. |
 | Word for a player without a name | `Player` | Ergibt „Player 2“ in `who` deiner eigenen Texte, in einem Match ohne Namen. |
-| Word for the bot | `Bot` | Der Name des [Bots](entities.de.md#bot) im Übungsspiel in `who` deiner eigenen Texte, so wie die Anzeigetafel ihn zeigt, etwa „Bot, you require 40“. |
+| Word for the bot | leer | Ein Wort für den [Bot](entities.de.md#bot) im Übungsspiel in `who` deiner eigenen Texte. Leer ist es der Vorname des Bots, etwa „Nora, you require 40“. |
 
 Im Einzelnen:
 
@@ -453,7 +453,7 @@ Die Walk-ons folgen den [Ereignissen `game_started` und `game_ended`](entities.d
 | Match won | `{{ team or who }} WINS` | Leuchtet auf, wenn ein Dart das Match entscheidet; in einem Team-Match mit dem Namen des Teams. |
 | Color of a visit, Color of a bust, Color of a won leg, Color of the winner | gold, rot, grün, gold | Die Farben der Momente. |
 | Word for a player without a name | `Player` | Macht „Player 2“ in `who`, mit `Spieler` etwa „Spieler 2“. |
-| Word for the bot | `Bot` | Der Name des Bots in `who`. |
+| Word for the bot | leer | Ein Wort für den Bot in `who`. Leer ist es der Name, den die Anzeigetafel zeigt, etwa „Nora (Bot)“. |
 
 Im Einzelnen:
 
@@ -611,7 +611,7 @@ Die Texte des Übungs-Callers sind Vorlagen mit diesen Variablen:
 | `call` | Was der Caller sagt, in der Sprache von Home Assistant, wie die Standardtexte es sagen: „Sam, du brauchst 81“, „Überworfen“ oder „Game shot, und das Leg, Sam!“ |
 | `bull_off_call` | Was der Caller sagt, wenn das Ausbullen gewonnen ist, bei *Bull-off won*: „Sam beginnt. Game on!“ |
 | `score`, `visit_call`, `thrower` | Bei *Score of a visit*: was die Aufnahme vom Rest abzieht, dasselbe in den Worten eines Callers, etwa „Keine Punkte“, und wer sie geworfen hat, leer ohne Namen |
-| `who` | Der Name des Spielers, „Bot“ für den [Bot](entities.de.md#bot) (siehe *Word for the bot*), „Spieler 2“ in einem Match ohne Namen, leer, wenn du allein spielst |
+| `who` | Der Name des Spielers, der Vorname des [Bots](entities.de.md#bot) (siehe *Word for the bot*), „Spieler 2“ in einem Match ohne Namen, leer, wenn du allein spielst |
 | `team` | Das Team des Spielers im [Team-Match](entities.de.md#teams-und-startpunkte), etwa `Alex & Kim`, wenn beide Partner einen Namen haben; sonst leer |
 | `remaining` | Der Rest |
 | `checkout` | Der Weg, wenn ein Checkout möglich ist, etwa `T20 T20 BULL`; bei *Leg won* die ausgecheckten Punkte, etwa `121` |
@@ -689,7 +689,7 @@ Home Assistant übersetzt keine Blueprints. Deshalb gibt die Integration jedem E
 | `visit_thrown`, `visit_completed` | „Einhundertachtzig!“, „Keine Punkte“ bei 0, sonst die Punkte | „One hundred and eighty!“, „No score“ |
 | `dart_detected` | „Triple 20“, „Doppel 16“, „5“, „25“, „Bull“, „Fehlwurf“ | „Treble 20“, „Double 16“, „5“, „25“, „Bull“, „Miss“ |
 
-Auch den Bot und einen Spieler ohne Namen nennen die Standardansagen mit den Worten der Integration, auf Deutsch „Bot“ und „Spieler 2“; *Word for the bot* und *Word for a player without a name* gelten für deine eigenen Texte. Wähle eine *Voice*, die die Sprache von Home Assistant spricht, oder lass *Language* leer: Eine englische Stimme liest deutsche Worte schlecht. Für die englischen Ansagen in einem deutschen Home Assistant trägst du die englischen Beispiele der [Practice caller messages](automations.md#practice-caller-messages) als eigene Texte ein.
+Den Bot nennen die Standardansagen beim Vornamen und einen Spieler ohne Namen mit den Worten der Integration, auf Deutsch „Spieler 2“; *Word for the bot* und *Word for a player without a name* gelten für deine eigenen Texte. Wähle eine *Voice*, die die Sprache von Home Assistant spricht, oder lass *Language* leer: Eine englische Stimme liest deutsche Worte schlecht. Für die englischen Ansagen in einem deutschen Home Assistant trägst du die englischen Beispiele der [Practice caller messages](automations.md#practice-caller-messages) als eigene Texte ein.
 
 Ein eigener Text behält seine Worte in jeder Sprache. Eine früher angelegte Automation sagt in deiner Sprache an, sobald das [Update der Integration](#updates-der-blueprints) den neuen Blueprint bringt, außer sie hat einen Text gespeichert, etwa den englischen Standard von früher: Ersetze ihn durch `{{ call }}`, den Titel des Wochenberichts durch `{{ week_title }}`. Mit einer älteren Version der Integration haben die Ereignisse keine Worte, und die Blueprints sagen sie auf Englisch.
 
@@ -1380,11 +1380,11 @@ tap_action:
 
 ### Den Bot auslassen
 
-Die Darts des [Bots](entities.de.md#bot) lösen die üblichen Ereignisse mit `bot: true` aus, und sein Platz hat keinen Namen. Die Blueprints kennen ihn:
+Die Darts des [Bots](entities.de.md#bot) lösen die üblichen Ereignisse mit `bot: true` und seinem Vornamen in `bot_name` aus; der `name` seines Platzes bleibt leer. Die Blueprints kennen ihn:
 
 - Celebrate a visit score und die Light show lassen den Bot aus; mit *Also for the bot* nehmen sie ihn mit.
 - Der Highlight-Foto-Blueprint macht kein Foto von den Darts des Bots, die nicht im Board stecken.
-- Die Caller rufen den Bot „Bot“ in der Sprache von Home Assistant, wie die Anzeigetafel; deine eigenen Texte nennen ihn mit dem *Word for the bot*.
+- Die Caller rufen den Bot bei seinem Vornamen, etwa Nora, und die Punkteanzeige zeigt *Nora (Bot)* wie die Anzeigetafel; deine eigenen Texte nennen ihn auch so, außer du setzt ein *Word for the bot*. Hat ein [Voice-Pack](#voice-packs-der-caller) keinen Sound für seinen Namen, spielt die Anzeigetafel `bot`.
 
 Eine Automation aus einem Blueprint nimmt keine eigenen Bedingungen, solange du nicht die Kontrolle über sie übernimmst; nutze dort diese Einstellungen. Um in einer eigenen Automation nur deine eigenen Aufnahmen zu feiern, ergänze eine Bedingung:
 

@@ -105,38 +105,38 @@ ENGLISH = [
         "Start 501 for Alex against the bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 with Alex and the bot.",
+        "Game on: 501 with Alex and {bot}.",
     ),
     (
         "Play the game Cricket against the bot",
         "start_game",
         {"game": "Cricket", "bot_level": 60},
-        "Game on: Cricket with Alex and the bot.",
+        "Game on: Cricket with Alex and {bot}.",
     ),
     (
         "Play 501 against the bot",
         "start_game",
         {"game": 501, "bot_level": 60},
-        "Game on: 501 with Alex and the bot.",
+        "Game on: 501 with Alex and {bot}.",
     ),
     # The bot at the end of the players is the bot, never a player.
     (
         "Play 501 for Alex and the bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 with Alex and the bot.",
+        "Game on: 501 with Alex and {bot}.",
     ),
     (
         "Start 301 for Alex, Sam and bot",
         "start_game",
         {"game": 301, "bot_level": 60, "players": ["Alex", "Sam"]},
-        "Game on: 301 with Alex, Sam and the bot.",
+        "Game on: 301 with Alex, Sam and {bot}.",
     ),
     (
         "Play 501 for the bot",
         "start_game",
         {"game": 501, "bot_level": 60},
-        "Game on: 501 with Alex, Sam and the bot.",
+        "Game on: 501 with Alex, Sam and {bot}.",
     ),
     # What the action refuses, Assist explains.
     (
@@ -328,37 +328,37 @@ GERMAN = [
         "Starte 501 für Alex gegen den Bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 mit Alex und dem Bot.",
+        "Game on: 501 mit Alex und {bot}.",
     ),
     (
         "Spiele 501 für Alex gegen den Bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 mit Alex und dem Bot.",
+        "Game on: 501 mit Alex und {bot}.",
     ),
     (
         "Spiele das Spiel Cricket gegen den Bot",
         "start_game",
         {"game": "Cricket", "bot_level": 60},
-        "Game on: Cricket mit Alex und dem Bot.",
+        "Game on: Cricket mit Alex und {bot}.",
     ),
     (
         "Spiele 501 gegen den Bot",
         "start_game",
         {"game": 501, "bot_level": 60},
-        "Game on: 501 mit Alex und dem Bot.",
+        "Game on: 501 mit Alex und {bot}.",
     ),
     (
         "Spiele 501 für Alex und den Bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 mit Alex und dem Bot.",
+        "Game on: 501 mit Alex und {bot}.",
     ),
     (
         "Starte 301 mit Alex, Sam und dem Bot",
         "start_game",
         {"game": 301, "bot_level": 60, "players": ["Alex", "Sam"]},
-        "Game on: 301 mit Alex, Sam und dem Bot.",
+        "Game on: 301 mit Alex, Sam und {bot}.",
     ),
     (
         "Starte 501 für Ann Bob Cid Dan Eve Fay Gus Hal Ida",
@@ -553,31 +553,31 @@ SPANISH = [
         "Juega 501 para Alex contra el bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 con Alex y el bot.",
+        "Game on: 501 con Alex y {bot}.",
     ),
     (
         "Juega 501 para Alex y el bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 con Alex y el bot.",
+        "Game on: 501 con Alex y {bot}.",
     ),
     (
         "Juega la partida Cricket contra el bot",
         "start_game",
         {"game": "Cricket", "bot_level": 60},
-        "Game on: Cricket con Alex y el bot.",
+        "Game on: Cricket con Alex y {bot}.",
     ),
     (
         "Juega 501 contra el bot",
         "start_game",
         {"game": 501, "bot_level": 60},
-        "Game on: 501 con Alex y el bot.",
+        "Game on: 501 con Alex y {bot}.",
     ),
     (
         "Empieza 301 con Alex, Sam y el bot",
         "start_game",
         {"game": 301, "bot_level": 60, "players": ["Alex", "Sam"]},
-        "Game on: 301 con Alex, Sam y el bot.",
+        "Game on: 301 con Alex, Sam y {bot}.",
     ),
     (
         "Juega 501 para Ann Bob Cid Dan Eve Fay Gus Hal Ida",
@@ -763,31 +763,31 @@ FRENCH = [
         "Joue 501 pour Alex contre le bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on\xa0: 501 avec Alex et le bot.",
+        "Game on\xa0: 501 avec Alex et {bot}.",
     ),
     (
         "Joue 501 pour Alex et le bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on\xa0: 501 avec Alex et le bot.",
+        "Game on\xa0: 501 avec Alex et {bot}.",
     ),
     (
         "Joue la partie Cricket contre le bot",
         "start_game",
         {"game": "Cricket", "bot_level": 60},
-        "Game on\xa0: Cricket avec Alex et le bot.",
+        "Game on\xa0: Cricket avec Alex et {bot}.",
     ),
     (
         "Joue 501 contre le bot",
         "start_game",
         {"game": 501, "bot_level": 60},
-        "Game on\xa0: 501 avec Alex et le bot.",
+        "Game on\xa0: 501 avec Alex et {bot}.",
     ),
     (
         "Lance 301 avec Alex, Sam et le bot",
         "start_game",
         {"game": 301, "bot_level": 60, "players": ["Alex", "Sam"]},
-        "Game on\xa0: 301 avec Alex, Sam et le bot.",
+        "Game on\xa0: 301 avec Alex, Sam et {bot}.",
     ),
     (
         "Lance 501 pour Ann Bob Cid Dan Eve Fay Gus Hal Ida",
@@ -973,31 +973,31 @@ DUTCH = [
         "Speel 501 voor Alex tegen de bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 met Alex en de bot.",
+        "Game on: 501 met Alex en {bot}.",
     ),
     (
         "Speel 501 voor Alex en de bot",
         "start_game",
         {"game": 501, "bot_level": 60, "players": ["Alex"]},
-        "Game on: 501 met Alex en de bot.",
+        "Game on: 501 met Alex en {bot}.",
     ),
     (
         "Speel het spel Cricket tegen de bot",
         "start_game",
         {"game": "Cricket", "bot_level": 60},
-        "Game on: Cricket met Alex en de bot.",
+        "Game on: Cricket met Alex en {bot}.",
     ),
     (
         "Speel 501 tegen de bot",
         "start_game",
         {"game": 501, "bot_level": 60},
-        "Game on: 501 met Alex en de bot.",
+        "Game on: 501 met Alex en {bot}.",
     ),
     (
         "Start 301 met Alex, Sam en de bot",
         "start_game",
         {"game": 301, "bot_level": 60, "players": ["Alex", "Sam"]},
-        "Game on: 301 met Alex, Sam en de bot.",
+        "Game on: 301 met Alex, Sam en {bot}.",
     ),
     (
         "Speel 501 voor Ann Bob Cid Dan Eve Fay Gus Hal Ida",
@@ -1181,6 +1181,12 @@ def test_the_voice_blueprints_speak_every_language_of_the_integration():
     assert list(SPOKEN) == list(LANGUAGES)
 
 
+def name_of_bot(hass) -> str:
+    """The name of the bot that plays: Assist says it without the word bot."""
+    (entry,) = hass.config_entries.async_entries("homedarts")
+    return entry.runtime_data.local.games.practice.bot_name or ""
+
+
 @pytest.mark.parametrize("language", SPOKEN)
 async def test_assist_runs_every_sentence_through_the_blueprints(
     hass, caplog, language
@@ -1192,6 +1198,7 @@ async def test_assist_runs_every_sentence_through_the_blueprints(
     for text, action, data, answer in SPOKEN[language]:
         calls.clear()
         said = await say(hass, text)
+        answer = answer.replace("{bot}", name_of_bot(hass))
         assert (actions(calls), said) == ([(action, data)], answer), text
     # A refused sentence is no error of the automation, as one a schema refused was.
     assert not [
@@ -1397,7 +1404,7 @@ async def test_the_bot_and_the_names_in_sentences_of_ones_own(hass):
     for text, players, bot_level in OWN_LANGUAGES:
         calls.clear()
         said = await say(hass, text)
-        others = " and ".join(players[1:] + ["the bot"] * (bot_level > 0))
+        others = " and ".join(players[1:] + [name_of_bot(hass)] * (bot_level > 0))
         data = {"game": 501, "bot_level": bot_level, "players": players}
         assert (actions(calls), said) == (
             [("start_game", data)],
@@ -1444,7 +1451,7 @@ async def test_a_player_with_a_name_of_two_words_plays_by_voice(hass):
     ):
         assert await say(hass, text) == "Game on: 501 mit Alex und Anna Lena.", text
     said = await say(hass, "Starte 501 für Anna Lena gegen den Bot")
-    assert said == "Game on: 501 mit Anna Lena und dem Bot."
+    assert said == f"Game on: 501 mit Anna Lena und {name_of_bot(hass)}."
 
 
 @pytest.mark.parametrize(

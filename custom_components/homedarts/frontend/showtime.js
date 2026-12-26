@@ -11,7 +11,7 @@ import { GOLD, VISIT_COLORS } from "./board.js";
 import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
 import { clearsMoments, factsOf } from "./caller.js";
-import { greatOf, worthText } from "./games.js";
+import { botTitle, greatOf, worthText } from "./games.js";
 import { callerAudio, callerVoice, switchSound } from "./caller-voice.js";
 
 const SHOW_TOOLS = {
@@ -245,7 +245,13 @@ export class Showtime {
   }
 
   get names() {
-    return this.card._callerState.names;
+    return this.named(this.card._callerState);
+  }
+
+  // Who sits in which seat, for the films of a player and the words of the second screen: the players by
+  // their names, and the bot as every screen writes it, so that no film takes it for a player.
+  named({ seats }) {
+    return Object.fromEntries(seats.map(({ player, name, bot }) => [player, bot ? botTitle(this.t, name) : name]));
   }
 
   // Whether the clip of a highlight plays once it is recorded.
@@ -332,7 +338,8 @@ export class Showtime {
   }
 
   play({ current, otherwise, facts, clear }) {
-    const { names, stakes } = current;
+    const names = this.named(current);
+    const { stakes } = current;
     if (clear) this.late = null;
     const ready = this.show && this.stickers;
     const trick = ready ? null : facts.find((fact) => fact.type === "trick");

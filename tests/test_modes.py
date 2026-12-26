@@ -10,6 +10,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from custom_components.homedarts.bot_names import BotName
 from custom_components.homedarts.cricket import CRICKET_GAMES, CRICKET_NUMBERS
 from custom_components.homedarts.drills import DRILLS, TrebleDrill
 from custom_components.homedarts.evening import Evening
@@ -159,6 +160,8 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     # The bot that adapts to its players, and the steps closer to the board, with 2.21.
     still = {"adapts": False, "tries": 0, "moved": False}
     assert stored.pop("rival") == {**still, **Rival().stored()}
+    # The name of the bot.
+    assert stored.pop("bot_names") == BotName().stored()
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved

@@ -270,6 +270,11 @@ start_game:
             - kind
             - even
             - tough
+    bot_name:
+      required: false
+      example: "Alex"
+      selector:
+        text:
     bot_level:
       required: false
       example: "60"

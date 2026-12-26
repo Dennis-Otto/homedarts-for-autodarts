@@ -1786,6 +1786,10 @@
           "name": "Bot mood",
           "description": "How the bot that adapts plays against you: it lets you win more often, plays even or challenges you. It stays for the next games."
         },
+        "bot_name": {
+          "name": "Bot name",
+          "description": "The first name of the bot in this game, such as Alex. The cards show it as \"Alex (Bot)\", and the caller says Alex. Without one, or with the name of a player, the bot gets a name of its own."
+        },
         "bot_level": {
           "name": "Bot level",
           "description": "Play against the bot in X01 and the Cricket games: the 3-dart average it plays, 5 to 120; 0 plays without the bot. The bot takes the seat after the players. Not together with Bot."

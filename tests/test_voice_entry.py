@@ -228,9 +228,11 @@ async def test_an_undone_visit_says_whose_and_how_many_points(hass):
 
 async def test_players_without_a_name_and_the_bot_are_named(hass):
     await setup_manual(hass)
-    await act(hass, "start_game", game="301", players=["Alex"], bot_level=60)
+    await act(
+        hass, "start_game", game="301", players=["Alex"], bot_level=60, bot_name="Nora"
+    )
     answer = await say(hass, "enter_visit", score=60)
-    assert answer["message"] == "60 for Alex, 241 left. The bot, you require 301."
+    assert answer["message"] == "60 for Alex, 241 left. Nora, you require 301."
     answer = await say(hass, "enter_visit", score=60)
     assert answer == {
         "entered": False,

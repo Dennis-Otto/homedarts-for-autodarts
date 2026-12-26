@@ -71,7 +71,7 @@ test("the practice view reads the remaining score sensor", () => {
   });
   assert.deepEqual(
     [ruled.inMode, ruled.outMode, ruled.bullMode, ruled.maxRounds, ruled.round, ruled.limit],
-    ["master", "master", "50_50", 10, 3, { ended: "2026-10-14T20:00:00", name: "Alex" }]
+    ["master", "master", "50_50", 10, 3, { ended: "2026-10-14T20:00:00", name: "Alex", bot: false, botName: null }]
   );
   const older = practiceView({ state: "40", attributes: { double_in: true, out_mode: "triple", legs: [{ checkout: 40 }] } });
   assert.deepEqual([older.inMode, older.outMode, older.limit], ["double", "double", null]);
@@ -121,8 +121,8 @@ test("a match brings every player's score", () => {
   assert.equal(view.name, null);
   assert.equal(view.legsToWin, 3);
   assert.deepEqual(view.scores, [
-    { player: 1, name: "Dennis", remaining: 121, start: null, opened: true, team: null, bot: false, legs: 1, sets: 0, average: 90 },
-    { player: 2, name: null, remaining: 281, start: null, opened: true, team: null, bot: false, legs: 0, sets: 0, average: null },
+    { player: 1, name: "Dennis", remaining: 121, start: null, opened: true, team: null, bot: false, botName: null, legs: 1, sets: 0, average: 90 },
+    { player: 2, name: null, remaining: 281, start: null, opened: true, team: null, bot: false, botName: null, legs: 0, sets: 0, average: null },
   ]);
 });
 
@@ -336,8 +336,8 @@ test("party games show points, lives and the beds of their target", async () => 
     rethrow: true,
     byDistance: true,
     throws: [
-      { player: 1, name: null, bot: false, hit: "S20", distance: 11 },
-      { player: 2, name: null, bot: false, hit: null, distance: null },
+      { player: 1, name: null, bot: false, botName: null, hit: "S20", distance: 11 },
+      { player: 2, name: null, bot: false, botName: null, hit: null, distance: null },
     ],
   });
 });

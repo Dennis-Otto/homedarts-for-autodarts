@@ -118,6 +118,10 @@ function newCounts(previous, current, news) {
     .filter(Boolean);
 }
 
+// Who a call is for: the name as it is said, which for the bot is its first name alone, and
+// whether it is the bot, whom nobody asks for a sound of its own.
+const whoIs = (score) => ({ name: score?.botName ?? score?.name ?? null, ...(score?.bot ? { bot: true } : {}) });
+
 // What the caller listens to: the darts a game counted, or the visit on the board between games.
 // `practice` is the state of the remaining-score sensor, for what the integration tells.
 export function callerState(visit, view, previous = null, practice = undefined) {
@@ -159,7 +163,7 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     // A leg nobody has marked yet: one that has just begun.
     fresh: (current.cricket?.scores ?? []).every((score) => score.marks.every((mark) => mark === 0)),
     player,
-    name: game?.name ?? null,
+    name: up?.botName ?? game?.name ?? null,
     bot: up?.bot === true,
     players: game?.scores?.length ?? 0,
     remaining,
@@ -180,11 +184,10 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     won: game?.won === true,
     winner: game?.winner ?? null,
     draw: game?.draw === true,
-    winnerName: winner?.name ?? null,
-    // The leg the round limit decided last, by when it ended, and its winner.
+    // Who won the match, and the leg that the round limit decided last, by when it ended.
+    winnerIs: whoIs(winner),
     limit: current.practice?.limit?.ended ?? null,
-    limitName: current.practice?.limit?.name ?? null,
-    names: Object.fromEntries((game?.scores ?? []).map((score) => [score.player, score.name])),
+    limitIs: whoIs(current.practice?.limit),
     // The number of the match, and what the next dart can win in it.
     match: practice?.attributes?.match ?? null,
     stakes: practice?.attributes?.stakes ?? null,
@@ -206,7 +209,7 @@ function frameState(attributes, game, previous) {
     legsToWin: game?.legsToWin ?? 1,
     setsToWin: game?.setsToWin ?? 1,
     teams: game?.teams?.length > 0,
-    seats: (game?.scores ?? []).map(({ player, name, bot, legs }) => ({ player, name, legs, ...(bot ? { bot } : {}) })),
+    seats: (game?.scores ?? []).map((score) => ({ player: score.player, legs: score.legs, ...whoIs(score) })),
   };
 }
 
@@ -236,23 +239,23 @@ function newDarts(previous, current) {
 function legCall(leg, news, previous, current, framed) {
   const same = (type) => news.find((fact) => fact.type === type && fact.visit === leg.visit);
   if (same("match_drawn")) return { kind: "draw" };
-  const name = current.names[leg.seat];
+  const who = whoIs(current.seats.find(({ player }) => player === leg.seat));
   const rounds = leg.how === "rounds";
   const limit = rounds && current.mode === "x01";
-  if (same("match_won")) return { kind: limit ? "limit_match" : "match", name };
-  if (limit) return { kind: "limit_leg", name };
+  if (same("match_won")) return { kind: limit ? "limit_match" : "match", ...who };
+  if (limit) return { kind: "limit_leg", ...who };
   // Everybody saw who threw a game shot. A leg that goes to somebody else, or that its last round
   // decides, needs the name.
   const seen = !rounds && same("visit")?.seat === leg.seat;
   const several = current.legsToWin > 1 || current.setsToWin > 1;
-  if (!framed || !several) return seen ? { kind: "leg" } : { kind: "leg", name };
+  if (!framed || !several) return seen ? { kind: "leg" } : { kind: "leg", ...who };
   // The last round decides a leg with the takeout, which begins the next one.
   const ended = current.lastLeg !== null && current.lastLeg !== previous.lastLeg;
   const number = current.setsToWin > 1 ? null : ended ? current.lastLeg : current.leg;
   return {
     kind: "leg",
     ...(leg.decides === "set" ? { set: true } : number === null ? {} : { number }),
-    ...(name && current.players > 1 ? { name, ...(seen ? { seen } : {}) } : {}),
+    ...(who.name && current.players > 1 ? { ...who, ...(seen ? { seen } : {}) } : {}),
   };
 }
 
@@ -264,12 +267,12 @@ function resultCalls(previous, current, news, framed) {
       .map((fact) => (fact.type === "leg_tied" ? { kind: "tie" } : legCall(fact, news, previous, current, framed)));
   }
   if (current.winner !== null && previous.winner === null) {
-    return [{ kind: current.limit ? "limit_match" : "match", name: current.winnerName }];
+    return [{ kind: current.limit ? "limit_match" : "match", ...current.winnerIs }];
   }
   if (current.draw && !previous.draw) return [{ kind: "draw" }];
   if (current.won && !previous.won && current.winner === null) return [{ kind: "leg" }];
   const limit = current.limit !== previous.limit && current.limit && current.winner === null;
-  return limit ? [{ kind: "limit_leg", name: current.limitName }] : [];
+  return limit ? [{ kind: "limit_leg", ...current.limitIs }] : [];
 }
 
 // The legs of two players against each other, once that is more than the last leg told.
@@ -290,10 +293,9 @@ function frameCalls(previous, current) {
   const next = !match && begun === previous.begun && previous.leg !== null && leg > previous.leg && players > 1;
   if (!match && !next) return [];
   const who = seats.find(({ player }) => player === starter) ?? { player: starter, name: null };
-  const { player, name, bot } = who;
   return [
     ...(next ? standingCalls(current) : []),
-    { kind: "game_on", player, name, ...(bot ? { bot } : {}), players, ...(match ? { match } : {}) },
+    { kind: "game_on", player: who.player, ...whoIs(who), players, ...(match ? { match } : {}) },
   ];
 }
 
@@ -407,6 +409,10 @@ function drawnCalls(previous, current) {
     .map((number) => ({ kind: "shown", number }));
 }
 
+// Who a call is for, in words: the name, for the bot its first name without the "(Bot)" that a
+// screen writes, or else the bot or the number of a player.
+const said = (call, t) => call.name || playerName({ t }, call, true);
+
 // A call as the caller says it.
 export function callerText(call, t) {
   if (call.kind === "numbers") return fill(t("say_numbers"), { numbers: call.numbers.join(", ") });
@@ -438,11 +444,11 @@ export function callerText(call, t) {
     return fill(t(call.name ? named : alone), { name: call.name, number });
   }
   if (call.kind === "game_on") {
-    return call.players > 1 ? fill(t("say_throws_first"), { name: playerName({ t }, call, true) }) : t("say_game_on");
+    return call.players > 1 ? fill(t("say_throws_first"), { name: said(call, t) }) : t("say_game_on");
   }
   if (call.kind === "standing") {
     const words = call.legs > call.to ? "say_leads" : call.legs === 1 ? "say_level_one" : "say_level";
-    return fill(t(words), { name: playerName({ t }, call, true), legs: call.legs, to: call.to });
+    return fill(t(words), { name: said(call, t), legs: call.legs, to: call.to });
   }
   if (call.kind === "draw") return t("say_draw");
   if (call.kind === "tie") return t("leg_tied");
@@ -457,7 +463,7 @@ export function callerText(call, t) {
   if (call.kind === "tournament_won") return fill(t("say_tournament_won"), { name: call.name });
   if (call.kind === "require" || call.kind === "setup") {
     // Alone, nobody needs a name; in a match, unnamed players have a number.
-    const name = call.players > 1 ? playerName({ t }, call, true) : null;
+    const name = call.players > 1 ? said(call, t) : null;
     const [say, value] =
       call.kind === "require" ? ["say_require", { remaining: call.remaining }] : ["say_setup", { leave: call.leave }];
     return name ? fill(t(say), { name, ...value }) : fill(t(`${say}_alone`), value);
@@ -557,8 +563,8 @@ const NAMED_SOUNDS = {
 // The file of a name is its plain lower case, not the key of a player: Weiß is weiß.
 const soundName = (words) => String(words).trim().toLowerCase();
 
-// The names of players in a call, as the keys of their sounds. Alone, nobody needs one, and the
-// bot has a sound of its own.
+// The names of players in a call, as the keys of their sounds. Alone, nobody needs one, and a
+// pack gets none for a name of the bot: it has them already, or it says "Bot".
 export function callNames(call) {
   if (call.bot || call.players < 2) return [];
   return [call.name, call.first, call.second].filter(Boolean).map(soundName);
@@ -582,10 +588,10 @@ export function inOneVoice(call, parts) {
 export function callerSounds(call, has, t) {
   const sound = (key) => (has(key) ? { sound: key } : null);
   const one = (key) => (has(key) ? [{ sound: key }] : null);
-  const name = (words) => sound(soundName(words)) ?? { text: words };
-  // The player a call is for: the bot and unnamed players are sounds of their own.
-  const player = () =>
-    (call.bot && sound("bot")) || (!call.name && sound(`player_${call.player}`)) || name(playerName({ t }, call, true));
+  // A name; the bot without a sound for its own is "Bot", where the pack says that.
+  const name = (words) => sound(soundName(words)) ?? (call.bot && sound("bot")) ?? { text: words };
+  // The player a call is for: unnamed players are sounds of their own.
+  const player = () => (!call.name && !call.bot && sound(`player_${call.player}`)) || name(said(call, t));
   // The sound of a call and the name after it.
   const called = (key) => {
     const words = one(key);
@@ -653,7 +659,7 @@ export function callerSounds(call, has, t) {
 // The files that the calls of a card may need in this game, a list for each sound and the
 // likeliest first: the names of the players, what ends a leg and begins the next one, the beds
 // where the card says them, what a visit counts, and what a player requires.
-export function soundsAhead({ sounds }, { mode, names }, options) {
+export function soundsAhead({ sounds }, { mode, seats }, options) {
   const numbers = (from, to, before = "", after = "") =>
     Array.from({ length: to - from + 1 }, (_, index) => `${before}${from + index}${after}`);
   const beds = [
@@ -664,9 +670,7 @@ export function soundsAhead({ sounds }, { mode, names }, options) {
   const counts = mode === "cricket" ? ["0", ...numbers(1, 9, "marks_")] : [...numbers(20, 100), "140", "180", ...numbers(0, 19), ...numbers(101, 180)];
   const requires = ["x01", "drill"].includes(mode) ? [...numbers(2, 170, "yr_"), ...numbers(2, 170, "c_")] : [];
   const keys = [
-    ...Object.values(names)
-      .filter(Boolean)
-      .map(soundName),
+    ...seats.flatMap(({ name }) => (name ? [soundName(name)] : [])),
     ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
     ...(aims ? beds : []),
     ...counts,

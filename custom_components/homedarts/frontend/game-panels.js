@@ -16,6 +16,7 @@ import {
   highestCheckout,
   legWinners,
   over,
+  nameHtml,
   playerName,
   SCORECARD_GAMES,
   targetText,
@@ -120,6 +121,7 @@ function x01Players(practice, ui) {
     const active = !over(practice) && score.player === practice.player;
     return {
       name: playerName(ui, score, match),
+      html: nameHtml(ui, score, match),
       // The bot shows who it is or its level; players their own start score.
       badge: score.bot && practice.bot ? botBadge(practice.bot, t) : starts && score.start ? String(score.start) : "",
       trend: score.bot ? botTrend(practice.bot, ui) : "",
@@ -214,6 +216,7 @@ function partyPlayers(party, ui) {
     const lives = score.lives ?? 0;
     return {
       name: playerName(ui, score, match),
+      html: nameHtml(ui, score, match),
       // Everybody aims at the doubles of the others, so a number stands beside its name; until
       // it is thrown for, a question mark keeps its place.
       badge: killer ? String(score.number ?? "?") : "",
@@ -245,6 +248,7 @@ function bullOffPlayers(bullOff, ui) {
   const leader = thrown > 1 && leaders.length === 1 ? leaders[0] : null;
   return bullOff.throws.map((item) => ({
     name: playerName(ui, item, match),
+    html: nameHtml(ui, item, match),
     value: item.hit ? ui.label(item.hit) : "–",
     state: item.player === bullOff.player ? "active" : item.player === leader ? "winner" : "",
     note: "",
@@ -295,7 +299,7 @@ function playerTiles(players, ui = {}) {
   const tiles = players.map(
     (player) =>
       `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="sheet"><div class="name">` +
-      `${avatarHtml(ui.avatar?.(player.name))}${escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}</div>` +
+      `${avatarHtml(ui.avatar?.(player.name))}${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}</div>` +
       valueHtml("div", "big", player) +
       `<div class="route"><div class="route-line">${player.note}</div></div>` +
       (player.members ? `<div class="members">${membersHtml(player.members)}</div>` : "") +
@@ -318,7 +322,7 @@ const playerRows = (players, ui = {}) =>
     .map(
       (player) =>
         `<div class="player-score${player.state ? ` ${player.state}` : ""}"${turnMark(player)}>` +
-        `<span class="who">${escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}</span>` +
+        `<span class="who">${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}</span>` +
         `<span class="muted">${escapeHtml(player.details.filter(Boolean).join(" · "))}</span>` +
         valueHtml("span", "rest", player) +
         `</div>`
@@ -337,7 +341,7 @@ function cricketColumns(cricket, ui) {
       ...members[0],
       head: members
         .map((score) => {
-          const name = escapeHtml(playerName(ui, score, true)) + (score.bot ? botTrend(cricket.bot, ui) : "");
+          const name = nameHtml(ui, score, true) + (score.bot ? botTrend(cricket.bot, ui) : "");
           return playing && score.player === cricket.player ? `<b>${name}</b>` : name;
         })
         .join(" &#38; "),
@@ -351,7 +355,7 @@ function cricketColumns(cricket, ui) {
     ...score,
     head:
       avatarHtml(ui.avatar?.(playerName(ui, score, match))) +
-      escapeHtml(playerName(ui, score, match)) +
+      nameHtml(ui, score, match) +
       (score.bot ? botTrend(cricket.bot, ui) : ""),
     mpr: mpr(score),
     active: playing && cricket.player === score.player,
@@ -454,7 +458,7 @@ function scorecardTable(party, ui) {
       .join("");
     const style = party.winner === score.player ? "winner" : up && match ? "active" : "";
     return (
-      `<tr${style ? ` class="${style}"` : ""}><th>${escapeHtml(playerName(ui, score, match))}</th>${cells}` +
+      `<tr${style ? ` class="${style}"` : ""}><th>${nameHtml(ui, score, match)}</th>${cells}` +
       `<td class="total">${score.points}</td></tr>`
     );
   });
@@ -706,7 +710,7 @@ export function summaryTable(summary, ui, teams = []) {
     .map((player) => {
       const name = playerName(ui, player, true);
       const state = column(player);
-      return `<th class="${state}">${avatarHtml(ui.avatar?.(name))}${escapeHtml(name)}${winnerMark({ state }, ui)}</th>`;
+      return `<th class="${state}">${avatarHtml(ui.avatar?.(name))}${nameHtml(ui, player, true)}${winnerMark({ state }, ui)}</th>`;
     })
     .join("");
   const rows = summaryRows(summary, ui)
@@ -840,10 +844,10 @@ export function livePanel(view, ui) {
   }
   if (view.mode === "bulloff") {
     const { bullOff } = view;
-    const bot = bullOff.throws.some((item) => item.player === bullOff.player && item.bot);
+    const up = { ...bullOff.throws.find((item) => item.player === bullOff.player), player: bullOff.player, name: bullOff.name };
     return {
       title: t("bull_off"),
-      meta: `${playerName(ui, { ...bullOff, bot }, true)} ${t("score_turn")}`,
+      meta: `${playerName(ui, up, true)} ${t("score_turn")}`,
       big: "Bull",
       route: bullOff.rethrow ? note(t("bull_off_rethrow"), "rethrow") : note(t("bull_off_hint")),
       rows: playerRows(bullOffPlayers(bullOff, ui), ui),

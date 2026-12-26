@@ -1786,6 +1786,10 @@
           "name": "Humor del bot",
           "description": "Cómo juega contra ti el bot que se adapta: te deja ganar más a menudo, juega de igual a igual o te reta. Se mantiene en las partidas siguientes."
         },
+        "bot_name": {
+          "name": "Nombre del bot",
+          "description": "El nombre de pila del bot en este juego, por ejemplo Alex. Las tarjetas lo muestran como «Alex (Bot)» y el locutor dice Alex. Sin nombre, o con el de un jugador, el bot recibe uno propio."
+        },
         "bot_level": {
           "name": "Nivel del bot",
           "description": "Juega contra el bot en X01 y los juegos de Cricket: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."

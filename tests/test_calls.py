@@ -42,6 +42,18 @@ ENGLISH = [
     ),
     (
         "turn_changed",
+        {
+            "player": 2,
+            "players": 2,
+            "bot": True,
+            "bot_name": "Nora",
+            "remaining": 40,
+            "checkout": "D20",
+        },
+        "Nora, you require 40",
+    ),
+    (
+        "turn_changed",
         {"player": 2, "players": 3, "name": None, "remaining": 32, "checkout": "D16"},
         "Player 2, you require 32",
     ),

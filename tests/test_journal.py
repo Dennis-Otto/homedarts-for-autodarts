@@ -16,6 +16,7 @@ from custom_components.homedarts.journal import (
     match_description,
     match_entry,
     match_title,
+    player_label,
     player_results,
     session_description,
     session_entry,
@@ -233,6 +234,11 @@ def test_the_bot_and_teams_keep_their_seats_in_the_calendar():
     assert bot["players"][1]["bot"] is True
     assert match_title(bot) == "501 · Alex 1:3 Bot"
     assert match_description(bot) == "Alex: Ø 50.0\nBot: Ø 60.0"
+    named = match_entry(
+        match(0, players=[{"name": None, "bot": True, "bot_name": " Nora "}])
+    )
+    assert named["players"][0]["bot_name"] == "Nora"
+    assert player_label(named["players"][0], 0) == "Nora (Bot)"
     players = [
         {"name": "Alex", "legs": 1, "team": 1},
         {"name": "Sam", "legs": 0, "team": 2},

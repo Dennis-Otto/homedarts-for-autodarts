@@ -634,13 +634,14 @@ async def test_blueprints_follow_the_real_board_events(
             teams=False,
             start_scores=[169],
             bot_level=120,
+            bot_name="Nora",
         )
         for _ in range(3):
             await visit(hass, coordinator, S1, S1, S1)
             await bot_visit(hass)
     assert spoken(speak)[heard:] == [
-        "Bot, you require 141",
-        "Game shot, and the match, Bot!",
+        "Nora, you require 141",
+        "Game shot, and the match, Nora!",
     ]
     assert (len(light), len(celebrate), len(snapshots)) == shown
 

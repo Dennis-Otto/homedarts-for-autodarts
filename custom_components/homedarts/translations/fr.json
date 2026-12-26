@@ -1786,6 +1786,10 @@
           "name": "Humeur du bot",
           "description": "Comment le bot qui s'adapte joue contre vous\u00a0: il vous laisse gagner plus souvent, joue d'égal à égal ou vous met au défi. Cela reste pour les parties suivantes."
         },
+        "bot_name": {
+          "name": "Nom du bot",
+          "description": "Le prénom du bot dans cette partie, par exemple Alex. Les cartes l'affichent comme « Alex (Bot) » et l'annonceur dit Alex. Sans nom, ou avec celui d'un joueur, le bot en reçoit un à lui."
+        },
         "bot_level": {
           "name": "Niveau du bot",
           "description": "Jouez contre le bot en X01 et dans les jeux de Cricket\u00a0: la moyenne 3 fléchettes qu'il joue, de 5 à 120\u00a0; 0 joue sans le bot. Le bot prend la place après les joueurs. Pas en même temps que Bot."

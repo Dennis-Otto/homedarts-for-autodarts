@@ -129,6 +129,7 @@ export default {
   "bot_mood_even": "Auf Augenhöhe",
   "bot_mood_tough": "Fordere mich heraus",
   "bot_number": "Average selbst einstellen",
+  "bot_roll": "Anderer Name für den Bot",
   "bot_about_number": "3-Dart-Average",
   "bot_tip_closer": "Wenn niemand weiterkommt, geht der Bot einen Schritt näher an die Scheibe. Du darfst auch.",
   "bot_tip_straight": "Mit Out auf Straight ist ein Leg eher zu Ende.",

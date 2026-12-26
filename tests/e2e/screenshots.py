@@ -1157,6 +1157,8 @@ def bot_match(
         "legs": 1,
         "sets": 1,
         "bot_level": level,
+        # The same name in every picture, though it draws another one for each match.
+        "bot_name": "Nora",
     }
     page.evaluate(
         CALL_ACTION,
@@ -1183,7 +1185,7 @@ def bot_animation(page: Page) -> None:
     ready(board)
     recorder = Recorder(board, SCOREBOARD)
     recorder.shot(1400)
-    bot = "Bot"
+    bot = "Nora"
     for names in (["T20", "T19", "T20"], ["S20", "T20", "S5"]):
         darts = [at(name) for name in names]
         for count in range(1, 4):

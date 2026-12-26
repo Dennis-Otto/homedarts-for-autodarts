@@ -17,8 +17,8 @@ blueprint:
 
 
     The messages are templates. Besides `call`, they can use `who` (the
-    player's name, "Bot" for the practice game's bot, "Player 2" in a match
-    without names, empty when you play alone),
+    player's name, the first name of the practice game's bot, "Player 2" in a
+    match without names, empty when you play alone),
     `remaining`, `checkout` (the route when a checkout is possible, for example
     `T20 T20 BULL`; the score checked out when a leg is won), `darts`,
     `average`, `points` (Cricket and party games), `target` (the next target of
@@ -255,9 +255,10 @@ blueprint:
         bot_label:
           name: Word for the bot
           description: >-
-            The `who` of the practice game's bot in your own messages, for
-            example "Bot, you require 40", as the scoreboard names it.
-          default: "Bot"
+            The `who` of the practice game's bot in your own messages. Empty, it
+            is the bot's first name, for example "Alex, you require 40", as
+            `call` says it.
+          default: ""
           selector:
             text: {}
 
@@ -304,8 +305,11 @@ variables:
        | regex_replace('[{}%#\x00-\x1f]+', '') | trim }}
   label: !input player_label
   bot_label: !input bot_label
+  bot_name: >-
+    {{ bot_label or ((trigger.to_state | default(example)).attributes.get('bot_name') or 'Bot')
+       | regex_replace('[{}%#\x00-\x1f]+', '') | trim }}
   who: >-
-    {{ bot_label if bot else name if name else (label ~ ' ' ~ player if players > 1 else '') }}
+    {{ bot_name if bot else name if name else (label ~ ' ' ~ player if players > 1 else '') }}
   # The team of the player in a team match, when both partners have a name.
   team: >-
     {{ ((trigger.to_state | default(example)).attributes.get('team_name') or '')
@@ -361,13 +365,14 @@ variables:
         else kind == 'turn_changed' and previous == 'visit_completed'
              and (total or not event.get('thrown', false)) %}
     {{- {'score': event.scored, 'call': event.get('call') or event.scored | string,
-         'bot': event.get('bot', false), 'name': event.get('name') or ''}
+         'bot': event.get('bot', false), 'name': event.get('name') or '',
+         'bot_name': bot_label or event.get('bot_name') or 'Bot'}
         if now and event.get('scored') is number
            and not event.get('bust', false) and not event.get('won', false) else {} }}
   score: "{{ visit.score if visit else 0 }}"
   visit_call: "{{ visit.call if visit else '' }}"
   thrower: >-
-    {{ (bot_label if visit.bot else visit.name | regex_replace('[{}%#\x00-\x1f]+', '') | trim)
+    {{ (visit.bot_name if visit.bot else visit.name) | regex_replace('[{}%#\x00-\x1f]+', '') | trim
        if visit else '' }}
   visit_text: !input visit_message
   visit_said: "{{ visit_text | string | trim if visit else '' }}"

@@ -129,6 +129,7 @@ export default {
   "bot_mood_even": "Gelijk op",
   "bot_mood_tough": "Daag me uit",
   "bot_number": "Gemiddelde zelf instellen",
+  "bot_roll": "Andere naam voor de bot",
   "bot_about_number": "3-dart-gemiddelde",
   "bot_tip_closer": "Komt niemand verder, dan doet de bot een stap naar het bord. Jij mag dat ook.",
   "bot_tip_straight": "Met Out op Straight is een leg eerder klaar.",
