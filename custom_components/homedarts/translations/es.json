@@ -1047,7 +1047,7 @@
       "message": "El paquete de voz {pack} no tiene un nombre de carpeta válido: hasta 64 letras, cifras, espacios, puntos, guiones y guiones bajos que empiecen y terminen con una letra o una cifra."
     },
     "voice_pack_engine_missing": {
-      "message": "El motor de texto a voz {engine} no existe."
+      "message": "El motor de texto a voz {engine} no existe o no responde ahora."
     },
     "voice_pack_busy": {
       "message": "Ya se está generando un paquete de voz. Inténtalo de nuevo cuando termine."
@@ -1951,6 +1951,10 @@
         "voice": {
           "name": "Voz",
           "description": "Opcional. Una voz del motor, por ejemplo es_ES-davefx-medium para Piper. Sin ella, habla con la suya propia."
+        },
+        "feeling": {
+          "name": "Emoción",
+          "description": "Opcional. Cómo suenan las frases: sobrias como antes, animadas con los estados de ánimo de los grandes momentos y varias versiones de ellos, o como en una fiesta, donde cada frase tiene algo más."
         }
       }
     },
@@ -2354,6 +2358,13 @@
         "checkout_day": "Día de checkouts",
         "jdc_week": "Semana JDC",
         "weak_spot": "Punto débil"
+      }
+    },
+    "feeling": {
+      "options": {
+        "sober": "Sobrio",
+        "lively": "Animado",
+        "party": "Fiesta"
       }
     }
   }

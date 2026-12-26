@@ -2,6 +2,7 @@
 recording in the background, and the names of the players that follow the profiles."""
 
 import asyncio
+import base64
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,24 +10,39 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.homedarts import voice_recorder, voices
+from custom_components.homedarts import engines, pack_recording, voice_recorder, voices
 from custom_components.homedarts.const import DOMAIN
-from custom_components.homedarts.voices import (
+from custom_components.homedarts.moods import Feeling, Mood, Way
+from custom_components.homedarts.pack_files import (
     MARK,
+    RECIPE,
     Mark,
+    Recipe,
+    Sound,
     Voice,
+    mark_text,
     name_files,
     read_mark,
 )
 
 from .local_helpers import setup_local, until
-from .test_voices import ENGINE, SOUNDS, Engine, folders, generate, recorded, words
+from .test_voices import (
+    ENGINE,
+    SOUNDS,
+    Engine,
+    folders,
+    generate,
+    recipe_of,
+    recorded,
+    words,
+)
 
 CLOUD = "tts.cloud"
+MOODY = "en_GB-semaine-medium"
 VOICE = {"engine": ENGINE, "language": "en-GB", "name": "Alan (low)", "voice": "alan"}
 PACK = "Alan low en-GB"
 
@@ -34,9 +50,15 @@ PACK = "Alan low en-GB"
 class Speaker:
     """An engine of Home Assistant with its languages and voices."""
 
-    def __init__(self, languages: list[str], voices: dict[str, list[tuple]]) -> None:
+    def __init__(
+        self,
+        languages: list[str],
+        voices: dict[str, list[tuple]],
+        options: list[str] | None = None,
+    ) -> None:
         self.supported_languages = languages
         self.voices = voices
+        self.supported_options = options
 
     def async_get_supported_voices(self, language: str):
         return [
@@ -54,7 +76,8 @@ def speaks_at(hass: HomeAssistant, engine: str, platform: str, state: str) -> No
 
 @pytest.fixture
 def engine(hass):
-    hass.states.async_set(ENGINE, "unknown")
+    """Piper, which speaks at home."""
+    speaks_at(hass, ENGINE, "wyoming", "unknown")
     with Engine() as fake:
         yield fake
 
@@ -111,7 +134,7 @@ def names_of(pack: Path) -> dict[str, str]:
 async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_client):
     """Those at home first, by what their integration says of itself, each voice once,
     and an engine without voices by its languages."""
-    await voice_recorder.async_get_integration(hass, "homeassistant")
+    await engines.async_get_integration(hass, "homeassistant")
     speaks_at(hass, CLOUD, "google_translate", "unknown")
     speaks_at(hass, ENGINE, "wyoming", "unknown")
     speaks_at(hass, "tts.off", "wyoming", "unavailable")
@@ -122,7 +145,11 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
         CLOUD: Speaker(["fr", "en"], {}),
         ENGINE: Speaker(
             ["en_US", "en_GB"],
-            {"en_GB": [("alan", "Alan"), ("both", "B")], "en_US": [("both", "Both")]},
+            {
+                "en_GB": [("alan", "Alan"), ("both", "B"), (MOODY, "Semaine")],
+                "en_US": [("both", "Both")],
+            },
+            ["voice", "speaker"],
         ),
         "tts.off": Speaker(["en"], {}),
         "tts.french": Speaker(["fr_FR"], {}),
@@ -132,26 +159,45 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
     with Engine() as fake:
         fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
         answer = await ask(client, "voice_engines", language="en-GB")
-    plain = {"language": "en", "voice": None, "name": None}
+    plain = {"language": "en", "voice": None, "name": None, "moods": []}
+    british = {"language": "en_GB", "moods": []}
     assert answer["result"]["engines"] == [
         {
             "engine": ENGINE,
             "name": "Piper",
             "at_home": True,
             "voices": [
-                {"language": "en_GB", "voice": "alan", "name": "Alan"},
-                {"language": "en_GB", "voice": "both", "name": "B"},
+                # The one with moods first.
+                british | {"voice": MOODY, "name": "Semaine", "moods": list(Mood)},
+                british | {"voice": "alan", "name": "Alan"},
+                british | {"voice": "both", "name": "B"},
             ],
+            "more": None,
         },
-        {"engine": CLOUD, "name": "Cloud", "at_home": False, "voices": [plain]},
+        {
+            "engine": CLOUD,
+            "name": "Cloud",
+            "at_home": False,
+            "voices": [plain],
+            "more": None,
+        },
         # No integration says where it speaks, so it may be anywhere.
         {
             "engine": "tts.nobodys",
             "name": "Nobody's",
             "at_home": False,
             "voices": [plain],
+            "more": None,
         },
     ]
+    # Without its voice with moods, Piper names it, in a language that has one.
+    speakers[ENGINE] = Speaker(["en_GB", "nl_NL"], {"en_GB": [("alan", "Alan")]})
+    with Engine() as fake:
+        fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
+        english = await ask(client, "voice_engines", language="en-GB")
+        dutch = await ask(client, "voice_engines", language="nl")
+    assert english["result"]["engines"][0]["more"] == MOODY
+    assert dutch["result"]["engines"][0]["more"] is None
 
 
 @pytest.fixture(autouse=True)
@@ -179,12 +225,18 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     }
     pack = board.folder / PACK
     said = words(pack)
-    assert said["alex"] == "Alex" and said["180"] == "180"
+    assert said["alex"] == "Alex" and said["180"] == "180!"
     # No file can be called "j. r..mp3", as Home Assistant serves no path with two dots.
     [odd] = [file for file in said if file.startswith("player-")]
     assert said[odd] == "J. R."
     assert names_of(pack) == {"alex": "alex", "j. r.": odd}
+    # The recipe may be shared with the pack, so it has none of the names.
+    assert "alex" not in (pack / RECIPE).read_text("utf-8").lower()
+    assert recipe_of(pack)["name"] == "Alan (low)"
+    # What a game needs most comes first, so that the pack speaks early.
+    assert engine.rendered[:4] == ["Alex", "J. R.", "180!", "No score"]
     answer = await ask(client, "voice_pack", pack=PACK)
+    assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
     assert (await ask(client, "voice_packs"))["result"] == {
@@ -226,7 +278,7 @@ async def test_an_action_that_records_keeps_the_settings_waiting(
     engine.wait = asyncio.Event()
     client = await hass_ws_client(hass)
     action = hass.async_create_task(generate(hass))
-    await until(lambda: voices.recording(hass))
+    await until(lambda: pack_recording.recording(hass))
     busy = await ask(client, "record_voice", language="en", voice=VOICE)
     assert busy["success"] is False
     engine.wait.set()
@@ -241,15 +293,45 @@ async def test_a_recording_that_fails_says_why(hass, hass_ws_client, board, engi
     assert end["error"] == (
         f"Das Voice-Pack {PACK} konnte nicht erzeugt werden: Piper is not running"
     )
-    # Nothing of it stays, as it has names of players.
-    assert not list(board.folder.glob(".*"))
-    # The next tap begins anew; an error without words of ours comes as it is.
+    # What is there stays and speaks, and a tap goes on from there.
+    pack = board.folder / PACK
+    assert len(words(pack)) == 5
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert (listed["sounds"], listed["missing"]) == (5, SOUNDS - 3)
     engine.fail_at = None
-    with patch.object(
-        voices, "_prepare", side_effect=voices.HomeAssistantError("full")
-    ):
+    end = await record(hass, client, pack=PACK)
+    assert (end["state"], end["total"]) == ("done", SOUNDS - 3)
+    assert len(engine.rendered) == len(words(pack)) == SOUNDS + 2
+    # An error without words of ours comes as it is.
+    full = HomeAssistantError("full")
+    with patch.object(voice_recorder, "async_record_pack", side_effect=full):
         end = await record(hass, client, voice=VOICE)
     assert (end["state"], end["error"]) == ("failed", "full")
+
+
+async def test_a_recording_without_a_folder_says_so(
+    hass, hass_ws_client, board, engine
+):
+    client = await hass_ws_client(hass)
+    hass.config.allowlist_external_dirs = set()
+    end = await record(hass, client, voice=VOICE)
+    assert end["state"] == "failed" and str(board.folder) in end["error"]
+    hass.config.allowlist_external_dirs = {str(board.folder.parents[1])}
+    denied = PermissionError("Permission denied")
+    with patch.object(pack_recording, "_begin", side_effect=denied):
+        end = await record(hass, client, voice=VOICE)
+    assert end["error"].endswith("erzeugt werden: Permission denied")
+    # A pack that somebody copied there meanwhile is none to record into.
+    taken = board.folder / PACK
+
+    def copied(*args):
+        recorded(taken, "180.mp3")
+        return PACK
+
+    with patch.object(voice_recorder, "_pack_for", side_effect=copied):
+        end = await record(hass, client, voice=VOICE)
+    assert end["state"] == "failed" and "wurde nicht erzeugt" in end["error"]
+    assert engine.rendered == [] and words(taken).keys() == {"180"}
 
 
 @pytest.mark.parametrize(
@@ -277,11 +359,12 @@ async def test_an_engine_with_a_fault_ends_the_recording(
     client = await hass_ws_client(hass)
     with (
         patch.object(engine.module, "async_get_media_source_audio", faulty),
-        patch.object(voices, "PATIENCE", 0.05),
+        patch.object(engines, "PATIENCE", 0.05),
     ):
         end = await record(hass, client, voice=VOICE)
     assert (end["state"], end["error"].split(": ")[-1]) == ("failed", reason)
-    assert not list(board.folder.glob(".*"))
+    # A pack without a single sound is none.
+    assert not (board.folder / PACK).exists()
     assert (await record(hass, client, voice=VOICE))["state"] == "done"
 
 
@@ -296,17 +379,17 @@ async def test_a_folder_that_cannot_be_read_blocks_nobody(
     assert (await record(hass, client, voice=VOICE))["state"] == "done"
 
 
-async def test_a_recording_that_is_broken_off_leaves_no_names(
+async def test_a_recording_that_is_broken_off_goes_on_later(
     hass, hass_ws_client, board, engine
 ):
-    """By Home Assistant that stops, or by the power that fails: then the next recording
-    cleans up, but only what is its own."""
+    """As by Home Assistant that starts anew: the pack knows what it has and what it
+    lacks, and gets the rest as soon as nobody plays."""
     client = await hass_ws_client(hass)
     # The engine says one sound and then nothing more.
     engine.meanwhile = lambda: setattr(engine, "wait", asyncio.Event())
     await ask(client, "record_voice", language="en", voice=VOICE)
-    staging = board.folder / f".{PACK}.new"
-    await until((staging / "0.mp3").is_file)
+    pack = board.folder / PACK
+    await until((pack / "alex.mp3").is_file)
     [task] = [
         task
         for task in asyncio.all_tasks()
@@ -314,15 +397,35 @@ async def test_a_recording_that_is_broken_off_leaves_no_names(
     ]
     task.cancel()
     await until(task.done)
-    assert not staging.exists()
     assert voice_recorder.recording_state(hass)["state"] == "failed"
+    assert names_of(pack)["alex"] == "alex" and words(pack).keys() == {"alex"}
     engine.wait = None
+    await voice_recorder.async_keep_packs(hass)
+    assert len(words(pack)) == len(engine.rendered) == SOUNDS + 2
+
+
+async def test_the_action_cleans_up_what_a_restart_broke_off(
+    hass, hass_ws_client, board, engine
+):
+    """It records beside the pack; only what is its own goes."""
     left = recorded(board.folder / ".another voice.new", "alex.mp3")
     home = await voices.async_home(hass)
     (left / MARK).write_text(json.dumps({"home": home}), "utf-8")
     foreign = recorded(board.folder / ".mine.new", "180.mp3")
-    assert (await record(hass, client, voice=VOICE))["state"] == "done"
+    await generate(hass)
     assert not left.exists() and foreign.exists()
+
+
+async def test_a_pack_tells_what_it_has_while_it_is_recorded(
+    hass, hass_ws_client, board, engine
+):
+    """The scoreboards play what is there, and so does the pack after a power failure."""
+    client = await hass_ws_client(hass)
+    await ask(client, "voice_pack_changes")
+    await record(hass, client, voice=VOICE)
+    # The names of the two players, every few calls, and the end.
+    heard = [await client.receive_json() for _ in range(2 + SOUNDS // 25 + 1)]
+    assert {one["event"]["pack"] for one in heard} == {PACK}
 
 
 async def test_many_legs_wait_for_an_engine_as_one(hass, hass_ws_client, board, engine):
@@ -459,9 +562,10 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     await record(hass, client, voice=GERMAN)
     pack = board.folder / "Thorsten de-DE"
     # As a release before 2.20 left it, but for a call of the user's own.
-    saved = json.loads((pack / MARK).read_text("utf-8"))
-    said = saved.pop("said")
-    (pack / MARK).write_text(json.dumps(saved), "utf-8")
+    said = recipe_of(pack)["sounds"]
+    (pack / RECIPE).unlink()
+    for file in (*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3")):
+        file.unlink()
     for file, text in OLD.items():
         (pack / f"{file}.mp3").write_bytes(text.encode())
     (pack / "draw.mp3").unlink()
@@ -487,12 +591,58 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     assert len(engine.rendered) == len(set(engine.rendered)) == listed["missing"]
     assert now["yr_40"] == "Du brauchst 40" and "yr_40" in said
     assert "Du brauchst 40" not in engine.rendered
-    assert json.loads((pack / MARK).read_text("utf-8"))["said"] == said
+    # The take of the user's own stays, and the recipe doesn't know it.
+    assert now["gameshot+2"].endswith("gameshot+2.mp3")
+    del said["gameshot+2"]
+    assert {file: one["say"] for file, one in recipe_of(pack)["sounds"].items()} == {
+        file: one["say"] for file, one in said.items()
+    }
     assert (await ask(client, "voice_packs"))["result"]["packs"][0]["missing"] == 0
     # A browser that keeps the old sound has another address for the new one.
     after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
-    assert before["t20"][0].endswith("t20.mp3")
+    assert before["180"][0].endswith("180.mp3")
     assert after["t20"][0].split("?")[0].endswith("t20.wav") and "?" in after["t20"][0]
+
+
+async def test_a_pack_of_2_20_gets_the_moods_of_its_voice(
+    hass, hass_ws_client, board, engine
+):
+    """As soon as its engine is there: what it knows of the moods goes into the recipe."""
+    pack = recorded(board.folder / PACK, "45.mp3", "180.mp3", "alex.mp3")
+    mark = {
+        "engine": ENGINE,
+        "language": "en-GB",
+        "voice": MOODY,
+        "home": await voices.async_home(hass),
+        "names": {"alex": "alex"},
+        "said": {"45": "45", "180": "180"},
+    }
+    (pack / MARK).write_text(json.dumps(mark), "utf-8")
+    client = await hass_ws_client(hass)
+    speaks_at(hass, ENGINE, "wyoming", "unavailable")
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    # The words of the 180 have changed, and J. R. has no sound.
+    assert listed["missing"] == SOUNDS
+    await voice_recorder.async_keep_packs(hass)
+    assert engine.rendered == [] and not (pack / RECIPE).exists()
+    speaks_at(hass, ENGINE, "wyoming", "unknown")
+    engine.options.append("speaker")
+    await voice_recorder.async_keep_packs(hass)
+    assert len(engine.rendered) == SOUNDS + 1
+    assert recipe_of(pack)["moods"]["calm"] == {"options": {"speaker": "prudence"}}
+
+
+async def test_who_may_get_a_bill(hass):
+    """Nobody for an engine at home, for a subscription or for what is free anyway."""
+    for engine, platform, costs in (
+        ("tts.home", "wyoming", False),
+        ("tts.nabu", "cloud", False),
+        ("tts.free", "google_translate", False),
+        ("tts.eleven", "elevenlabs", True),
+    ):
+        speaks_at(hass, engine, platform, "unknown")
+        assert await engines.async_may_cost(hass, engine) is costs, engine
+    assert await engines.async_may_cost(hass, "tts.nobodys") is True
 
 
 async def test_an_update_looks_at_the_packs_once_home_assistant_has_started(
@@ -591,7 +741,7 @@ async def test_a_pack_with_names_gets_calls_and_names_after_a_tap(
     assert (await ask(client, "voice_packs"))["result"]["packs"][0]["missing"] == 2
     engine.rendered.clear()
     await record(hass, client, pack=PACK)
-    assert engine.rendered == [DRAW, "Alex"]
+    assert engine.rendered == ["Alex", DRAW]
 
 
 DRAW = "Game shot, and the leg! The match is a draw."
@@ -640,6 +790,92 @@ async def test_a_pack_copied_there_is_never_changed(hass, hass_ws_client, board)
     assert words(pack).keys() == {"180"}
 
 
+async def test_the_moods_of_a_voice_are_asked_for_and_kept(
+    hass, hass_ws_client, board, engine
+):
+    """Each call by its mood, the names too; the same voice with another feeling changes
+    only what it says otherwise, and the recipe keeps how it was asked."""
+    engine.options.append("speaker")
+    engine.voices["en_GB"] = [MOODY]
+    voice = VOICE | {"voice": MOODY, "language": "en_GB"}
+    client = await hass_ws_client(hass)
+    end = await record(hass, client, voice=voice)
+    pack = board.folder / end["pack"]
+    asked = dict(zip(engine.rendered, engine.asked[1:], strict=True))
+    assert asked["180!"]["options"] == {"voice": MOODY, "speaker": "poppy"}
+    assert asked["No score"]["options"]["speaker"] in ("spike", "poppy")
+    assert asked["45"]["options"]["speaker"] == "prudence"
+    recipe = recipe_of(pack)
+    assert (recipe["platform"], recipe["feeling"]) == ("wyoming", "lively")
+    assert recipe["moods"]["shout"] == {"options": {"speaker": "poppy"}}
+    assert recipe["sounds"]["busted"] == {"say": "No score", "mood": "annoyed"}
+    before = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
+    engine.rendered.clear()
+    end = await record(hass, client, voice=voice, feeling="party")
+    assert end["pack"] == pack.name and recipe_of(pack)["feeling"] == "party"
+    assert engine.rendered.index("45!") > 0
+    # A voice at home says everything anew.
+    assert len(engine.rendered) == SOUNDS + 2
+    after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
+    assert before["45"] != after["45"]
+    # What came with the pack is asked for as it was, also when our tables change.
+    (pack / "45.mp3").unlink()
+    engine.asked.clear()
+    with patch.object(engines, "ways", return_value={}):
+        await record(hass, client, pack=pack.name)
+    assert [one["options"]["speaker"] for one in engine.asked] == ["poppy"]
+
+
+async def test_an_engine_that_costs_says_nothing_twice(
+    hass, hass_ws_client, board, engine
+):
+    """And nothing without a tap but the name of a player: it is what somebody chose the
+    engine for. The same voice again gets only what is new."""
+    speaks_at(hass, CLOUD, "elevenlabs", "unknown")
+    voice = {"engine": CLOUD, "language": "en", "name": "Brian"}
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=voice)
+    pack = board.folder / "Brian en"
+    (pack / "draw.mp3").unlink()
+    engine.rendered.clear()
+    await voice_recorder.async_keep_packs(hass)
+    assert engine.rendered == []
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    assert engine.rendered == ["Kim"]
+    engine.rendered.clear()
+    await record(hass, client, voice=voice)
+    assert sorted(engine.rendered) == ["Alex", DRAW, "J. R.", "Kim"]
+
+
+async def test_a_sample_of_a_voice(hass, hass_ws_client, board, engine):
+    """As the pack would have it, or a mood alone; nothing of it is kept."""
+    engine.options.append("speaker")
+    engine.voices["en_GB"] = [MOODY]
+    client = await hass_ws_client(hass)
+    voice = {"engine": ENGINE, "language": "en_GB", "voice": MOODY}
+    say = [
+        {"text": "180", "mood": "shout"},
+        {"text": "Sam, you require 40", "mood": "calm"},
+    ]
+    answer = await ask(client, "voice_sample", language="en", voice=voice, say=say)
+    assert [base64.b64decode(one["audio"]) for one in answer["result"]["sounds"]] == [
+        *(b"ID3 180!", b"ID3 Sam, you require 40"),
+    ]
+    assert answer["result"]["sounds"][0]["type"] == "audio/mpeg"
+    speakers = [asked["options"]["speaker"] for asked in engine.asked]
+    assert speakers == ["poppy", "prudence"]
+    engine.asked.clear()
+    sober = {"voice": voice, "say": say, "feeling": "sober"}
+    await ask(client, "voice_sample", language="en", **sober)
+    assert engine.asked[0]["options"] == {"voice": MOODY}
+    assert not board.folder.exists()
+    engine.fail_at = len(engine.rendered)
+    answer = await ask(client, "voice_sample", language="en", voice=voice, say=say)
+    assert answer["error"]["message"] == "Piper is not running"
+
+
 def test_the_mark_of_a_pack(tmp_path):
     assert read_mark(tmp_path, "here") is None
     mark = tmp_path / MARK
@@ -653,12 +889,32 @@ def test_the_mark_of_a_pack(tmp_path):
     saved["said"] = {"busted": "No score", "0": 0}
     mark.write_text(json.dumps(saved), "utf-8")
     # Without the home that recorded it, the names are nobody's.
-    assert read_mark(tmp_path, "here") == Mark(
-        Voice("tts.a", "en"), None, None, {"busted": "No score"}
-    )
+    old = Recipe(sounds={"busted": Sound("No score")})
+    voice = Voice("tts.a", "en")
+    assert read_mark(tmp_path, "here") == Mark(voice, None, None, old)
     mark.write_text(json.dumps(saved | {"home": "here"}), "utf-8")
-    known = Mark(Voice("tts.a", "en"), {"alex": "alex"}, "here", {"busted": "No score"})
+    known = Mark(voice, {"alex": "alex"}, "here", old)
     assert read_mark(tmp_path, "here") == known
+    # From 2.21 on, the recipe says how the pack was made; whatever of it can't be is left
+    # out.
+    recipe = {
+        "platform": "wyoming",
+        "name": 5,
+        "feeling": "party",
+        "moods": {"shout": {"options": {"speaker": "loud"}}},
+        "sounds": {"180": {"say": "180!", "mood": "shout"}, "1": {"say": 1}, "2": []},
+    }
+    (tmp_path / RECIPE).write_text(json.dumps(recipe), "utf-8")
+    assert read_mark(tmp_path, "here").recipe == Recipe(
+        "wyoming",
+        None,
+        Feeling.PARTY,
+        {Mood.SHOUT: Way({"speaker": "loud"})},
+        {"180": Sound("180!", Mood.SHOUT)},
+    )
+    odd = {"feeling": [], "sounds": {"180": {"say": "180", "mood": ["loud"]}}}
+    (tmp_path / RECIPE).write_text(json.dumps(odd), "utf-8")
+    assert read_mark(tmp_path, "here").recipe == Recipe(sounds={"180": Sound("180")})
     assert read_mark(tmp_path, "elsewhere") is None
 
 
@@ -689,16 +945,16 @@ def test_the_folder_of_a_new_pack(tmp_path):
     second = tmp_path / "thorsten medium de_DE 2"
     second.mkdir()
     mark = second / MARK
-    mark.write_text(voices._mark_text(voice, {"a/b": "player-1"}, "here"), "utf-8")
+    mark.write_text(mark_text(Mark(voice, {"a/b": "player-1"}, "here")), "utf-8")
     recorded(second, "180.mp3", "player-1.mp3")
     assert pack_for("thorsten (medium)") == "thorsten medium de_DE 2"
-    # A file that the user added to a recorded pack would go with it.
+    # A file that the user added to a recorded pack could be recorded over.
     for added in ("gameshot+2.mp3", "180.wav", "cover.jpg"):
         recorded(second, added)
         assert pack_for("thorsten (medium)") == "thorsten medium de_DE 3"
         (second / added).unlink()
     # So would the same voice of another home.
-    mark.write_text(voices._mark_text(voice, {}, "elsewhere"), "utf-8")
+    mark.write_text(mark_text(Mark(voice, {}, "elsewhere")), "utf-8")
     assert pack_for("thorsten (medium)") == "thorsten medium de_DE 3"
     assert voices.valid_pack(pack_for("x" * 200)) is True
     assert (

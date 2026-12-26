@@ -1047,7 +1047,7 @@
       "message": "Le pack de voix {pack} n'a pas de nom de dossier valide\u00a0: jusqu'à 64 lettres, chiffres, espaces, points, tirets et tirets bas, qui commencent et finissent par une lettre ou un chiffre."
     },
     "voice_pack_engine_missing": {
-      "message": "Le moteur de synthèse vocale {engine} n'existe pas."
+      "message": "Le moteur de synthèse vocale {engine} n'existe pas ou ne répond pas en ce moment."
     },
     "voice_pack_busy": {
       "message": "Un pack de voix est en cours de génération. Réessayez quand il sera terminé."
@@ -1951,6 +1951,10 @@
         "voice": {
           "name": "Voix",
           "description": "Facultatif. Une voix du moteur, par exemple fr_FR-siwis-medium pour Piper. Sans elle, le moteur parle avec la sienne."
+        },
+        "feeling": {
+          "name": "Émotion",
+          "description": "Facultatif. La façon d'annoncer\u00a0: sobre comme avant, animé avec les humeurs des grands moments et plusieurs versions de ceux-ci, ou comme à une fête, où chaque annonce a quelque chose en plus."
         }
       }
     },
@@ -2354,6 +2358,13 @@
         "checkout_day": "Journée des checkouts",
         "jdc_week": "Semaine JDC",
         "weak_spot": "Point faible"
+      }
+    },
+    "feeling": {
+      "options": {
+        "sober": "Sobre",
+        "lively": "Animé",
+        "party": "Fête"
       }
     }
   }

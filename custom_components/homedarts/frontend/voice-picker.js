@@ -34,6 +34,10 @@ const VOICE_CSS = `
   label small { display: block; color: var(--secondary-text-color); font-size: 12px; }
   input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); flex: none; }
   .engine > div { flex: 1 1 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .feeling { margin: 8px 0 12px; }
+  .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
+  .feeling label:has(:checked) { border-color: var(--primary-color); }
   select { flex: 1 1 180px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   button, a { box-sizing: border-box; min-height: 40px; padding: 8px 14px; border-radius: 20px; font: inherit; cursor: pointer;
@@ -47,6 +51,10 @@ const VOICE_CSS = `
   progress { width: 100%; height: 8px; accent-color: var(--primary-color); }
   .error { color: var(--error-color); }
 `;
+
+// How much feeling a pack has, see moods.py, and what a new one has.
+const FEELINGS = ["sober", "lively", "party"];
+const LIVELY = "lively";
 
 // An audio context for a sample, unlocked by the tap on it; the caller itself stays as it is.
 function sampleContext() {
@@ -66,12 +74,19 @@ export function voiceElements(Base) {
       this._engines = null;
       this._recording = null;
       this._error = "";
+      this._feeling = LIVELY;
+      // What the engines said so far: nobody waits, or pays, twice for the same sample.
+      this._samples = new Map();
       this.shadowRoot.addEventListener("click", (event) => {
         const button = event.target.closest("button");
         if (button) this[button.dataset.do](button.dataset);
       });
       this.shadowRoot.addEventListener("change", (event) => {
-        if (event.target.name === "voice") this._choose(event.target.value);
+        const { name, value } = event.target;
+        if (name === "voice") this._choose(value);
+        if (name === "feeling") this._feeling = value;
+        // The moods are those of the voice in the list.
+        if (event.target.dataset.index) this._draw();
       });
     }
 
@@ -142,8 +157,8 @@ export function voiceElements(Base) {
       }
       if (recording?.state === "failed") {
         this._error = recording.error ?? this._t("voice_failed");
-        // The voice from before comes back.
-        if (this._former && this._data === recording.pack) this._chooseSoon(this._former.voice);
+        // Without a single sound, the voice from before comes back.
+        if (!recording.done && this._former && this._data === recording.pack) this._chooseSoon(this._former.voice);
       }
       if (before?.state === "recording") {
         this._former = null;
@@ -158,8 +173,8 @@ export function voiceElements(Base) {
     _chooseSoon(voice) {
       setTimeout(() => {
         // One whose recording has failed already is none to choose.
-        const { state, pack } = this._recording ?? {};
-        if (state !== "failed" || pack !== voice) this._choose(voice);
+        const { state, pack, done } = this._recording ?? {};
+        if (state !== "failed" || pack !== voice || done) this._choose(voice);
       });
     }
 
@@ -173,7 +188,7 @@ export function voiceElements(Base) {
 
     _browser() {
       silenceCaller();
-      utter(this._sentence(true), voiceLanguage(this._hass));
+      utter(this._t("voice_sample", { name: this._someone(true) }), voiceLanguage(this._hass));
     }
 
     // Two calls of a pack: a 180, and what a player of the pack requires.
@@ -197,31 +212,46 @@ export function voiceElements(Base) {
       }
     }
 
-    // What an engine makes of the sentence. A real name goes only to one that speaks at home.
+    // What an engine makes of a 180 and of what a player requires, with the feeling of the pack.
+    // A real name goes only to one that speaks at home.
     async _engine({ index }) {
+      const { at_home: atHome } = this._engines[index];
+      const require = this._t("say_require", { name: this._someone(atHome), remaining: 40 });
+      const say = [
+        { text: this._t("voice_try_shout"), mood: "shout" },
+        { text: require, mood: "calm" },
+      ];
+      await this._sample(index, { say, feeling: this._feeling });
+    }
+
+    // One mood of a voice, as it is.
+    async _mood({ index, mood }) {
+      await this._sample(index, { say: [{ text: this._t(`voice_try_${mood}`), mood }] });
+    }
+
+    async _sample(index, asked) {
       const context = sampleContext();
-      const { engine, at_home: atHome } = this._engines[index];
-      const { language: spoken, voice } = this._voiceOf(index);
       this._error = "";
+      const message = { type: "homedarts/voice_sample", language: language(this._hass), voice: this._voiceAsked(index), ...asked };
+      const key = JSON.stringify(message);
       try {
-        const { path } = await this._hass.callApi("POST", "tts_get_url", {
-          engine_id: engine,
-          language: spoken,
-          message: this._sentence(atHome),
-          ...(voice ? { options: { voice } } : {}),
-        });
-        const options = { context, fetch: (url) => window.fetch(url), even: true };
-        await loadSound(path, options.fetch, context);
+        const { sounds } = this._samples.get(key) ?? (await this._hass.callWS(message));
+        this._samples.set(key, { sounds });
+        const bytes = sounds.map(({ audio }) => Uint8Array.from(atob(audio), (char) => char.charCodeAt(0)).buffer);
+        const options = { context, even: true };
+        const parts = sounds.map((_, number) => ({ url: `${key} ${number}` }));
+        options.fetch = async (url) => ({ ok: true, arrayBuffer: async () => bytes[url.slice(key.length + 1)].slice(0) });
+        await Promise.all(parts.map(({ url }) => loadSound(url, options.fetch, context)));
         silenceCaller();
-        await playCall([{ url: path }], "", { ...options, round: callerVoice.round });
+        await playCall(parts, "", { ...options, round: callerVoice.round });
       } catch {
         this._error = this._t("voice_sample_failed");
       }
       this._draw();
     }
 
-    _sentence(atHome) {
-      return this._t("voice_sample", { name: (atHome && profileNames(this._hass)[0]) || NOBODY });
+    _someone(atHome) {
+      return (atHome && profileNames(this._hass)[0]) || NOBODY;
     }
 
     // -- recording ---------------------------------------------------------------
@@ -240,12 +270,17 @@ export function voiceElements(Base) {
       return this._engines[index].voices[select ? select.value : 0];
     }
 
+    // The voice of a row as Home Assistant is asked for it.
+    _voiceAsked(index) {
+      const { language: spoken, voice } = this._voiceOf(index);
+      return { engine: this._engines[index].engine, language: spoken, ...(voice ? { voice } : {}) };
+    }
+
     // The new pack is chosen as soon as its recording starts: whoever saves the settings and
     // closes the page has it on the scoreboard once it is there.
     async _record({ index }) {
-      const { engine, name } = this._engines[index];
-      const { language: spoken, voice, name: own } = this._voiceOf(index);
-      await this._start({ voice: { engine, language: spoken, name: own ?? name, ...(voice ? { voice } : {}) } });
+      const name = this._voiceOf(index).name ?? this._engines[index].name;
+      await this._start({ voice: { ...this._voiceAsked(index), name }, feeling: this._feeling });
     }
 
     async _complete({ pack }) {
@@ -286,7 +321,9 @@ export function voiceElements(Base) {
 
     _html() {
       const recording = this._recording?.state === "recording" ? this._recording : null;
-      const error = this._error ? `<p class="error" role="alert">${escapeHtml(this._error)}</p>` : "";
+      const { state, done: count } = this._recording ?? {};
+      const kept = state === "failed" && count ? `<p>${escapeHtml(this._t("voice_kept", { count }))}</p>` : "";
+      const error = this._error ? `<p class="error" role="alert">${escapeHtml(this._error)}</p>${kept}` : "";
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
         ${this._voices(recording)}</fieldset>
@@ -341,25 +378,49 @@ export function voiceElements(Base) {
         `aria-expanded="${this._opened === true}">${escapeHtml(this._t("voice_better"))}</button>`;
       if (!this._opened || !this._engines) return button;
       const rows = this._engines.map((engine, index) => this._engineRow(engine, index)).join("");
-      const hint = rows ? `<p>${escapeHtml(this._t("voice_better_hint"))}</p>${rows}` : "";
+      const hint = rows ? `<p>${escapeHtml(this._t("voice_better_hint"))}</p>${this._feelings()}${rows}` : "";
       // Home Assistant starts with an engine that sounds like a robot, too.
       const natural = this._engines.some(({ engine, at_home: atHome }) => atHome || engine === NATURAL);
       return `${button}<div class="box">${hint}${natural ? "" : this._ways(this._t(rows ? "voice_more" : "voice_none"))}</div>`;
     }
 
-    _engineRow({ name, at_home: atHome, voices }, index) {
+    // How much feeling the pack gets.
+    _feelings() {
+      const choices = FEELINGS.map(
+        (feeling) => `<label><input type="radio" name="feeling" value="${feeling}" data-focus="feeling ${feeling}"${feeling === this._feeling ? " checked" : ""}>
+          ${escapeHtml(this._t(`voice_feeling_${feeling}`))}</label>`,
+      );
+      return `<fieldset class="feeling"><legend>${escapeHtml(this._t("voice_feeling"))}</legend>
+        <div class="chips">${choices.join("")}</div><p>${escapeHtml(this._t("voice_feeling_hint"))}</p></fieldset>`;
+    }
+
+    _engineRow({ name, at_home: atHome, voices, more }, index) {
       const called = (voice) => (voice.name ? `${voice.name} (${voice.language})` : voice.language);
-      const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(called(voice))}</option>`).join("");
+      const listed = (voice) => called(voice) + (voice.moods.length ? `, ${this._t("voice_with_moods")}` : "");
+      const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
       // A single voice needs no list to choose from.
       const several = voices.length > 1;
       const title = several ? name : `${name}, ${called(voices[0])}`;
       const label = escapeHtml(this._t("voice_of", { name }));
       const list = `<select data-index="${index}" data-focus="select ${index}" aria-label="${label}">${options}</select>`;
-      return `<div class="engine"><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(this._t(atHome ? "voice_at_home" : "voice_in_cloud"))}</p></div>
+      const missing = more ? `<p>${escapeHtml(this._t("voice_more_moods", { voice: more }))}</p>` : "";
+      return `<div class="engine"><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(this._t(atHome ? "voice_at_home" : "voice_in_cloud"))}</p>${missing}</div>
         ${several ? list : ""}
+        ${this._moods(this._voiceOf(index).moods, index)}
         <button type="button" data-do="_engine" data-index="${index}" data-focus="sample ${index}"
           aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>
         <button type="button" class="main" data-do="_record" data-index="${index}" data-focus="record ${index}">${escapeHtml(this._t("voice_record"))}</button></div>`;
+    }
+
+    // The moods of a voice, each to hear with a tap.
+    _moods(moods, index) {
+      if (!moods.length) return `<div><p>${escapeHtml(this._t("voice_no_moods"))}</p></div>`;
+      const chips = moods.map(
+        (mood) =>
+          `<button type="button" data-do="_mood" data-index="${index}" data-mood="${mood}" data-focus="mood ${index} ${mood}">` +
+          `▶ ${escapeHtml(this._t(`voice_mood_${mood}`))}</button>`,
+      );
+      return `<div><p>${escapeHtml(this._t("voice_moods"))}</p><div class="chips">${chips.join("")}</div></div>`;
     }
 
     // The two ways to a voice that sounds like a person, each with the page that begins it.

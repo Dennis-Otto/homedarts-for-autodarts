@@ -1047,7 +1047,7 @@
       "message": "Das Voice-Pack {pack} hat keinen gültigen Ordnernamen: bis zu 64 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche, die mit einem Buchstaben oder einer Ziffer beginnen und enden."
     },
     "voice_pack_engine_missing": {
-      "message": "Die Text-to-Speech-Engine {engine} gibt es nicht."
+      "message": "Die Text-to-Speech-Engine {engine} gibt es nicht, oder sie antwortet gerade nicht."
     },
     "voice_pack_busy": {
       "message": "Gerade wird ein Voice-Pack erzeugt. Versuch es noch einmal, wenn es fertig ist."
@@ -1951,6 +1951,10 @@
         "voice": {
           "name": "Stimme",
           "description": "Optional. Eine Stimme der Engine, zum Beispiel de_DE-thorsten-medium für Piper. Ohne sie spricht die Engine mit ihrer eigenen."
+        },
+        "feeling": {
+          "name": "Gefühl",
+          "description": "Optional. Wie die Ansagen klingen: sachlich wie früher, lebendig mit den Stimmungen der großen Momente und mehreren Fassungen davon, oder wie auf einer Party, wo jede Ansage noch etwas mehr hat."
         }
       }
     },
@@ -2354,6 +2358,13 @@
         "checkout_day": "Checkout-Tag",
         "jdc_week": "JDC-Woche",
         "weak_spot": "Schwachstelle"
+      }
+    },
+    "feeling": {
+      "options": {
+        "sober": "Sachlich",
+        "lively": "Lebendig",
+        "party": "Party"
       }
     }
   }
