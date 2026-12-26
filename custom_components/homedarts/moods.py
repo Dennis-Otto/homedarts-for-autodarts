@@ -12,6 +12,7 @@ change of a table never changes the voice of a pack
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -133,6 +134,7 @@ ELEVENLABS_TAGS: dict[Mood, str] = {
     Mood.SLEEPY: "[yawns]",
     Mood.SURPRISED: "[surprised]",
 }
+TAG = re.compile(r"\[[\w ,'-]{1,40}\]")
 # How steady its voice stays: the lower, the more it acts. Version 3 takes 0, 0.5 and 1
 # alone, so these are the numbers for all models.
 _STEADY, _FREE = 0.5, 0.0
@@ -169,8 +171,8 @@ def read_ways(saved: object) -> Ways:
     """The ways that a recipe keeps, without anything that is none."""
     return {
         Mood(mood): Way(
-            _texts(way.get("options")),
-            tag if isinstance(tag := way.get("tag"), str) else "",
+            _options(way.get("options")),
+            _tag(way.get("tag")),
             read_numbers(way.get("settings")),
         )
         for mood, way in (saved.items() if isinstance(saved, dict) else ())
@@ -178,12 +180,21 @@ def read_ways(saved: object) -> Ways:
     }
 
 
-def _texts(saved: object) -> dict[str, str]:
+def _options(saved: object) -> dict[str, str]:
+    """The options of an engine from a recipe, which may come from anywhere: those that a
+    table here has, and as a voice only the variant of one."""
     return {
         key: value
         for key, value in (saved.items() if isinstance(saved, dict) else ())
-        if isinstance(key, str) and isinstance(value, str)
+        if isinstance(value, str)
+        and (key in ("speaker", "style") or (key == "voice" and VARIANT in value))
     }
+
+
+def _tag(saved: object) -> str:
+    """A tag from a recipe: a few words in brackets and nothing else, as whatever stands
+    there is said, and paid for, with every call."""
+    return saved if isinstance(saved, str) and TAG.fullmatch(saved) else ""
 
 
 def read_numbers(saved: object) -> dict[str, float]:

@@ -8,6 +8,7 @@ import pytest
 
 from custom_components.homedarts import moods
 from custom_components.homedarts.const import LANGUAGES
+from custom_components.homedarts.engines import moods_of
 from custom_components.homedarts.moods import (
     CLOUD,
     GEMINI,
@@ -88,6 +89,17 @@ def test_the_style_of_google_gemini():
     assert found.keys() == set(Mood)
     assert "whispering" in found[Mood.WHISPER].options["style"]
     assert ways(GEMINI, "puck", ["voice"], []) == {}
+
+
+def test_only_moods_that_sound_different_are_shown():
+    """Piper's German voice has seven speakers for our ten moods."""
+    found = moods_of(ways(PIPER, EMOTIONAL, ["voice", "speaker"], []))
+    assert found == [
+        *(Mood.CALM, Mood.HAPPY, Mood.SHOUT, Mood.ANNOYED),
+        *(Mood.WHISPER, Mood.TIPSY, Mood.SLEEPY),
+    ]
+    assert moods_of(ways(GEMINI, "puck", ["style"], [])) == list(Mood)
+    assert moods_of({}) == []
 
 
 def test_the_feeling_of_a_pack():
@@ -197,6 +209,9 @@ def test_a_recipe_knows_what_a_pack_lacks():
     versions = [recipe.version(file) for file in ("1", "3", "4")]
     assert len(set(versions)) == 3 and all(one.startswith("?") for one in versions)
     assert recipe.version("5") == ""
+    # Recorded once more in the same words, it is another sound all the same.
+    again = Recipe(sounds={"1": Sound("1", Mood.CALM, "0a1b2c3d-5")})
+    assert again.version("1") == "?0a1b2c3d-5"
 
 
 def test_what_a_recipe_says_of_the_moods_is_read_with_care():
@@ -211,3 +226,10 @@ def test_what_a_recipe_says_of_the_moods_is_read_with_care():
         Mood.CALM: Way(),
     }
     assert read_ways(None) == read_ways([1]) == {}
+    spoken = {"tag": "[shouts]", "settings": {"stability": 0.5, "speed": "fast"}}
+    assert read_ways({"shout": spoken}) == {
+        Mood.SHOUT: Way({}, "[shouts]", {"stability": 0.5})
+    }
+    # Whatever stands in a tag is paid for with every call.
+    for tag in ("[" + "a" * 50 + "]", "no tag", "[a] and more", 5):
+        assert read_ways({"shout": {"tag": tag}}) == {Mood.SHOUT: Way()}

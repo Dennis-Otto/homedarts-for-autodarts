@@ -17,7 +17,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.homedarts import elevenlabs, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
-from custom_components.homedarts.pack_files import MARK, Budget, read_mark
+from custom_components.homedarts.pack_files import MARK, Budget, read_mark, read_recipe
 
 from .test_voice_recorder import (
     ask,
@@ -399,20 +399,47 @@ def test_the_errors_of_elevenlabs_in_its_words():
     assert str(explained(odd)) == "status_code: 500"
 
 
-def test_a_budget_starts_anew_with_each_month():
-    budget = Budget(10, 0.5, "2026-12", 8)
-    assert budget.in_month("2026-12") is budget
-    assert budget.pays("four") == Budget(10, 0.5, "2026-12", 10)
-    assert budget.pays("fives") is None
-    assert budget.in_month("2027-01") == Budget(10, 0.5, "2027-01", 0)
+def test_a_model_that_doesnt_act_is_none_of_a_recipe():
+    assert read_recipe({"model": "eleven_v3"}).model == "eleven_v3"
+    assert read_recipe({"model": "eleven_multilingual_v2"}).model is None
 
 
 def test_a_budget_is_read_with_care(tmp_path):
     for saved, budget in (
-        ({"limit": 5, "price": "x", "month": 7, "spent": []}, Budget(5)),
-        ({"limit": "5"}, None),
-        ("5", None),
+        ({"limit": 5, "price": "x", "month": 7, "spent": []}, Budget(limit=5)),
+        ({"limit": "5", "names": "all"}, Budget()),
+        ("5", Budget()),
+        (
+            {"limit": 5, "price": 0.5, "spent": 1.5, "month": "2026-12", "grows": True},
+            Budget(500, "2026-12", 1.5, 5, 0.5, True),
+        ),
     ):
         mark = {"engine": "tts.a", "language": "en", "home": "here", "budget": saved}
         (tmp_path / MARK).write_text(json.dumps(mark), "utf-8")
         assert read_mark(tmp_path, "here").budget == budget
+
+
+async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+):
+    """Also within its limit; only new names come, if somebody wanted them to."""
+    socket = await hass_ws_client(hass)
+    budget = {"limit": 20_000, "grows": False}
+    await record(hass, socket, voice=VOICE, budget=budget)
+    pack = board.folder / PACK
+    (pack / "draw.mp3").unlink()
+    client.asked.clear()
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    assert client.texts == ["Kim"]
+    await record(hass, socket, pack=PACK)
+    assert len(client.asked) == 2
+    await record(hass, socket, voice=VOICE, budget=budget, new_names=False)
+    played(board.local, "Lee")
+    await board.local.async_set_daily_goal(400)
+    await spoken(hass)
+    assert len(client.asked) == 2

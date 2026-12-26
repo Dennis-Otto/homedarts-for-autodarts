@@ -21,7 +21,12 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.homedarts import pack_files, pack_recording, voices
 from custom_components.homedarts.const import DOMAIN
-from custom_components.homedarts.pack_files import MARK, RECIPE, sound_key
+from custom_components.homedarts.pack_files import (
+    MARK,
+    RECIPE,
+    checksum,
+    sound_key,
+)
 from custom_components.homedarts.voices import valid_pack
 
 from .local_helpers import until
@@ -312,6 +317,11 @@ def words(pack: Path) -> dict[str, str]:
     }
 
 
+def sound_of(text: str) -> bytes:
+    """What the stand-in makes of a text."""
+    return b"ID3 " + text.encode()
+
+
 def recipe_of(pack: Path) -> dict:
     """What the pack keeps of how it was made."""
     return json.loads((pack / RECIPE).read_text("utf-8"))
@@ -442,7 +452,10 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "settings": {},
         "feeling": "sober",
         "moods": {},
-        "sounds": {file: {"say": text, "mood": "calm"} for file, text in said.items()},
+        "sounds": {
+            file: {"say": text, "mood": "calm", "audio": checksum(sound_of(text))}
+            for file, text in said.items()
+        },
     }
     # Nothing is left beside the pack.
     assert sorted(path.name for path in voices_folder.iterdir()) == ["piper-en"]
@@ -470,11 +483,9 @@ async def test_a_generated_pack_replaces_the_one_before_and_nothing_else(
     voices_folder = folders(hass, tmp_path)
     await generate(hass)
     pack = voices_folder / "piper-en"
-    (pack / "180.mp3").write_bytes(b"ID3 an old 180")
-    (pack / "old.mp3").write_bytes(b"ID3 gone")
+    (pack / "45.mp3").unlink()
     await generate(hass)
-    assert words(pack)["180"] == "180!"
-    assert not (pack / "old.mp3").exists()
+    assert words(pack)["45"] == "45"
     # An empty folder of that name is no recorded pack.
     (voices_folder / "fresh").mkdir()
     assert (await generate(hass, pack="fresh"))["sounds"] == SOUNDS

@@ -29,7 +29,7 @@ from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
 from .moods import EXPRESSIVE, Feeling, Mood
-from .pack_files import Budget, Voice
+from .pack_files import Voice
 from .pack_recording import PACK_CHANGED
 from .plans import (
     MAX_DARTS,
@@ -339,6 +339,8 @@ async def ws_voice_sample(
             **VOICE,
             vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
         },
+        # Whether an engine that may cost says the names of players to come by itself.
+        vol.Optional("new_names", default=True): bool,
         vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
             str, vol.Coerce(Feeling)
         ),
@@ -349,6 +351,8 @@ async def ws_voice_sample(
             vol.Optional("price", default=1.0): vol.All(
                 vol.Coerce(float), vol.Range(min=0.01, max=10)
             ),
+            # Whether what the pack lacks then comes by itself, each month.
+            vol.Optional("grows", default=True): bool,
         },
     }
 )
@@ -368,8 +372,9 @@ async def ws_record_voice(
                 voice["name"],
                 language,
                 msg["feeling"],
+                msg["new_names"],
                 voice.get("model"),
-                Budget(**given) if (given := msg.get("budget")) else None,
+                msg.get("budget"),
             )
         else:
             pack = msg.get("pack", "")

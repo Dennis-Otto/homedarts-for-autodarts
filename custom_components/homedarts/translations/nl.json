@@ -1049,6 +1049,9 @@
     "voice_pack_engine_missing": {
       "message": "De tekst-naar-spraakengine {engine} bestaat niet of antwoordt nu niet."
     },
+    "voice_pack_other_engine": {
+      "message": "{engine} is nu een andere tekst-naar-spraakengine dan de engine die iemand voor deze stem heeft gekozen. Neem de stem opnieuw op om hem te gebruiken."
+    },
     "voice_pack_busy": {
       "message": "Er wordt al een stempakket gemaakt. Probeer het opnieuw als het klaar is."
     },

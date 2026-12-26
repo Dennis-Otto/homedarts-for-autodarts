@@ -23,19 +23,22 @@ For what a pack keeps: all in its hidden file as before, or what may be shared i
 
 ## Decision
 
-Option 3. `moods.py` has ten moods: calm, happy, excited, shout, teasing, annoyed, whisper, tipsy, sleepy and surprised. A call has a mood, never an engine. The tables of the same file say how Piper's voices, Home Assistant Cloud and Google Gemini are asked for each; a mood that a voice lacks is said as a calm call, and a voice without moods gets the punctuation alone. The user chooses how much of it a pack gets: none, the moods as they are, or each a step further.
+Option 3. `moods.py` has ten moods: calm, happy, excited, shout, teasing, annoyed, whisper, tipsy, sleepy and surprised. A call has a mood, never an engine. The tables of the same file say how Piper's voices, Home Assistant Cloud and Google Gemini are asked for each; a mood that a voice lacks is said as a calm call, also when the engine refuses it later, and a voice without moods gets the punctuation alone. The user chooses how much of it a pack gets: none, the moods as they are, or each a step further.
 
 The great calls have several takes, in the file names of darts-caller ([0015](0015-voice-packs-in-the-file-names-of-darts-caller.md)), such as `180+2.mp3`. They are written in each language and not translated.
 
 A pack keeps its recipe in `recipe.json`: the engine and its integration, the language, the voice, the feeling, how each mood was asked for, and the words and the mood of every sound. What a pack lacks is found by comparing this with the calls of today, and it is recorded as the recipe says, not as the tables of today say. So a better table never changes the voice of a pack that is there. The names of the players and the home that recorded the pack stay in the hidden file: the recipe may be shared as it is. A key of an engine never comes near either of them, as Home Assistant has it.
 
-The settings record into the pack itself, in the order of what a game needs most. A recording that breaks off leaves a pack that speaks and knows what it lacks. The action still records beside the pack and replaces it at the end, for automations that rely on that.
+The recipe also has a checksum of each sound that was recorded. A file with another one is somebody's own, and nothing ever replaces it. For what a pack of an earlier release has, nobody kept that. There, a file in another format than the rest is somebody's own, as an engine speaks everything in the same, and of every other one that is replaced, a copy stays in a hidden folder of the pack.
+
+What a pack gets by itself steps aside for a recording that somebody asks for. The settings record into the pack itself, in the order of what a game needs most. A recording that breaks off leaves a pack that speaks and knows what it lacks. The action still records beside the pack and replaces it at the end, for automations that rely on that.
 
 ## Consequences
 
 - A new engine with moods needs a table in `moods.py`, and nothing else.
 - A new call needs its words, its mood and its place in the order of `pack_calls.py`. Packs that are there get it by themselves.
-- Packs of darts-caller and of earlier releases go on as they are. One that the settings recorded gets the moods of its voice and the new takes while nobody plays, as with every new call. It takes a few minutes once.
-- An engine on the internet for which somebody may get a bill records new calls only after a tap. Whether it is one, its integration says: neither at home, nor Home Assistant Cloud, nor Google Translate.
+- Packs of darts-caller and of earlier releases go on as they are. One that the settings recorded gets the new takes and words while nobody plays, as with every new call. Its moods come only when somebody records the voice once more: they can be another speaker, or four of them, which is nothing for an update to decide.
+- An engine on the internet for which somebody may get a bill records new calls only after a tap. Whether it is one, its integration says: neither at home, nor Home Assistant Cloud, nor Google Translate. The settings say so before a recording. The names of new players still come by themselves, as a game wants them at once, but only 500 characters a month, and with a switch to turn it off.
+- A pack is bound to the integration of its engine. When another one takes the name of its entity, it gets no name and no call until somebody records the voice again.
 - The four speakers of Piper's English voice with moods are four people, so its caller changes with the mood. There is no better one.
 - Nobody but a person can hear whether a mood sounds right. The settings let each be heard before anything is recorded.

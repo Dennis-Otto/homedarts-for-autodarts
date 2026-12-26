@@ -24,6 +24,7 @@ from .moods import (
     PIPER,
     PIPER_SPEAKERS,
     Mood,
+    Way,
     Ways,
     ways,
 )
@@ -134,11 +135,10 @@ def printable(text: str) -> str:
 
 
 def speaker(
-    hass: HomeAssistant, voice: Voice, recipe: Recipe, text: str, mood: Mood | None
+    hass: HomeAssistant, voice: Voice, recipe: Recipe, way: Way, text: str
 ) -> Speak:
-    """What says a sentence in a mood as the recipe wants it. An engine that doesn't speak
+    """What says a sentence in one of the ways of a recipe. An engine that doesn't speak
     the language refuses it here, before the first sound."""
-    way = recipe.way(mood)
     words = way.tagged(text)
     client = client_of(hass, voice.engine) if recipe.platform == ELEVENLABS else None
     if client and voice.voice and recipe.model:
@@ -202,6 +202,18 @@ async def _async_say(engine: str, ask: Speak) -> tuple[str, bytes]:
     return suffix, audio
 
 
+# The moods to show first where an engine is asked for several in the same way.
+_TELLING = (
+    *(Mood.CALM, Mood.HAPPY, Mood.SHOUT, Mood.ANNOYED, Mood.WHISPER),
+    *(Mood.TIPSY, Mood.SLEEPY, Mood.SURPRISED, Mood.TEASING, Mood.EXCITED),
+)
+
+
 def moods_of(moods: Ways) -> list[Mood]:
-    """The moods of a voice in the order of their names in moods.py."""
-    return [mood for mood in Mood if mood in moods]
+    """The moods of a voice that sound different, in the order of moods.py: Piper has one
+    speaker for a shout and for a surprise."""
+    told: list[Mood] = []
+    for mood in _TELLING:
+        if mood in moods and moods[mood] not in [moods[other] for other in told]:
+            told.append(mood)
+    return [mood for mood in Mood if mood in told]

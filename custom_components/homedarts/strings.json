@@ -1049,6 +1049,9 @@
     "voice_pack_engine_missing": {
       "message": "The text-to-speech engine {engine} does not exist or does not answer right now."
     },
+    "voice_pack_other_engine": {
+      "message": "{engine} is another text-to-speech engine now than the one that somebody chose for this voice. Record the voice again to use it."
+    },
     "voice_pack_busy": {
       "message": "A voice pack is being generated. Try again when it is done."
     },

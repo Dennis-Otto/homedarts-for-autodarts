@@ -278,13 +278,14 @@ Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Ro
 
 - **Noch keine Sprachausgabe?** Die Einstellungen zeigen die zwei Wege zu einer: [Piper](https://www.home-assistant.io/integrations/piper/) ist kostenlos und spricht bei dir zu Hause, [Home Assistant Cloud](https://www.nabucasa.com/) ist ein Abo mit den natürlichsten Stimmen.
 - **Die Namen deiner Spieler** gehören zur Aufnahme, sodass „Alex, du brauchst 40“ eine Stimme ist. Ein neuer Spieler wird aufgenommen, sobald sein erstes Spiel beginnt, und die erste Ansage mit seinem Namen wartet einen Moment darauf; eine Ansage, die vor der Aufnahme kommt, lässt den Namen weg. Ein umbenannter Spieler wird neu aufgenommen, und der Name eines gelöschten verschwindet. Namen sind persönlich: Nur die Sprachausgabe, die du für diese Stimme gewählt hast, bekommt sie je, und die Einstellungen sagen, ob sie zu Hause oder im Internet spricht. Die Hörprobe einer Sprachausgabe im Internet hat einen erfundenen Namen.
-- **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, und jede andere ebenso innerhalb ihres Limits; **… neue Ansagen aufnehmen** erledigt es sofort.
+- **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, und ebenso eine, die [innerhalb eines Limits wächst](#elevenlabs), jede andere mit einem Tipp auf **… neue Ansagen aufnehmen**.
+- **Eigene Dateien bleiben.** Leg deine eigene `180.mp3` in eine aufgenommene Stimme, und keine Aufnahme, kein Update und keine andere Auswahl ersetzt sie je. Die Einstellungen sagen, wie viele es sind. Eine Aufnahme aus der Zeit vor Version 2.21 hat sich nicht gemerkt, was sie selbst aufgenommen hat: Was sie ersetzt, liegt im versteckten Ordner `.before` der Stimme, falls etwas von dir dabei ist.
 - **Wer aufnehmen darf:** Administratoren. Alle anderen wählen unter den Stimmen, die da sind, und hören sie an.
-- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme im Internet, die etwas kosten kann, bekommt sie innerhalb [ihres Limits](#elevenlabs); ohne eines, wie bei einer Aufnahme von früher, wartet sie auf diesen Tipp, und nur die Namen neuer Spieler kommen weiter von selbst. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet auf diesen Tipp, außer du lässt sie [innerhalb eines Limits wachsen](#elevenlabs). Die Einstellungen sagen, bei welcher das so sein kann, und ob sie die Namen neuer Spieler von selbst aufnimmt, ist dort ein Schalter: Jeder kostet ein paar Zeichen. Eine Stimme ohne Limit, etwa eine von früher, sagt höchstens 500 Zeichen Namen im Monat. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
 
 ### Stimmungen und Party
 
-Eine Stimme, die eine 180 wie die Uhrzeit ansagt, macht keinen Spaß. Deshalb hat jede Ansage eine Stimmung: Eine 180 ist ein Schrei, Überwerfen nervt, und eine 26 wird geneckt. **So soll er rufen** entscheidet, wie viel davon die Aufnahme bekommt:
+Eine Stimme, die eine 180 wie die Uhrzeit ansagt, macht keinen Spaß. Deshalb hat jede Ansage eine Stimmung: Eine 180 ist ein Schrei, Überwerfen nervt, und bei einer 26 zieht er dich auf. **So soll er rufen** entscheidet, wie viel davon die Aufnahme bekommt:
 
 | Auswahl | Was du hörst |
 | --- | --- |
@@ -294,13 +295,15 @@ Eine Stimme, die eine 180 wie die Uhrzeit ansagt, macht keinen Spaß. Deshalb ha
 
 Wie gut das gelingt, hängt von der Stimme ab. Unter einer Stimme mit Stimmungen steht für jede ein Knopf, hör sie dir also vor der Aufnahme an:
 
-- **Piper**, kostenlos und zu Hause, hat eine deutsche Stimme mit zehn Stimmungen, *thorsten_emotional*, und eine englische, *semaine*, deren Stimmungen vier Menschen sind. Sie stehen in der Liste vorn. Fehlen sie bei dir, aktualisiere Piper.
+- **Piper**, kostenlos und zu Hause, hat eine deutsche Stimme mit sieben Stimmungen, *thorsten_emotional*, und eine englische, *semaine*, deren vier Stimmungen vier Menschen sind. Sie stehen in der Liste vorn. Fehlen sie bei dir, aktualisiere Piper.
 - **Home Assistant Cloud** hat auf Deutsch einen fröhlichen Conrad und auf Englisch viele Stimmen, die schreien, flüstern und murren, etwa Aria.
 - **ElevenLabs** spielt jede Stimmung am besten und spricht im Internet: siehe [unten](#elevenlabs).
 - **Google Gemini** spielt jede Stimmung, ab Home Assistant 2026.12. Ohne Abo spricht es aber nur wenige Sätze am Tag, viel weniger, als eine Aufnahme hat.
 - **Jede andere Stimme** ruft dort etwas lebhafter, wo ein Ausrufezeichen steht, und hat trotzdem alle Fassungen.
 
-Nimmst du dieselbe Stimme mit einer anderen Auswahl auf, ändert das ihre Aufnahme. Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `recipe.json` neben den Sounds, damit die Stimme später genauso ergänzt werden kann. Namen von Spielern und Schlüssel stehen dort nicht.
+Nimmst du dieselbe Stimme mit einer anderen Auswahl auf, ändert das ihre Aufnahme. Eine aus der Zeit vor Version 2.21 bekommt die Fassungen von selbst, ihre Stimmungen aber erst, wenn du die Stimme noch einmal aufnimmst: Bis dahin spricht sie wie immer.
+
+Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `recipe.json` neben den Sounds, damit die Stimme später genauso ergänzt werden kann. Namen von Spielern und Schlüssel stehen dort nicht.
 
 ### ElevenLabs
 
@@ -309,10 +312,10 @@ Nimmst du dieselbe Stimme mit einer anderen Auswahl auf, ändert das ihre Aufnah
 1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
 3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören.
-4. Sag, wie viele Zeichen die Stimme im Monat verbrauchen darf, und tippe auf **Diese Stimme aufnehmen**.
+4. Sag, wie viele Zeichen die Stimme im Monat verbrauchen darf und ob sie jeden Monat von selbst weitermacht, und tippe auf **Diese Stimme aufnehmen**.
 
 - **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen die ganze Stimme zählt und wie viele dein Konto noch hat. Das günstigere Modell, *Turbo*, zählt die Hälfte.
-- **Das Limit gilt für immer.** Die wichtigsten Ansagen kommen zuerst. Ist das Limit oder dein Guthaben aufgebraucht, bleibt, was da ist, und spricht, und der Rest kommt von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Neue Namen und die Ansagen späterer Versionen zählen zum selben Limit. Um es zu ändern, nimm dieselbe Stimme mit einem anderen Limit noch einmal auf: Gesagt wird nur, was fehlt.
+- **Das Limit gilt für immer.** Die wichtigsten Ansagen kommen zuerst. Ist das Limit oder dein Guthaben aufgebraucht, bleibt, was da ist, und spricht. Der Rest kommt von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat, oder, ohne diesen Schalter, mit einem Tipp. Neue Namen und die Ansagen späterer Versionen zählen zum selben Limit. Um es zu ändern, nimm dieselbe Stimme mit einem anderen Limit noch einmal auf: Gesagt wird nur, was fehlt.
 - **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
 - **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
 

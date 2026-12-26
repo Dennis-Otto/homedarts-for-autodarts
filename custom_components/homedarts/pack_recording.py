@@ -11,7 +11,14 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+from collections.abc import (
+    AsyncIterator,
+    Callable,
+    Collection,
+    Container,
+    Iterable,
+    Mapping,
+)
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -27,7 +34,6 @@ from .calls import phrases, speaks
 from .const import DOMAIN
 from .elevenlabs import SETTINGS, OutOfCreditsError
 from .engines import (
-    Speak,
     acts,
     platform_of,
     printable,
@@ -36,16 +42,21 @@ from .engines import (
     voice_ways,
 )
 from .export import ExportFolderError, export_folder
-from .moods import EXPRESSIVE, Feeling, felt
+from .moods import EXPRESSIVE, Feeling, Mood, Way, felt
 from .pack_calls import CALLS, NAME_MOOD, Call, pack_calls, pack_words
 from .pack_files import (
+    MARK,
+    RECIPE,
     Budget,
     Mark,
     Recipe,
     Sound,
     Voice,
+    checksum,
+    files_of,
     keep_sound,
     name_files,
+    own_files,
     pack_sounds,
     read_mark,
     recorded_files,
@@ -66,8 +77,6 @@ Step = Callable[[int, int], None]
 # After so many sounds, the pack keeps what it has, for the case that the power fails, and
 # the scoreboards play it.
 SAVE = 25
-# What a sound says that has to be said anew.
-_OUTDATED = Sound("")
 
 
 class RecordedPackError(Exception):
@@ -186,27 +195,45 @@ async def async_calls(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> list
     )
 
 
-async def _recipe(hass: HomeAssistant, voice: Voice, mark: Mark) -> Recipe:
-    """The recipe of a pack; one of an earlier release gets the moods of its voice, and
-    keeps the sounds that say the same as today."""
+async def _known(hass: HomeAssistant, voice: Voice, mark: Mark) -> Recipe:
+    """The recipe of a pack. One of an earlier release goes on being asked as it was, so
+    the voice stays as it is: its moods come when somebody records it once more."""
     recipe = mark.recipe
-    if recipe.feeling is not None:
-        return recipe
-    known = recipe.sounds
-    if known is None:
+    sounds = recipe.sounds
+    if sounds is None:
         # A pack from before 2.20 was given the words of the screen.
         say = await phrases(hass, voice.language)
-        known = {file: Sound(text) for file, text in pack_words(say).items()}
-    return replace(new_recipe(hass, voice), sounds=known)
+        sounds = {file: Sound(text) for file, text in pack_words(say).items()}
+    if recipe.feeling is None:
+        platform = platform_of(hass, voice.engine)
+        recipe = Recipe(platform, recipe.name, Feeling.LIVELY)
+    return replace(recipe, sounds=sounds)
 
 
-async def async_lacking(
-    hass: HomeAssistant, voice: Voice, mark: Mark, files: Iterable[str]
-) -> list[Call]:
-    """The calls that a recorded pack lacks, or says with other words or in another mood
-    than today."""
-    recipe = await _recipe(hass, voice, mark)
-    return recipe.lacks(await async_calls(hass, voice, recipe), files)
+@dataclass(frozen=True)
+class State:
+    """What a recorded pack lacks, and how many files somebody has put there, which stay."""
+
+    lacking: list[Call]
+    own: int
+
+
+async def async_state(
+    hass: HomeAssistant, folder: Path, voice: Voice, mark: Mark, files: set[str]
+) -> State:
+    """What a recorded pack lacks, or says with other words or in another mood than
+    today. Runs before anything is recorded, so a file of somebody's own is known by its
+    size alone."""
+    recipe = await _known(hass, voice, mark)
+    known = dict(recipe.sounds or {})
+    changed = await hass.async_add_executor_job(own_files, folder, known, ())
+    for file in changed:
+        del known[file]
+    lacking = replace(recipe, sounds=known).lacks(
+        await async_calls(hass, voice, recipe), files
+    )
+    names = set((mark.names or {}).values())
+    return State(lacking, len(files - known.keys() - names))
 
 
 # -- a complete pack beside the one before ----------------------------------------------
@@ -241,11 +268,15 @@ def _prepare(config: Config, target: Path, home: str) -> Path:
 
 
 def _finish(staging: Path, pack: str, mark: Mark, home: str) -> Path:
-    """Put the recorded pack in place of the one before; runs in the executor."""
+    """Put the recorded pack in place of the one before, whose files of somebody's own come
+    along; runs in the executor."""
     target = staging.parent / pack
     # Checked again: a pack may have been copied there while the engine spoke.
     _keep_recorded(target, home)
-    remember(staging, mark)
+    own = _bring_along(target, staging, home) if target.exists() else set()
+    sounds = mark.recipe.sounds or {}
+    left = {file: sound for file, sound in sounds.items() if file not in own}
+    remember(staging, replace(mark, recipe=replace(mark.recipe, sounds=left)))
     old = staging.parent / f".{pack}.old"
     shutil.rmtree(old, ignore_errors=True)
     if target.exists():
@@ -259,6 +290,26 @@ def _finish(staging: Path, pack: str, mark: Mark, home: str) -> Path:
         raise
     shutil.rmtree(old, ignore_errors=True)
     return target
+
+
+def _bring_along(before: Path, pack: Path, home: str) -> set[str]:
+    """Copy what somebody has put into a pack into the one that takes its place, and
+    return the names of these files without their type; runs in the executor."""
+    mark = read_mark(before, home)
+    known = dict((mark and mark.recipe.sounds) or dict.fromkeys(CALLS, Sound("")))
+    ours = known.keys() - own_files(before, known, known)
+    brought = set()
+    for path in before.iterdir():
+        if path.name in (MARK, RECIPE) or (path.is_file() and path.stem in ours):
+            continue
+        for recorded in files_of(pack, path.stem) if path.is_file() else ():
+            recorded.unlink()
+        if path.is_dir():
+            shutil.copytree(path, pack / path.name, symlinks=True)
+        else:
+            shutil.copy2(path, pack / path.name, follow_symlinks=False)
+        brought.add(path.stem)
+    return brought
 
 
 async def async_generate_voice_pack(
@@ -291,7 +342,7 @@ async def _generate(
     folder = packs_folder(hass)
     recipe = new_recipe(hass, voice, feeling)
     calls = await async_calls(hass, voice, recipe)
-    asked = _asked(hass, voice, recipe, calls)
+    speaker(hass, voice, recipe, Way(), calls[0].text)
     home = await async_home(hass)
     try:
         staging = await hass.async_add_executor_job(
@@ -302,10 +353,14 @@ async def _generate(
     except RecordedPackError as err:
         raise _recorded_pack(pack) from err
     try:
-        async for _ in _record(hass, staging, asked, None):
-            pass
-        sounds = {call.file: Sound(call.text, call.mood) for call in calls}
-        mark = Mark(voice, None, home, replace(recipe, sounds=sounds))
+        performer = Performer(hass, voice, recipe)
+        sounds = {
+            call.file: sound
+            async for call, sound in _record(
+                hass, staging, performer, calls, set(), None
+            )
+        }
+        mark = Mark(voice, None, home, replace(performer.recipe, sounds=sounds))
         done = await hass.async_add_executor_job(_finish, staging, pack, mark, home)
     except RecordedPackError as err:
         raise _recorded_pack(pack) from err
@@ -321,34 +376,83 @@ async def _generate(
 # -- a pack that fills ------------------------------------------------------------------
 
 
-def _asked(
-    hass: HomeAssistant, voice: Voice, recipe: Recipe, calls: Iterable[Call]
-) -> dict[str, Speak]:
-    """What says each sound, by its file."""
-    return {
-        call.file: speaker(hass, voice, recipe, call.text, call.mood) for call in calls
-    }
-
-
 def price(recipe: Recipe, calls: Iterable[Call]) -> int:
     """How many characters an engine is given for some calls: what it is paid for, the
     tags of the moods included."""
     return sum(len(recipe.way(call.mood).tagged(call.text)) for call in calls)
 
 
+class Performer:
+    """Says the calls of a pack as its recipe wants them, and finds another way where the
+    engine refuses a mood, such as for a variant of a voice that its provider has taken
+    away. The recipe then asks for that mood no more."""
+
+    def __init__(self, hass: HomeAssistant, voice: Voice, recipe: Recipe) -> None:
+        self._hass = hass
+        self._voice = voice
+        self.recipe = recipe
+
+    async def _ask(self, way: Way, text: str) -> tuple[str, bytes]:
+        return await speaker(self._hass, self._voice, self.recipe, way, text)()
+
+    async def say(self, call: Call) -> tuple[str, bytes]:
+        """The type of a sound and the sound."""
+        way = self.recipe.way(call.mood)
+        try:
+            return await self._ask(way, call.text)
+        except OutOfCreditsError:
+            raise
+        except HomeAssistantError:
+            refused = [way]
+            for other in (self.recipe.way(Mood.CALM), Way()):
+                if other in refused:
+                    continue
+                try:
+                    calm = await self._ask(other, call.text)
+                except HomeAssistantError:
+                    refused.append(other)
+                    continue
+                return await self._once_more(way, call.text) or self._without(
+                    refused, calm
+                )
+            raise
+
+    async def _once_more(self, way: Way, text: str) -> tuple[str, bytes] | None:
+        """An engine that says it another way may only have stumbled."""
+        try:
+            return await self._ask(way, text)
+        except HomeAssistantError:
+            return None
+
+    def _without(
+        self, refused: list[Way], sound: tuple[str, bytes]
+    ) -> tuple[str, bytes]:
+        ways = {
+            mood: way for mood, way in self.recipe.ways.items() if way not in refused
+        }
+        self.recipe = replace(self.recipe, ways=ways)
+        return sound
+
+
 async def _record(
     hass: HomeAssistant,
     folder: Path,
-    asked: dict[str, Speak],
+    performer: Performer,
+    calls: Collection[Call],
+    unsure: Container[str],
     step: Step | None,
-) -> AsyncIterator[str]:
-    """Record sounds into the folder of a pack, and tell of each one that is there."""
-    for done, (file, speak) in enumerate(asked.items(), start=1):
-        suffix, audio = await speak()
-        await hass.async_add_executor_job(keep_sound, folder, file, suffix, audio)
+) -> AsyncIterator[tuple[Call, Sound]]:
+    """Record sounds into the folder of a pack, and tell of each one that is there. The
+    file of one that is `unsure` may be somebody's own, so a copy of it stays."""
+    for done, call in enumerate(calls, start=1):
+        suffix, audio = await performer.say(call)
+        sure = call.file not in unsure
+        await hass.async_add_executor_job(
+            keep_sound, folder, call.file, suffix, audio, sure
+        )
         if step is not None:
-            step(done, len(asked))
-        yield file
+            step(done, len(calls))
+        yield call, Sound(call.text, call.mood, checksum(audio))
 
 
 def _begin(config: Config, folder: Path, mark: Mark, home: str) -> bool:
@@ -358,7 +462,12 @@ def _begin(config: Config, folder: Path, mark: Mark, home: str) -> bool:
     _keep_recorded(folder, home)
     new = not folder.exists()
     folder.mkdir(exist_ok=True)
-    remember(folder, mark)
+    try:
+        remember(folder, mark)
+    except OSError:
+        if new:
+            shutil.rmtree(folder, ignore_errors=True)
+        raise
     return new
 
 
@@ -376,38 +485,49 @@ async def async_record_pack(
     players: Iterable[str],
     *,
     anew: bool,
-    budget: Budget | None = None,
+    budget: Budget,
     step: Step | None = None,
 ) -> int:
     """Record a voice into a pack, and return the number of new sounds: into a new one, or
     into one of the same voice, which then gets what it lacks and what it says otherwise
-    than asked now, or, `anew`, every call once more. With a budget, what it has said this
-    month counts on."""
+    than asked now, or, `anew`, every call once more. Files of somebody's own stay in
+    either case. The `budget` is what an engine that may cost says from then on; what the
+    pack has said this month counts on."""
     async with _lock(hass):
         folder = packs_folder(hass) / pack
         require_engine(hass, voice.engine)
         calls = await async_calls(hass, voice, recipe)
         # Refused before there is a folder.
-        _asked(hass, voice, recipe, calls[:1])
+        speaker(hass, voice, recipe, Way(), calls[0].text)
         home = await async_home(hass)
         try:
             before = await hass.async_add_executor_job(read_mark, folder, home)
             sounds = (
                 await hass.async_add_executor_job(pack_sounds, folder, home)
             ) or {}
-            old = before.recipe if before else recipe
-            known = old.sounds or {}
-            outdated = old.lacks(calls, recorded_files(sounds), recipe)
+            old = await _known(hass, voice, before) if before else recipe
+            known = dict(old.sounds or {})
+            files = recorded_files(sounds)
+            outdated = old.lacks(calls, files, recipe)
             for call in calls if anew else outdated:
-                known = {**known, call.file: _OUTDATED}
+                if call.file in known or call.file not in files:
+                    known[call.file] = _outdated(known.get(call.file))
             names = Names.of(players)
-            files = {**((before and before.names) or {}), **names.files}
+            named = {**((before and before.names) or {}), **names.files}
             if not anew and recipe.asks_like(old):
                 # Whoever pays for a name gets it once.
                 names = names.without(sounds)
-            if budget and before and (spent := before.budget):
+            if before:
+                spent = before.budget
                 budget = replace(budget, month=spent.month, spent=spent.spent)
-            mark = Mark(voice, files, home, replace(recipe, sounds=known), budget)
+            mark = Mark(
+                voice,
+                named,
+                home,
+                replace(recipe, sounds=known),
+                budget,
+                before.spoken if before else {},
+            )
             new = await hass.async_add_executor_job(
                 _begin, hass.config, folder, mark, home
             )
@@ -419,7 +539,7 @@ async def async_record_pack(
             raise failed(pack, err) from err
         try:
             return await _complete(
-                hass, folder, mark, voice, names, calls=True, go_on=None, step=step
+                hass, folder, mark, voice, names, calls=True, step=step
             )
         except PausedError:
             raise
@@ -437,6 +557,7 @@ async def async_complete_voice_pack(
     *,
     calls: bool,
     stay: Iterable[str] | None,
+    thrifty: bool = False,
     go_on: Callable[[], bool] | None = None,
     step: Step | None = None,
 ) -> int:
@@ -446,7 +567,8 @@ async def async_complete_voice_pack(
     others go, except those that `stay`, all of them with None. Only the files of names
     that the pack itself recorded are ever removed, and a pack that somebody copied there
     stays as it is. One without names, such as that of the action, stays without: nobody
-    has chosen its engine for them."""
+    has chosen its engine for them. `thrifty` is for an engine that may cost while nobody
+    has tapped: it says no more names than the pack allows in a month."""
     async with _lock(hass):
         found = voice_folder(hass)
         if found is None or not valid_pack(pack):
@@ -461,14 +583,39 @@ async def async_complete_voice_pack(
             sounds = (
                 await hass.async_add_executor_job(pack_sounds, folder, home)
             ) or {}
-            new = None if mark.names is None else Names.of(players).without(sounds)
+            names = None if mark.names is None else Names.of(players).without(sounds)
+            if names and thrifty:
+                names = _within(mark.budget, names)
             return await _complete(
-                hass, folder, mark, voice, new, calls=calls, go_on=go_on, step=step
+                hass,
+                folder,
+                mark,
+                voice,
+                names,
+                calls=calls,
+                counts=thrifty,
+                go_on=go_on,
+                step=step,
             )
         except (ServiceValidationError, PausedError):
             raise
         except (HomeAssistantError, OSError, ValueError) as err:
             raise failed(pack, err) from err
+
+
+def this_month() -> str:
+    """The month of a budget, as the clock on the wall has it."""
+    return dt_util.now().strftime("%Y-%m")
+
+
+def _within(budget: Budget, names: Names) -> Names:
+    """The new names for which the month still has room."""
+    new = [names.spelling[key] for key in names.files]
+    room = budget.names_within(new, this_month())
+    files = {
+        key: file for key, file in names.files.items() if names.spelling[key] in room
+    }
+    return Names(names.spelling, files)
 
 
 async def _forget(
@@ -486,9 +633,16 @@ async def _forget(
     if not gone:
         return mark
     kept = {key: file for key, file in mark.names.items() if key in here}
-    left = replace(mark, names=kept)
+    spoken = {file: sound for file, sound in mark.spoken.items() if file not in gone}
+    left = replace(mark, names=kept, spoken=spoken)
     await hass.async_add_executor_job(remember, folder, left, gone)
     return left
+
+
+def _outdated(sound: Sound | None) -> Sound:
+    """What a recipe keeps of a sound that is about to be said anew, so that a power
+    failure leaves nothing that it doesn't know."""
+    return Sound("", None, sound.audio if sound else None)
 
 
 async def _complete(
@@ -499,85 +653,130 @@ async def _complete(
     names: Names | None,
     *,
     calls: bool,
-    go_on: Callable[[], bool] | None,
-    step: Step | None,
+    counts: bool = False,
+    go_on: Callable[[], bool] | None = None,
+    step: Step | None = None,
 ) -> int:
-    """Record the names given and, with `calls`, what the pack lacks, the names first."""
+    """Record the names given and, with `calls`, what the pack lacks, the names first, as
+    far as the limit of the month reaches. What it costs counts where there is a limit, or
+    with `counts`."""
     kept = mark
-    lacking: dict[str, Call] = {}
+    wanted: list[Call] = []
+    lacking: list[Call] = []
+    unsure: set[str] = set()
     if calls:
-        if mark.recipe.feeling is None:
-            # What its engine knows of the moods goes into the recipe for good.
-            require_engine(hass, voice.engine)
         home = mark.home or await async_home(hass)
         found = await hass.async_add_executor_job(pack_sounds, folder, home)
         files = recorded_files(found or {})
-        recipe = await _recipe(hass, voice, mark)
-        said = {
+        recipe = await _known(hass, voice, mark)
+        sounds = {
             file: sound
             for file, sound in (recipe.sounds or {}).items()
             if file in files
         }
-        recipe = replace(recipe, sounds=said)
-        mark = replace(mark, recipe=recipe)
         wanted = await async_calls(hass, voice, recipe)
-        lacking = {call.file: call for call in recipe.lacks(wanted, files)}
+        replaced = {
+            call.file for call in replace(recipe, sounds=sounds).lacks(wanted, files)
+        }
+        # What somebody has put there is none of the recording any more, and stays.
+        for file in await hass.async_add_executor_job(
+            own_files, folder, sounds, replaced
+        ):
+            del sounds[file]
+        recipe = replace(recipe, sounds=sounds)
+        lacking = recipe.lacks(wanted, files)
+        unsure = {file for file, sound in sounds.items() if sound.audio is None}
+        about = {call.file: _outdated(sounds.get(call.file)) for call in lacking}
+        mark = replace(mark, recipe=replace(recipe, sounds={**sounds, **about}))
     if names is not None:
+        names = await _not_own(hass, folder, mark, names)
+        unsure |= {file for file in names.files.values() if file not in mark.spoken}
         # The names first, then their files: a file that nobody knows of would stay
         # behind its player.
         mark = replace(mark, names={**(mark.names or {}), **names.files})
     recipe = mark.recipe
-    new = [*(names.calls(recipe.feeling) if names else ()), *lacking.values()]
-    asked: dict[str, Speak] = {}
+    new = [*(names.calls(recipe.feeling) if names else ()), *lacking]
     if new:
         require_engine(hass, voice.engine)
-        asked = _asked(hass, voice, recipe, new)
+        _require_same(hass, voice.engine, recipe)
     if mark != kept:
         await hass.async_add_executor_job(remember, folder, mark)
+    performer = Performer(hass, voice, recipe)
+    sounds, spoken = dict(recipe.sounds or {}), dict(mark.spoken)
+    spoke = {call.file for call in new} - {call.file for call in lacking}
     recorded = 0
-    sounds = dict(recipe.sounds or {})
-    budget = mark.budget and mark.budget.in_month(dt_util.now().strftime("%Y-%m"))
-    left = [budget]
-    # Only what the budget of the month reaches for.
+    limit = mark.budget.limit
+    # The budget before the first sound, and after each one that it reaches for.
+    budgets = [mark.budget]
     for call in new:
-        after = left[-1] and left[-1].pays(recipe.way(call.mood).tagged(call.text))
-        if budget and not after:
+        words = recipe.way(call.mood).tagged(call.text)
+        after = budgets[-1].after(words, this_month())
+        if limit is not None and after.spent > limit:
             break
-        left.append(after)
-    within = dict(list(asked.items())[: len(left) - 1]) if budget else asked
+        budgets.append(after)
+    within = new[: len(budgets) - 1]
 
-    async def keep() -> None:
-        now = replace(
-            mark,
-            recipe=replace(recipe, sounds=dict(sounds)),
-            budget=left[recorded] if budget else None,
-        )
-        await hass.async_add_executor_job(remember, folder, now)
+    async def keep(gone: Collection[str] = ()) -> None:
+        recipe = performer.recipe
+        if calls:
+            recipe = replace(recipe, sounds=dict(sounds))
+        now = replace(mark, recipe=recipe, spoken=dict(spoken))
+        if counts or limit is not None:
+            now = replace(now, budget=budgets[recorded])
+        await hass.async_add_executor_job(remember, folder, now, gone)
         async_dispatcher_send(hass, PACK_CHANGED, folder.name)
 
     try:
-        async for file in _record(hass, folder, within, step):
+        async for call, sound in _record(hass, folder, performer, within, unsure, step):
             recorded += 1
-            if call := lacking.get(file):
-                sounds[file] = Sound(call.text, call.mood)
-                if recorded % SAVE == 0:
-                    await keep()
-            else:
+            if call.file in spoke:
+                spoken[call.file] = sound
                 # Somebody may wait for this name.
                 async_dispatcher_send(hass, PACK_CHANGED, folder.name)
+            else:
+                sounds[call.file] = sound
+                if recorded % SAVE == 0:
+                    await keep()
             if go_on is not None and not go_on():
                 return recorded
-        if budget and len(within) < len(asked):
+        if len(within) < len(new):
             raise PausedError(
                 translation_domain=DOMAIN,
                 translation_key="voice_pack_limit",
-                translation_placeholders={"limit": str(budget.limit)},
+                translation_placeholders={"limit": str(limit)},
             )
+        # What the pack says no more, such as the takes of one that is plain now.
+        if gone := sounds.keys() - {call.file for call in wanted} if calls else ():
+            own = await hass.async_add_executor_job(own_files, folder, sounds, gone)
+            for file in gone:
+                del sounds[file]
+            await keep(gone - own)
     except OutOfCreditsError as err:
         raise PausedError(
             translation_domain=DOMAIN, translation_key="voice_pack_no_credits"
         ) from err
     finally:
-        if lacking or budget:
+        if new:
             await keep()
     return recorded
+
+
+async def _not_own(
+    hass: HomeAssistant, folder: Path, mark: Mark, names: Names
+) -> Names:
+    """The names without those for which somebody has put a file of their own there."""
+    known = {file: mark.spoken.get(file, Sound("")) for file in names.files.values()}
+    own = await hass.async_add_executor_job(own_files, folder, known, known)
+    left = {key: file for key, file in names.files.items() if file not in own}
+    return Names(names.spelling, left)
+
+
+def _require_same(hass: HomeAssistant, engine: str, recipe: Recipe) -> None:
+    """Refuse an engine that took the name of the one that somebody chose for a pack: it
+    is another voice, may be on the internet, and nobody has chosen it for the names."""
+    if recipe.platform and platform_of(hass, engine) != recipe.platform:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="voice_pack_other_engine",
+            translation_placeholders={"engine": engine},
+        )
