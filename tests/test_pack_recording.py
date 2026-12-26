@@ -53,9 +53,26 @@ from .test_voice_recorder import (
     speaks_at,
     spoken,
 )
-from .test_voices import ENGINE, SOUNDS, generate, recipe_of, recorded, sound, words
+from .test_voices import ENGINE, generate, recipe_of, recorded, sound, words
 
+# A few calls of a pack are enough here, and take a moment instead of seconds.
+FEW = {
+    *("180", "180+2", "180+3", "busted", "busted+2", "0", "45", "60", "100", "120"),
+    *("140", "140+2", "gameshot", "gameshot+2", "draw", "leg_tied", "against", "c_120"),
+}
+SOUNDS = len(FEW)
 CONRAD = {"engine": CLOUD, "language": "de-DE", "name": "Conrad", "voice": "Conrad"}
+
+
+@pytest.fixture(autouse=True)
+def few():
+    calls = pack_recording.pack_calls
+
+    def of_these(*args, **how):
+        return [call for call in calls(*args, **how) if call.file in FEW]
+
+    with patch.object(pack_recording, "pack_calls", of_these):
+        yield
 
 
 @pytest.fixture
@@ -322,21 +339,21 @@ async def test_after_a_full_disk_it_goes_on_in_the_same_pack(
     def full(folder, name, content):
         if name.endswith(".mp3"):
             written.append(name)
-            if len(written) == 100:
+            if len(written) == 10:
                 (folder / f".{name}").write_bytes(b"half")
                 raise OSError("No space left on device")
         real(folder, name, content)
 
     with patch.object(pack_files, "write", full):
         end = await record(hass, client, voice=voice)
-    assert (end["state"], end["done"]) == ("failed", 99)
+    assert (end["state"], end["done"]) == ("failed", 9)
     assert end["error"].endswith("No space left on device")
     pack = board.folder / "Brian en"
     asked = len(engine.rendered)
     end = await record(hass, client, voice=voice)
     assert end["pack"] == "Brian en" and len(words(pack)) == SOUNDS + 2
     # The call that nobody could write, and none of the others again but the names.
-    assert len(engine.rendered) == asked + SOUNDS + 2 - 99 + 2
+    assert len(engine.rendered) == asked + SOUNDS + 2 - 9 + 2
     assert [path.name for path in board.folder.iterdir()] == ["Brian en"]
 
 
