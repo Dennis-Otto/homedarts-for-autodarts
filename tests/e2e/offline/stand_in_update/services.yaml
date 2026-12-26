@@ -1,0 +1,10 @@
+install:
+  fields:
+    version:
+      required: true
+      selector:
+        text:
+    cached:
+      required: true
+      selector:
+        boolean:

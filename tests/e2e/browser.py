@@ -51,6 +51,7 @@ from playwright.sync_api import (
     expect,
     sync_playwright,
 )
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from shards import Step, choose, shard
 from watchdog import GRACE, budget, deadline, wake_playwright
@@ -1918,6 +1919,93 @@ def tablet_screen(browser: Browser) -> None:
     fits("Idle mode", targets=False)
     panel.click()
     panel.wait_for(state="detached", timeout=15000)
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# The version in the address of the cards.
+CARDS_FOLDER = re.compile(r"/homedarts/([^/]+)/homedarts-card\.js$")
+# An update of HomeDarts (offline/stand_in_update): Home Assistant has other cards, and the
+# connection of the page comes back as after a restart. The page remembers that it is this one.
+UPDATE = """async ([version, cached]) => {
+  window.__before = version;
+  const { hass } = document.querySelector('home-assistant');
+  await hass.callService('stand_in_update', 'install', { version, cached });
+  hass.connection.reconnect(true);
+  await new Promise((resolve) => hass.connection.addEventListener('ready', resolve));
+}"""
+
+
+def new_cards(browser: Browser) -> None:
+    """A screen that stays on gets the cards of an update by itself: once its game is over
+    and idle mode begins, in idle mode again and over the whole page, and in full screen with
+    the next tap. Where the old files come again, it tries once and says what to do."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    page.add_init_script(CAPTURE_ERRORS)
+    # The step runs the clock of the page through a game and the time before idle mode.
+    page.clock.install()
+    folders: list[str] = []
+    page.on("request", lambda one: folders.extend(CARDS_FOLDER.findall(one.url)))
+    page.goto(f"{HA}/homedarts-demo/idle")
+    card = page.locator("homedarts-scoreboard-card")
+    toggle = card.locator(".fullscreen-toggle")
+    panel = card.locator(".idle-panel")
+    toggle.wait_for(timeout=30000)
+
+    def game(option: str) -> None:
+        page.evaluate(
+            CALL_SERVICE,
+            ["select", "select_option", "practice_game", {"option": option}],
+        )
+        expect_state([page], {"practice_game": option})
+
+    def comes_again() -> None:
+        """Runs the clock until the page has loaded itself again and is in idle mode."""
+        for _ in range(30):
+            try:
+                if page.evaluate("() => window.__before === undefined"):
+                    break
+                page.clock.run_for(1000)
+            except PlaywrightError as error:
+                # The page left in the middle of it.
+                if "context" not in str(error).lower():
+                    raise
+        panel.wait_for(timeout=30000)
+
+    [old] = folders
+    game("301")
+    toggle.click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+    page.evaluate(UPDATE, ["98.0.0", False])
+    # Home Assistant builds the dashboard anew, and the scoreboard still fills the page.
+    expect(card).to_have_attribute("data-filled", "", timeout=15000)
+    page.clock.run_for(60_000)
+    before = page.evaluate("() => window.__before")
+    check(before == "98.0.0", "The page was loaded again during a game")
+    game("off")
+    comes_again()
+    check(folders == [old, "98.0.0-0123abcd"], f"The cards came from {folders}")
+    expect(card).to_have_attribute("data-filled", "")
+    panel.click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+    expect(card).not_to_have_attribute("data-filled", "")
+    toggle.click()
+    page.wait_for_function("() => !document.fullscreenElement", timeout=15000)
+
+    # A proxy that keeps the page of the version before: it comes again, once.
+    page.evaluate(UPDATE, ["99.0.0", True])
+    comes_again()
+    page.clock.run_for(60_000)
+    check(
+        folders == [old, "98.0.0-0123abcd", "98.0.0-0123abcd"],
+        f"The proxy didn't keep the cards, or the page came again: {folders}",
+    )
+    panel.click()
+    words = "This page still shows the cards of version 98.0.0, and version 99.0.0"
+    page.get_by_text(words).first.wait_for(timeout=15000)
+    # What comes after this step gets the cards of today again.
+    page.evaluate(UPDATE, [old.rpartition("-")[0], False])
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
@@ -4961,6 +5049,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("touch screens", 4, lambda: touch_screens(browser)),
         Step("Safari on an iPhone", 4, lambda: safari(playwright)),
         # 41 s at most in CI.
+        Step("new cards on an open page", 3, lambda: new_cards(browser)),
         Step("every screen size", 3, lambda: screens(browser), budget=150),
         Step("accessibility", 4, lambda: accessibility(browser)),
         # 126 s at most in CI.

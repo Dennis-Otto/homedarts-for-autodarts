@@ -33,6 +33,7 @@ import {
   visitThrows,
 } from "./entities.js";
 import { chooseKeypad, keypadChoice, neighbours, onCast, scrollerOf, withFocus } from "./page.js";
+import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
 import { gameView, playerName } from "./games.js";
@@ -155,6 +156,7 @@ export function cardBases(Base) {
     set hass(hass) {
       this._hass = hass;
       keepPageHass(hass);
+      askForCards(hass);
       this._render();
     }
 
@@ -174,6 +176,7 @@ export function cardBases(Base) {
 
     // A pending confirmation ends with the card, so it shows no "Confirm?" when it returns.
     disconnectedCallback() {
+      cardGoes(this);
       window.removeEventListener("homedarts-keypad", this._keypadListener);
       this._keypadListener = null;
       this._hideHint();
@@ -186,6 +189,7 @@ export function cardBases(Base) {
     // A summary whose time ran out while the card was away is gone when it returns, and
     // the keypad shows as another card of the board chose it meanwhile.
     connectedCallback() {
+      cardComes(this);
       if (this._built && (this._summarySeen || this._el.keypadToggle)) this._update();
     }
 

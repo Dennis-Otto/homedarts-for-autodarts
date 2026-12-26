@@ -87,6 +87,7 @@ import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.j
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
+import { cardComes, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
 // the texts below the status there and on its button. What belongs to a normal game never gets
@@ -1410,8 +1411,10 @@ export function scoreboardCard(PadCard) {
 
     // Back on the screen counts as a look at it: the idle time starts again.
     connectedCallback() {
+      cardComes(this);
       this._caller.come();
       if (!this._el) return;
+      this._showAsBefore();
       document.addEventListener("visibilitychange", wakeCaller);
       this._activity = Date.now();
       this._rejoin();
@@ -1426,6 +1429,7 @@ export function scoreboardCard(PadCard) {
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      scoreboardLeaves(this);
       document.removeEventListener("visibilitychange", wakeCaller);
       this._caller.leave();
       this._leave();
@@ -1449,6 +1453,18 @@ export function scoreboardCard(PadCard) {
       else if (this._fullscreen) this._fullscreenChanged();
     }
 
+    // After the page loaded itself again for new cards, or Home Assistant built the dashboard anew
+    // as its connection came back, the scoreboard shows as before: in idle mode at once, and over
+    // the whole page. The browser gives the whole screen only for a tap, which any one on the
+    // scoreboard is, see _touch().
+    _showAsBefore() {
+      const { full, idle } = shownBefore();
+      this._rests = idle === true;
+      if (!full || typeof this.showPopover !== "function") return;
+      this._fill(true);
+      this._wantsScreen = fullscreenOfBrowser();
+    }
+
     // Full screen shows the scoreboard alone on the screen, without the bars of the
     // browser and the header and sidebar of Home Assistant. The button, Escape, which the
     // browser handles, or a double tap on the scoreboard leaves it.
@@ -1466,6 +1482,7 @@ export function scoreboardCard(PadCard) {
     // Where the browser offers no full screen, the card lies above everything else on the page.
     _fill(on) {
       this._filled = on;
+      this._wantsScreen = false;
       if (on) {
         this.popover = "manual";
         this.showPopover();
@@ -2387,6 +2404,7 @@ export function scoreboardCard(PadCard) {
       if (!previous || signature !== previous.signature) {
         this._activity = Date.now();
         this._idleOff();
+        if (previous) this._rests = false;
       }
       // Players who throw after a game do not need the screen that opened by itself, and a
       // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
@@ -2415,11 +2433,12 @@ export function scoreboardCard(PadCard) {
         return;
       }
       if (this._idle) return;
-      const due = this._activity + Math.max(Number(c.idle_after) || 0, 5) * 1000;
+      const due = this._rests ? 0 : this._activity + Math.max(Number(c.idle_after) || 0, 5) * 1000;
       this._idleTimer = setTimeout(() => this._idleOn(), Math.min(Math.max(due - Date.now(), 0), LONGEST_TIMER));
     }
 
     _idleOn() {
+      this._rests = false;
       if (!this._idlePanels().length) return;
       this._idle = { index: 0, since: Date.now() };
       // A new game screen opened by hand comes back with the tap that ends idle mode.
@@ -2428,6 +2447,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._lobbyTimer);
       this._idleNext();
       this._update();
+      loadNewCards();
     }
 
     // Milliseconds each panel shows.
@@ -2461,8 +2481,13 @@ export function scoreboardCard(PadCard) {
     // A tap or a key at the screen.
     _touch() {
       this._activity = Date.now();
+      this._rests = false;
       this._caller.touch();
       wakeCaller();
+      if (this._wantsScreen) {
+        this._fill(false);
+        this.requestFullscreen().catch(() => this._fill(true));
+      }
       if (this._idle) {
         this._idleOff();
         this._lobby = this._resting ?? null;

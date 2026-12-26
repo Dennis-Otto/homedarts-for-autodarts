@@ -279,6 +279,8 @@ export default {
   "keypad_toggle_hint": "Show or hide the keypad for darts entered by hand on this screen",
   "awake_hint": "This browser can't keep the screen on here. Switch off the screen timeout in the settings of the tablet.",
   "awake_hint_link": "How to keep it on",
+  "cards_old": "This page still shows the cards of version {old}, and version {now} is installed. Empty the cache of the browser, or that of a proxy in front of Home Assistant, and load the page again.",
+  "cards_old_help": "What to do",
   "legs_to_win_set": "legs to win a set",
   "master_in": "Master in",
   "master_out": "Master out",

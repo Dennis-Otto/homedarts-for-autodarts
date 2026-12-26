@@ -10,7 +10,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
+**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
 
 ## What you need
 
@@ -320,6 +320,16 @@ When no game runs, or a match or training game is decided, and nobody throws or 
 
 A dart, a new game or a tap anywhere ends idle mode; a new game screen you had opened comes back as you left it. `idle_panels` chooses the panels and their order, `idle_interval` how long each one shows. On devices set to reduce motion, the panels change without fading. [All panels](cards.md#idle-mode).
 
+## After an update
+
+A screen that stays on gets the cards of a new version by itself. After the update and the restart of Home Assistant, every page with a card of HomeDarts notices that there are other cards than its own, and loads itself again once nobody misses it:
+
+- **When:** as idle mode begins, or five minutes after the last tap and the last dart. A running game or tournament holds the page, unless nobody has gone on with it for six hours; so does everything that you edit, such as the dashboard, its settings while a voice is recorded, or a field that you type in, and a tab behind others.
+- **How it comes back:** in idle mode, if it was in it, with the game and its scores, and in full screen: the scoreboard fills the page at once, without Home Assistant's header and sidebar, and takes the whole screen with the first tap, as browsers want one for it. The sound of the [caller](#the-caller) comes back as after every reload. When only the connection to Home Assistant was away, full screen comes back in the same way.
+- **When the old cards come again,** from the cache of the browser or of a proxy in front of Home Assistant, the page tries it once and then says so to whoever taps it. Empty that cache and load the page again; in the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
+
+The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) keeps its cards until you cast the dashboard again.
+
 ## Stream overlay
 
 Stream your games: the scoreboard alone, without its card, lies over the picture of your stream in OBS Studio, Streamlabs or any other software with a browser source. It shows the game and its format, every player's score, the checkout route of the player at the board, the darts of the visit, the winner and the confetti of the big moments, and between games nothing at all.
@@ -379,7 +389,7 @@ overlay_color: "#FF00FF"
 - **The caller stays silent:** Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
 - **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**.
 - **The new game screen does not open:** It never opens in the preview of the card editor, and not with `lobby: false`.
-- **The screen shows an old version of the card after an update:** Reload the page. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
+- **The screen shows an old version of the card after an update:** It loads the new one by itself once nobody plays or taps, see [after an update](#after-an-update). Reload the page to have it at once. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
 - **Idle mode starts during a game:** Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`.
 - **A tap on a dart does nothing:** The dart belongs to the bot, the card has `corrections: false`, or it is the preview of the card editor.
 - **The keypad does not show:** It never shows on the TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast), where nobody taps. Elsewhere it needs the card's `keypad: true` (in the automatic dashboard: its settings, *Scoreboard view*) and *Practice manual entry* on, and it waits while the bot is at the board. On a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, and on one [over Bluetooth](bluetooth.md) once the card sets `keypad: true`. On a screen where **Keypad** at the top of the card hid it, a tap on **Keypad** shows it again.
