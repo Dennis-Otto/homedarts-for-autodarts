@@ -338,9 +338,9 @@ test("many colors are behind a button", async () => {
   assert.deepEqual([$("swatches").querySelectorAll("input").length, $("swatches").querySelector("button")], [20, null]);
 });
 
-test("ideas change the code, one after the other, and one shows its event", async () => {
+test("ideas change the code, one after the other, and show what they are about", async () => {
   const { stage } = await open();
-  assert.equal($("idealist").children.length, 5);
+  assert.equal($("idealist").children.length, 6);
   await press(named(TEXT.en.idea_accent));
   await pass(250);
   assert.match(last(stage, "run").files["homedarts-first.js"], /#ff4fa3/);
@@ -349,6 +349,10 @@ test("ideas change the code, one after the other, and one shows its event", asyn
   await pass(500);
   await pass(600);
   assert.equal(page.games.moves(last(stage).name)[last(stage).move].game.bust, true);
+  await press(named(TEXT.en.idea_picture));
+  await pass(250);
+  assert.match(last(stage, "run").files["homedarts-first.js"], /pictures: \{\n {4}501: "data:image/);
+  assert.equal(last(stage).choosing, true);
   assert.equal($("idealist").children.length, 3);
   await type("nothing of it");
   assert.equal($("ideas").hidden, true);
@@ -776,6 +780,12 @@ test("the scoreboard shows as somebody wants it", async () => {
     await choose(id, value);
     assert.equal(last(stage)[key], wanted, id);
   }
+  // The new game screen lies over a game that stands still, until somebody goes on with it.
+  await press($("play"));
+  await choose("choosing", true);
+  assert.deepEqual([last(stage).choosing, page.playing], [true, false]);
+  await press($("on"));
+  assert.deepEqual([last(stage).choosing, $("choosing").checked], [false, false]);
   await choose("second", true);
   assert.equal(last(stage).second.name, "cricket");
   await play("cricket");

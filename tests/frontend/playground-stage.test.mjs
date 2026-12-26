@@ -141,6 +141,23 @@ test("a picture of the skin has no confetti of the card", async () => {
   assert.deepEqual([JSON.parse(card.said).celebrations, JSON.parse(made.cards[0].said).celebrations], [undefined, false]);
 });
 
+test("the new game screen lies over the game while somebody wants to see it", async () => {
+  const { stage: made, told } = stage();
+  await made.run({ files: { "x.js": push('pictures: { 501: "501.svg", cricket: "data:image/svg+xml,<svg/>" }, scenes: { game: (_, ui) => ui.html`<i>game</i>` }') }, main: "x.js" });
+  const at = { ...VIEW, skin: "mine" };
+  const sources = () => [...made.cards[0].shadowRoot.querySelectorAll(".game > .game-picture")].map((one) => one.getAttribute("src"));
+  made.show({ ...at, choosing: true });
+  await settle();
+  // A picture that is written into the code needs no file.
+  assert.deepEqual(sources(), ["data:,", "data:image/svg+xml,<svg/>"]);
+  assert.deepEqual(told.map(({ code, file }) => [code, file]), [["missing", "501.svg"]]);
+  // It stays with the next change.
+  made.show({ ...at, choosing: true, dark: false });
+  assert.equal(sources().length, 2);
+  made.show(at);
+  assert.equal(sources().length, 0);
+});
+
 test("the keypad and less motion show as on a device that has them", async () => {
   const { stage: made } = stage();
   await made.run({ files: { "x.js": push("scenes: { game: ({ room }, ui) => ui.html`<i>${ui.motion} ${room.keypad}</i>` }") }, main: "x.js" });

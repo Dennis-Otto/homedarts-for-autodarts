@@ -59,6 +59,7 @@ export * from "./game-panels.js";
 export * from "./players.js";
 export * from "./tournament.js";
 export * from "./lobby.js";
+export * from "./game-pictures.js";
 export * from "./keypad.js";
 export * from "./idle.js";
 export * from "./caller.js";

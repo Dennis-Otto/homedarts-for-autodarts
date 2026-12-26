@@ -158,8 +158,10 @@ const idOf = (board, key) => `${ENTITIES[key]}.${board}_${key}`;
 
 // A board of Home Assistant for the states of a game.
 export class Board {
-  constructor(id, name) {
+  // `games` are those that its new game screen offers.
+  constructor(id, name, games = ["501", "cricket"]) {
     this.id = id;
+    this.options = ["off", ...games];
     this.device = { id, name, manufacturer: "Autodarts", model: "Dart Board" };
     this.entities = Object.fromEntries(
       Object.keys(ENTITIES).map((key) => {
@@ -185,7 +187,7 @@ export class Board {
       local_status: [done ? "takeout" : "throw", { reason: null }],
       local_connected: ["on", {}],
       detection: ["on", {}],
-      practice_game: [String(game.game ?? "off"), { options: ["off", "501", "cricket"] }],
+      practice_game: [String(game.game ?? "off"), { options: this.options }],
       practice_manual_entry: [byHand ? "on" : "off", {}],
       practice_new_match: ["unknown", {}],
       practice_new_leg: ["unknown", {}],

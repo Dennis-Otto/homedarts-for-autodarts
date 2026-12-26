@@ -19,6 +19,7 @@ import {
   gameName,
   greatOf,
   highestCheckout,
+  KNOWN_GAMES,
   over,
   targetText,
   WORLD_TARGETS,
@@ -44,6 +45,7 @@ const LOOK_TOOLS = {
   greatOf,
   highestCheckout,
   hitLabel,
+  KNOWN_GAMES,
   language,
   LegacyContainers,
   onCast,
@@ -120,5 +122,6 @@ export function lookAhead(card, until) {
     end: stop,
     off: stop,
     away() {},
+    picture: () => null,
   };
 }

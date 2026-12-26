@@ -39,6 +39,20 @@ export const IDEAS = [
     },
     show: "bust",
   },
+  {
+    // A drawing right here needs no file beside the skin.
+    id: "picture",
+    find: /`,\n {2}scenes: \{/,
+    put: `\`,
+  pictures: {
+    501: "data:image/svg+xml," + encodeURIComponent(\`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+      <rect width="48" height="48" fill="#ffcc00"/>
+      <text x="24" y="34" font-size="28" text-anchor="middle">🎯</text>
+    </svg>\`),
+  },
+  scenes: {`,
+    choosing: true,
+  },
 ];
 
 export const fits = ({ find, also }, code) => find.test(code) && (!also || also.find.test(code));

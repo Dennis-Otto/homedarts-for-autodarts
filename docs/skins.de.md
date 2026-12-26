@@ -46,7 +46,7 @@ Home Assistant 2026.10 und älter haben noch keinen Marketplace: Dort installier
 
 Ein Tablet an der Wand, das die Anzeigetafel schon zeigt, holt sich einen Skin, den du gerade auf dem Handy installiert hast, von selbst.
 
-Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Alles andere, etwa die Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
+Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Auch eigene Bilder für die Spiele der Spielauswahl kann er mitbringen. Alles andere, etwa der Rest der Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
 
 In YAML nennt `skin` den Skin, und unter `skin_` mit seinem Namen stehen seine Einstellungen:
 
@@ -90,7 +90,7 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 <img src="images/de/playground.png" alt="Die Spielwiese: links die Anzeigetafel auf einem Fernseher während eines 501, die Punkte des Spielers am Board groß und leuchtend, darunter Schaltflächen, um das Spiel abzuspielen und zu einer 180, zum Überwerfen oder zu einem gewonnenen Leg zu springen; rechts der Code des Skins mit einem Feld für jede seiner Farben und Schaltflächen mit Ideen zum Ausprobieren" width="760">
 
 - **34 aufgezeichnete Spiele** laufen von selbst oder Zug um Zug, und eine Schaltfläche führt zu jedem Ereignis: zu einer 180, zum Überwerfen, zu einem verlorenen Leben bei Killer.
-- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen.
+- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen und mit der Spielauswahl über dem Spiel.
 - **Auch deine eigenen Dateien:** Zieh sie auf die Seite, oder lass sie einem Ordner folgen, während du in deinem eigenen Editor schreibst.
 - **Für eine KI:** *Für eine KI kopieren* nimmt den Code, die Regeln und alles mit, was nicht stimmt.
 
@@ -298,6 +298,7 @@ const moment = (event, state, ui) => {
 
 - **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und `ui.settings` hat ihre Werte.
 - **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat, wie bei *Kreide*. Eine Schrift hat eine Lizenz: Leg ihren Text daneben. `@font-face` in `styles` bewirkt nichts.
+- **`pictures`** hat deine Bilder der Spiele für die Spielauswahl, unter den Namen der Spiele: `{ 501: "501.svg", killer: "killer.png" }`. Jedes ist ein Quadrat von 200 mal 200 Pixeln oder eine Zeichnung, ohne Worte, denn der Name steht daneben. Mach eines oder alle: Ein Spiel ohne eigenes behält das der Karte, das einen Hauch von deinem `accent` annimmt.
 - **`shape`** ist die Breite einer Szene geteilt durch ihre Höhe, wo die Karte keine eigene Höhe hat.
 - **Ein großer Skin** meldet sich mit ein paar Zeilen an und nennt die Datei mit dem Rest: `from: import.meta.url, file: "arcade-parts.js"`. Die Karte lädt sie, sobald jemand den Skin gewählt hat. Diese Datei exportiert ihre Teile mit deren Namen, etwa `export const scenes = { … }`.
 - **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
@@ -306,7 +307,7 @@ const moment = (event, state, ui) => {
 
 ## Prüfen
 
-**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
+**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
 
 Dieselbe Prüfung läuft im Terminal, für dich und für deine KI. Sie braucht Node.js 22 und ein installiertes Chrome, Edge oder Chromium, und deine Dateien bleiben auf deinem Rechner:
 
@@ -367,5 +368,5 @@ Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 - **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
 - **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
 - **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
-- `scenes.game`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- `scenes.game`, `colors`, `moment`, `prepare`, `sounds` und `pictures` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
 - **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

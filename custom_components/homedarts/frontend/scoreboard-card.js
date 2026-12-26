@@ -90,6 +90,7 @@ import {
   seatsFor,
   startGameData,
 } from "./lobby.js";
+import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
@@ -205,7 +206,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -657,9 +658,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 20cqi, 240px), 1fr));
   }
   .lobby .game {
-    min-height: clamp(52px, 7cqi, 76px); padding: 4px 8px; font-size: clamp(15px, 2.1cqi, 26px); line-height: 1.1;
-    hyphens: auto; overflow-wrap: break-word;
+    --picture-size: clamp(34px, 4.2cqi, 50px);
+    display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-start;
+    gap: 4px clamp(6px, .9cqi, 12px); min-height: clamp(52px, 7cqi, 76px); padding: 6px;
+    font-size: clamp(15px, 2.1cqi, 26px); line-height: 1.1; text-align: start; hyphens: auto; overflow-wrap: break-word;
   }
+  .game > span { min-width: 0; }
+  /* The picture stands beside a name where the tile has room for both, and above it elsewhere. */
+  .lobby-group:is(.cricket, .party) .game > span { flex: 1 1 5.2em; }
+  .lobby-group:is(.training, .more) .game > span { flex: 1 1 6em; }
+  .lobby-group.training .game > span { min-width: min-content; }
   .lobby [aria-pressed="true"] { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
   .lobby-players { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
   .lobby-player {
@@ -2689,6 +2697,7 @@ export function scoreboardCard(PadCard) {
           tournamentRunning: this._tournamentRunning(),
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
+          picture: (game) => gamePicture(game, this._look?.picture(game)),
           dart: (index, shown) =>
             dressButton(choice.darts?.[index]?.dart, fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
@@ -2744,6 +2753,7 @@ export function scoreboardCard(PadCard) {
       } else {
         this._look?.end();
         this._setHtml(el.main, main + taps);
+        if (surface === "lobby") drawPictures(el.main, this._look);
       }
       return null;
     }

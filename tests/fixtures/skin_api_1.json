@@ -17,6 +17,7 @@
  "SkinParts.moment": "Moment",
  "SkinParts.prepare(ui: Ui)": "unknown",
  "SkinParts.sounds": "{ readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) }",
+ "SkinParts.pictures": "{ readonly [game: string]: string }",
  "Scenes.game?": "Scene<GameState>",
  "Shape.wide?": "number",
  "Shape.narrow?": "number",

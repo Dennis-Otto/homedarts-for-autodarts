@@ -1,5 +1,5 @@
 """The cards as the one file that a page loads, joined from the many of the repository, and
-the skins, the show and the tricks of the scoreboard as others."""
+the skins, the show, the tricks and the pictures of the scoreboard as others."""
 
 import json
 import re
@@ -12,6 +12,7 @@ import pytest
 
 from custom_components.homedarts.card_bundle import (
     ENTRY,
+    PICTURES,
     SHOW,
     SKINS,
     TRICKS,
@@ -27,7 +28,7 @@ FILES = {
 }
 SOURCES = {name: content.decode() for name, content in FILES.items()}
 # The folder of each module that a page loads besides the cards; all other files are theirs.
-FOLDERS = {SHOW: "show/", SKINS: "skins/", TRICKS: "tricks/"}
+FOLDERS = {SHOW: "show/", SKINS: "skins/", TRICKS: "tricks/", PICTURES: "pictures/"}
 
 
 def module_of(name: str) -> str:
@@ -141,6 +142,7 @@ def test_no_name_stands_for_two_things_in_a_module(entry):
         (ENTRY, {"createElements", "register"}),
         (SHOW, {"shows"}),
         (TRICKS, {"tricks"}),
+        (PICTURES, {"pictureOf"}),
         (SKINS, {"looks"}),
     ],
 )
@@ -182,8 +184,8 @@ def test_the_comments_are_no_part_of_what_a_browser_loads(entry):
     comments = [line for line in lines if line.startswith("//")]
     assert sorted(comments) == sorted(f"// {name}" for name in MODULES[entry])
     assert not [line for line in lines if line.startswith("/*")]
-    # The pictures of the tricks are long and need few words.
-    share = 0.92 if entry == TRICKS else 0.9
+    # Pictures are long and need few words.
+    share = 0.92 if entry in (TRICKS, PICTURES) else 0.9
     assert len(JOINED[entry]) < share * sum(map(len, MODULES[entry].values()))
 
 

@@ -83,6 +83,28 @@ ${draws("x").replace('"mine"', '"yours"')}`;
   ]);
 });
 
+test("a picture of a game that isn't square or far too large", async (t) => {
+  const { made, check } = await showing(skin("() => null", 'pictures: { 501: "data:,wide", cricket: "data:,large" },'));
+  const sizes = { "data:,wide": [300, 150], "data:,large": [2000, 1950] };
+  const { prototype } = window.HTMLImageElement;
+  t.after(() => ["decode", "naturalWidth", "naturalHeight"].forEach((name) => delete prototype[name]));
+  // One that is broken says so itself.
+  prototype.decode = function () {
+    return this.getAttribute("src") === "data:,wide" ? Promise.resolve() : Promise.reject(new Error("broken"));
+  };
+  for (const [side, name] of ["naturalWidth", "naturalHeight"].entries()) {
+    Object.defineProperty(prototype, name, { configurable: true, get() { return sizes[this.getAttribute("src")][side]; } });
+  }
+  assert.deepEqual(await check("pictures"), [
+    { level: "warning", code: "picture_shape", value: "501", width: 300, height: 150 },
+    { level: "hint", code: "picture_large", value: "cricket", width: 2000, height: 1950 },
+  ]);
+  // The other parts draw the game again.
+  made.show({ ...made.view, choosing: true });
+  await check("names");
+  assert.equal(made.view.choosing, true);
+});
+
 test("a text that isn't there, is cut off or can't be read is found with its place", async () => {
   const { check } = await showing(draws('<div class="tile"><p class="dots">Alexander</p><p class="far">far</p>${game.nothing} ${String(game.nothing)}</div><title>undefined</title>'));
   styles.set("tile", { overflow: "hidden" });

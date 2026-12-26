@@ -12,7 +12,8 @@ The files of skins/ make a module of their own in the same way, which only a car
 look of somebody else loads, those of show/ another one, for a scoreboard with something
 to show at its big moments, and those of tricks/ a third one, with the pictures of the
 small surprises. They get what they need of the cards as an argument (looks.js
-and showtime.js): an import would bring a second copy of them.
+and showtime.js): an import would bring a second copy of them. The pictures of the games
+are a file alone, homedarts-pictures.js, for the first new game screen of a page.
 
 A file of the cards keeps to this, which tests/test_card_bundle.py checks:
 
@@ -38,6 +39,7 @@ ENTRY = "homedarts-card.js"
 SKINS = "homedarts-skins.js"
 SHOW = "homedarts-show.js"
 TRICKS = "homedarts-tricks.js"
+PICTURES = "homedarts-pictures.js"
 # A statement that takes something from another file, or hands on all of it.
 _IMPORT = re.compile(r'^(?:import|export \*)[^;"]*"\./([^"]+)";\n', re.MULTILINE)
 _EXPORT = re.compile(

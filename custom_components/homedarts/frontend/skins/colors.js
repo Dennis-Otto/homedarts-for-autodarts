@@ -84,6 +84,8 @@ export function paint(card, { properties, pattern }, scheme) {
   }
   const { board } = card._el;
   board.classList.toggle("patterned", pattern && PROPERTIES.tile in properties);
+  // The pictures of the games take the accent, see GAME_PICTURES_CSS.
+  board.classList.toggle("tinted", PROPERTIES.accent in properties);
   // The fields of a form follow the ground that they stand on.
   board.style.colorScheme = Object.keys(properties).length ? scheme : "";
 }
