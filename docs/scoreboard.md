@@ -297,7 +297,7 @@ How well a voice does that depends on the voice. Below a voice that has moods, t
 
 - **Piper**, free and at home, has a German voice with seven moods, *thorsten_emotional*, and an English one, *semaine*, whose four moods are four people. They stand first in the list. If yours are missing, update Piper.
 - **Home Assistant Cloud** has a cheerful Conrad in German, and in English many voices that shout, whisper and grumble, such as Aria.
-- **ElevenLabs** plays every mood best, and speaks on the internet: see [below](#elevenlabs).
+- **ElevenLabs** plays every mood, and speaks on the internet: see [below](#elevenlabs).
 - **Google Gemini** plays every mood, from Home Assistant 2026.12 on. Its free plan says only a few sentences a day, though, far fewer than a recording has.
 - **Any other voice** calls a little livelier where there is an exclamation mark, and still has all the takes.
 
@@ -307,7 +307,7 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 
 ### ElevenLabs
 
-[ElevenLabs](https://elevenlabs.io/) has the liveliest voices. It is a service on the internet with a free account of 10,000 characters a month, and a whole voice counts about 7,000.
+[ElevenLabs](https://elevenlabs.io/) has voices that act. It is a service on the internet with a free account of 10,000 characters a month, and a whole voice counts about 7,000.
 
 1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.

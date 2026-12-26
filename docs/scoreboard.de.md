@@ -297,7 +297,7 @@ Wie gut das gelingt, hängt von der Stimme ab. Unter einer Stimme mit Stimmungen
 
 - **Piper**, kostenlos und zu Hause, hat eine deutsche Stimme mit sieben Stimmungen, *thorsten_emotional*, und eine englische, *semaine*, deren vier Stimmungen vier Menschen sind. Sie stehen in der Liste vorn. Fehlen sie bei dir, aktualisiere Piper.
 - **Home Assistant Cloud** hat auf Deutsch einen fröhlichen Conrad und auf Englisch viele Stimmen, die schreien, flüstern und murren, etwa Aria.
-- **ElevenLabs** spielt jede Stimmung am besten und spricht im Internet: siehe [unten](#elevenlabs).
+- **ElevenLabs** spielt jede Stimmung und spricht im Internet: siehe [unten](#elevenlabs).
 - **Google Gemini** spielt jede Stimmung, ab Home Assistant 2026.12. Ohne Abo spricht es aber nur wenige Sätze am Tag, viel weniger, als eine Aufnahme hat.
 - **Jede andere Stimme** ruft dort etwas lebhafter, wo ein Ausrufezeichen steht, und hat trotzdem alle Fassungen.
 
@@ -307,7 +307,7 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 
 ### ElevenLabs
 
-[ElevenLabs](https://elevenlabs.io/) hat die lebendigsten Stimmen. Das ist ein Dienst im Internet mit einem kostenlosen Konto von 10.000 Zeichen im Monat, und eine ganze Stimme zählt etwa 7.000.
+[ElevenLabs](https://elevenlabs.io/) hat Stimmen, die schauspielern. Das ist ein Dienst im Internet mit einem kostenlosen Konto von 10.000 Zeichen im Monat, und eine ganze Stimme zählt etwa 7.000.
 
 1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
