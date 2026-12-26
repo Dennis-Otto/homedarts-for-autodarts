@@ -260,9 +260,7 @@ test("both boards say that the bot stands closer, and that its players may, too"
   assert.deepEqual(says(withBot({ closer: false })), [false, false]);
   assert.deepEqual(says(chalkboard({ closer: true })), [true, true]);
   assert.deepEqual(says(chalkboard({})), [false, false]);
-  // A tie comes first, and over is over.
-  const tie = [{ id: 1, visit: 3, seat: 1, type: "leg_tied", at: null }];
-  assert.deepEqual(says(chalkboard({ closer: true }, undefined, { moments: tie })), [false, true]);
+  // Over is over.
   assert.deepEqual(says(withBot({ closer: true }, { winner: 1 })), [false, false]);
 });
 

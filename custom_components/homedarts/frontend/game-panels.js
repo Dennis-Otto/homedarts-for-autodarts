@@ -805,7 +805,7 @@ export function scoreboardHtml(view, ui) {
   // What the players have to know before they throw stands in the banner, large enough to read
   // from there: that a tie plays the leg again, and that they may step closer, as the bot does.
   const tied = game.tied && !over(game);
-  const closer = tied ? "" : closerNote(game, t);
+  const closer = closerNote(game, t);
   return {
     title: { cricket: cricketTitle(t, game.kind), party: t(`party_${game.kind}`) }[view.mode] ??
       `${t("practice")} ${game.game ?? ""}`.trim(),
