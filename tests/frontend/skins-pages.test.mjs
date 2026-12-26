@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 
-import { pageRules } from "../../custom_components/homedarts/frontend/lobby.js";
-import { $, $$, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
+import { pageRules, pageStart } from "../../custom_components/homedarts/frontend/lobby.js";
+import { $, $$, DEVICE, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 import { browser, frame, look, resize } from "./skins-browser.mjs";
 import { recorded, thrown, throwsOf } from "./skins.mjs";
 
@@ -300,6 +300,141 @@ test("the new game screen opens where the page for it fails, or the look has non
   frame();
   $(other, ".lobby-toggle").click();
   assert.equal(got.states.length, 0);
+  assert.ok($(other, ".lobby"));
+});
+
+test("the page for a new game opens by itself after a game as well, and goes with a dart", async (t) => {
+  const { page: wall, got } = kept({ newGame: true });
+  const { page: rules } = kept();
+  const { card } = await wear({ wall, rules }, X01, { lobby_after: 10, idle: false });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const ends = () => {
+    next(card, X01);
+    next(card, { ...NOTHING, ...NO_DARTS });
+    t.mock.timers.tick(10_000);
+  };
+  ends();
+  assert.equal(got.states.length, 1);
+  assert.equal($(card, ".lobby"), null);
+  // Whoever throws needs no page.
+  next(card, DART);
+  assert.equal(page(card), null);
+  next(card, NO_DARTS);
+  // One that somebody opened stays with a dart, as they wanted it.
+  $(card, ".lobby-toggle").click();
+  next(card, DART);
+  assert.ok(page(card));
+  // A game that starts elsewhere takes it away, also where it has led to another page.
+  got.ui.open("rules");
+  next(card, { ...CRICKET, ...NO_DARTS });
+  assert.equal(page(card), null);
+  // The rules are open for no new game: they stay, and nothing opens in their place.
+  $(card, ".page-button").click();
+  $$(card, ".page-button").find((button) => button.textContent === "Rules").click();
+  ends();
+  assert.equal(page(card).getAttribute("aria-label"), "Rules");
+});
+
+test("after a game, the new game screen opens where the page for it fails, also later", async (t) => {
+  let fails = true;
+  const wall = {
+    newGame: true,
+    mount() {
+      if (fails) throw new Error("no wall");
+      return { update() { throw new Error("no news"); } };
+    },
+  };
+  const { card } = await wear({ wall }, X01, { lobby_after: 10, idle: false });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  next(card, { ...NOTHING, ...NO_DARTS });
+  t.mock.timers.tick(10_000);
+  assert.ok($(card, ".lobby"));
+  // It opened by itself, so a dart closes it.
+  next(card, DART);
+  assert.equal($(card, ".lobby"), null);
+  next(card, NO_DARTS);
+  fails = false;
+  $(card, ".lobby-toggle").click();
+  assert.ok(page(card));
+  next(card, DART);
+  assert.equal(page(card), null);
+  assert.ok($(card, ".lobby"));
+  assert.match(said.at(-1), /failed in a page \(no news\)/);
+});
+
+test("a board that offers no game any more, and idle mode, close the page for a new game", async (t) => {
+  const { page: wall } = kept({ name: undefined, newGame: true });
+  const { page: rules } = kept();
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: Date.now() });
+  const { card } = await wear({ wall, rules }, NOTHING, { idle: true, idle_after: 60 });
+  $(card, ".lobby-toggle").click();
+  next(card, { "select.practice_game": "unavailable" });
+  assert.equal(page(card), null);
+  assert.equal($(card, ".lobby-toggle").hidden, true);
+  // Another page needs no game to start.
+  $(card, ".page-button").click();
+  next(card, { "sensor.practice_remaining": "unavailable" });
+  assert.ok(page(card));
+  next(card, OFFERED);
+  next(card, DART);
+  t.mock.timers.tick(60_000);
+  assert.ok($(card, ".idle-panel"));
+  assert.equal(page(card), null);
+});
+
+test("a page knows how many play each game, and the last one with its players and rules", async () => {
+  const { page: wall, got } = kept({ newGame: true });
+  const settings = {
+    "select.practice_game": { state: "501", attributes: { options: ["off", "501", "cricket", "killer", "bobs_27"] } },
+    "number.practice_players": "2",
+    "number.practice_legs": "3",
+    "select.practice_out_mode": "master",
+    "switch.practice_bull_off": "on",
+  };
+  const { card, hass } = await wear({ wall }, { ...NOTHING, ...settings });
+  for (const [index, state] of ["Alex", "Sam"].entries()) {
+    const id = `text.dartboard_practice_player_${index + 1}`;
+    hass.entities[id] = { entity_id: id, platform: "homedarts", device_id: DEVICE, translation_key: "practice_player" };
+    hass.states[id] = { entity_id: id, state, attributes: {} };
+  }
+  card.hass = { ...hass, entities: { ...hass.entities } };
+  $(card, ".lobby-toggle").click();
+  assert.deepEqual(
+    got.ui.games().map(({ id, group, minPlayers, maxPlayers, teams, bot }) => [id, group, minPlayers, maxPlayers, teams, bot]),
+    [["501", "x01", 1, 4, true, true], ["cricket", "cricket", 1, 4, true, true], ["killer", "party", 2, 8, false, false], ["bobs_27", "training", 1, 1, false, false]]
+  );
+  const last = got.ui.lastGame();
+  assert.deepEqual([last.game, last.players, last.legs, last.out, last.bullOff, last.rounds], ["501", ["Alex", "Sam"], 3, "master", true, null]);
+  // It starts as it is, like a rematch.
+  assert.equal(await got.ui.start(last), true);
+  const { game, players, legs, out_mode, bull_off } = hass.calls.find(([, service]) => service === "start_game")[2];
+  assert.deepEqual([game, players, legs, out_mode, bull_off], ["501", ["Alex", "Sam"], 3, "master", true]);
+  next(card, { "select.practice_game": "unavailable" });
+  assert.deepEqual([got.ui.games(), got.ui.lastGame()], [[], null]);
+  // The bot throws from a start score of its own.
+  const choice = { game: "501", players: ["Alex"], legs: 1, sets: 1, teams: false, starts: [301], botStart: 401, max_rounds: 15, bull_mode: "50_50" };
+  const { starts, bot, rounds, outerBull } = pageStart({ ...choice, bot: 60 });
+  assert.deepEqual([starts, bot, rounds, outerBull], [[301, 401], 60, 15, 50]);
+  assert.deepEqual([pageStart(choice).starts, pageStart(choice).bot], [[301], 0]);
+});
+
+test("a new game that another view asks for waits a moment for the page of the skin", async (t) => {
+  const start = window.location.href;
+  t.after(() => window.history.replaceState(null, "", start));
+  const { page: wall, got } = kept({ newGame: true });
+  window.history.replaceState(null, "", "/darts/scoreboard#new-game");
+  // The skin comes after the card, which asks nobody meanwhile.
+  const { card } = await wear({ wall }, NOTHING);
+  assert.equal(got.states.length > 0, true);
+  assert.equal($(card, ".lobby"), null);
+  assert.equal(window.location.hash, "");
+  // One that never comes leaves the new game screen of the card.
+  window.history.replaceState(null, "", "/darts/scoreboard#new-game");
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const other = mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...OFFERED, ...NOTHING } }), { skin: "nowhere" });
+  assert.equal($(other, ".lobby"), null);
+  await settle();
+  t.mock.timers.tick(1000);
   assert.ok($(other, ".lobby"));
 });
 

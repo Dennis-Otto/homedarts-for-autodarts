@@ -259,10 +259,11 @@ const pages = {
 - **`name`** gives the page a button at the top of the scoreboard. Without one, only `ui.open("rules")` in another page opens it.
 - **`intro: true`** opens the page with every new game. It goes with the first dart, so nobody has to close it to play.
 - **`outro: true`** opens the page once a game is over, such as for the next game of a party. It goes when that starts. Without a ground of its own, the result shows through.
-- **`newGame: true`** opens the page for a tap on the button for a new game, in the place of the new game screen. Only that one has tournaments, so give your page a button with `ui.newGame()`, which opens it.
+- **`newGame: true`** opens the page in the place of the new game screen: for a tap on *New game*, here or on the card *Live*, and by itself a while after a game. One that opened by itself goes with the next dart, and each goes when a game starts elsewhere, also where it has led to another page of yours. Only the new game screen of HomeDarts has tournaments and ends a game, so give your page a button with `ui.newGame()`, which opens it. It also opens where your page fails.
 - **`mount`** can return `{ update(state, ui), destroy() }`. `state` is `null` while no game is being played.
 - **`ui.close()`** closes the page, and so does Escape. A touch screen has no Escape, so every page needs a button.
-- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. `ui.games()` are those that the board offers, and `ui.people()` its players with their averages.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. Where the board refuses, the new game screen says why.
+- **`ui.games()`** are the games that the board offers, without those that the user has left out, each with its `name`, its `group` and how many can play it. **`ui.people()`** are the players with their averages, those at home first. **`ui.lastGame()`** is the last game with its players and rules, in the form that `ui.start()` takes: `ui.start({ ...ui.lastGame(), game: "cricket" })` plays another one with the same people.
 
 ## Settings, fonts and files
 
@@ -277,7 +278,7 @@ const pages = {
 
 ## Check it
 
-**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load, a timer that goes on when the scoreboard is gone.
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load, a page that nobody can close on a touch screen, a timer that goes on when the scoreboard is gone.
 
 The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
 
@@ -795,8 +796,11 @@ export interface Page {
    */
   outro?: boolean;
   /**
-   * Opens for a tap on the button for a new game, in the place of the new game screen of HomeDarts. That one has more, such
-   * as tournaments, so lead there with `ui.newGame()`. The first page that has it counts.
+   * Opens in the place of the new game screen of HomeDarts: for a tap on the button for a new game, and by itself a while
+   * after a game, unless a page is open. One that opened by itself goes with the next dart, and each goes when a game
+   * starts elsewhere or the board offers none any more, also where `ui.open` has led on from it. The new game screen has
+   * more, such as tournaments, so lead there with `ui.newGame()`; it also opens where the page fails. The first page
+   * that has it counts.
    */
   newGame?: boolean;
   /** The page opens. `root` is its empty room, a size container that scrolls. `state` is `null` without a game. */
@@ -817,16 +821,41 @@ export interface PageUi extends LivingUi {
   /** Opens another one of `pages` in its place. */
   open(page: string): void;
   /**
-   * Closes the page and starts a game on the board, for a tap of somebody, or after a countdown that they see and can stop. `false` where it doesn't: a game that
-   * the board doesn't offer, one that is being played without `replace`, or a refusal, which the new game screen explains.
+   * Closes the page and starts a game on the board, for a tap of somebody, or after a countdown that they see and can
+   * stop. `false` where it doesn't: a game that the board doesn't offer, one that is being played without `replace`, or
+   * a refusal, which the new game screen explains.
    */
   start(game: GameStart): Promise<boolean>;
   /** Closes the page and opens the new game screen of HomeDarts, which also has tournaments and ends a game. */
   newGame(): void;
-  /** The games that the board offers now, with their names in the language of the card. Empty where nobody may start one. */
-  games(): { id: string; name: string }[];
+  /**
+   * The games that the board offers now, without those that the user has left out, in the order of the new game screen.
+   * Empty where nobody may start one.
+   */
+  games(): OfferedGame[];
   /** The players that the board knows, those at home first. `average` is that of three darts. */
   people(): { name: string; picture: string | null; home: boolean; average: number | null }[];
+  /**
+   * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
+   * with another `game`. `null` where nobody may start one.
+   */
+  lastGame(): GameStart | null;
+}
+
+/** A game that the board offers. */
+export interface OfferedGame {
+  id: string;
+  /** In the language of the card. */
+  name: string;
+  /** `more` are those that this HomeDarts doesn't know yet. New ones can come. */
+  group: "x01" | "cricket" | "party" | "training" | "more" | (string & {});
+  minPlayers: number;
+  /** With the bot, which takes a seat. */
+  maxPlayers: number;
+  /** Whether four can play it as two teams. */
+  teams: boolean;
+  /** Whether the bot plays it. */
+  bot: boolean;
 }
 
 /** A game to start. What you leave out stays as the last game had it, but for the players, the legs, the sets, the teams and the bot. */

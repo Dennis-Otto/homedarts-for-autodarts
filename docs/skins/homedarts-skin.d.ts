@@ -480,8 +480,11 @@ export interface Page {
    */
   outro?: boolean;
   /**
-   * Opens for a tap on the button for a new game, in the place of the new game screen of HomeDarts. That one has more, such
-   * as tournaments, so lead there with `ui.newGame()`. The first page that has it counts.
+   * Opens in the place of the new game screen of HomeDarts: for a tap on the button for a new game, and by itself a while
+   * after a game, unless a page is open. One that opened by itself goes with the next dart, and each goes when a game
+   * starts elsewhere or the board offers none any more, also where `ui.open` has led on from it. The new game screen has
+   * more, such as tournaments, so lead there with `ui.newGame()`; it also opens where the page fails. The first page
+   * that has it counts.
    */
   newGame?: boolean;
   /** The page opens. `root` is its empty room, a size container that scrolls. `state` is `null` without a game. */
@@ -502,16 +505,41 @@ export interface PageUi extends LivingUi {
   /** Opens another one of `pages` in its place. */
   open(page: string): void;
   /**
-   * Closes the page and starts a game on the board, for a tap of somebody, or after a countdown that they see and can stop. `false` where it doesn't: a game that
-   * the board doesn't offer, one that is being played without `replace`, or a refusal, which the new game screen explains.
+   * Closes the page and starts a game on the board, for a tap of somebody, or after a countdown that they see and can
+   * stop. `false` where it doesn't: a game that the board doesn't offer, one that is being played without `replace`, or
+   * a refusal, which the new game screen explains.
    */
   start(game: GameStart): Promise<boolean>;
   /** Closes the page and opens the new game screen of HomeDarts, which also has tournaments and ends a game. */
   newGame(): void;
-  /** The games that the board offers now, with their names in the language of the card. Empty where nobody may start one. */
-  games(): { id: string; name: string }[];
+  /**
+   * The games that the board offers now, without those that the user has left out, in the order of the new game screen.
+   * Empty where nobody may start one.
+   */
+  games(): OfferedGame[];
   /** The players that the board knows, those at home first. `average` is that of three darts. */
   people(): { name: string; picture: string | null; home: boolean; average: number | null }[];
+  /**
+   * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
+   * with another `game`. `null` where nobody may start one.
+   */
+  lastGame(): GameStart | null;
+}
+
+/** A game that the board offers. */
+export interface OfferedGame {
+  id: string;
+  /** In the language of the card. */
+  name: string;
+  /** `more` are those that this HomeDarts doesn't know yet. New ones can come. */
+  group: "x01" | "cricket" | "party" | "training" | "more" | (string & {});
+  minPlayers: number;
+  /** With the bot, which takes a seat. */
+  maxPlayers: number;
+  /** Whether four can play it as two teams. */
+  teams: boolean;
+  /** Whether the bot plays it. */
+  bot: boolean;
 }
 
 /** A game to start. What you leave out stays as the last game had it, but for the players, the legs, the sets, the teams and the bot. */

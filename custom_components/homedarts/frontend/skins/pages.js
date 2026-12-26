@@ -34,22 +34,30 @@ export class Pages {
     this.due = null;
     // Whether the game was over at the last update.
     this.over = true;
-    // The page that stands in the place of the new game screen.
-    this.starter = undefined;
+  }
+
+  // The pages of the skin, where the card shows any.
+  get known() {
+    const { host, skin } = this.look;
+    return skin?.trouble || host.preview ? undefined : skin?.parts?.pages;
+  }
+
+  // The page that stands in the place of the new game screen.
+  get starter() {
+    const pages = this.known ?? {};
+    return Object.keys(pages).find((id) => pages[id]?.newGame);
   }
 
   // With every update of the card: `state` is that of the game, or null without one.
   draw(skin, state) {
-    const pages = !skin?.trouble && !this.look.host.preview ? skin?.parts?.pages : undefined;
+    const pages = this.known;
     if (!pages) {
       this.close();
       this.buttons([]);
       this.game = undefined;
       this.due = null;
-      this.starter = undefined;
       return;
     }
-    this.starter = Object.keys(pages).find((id) => pages[id]?.newGame);
     const { language } = this.look.helpers(skin);
     this.buttons(
       Object.entries(pages)
@@ -68,7 +76,7 @@ export class Pages {
     // A page that somebody has open stays.
     const kind = begun ? "intro" : ended ? "outro" : null;
     const wanted = kind && Object.keys(pages).find((id) => pages[id]?.[kind]);
-    if (wanted && !this.open) this.show(wanted, kind);
+    if (wanted && !this.open) this.show(wanted, { by: kind });
   }
 
   // Whether a new game waits for its first dart, once for each game. The darts of the last game can
@@ -102,17 +110,25 @@ export class Pages {
     this.look.host._el.lobby.after(this.bar);
   }
 
-  // Somebody taps the button for a new game: whether a page has opened for it. One that fails leaves
-  // the new game screen of the card.
-  newGame() {
-    if (this.starter === undefined) return false;
-    this.show(this.starter);
-    return this.open !== null;
+  // Somebody asks for a new game, or the last one is over for a while (`auto`): whether the skin has
+  // a page for it. Where that one fails, the new game screen of the card opens, see run().
+  newGame(auto) {
+    const { starter } = this;
+    if (!starter) return false;
+    this.show(starter, { choosing: true, auto });
+    return true;
+  }
+
+  // The page for a new game goes as the new game screen of the card does: with a game that starts
+  // elsewhere, and one that opened by itself with a dart as well.
+  dismiss(started) {
+    if (this.open?.choosing && (started || this.open.auto)) this.close();
   }
 
   // Opens a page in the place of the one that is open. What opened by itself, as an intro or an
-  // outro, goes on its own: `by` says which.
-  show(id, by = null) {
+  // outro, goes on its own: `by` says which. While somebody is `choosing` a new game, that goes for
+  // the pages that they go on to as well.
+  show(id, { by = null, choosing = false, auto = false } = {}) {
     const { look } = this;
     const { skin, host, card } = look;
     const page = Object.keys(skin.parts.pages).includes(id) ? skin.parts.pages[id] : null;
@@ -132,7 +148,7 @@ export class Pages {
     root.append(sheet, room);
     const containers = card.containerQueries() ? null : new card.LegacyContainers(root);
     const ended = new AbortController();
-    const open = { place, ended, containers, by, before, game: this.game, sounds: new Map(), live: null };
+    const open = { id, place, ended, containers, by, choosing, auto, before, game: this.game, sounds: new Map(), live: null };
     this.open = open;
     // What lies below can't be reached by the keyboard or a screen reader meanwhile.
     open.below = [...host._el.board.children].filter((one) => !one.inert);
@@ -141,15 +157,16 @@ export class Pages {
     host._el.board.classList.add("paged");
     const own = {
       close: () => this.open === open && this.close(),
-      open: (other) => this.open === open && this.show(other),
+      open: (other) => this.open === open && this.show(other, { choosing }),
       start: (game) => this.start(open, game),
       newGame: () => {
         if (this.open !== open) return;
         this.close();
-        host._openNewGame();
+        host._openNewGame(false);
       },
       games: () => host._pageGames(),
       people: () => host._pagePeople(),
+      lastGame: () => host._pageLast(),
     };
     const play = (name, options) => look.play(skin, open.sounds, name, options);
     const living = livingHelpers(look.helpers(skin), room, ended.signal, (action) => this.run(action), { play });
@@ -178,14 +195,17 @@ export class Pages {
     return host._startFromPage(game);
   }
 
-  // What the skin runs. A page that fails goes, so that nobody stands before it.
+  // What the skin runs. A page that fails goes, so that nobody stands before it, and whoever wants
+  // a new game gets the new game screen of the card.
   run(action) {
     const { registry, skin } = this.look;
     try {
       return registry.guarded(skin, action);
     } catch (error) {
       registry.complain(skin, `failed in a page (${error?.message ?? error})`, error);
+      const { open } = this;
       this.close();
+      if (open?.choosing) this.look.host._openNewGame(open.auto);
       return false;
     }
   }
@@ -213,6 +233,5 @@ export class Pages {
     this.close(false);
     this.buttons([]);
     this.game = undefined;
-    this.starter = undefined;
   }
 }

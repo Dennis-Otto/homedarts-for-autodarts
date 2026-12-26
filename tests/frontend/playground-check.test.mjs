@@ -105,6 +105,59 @@ test("a picture of a game that isn't square or far too large", async (t) => {
   assert.equal(made.view.choosing, true);
 });
 
+test("a page of a skin is looked at like a scene, and needs something to tap", async () => {
+  const page = (html, more = "") => `{ ${more} mount(root, state, ui) { ui.render(root, ui.html\`${html}\`); } }`;
+  const pages = {
+    fine: page("<h1>${state.game.name}</h1><button>OK</button>"),
+    stuck: page("<p>Read this</p>"),
+    broken: page("<p class=\"low\">${String(state.nothing)}</p><button>OK</button>"),
+    names: "{ mount(root, state) { root.innerHTML = `<button>${state.game.players[0].name}</button>`; } }",
+    // It fails for hostile names alone.
+    picky: "{ mount(root, state) { if (state.game.players[0].name.includes('<')) throw new Error('no such name'); root.innerHTML = '<button>OK</button>'; } }",
+    fails: "{ mount() { throw new Error('no page'); } }",
+  };
+  const list = Object.entries(pages).map(([id, code]) => `${id}: ${code}`).join(", ");
+  const { made, check } = await showing(skin("() => null", `pages: { ${list} },`));
+  places.set("low", box(10, 10, 60, 9));
+  const found = await check("pages", { size: "phone" });
+  assert.deepEqual(found.map(({ level, code, text, page, size }) => [level, code ?? text, page, size]), [
+    ["error", "failed in a page (no such name)", undefined, undefined],
+    ["error", "failed in a page (no page)", undefined, undefined],
+    ["warning", "no_button", "stuck", "phone"],
+    ["error", "broken", "broken", "phone"],
+    ["error", "unsafe", "names", undefined],
+  ]);
+  assert.deepEqual([made.page(), made.view.page], [null, undefined]);
+  // Nothing to look at in a skin without one.
+  assert.deepEqual(await (await showing(draws("x"))).check("pages", { size: "tv" }), []);
+});
+
+test("a page scrolls to what is further down, and nothing in it hides a text", async () => {
+  const { check } = await showing(skin("() => null", `pages: { long: { mount(root) { root.innerHTML = '<div class="part"><button class="far">far</button></div>'; } } },`));
+  const auto = { overflow: "auto", overflowX: "auto", overflowY: "auto" };
+  styles.set("room", auto);
+  places.set("room", box(0, 0, 200, 100));
+  places.set("part", box(0, 0, 200, 400));
+  const found = async (place, part) => {
+    places.set("far", place);
+    styles.set("part", part);
+    return summed(await check("pages", { size: "phone" })).map(({ code, side }) => [code, side]);
+  };
+  const [below, above, right] = [box(0, 300, 50, 20), box(0, -90, 50, 20), box(170, 0, 50, 20)];
+  assert.deepEqual([await found(below, {}), await found(above, {})], [[], []]);
+  // Nobody looks for something at the side of a whole page; a row of it may be longer.
+  assert.deepEqual(await found(right, {}), [["cut_off", "right"]]);
+  assert.deepEqual(await found(right, auto), []);
+  // What a part of the page hides stays hidden.
+  assert.deepEqual(await found(box(0, 390, 50, 20), { overflow: "hidden" }), [["cut_low", "bottom"]]);
+});
+
+test("a page that leaves something running is found once the scoreboard is gone", async () => {
+  const { made, check } = await showing(skin("() => null", "pages: { clock: { mount() { window.opened = (window.opened ?? 0) + 1; } } },"));
+  made.leaks.left = () => Array(window.opened).fill("setInterval");
+  assert.deepEqual(codes(await check("leaving")), ["left"]);
+});
+
 test("a text that isn't there, is cut off or can't be read is found with its place", async () => {
   const { check } = await showing(draws('<div class="tile"><p class="dots">Alexander</p><p class="far">far</p>${game.nothing} ${String(game.nothing)}</div><title>undefined</title>'));
   styles.set("tile", { overflow: "hidden" });
@@ -240,7 +293,7 @@ test("a field that is nothing in every game has a wrong name, one that some game
   found.push(...(await check("leaving")));
   const list = summed(found).filter(({ code }) => /never|number/.test(code) && code !== "no_number");
   assert.deepEqual(list.map(({ level, code, value, tag }) => [level, code, value, tag]), [["warning", "never_filled", "undefined", "</b> "]]);
-  assert.match(wordsFor(list[0], "de"), /^Die Szene setzt in jedem Spiel undefined in ihr HTML, nach <\/b> /);
+  assert.match(wordsFor(list[0], "de"), /^Der Skin setzt jedes Mal undefined in sein HTML, nach <\/b> /);
   // What goes wrong in a game that nobody looks at is for that game.
   await made.run({ files: { "x.js": skin("({ game }, ui) => { if (game.kind === 'killer') throw new Error('odd'); return ui.html`<b>${game.nickname}</b>`; }") }, main: "x.js" });
   made.show({ ...made.view, move: 3 });
@@ -345,10 +398,12 @@ test("every value of every setting is tried", async () => {
     '{ id: "glow", type: "switch", label: "Glow", default: false }',
     '{ id: "word", type: "text", label: "Word", default: "x" }',
   ];
-  const { check } = await showing(
+  const { made, check } = await showing(
     skin('(state, ui) => { const { size, mood, glow, word } = ui.settings; (window.tried ??= []).push(`${size} ${mood} ${glow} ${word}`); return ui.html`${size === 9 ? String(undefined) : "fine"}`; }', `settings: [${settings}],`)
   );
   window.tried = [];
+  // Also from the new game screen, below which no scene is drawn yet.
+  made.show({ ...made.view, choosing: true });
   const found = await check("settings");
   assert.deepEqual([...new Set(window.tried)], ["1 calm false x", "9 calm false x", "5 calm false x", "5 loud false x", "5 calm true x", "5 calm false ", "5 calm false #00ff00"]);
   assert.deepEqual(found, [

@@ -111,8 +111,9 @@ export function viewPage(path) {
 
 // Whether this page was opened for a new game. The request counts once: a page that is
 // loaded again, or reached by going back, shows the scoreboard.
-export function newGameAsked() {
+export function newGameAsked(later = false) {
   if (window.location.hash !== NEW_GAME) return false;
+  if (later) return true;
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   return true;
 }

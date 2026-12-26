@@ -101,6 +101,12 @@ export class Look {
     return this.registry.off ? undefined : this.registry.known.get(this.id);
   }
 
+  // How many milliseconds the card still waits for the skin with its parts, before it goes on without.
+  get coming() {
+    const { registry, skin, until } = this;
+    return registry.off || skin?.parts || skin?.trouble ? 0 : Math.max(until - Date.now(), 0);
+  }
+
   // What the card asks for ------------------------------------------------------------------
 
   // Every update of the card ends here. `said` is what it knows of the game, which goes on

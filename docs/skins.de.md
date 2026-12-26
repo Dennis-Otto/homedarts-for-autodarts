@@ -46,7 +46,7 @@ Home Assistant 2026.10 und älter haben noch keinen Marketplace: Dort installier
 
 Ein Tablet an der Wand, das die Anzeigetafel schon zeigt, holt sich einen Skin, den du gerade auf dem Handy installiert hast, von selbst.
 
-Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Auch eigene Bilder für die Spiele der Spielauswahl kann er mitbringen. Alles andere, etwa der Rest der Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
+Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Auch eigene Bilder für die Spiele der Spielauswahl kann er mitbringen, und eigene Seiten, sogar eine anstelle der Spielauswahl. Alles andere, etwa die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
 
 In YAML nennt `skin` den Skin, und unter `skin_` mit seinem Namen stehen seine Einstellungen:
 
@@ -296,7 +296,7 @@ const moment = (event, state, ui) => {
 
 ## Seiten
 
-`pages` sind eigene Seiten über dem ganzen Scoreboard, etwa die Regeln, ein Rückblick auf den Abend oder ein Schnellstart für eine Party. Anders als eine Szene bekommen sie Berührungen:
+`pages` sind eigene Seiten über der ganzen Anzeigetafel, etwa die Regeln, ein Rückblick auf den Abend oder ein Schnellstart für eine Party. Anders als eine Szene lassen sie sich antippen:
 
 ```js
 const pages = {
@@ -310,13 +310,14 @@ const pages = {
 };
 ```
 
-- **`name`** gibt der Seite einen Knopf oben im Scoreboard. Ohne ihn öffnet sie nur `ui.open("rules")` in einer anderen Seite.
+- **`name`** gibt der Seite eine Schaltfläche oben auf der Anzeigetafel. Ohne ihn öffnet sie nur `ui.open("rules")` in einer anderen Seite.
 - **`intro: true`** öffnet die Seite mit jedem neuen Spiel. Sie geht mit dem ersten Dart, also muss sie niemand schließen, um zu spielen.
 - **`outro: true`** öffnet die Seite, sobald ein Spiel vorbei ist, etwa für das nächste Spiel einer Party. Sie geht, wenn das beginnt. Ohne eigenen Hintergrund scheint das Ergebnis durch.
-- **`newGame: true`** öffnet die Seite für ein Tippen auf den Knopf für ein neues Spiel, anstelle der Ansicht „Neues Spiel“. Nur die hat Turniere, also gib deiner Seite einen Knopf mit `ui.newGame()`, der sie öffnet.
+- **`newGame: true`** öffnet die Seite anstelle der Spielauswahl: nach einem Tipp auf *Neues Spiel*, hier oder auf der Karte *Live*, und von selbst einige Zeit nach einem Spiel. Hat sie sich von selbst geöffnet, geht sie mit dem nächsten Dart. Startet woanders ein Spiel, geht sie immer, auch wenn sie zu einer anderen deiner Seiten geführt hat. Nur die Spielauswahl von HomeDarts hat Turniere und beendet ein Spiel, also gib deiner Seite eine Schaltfläche mit `ui.newGame()`, die sie öffnet. Sie öffnet sich auch, wenn deine Seite scheitert.
 - **`mount`** kann `{ update(state, ui), destroy() }` zurückgeben. `state` ist `null`, solange kein Spiel läuft.
-- **`ui.close()`** schließt die Seite, und Escape auch. Ein Touchscreen hat kein Escape, also braucht jede Seite einen Knopf.
-- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** startet ein Spiel, nach einem Tippen oder nach einem Countdown, den alle sehen und anhalten können. `starts: [501, 301]` gibt bei X01 jedem Spieler einen eigenen Startwert, und `in`, `out`, `outerBull`, `rounds`, `bullOff` und `threeInABed` sind die Regeln des Spiels; was du weglässt, bleibt wie im letzten Spiel. Ein laufendes Spiel beendet es nur mit `replace: true`; frag vorher. `ui.games()` sind die Spiele, die das Board anbietet, und `ui.people()` seine Spieler mit ihren Averages.
+- **`ui.close()`** schließt die Seite, und Escape auch. Ein Touchscreen hat kein Escape, also braucht jede Seite eine Schaltfläche.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** startet ein Spiel, nach einem Tippen oder nach einem Countdown, den alle sehen und anhalten können. `starts: [501, 301]` gibt bei X01 jedem Spieler einen eigenen Startwert, und `in`, `out`, `outerBull`, `rounds`, `bullOff` und `threeInABed` sind die Regeln des Spiels; was du weglässt, bleibt wie im letzten Spiel. Ein laufendes Spiel beendet es nur mit `replace: true`; frag vorher. Lehnt das Board ab, sagt die Spielauswahl, warum.
+- **`ui.games()`** sind die Spiele, die das Board anbietet, ohne die, die der Nutzer weggelassen hat, jedes mit seinem `name`, seiner `group` und wie viele es spielen können. **`ui.people()`** sind die Spieler mit ihren Averages, zuerst die, die zu Hause sind. **`ui.lastGame()`** ist das letzte Spiel mit seinen Spielern und Regeln, so, wie `ui.start()` es nimmt: `ui.start({ ...ui.lastGame(), game: "cricket" })` spielt ein anderes mit denselben Leuten.
 
 ## Einstellungen, Schriften und Dateien
 
@@ -331,7 +332,7 @@ const pages = {
 
 ## Prüfen
 
-**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
+**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt, eine Seite, die auf einem Touchscreen niemand schließen kann, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
 
 Dieselbe Prüfung läuft im Terminal, für dich und für deine KI. Sie braucht Node.js 22 und ein installiertes Chrome, Edge oder Chromium, und deine Dateien bleiben auf deinem Rechner:
 

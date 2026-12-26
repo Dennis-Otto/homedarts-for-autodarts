@@ -46,7 +46,7 @@ Open the editor of the scoreboard card, or in the [automatic dashboard](cards.md
 
 A tablet at the wall that is showing the scoreboard already gets a skin that you have just installed on your phone by itself.
 
-A skin draws the running game, and its colors hold for the whole card. It can also bring pictures of its own for the games to choose from. Everything else, such as the rest of the new game screen, the summary of a match and the tournament, looks standard in those colors. Where a skin has no picture for a game, that game looks standard too. The [stream overlay](scoreboard.md#stream-overlay) keeps its own look.
+A skin draws the running game, and its colors hold for the whole card. It can also bring pictures of its own for the games to choose from, and pages of its own, even one in the place of the new game screen. Everything else, such as the summary of a match and the tournament, looks standard in those colors. Where a skin has no picture for a game, that game looks standard too. The [stream overlay](scoreboard.md#stream-overlay) keeps its own look.
 
 In YAML, `skin` names the skin, and `skin_` with its name has its settings:
 
@@ -313,10 +313,11 @@ const pages = {
 - **`name`** gives the page a button at the top of the scoreboard. Without one, only `ui.open("rules")` in another page opens it.
 - **`intro: true`** opens the page with every new game. It goes with the first dart, so nobody has to close it to play.
 - **`outro: true`** opens the page once a game is over, such as for the next game of a party. It goes when that starts. Without a ground of its own, the result shows through.
-- **`newGame: true`** opens the page for a tap on the button for a new game, in the place of the new game screen. Only that one has tournaments, so give your page a button with `ui.newGame()`, which opens it.
+- **`newGame: true`** opens the page in the place of the new game screen: for a tap on *New game*, here or on the card *Live*, and by itself a while after a game. One that opened by itself goes with the next dart, and each goes when a game starts elsewhere, also where it has led to another page of yours. Only the new game screen of HomeDarts has tournaments and ends a game, so give your page a button with `ui.newGame()`, which opens it. It also opens where your page fails.
 - **`mount`** can return `{ update(state, ui), destroy() }`. `state` is `null` while no game is being played.
 - **`ui.close()`** closes the page, and so does Escape. A touch screen has no Escape, so every page needs a button.
-- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. `ui.games()` are those that the board offers, and `ui.people()` its players with their averages.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. Where the board refuses, the new game screen says why.
+- **`ui.games()`** are the games that the board offers, without those that the user has left out, each with its `name`, its `group` and how many can play it. **`ui.people()`** are the players with their averages, those at home first. **`ui.lastGame()`** is the last game with its players and rules, in the form that `ui.start()` takes: `ui.start({ ...ui.lastGame(), game: "cricket" })` plays another one with the same people.
 
 ## Settings, fonts and files
 
@@ -331,7 +332,7 @@ const pages = {
 
 ## Check it
 
-**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load, a timer that goes on when the scoreboard is gone.
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load, a page that nobody can close on a touch screen, a timer that goes on when the scoreboard is gone.
 
 The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
 

@@ -89,7 +89,9 @@ import {
   LONGEST_TIMER,
   rematchChoice,
   rematchHtml,
+  pageGame,
   pageRules,
+  pageStart,
   seatsFor,
   startGameData,
 } from "./lobby.js";
@@ -1565,6 +1567,7 @@ export function scoreboardCard(PadCard) {
       this._waiting = [];
       this._showtime.leave();
       clearTimeout(this._lobbyTimer);
+      clearTimeout(this._answerTimer);
       clearTimeout(this._idleTimer);
       clearTimeout(this._tournamentTimer);
       clearTimeout(this._waitsTimer);
@@ -2075,8 +2078,8 @@ export function scoreboardCard(PadCard) {
       // The screen waits for the answer to its start.
       if (this.preview || this._starting) return;
       if (action === "open") {
-        // A skin can have a page of its own for it.
-        if (!this._look?.pages.newGame()) this._openNewGame();
+        this._openLobby(false);
+        if (this._lobby) this._lobbyFocus();
         return;
       }
       if (action === "again") {
@@ -2171,24 +2174,27 @@ export function scoreboardCard(PadCard) {
       if (text) this._el.said.textContent = text;
     }
 
-    _openNewGame() {
-      this._openLobby(false);
-      this._lobbyFocus();
+    // The new game screen of the card, also where a skin has a page for it.
+    _openNewGame(auto) {
+      this._openLobby(auto, true);
+      if (this._lobby && !auto) this._lobbyFocus();
     }
 
-    // Opened by a tap, or by itself a few seconds after a game ended.
-    _openLobby(auto) {
+    // Opened by a tap, or by itself a few seconds after a game ended. A skin can have a page of
+    // its own for it, which then opens in both cases, unless the card's is `wanted`.
+    _openLobby(auto, wanted = false) {
       clearTimeout(this._lobbyTimer);
       const games = this._lobbyGames().flatMap((group) => group.games);
       // Between the matches of a tournament, its table or bracket shows instead.
       if (this.preview || !games.length || this._lobby || (auto && this._tournamentOwned)) return;
       // Nor does it come up by itself below a page of a skin that somebody has open.
       if (auto && this._look?.pages?.open) return;
-      this._lobby = { ...lobbyChoice(this._board(), games), auto, averages: lobbyAverages(this._state("profiles")) };
-      this._lobbyError = "";
       // The screen that opens by itself also waits the idle time before idle mode takes over.
       this._activity = Date.now();
       this._idleOff();
+      if (!wanted && this._look?.pages?.newGame(auto)) return;
+      this._lobby = { ...lobbyChoice(this._board(), games), auto, averages: lobbyAverages(this._state("profiles")) };
+      this._lobbyError = "";
       this._update();
     }
 
@@ -2222,10 +2228,15 @@ export function scoreboardCard(PadCard) {
       if (here) this._lobbyFocus("start:");
     }
 
-    // What a page of a skin gets of the new game screen: the games that the board offers, and the
-    // people with their averages.
+    // What a page of a skin gets of the new game screen: the games that the board offers, the
+    // people with their averages, and what the screen would begin with.
     _pageGames() {
-      return this._lobbyGames().flatMap(({ games }) => games.map((id) => ({ id, name: this._gameName(id) })));
+      return this._lobbyGames().flatMap(({ games }) => games.map((id) => pageGame(id, this._gameName(id))));
+    }
+
+    _pageLast() {
+      const games = this._pageGames().map(({ id }) => id);
+      return games.length ? pageStart(lobbyChoice(this._board(), games)) : null;
     }
 
     _pagePeople() {
@@ -2580,8 +2591,9 @@ export function scoreboardCard(PadCard) {
       // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
       const another = previous && (previous.state !== "running" || (match !== null && match !== previous.match));
       const started = another && state === "running" && !darts.length;
-      if (previous && darts.length > previous.darts && this._lobby?.auto) this._lobby = null;
-      if (started) this._lobby = null;
+      const thrown = Boolean(previous && darts.length > previous.darts);
+      if (started || (thrown && this._lobby?.auto)) this._lobby = null;
+      if (started || thrown) this._look?.pages?.dismiss(started);
       // The summary of a match comes first: the screen opens by itself only after it.
       const summaryEnded = Boolean(this._summaryShown && !summary);
       this._summaryShown = Boolean(summary);
@@ -2614,6 +2626,8 @@ export function scoreboardCard(PadCard) {
       // A new game screen opened by hand comes back with the tap that ends idle mode.
       this._resting = this._lobby && !this._lobby.auto ? this._lobby : null;
       this._lobby = null;
+      // It would lie below a page of a skin that somebody left open.
+      this._look?.pages?.close(false);
       clearTimeout(this._lobbyTimer);
       this._idleNext();
       this._update();
@@ -2828,6 +2842,16 @@ export function scoreboardCard(PadCard) {
       });
     }
 
+    // Another view of the dashboard, such as that of the live card, asks for a new game. The skin
+    // that may have a page for it can still be on its way.
+    _answer() {
+      clearTimeout(this._answerTimer);
+      const coming = this._look?.coming ?? 0;
+      if (!newGameAsked(coming > 0)) return;
+      if (coming > 0) this._answerTimer = setTimeout(() => this._update(), coming);
+      else this._openLobby(false);
+    }
+
     _update() {
       const c = this._config;
       const el = this._el;
@@ -2849,11 +2873,12 @@ export function scoreboardCard(PadCard) {
       this._follow(visit, view, summary);
       this._running = gameState(view) === "running";
       const games = this._lobbyGames();
-      if (!games.length) this._lobby = null;
-      // Another view of the dashboard, such as that of the live card, asks for a new game.
-      else if (this.isConnected && !this.preview && !overlay && newGameAsked()) this._openLobby(false);
-      const { surface, data, ui } = this._surface({ view, summary, tournament, games });
       this._wear();
+      if (!games.length) {
+        this._lobby = null;
+        this._look?.pages?.dismiss(true);
+      } else if (this.isConnected && !this.preview && !overlay) this._answer();
+      const { surface, data, ui } = this._surface({ view, summary, tournament, games });
       const middle = this._draw(surface, data, ui);
       const lobby = surface === "lobby";
       if (lobby) this._askDarts();

@@ -340,7 +340,7 @@ test("many colors are behind a button", async () => {
 
 test("ideas change the code, one after the other, and show what they are about", async () => {
   const { stage } = await open();
-  assert.equal($("idealist").children.length, 6);
+  assert.equal($("idealist").children.length, 7);
   await press(named(TEXT.en.idea_accent));
   await pass(250);
   assert.match(last(stage, "run").files["homedarts-first.js"], /#ff4fa3/);
@@ -353,7 +353,7 @@ test("ideas change the code, one after the other, and show what they are about",
   await pass(250);
   assert.match(last(stage, "run").files["homedarts-first.js"], /pictures: \{\n {4}501: "data:image/);
   assert.equal(last(stage).choosing, true);
-  assert.equal($("idealist").children.length, 3);
+  assert.equal($("idealist").children.length, 4);
   await type("nothing of it");
   assert.equal($("ideas").hidden, true);
 });
@@ -879,6 +879,7 @@ test("the check goes through every game on every screen and says what it found",
   stage.given.check = ({ part, name, size }) => {
     if (part === "size" && size === "phone") return [{ level: "warning", code: "small", value: "x", tag: "<b>", pixels: 6, least: 8, name, move: 3, size, long: true }];
     if (part === "settings") return [{ level: "error", code: "broken", value: "NaN", around: "NaN", name: "501", move: 4, size: "tv", setting: "led: 1", settings: { led: 1 } }];
+    if (part === "pages" && size === "tv") return ["rules", "wall"].map((id) => ({ level: "warning", code: "no_button", name: "501", move: 4, size, page: id }));
     if (part === "leaving") return [{ level: "hint", code: "left", what: "setInterval" }];
     return [];
   };
@@ -891,26 +892,30 @@ test("the check goes through every game on every screen and says what it found",
   assert.equal(all(stage, "check").length, planOf(names).length);
   assert.deepEqual(Object.keys(last(stage, "check").texts), ["homedarts-first.js"]);
   assert.equal(Number($("progress").max), planOf(names).length);
-  assert.equal($("verdict").textContent, "1 to repair, 1 to look at, 1 to consider");
+  assert.equal($("verdict").textContent, "1 to repair, 3 to look at, 1 to consider");
   const rows = [...$("findings").children].map((row) => row.querySelector("small").textContent);
   assert.deepEqual(rows, [
     "in 501, first to 2 legs · TV · with the setting led: 1",
+    "in 501, first to 2 legs · TV · on the page rules",
+    "in 501, first to 2 legs · TV · on the page wall",
     `in 501, first to 2 legs, 301 alone, 301 in teams and ${names.length - 3} more · Phone · ${names.length} times`,
     "",
   ]);
   assert.deepEqual([page.size, last(stage).move, $("status").textContent], ["tv", 7, "My first skin 0.1.0 runs"]);
   // A finding shows where it is.
   await press($("findings").children[1].querySelector("button"));
-  assert.deepEqual([page.size, last(stage).move, last(stage).names], ["phone", 3, "long"]);
+  assert.deepEqual([last(stage).page, last(stage).choosing], ["rules", false]);
+  await press($("findings").children[3].querySelector("button"));
+  assert.deepEqual([page.size, last(stage).move, last(stage).names, last(stage).page], ["phone", 3, "long", null]);
   await press($("findings").children[0].querySelector("button"));
   assert.deepEqual([page.size, last(stage).settings, last(stage).names], ["tv", { led: 1 }, null]);
   page.go({ name: "golf" });
   assert.deepEqual([page.size, page.view.move], ["tv", 0]);
-  assert.equal($("findings").children[2].querySelector("button"), null);
+  assert.equal($("findings").children[4].querySelector("button"), null);
   await press($("copytext"));
-  assert.match(copied.at(-1), /^- The scene shows NaN[^\n]*\(in 501, first to 2 legs[^\n]*\n- “x” in <b> is only 6 pixels high\. On this screen, 8 are the least/);
+  assert.match(copied.at(-1), /^- The scene shows NaN[^\n]*\(in 501, first to 2 legs[^\n]*\n(?:- This page has nothing to tap[^\n]*\n){2}- “x” in <b> is only 6 pixels high\. On this screen, 8 are the least/);
   await choose("pagelanguage", "de");
-  assert.equal($("verdict").textContent, "1 zu beheben, 1 anzusehen, 1 zu bedenken");
+  assert.equal($("verdict").textContent, "1 zu beheben, 3 anzusehen, 1 zu bedenken");
 });
 
 test("a check begins with what was typed a moment ago, and isn't ended by it", async () => {

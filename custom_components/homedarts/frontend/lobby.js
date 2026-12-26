@@ -387,6 +387,23 @@ export function rematchHtml(choice, ui, starting = false) {
 // The seats of the players in a match: the bot takes one, and players beyond them sit out.
 export const seatsFor = (choice) => gameRules(choice.game).maxPlayers - Number(botSeat(choice));
 
+// A game to choose from, as a page of a skin gets it: how many can play it, and with whom.
+export function pageGame(id, name) {
+  const { minPlayers, maxPlayers, teams, bot } = gameRules(id);
+  return { id, name, group: gameGroup(id), minPlayers, maxPlayers, teams, bot };
+}
+
+// A choice in the words of a page, which can start it again as it is.
+export const pageStart = ({ game, players, legs, sets, teams, bot = 0, starts, botStart, ...rules }) => ({
+  ...{ game, players, legs, sets, teams, bot, starts: bot > 0 ? [...starts, botStart] : starts },
+  in: rules.in_mode,
+  out: rules.out_mode,
+  outerBull: rules.bull_mode === "50_50" ? 50 : 25,
+  rounds: rules.max_rounds || null,
+  bullOff: rules.bull_off,
+  threeInABed: rules.three_in_a_bed,
+});
+
 // The rules that a page of a skin gives a game, as the choice has them; what it leaves out, or
 // what no rule can be, stays as the board has it.
 export function pageRules({ in: opening, out, outerBull, rounds, bullOff, threeInABed }) {

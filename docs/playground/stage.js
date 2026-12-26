@@ -158,7 +158,7 @@ export class Stage {
   // Marks a text of the scene, for whoever wants to see what a finding is about.
   point(value) {
     const { document } = this.window;
-    const room = this.scene();
+    const room = this.page() ?? this.scene();
     const found = room && [...textsOf(room, this.window)].find(({ text }) => text.startsWith(value));
     if (!found) return;
     const { left, top, width, height } = found.box;
@@ -219,7 +219,7 @@ export class Stage {
     this.pointer?.remove();
     // Two frames later, the scene is drawn.
     if (view.mark) this.window.setTimeout(() => this.view === view && this.point(view.mark), 60);
-    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false, choosing = false } = view;
+    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false } = view;
     this.view = view;
     if (still !== this.still || quiet !== this.quiet) for (const card of this.cards.splice(0)) card.remove();
     Object.assign(this, { still, quiet });
@@ -245,10 +245,32 @@ export class Stage {
         this.cards.push(card);
         document.getElementById("cards").append(card);
       }
-      // The new game screen lies over the game.
-      if (choosing) card._openLobby(false);
-      else card._lobbyAction("close");
     });
+    this.cover(view);
+  }
+
+  // What lies over the game of the first card: the screen for a new game, which the skin can have
+  // a page for, or one of its pages. A look that is on its way is waited for. What somebody opened
+  // on the card itself stays.
+  cover(view) {
+    const [card] = this.cards;
+    if (this.view !== view || !card.isConnected) return;
+    const { choosing = false, page = null } = view;
+    // At once, as the check goes on with the game as soon as the look is there.
+    if (!choosing) card._lobbyAction("close");
+    if (card._look && !card._look.settle) {
+      this.window.setTimeout(() => this.cover(view), 20);
+      return;
+    }
+    const pages = card._look?.pages;
+    if (page) {
+      if (pages && pages.open?.id !== page) pages.show(page);
+    } else if (choosing) {
+      // The skin may have its page only since the screen of the card is open.
+      if (pages?.starter) card._lobbyAction("close");
+      if (!pages?.open?.choosing) card._openLobby(false);
+    } else if (this.covered) pages?.close();
+    this.covered = choosing || Boolean(page);
   }
 
   hass(shown, { names, language, dark, keypad }) {
@@ -263,6 +285,11 @@ export class Stage {
   // What the first card draws: the scene of the skin, or its standard look.
   scene() {
     return this.cards[0]?.shadowRoot.querySelector(".main > .scene")?.shadowRoot.querySelector(".room") ?? null;
+  }
+
+  // The page of the skin that is open on the first card.
+  page() {
+    return this.cards[0]?._look?.pages?.open?.place.shadowRoot.querySelector(".room") ?? null;
   }
 
   // A part of the check, with everything that the skin said meanwhile. The first part has what
