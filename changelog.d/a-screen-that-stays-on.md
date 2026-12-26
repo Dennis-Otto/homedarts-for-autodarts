@@ -1,4 +1,0 @@
-### Bug fixes
-
-- **A screen that stays on gets a new version by itself.** Until now, an open page kept the old cards until somebody loaded it again, so an update never reached a scoreboard that is on for days. After an update, a page with a card of HomeDarts now loads itself again once nobody misses it: as idle mode begins, or after five minutes without a tap and a dart, never during a game or while you edit something. The scoreboard comes back as it was. Load each open page once more after this update; from then on, they do it themselves. [After an update](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#after-an-update) has the details.
-- **Full screen survives a lost connection.** When Home Assistant restarted or the Wi-Fi was away for a moment, the scoreboard dropped out of full screen. It now fills the page again at once, and the whole screen with the next tap.
