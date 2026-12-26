@@ -12,3 +12,4 @@
 - **After a bust, *Last* says 0.** It showed the points of the darts, such as 120, though none of them counted.
 - **In Cricket, only marks that count are called and celebrated.** Three trebles on numbers that nobody needs any more were called as nine marks and glowed in gold, and a film for 100 points or more played for darts that counted nothing.
 - **A record of points needs a game that counts points.** *New best: highest visit 114* came in Cricket as well, and after a bust. The highest visit of the board now takes only points that count. A record that Cricket has set before stays, as nobody can tell where it came from.
+- **Tactics and Wild Mouse show every row on a phone lying down.** With the keypad open, their last numbers and the points were cut off at the bottom. On a very small phone the numbers scroll, and the points stay in sight.

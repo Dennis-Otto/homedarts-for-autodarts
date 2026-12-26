@@ -410,9 +410,12 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
   const corner = shot || next;
   // Tactics has twelve numbers and Wild Mouse ten rows; they fit the screen in smaller type.
   const size = keys.length > CRICKET_NUMBERS.length ? " many" : "";
+  // The lines that a low screen shares its height among: the names, which take two in the narrow
+  // columns of three and more, the numbers, and the points or alone the marks per round.
+  const lines = keys.length + (columns.length > 2 ? 3 : 2);
   // The next number sits above the numbers, so the chalkboard fits a landscape screen.
   return (
-    `<table class="cricket${size}">${
+    `<table class="cricket${size}" style="--rows:${lines}">${
       corner || columns.some((column) => column.head) ? `<thead><tr><th class="aim">${corner}</th>${head}</tr></thead>` : ""
     }<tbody>${rows.join("")}</tbody></table>`
   );

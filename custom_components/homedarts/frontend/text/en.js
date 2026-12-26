@@ -752,7 +752,7 @@ export default {
   "moment_rules": "Which moments",
   "moment_rules_helper": "Without a choice, each kind shows what is chosen above, and never more than that.",
   "moments_big": "Big moments",
-  "moments_big_helper": "A leg, the match, visits of 100 or more, nine marks, a personal best and players who are out.",
+  "moments_big_helper": "A leg, the match, visits of 100 or more, in Cricket of five marks or more, a personal best and players who are out.",
   "moments_small": "Small surprises",
   "moments_small_helper": "Everything else that a dart or a visit does, such as a number that is closed.",
   "moments_fails": "What goes wrong",

@@ -173,33 +173,34 @@ export const SURFACES = {
   nothing: () => ({ title: "", meta: "", main: "" }),
 };
 
-// Two tiles beside each other on a narrow screen, an odd last one in the middle.
 // What a visit is worth without its words, in a tile that is too narrow for them.
 const NUMBER_ALONE = (words) => `
     .sum .worth${words} { font-size: 1em; }
     .sum .worth${words} .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 `;
 // A phone on its side with the keypad, where the keys leave the height for it: the title and the
-// buttons share one row over both halves, so that the picture gets the room of the second one.
+// buttons share one row over both halves, so that the picture gets the room of the second one. The
+// board to tap keeps the whole height: a treble on it is small enough.
 const ONE_ROW = `
-    .scoreboard.full.with-pad { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
-    .scoreboard.full.with-pad:has(> .outcome[hidden]) {
+    .scoreboard.full.with-pad:not(.board-pad) { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
+    .scoreboard.full.with-pad:not(.board-pad):has(> .outcome[hidden]) {
       grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "header header" "main pad" "visit pad";
     }
-    .scoreboard.full.with-pad:has(> .waits:not([hidden])) {
+    .scoreboard.full.with-pad:not(.board-pad):has(> .waits:not([hidden])) {
       grid-template-rows: auto auto auto minmax(0, 1fr) auto;
       grid-template-areas: "header header" "waits pad" "banner pad" "main pad" "visit pad";
     }
-    .scoreboard.full.with-pad > header { align-items: center; }
-    .scoreboard.full.with-pad > header > .header-actions { flex: 0 0 auto; }
-    .scoreboard.full.with-pad:is(.manual, *) > header:is(.keypad-switch, *) > .heading {
+    .scoreboard.full.with-pad:not(.board-pad) > header { align-items: center; }
+    .scoreboard.full.with-pad:not(.board-pad) > header > .header-actions { flex: 0 0 auto; }
+    .scoreboard.full.with-pad:not(.board-pad) > header:is(.keypad-switch, *) > .heading {
       flex: 1 1 0; max-width: none; min-width: 8em; display: flex; align-items: center; gap: 10px;
     }
-    .scoreboard.full.with-pad .title { flex: 0 1 auto; }
-    .scoreboard.full.with-pad .meta {
+    .scoreboard.full.with-pad:not(.board-pad) .title { flex: 0 1 auto; }
+    .scoreboard.full.with-pad:not(.board-pad) .meta {
       flex: 1 1 0; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
     }
 `;
+// Two tiles beside each other on a narrow screen, an odd last one in the middle.
 const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
@@ -1237,10 +1238,28 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   /* A Cricket chalkboard with little room: rows as high as the room allows. */
   @container (max-height: 260px) {
     .scoreboard.full .cricket :is(th, td), .scoreboard.full .cricket.many :is(th, td) { padding-block: 0; line-height: 1.05; }
-    .scoreboard.full .cricket td, .scoreboard.full .cricket.many td { font-size: clamp(11px, min(4.4cqi, 8cqh), 60px); }
-    .scoreboard.full .cricket tbody th, .scoreboard.full .cricket.many tbody th { font-size: clamp(11px, min(3cqi, 7cqh), 42px); }
-    .scoreboard.full .cricket thead th, .scoreboard.full .cricket.many thead th { font-size: clamp(11px, min(2.6cqi, 6.5cqh), 34px); }
-    .scoreboard.full .cricket tr.total td, .scoreboard.full .cricket.many tr.total td { font-size: clamp(11px, min(4.2cqi, 9cqh), 56px); }
+    .scoreboard.full .cricket td { font-size: clamp(11px, min(4.4cqi, 8cqh), 60px); }
+    .scoreboard.full .cricket tbody th { font-size: clamp(11px, min(3cqi, 7cqh), 42px); }
+    .scoreboard.full .cricket thead th { font-size: clamp(11px, min(2.6cqi, 6.5cqh), 34px); }
+    .scoreboard.full .cricket tr.total td { font-size: clamp(11px, min(4.2cqi, 9cqh), 56px); }
+    /* Tactics and Wild Mouse have so many rows that each gets its share of the height; what stands
+       below the points gives way. */
+    .scoreboard.full .cricket.many :is(thead th, tbody th, td, tr.total td) {
+      font-size: clamp(11px, min(4.2cqi, 100cqh / var(--rows) / 1.07), 60px);
+    }
+    .scoreboard.full .cricket.many tr.total ~ .detail { display: none; }
+    /* A portrait no higher than the line of its name, and none in the narrow columns of three
+       players and more, whose names need both of their lines. */
+    .scoreboard.full .cricket.many .avatar { width: 1em; height: 1em; vertical-align: -.16em; }
+    .scoreboard.full .cricket.many thead th:first-child:nth-last-child(n + 4) ~ th .avatar { display: none; }
+  }
+  /* With no room for all of them, the points stay in sight while a finger scrolls the numbers. */
+  @container (max-height: 175px) {
+    .scoreboard.full .cricket.many tr.total > * {
+      --ad-card-fill: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+      position: sticky; bottom: 0; box-shadow: inset 0 2px var(--ad-line, rgba(127,127,127,.25));
+      background: var(--ad-own-background, linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #111));
+    }
   }
   /* The overlay of a stream: no card around it, the scores on plates of their own over the
      picture, in colours that stay readable over any video, whatever the theme, and far from

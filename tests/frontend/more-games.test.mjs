@@ -142,14 +142,14 @@ test("Tactics and Cut-Throat Cricket play their own numbers and rules", () => {
   assert.deepEqual(view.numbers, numbers);
   const html = board({ practice: tactics });
   assert.equal(html.title, "cricket_tactics");
-  assert.match(html.main, /<table class="cricket many">/);
+  assert.match(html.main, /<table class="cricket many" style="--rows:14">/);
   assert.equal((html.main.match(/<tr/g) ?? []).length, 1 + 12 + 1);
   assert.deepEqual(aimBeds(gameView((name) => ({ practice: tactics })[name])), ["T10"]);
   const cut = { state: "unknown", attributes: { ...tactics.attributes, game: "cut_throat", numbers: undefined } };
   const cutHtml = board({ practice: { ...cut, attributes: { ...cut.attributes, scores: [] } } });
   assert.equal(cutHtml.title, "cricket_cut_throat");
   assert.equal(cutHtml.meta, "cut_throat_hint");
-  assert.match(cricketTable(cricketView(cut), ui), /<table class="cricket">/);
+  assert.match(cricketTable(cricketView(cut), ui), /<table class="cricket" style="--rows:9">/);
   assert.equal(livePanel(gameView((name) => ({ practice: cut })[name]), ui).title, "cricket_cut_throat");
 });
 
@@ -182,7 +182,7 @@ test("Wild Mouse closes doubles, triples and three in a bed besides the numbers"
   const html = board({ practice: wild });
   assert.equal(html.title, "cricket_wild_mouse");
   assert.equal(html.meta, "wild_mouse_hint");
-  assert.match(html.main, /<table class="cricket many">/);
+  assert.match(html.main, /<table class="cricket many" style="--rows:12">/);
   assert.equal((html.main.match(/<tr/g) ?? []).length, 1 + 10 + 2);
   assert.match(html.main, /<tr class="target"><th>wild_doubles<\/th>/);
   assert.match(html.main, /<tr class=""><th>wild_triples<\/th>/);
@@ -265,6 +265,17 @@ test("a dart has its worth in the game, as far as it is known", () => {
   assert.deepEqual(dartWorths(game(), darts), [null, null, null]);
   assert.deepEqual(dartWorths({ mode: "idle" }, darts), [null, null, null]);
   assert.deepEqual(dartWorths({ mode: "x01", worth: null }, darts), [null, null, null]);
+});
+
+test("a chalkboard says how many lines a low screen shares its height among", () => {
+  const lines = (names) => {
+    const scores = names.map((name, index) => ({ player: index + 1, name, marks: Array(12).fill(0), points: 0 }));
+    const numbers = [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 25];
+    const tactics = cricketView({ state: "unknown", attributes: { game: "tactics", numbers, scores } });
+    return Number(/--rows:(\d+)/.exec(cricketTable(tactics, ui))[1]);
+  };
+  // The names, twelve numbers and the points; the narrow columns of three and more break a long name.
+  assert.deepEqual([lines(["Alex"]), lines(["Alex", "Sam"]), lines(["Alex", "Sam", "Kim"])], [14, 14, 15]);
 });
 
 test("team Cricket shows a column per team, the partner at the board in bold", () => {

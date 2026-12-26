@@ -2847,12 +2847,20 @@ LAYOUT_PROBLEMS = """
         if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
         const next = within(visible, e.getBoundingClientRect());
         const scrolls = /auto|scroll/.test(style.overflowX + style.overflowY);
+        // What is scrolled out of sight as a whole is nothing that another edge could cut.
+        if (scrolls && area(next) === 0) return { visible: next, cut };
         const narrower = next.right - next.left < visible.right - visible.left - 2;
         const lower = next.bottom - next.top < (visible.bottom - visible.top) * 0.6;
         if (!scrolls && (narrower || lower)) cut = true;
         visible = next;
       }
       return { visible, cut };
+    };
+    // The bar of the new game screen, and a row of a table that sticks to its edge.
+    const stays = (el) => {
+      if (el.closest('.lobby-actions')) return true;
+      const cell = el.closest('td, th');
+      return Boolean(cell) && getComputedStyle(cell).position === 'sticky';
     };
     const texts = [];
     const range = document.createRange();
@@ -2881,7 +2889,7 @@ LAYOUT_PROBLEMS = """
         // higher than what they show.
         const inner = (visible.bottom - visible.top) * 0.2;
         const core = { ...visible, top: visible.top + inner, bottom: visible.bottom - inner };
-        texts.push({ el, rect: core, fixed: Boolean(el.closest('.lobby-actions')) });
+        texts.push({ el, rect: core, fixed: stays(el) });
       }
     }
     for (const el of root.querySelectorAll('*')) {
@@ -3187,6 +3195,9 @@ PHONE_ON_ITS_SIDE = f"""() => {{
 }}"""
 
 
+PHONES_ON_THEIR_SIDE = ("small phone on its side", "iPhone on its side")
+
+
 def one_row(screens: list[Screen]) -> None:
     """With the keypad on a phone on its side, the title and the buttons share one row, and
     the keys reach the bottom of the card."""
@@ -3195,6 +3206,52 @@ def one_row(screens: list[Screen]) -> None:
             head = screen.page.evaluate(PHONE_ON_ITS_SIDE)
             if not head["row"] or head["below"] > 24:
                 screen.problems.append(f"{screen.name}: the head and the keys {head}")
+
+
+# The board to tap on a phone on its side: how far below the title it begins.
+BOARD_FROM_THE_TOP = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const top = (name) => root.querySelector(name).getBoundingClientRect().top;
+  return Math.round(top('.pad') - top('.scoreboard > header'));
+}}"""
+# A long chalkboard: the rows that end below the scores' part of the card, and whether the points
+# are in sight there.
+ROWS_IN_SIGHT = f"""() => {{
+  const main = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.main');
+  const end = main.getBoundingClientRect().bottom + 1;
+  const inside = (part) => part.getBoundingClientRect().bottom <= end;
+  const rows = [...main.querySelectorAll('.cricket tr')].filter((row) => row.offsetParent);
+  return {{
+    below: rows.filter((row) => !inside(row)).map((row) => row.firstElementChild.textContent),
+    points: [...main.querySelectorAll('.cricket tr.total > *')].every(inside),
+  }};
+}}"""
+
+
+def whole_board(screens: list[Screen]) -> None:
+    """The board to tap keeps the height of a phone on its side from top to bottom, as its
+    trebles are small enough."""
+    for screen in screens:
+        if screen.name in PHONES_ON_THEIR_SIDE:
+            below = screen.page.evaluate(BOARD_FROM_THE_TOP)
+            if below > 1:
+                screen.problems.append(
+                    f"{screen.name}: the board begins {below} px below the title"
+                )
+
+
+def long_chalkboard(screens: list[Screen]) -> None:
+    """Tactics with its twelve numbers and the keypad on a phone: every row is in sight, and on
+    the smallest one at least the points."""
+    for screen in screens:
+        if screen.name not in ("small phone", *PHONES_ON_THEIR_SIDE):
+            continue
+        shown = screen.page.evaluate(ROWS_IN_SIGHT)
+        whole = screen.name == "iPhone on its side"
+        if not shown["points"] or (whole and shown["below"]):
+            screen.problems.append(
+                f"{screen.name}: rows of Tactics out of sight {shown}"
+            )
 
 
 def screen_views(screens: list[Screen]) -> None:
@@ -3251,7 +3308,20 @@ def screen_views(screens: list[Screen]) -> None:
     click("[data-pad='board']")
     wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     look(screens, "scoreboard-board-to-tap")
+    whole_board(screens)
     pad_problems("scoreboard-board-to-tap")
+    click("[data-pad='keys']")
+    first.evaluate(
+        CALL_ACTION, ["start_game", {"game": "tactics", "players": ["Alex", "Sam"]}]
+    )
+    pulled(pages)
+    wait_for(pages, f"() => {root}.querySelectorAll('.cricket.many td').length")
+    thrown(pages, [T20, SINGLE_20])
+    look(screens, "scoreboard-keypad-tactics")
+    long_chalkboard(screens)
+    # The card remembers the choice, and the correction below shows the board.
+    click("[data-pad='board']")
+    wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     first.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
     pulled(pages)
     # A dart the board read wrong and the board to correct it: zoomed in on where the

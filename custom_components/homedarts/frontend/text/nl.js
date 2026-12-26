@@ -741,7 +741,7 @@ export default {
   "moment_rules": "Welke momenten",
   "moment_rules_helper": "Zonder keuze toont elke soort wat hierboven is gekozen, en nooit meer dan dat.",
   "moments_big": "Grote momenten",
-  "moments_big_helper": "Een leg, de wedstrijd, beurten van 100 of meer, negen marks, een persoonlijk record en spelers die eruit liggen.",
+  "moments_big_helper": "Een leg, de wedstrijd, beurten van 100 of meer, bij Cricket van vijf marks of meer, een persoonlijk record en spelers die eruit liggen.",
   "moments_small": "Kleine verrassingen",
   "moments_small_helper": "Al het andere dat een dart of een beurt doet, zoals een gesloten nummer.",
   "moments_fails": "Wat misgaat",

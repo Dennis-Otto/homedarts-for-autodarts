@@ -742,7 +742,7 @@ export default {
   "moment_rules": "Welche Momente",
   "moment_rules_helper": "Ohne Auswahl zeigt jede Art, was oben gewählt ist, und nie mehr als das.",
   "moments_big": "Große Momente",
-  "moments_big_helper": "Ein Leg, das Match, Aufnahmen ab 100, neun Marks, eine persönliche Bestleistung und Spieler, die raus sind.",
+  "moments_big_helper": "Ein Leg, das Match, Aufnahmen ab 100, bei Cricket ab fünf Marks, eine persönliche Bestleistung und Spieler, die raus sind.",
   "moments_small": "Kleine Überraschungen",
   "moments_small_helper": "Alles andere, was ein Dart oder eine Aufnahme bewirkt, etwa eine geschlossene Zahl.",
   "moments_fails": "Was schiefgeht",

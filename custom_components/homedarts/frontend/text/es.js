@@ -741,7 +741,7 @@ export default {
   "moment_rules": "Qué momentos",
   "moment_rules_helper": "Sin elegir nada, cada tipo muestra lo elegido arriba, y nunca más que eso.",
   "moments_big": "Grandes momentos",
-  "moments_big_helper": "Un leg, el partido, las tiradas de 100 o más, nueve marcas, un récord personal y los jugadores eliminados.",
+  "moments_big_helper": "Un leg, el partido, las tiradas de 100 o más, en Cricket las de cinco marcas o más, un récord personal y los jugadores eliminados.",
   "moments_small": "Pequeñas sorpresas",
   "moments_small_helper": "Todo lo demás que hace un dardo o una tirada, como un número cerrado.",
   "moments_fails": "Lo que sale mal",
