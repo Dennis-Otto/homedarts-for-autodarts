@@ -12,7 +12,8 @@ Without a client that looks as expected, ElevenLabs is an engine like every othe
 gets the voice, the model and the tags of the moods through Home Assistant and only stays
 as steady as its own settings say. tests/test_elevenlabs.py compares what is used here with
 the source of the integration, and the browser test with the client itself, so a change in
-Home Assistant is noticed before it reaches anybody.
+Home Assistant is noticed before it reaches anybody
+(docs/decisions/1102-elevenlabs-through-home-assistants-client.md).
 """
 
 from __future__ import annotations
