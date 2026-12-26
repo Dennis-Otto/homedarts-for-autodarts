@@ -12,7 +12,7 @@ import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
 import { clearsMoments, factsOf } from "./caller.js";
 import { greatOf, worthText } from "./games.js";
-import { callerAudio, callerVoice, switchSound } from "./caller-voice.js";
+import { callerAudio, callerTurns, callerVoice, switchSound } from "./caller-voice.js";
 
 const SHOW_TOOLS = {
   callerAudio,
@@ -285,10 +285,12 @@ export class Showtime {
     this.card._caller.show();
   }
 
-  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd.
+  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd and of
+  // what the caller says besides the numbers.
   sound() {
     callerVoice.sounded = Date.now();
     callerVoice.cheering?.stop();
+    callerTurns.make();
   }
 
   // Whether the caller has a button, which is the switch of every sound.

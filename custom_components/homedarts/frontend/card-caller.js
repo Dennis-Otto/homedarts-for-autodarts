@@ -27,6 +27,7 @@ import {
   cheer,
   hushCrowd,
   loadAhead,
+  loadReactions,
   nextSound,
   playCall,
   react,
@@ -205,7 +206,10 @@ export class CardCaller {
   changed = () => {
     if (!this.parts) return;
     if (callerAudio.unlocked && this.wants) {
-      if (this.config.caller && this.config.call_sounds) readyCrowd();
+      if (this.config.caller && this.config.call_sounds) {
+        readyCrowd();
+        if (this.config.call_sayings) loadReactions();
+      }
       this.follow();
     }
     this.look();
@@ -382,7 +386,7 @@ export class CardCaller {
   // What the integration lets the caller say besides, for a card that wants to hear it.
   saying(news, { names }) {
     const { call_sayings: wanted, teasing } = this.config;
-    const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news);
+    const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     if (!told || (told.teases && teasing === false)) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
@@ -390,8 +394,8 @@ export class CardCaller {
   }
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
-  // its own for the moment. A pack says it in its own voice or not at all: then only the crowd is
-  // heard.
+  // its own for the moment. A pack says it in its own voice or not at all: then the crowd may still
+  // clap, but nobody laughs or groans at a player without a joke.
   async aside({ say, name }) {
     const { voice, volume } = this;
     const { context } = callerAudio;
@@ -402,15 +406,16 @@ export class CardCaller {
     const saying = (await sayingBook(hass, device, speaks)).get(say[speaks]);
     if (!saying || round !== callerVoice.round || callerVoice.sounded >= this.landed) return;
     const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
-    const crowd = reacts ? saying.crowd : null;
+    const sounds = voice && context ? sayingSounds(saying, name) : [];
+    const spoken = sounds.every((sound) => voice?.sounds.has(sound));
+    const crowd = reacts && (spoken || saying.crowd === "applause") ? saying.crowd : null;
     const first = CROWD_FIRST.includes(crowd);
     if (first) {
       react(crowd, volume);
       await new Promise((done) => setTimeout(done, CROWD_AHEAD));
       if (round !== callerVoice.round) return;
     }
-    const sounds = voice && context ? sayingSounds(saying, name) : [];
-    if (sounds.every((sound) => voice?.sounds.has(sound))) {
+    if (spoken) {
       this.offer(saying);
       const words = sayingWords(saying, name);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
@@ -436,11 +441,13 @@ export class CardCaller {
     this.thumb = setTimeout(() => this.offer(null), THUMB);
   }
 
-  // Nobody hears it any more, on no screen.
+  // Nobody hears it any more, on no screen, and here not even its end.
   async ban() {
     const { said, parts, card } = this;
     if (!said) return;
     this.said = null;
+    callerTurns.make();
+    hushCrowd();
     const message = { type: "homedarts/set_sayings", device_id: card._deviceId, banned: { [said.id]: true } };
     const done = await card._hass.callWS(message).then(
       () => true,

@@ -31,7 +31,13 @@ Option 3. `sayings.py` finds the moments of a visit and chooses, and the journal
 
 **Fair and rare.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, and none comes twice in an evening while others of its moment are left. A player who holds a dart for long hears of it once in an evening at most: some can't let go of it, and that is no joke for them. Each player's pace is measured against their own.
 
-**It only fills a silence.** In the queue of the caller, the next dart ends it, and so does every other call. Nobody says anything before a dart that can win the match.
+Whoever is simply slow is asked once where they are: the call teaches the caller their pace. A second one needs a pace that is known, a turn that is far from it, and ten visits of peace before.
+
+**It only fills a silence.** In the queue of the caller, the next dart ends it, and so does every other call. Nobody says anything before a dart that can win the match. A screen that was away says nothing of what it missed.
+
+**A visit has one saying at most, chosen once.** As long as its darts are the same, the board keeps it, whatever changes in the settings. When somebody doesn't want it, the fact goes, every screen falls silent, and nothing comes in its place.
+
+**In doubt, the milder one.** While somebody plays along who is left out of the cheek, nobody swears at anybody. The list in the settings shows and plays only what may be said. A backup that is restored keeps the lock for children, the milder of both levels and all bans, as nobody restores one to hear swearing.
 
 **The settings belong to the board, not to a card,** and to no visit, so an undo doesn't bring back what somebody banned. A ban holds for every board. Whoever may control the board may choose, as at a tablet on the wall; only an administrator takes the lock for children off.
 
@@ -42,4 +48,5 @@ It is on by default, now and then and nice, as the tricks were: who switched the
 - A saying needs a line in a file, and nothing of the code.
 - An identifier is never given again, as bans and recorded sounds go by it.
 - A new language of the integration has no sayings until somebody writes them; the caller then has the English ones.
+- A voice pack that the integration records has the sayings up to the level that some board wants, after the calls that every game needs.
 - The practice caller on the speakers of the home doesn't say them yet: it hears the events of the board, and a saying is none so far. Skins don't see them either.

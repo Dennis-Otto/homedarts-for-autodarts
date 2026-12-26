@@ -242,8 +242,8 @@ Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Da
 
 > „26.“ „Mit Ei oder ohne?“
 
-- **Wann:** nach drei Fehlwürfen, sehr wenigen Punkten, einer 26, einer guten oder einer überragenden Aufnahme, beim Überwerfen und bei einem Double, das immer wieder nicht fällt, wenn jemand aufholt oder ein Vorsprung schmilzt, am Ende eines Legs und eines Matches, bei einer Revanche, zu Beginn des Abends und spät in der Nacht. Auch der Bot bekommt etwas ab, von einem, der selbst eine Maschine ist: wenn er hochfährt, wenn er trifft und danebenwirft, und wenn einer, der sich dir anpasst, aufdreht oder nachlässt. Auch die Uhr sieht er: Wer viel schneller wirft als sonst, bekommt etwas zu hören, und wer lange mit dem Dart in der Hand dasteht, auch. Gemessen wird jeder an seinem eigenen Tempo. Wirft niemand, obwohl jemand dran ist, fragt er nach, höchstens zweimal, und dann ist er still.
-- **Er ist nie im Weg.** Ein Spruch füllt nur eine Stille: Dein nächster Dart beendet ihn sofort, jede Ansage geht vor, und vor einem Dart, der das Match gewinnen kann, sagt er nichts. Ein Film oder ein Skin mit einem eigenen Ton tritt an seine Stelle.
+- **Wann:** nach drei Fehlwürfen, sehr wenigen Punkten, einer 26, einer guten oder einer überragenden Aufnahme, beim Überwerfen und bei einem Double, das immer wieder nicht fällt, wenn jemand aufholt oder ein Vorsprung schmilzt, am Ende eines Legs und eines Matches, bei einer Revanche, zu Beginn des Abends und spät in der Nacht. Auch der Bot bekommt etwas ab, von einem, der selbst eine Maschine ist: wenn er hochfährt, wenn er trifft und danebenwirft, und wenn einer, der sich dir anpasst, aufdreht oder nachlässt. Auch die Uhr sieht er: Wer viel schneller wirft als sonst, bekommt etwas zu hören, und wer lange mit dem Dart in der Hand dasteht, auch. Gemessen wird jeder an seinem eigenen Tempo. Wirft niemand, obwohl jemand dran ist, fragt er nach. Wer einfach langsam ist, hört das an einem Abend nur einmal, denn dann kennt der Caller dein Tempo; wer immer wieder verschwindet, höchstens dreimal, mit Pausen dazwischen.
+- **Er ist nie im Weg.** Ein Spruch füllt nur eine Stille: Dein nächster Dart beendet ihn sofort, jede Ansage geht vor, und vor einem Dart, der das Match gewinnen kann, sagt er in keinem Spiel etwas. Ein Film oder ein Skin mit einem eigenen Ton tritt an seine Stelle. War das Tablet kurz ohne WLAN, holt er nichts nach.
 - **Er ist fair.** Niemand wird zweimal geneckt, ohne dass dazwischen etwas Nettes kommt, niemand hört mehr als zwei hintereinander, solange andere mitspielen, auch wer führt, bekommt etwas ab, und nach mehreren schwachen Aufnahmen kommt etwas Freundliches. Kein Spruch kommt an einem Abend zweimal, solange noch andere seiner Art da sind.
 - **Das Publikum macht mit:** Es raunt, klatscht oder macht „psst“, und ab und zu lacht es über einen Spruch. `call_sounds: false` lässt es weg, zusammen mit dem Jubel bei einer 180.
 
@@ -253,15 +253,15 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 | --- | --- |
 | Wie oft | *Nie*, *Ab und zu* (etwa bei jeder achten Aufnahme, die Vorgabe), *Oft* (etwa bei jeder fünften) oder *Bei jeder Gelegenheit* (bei jeder zweiten oder dritten) |
 | Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest |
-| Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus |
-| Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben |
-| Alle Sprüche | Die ganze Liste nach Anlässen, jeder mit einem Schalter und einer Hörprobe |
+| Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus. Auch ein Backup, das du wiederherstellst, nimmt die Sperre nicht ab und macht den Caller nicht frecher, als er gerade ist |
+| Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot |
+| Die Liste | Alle Sprüche, die bei deiner Einstellung vorkommen, nach Anlässen, jeder mit einem Schalter und einer Hörprobe. Von den frecheren steht nur da, wie viele es sind |
 
-<img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste aller Sprüche" width="520">
+<img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste der Sprüche" width="520">
 
-**Einen Spruch satt?** Das 👎 neben der Taste des Callers erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp verbannt diesen Spruch für immer, auf jedem Board; in der Liste schaltest du ihn wieder ein.
+**Einen Spruch satt?** Das 👎 neben der Taste des Callers erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
 
-Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
+Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
 
 ### Für blinde und sehbehinderte Spieler
 

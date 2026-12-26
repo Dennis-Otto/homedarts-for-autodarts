@@ -18,7 +18,8 @@ What keeps it funny:
 - Nobody is teased twice without a kind word in between, and nobody hears more than two
   in a row while others play. Whoever leads gets a share, too.
 - `cheek` is how far it may go: nice, cheeky, or unfiltered, which swears. A player can be
-  left out of it, and with children nobody hears more than the nice ones.
+  left out of it, and nobody swears then at anybody else in the game either. With children,
+  nobody hears more than the nice ones.
 - Before a dart that can win the match, nobody says anything.
 """
 
@@ -66,6 +67,9 @@ BEHIND = 100
 NEAR = 40
 AHEAD = 150
 CLOSE = 60
+# A good visit brings so much more than usual, or this part of the usual where it is less:
+# a beginner gets kind words, too.
+MORE, MORE_IN_PART, MORE_AT_LEAST = 20, 0.5, 8
 # Good visits, or weak ones, before this one that make a series.
 SERIES = 2
 # Matches won before in the evening that make "again".
@@ -165,12 +169,13 @@ def _read(language: str) -> dict[str, tuple[Saying, ...]]:
 
 
 SAYINGS = {language: _read(language) for language in LANGUAGES}
-IDS = frozenset(
-    saying.id
+EVERY = {
+    saying.id: saying
     for moments in SAYINGS.values()
     for sayings in moments.values()
     for saying in sayings
-)
+}
+IDS = frozenset(EVERY)
 NAME = "{name}"
 
 
@@ -196,8 +201,8 @@ def _parts(saying: Saying) -> list[tuple[str, str]]:
     key = f"say_{saying.id}"
     if NAME not in saying.say:
         return [(key, saying.say)]
-    words = [part.strip() for part in saying.say.split(NAME)]
-    # A mark that belongs to the name is no word to say.
+    # The marks behind a name belong to it: a voice would stumble over them.
+    words = [part.lstrip(" ,.!?…").rstrip() for part in saying.say.split(NAME)]
     spoken = [part for part in words if any(letter.isalpha() for letter in part)]
     return [(f"{key}_{number}", part) for number, part in enumerate(spoken, 1)]
 
@@ -215,10 +220,24 @@ class Settings:
     spared: dict[str, str] = field(default_factory=dict)
     banned: set[str] = field(default_factory=set)
 
-    def level(self, name: str | None) -> str:
-        """How far a saying to this player may go."""
-        spared = self.children or (name is not None and key_of(name) in self.spared)
-        return NICE if spared else self.cheek
+    def level(self, seats: Sequence[Seat], seat: int) -> str:
+        """How far a saying to the player in a seat, from 1, may go. While somebody plays
+        along who is left out of it, nobody swears at anybody, and what is said of the
+        bot is for all of them."""
+        spared = [
+            one.name is not None and key_of(one.name) in self.spared for one in seats
+        ]
+        if self.children or spared[seat - 1] or (seats[seat - 1].bot and any(spared)):
+            return NICE
+        return _milder(self.cheek, CHEEKY) if any(spared) else self.cheek
+
+    def guard(self, other: Settings) -> None:
+        """Takes over whatever others chose to be spared: the lock for children, the
+        milder level, whoever is left out of it, and what nobody wants to hear again."""
+        self.children = self.children or other.children
+        self.cheek = _milder(self.cheek, other.cheek)
+        self.spared = {**other.spared, **self.spared}
+        self.banned |= other.banned
 
     def spare(self, name: str, spared: bool) -> None:
         self.spared.pop(key_of(name), None)
@@ -254,6 +273,10 @@ class Settings:
         self.spared = {key_of(name): name for name in _texts(data.get("spared"))}
         # One that a later release has is kept for it.
         self.banned = set(_texts(data.get("banned")))
+
+
+def _milder(*levels: str) -> str:
+    return min(levels, key=CHEEK.index)
 
 
 def _texts(value: object) -> list[str]:
@@ -433,6 +456,14 @@ def _caught(scene: Scene) -> list[int]:
     return [] if scene.seats[best - 1].bot else [best]
 
 
+def _is_good(scene: Scene) -> bool:
+    """Clearly more than the player usually brings."""
+    seen = scene.seen
+    usual = seen.own.average
+    more = min(MORE, max(MORE_AT_LEAST, MORE_IN_PART * usual))
+    return seen.fair and seen.own.visits > 0 and seen.points >= usual + more
+
+
 def _is_low(scene: Scene) -> bool:
     seen = scene.seen
     far = seen.start is None or seen.start > SETUP
@@ -478,11 +509,11 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
     "close": _is_close,
     "leads": lambda scene: (scene.seen.ahead or 0) >= AHEAD and not scene.tale.led,
     "low": _is_low,
-    "good": lambda scene: scene.seen.sums and scene.seen.beat,
+    "good": _is_good,
     "again": lambda scene: (
         scene.seen.fair
         and 0 < scene.seen.points == scene.seen.own.before != BREAKFAST
-        and not scene.seen.beat
+        and not _is_good(scene)
     ),
     "fast": lambda scene: scene.fast,
     "first": lambda scene: (
@@ -555,14 +586,25 @@ class Sayings:
         where the player has heard enough, or everything."""
         if not MOMENTS[moment].clock and self._enough(moment, seats, seat, now):
             return None
-        name = seats[seat - 1].name
         say = {}
         for language in LANGUAGES:
-            if saying := self._pick(language, moment, name, visit, fits):
+            if saying := self._pick(language, moment, seats, seat, visit, fits):
                 say[language] = saying.id
         teases = MOMENTS[moment].teases
         fact = {"seat": seat, "moment": moment, "teases": teases, "say": say}
         return fact if say else None
+
+    def allows(self, told: dict[str, Any], seats: Sequence[Seat]) -> bool:
+        """Whether a saying that was told may still be said: in every language, as each
+        screen speaks its own."""
+        settings = self.settings
+        level = CHEEK.index(settings.level(seats, told["seat"]))
+        return settings.often != OFF and all(
+            saying in EVERY
+            and CHEEK.index(EVERY[saying].cheek) <= level
+            and saying not in settings.banned
+            for saying in told["say"].values()
+        )
 
     def _enough(
         self, moment: str, seats: Sequence[Seat], seat: int, now: datetime
@@ -581,11 +623,13 @@ class Sayings:
         self,
         language: str,
         moment: str,
-        name: str | None,
+        seats: Sequence[Seat],
+        seat: int,
         visit: int,
         fits: Callable[[str], bool],
     ) -> Saying | None:
-        level = self.settings.level(name)
+        level = self.settings.level(seats, seat)
+        name = seats[seat - 1].name
         allowed = CHEEK[: CHEEK.index(level) + 1]
         fitting = [
             saying

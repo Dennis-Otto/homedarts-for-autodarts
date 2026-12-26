@@ -1543,6 +1543,16 @@ class PracticeGame:
             return None
         return self.decision(self.current)[0] if self.mode.decisive() else None
 
+    def stakes_of(self, seat: int) -> str | None:
+        """The same for a player who throws later, from the seat, as if nothing changed
+        until then: the darts on the board don't count."""
+        now = self.current, self._visit, self._skip
+        self.current, self._visit, self._skip = seat, [], 0
+        try:
+            return self.stakes()
+        finally:
+            self.current, self._visit, self._skip = now
+
     def winning_beds(self) -> list[str]:
         """Every bed with which the next dart decides what is at stake."""
         return [hit_key(dart) for dart in SCORE_BEDS if self.mode.wins(dart)]

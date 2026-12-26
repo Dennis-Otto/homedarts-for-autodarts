@@ -242,8 +242,8 @@ The caller also has something to say besides the numbers: he teases three darts 
 
 > "26." "How would you like your eggs?"
 
-- **When:** after three misses, very few points, a 26, a good visit or an outstanding one, a bust and a double that is missed again and again, when somebody catches up or a lead melts, at the end of a leg and a match, in a rematch, at the beginning of the evening and late at night. The bot gets its share from him, who is a machine as well: while it boots, when it hits and misses, and when one that adapts to you speeds up or slackens. He sees the clock as well: whoever throws much faster than usual hears of it, and so does whoever stands there with a dart in the hand for long. Each player is measured against their own pace. If nobody throws although somebody is up, he asks, twice at most, and then he is quiet.
-- **He never gets in the way.** A saying only fills a silence: your next dart ends it at once, every call goes first, and before a dart that can win the match he says nothing. A film or a skin with a sound of its own takes its place.
+- **When:** after three misses, very few points, a 26, a good visit or an outstanding one, a bust and a double that is missed again and again, when somebody catches up or a lead melts, at the end of a leg and a match, in a rematch, at the beginning of the evening and late at night. The bot gets its share from him, who is a machine as well: while it boots, when it hits and misses, and when one that adapts to you speeds up or slackens. He sees the clock as well: whoever throws much faster than usual hears of it, and so does whoever stands there with a dart in the hand for long. Each player is measured against their own pace. If nobody throws although somebody is up, he asks. Whoever is simply slow hears that once in an evening, as the caller knows your pace then; whoever disappears again and again hears it three times at most, with breaks in between.
+- **He never gets in the way.** A saying only fills a silence: your next dart ends it at once, every call goes first, and before a dart that can win the match he says nothing, in any game. A film or a skin with a sound of its own takes its place. After a while without Wi-Fi, a tablet makes up for nothing that it missed.
 - **He is fair.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, whoever leads gets a share, and after several weak visits comes something kind. No saying comes twice in an evening while others of its kind are left.
 - **The crowd plays along:** it groans, claps or goes "shh", and laughs at a joke now and then. `call_sounds: false` leaves it out, together with the cheers for a 180.
 
@@ -253,15 +253,15 @@ What he says is about the throwing, never about you. How much of it you want to 
 | --- | --- |
 | How often | *Never*, *Now and then* (about every eighth visit, the default), *Often* (about every fifth) or *Whenever he can* (every second or third) |
 | How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on |
-| Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again |
-| Only nice ones for | Players who are left out of the cheek |
-| All sayings | The whole list by occasion, each with a switch and a sample |
+| Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again. A backup that you restore doesn't take the lock off either, nor makes the caller cheekier than he is |
+| Only nice ones for | Players who are left out of the cheek. While one of them plays, the caller swears at nobody, not even at the bot |
+| The list | Every saying that your settings allow, by occasion, each with a switch and a sample. Of the cheekier ones it says only how many there are |
 
-<img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of all sayings" width="520">
+<img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of the sayings" width="520">
 
-**Heard enough of one?** The 👎 beside the button of the caller shows for some seconds after he has said something. A tap bans that saying for good, on every board; in the list, you can switch it on again.
+**Heard enough of one?** The 👎 beside the button of the caller shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
-`call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+`call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
 ### For blind and low-vision players
 

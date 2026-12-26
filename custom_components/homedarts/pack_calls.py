@@ -11,8 +11,10 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
+from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
+from .sayings import UNFILTERED, recordings
 from .spelling import spelled
 from .takes import DRAWN, LEG, TAKEN_LEGS, TAKES
 
@@ -216,16 +218,31 @@ def _first_takes(say: dict[str, str], language: str) -> list[Call]:
     return [Call(key, words[key], _mood(key), drawn.get(key, "")) for key in order]
 
 
+def _sayings(language: str, cheek: str) -> list[Call]:
+    """What the caller has to say besides the numbers, up to a level, see sayings.py."""
+    return [
+        Call(one.key, one.text, Mood(one.mood)) for one in recordings(language, cheek)
+    ]
+
+
 def pack_calls(
-    say: dict[str, str], language: str, feeling: Feeling, *, acts: bool = False
+    say: dict[str, str],
+    language: str,
+    feeling: Feeling,
+    *,
+    acts: bool = False,
+    cheek: str | None = None,
 ) -> list[Call]:
     """Everything that a pack says, the most useful first: `say` are the messages of the
-    integration in the `language` of the voice, and `acts` is whether its engine makes
-    something of drawn words. The words are spelled for the engine."""
+    integration in the `language` of the voice, `acts` is whether its engine makes
+    something of drawn words, and `cheek` is how far its sayings go, None without any. The
+    words are spelled for the engine."""
     calls = _first_takes(say, language)
     if feeling is not Feeling.SOBER:
         useful = len(_by_worth())
-        calls = [*calls[:useful], *_takes(say, language), *calls[useful:]]
+        sayings = _sayings(language, cheek) if cheek else []
+        takes = _takes(say, language)
+        calls = [*calls[:useful], *takes, *sayings, *calls[useful:]]
         # The numbers of the loud scores once more, for what is left.
         lefts = _numbers(range(LOUD_SCORES, HIGHEST_OUT + 1))
         calls += [Call(f"c_{left}", left) for left in lefts]
@@ -244,5 +261,7 @@ def _for_engine(call: Call, language: str, feeling: Feeling, acts: bool) -> Call
 
 # The files of all calls of a recorded pack, whatever its language.
 CALLS = frozenset(
-    call.file for call in pack_calls(defaultdict(str), "en", Feeling.LIVELY)
+    call.file
+    for language in LANGUAGES
+    for call in pack_calls(defaultdict(str), language, Feeling.LIVELY, cheek=UNFILTERED)
 )

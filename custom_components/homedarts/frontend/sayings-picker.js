@@ -54,6 +54,8 @@ export function sayingsElements(Base) {
       this._asked = null;
       this._sure = false;
       this._error = "";
+      // Whether the voice of the card has no sayings.
+      this._mute = false;
       this.shadowRoot.addEventListener("click", (event) => {
         const { sample, sure } = event.target.closest("button")?.dataset ?? {};
         if (sample) this._sample(sample);
@@ -91,13 +93,26 @@ export function sayingsElements(Base) {
     async _load() {
       if (!this._hass || !this.isConnected) return;
       const [device, lang] = [this._device, language(this._hass)];
-      if (!device || this._asked === device) {
+      const asked = [device, voicePackName(this._context?.pack)].join();
+      if (!device || this._asked === asked) {
         this._draw();
         return;
       }
-      this._asked = device;
+      this._asked = asked;
       this._told = null;
+      this._mute = await this._lacks();
       await this._ask({ type: "homedarts/sayings", device_id: device, language: lang }, (told) => (this._told = told));
+    }
+
+    async _pack() {
+      const pack = voicePackName(this._context?.pack);
+      return pack ? voicePack(await this._hass.callWS({ type: "homedarts/voice_pack", pack }).catch(() => null)) : null;
+    }
+
+    // Whether the card speaks with a pack that has recorded none of them: nobody hears them then.
+    async _lacks() {
+      const voice = await this._pack();
+      return voice !== null && ![...voice.sounds.keys()].some((sound) => sound.startsWith("say_"));
     }
 
     // Asks Home Assistant, and shows its answer, or its error in its own words.
@@ -136,11 +151,10 @@ export function sayingsElements(Base) {
       const hass = this._hass;
       const saying = this._told.sayings.find((one) => one.id === id);
       const name = profileNames(hass)[0] ?? SOMEBODY;
-      const pack = voicePackName(this._context?.pack);
-      const context = pack && sampleContext();
+      const context = voicePackName(this._context?.pack) && sampleContext();
       silenceCaller();
       const round = callerVoice.round;
-      const voice = context && voicePack(await hass.callWS({ type: "homedarts/voice_pack", pack }).catch(() => null));
+      const voice = context && (await this._pack());
       if (round !== callerVoice.round) return;
       const sounds = voice ? sayingSounds(saying, name) : [];
       if (sounds.length && sounds.every((sound) => voice.sounds.has(sound))) {
@@ -182,6 +196,11 @@ export function sayingsElements(Base) {
       );
     }
 
+    // Swearing is neither written nor played where nobody may hear it.
+    _levels({ children, cheek }) {
+      return SAYINGS_CHEEK.slice(0, children ? 1 : SAYINGS_CHEEK.indexOf(cheek) + 1);
+    }
+
     _settingsHtml({ settings, sayings }) {
       const { often, cheek, children, spared } = settings;
       const t = (key, values) => escapeHtml(this._t(key, values));
@@ -200,15 +219,20 @@ export function sayingsElements(Base) {
       const childrenHtml = this._option("checkbox", "children", "on", children, t("sayings_children"), { hint: this._t("sayings_children_hint") });
       const players = [...new Set([...profileNames(this._hass), ...spared])];
       const sparedHtml = players.map((name) => this._option("checkbox", "spared", name, spared.includes(name), escapeHtml(name))).join("");
+      const levels = this._levels(settings);
+      const listed = sayings.filter((saying) => levels.includes(saying.cheek));
+      const names = SAYINGS_CHEEK.slice(levels.length).map((value) => this._t(`sayings_${value}`));
+      const more = names.length ? `<p>${t("sayings_more", { count: sayings.length - listed.length, levels: names.join(", ") })}</p>` : "";
       return (
+        (this._mute ? `<p class="box">${t("sayings_mute")}</p>` : "") +
         part(t("sayings_often_title"), `<div class="row">${oftenHtml}</div>`) +
         part(t("sayings_cheek_title"), cheekHtml + sure + childrenHtml) +
         (players.length ? part(t("sayings_spared"), `<div class="row">${sparedHtml}</div>`) : "") +
-        `<details class="part"><summary>${t("sayings_all", { count: sayings.length })}</summary>${this._listHtml(settings, sayings)}</details>`
+        `<details class="part"><summary>${t("sayings_all", { count: listed.length })}</summary>${this._listHtml(settings, listed)}${more}</details>`
       );
     }
 
-    // Every saying, by its moment.
+    // Those that somebody may hear, by their moments.
     _listHtml({ banned }, sayings) {
       const moments = [...new Set(sayings.map(({ moment }) => moment))];
       const row = ({ id, say, cheek }) => {
