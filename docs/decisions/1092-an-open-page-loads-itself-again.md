@@ -1,0 +1,36 @@
+---
+description: "Why an open page asks which cards Home Assistant has and loads itself again for a new version, and why it waits until nobody misses it."
+---
+
+# An open page loads itself again for new cards
+
+- Status: accepted
+- Date: 2026-12-26
+
+## Context
+
+The address of the cards has their version in it, so a page that is loaded after an update gets the new ones. A page that is open keeps the old ones. A scoreboard on the wall is on for days and weeks, and nobody loads it again. Such a page isn't even the old version as a whole: the skins, the films and the small surprises are files of their own, and one that it asks for only after the update comes from the new version.
+
+Home Assistant reloads a page only for a new version of its own frontend, and only where that has a service worker. Its `frontend/subscribe_extra_js` tells of modules that are added while the page is open; its frontend doesn't use it, and after a restart it says nothing of what changed.
+
+## Options
+
+1. **Say it.** A hint "A new version is there, tap to load it", as Home Assistant has for itself. A screen beside the board that nobody taps for days stays old.
+2. **Load the page at once,** as the connection comes back. Simple, but the restart may come in the middle of a game, a tournament or while somebody edits the dashboard.
+3. **Load the page when nobody misses it.**
+
+## Decision
+
+Option 3, in `new-version.js`. The page asks `homedarts/cards` as it loads and each time its connection comes back, and compares the folder of the cards with that in its own address. For other cards, it loads itself again as idle mode begins, or once nobody has touched it and no dart has landed for five minutes. A running game and a tournament hold it, but no longer than six hours without a dart, as one that was left would hold it for ever. So do an open dialog, something unsaved, the edit mode, a text field and a tab in the background: Home Assistant tells the first two by `history.state` and `isDirtyState`.
+
+Once for each version: the page notes in the storage of its tab which version it loaded itself again for. Where the old files come all the same, it stays and says so to the next person who touches it.
+
+The browser gives full screen only for a tap. A hint in place of the reload would keep every screen in full screen on the old version, and those are the ones that are always on. So the page notes that the scoreboard filled the screen, fills the page with it afterwards, as on an iPhone, and asks for the whole screen with the first tap. Home Assistant builds the dashboard anew each time its connection comes back, which ended full screen as well, so the same helps there.
+
+The browser test changes the version with a stand-in (`tests/e2e/offline/stand_in_update`), as it can't restart Home Assistant with other files.
+
+## Consequences
+
+- The first version that has this still needs a reload by hand.
+- Whatever a page must not lose has to say so in `free()` of `new-version.js`.
+- The TV of Home Assistant Cast is left out: a reload would end what it shows.

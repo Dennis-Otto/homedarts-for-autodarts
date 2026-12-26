@@ -168,6 +168,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.event_signal = event_signal(entry.entry_id)
         self.reports = BoardReports(hass, entry.entry_id, self)
         self.games = BoardGames(self.reports, dt_util.now())
+        self.games.practice.clock = dt_util.now
         self.games.key = entry.entry_id
         # The options flow checked them; a hand-edited store may hold anything.
         self.games.plans.custom = own_plans(entry.options.get(CONF_PLANS, [])) or ()

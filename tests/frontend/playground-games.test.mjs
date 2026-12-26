@@ -15,7 +15,7 @@ test("a move is what it changes in the state before it", () => {
   const games = new Games({
     small: {
       players: 2,
-      facts: [{ id: 7, type: "dart" }, { id: 8, type: "visit", points: 180 }, { id: 9, type: "visit", points: 60 }],
+      facts: [{ id: 7, type: "dart" }, { id: 8, type: "visit", worth: { value: 180, unit: "points" } }, { id: 9, type: "visit", points: 60 }],
       moves: [
         { beds: [], game: { state: "501", player: 1, moments: [] }, rows: { 0: { name: "Alex", left: 501 }, 1: { name: "Sam", left: 501 } } },
         { beds: ["T20"], game: { state: "441", moments: [0, 1] }, rows: { 0: { left: 441 } } },
@@ -31,7 +31,7 @@ test("a move is what it changes in the state before it", () => {
   assert.deepEqual(dart.game, {
     state: "441",
     player: 1,
-    moments: [{ id: 7, type: "dart" }, { id: 8, type: "visit", points: 180 }],
+    moments: [{ id: 7, type: "dart" }, { id: 8, type: "visit", worth: { value: 180, unit: "points" } }],
     scores: [{ name: "Alex", left: 441 }, { name: "Sam", left: 501 }],
   });
   assert.equal(start.game.scores[0].left, 501);

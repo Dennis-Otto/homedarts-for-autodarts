@@ -6,6 +6,7 @@ import math
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from .facts import POINTS
 from .practice import GAMES
 
 # Record -> whether a higher value is better.
@@ -74,6 +75,17 @@ def _key(name: str) -> str:
 
 def _name(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+def points_counted(score: int, worth: dict[str, Any] | None) -> int | None:
+    """The points of a visit for the highest one, given what the beds score and what the
+    visit is worth in its game, see facts.Worth: all of them without a game, what an X01
+    leg takes off, and none where a game counts marks, strokes or lives. A training game
+    that gives more points than the beds has points of its own."""
+    if worth is None:
+        return score
+    counts = worth["unit"] == POINTS and worth["value"] <= score
+    return worth["value"] if counts else None
 
 
 class PersonalRecords:

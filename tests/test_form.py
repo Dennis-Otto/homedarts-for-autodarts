@@ -94,7 +94,7 @@ def test_every_column_of_the_table_goes_both_ways():
 def test_nobody_knows_a_stranger():
     player = Form()
     assert not player.known and player.stored() == {}
-    assert player.levels() == pytest.approx((GUESS, GUESS, GUESS))
+    assert player.levels() == pytest.approx((GUESS, GUESS, 0.95 * GUESS))
     # A dart at a double alone says nothing of the points.
     player.follow(Effort(tries=1))
     assert not player.known and player.levels().doubles < GUESS
@@ -132,6 +132,30 @@ def test_a_180_makes_nobody_a_pro_and_two_good_visits_show():
     for _ in range(3):
         player.follow(x01(15))
     assert player.levels().points < 45 - 8
+
+
+def test_a_first_180_makes_a_stranger_no_pro_either():
+    player = Form()
+    player.follow(x01(180))
+    assert 60 < player.levels().points < 80
+    # The next visits say how it was.
+    for _ in range(3):
+        player.follow(x01(45))
+    assert player.levels().points < 55
+
+
+def test_the_form_of_a_weak_player_isnt_taken_for_better_than_it_is():
+    """Whose visits can't be worse than nothing, and good ones stand out."""
+    levels = known(8).levels()
+    assert levels.points == pytest.approx(0.85 * 8, abs=0.1)
+    # Without a jump between the levels, and as it is from 15 on, in Cricket from 45 on.
+    assert known(15).levels().points == pytest.approx(15)
+    assert known(30).levels().marks == pytest.approx(0.95 * 30)
+    assert known(45).levels() == pytest.approx((45, 45, 45), abs=1)
+    row = [known(level).levels() for level in range(5, 60)]
+    for column in ("points", "marks"):
+        values = [getattr(levels, column) for levels in row]
+        assert values == sorted(values)
 
 
 def test_what_a_player_has_shown_stays_for_a_while():

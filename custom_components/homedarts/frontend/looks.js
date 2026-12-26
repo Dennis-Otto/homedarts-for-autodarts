@@ -15,12 +15,16 @@ import {
   aimBeds,
   botHunts,
   bullOffLeaders,
+  dartWorths,
   deadDarts,
   gameName,
+  greatOf,
   highestCheckout,
   over,
   targetText,
   WORLD_TARGETS,
+  worthText,
+  worthView,
 } from "./games.js";
 import { planName } from "./plans.js";
 
@@ -32,12 +36,14 @@ const LOOK_TOOLS = {
   cssColor,
   dartKey,
   dartPoints,
+  dartWorths,
   deadDarts,
   documentation,
   fill,
   formatNumber,
   formatPercent,
   gameName,
+  greatOf,
   highestCheckout,
   hitLabel,
   language,
@@ -52,6 +58,8 @@ const LOOK_TOOLS = {
   translate,
   visitThrows,
   WORLD_TARGETS,
+  worthText,
+  worthView,
 };
 
 // How long the middle of a card stays empty for its look: the standard one would only flash.

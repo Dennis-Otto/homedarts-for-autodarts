@@ -74,9 +74,27 @@ export const VIEW = {
     about: "The number of the match or the training game, which tells one from the next",
   },
   fresh: { type: "boolean", about: "Whether the match has seen no dart yet; false in a training game" },
+  worth: {
+    type: "Worth | null",
+    about: "What the visit on the board is worth in the game, whatever its beds are; null before its first dart and in the bull-off",
+  },
+};
+
+const UNITS = '"points" | "marks" | "strokes" | "runs" | "lives" | "killer" | "number" | "hits"';
+const worth = {
+  value: { type: "number", about: "How many; below 0 for a visit that halves the score, costs a double or the own life" },
+  unit: { type: UNITS, about: "What the game counts; words for it are in worthText() of games.js" },
 };
 
 export const TYPES = {
+  Worth: {
+    ...worth,
+    darts: {
+      type: "DartWorth[]",
+      about: "What each dart of the visit is worth by itself; empty where it is worth its bed",
+    },
+  },
+  DartWorth: worth,
   X01: {
     ...match,
     game: { type: "number", about: "The score that the game starts from, such as 501" },

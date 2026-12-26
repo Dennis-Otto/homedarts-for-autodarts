@@ -90,7 +90,7 @@ export class Show {
       (fact, light, facts) => this.filmFor(fact, light, facts),
       (fact, light, facts) => this.skinned(fact, light, facts),
       (fact, light, facts) => this.stickerFor(fact, light, facts),
-      ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t })] : []),
+      ...(time.only ? [(fact) => words(fact, { names: this.names, t: this.t, greatOf: card.greatOf, worthText: card.worthText })] : []),
       (fact, light) => (fact.type === "highlight" && !light ? this.replayOf(fact) : undefined),
     ].map(ruled);
     this.tension = new Tension(this.board, {

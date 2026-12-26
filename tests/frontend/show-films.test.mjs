@@ -12,7 +12,7 @@ const FOLDER = "media-source://media_source/local/homedarts/films";
 
 const fact = (type, more = {}) => ({ id: 1, type, seat: 1, ...more });
 const visit = (points, more = {}) =>
-  fact("visit", { beds: ["T20", "T20", "T20"], points, scored: points, bust: false, ...more });
+  fact("visit", { beds: ["T20", "T20", "T20"], points, worth: { value: points, unit: "points" }, bust: false, ...more });
 const film = (file, moment, more = {}) => ({
   ...{ file, moment, player: null, picture: false, size: 1000, changed: 1, url: `/media/${file}?authSig=x` },
   ...more,
@@ -89,8 +89,9 @@ test("a moment gets the film that says it best, by chance one of several, and a 
     ["26-alex.mp4", "26.mp4", "26.mp4"]
   );
   // What the game counts, where it counts points; a bust and a visit that ended early have none.
-  assert.equal(of(visit(60, { scored: 0 })), "0.gif");
-  assert.equal(of(visit(180, { scored: null })), "180+2.mp4");
+  assert.equal(of(visit(60, { worth: { value: 0, unit: "points" } })), "0.gif");
+  assert.deepEqual(["marks", "strokes"].map((unit) => of(visit(180, { worth: { value: 26, unit } }))), [null, null]);
+  assert.equal(of(visit(180, { worth: null })), null);
   assert.deepEqual([of(visit(180, { bust: true })), of(visit(0, { beds: ["MISS"] }))], [null, null]);
   assert.deepEqual(
     [40, 100, 170, null].map((checkout) => of(fact("leg_won", { checkout }))),

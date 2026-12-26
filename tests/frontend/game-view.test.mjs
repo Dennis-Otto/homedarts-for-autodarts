@@ -60,6 +60,7 @@ function objectsByType() {
     const { field, type } = PARTS[view.mode];
     collect(type, view[field], game);
     if (view.plan) collect("Plan", view.plan, game);
+    if (view.worth) collect("Worth", view.worth, game);
   }
   return found;
 }

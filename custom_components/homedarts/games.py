@@ -34,7 +34,7 @@ from .profiles import clean_name, valid_name
 from .progress import Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
-from .records import LEG_RECORDS, PersonalRecords
+from .records import LEG_RECORDS, PersonalRecords, points_counted
 from .scoring import BULL_25_50, points
 from .tournament import (
     FINISHED,
@@ -343,6 +343,8 @@ class BoardGames:
                 self.practice.facts.best(attributes, False, now)
             announced.append((kind, attributes, source))
             if kind == "visit_completed":
+                if not attributes.get("bot"):
+                    self.training.weigh(self.practice.worth(ended=True))
                 self._checkpoint(attributes, reports, records)
                 self._book_visit(source, now, bot=attributes.get("bot") is True)
         if (positions := _throw_positions(state)) is not None:
@@ -376,6 +378,7 @@ class BoardGames:
         if self._ahead[0] == visit["id"]:
             return self._ahead[1]
         thrown = visit_details(self.training.visit(), self.bull_mode)
+        thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
         bests = [
             (visit["seat"], best)
             for best in self.records.beaten("visit_completed", thrown)
@@ -444,6 +447,11 @@ class BoardGames:
                 result.extend(self.progress.improved(since, now.date()))
             # The bot sets no personal bests and throws no darts of the day.
             if not attributes.get("bot") and kind not in RESULT_EVENTS:
+                if kind == "visit_completed":
+                    # The game still has the visit, and knows which points count.
+                    worth = self.practice.worth(ended=True)
+                    counted = points_counted(attributes["score"], worth)
+                    attributes = {**attributes, "score": counted}
                 result.extend(self.records.observe(kind, attributes, now))
         for kind, attributes in booked or []:
             if not attributes.get("bot"):

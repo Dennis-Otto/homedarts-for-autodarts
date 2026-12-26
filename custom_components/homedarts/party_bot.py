@@ -272,7 +272,7 @@ def goal(
     seat: int,
     darts: list[dict[str, Any]],
     level: float,
-    closer: int = 0,
+    closer: float = 0,
     seed: str = "",
 ) -> Goal | None:
     """Where the bot in this seat aims after the darts of its visit so far, from so many

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import random
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
@@ -71,7 +71,7 @@ from .party import (
 )
 from .party_bot import Goal
 from .profiles import Profiles, clean_name, renamed_seats
-from .rival import EVEN, MOODS, WAITS, Rival
+from .rival import CLOSEST, EVEN, MOODS, WAITS, Rival
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -353,6 +353,9 @@ class PracticeGame:
         # board, and whether a player did since its last one.
         self.bot_tries = 0
         self._moved = False
+        # The time now, for what happens without a dart; without a clock, no evening is
+        # over before its next one.
+        self.clock: Callable[[], datetime] | None = None
         # A start score of their own per player; 0 plays the game's.
         self.starts = [0] * MAX_PLAYERS
         self.golf_holes = GOLF_HOLES[0]
@@ -1237,10 +1240,11 @@ class PracticeGame:
         ]
 
     def _form(self, index: int) -> Form:
-        """The form of the player in a seat: what the evening says, and where it says
-        nothing yet, the statistics."""
+        """The form of the player in a seat: what the evening says, unless it is over,
+        and where it says nothing yet, the statistics."""
         seat = self.seated(index)
-        share = self.evening.known(seat)
+        over = self.clock is not None and self.evening.over(self.clock())
+        share = None if over else self.evening.known(seat)
         form = Form.restored(share.form if share else {})
         profile = self.profiles.players.get(key_of(seat.name or ""))
         if profile:
@@ -1270,10 +1274,14 @@ class PracticeGame:
         return self.mode.skill == "marks"
 
     @property
-    def bot_closer(self) -> int:
+    def bot_closer(self) -> float:
         """How many steps closer to the board the bot stands."""
-        more = WAITS[self.rival.mood] if self.bot_adapts else 0
-        return steps(self.bot_level, self.bot_tries, self.mode.skill == "marks", more)
+        marks = self.mode.skill == "marks"
+        if not self.bot_adapts:
+            return steps(self.bot_level, self.bot_tries, marks)
+        mood = self.rival.mood
+        closer = steps(self.bot_level, self.bot_tries, marks, WAITS[mood])
+        return min(closer, CLOSEST[mood])
 
     @property
     def bot_pause(self) -> float:
@@ -1587,6 +1595,19 @@ class PracticeGame:
         if self.bulling or self.over or not self._thrown():
             return {}
         return self.mode.visit_result()
+
+    def worth(self, ended: bool = False) -> dict[str, Any] | None:
+        """What the visit on the board is worth in the game so far, see facts.Worth, with
+        each of its darts where one is worth something else than its bed; with `ended`,
+        what the whole visit was worth, now that its darts are pulled. None in a bull-off
+        and for darts thrown before the game started."""
+        if self.bulling or not self._thrown():
+            return None
+        count = self.mode.count(ended)
+        if count is None or count.worth is None:
+            return None
+        each = {} if ended else {"darts": [dart.told() for dart in count.each]}
+        return {**count.worth.told(), **each}
 
     def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
@@ -2381,6 +2402,8 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        # What the visit is worth in the game, which its beds don't say.
+        game["worth"] = self.worth()
         self._show_darts(game, evening)
         return game
 

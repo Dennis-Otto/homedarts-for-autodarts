@@ -33,6 +33,8 @@ from custom_components.homedarts.media_source import (
     MONTHS,
     SHORT_DATES,
 )
+from custom_components.homedarts.moods import Feeling, Mood
+from custom_components.homedarts.pack_calls import NUMBERED_LEGS
 from custom_components.homedarts.practice import (
     GAME_OPTIONS,
     MAX_LEGS,
@@ -46,7 +48,6 @@ from custom_components.homedarts.services import (
     START_GAME_SCHEMA,
 )
 from custom_components.homedarts.tournament import NAMED_STAGES
-from custom_components.homedarts.voices import NUMBERED_LEGS
 
 from .local_helpers import entity_id, setup_local
 
@@ -421,6 +422,9 @@ CARD_TEXT_FAMILIES = (
     ("tournament_about_", ""),
     ("tournament_stage_", ""),
     ("trend_", ""),
+    ("voice_feeling_", ""),
+    ("voice_mood_", ""),
+    ("voice_try_", ""),
     ("wild_", ""),
     ("", "_alone"),
     ("", "_entity"),
@@ -481,6 +485,9 @@ CARD_TEXT_SOURCES = {
     ("achievement_", "_goal"): frozenset(ACHIEVEMENTS),
     ("drill_", ""): frozenset(DRILLS),
     ("tournament_stage_", ""): frozenset(NAMED_STAGES),
+    ("voice_feeling_", ""): frozenset(Feeling),
+    ("voice_mood_", ""): frozenset(Mood),
+    ("voice_try_", ""): frozenset(Mood),
 }
 
 

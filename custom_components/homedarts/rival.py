@@ -31,16 +31,20 @@ from .form import GUESS, Levels
 KIND, EVEN, TOUGH = "kind", "even", "tough"
 MOODS = {KIND: 0.88, EVEN: 1.0, TOUGH: 1.14}
 # With real beginners it steps closer to the board like every weak bot, but only while
-# nobody gets anywhere, and so many visits later: its players may be close to it.
+# nobody gets anywhere, so many visits later, and no further than half a step of those,
+# or a whole one as a challenge: most of its players stay at the line, and further steps
+# would win it the leg.
 WAITS = {KIND: 10, EVEN: 5, TOUGH: 2}
+CLOSEST = {KIND: 0.5, EVEN: 0.5, TOUGH: 1.0}
 # How much of the way down it goes with a visit once the end of a leg is near.
 SLACKENS = 0.5
 # Its spells, as a part of its level: how far those of a leg and of a visit stray, and
 # how much of the last one each visit keeps.
 LEG_SPELL, VISIT_SPELL, SPELL_KEPT = 0.06, 0.07, 0.75
 # It has sped up or slackened once its level is so much of the last one it was told at
-# further on, and at least so many points.
-TURNS, TURNS_LEAST = 0.1, 2.0
+# further on, and at least so many points: less than that, and an arrow would go up and
+# down beside a player who throws the same all the time.
+TURNS, TURNS_LEAST = 0.3, 6.0
 UP, DOWN = "up", "down"
 
 

@@ -10,7 +10,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
+**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
 
 ## What you need
 
@@ -106,7 +106,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
     <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
 
-- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen from top to bottom. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
+- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
 - **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
 
@@ -139,7 +139,7 @@ The scoreboard always shows what is being played, and the player at the board is
 - **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
 - **Training games:** The target in large type with the round, the points or the hit rate
 
-Along the bottom it shows the three darts of the current visit and their score, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more and for nine marks in Cricket. In place of them, the scoreboard plays [films of your own](films.md), such as a clip of a few seconds for the 180. *Celebrate with: Nothing* in the card's settings switches all of it off, and with reduced motion in the system it stays away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
+Along the bottom it shows the three darts of the current visit and [what they are worth](cards.md#what-the-visit-is-worth) in the game, such as *6 marks* in Cricket, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more, in Cricket for one of five marks or more. In place of them, the scoreboard plays [films of your own](films.md), such as a clip of a few seconds for the 180. *Celebrate with: Nothing* in the card's settings switches all of it off, and with reduced motion in the system it stays away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
 
 <img src="images/en/celebration.webp" alt="Animation: a 180 on the scoreboard. Alex throws three triple 20s, a golden glow lights up the scoreboard and confetti flies from its middle, then the scoreboard shows 321 as before" width="760">
 
@@ -271,15 +271,38 @@ The bot's turns get the darts, but no route and no target. With a [voice pack](#
 The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux; the app of Home Assistant on Android has none at all. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
 
 1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**.
-2. Under **Voice**, tap **Record a better voice**. You see the text-to-speech engines that Home Assistant has, choose a voice of your language and tap **Listen** for a sample.
-3. Tap **Record this voice** and save. It takes a few minutes and goes on when you close the page; until it is done, the browser's voice calls.
+2. Under **Voice**, tap **Record a better voice**. You see the text-to-speech engines that Home Assistant has, choose a voice of your language and [how it should call](#moods-and-party), and tap **Listen** for a sample.
+3. Tap **Record this voice** and save. It takes a few minutes and goes on when you close the page. The most important calls come first, so the voice speaks from the first minute on, and the browser's voice says what it lacks until then.
 
-<img src="images/en/caller-voice.png" alt="The voice of the caller in the settings of the automatic dashboard: the browser's voice is chosen, and below Record a better voice stands Piper, which speaks at home, with the voice Alan and the buttons Listen and Record this voice" width="520">
+<img src="images/en/caller-voice.png" alt="The voice of the caller in the settings of the automatic dashboard: below Record a better voice stand Plain, Lively and Party, then Piper, which speaks at home, with a voice that has moods, a button to hear each mood, and the buttons Listen and Record this voice" width="480">
 
 - **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
 - **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player is recorded as the first game begins, and the first call with the name waits a moment for it; a call that comes before the sound is there leaves the name out. A renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
+- **When a recording breaks off,** as when the engine ends or Home Assistant starts anew, what is there stays and speaks. A voice at home gets the rest by itself while nobody plays, any other with a tap on **Record … new calls**.
+- **Files of your own stay.** Put your own `180.mp3` into a recorded voice, and no recording, no update and no other choice ever replaces it. The settings say how many there are. A recording from before version 2.21 didn't keep what it had recorded itself: what it replaces lies in the hidden folder `.before` of the voice, in case something of yours is among it.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
-- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A voice whose provider may charge for it waits for this tap. The settings say of which voice that may be true, and whether it records the names of new players by itself is a switch there: each costs a few characters, and never more than 500 a month. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+
+### Moods and party
+
+A voice that says a 180 like the time of day is no fun. So every call has a mood: a 180 is a shout, a bust annoys, and a 26 earns you a tease. **How to call** decides how much of it the recording gets:
+
+| Choice | What you hear |
+| --- | --- |
+| **Plain** | Every call alike, as a referee says it |
+| **Lively** | The great moments have their mood, and 180, 140, 100, a bust, no score, a leg and the match come in two or three takes, so that no 180 sounds like the one before |
+| **Party** | All of that, and every other call has something more as well |
+
+How well a voice does that depends on the voice. Below a voice that has moods, there is a button for each of them, so listen before you record:
+
+- **Piper**, free and at home, has a German voice with seven moods, *thorsten_emotional*, and an English one, *semaine*, whose four moods are four people. They stand first in the list. If yours are missing, update Piper.
+- **Home Assistant Cloud** has a cheerful Conrad in German, and in English many voices that shout, whisper and grumble, such as Aria.
+- **Google Gemini** plays every mood, from Home Assistant 2026.12 on. Its free plan says only a few sentences a day, though, far fewer than a recording has.
+- **Any other voice** calls a little livelier where there is an exclamation mark, and still has all the takes.
+
+A recording of the same voice with another choice changes that recording. One from before version 2.21 gets the takes by itself, but its moods only when you record the voice once more: until then, it speaks as it always did.
+
+What was recorded, with which voice and in which mood, stands in `recipe.json` beside the sounds, so that the voice can be completed in the same way later. It has no names of players and no keys.
 
 ### Voice packs
 
@@ -319,6 +342,16 @@ When no game runs, or a match or training game is decided, and nobody throws or 
 <img src="images/en/scoreboard-idle.png" alt="Idle mode of the scoreboard: the leaderboard with Alex, Sam and Kim, their pictures, 3-dart averages and legs won" width="760">
 
 A dart, a new game or a tap anywhere ends idle mode; a new game screen you had opened comes back as you left it. `idle_panels` chooses the panels and their order, `idle_interval` how long each one shows. On devices set to reduce motion, the panels change without fading. [All panels](cards.md#idle-mode).
+
+## After an update
+
+A screen that stays on gets the cards of a new version by itself. After the update and the restart of Home Assistant, every page with a card of HomeDarts notices that there are other cards than its own, and loads itself again once nobody misses it:
+
+- **When:** as idle mode begins, or five minutes after the last tap and the last dart. A running game or tournament holds the page, unless nobody has gone on with it for six hours; so does everything that you edit, such as the dashboard, its settings while a voice is recorded, or a field that you type in, and a tab behind others.
+- **How it comes back:** in idle mode, if it was in it, with the game and its scores, and in full screen: the scoreboard fills the page at once, without Home Assistant's header and sidebar, and takes the whole screen with the first tap, as browsers want one for it. The sound of the [caller](#the-caller) comes back as after every reload. When only the connection to Home Assistant was away, full screen comes back in the same way.
+- **When the old cards come again,** from the cache of the browser or of a proxy in front of Home Assistant, the page tries it once and then says so to whoever taps it. Empty that cache and load the page again; in the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
+
+The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) keeps its cards until you cast the dashboard again.
 
 ## Stream overlay
 
@@ -379,7 +412,7 @@ overlay_color: "#FF00FF"
 - **The caller stays silent:** Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
 - **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**.
 - **The new game screen does not open:** It never opens in the preview of the card editor, and not with `lobby: false`.
-- **The screen shows an old version of the card after an update:** Reload the page. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
+- **The screen shows an old version of the card after an update:** It loads the new one by itself once nobody plays or taps, see [after an update](#after-an-update). Reload the page to have it at once. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
 - **Idle mode starts during a game:** Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`.
 - **A tap on a dart does nothing:** The dart belongs to the bot, the card has `corrections: false`, or it is the preview of the card editor.
 - **The keypad does not show:** It never shows on the TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast), where nobody taps. Elsewhere it needs the card's `keypad: true` (in the automatic dashboard: its settings, *Scoreboard view*) and *Practice manual entry* on, and it waits while the bot is at the board. On a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, and on one [over Bluetooth](bluetooth.md) once the card sets `keypad: true`. On a screen where **Keypad** at the top of the card hid it, a tap on **Keypad** shows it again.

@@ -20,7 +20,7 @@ from custom_components.homedarts.party_bot import (
     goal,
     skill_of,
 )
-from custom_components.homedarts.rival import EVEN, WAITS, Rival
+from custom_components.homedarts.rival import CLOSEST, EVEN, WAITS, Rival
 
 
 @dataclass
@@ -60,7 +60,7 @@ def visit(
     seat: int,
     level: float,
     throws: dict[str, float],
-    closer: int,
+    closer: float,
     seed: str,
     chosen: Counter[int] | None = None,
 ) -> list[dict]:
@@ -93,11 +93,13 @@ def play(
     known: bool = True,
     match: int = 3,
     longest: int = 4000,
+    joins: bool = False,
     **options: object,
 ) -> Party:
     """So many legs of players with these averages and the bot, which has a level of its
     own or adapts to them. After each match, the evening begins anew; strangers have no
-    statistics. Whoever begins changes with every leg."""
+    statistics. Whoever begins changes with every leg. The players stay at the line where
+    the bot steps closer, but for those who `joins` it."""
     rng = random.Random(seed)
     bot, rival = Bot(rng), Rival()
     rival.rng, rival.mood = rng, mood
@@ -124,7 +126,8 @@ def play(
         tries, moved, thrown = 0, False, 0
         while True:
             shown = level if level is not None else rival.level(skill)
-            closer = steps(shown, tries, more=WAITS[mood] if adapts else 0)
+            closer: float = steps(shown, tries, more=WAITS[mood] if adapts else 0)
+            closer = min(closer, CLOSEST[mood]) if adapts else closer
             turn, thrown = turn + 1, thrown + 1
             if thrown > longest:
                 raise AssertionError(f"{kind} goes on for ever: {party.stored()}")
@@ -137,8 +140,9 @@ def play(
                 )
             else:
                 own = dict.fromkeys(("points", "doubles"), players[up])
-                # Where nobody gets anywhere, a player steps closer with the bot.
-                darts = visit(bot, party, up, players[up], own, closer, str(turn))
+                # Where nobody gets anywhere, who `joins` the bot steps closer with it.
+                stands = closer if joins else 0
+                darts = visit(bot, party, up, players[up], own, stands, str(turn))
             said, near = effort(party, up, darts), ending(party)
             if up == seats - 1:
                 for fact in party.effects(up, darts):

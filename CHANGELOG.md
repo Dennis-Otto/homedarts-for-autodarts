@@ -4,6 +4,47 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.22.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.21.0...v2.22.0) (2026-12-26)
+
+### Features
+
+- **The visit says what it is worth in your game.** The tile beside the darts added up the beds, which says little outside of X01: T18, S18 and Bull were 122 in Cricket, and S2 and D2 were 6 at the second hole of Golf. It now says *6 marks* and *1 stroke*, *2 runs* in Baseball, *1 life* in Killer, the targets you hit in Round the World and the points that count in Halve-It, Shanghai, Bermuda and the training games. *Last* says the same of the visit before, and below each dart stands what that dart counts. Where there is no room for the words, the number stands alone, and a screen reader still says them. X01 and Count-Up stay as they were.
+- **Five marks and more in Cricket glow.** A visit of five, seven or nine marks is celebrated as one of 100, 140 or 180 points is in X01, on the scoreboard and on a second screen for the big moments.
+- **Golf keeps an early dart with one tap.** The last dart counts there, so stopping after a good one is a normal choice, and the button for the next player no longer asks *Confirm?*. A hole without any dart still asks.
+- **A phone lying down has more room for the scores.** With the keypad open, the title and the buttons share one row, the picture of the game gets the room of the second one, and the keys grow into the height that was empty below them.
+- **For makers of skins:** `visit.worth` and `event.worth` say what a visit is worth in every game, with the words for it in the language of the user, `dart.worth` the same of a dart, and `great` how great a visit is, from 0 to 3.
+
+### Bug fixes
+
+- **A won leg ends the visit.** After *Game shot!* with one or two darts, the keypad took another dart, and *Continue* asked *Confirm?*. Now it takes none, and one tap goes on. So does the first dart that picks your number in Killer or is thrown at the bull for who begins.
+- **After a bust, *Last* says 0.** It showed the points of the darts, such as 120, though none of them counted.
+- **In Cricket, only marks that count are called and celebrated.** Three trebles on numbers that nobody needs any more were called as nine marks and glowed in gold, and a film for 100 points or more played for darts that counted nothing.
+- **A record of points needs a game that counts points.** *New best: highest visit 114* came in Cricket as well, and after a bust. The highest visit of the board now takes only points that count. A record that Cricket has set before stays, as nobody can tell where it came from.
+- **Tactics and Wild Mouse show every row on a phone lying down.** With the keypad open, their last numbers and the points were cut off at the bottom. On a very small phone the numbers scroll, and the points stay in sight.
+
+## [2.21.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.3...v2.21.0) (2026-12-26)
+
+### Features
+
+- **The caller has feelings.** A recorded voice shouts a 180, groans at a bust and teases you for a 26, and 180, 140, 100, a bust, a leg and the match come in two or three takes, so that no 180 sounds like the one before. In *Voice*, *Record a better voice* asks how it should call: *Plain*, *Lively* or *Party*.
+- **Voices with moods come first in the list, with a button to hear each mood.** Piper has a German voice with seven of them, free and at home, and Home Assistant Cloud and Google Gemini know them as well. Any other voice calls livelier where there is an exclamation mark.
+- **A recorded voice speaks from the first minute on.** The most important calls are recorded first. When a recording breaks off, what is there stays, and the rest comes by itself or with a tap.
+- **Each recording keeps how it was made,** in the file `recipe.json` beside its sounds: the voice, its settings, and the words and the mood of every call. It has no names of players and no keys.
+- **A voice that may cost something says so before you record it,** and gets new calls only after a tap. A switch decides whether it records the names of new players by itself, never more than 500 characters a month. A voice at home still gets everything by itself while nobody plays.
+- **A voice that you recorded before gets the new takes by itself.** For its moods, record it once more: until then it speaks as it always did.
+
+### Bug fixes
+
+- **Files of your own in a recorded voice stay.** An update that brought new words replaced your own `180.mp3` as well. Now nothing does, and the settings say how many files of yours are in a voice. What an older recording has replaced lies in its hidden folder `.before`.
+- **A tap on *Record* no longer hears that a voice is being recorded,** when that is only HomeDarts filling up another one: whoever taps goes first.
+
+## [2.20.3](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.2...v2.20.3) (2026-12-26)
+
+### Bug fixes
+
+- **A screen that stays on gets a new version by itself.** Until now, an open page kept the old cards until somebody loaded it again, so an update never reached a scoreboard that is on for days. After an update, a page with a card of HomeDarts now loads itself again once nobody misses it: as idle mode begins, or after five minutes without a tap and a dart, never during a game or while you edit something. The scoreboard comes back as it was. Load each open page once more after this update; from then on, they do it themselves. [After an update](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#after-an-update) has the details.
+- **Full screen survives a lost connection.** When Home Assistant restarted or the Wi-Fi was away for a moment, the scoreboard dropped out of full screen. It now fills the page again at once, and the whole screen with the next tap.
+
 ## [2.20.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.1...v2.20.2) (2026-12-26)
 
 ### Bug fixes

@@ -216,7 +216,7 @@ class Hand(NamedTuple):
 
 
 def hand(
-    level: float, cricket: bool = False, bed: bool = False, closer: int = 0
+    level: float, cricket: bool = False, bed: bool = False, closer: float = 0
 ) -> Hand:
     """How a level throws, so many steps closer to the board. At three in a bed, which
     is hard enough, no dart slips."""
@@ -552,7 +552,7 @@ class Bot:
         level: float,
         cricket: bool = False,
         three_in_a_bed: bool = False,
-        closer: int = 0,
+        closer: float = 0,
     ) -> tuple[dict[str, Any], tuple[float, float]]:
         """A dart aimed at the bed, thrown from so many steps closer to the board: its
         segment and its position on the board."""

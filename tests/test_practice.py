@@ -128,6 +128,7 @@ def test_darts_already_thrown_do_not_count_for_a_new_leg():
             {**by_name("#1"), "now": [], "earned": []},
         ],
         "moments": [],
+        "worth": None,
         "evening": {
             "began": None,
             "last": None,

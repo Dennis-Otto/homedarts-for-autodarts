@@ -428,9 +428,12 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
   const corner = shot || next;
   // Tactics has twelve numbers and Wild Mouse ten rows; they fit the screen in smaller type.
   const size = keys.length > CRICKET_NUMBERS.length ? " many" : "";
+  // The lines that a low screen shares its height among: the names, which take two in the narrow
+  // columns of three and more, the numbers, and the points or alone the marks per round.
+  const lines = keys.length + (columns.length > 2 ? 3 : 2);
   // The next number sits above the numbers, so the chalkboard fits a landscape screen.
   return (
-    `<table class="cricket${size}">${
+    `<table class="cricket${size}" style="--rows:${lines}">${
       corner || columns.some((column) => column.head) ? `<thead><tr><th class="aim">${corner}</th>${head}</tr></thead>` : ""
     }<tbody>${rows.join("")}</tbody></table>`
   );
@@ -806,16 +809,18 @@ export function scoreboardHtml(view, ui) {
         party: () => playerTiles(partyPlayers(game, ui), ui) + (scorecard ? scorecardTable(game, ui) : ""),
         x01: () => playerTiles(x01Tiles(game, ui), ui),
       }[view.mode];
-  // A tie plays the leg again, which the banner tells like one of the bull-off.
+  // What the players have to know before they throw stands in the banner, large enough to read
+  // from there: that a tie plays the leg again, and that they may step closer, as the bot does.
   const tied = game.tied && !over(game);
+  const closer = closerNote(game, t);
   return {
     title: { cricket: cricketTitle(t, game.kind), party: t(`party_${game.kind}`) }[view.mode] ??
       `${t("practice")} ${game.game ?? ""}`.trim(),
-    meta: [closerNote(game, t), round, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
+    meta: [round, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
       .filter(Boolean)
       .join(" · "),
-    banner: tied ? t("leg_tied") : over(game) ? winnerText(game, ui) : "",
-    bannerKind: tied ? "rethrow" : "",
+    banner: tied ? t("leg_tied") : over(game) ? winnerText(game, ui) : closer,
+    bannerKind: tied ? "rethrow" : closer ? "closer" : "",
     main: main(),
   };
 }

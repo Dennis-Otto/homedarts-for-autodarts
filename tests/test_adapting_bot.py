@@ -2,6 +2,7 @@
 
 import json
 import random
+from datetime import timedelta
 
 import pytest
 
@@ -121,6 +122,24 @@ def test_a_new_level_or_no_bot_ends_it():
     assert game.bot_adapts
 
 
+def test_a_guest_of_another_evening_says_nothing_of_a_guest_today():
+    """Nobody has a name: the evening knows the seat until it is over."""
+    today = [NOW]
+    game = adapting(average=None)
+    game.clock = lambda: today[0]
+    for _ in range(4):
+        throw(game, *TON_FORTY)
+        pass_visit(game)
+    assert game.bot_level > 60
+    # The next match of the evening goes on from there.
+    game.new_match()
+    assert game.bot_level > 60
+    # Two days later, another guest begins.
+    today[0] += timedelta(days=2)
+    game.new_match()
+    assert game.bot_level == 25
+
+
 # -- after every visit -----------------------------------------------------------------
 
 
@@ -146,6 +165,10 @@ def test_it_tells_that_it_speeds_up_or_slackens():
     throw(game, "S20", "S20", "S5")
     assert shown(game)["trend"] is None
     pass_visit(game)
+    # One good visit is luck, two are more than that.
+    throw(game, *TON_FORTY)
+    assert shown(game)["trend"] is None
+    pass_visit(game)
     throw(game, *TON_FORTY)
     assert shown(game)["trend"] == "up"
     fact = game.snapshot()["moments"][-1]
@@ -167,7 +190,7 @@ def test_it_tells_that_it_speeds_up_or_slackens():
     throw(game, "S20", "S20", "S20")
     assert shown(game)["trend"] is None
     pass_visit(game)
-    for _ in range(3):
+    for _ in range(5):
         throw(game, "S1", "S1", "S1")
         pass_visit(game)
     facts = [fact["trend"] for fact in game.facts.told if fact["type"] == "bot_pace"]
@@ -407,11 +430,22 @@ def test_one_that_adapts_waits_for_its_player():
         throw(game, "S1", "MISS", "MISS")
         throw(game, "MISS", "MISS", "MISS")
     assert game.bot_tries == 0
-    game.players[0].remaining = 40
-    for _ in range(7):
+    # Its player hits nothing at all, or is close to the finish as well.
+    for remaining in (120, 40):
+        game.bot_tries, game.players[0].remaining = 0, remaining
+        for _ in range(7):
+            assert not shown(game)["closer"]
+            throw(game, "MISS", "MISS", "MISS")
+            throw(game, "MISS", "MISS", "MISS")
+        assert game.bot_tries == 7 and shown(game)["closer"]
+    # One step as a challenge, half a one otherwise, and no more: its player may well
+    # stay at the line.
+    for _ in range(5):
         throw(game, "MISS", "MISS", "MISS")
         throw(game, "MISS", "MISS", "MISS")
-    assert game.bot_tries == 7 and game.bot_closer == 1
+    assert game.bot_tries == 12 and game.bot_closer == 1
+    game.rival.mood = "even"
+    assert game.bot_closer == 0.5
 
 
 @pytest.mark.parametrize("level", [5, 8, 18])

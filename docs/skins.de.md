@@ -156,7 +156,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **`game.aim`** hat die Felder, auf die als Nächstes gezielt wird, für eine Scheibe, die du zeichnest. **`darts`** hat die Darts im Board mit der Stelle, an der sie stecken.
 - **`match`** hat das Format, das Leg, wer gewonnen hat, was der nächste Dart entscheiden kann (`stakes`) und mit welchen Feldern (`stakesBeds`). In einem Trainingsspiel ist es `null`.
 - **`game.up`** ist, wer wirft, und `null`, sobald das Spiel vorbei ist. Eine Szene, die immer jemanden zeigt, nimmt dann `match?.result?.winners[0]`.
-- **`visit`** hat die Punkte der Aufnahme, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben.
+- **`visit`** hat, was die Aufnahme im Spiel wert ist, ob sie überworfen ist, und in `events` alles, was sie bewirkt hat, etwa ein verlorenes Leben. Sag `visit.worth.words`: Das ist *6 Marks* bei Cricket, *1 Schlag* bei Golf und *26* in X01, in der Sprache des Benutzers. Die `points` der Felder sind für sechs Marks 122, und für drei Darts, die bei Cricket nichts zählen, können sie über 100 sein.
 - **`room`** ist die Größe der Szene in Pixeln, und ob ein Tastenfeld neben ihr steht.
 - **`side.lead`** sagt von 0 bis 1, wie weit eine Seite vorn liegt, in jedem Spiel gleich: 0 ist gleichauf oder hinten, 1 sind fünf gute Aufnahmen. **`game.progress`** sagt von 0 bis 1, wie nah das Leg am Ende ist. So kann sich ein Bild zu dem neigen, der führt, und Musik kann wachsen, ohne eine Regel eines Spiels in deinem Skin. Beide ändern sich mit einem Dart und nie, weil die Darts gezogen werden, außer bei einem Leg, das seine letzte Runde entscheidet, und jedes Leg beginnt mit 0. [Wie sie berechnet werden](how-it-works.de.md#wie-ein-spiel-steht)
 - **`player.dart`** ist der [kleine Dart](tricks.de.md#dein-eigener-dart), den der Spieler angezogen hat: `color`, `face` und `hat`, was der Abend gerade mit ihm macht (`hot`, `plaster`, `sleepy`), und der verdiente Umhang. Mach ihn zum Helden deiner Szenen, oder nimm nur die Farbe: Ohne eigene Wahl haben nie zwei Spieler eines Spiels dieselbe.
@@ -267,7 +267,7 @@ Auch `moment` ist eine Funktion. Die Karte fragt sie bei jedem großen Moment, e
 
 ```js
 const moment = (event, state, ui) => {
-  if (event.type === "visit" && event.points === 180) return ui.html`<div class="big">180!<small>${event.player.name}</small></div>`;
+  if (event.type === "visit" && event.great === 3) return ui.html`<div class="big">${event.worth.words}!<small>${event.player.name}</small></div>`;
   if (event.type === "match_won") return ui.film("champion.mp4");
 };
 ```
@@ -281,6 +281,7 @@ const moment = (event, state, ui) => {
 | `null` | Gar nichts |
 | `undefined`, oder kein `return` | Das normale Leuchten und Konfetti |
 
+- **Eine große Aufnahme** sagt es selbst: `event.great` ist 3 bei einer 180 und bei neun Marks in Cricket, 2 ab 140 Punkten oder sieben Marks, 1 ab 100 Punkten oder fünf Marks, sonst 0. Richte dich danach, und für das, was du schreibst, nach `event.worth.words`: Die `points` einer Aufnahme können 122 sein, wo das Spiel sechs Marks zählt oder gar nichts.
 - **Er kommt nach dem Punktestand.** Deine Szene zeichnet erst den neuen Stand, und dein Moment beginnt mit dem Bild danach: Etwas Großes aufzubauen kostet niemanden den Punktestand. Der Zustand, den du bekommst, hat ihn schon.
 - **Du musst ihn nie beenden.** Das macht der nächste Dart, ein Tipp, eine zurückgenommene Aufnahme oder die Uhr, und Bild und Ton blenden aus. Alles, was du mit `ui.frame`, `ui.play` und `ui.signal` begonnen hast, endet mit ihm.
 - **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam oder hat keine Grafikkarte, oder die großen Dateien sind noch nicht da.

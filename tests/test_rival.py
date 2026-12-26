@@ -8,7 +8,8 @@ import random
 
 import pytest
 
-from custom_components.homedarts.form import Levels
+from custom_components.homedarts.bot import Bot
+from custom_components.homedarts.form import KNOWN, POINTS, Effort, Form, Levels, does
 from custom_components.homedarts.rival import (
     DOWN,
     EVEN,
@@ -20,7 +21,7 @@ from custom_components.homedarts.rival import (
     middle,
 )
 
-from .duels import STRAIGHT, Player, duel, steady
+from .duels import STRAIGHT, Player, cricket_duel, duel, steady
 
 
 def level(points: float, doubles: float | None = None) -> Levels:
@@ -48,16 +49,32 @@ def test_it_goes_along_with_its_players_and_says_so():
     assert rival.level("points") == 40 and rival.trend is None
     assert rival.follow([level(42)], "points") is None
     assert rival.level("points") == 42 and rival.trend is None
-    assert rival.follow([level(47)], "points") == Turn(UP, 40, 47)
+    assert rival.follow([level(49)], "points") is None
+    assert rival.follow([level(53)], "points") == Turn(UP, 40, 53)
     assert rival.trend == UP
     # The arrow goes with the next visit that changes little.
-    assert rival.follow([level(48)], "points") is None and rival.trend is None
-    assert rival.follow([level(41)], "points") == Turn(DOWN, 47, 41)
+    assert rival.follow([level(54)], "points") is None and rival.trend is None
+    assert rival.follow([level(37)], "points") == Turn(DOWN, 53, 37)
     assert rival.trend == DOWN
-    # A beginner has to change by more than a part of a point.
+    # A beginner has to change by more than a few points.
     rival = bot(8)
-    assert rival.follow([level(9.5)], "points") is None
-    assert rival.follow([level(10.5)], "points") == Turn(UP, 8, 10)
+    assert rival.follow([level(12)], "points") is None
+    assert rival.follow([level(14.4)], "points") == Turn(UP, 8, 14)
+
+
+def test_the_arrow_is_calm_beside_a_player_who_throws_the_same_all_the_time():
+    """Chance alone turned it with every second visit once: now with one of five."""
+    rng = random.Random(3)
+    for average in (15, 30, 45, 60, 90):
+        thrower, form, rival, turns = Bot(rng), Form(), Rival(), 0
+        form.points.know(does(average, POINTS), KNOWN)
+        rival.meet([form.levels()], "points")
+        for _ in range(500):
+            darts = [thrower.throw("T20", average)[0] for _ in range(3)]
+            points = sum(dart["number"] * dart["multiplier"] for dart in darts)
+            form.follow(Effort(points=points, left=501))
+            turns += rival.follow([form.levels()], "points") is not None
+        assert turns <= 100
 
 
 def test_towards_the_end_of_a_leg_it_slackens_more_slowly():
@@ -101,7 +118,7 @@ def test_it_has_good_and_bad_spells_that_it_doesnt_show():
 def test_a_store_brings_it_back():
     rival = bot(47, TOUGH)
     rival.leg()
-    rival.follow([level(60, 33)], "points")
+    rival.follow([level(64, 33)], "points")
     rival.threw()
     saved = rival.stored()
     again = Rival()
@@ -121,6 +138,7 @@ def test_a_store_brings_it_back():
 
 @pytest.mark.parametrize("average", [15, 30, 45, 60, 90])
 def test_against_a_known_player_every_second_leg_is_won(average):
+    """The player stays at the line, whatever the bot does."""
     score = duel(Player(steady(average), known=average), 450, seed=average)
     assert 42 <= score.share <= 60
     # Close: the loser is about a visit away.
@@ -165,8 +183,26 @@ def test_a_leg_without_double_out_is_as_even():
         assert 38 <= score.share <= 60
 
 
-def test_two_real_beginners_find_an_end():
-    """Nobody hits a double: both step closer, and none of 200 legs takes for ever."""
-    score = duel(Player(steady(8), 8), 200, seed=5)
-    assert 36 <= score.share <= 58
-    assert max(score.visits) <= 150
+@pytest.mark.parametrize("joins", [False, True])
+@pytest.mark.parametrize("average", [8, 15])
+def test_two_real_beginners_find_an_end(average, joins):
+    """Nobody hits a double: the bot steps closer. It is as even for a player who stays at
+    the line as for one who steps closer, too, and no leg takes for ever."""
+    score = duel(Player(steady(average), average), 450, seed=5, joins=joins)
+    assert 38 <= score.share <= 60
+    assert max(score.visits) <= 450
+
+
+@pytest.mark.parametrize("average", [11, 15, 20, 30, 45, 60])
+def test_cricket_is_as_even(average):
+    score = cricket_duel(average, 300, seed=average)
+    assert 41 <= score.share <= 63
+    assert max(score.visits) <= 600
+
+
+def test_the_first_leg_of_a_stranger_isnt_given_away():
+    """Of somebody unknown, the first leg goes to who plays it better, not to one side."""
+    for average, most in ((15, 72), (30, 72), (60, 78), (90, 88)):
+        score = duel(Player(steady(average)), 900, seed=average)
+        first = score.won[::3]
+        assert 36 <= 100 * sum(first) / len(first) <= most

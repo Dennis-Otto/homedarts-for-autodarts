@@ -117,8 +117,11 @@ SHOWS = (
         1,
         {"bot_adapts": True},
         ("bot_pace",),
-        first=("S20 S5 S1", "S20 S20 S5", "T20 T20 S20", "T20 T20 T20", "S5 S1 S5"),
-        moves=60,
+        first=(
+            *("S20 S5 S1", "S20 S20 S5", "T20 T20 S20", "S20 S20 S20", "S5 S1 S5"),
+            *("S5 T20 S1", "S1 S5 MISS", "S20 S1 S1", "MISS S1 S5"),
+        ),
+        moves=70,
     ),
     # Nobody hits a double: the beginner that the bot is steps closer to the board.
     Show(

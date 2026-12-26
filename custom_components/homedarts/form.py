@@ -65,7 +65,7 @@ GUESS = 25.0
 # the mean of all visits, so that the first ones say the most.
 SHORT, LONG = 0.3, 0.1
 # The visits that what is known beforehand counts as: a guess, and the statistics.
-GUESSED, KNOWN = 0.6, 5.0
+GUESSED, KNOWN = 0.2, 5.0
 # The visits after which a player has shown something, the part of it that the form
 # keeps at least, and how much of it each visit leaves. Chance shows more than is there:
 # a part of what the visits stray is taken off.
@@ -77,12 +77,15 @@ FAR = 1.4
 # A visit at one number strays so far that it says only so much of one at the treble 20:
 # with more, chance alone would make the bot better than its players.
 SAYS = 0.4
+# The form of a weak player looks better than the player is: no visit brings less than
+# nothing, so the good ones stand out, and what they have shown stays. So much of the
+# level counts, at the points and the doubles and in Cricket; worked out in the matches
+# of the tests, so that players of every level win about as often.
+WEAK_POINTS: Final = ((8, 0.85), (15, 1.0))
+WEAK_MARKS: Final = ((9, 0.53), (15, 0.87), (20, 0.95), (30, 0.95), (45, 1.0))
 # The darts at a double that the level of the player counts as, the most that the
 # statistics do, and how much of the earlier ones each dart leaves.
 DOUBLES_GUESSED, DOUBLES_KNOWN, DOUBLES_KEPT = 6, 20, 0.98
-# But at least as many as bring so much of a hit: a beginner hits a double so seldom that
-# a single one says little.
-HIT_GUESSED = 0.5
 # What is left of an X01 leg when the visits no longer go for points alone: so much and
 # so many visits of the player more, and never more than a hundred.
 TOO_CLOSE, UP_TO = 30, (100, 1.5)
@@ -164,7 +167,7 @@ class Memory:
         strays = min(least + part * self.now / worth, most) * worth
         self.seen += says
         # A stranger may be far from the guess: the first visits count further.
-        far = strays * FAR * (1 + 2 / self.seen)
+        far = strays * FAR * (1 + 1 / self.seen)
         for name, weight in (("short", SHORT), ("long", LONG)):
             known = getattr(self, name)
             step = min(max(value - known, -far), far)
@@ -274,11 +277,11 @@ class Form:
         points = level_of(self.points.now, POINTS) if self.points.seen else None
         marks = level_of(self.marks.now, MARKS) if self.marks.seen else None
         scoring = next(one for one in (points, marks, GUESS) if one is not None)
-        usual = does(scoring, DOUBLES)
-        guessed = max(DOUBLES_GUESSED, HIT_GUESSED / usual)
-        share = (self.hits + usual * guessed) / (self.tries + guessed)
+        usual = does(scoring, DOUBLES) * DOUBLES_GUESSED
+        share = (self.hits + usual) / (self.tries + DOUBLES_GUESSED)
+        double, throws = level_of(share, DOUBLES), scoring if marks is None else marks
         return Levels(
-            scoring,
-            level_of(share, DOUBLES),
-            scoring if marks is None else marks,
+            scoring * between(WEAK_POINTS, scoring),
+            double * between(WEAK_POINTS, double),
+            throws * between(WEAK_MARKS, throws),
         )
