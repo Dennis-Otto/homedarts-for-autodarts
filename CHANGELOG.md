@@ -4,6 +4,12 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.20.2](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.1...v2.20.2) (2026-12-26)
+
+### Bug fixes
+
+- **The caller falls silent when you throw.** What you require, the route of a checkout and the next target end with your dart, in the middle of a word and in every voice, also when there is nothing new to say. After the last dart of a visit, you hear at once what the visit brought: if you throw quickly or while the caller speaks, the dart itself isn't called before it, and no target follows any more. The next target of a training game comes when the next visit begins.
+
 ## [2.20.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.20.0...v2.20.1) (2026-12-25)
 
 ### Fixed
