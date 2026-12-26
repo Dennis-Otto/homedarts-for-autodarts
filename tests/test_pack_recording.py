@@ -48,6 +48,7 @@ from .test_voice_recorder import (
     board,  # noqa: F401
     commands,  # noqa: F401
     engine,  # noqa: F401
+    names_of,
     played,
     record,
     speaks_at,
@@ -141,14 +142,14 @@ async def test_a_file_of_somebodys_own_stays_whatever_is_recorded(
     (pack / "45.mp3").write_bytes(same)
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
     # The one of the same size is seen once it would be replaced.
-    assert (listed["own"], listed["missing"]) == (2, 0)
+    assert (listed["own"], listed["missing"]) == (3, 0)
     for feeling in ("party", "sober", "lively"):
         await record(hass, client, voice=VOICE, feeling=feeling)
         for file in ("180.mp3", "alex.mp3", "180+9.mp3"):
             assert (pack / file).read_bytes() == mine, file
         assert (pack / "45.mp3").read_bytes() == same
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
-    assert (listed["own"], listed["missing"]) == (3, 0)
+    assert (listed["own"], listed["missing"]) == (4, 0)
     # The action, too, brings them along into the pack that takes the place of this one.
     recorded(pack / "names", "sam.mp3")
     await generate(hass, pack=PACK)
@@ -156,6 +157,80 @@ async def test_a_file_of_somebodys_own_stays_whatever_is_recorded(
         assert (pack / file).read_bytes() == mine, file
     assert (pack / "names" / "sam.mp3").is_file()
     assert "180" not in recipe_of(pack)["sounds"] and "60" in recipe_of(pack)["sounds"]
+
+
+async def test_the_name_of_somebody_who_is_gone_leaves_nothing_behind(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Not even the copy that a recording has put aside."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = board.folder / PACK
+    # A pack of 2.20 doesn't say what was recorded for its names.
+    saved = json.loads((pack / MARK).read_text("utf-8"))
+    del saved["spoken"]
+    (pack / MARK).write_text(json.dumps(saved), "utf-8")
+    await record(hass, client, voice=VOICE)
+    assert (pack / BEFORE / "alex.mp3").is_file()
+    await board.local.async_delete_player("Alex")
+    await spoken(hass)
+    assert not list(pack.rglob("*alex*"))
+
+
+async def test_somebodys_own_name_stays_also_when_a_player_comes_and_goes(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """One that was there first, and one that took the place of a recorded one."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = board.folder / PACK
+    mine = b"ID3 my own voice"
+    for name in ("kim", "alex"):
+        (pack / f"{name}.mp3").write_bytes(mine)
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    await record(hass, client, voice=VOICE, feeling="party")
+    for name in ("kim", "alex"):
+        assert (pack / f"{name}.mp3").read_bytes() == mine, name
+    assert not (pack / BEFORE).exists()
+    assert names_of(pack).keys() == {"j. r."}
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert (listed["own"], listed["missing"]) == (2, 0)
+    # Also without a recording in between.
+    odd = pack / f"{names_of(pack)['j. r.']}.mp3"
+    odd.write_bytes(mine)
+    for player in ("Kim", "Alex", "J. R."):
+        await board.local.async_delete_player(player)
+    await spoken(hass)
+    for path in (pack / "kim.mp3", pack / "alex.mp3", odd):
+        assert path.read_bytes() == mine
+    assert names_of(pack) == {}
+
+
+async def test_the_action_leaves_the_names_of_the_recording_before_behind(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Its pack has no names, so nothing would ever remove them; one of somebody's own
+    stays."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = board.folder / PACK
+    (pack / BEFORE).mkdir()
+    for path in (pack / "alex.mp3", pack / "180.mp3"):
+        (pack / BEFORE / path.name).write_bytes(path.read_bytes())
+    odd = names_of(pack)["j. r."]
+    (pack / f"{odd}.mp3").write_bytes(b"ID3 mine")
+    await generate(hass, pack=PACK)
+    said = words(pack)
+    assert "alex" not in said and said[odd] == "mine"
+    assert [path.name for path in (pack / BEFORE).iterdir()] == ["180.mp3"]
 
 
 def wav(rate: int, text: str) -> bytes:
@@ -400,6 +475,38 @@ async def test_the_recipe_knows_what_is_about_to_be_said(
     assert seen["180+2"] == {"say": ""} and len(seen) == SOUNDS
 
 
+async def test_after_a_power_failure_nothing_half_done_counts_as_somebodys_own(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """A recording once more was cut off: some files are new, and the recipe hasn't heard
+    of them yet."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = board.folder / PACK
+    cut = {}
+
+    def power():
+        cut.update({path: path.read_bytes() for path in (pack / RECIPE, pack / MARK)})
+
+    engine.rendered.clear()
+    engine.meanwhile = power
+    await record(hass, client, voice=VOICE, feeling="party")
+    engine.meanwhile = None
+    for path, content in cut.items():
+        path.write_bytes(content)
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert (listed["own"], listed["missing"]) == (0, SOUNDS)
+    engine.rendered.clear()
+    await record(hass, client, voice=VOICE, feeling="sober")
+    said = words(pack)
+    assert (said["45"], said["180"], "180+2" in said) == ("45", "180", False)
+    # What nobody was sure of is put aside all the same.
+    assert (pack / BEFORE / "45.mp3").read_bytes() == b"ID3 45!"
+
+
 def test_the_recipe_is_there_before_the_words_leave_the_hidden_file(tmp_path):
     """Else a pack of 2.20 would lose them when the disk is full in between."""
     old = {"engine": "tts.a", "language": "en", "said": {"180": "180"}}
@@ -522,11 +629,41 @@ async def test_new_names_cost_no_more_than_somebody_allowed(
     assert engine.rendered[-1] == "Maximilian"
     # Whoever wants none gets none without a tap.
     await record(hass, client, voice=voice, new_names=False)
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert listed["new_names"] is False
     engine.rendered.clear()
     played(board.local, "Lee")
     await board.local.async_set_daily_goal(400)
     await spoken(hass)
     assert engine.rendered == []
+
+
+async def test_only_a_name_that_was_said_has_cost_something(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """An engine that is off for a while doesn't use up what names may cost."""
+    speaks_at(hass, CLOUD, "elevenlabs", "unknown")
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice={"engine": CLOUD, "language": "en", "name": "B"})
+    pack = board.folder / "B en"
+    engine.fail_at = len(engine.rendered)
+    for goal in (200, 300, 400):
+        played(board.local, "Maximilian")
+        await board.local.async_set_daily_goal(goal)
+        await spoken(hass)
+
+    def spent() -> int:
+        return json.loads((pack / MARK).read_text("utf-8"))["budget"]["spent"]
+
+    assert spent() == 0
+    engine.fail_at = None
+    played(board.local, "Maximilian")
+    await board.local.async_set_daily_goal(500)
+    await spoken(hass)
+    assert (pack / "maximilian.mp3").is_file() and spent() == len("Maximilian")
 
 
 def test_the_budget_of_new_names():

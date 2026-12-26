@@ -302,7 +302,7 @@ export default {
   "voice_browser": "Die Stimme des Browsers",
   "voice_browser_hint": "Klingt auf jedem Gerät anders und auf vielen wie ein Roboter",
   "voice_recorded": "{count} Ansagen, von HomeDarts aufgenommen",
-  "voice_own": "{count} eigene Dateien darin bleiben, wie sie sind",
+  "voice_own": "Eigene Dateien darin, die bleiben, wie sie sind: {count}",
   "voice_copied": "{count} Ansagen",
   "voice_soon": "Wird aufgenommen und spricht schon mit dem, was da ist",
   "voice_missing": "Nicht in /media/homedarts/voices, deshalb spricht die Stimme des Browsers",

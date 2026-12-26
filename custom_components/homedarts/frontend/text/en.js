@@ -305,7 +305,7 @@ export default {
   "voice_browser": "The browser's voice",
   "voice_browser_hint": "Sounds different on every device, and like a robot on many",
   "voice_recorded": "{count} calls, recorded by HomeDarts",
-  "voice_own": "{count} files of your own in it stay as they are",
+  "voice_own": "Files of your own in it, which stay as they are: {count}",
   "voice_copied": "{count} calls",
   "voice_soon": "Is being recorded, and speaks with what is there already",
   "voice_missing": "Not in /media/homedarts/voices, so the browser's voice speaks",

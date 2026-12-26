@@ -45,6 +45,7 @@ from .export import ExportFolderError, export_folder
 from .moods import Feeling, Mood, Way, felt
 from .pack_calls import CALLS, NAME_MOOD, Call, pack_calls, pack_words
 from .pack_files import (
+    BEFORE,
     MARK,
     NAMES_LIMIT,
     RECIPE,
@@ -221,6 +222,7 @@ async def async_state(
         await async_calls(hass, voice, recipe), files
     )
     names = set((mark.names or {}).values())
+    names -= await hass.async_add_executor_job(own_files, folder, mark.spoken, ())
     return State(lacking, len(files - known.keys() - names))
 
 
@@ -285,7 +287,14 @@ def _bring_along(before: Path, pack: Path, home: str) -> set[str]:
     return the names of these files without their type; runs in the executor."""
     mark = read_mark(before, home)
     known = dict((mark and mark.recipe.sounds) or dict.fromkeys(CALLS, Sound("")))
+    names = set(((mark and mark.names) or {}).values())
+    if mark:
+        # The names are those of the recording before; one that has none forgets them.
+        known.update({file: mark.spoken.get(file, Sound("")) for file in names})
     ours = known.keys() - own_files(before, known, known)
+    for file in names & ours:
+        for aside in files_of(before / BEFORE, file):
+            aside.unlink()
     brought = set()
     for path in before.iterdir():
         if path.name in (MARK, RECIPE) or (path.is_file() and path.stem in ours):
@@ -493,10 +502,11 @@ async def async_record_pack(
             for call in calls if anew else outdated:
                 if call.file in known or call.file not in files:
                     known[call.file] = _outdated(known.get(call.file))
-            names = Names.of(players)
+            named = (before and before.names) or {}
+            names = _ours(Names.of(players), sounds, named)
             mark = Mark(
                 voice,
-                {**((before and before.names) or {}), **names.files},
+                {**named, **names.files},
                 home,
                 replace(recipe, sounds=known),
                 replace(before.budget if before else Budget(), names=names_limit),
@@ -557,9 +567,17 @@ async def async_complete_voice_pack(
             ) or {}
             names = None if mark.names is None else Names.of(players).without(sounds)
             if names and thrifty:
-                mark, names = _within(mark, names)
+                names = _within(mark.budget, names)
             return await _complete(
-                hass, folder, mark, voice, names, calls=calls, go_on=go_on, step=step
+                hass,
+                folder,
+                mark,
+                voice,
+                names,
+                calls=calls,
+                counts=thrifty,
+                go_on=go_on,
+                step=step,
             )
         except ServiceValidationError:
             raise
@@ -567,15 +585,31 @@ async def async_complete_voice_pack(
             raise failed(pack, err) from err
 
 
-def _within(mark: Mark, names: Names) -> tuple[Mark, Names]:
+def this_month() -> str:
+    """The month of a budget, as the clock on the wall has it."""
+    return dt_util.now().strftime("%Y-%m")
+
+
+def _within(budget: Budget, names: Names) -> Names:
     """The new names for which the month still has room."""
-    month = dt_util.now().strftime("%Y-%m")
-    budget = mark.budget
     files = {}
     for key, file in names.files.items():
-        if after := budget.pays(names.spelling[key], month):
+        if after := budget.pays(names.spelling[key], this_month()):
             budget, files[key] = after, file
-    return replace(mark, budget=budget), Names(names.spelling, files)
+    return Names(names.spelling, files)
+
+
+def _ours(
+    names: Names, sounds: Mapping[str, object], named: Mapping[str, str]
+) -> Names:
+    """The names that a recording may say: not one whose sound is there although no
+    recording knows it, as somebody has put it there."""
+    files = {
+        key: file
+        for key, file in names.files.items()
+        if key not in sounds or key in named
+    }
+    return Names(names.spelling, files)
 
 
 async def _forget(
@@ -595,13 +629,18 @@ async def _forget(
     kept = {key: file for key, file in mark.names.items() if key in here}
     spoken = {file: sound for file, sound in mark.spoken.items() if file not in gone}
     left = replace(mark, names=kept, spoken=spoken)
+    # A name that somebody has spoken themselves is no longer that of the recording.
+    known = {file: mark.spoken[file] for file in gone if file in mark.spoken}
+    own = await hass.async_add_executor_job(own_files, folder, known, known)
+    gone = [file for file in gone if file not in own]
     await hass.async_add_executor_job(remember, folder, left, gone)
     return left
 
 
 def _outdated(sound: Sound | None) -> Sound:
     """What a recipe keeps of a sound that is about to be said anew, so that a power
-    failure leaves nothing that it doesn't know."""
+    failure leaves nothing that it doesn't know. Its file still tells whether it is
+    somebody's own."""
     return Sound("", None, sound.audio if sound else None)
 
 
@@ -613,10 +652,12 @@ async def _complete(
     names: Names | None,
     *,
     calls: bool,
+    counts: bool = False,
     go_on: Callable[[], bool] | None = None,
     step: Step | None = None,
 ) -> int:
-    """Record the names given and, with `calls`, what the pack lacks, the names first."""
+    """Record the names given and, with `calls`, what the pack lacks, the names first.
+    With `counts`, what was said counts to what new names may cost."""
     kept = mark
     wanted: list[Call] = []
     lacking: list[Call] = []
@@ -646,7 +687,7 @@ async def _complete(
         about = {call.file: _outdated(sounds.get(call.file)) for call in lacking}
         mark = replace(mark, recipe=replace(recipe, sounds={**sounds, **about}))
     if names is not None:
-        names = await _not_own(hass, folder, mark, names)
+        names, mark = await _not_own(hass, folder, mark, names)
         unsure |= {file for file in names.files.values() if file not in mark.spoken}
         # The names first, then their files: a file that nobody knows of would stay
         # behind its player.
@@ -662,12 +703,19 @@ async def _complete(
     sounds, spoken = dict(recipe.sounds or {}), dict(mark.spoken)
     spoke = {call.file for call in new} - {call.file for call in lacking}
     recorded = 0
+    # What new names have cost this month, before the first one and after each.
+    budgets = [mark.budget]
+    for call in new:
+        after = budgets[-1].pays(call.text, this_month())
+        budgets.append(after or budgets[-1])
 
     async def keep(gone: Collection[str] = ()) -> None:
         recipe = performer.recipe
         if calls:
             recipe = replace(recipe, sounds=dict(sounds))
         now = replace(mark, recipe=recipe, spoken=dict(spoken))
+        if counts:
+            now = replace(now, budget=budgets[recorded])
         await hass.async_add_executor_job(remember, folder, now, gone)
         async_dispatcher_send(hass, PACK_CHANGED, folder.name)
 
@@ -698,12 +746,17 @@ async def _complete(
 
 async def _not_own(
     hass: HomeAssistant, folder: Path, mark: Mark, names: Names
-) -> Names:
-    """The names without those for which somebody has put a file of their own there."""
+) -> tuple[Names, Mark]:
+    """The names without those for which somebody has put a file of their own there, which
+    are none of the recording from then on."""
     known = {file: mark.spoken.get(file, Sound("")) for file in names.files.values()}
     own = await hass.async_add_executor_job(own_files, folder, known, known)
+    if not own:
+        return names, mark
     left = {key: file for key, file in names.files.items() if file not in own}
-    return Names(names.spelling, left)
+    ours = {key: file for key, file in (mark.names or {}).items() if file not in own}
+    spoken = {file: sound for file, sound in mark.spoken.items() if file not in own}
+    return Names(names.spelling, left), replace(mark, names=ours, spoken=spoken)
 
 
 def _require_same(hass: HomeAssistant, engine: str, recipe: Recipe) -> None:

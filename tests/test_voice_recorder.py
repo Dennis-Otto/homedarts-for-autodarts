@@ -246,7 +246,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
-    complete = {"missing": 0, "own": 0}
+    complete = {"missing": 0, "own": 0, "new_names": True}
     assert (await ask(client, "voice_packs"))["result"] == {
         "packs": [
             {"pack": PACK, "sounds": total, "recorded": True} | complete,

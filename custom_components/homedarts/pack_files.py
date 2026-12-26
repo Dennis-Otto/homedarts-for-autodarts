@@ -359,9 +359,14 @@ def mark_text(mark: Mark) -> str:
 
 
 def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
-    """Each sound without what nobody knows of it."""
+    """Each sound without what nobody knows of it. One that is about to be said anew has
+    no checksum: after a power failure, nobody knows which of the two its file is."""
     return {
-        file: {key: value for key, value in asdict(sound).items() if value is not None}
+        file: {
+            key: value
+            for key, value in asdict(sound).items()
+            if value is not None and (key != "audio" or sound.say)
+        }
         for file, sound in sounds.items()
     }
 
@@ -491,11 +496,11 @@ def keep_sound(
 
 
 def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
-    """Keep what a pack is made of, and remove the files that are gone; runs in the
-    executor. The recipe first: the hidden file of 2.20 has the words of the sounds until
-    the recipe has them."""
+    """Keep what a pack is made of, and remove the files that are gone, with whatever a
+    recording has put aside of them; runs in the executor. The recipe first: the hidden
+    file of 2.20 has the words of the sounds until the recipe has them."""
     for file in gone:
-        for suffix in AUDIO_TYPES:
-            (folder / f"{file}{suffix}").unlink(missing_ok=True)
+        for path in (*files_of(folder, file), *files_of(folder / BEFORE, file)):
+            path.unlink()
     write(folder, RECIPE, recipe_text(mark).encode())
     write(folder, MARK, mark_text(mark).encode())

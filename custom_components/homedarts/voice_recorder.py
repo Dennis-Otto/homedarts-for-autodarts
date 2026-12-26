@@ -200,6 +200,8 @@ async def async_voice_packs(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "missing": missing,
                 # The files that somebody has put into a recorded pack, which stay.
                 "own": own,
+                # Whether it says the names of new players by itself where that may cost.
+                "new_names": mark is None or mark.budget.names > 0,
             }
         )
     return packs

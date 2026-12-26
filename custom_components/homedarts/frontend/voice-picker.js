@@ -80,9 +80,9 @@ export function voiceElements(Base) {
       this._recording = null;
       this._error = "";
       this._feeling = LIVELY;
-      // Whether an engine that may cost says the names of new players by itself, and the engine
-      // whose sample is on its way.
-      this._newNames = true;
+      // Whether an engine that may cost says the names of new players by itself, null until
+      // somebody says so, and the engine whose sample is on its way.
+      this._newNames = null;
       this._speaking = null;
       this.shadowRoot.addEventListener("click", (event) => {
         const button = event.target.closest("button");
@@ -296,7 +296,7 @@ export function voiceElements(Base) {
     // closes the page has it on the scoreboard once it is there.
     async _record({ index }) {
       const name = this._voiceOf(index).name ?? this._engines[index].name;
-      const names = this._engines[index].costs ? { new_names: this._newNames } : {};
+      const names = this._engines[index].costs ? { new_names: this._names } : {};
       await this._start({ voice: { ...this._voiceAsked(index), name }, feeling: this._feeling, ...names });
     }
 
@@ -417,11 +417,16 @@ export function voiceElements(Base) {
         <div class="chips">${choices.join("")}</div><p>${escapeHtml(this._t("voice_feeling_hint"))}</p></fieldset>`;
     }
 
+    // Whoever switched it off for a voice before doesn't want it back without a word.
+    get _names() {
+      return this._newNames ?? !this._packs?.some(({ new_names: names }) => names === false);
+    }
+
     // Said before anything is spent: that a voice may cost, and what it says without a tap.
     _costs({ costs }, index) {
       if (!costs) return "";
       return `<div><p>${escapeHtml(this._t("voice_may_cost"))}</p>
-        <label><input type="checkbox" name="names" data-focus="names ${index}"${this._newNames ? " checked" : ""}>
+        <label><input type="checkbox" name="names" data-focus="names ${index}"${this._names ? " checked" : ""}>
           ${escapeHtml(this._t("voice_new_names"))}</label></div>`;
     }
 
