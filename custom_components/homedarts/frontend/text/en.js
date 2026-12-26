@@ -561,6 +561,12 @@ export default {
   "plan_checkout_day": "Checkout day",
   "plan_jdc_week": "JDC week",
   "plan_weak_spot": "Weak spot",
+  "plan_result_done": "Training done!",
+  "plan_result_done_by": "{name} has done the training!",
+  "plan_result_steps": "{done} of {steps} steps done",
+  "plan_first": "First time",
+  "plan_skipped": "Skipped",
+  "plan_broken_off": "Broken off",
   // The editor of own training plans on the training card
   "plans_title": "Training plans",
   "plans_hint": "Your own plans, beside the four that come with HomeDarts. A plan with a weekday is the plan of the day on that day.",

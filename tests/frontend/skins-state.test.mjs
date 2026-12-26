@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
-import { changed, label, made, MOMENTS, recorded, state, STATES, t, thrown } from "./skins.mjs";
+import { changed, label, made, MOMENTS, plan, PLAN_RESULT, recorded, ROOM, state, STATES, t, thrown } from "./skins.mjs";
 import { gameView, KNOWN_GAMES, livePanel, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
 import { eventsOf } from "../../custom_components/homedarts/frontend/skins/state.js";
 
@@ -517,4 +517,32 @@ test("without an evening there is an empty one", () => {
   const less = { players: [{ key: "1", name: "Alex" }] };
   const [alex] = made(changed(recorded("501", "a visit under way"), { evening: less })).state.evening.players;
   assert.deepEqual([alex.legsWon, alex.matchesWon, alex.player], [0, 0, null]);
+});
+
+test("the result of a training plan is a state of its own, in the words of the card", () => {
+  const { steps, next, ...told } = plan(PLAN_RESULT);
+  assert.deepEqual(told, {
+    scene: "planResult",
+    name: "Doubles day",
+    note: "Alex has done the training!",
+    player: { name: "Alex", avatar: "/alex.jpg" },
+    completed: true,
+    darts: 90,
+    minutes: 14,
+    streak: 3,
+    count: 2,
+    room: ROOM,
+  });
+  assert.deepEqual(
+    steps.map(({ kind, name, value, unit, best, newBest, first }) => [kind, name, value, unit, best, newBest, first]),
+    [
+      ["doubles", "Doubles training", 18, "hits", 14, true, false],
+      ["checkout", "Checkout training", 4, "checkouts", null, false, true],
+    ]
+  );
+  assert.deepEqual(next, { name: "Plan of the day: Checkout day", note: "Checkout training" });
+  // Somebody without a name, on a scoreboard that offers no training.
+  const alone = plan({ ...PLAN_RESULT, player: null }, { offer: null });
+  assert.deepEqual([alone.player, alone.next, alone.note], [null, null, "Training done!"]);
+  assert.ok(Object.isFrozen(alone) && Object.isFrozen(alone.steps[0]));
 });

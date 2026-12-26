@@ -19,6 +19,7 @@ from typing import Any
 from .achievements import ACHIEVEMENTS, CATALOGUE
 from .coach import SCORING_ABOVE, Form, PracticeDays, band_fields, form
 from .doubles import DOUBLES
+from .plans import STEPS_KEPT
 from .positions import DartLog
 from .practice import GAMES, Booking, PracticeGame
 from .profiles import Profile, Profiles
@@ -141,6 +142,8 @@ class PlayerProgress:
     last_day: date | None = None
     # Achievement -> when each tier was unlocked.
     badges: dict[str, list[str]] = field(default_factory=dict)
+    # The most that each step of a training plan brought, see steps_of.
+    steps: dict[str, int] = field(default_factory=dict)
 
     def week(self, day: date) -> list[int]:
         """The sums of the week of this day; weeks beyond the trend are dropped."""
@@ -206,6 +209,7 @@ class PlayerProgress:
         keeps the date it was first unlocked."""
         self.hits.update(other.hits)
         self.practised.join(other.practised)
+        _join_steps(self.steps, other.steps)
         for week, sums in other.weeks.items():
             kept = self.weeks.setdefault(week, [0] * len(WEEK_FIELDS))
             for name, index in WEEK.items():
@@ -258,6 +262,7 @@ class PlayerProgress:
             "best_streak": self.best_streak,
             "last_day": self.last_day.isoformat() if self.last_day else None,
             "badges": {key: list(dates) for key, dates in self.badges.items()},
+            "steps": dict(self.steps),
         }
 
     @classmethod
@@ -307,7 +312,21 @@ class PlayerProgress:
                 and all(isinstance(when, str) for when in dates)
             ):
                 player.badges[key] = list(dates[: len(ACHIEVEMENTS[key].tiers)])
+        player.steps = _stored_steps(saved.get("steps"))
         return player
+
+
+def _stored_steps(saved: object) -> dict[str, int]:
+    steps = saved.items() if isinstance(saved, dict) else []
+    return {key: value for key, value in steps if _count(value)}
+
+
+def _join_steps(mine: dict[str, int], theirs: dict[str, int]) -> None:
+    """The better of two bests stays, and those of the other come before one's own."""
+    joined = {**theirs, **mine}
+    better = {key: max(value, theirs.get(key, 0)) for key, value in joined.items()}
+    mine.clear()
+    mine.update(list(better.items())[-STEPS_KEPT:])
 
 
 def _shown_form(known: Form) -> dict[str, Any]:
@@ -378,11 +397,24 @@ class Progress:
         # practised alone last: empty without one, None before the first time.
         self.unnamed = PracticeDays()
         self.alone: str | None = None
+        # What each step of a training plan brought whoever plays without a name.
+        self.unnamed_steps: dict[str, int] = {}
 
     def _player(self, name: object) -> PlayerProgress | None:
         if not isinstance(name, str) or not name.strip():
             return None
         return self.players.setdefault(_key(name), PlayerProgress(name.strip()))
+
+    def steps_of(self, name: str) -> dict[str, int]:
+        """The most that each step of a training plan with a limit brought a player,
+        in hits, checkouts or points, by Step.key: an open book for PlanRunner."""
+        player = self._player(name)
+        return self.unnamed_steps if player is None else player.steps
+
+    def streak_of(self, name: str, today: date) -> int:
+        """The days in a row on which a player trained."""
+        player = self._player(name)
+        return player.current_streak(today) if player else 0
 
     # -- booking ---------------------------------------------------------------
 
@@ -754,6 +786,7 @@ class Progress:
             else:
                 self.players[key] = theirs
         self.unnamed.join(other.unnamed)
+        _join_steps(self.unnamed_steps, other.unnamed_steps)
         if self.enabled:
             self._unlock(profiles, now)
 
@@ -765,6 +798,7 @@ class Progress:
             "latest": dict(self.latest) if self.latest else None,
             "unnamed": self.unnamed.stored(),
             "alone": self.alone,
+            "steps": dict(self.unnamed_steps),
         }
 
     def restore(self, saved: object, profiles: Profiles, now: datetime) -> None:
@@ -786,6 +820,7 @@ class Progress:
                 self.players[_key(restored.name)] = restored
         self.session.restore(saved.get("session"))
         self.unnamed = PracticeDays.restored(saved.get("unnamed"))
+        self.unnamed_steps = _stored_steps(saved.get("steps"))
         alone = saved.get("alone")
         self.alone = alone if isinstance(alone, str) else None
         latest = saved.get("latest")

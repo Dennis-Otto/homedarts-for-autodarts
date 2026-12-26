@@ -642,6 +642,12 @@ Mit `options` bleibt das Checkout-Training bei den Finishes von `low` bis `high`
 
 Ist eine Liste nicht gültig, behalten die Optionen des Boards sie im Formular und sagen, welcher Plan und welcher Schritt falsch ist und warum, etwa *Plan 2 (Dienstagabend), Schritt 3: darts_at_bull ist kein Trainingsspiel*, gefolgt von den Spielen, die es sind. Derselbe Text erscheint im Editor der Trainingskarte.
 
+**Was ein Plan gebracht hat,** bleibt nach seinem letzten Schritt auf der Anzeigetafel, bis zum nächsten Dart oder Spiel oder bis du *Schließen* tippst: wie jeder Schritt lief, mit seiner Zahl, den Darts und der Trefferquote, und was vorher dein Bestwert war. Ein Schritt, der ihn schlägt, sagt *Neuer Rekord*, und darunter ist nur ein Tipp zu dem, was du als Nächstes üben kannst.
+
+- **Ein Schritt mit Limit,** etwa zehn Runden Doppel, vergleicht sich mit deinem eigenen Bestwert im selben Schritt: dasselbe Trainingsspiel mit demselben Limit. Ohne Namen teilen sich alle Gäste des Boards einen. Beim ersten Mal gibt es nichts zum Vergleichen.
+- **Ein Spiel bis zum Ende** vergleicht sich mit der [persönlichen Bestleistung](statistics.de.md#bestleistungen-serie-und-tagesziel) des Boards.
+- **Ein übersprungener oder abgebrochener Schritt** zählt für keinen Bestwert, und *2 von 4 Schritten geschafft* sagt es für den Plan.
+
 Ein Plan ist wie jedes Trainingsspiel für einen Spieler und geht nach einem Neustart von Home Assistant mitten in einem Schritt weiter. Eine Aufnahme, die einen Schritt beendet hat, lässt sich nicht [zurücknehmen](#korrekturen-und-von-hand-eingegebene-darts), weil dann schon das nächste Spiel läuft. Ein anderes Spiel, das du auf dem Board startest, beendet den Plan, und während eines Turniers startet kein Plan. [`plan_step_finished` und `plan_finished`](entities.de.md#board-ereignisse) melden die Ergebnisse, der [Wochenbericht](entities.de.md#wochenbericht) und der [Trainingskalender](entities.de.md#trainingskalender) zählen die beendeten Pläne, und der [Erfolg](entities.de.md#erfolge) *Trainingspläne* hat seine Stufen bei 1, 10 und 100.
 
 ## Statistik

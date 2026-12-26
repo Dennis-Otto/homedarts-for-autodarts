@@ -642,6 +642,12 @@ With `options`, the checkout training stays among the finishes from `low` to `hi
 
 When a list is not valid, the options of the board keep it in the form and say which plan and which step is at fault and why, such as *Plan 2 (Tuesday evening), step 3: darts_at_bull is not a training game*, followed by the games that are. The same text comes in the editor of the training card.
 
+**What a plan brought** stays on the scoreboard after its last step, until the next dart or game, or until you tap *Close*: how each step went, with its number, the darts and the hit rate, and what your best was before. A step that beats it says *New record*, and below it is one tap to what you can practise next.
+
+- **A step with a limit,** such as ten rounds of doubles, compares with your own best at the same step: the same training game with the same limit. Without a name, all guests of the board share one. The first time has nothing to compare with.
+- **A game played to its end** compares with the [personal best](statistics.md#personal-bests-streak-and-daily-goal) of the board.
+- **A step that was skipped or broken off** counts for no best, and *2 of 4 steps done* says so for the plan.
+
 A plan is for one player, like every training game, and goes on after a restart of Home Assistant in the middle of a step. A visit that ended a step cannot be [undone](#corrections-and-darts-entered-by-hand), as the next game is on the board by then. Another game that you start on the board ends the plan, and no plan starts during a tournament. [`plan_step_finished` and `plan_finished`](entities.md#board-events) announce the results, the [weekly report](entities.md#weekly-report) and the [training calendar](entities.md#training-calendar) count the finished plans, and the [achievement](entities.md#achievements) *Training plans* has its tiers at 1, 10 and 100.
 
 ## Statistics

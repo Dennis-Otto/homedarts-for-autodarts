@@ -165,7 +165,7 @@ class BoardGames:
         self.progress = Progress()
         self.tournament = TournamentDirector()
         # The training plan on the board, which plays training games in a row.
-        self.plans = PlanRunner(now.date())
+        self.plans = PlanRunner(now.date(), self.records, self.progress)
         # The start and the end of the games, for game_started and game_ended.
         self.life = GameLifecycle()
         # The key of the board, the ID of its entry in Home Assistant, by which
@@ -555,9 +555,24 @@ class BoardGames:
             **practice,
             "undo": undo,
             "plan": self.plans.snapshot(),
+            "plan_result": self._plan_result(),
             "plan_of_the_day": self.plans.offer(),
             "weak_spot": self._weak_spot(),
         }
+
+    def _plan_result(self) -> dict[str, Any] | None:
+        """What the last training plan brought, with the days in a row on which its
+        player, or without a name anybody, has trained."""
+        result, today = self.plans.result, self.plans.day
+        if result is None:
+            return None
+        name = result["player"]
+        streak = (
+            self.progress.streak_of(name, today)
+            if name
+            else self.records.snapshot(today)["streak"]
+        )
+        return {**result, "streak": streak}
 
     def _weak_spot(self) -> dict[str, Any] | None:
         """The training for the weakest skill of whoever practised alone last, which
@@ -1012,6 +1027,7 @@ class BoardGames:
             self.practice.forget(name)
             self.records.forget(name)
             self.progress.forget(name)
+            self.plans.rename(name, None)
             self._reports.forget(name)
             self.sayings.spare(name, False)
         return deleted
@@ -1043,6 +1059,7 @@ class BoardGames:
         merged = profiles.rename(old, spelled) is True
         self.tournament.rename(old, spelled)
         self.progress.rename(old, spelled, profiles, now)
+        self.plans.rename(old, spelled)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
         self.sayings.rename(old, spelled)

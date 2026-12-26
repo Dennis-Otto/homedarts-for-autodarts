@@ -31,7 +31,16 @@ TRICK_OF = Tricks.of
 GAMES = Path(__file__).parents[1] / "docs" / "playground" / "games.json"
 NAMES = ("Alex", "Sam", "Kim", "Lea", "Robin", "Charlie", "Noah", "Mia")
 # What the scoreboard reads elsewhere, or what is long and shows nowhere in a game.
-LEFT_OUT = {"legs", "summary", "plan", "plan_of_the_day", "weak_spot", "undo", "drill"}
+LEFT_OUT = {
+    "legs",
+    "summary",
+    "plan",
+    "plan_result",
+    "plan_of_the_day",
+    "weak_spot",
+    "undo",
+    "drill",
+}
 # Around the board: a dart that misses its number lands beside it.
 CIRCLE = (20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5)
 # No game takes longer than this many moves, so that somebody can watch it to its end.

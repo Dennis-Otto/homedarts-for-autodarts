@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
-import { made, MOMENTS, STATES } from "./skins.mjs";
+import { made, MOMENTS, plan, PLAN_RESULT, STATES } from "./skins.mjs";
 import { changeOf } from "../../custom_components/homedarts/frontend/skins/change.js";
 
 await loadCards();
@@ -114,6 +114,8 @@ function text() {
     "# The state of every game",
     'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening (state.evening) stands with the first game alone.',
     ...games,
+    "# What a training plan brought, for scenes.planResult",
+    laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),
     "# What a living scene hears of a change",
     `cause: ${JSON.stringify(change.cause)}, animate: ${change.animate}, events:`,
     laidOut(JSON.parse(JSON.stringify(news, names))),

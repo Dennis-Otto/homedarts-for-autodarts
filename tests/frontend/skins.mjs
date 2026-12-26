@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 
 import * as cards from "../../custom_components/homedarts/frontend/homedarts-card.js";
-import { skinState } from "../../custom_components/homedarts/frontend/skins/state.js";
+import { planState, skinState } from "../../custom_components/homedarts/frontend/skins/state.js";
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8"));
 // Every game at the moments that differ, and some moments with the states before them.
@@ -41,6 +41,30 @@ export function made({ practice, drill }, over = {}) {
     ...over,
   });
 }
+// The result of a training plan, as a scene gets it.
+export function plan(result, over = {}) {
+  const attributes = { plan_result: result, plan_of_the_day: { plan: "checkout_day", name: "Checkout day", drills: ["checkout"] } };
+  const state = { state: "unknown", attributes };
+  const format = (value, digits) => value.toFixed(digits);
+  const ui = { t, label, format, percent: (value) => `${value}%`, avatar: (name) => (name === "Alex" ? "/alex.jpg" : null) };
+  return planState(cards, { result: cards.planResultView(state), offer: cards.planOffers(state)[0], ui, room: ROOM, ...over });
+}
+// A plan of two steps: one better than ever, one for the first time.
+export const PLAN_RESULT = {
+  plan: "doubles_day",
+  name: "Doubles day",
+  player: "Alex",
+  completed: true,
+  steps: 2,
+  darts: 90,
+  results: [
+    { drill: "doubles", unit: "hits", value: 18, best: 14, new_best: true, darts: 60, hit_rate: 30, skipped: false, stopped: false },
+    { drill: "checkout", unit: "successes", value: 4, attempts: 10, best: null, new_best: false, darts: 30, skipped: false, stopped: false },
+  ],
+  started: "2026-10-01T20:00:00+00:00",
+  ended: "2026-10-01T20:14:20+00:00",
+  streak: 3,
+};
 // A recorded moment with other attributes of the game, or of the training game.
 export const changed = ({ practice, drill, ...item }, attributes, training) => ({
   ...item,

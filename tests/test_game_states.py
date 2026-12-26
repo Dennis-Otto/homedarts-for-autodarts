@@ -21,6 +21,8 @@ import pytest
 from custom_components.homedarts.board import BULL_MM, RADIUS_MM
 from custom_components.homedarts.plans import PRESETS, PlanRunner
 from custom_components.homedarts.practice import GAME_OPTIONS, PracticeGame
+from custom_components.homedarts.progress import Progress
+from custom_components.homedarts.records import PersonalRecords
 from custom_components.homedarts.sensor import AutodartsPracticeSensor
 
 from .local_helpers import NOW, dart, throw
@@ -110,7 +112,7 @@ def level(kind: str, *leg: str) -> PracticeGame:
 def planned() -> tuple[PracticeGame, dict[str, Any]]:
     """The first step of a training plan."""
     game = at("around_the_clock", names=["Alex"])
-    runner = PlanRunner(NOW.date())
+    runner = PlanRunner(NOW.date(), PersonalRecords(), Progress())
     runner.start(PRESETS["warm_up"], game, NOW)
     game.track([dart("S1"), dart("S5")], now=NOW)
     plan = runner.snapshot()

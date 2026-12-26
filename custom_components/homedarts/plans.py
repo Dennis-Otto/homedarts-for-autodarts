@@ -11,24 +11,36 @@ middle of a step.
 A plan ends in one of three ways, which plan_finished tells: it is finished, it
 is stopped, or another game replaces the one on the board. A plan whose steps
 were all skipped without a dart counts as stopped: nobody trained.
+
+What a plan brought stays on the scoreboard until the next game, plan or dart, each
+step against the best before it. A step with a limit is no whole game: it counts
+against the most that its player brought in the same step, see Progress.steps_of.
+A step that plays its game to the end counts against the personal best of the board
+in that game, as everywhere else.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from .drills import DRILLS, CheckoutDrill
 from .errors import ActionRefused
 from .moments import stamp
 from .practice import PracticeGame
+from .records import RECORDS, PersonalRecords
+
+if TYPE_CHECKING:
+    from .progress import Progress
 
 # A board event: its type and its attributes.
 Event = tuple[str, dict[str, Any]]
 
 MAX_PLANS = 20
 MAX_STEPS = 12
+# The bests of a player stay for as many steps as all plans of a board have together.
+STEPS_KEPT = MAX_PLANS * MAX_STEPS
 MAX_NAME = 40
 MAX_DARTS = 1000
 MAX_ROUNDS = 300
@@ -60,6 +72,13 @@ RESULT_KEYS = (
     "rate",
     "parts",
 )
+# What tells how good a step was, for the games that don't count points.
+UNITS = {
+    "around_the_clock": "hits",
+    "doubles": "hits",
+    "checkout": "successes",
+    "checkout_121": "successes",
+}
 # A plan given by its steps alone.
 UNNAMED = "Training plan"
 
@@ -84,6 +103,24 @@ class Step:
         return (self.darts is not None and darts >= self.darts) or (
             self.rounds is not None and visits >= self.rounds
         )
+
+    @property
+    def whole(self) -> bool:
+        """Whether the step plays its game to the end."""
+        return self.darts is None and self.rounds is None
+
+    @property
+    def key(self) -> str:
+        """The step as the bests of a player keep it: its game and what limits it."""
+        limit = f"{self.darts or 0}:{self.rounds or 0}"
+        return f"{self.drill}:{limit}:{self.low}-{self.high}"
+
+    def unit(self, stopped: bool) -> str:
+        """What tells how good the step was: for a game of targets played to its
+        end the darts, the fewer the better, else its hits, checkouts or points."""
+        if self.whole and not stopped and not RECORDS[self.drill]:
+            return "darts"
+        return UNITS.get(self.drill, "score")
 
     def stored(self) -> dict[str, Any]:
         step: dict[str, Any] = {"drill": self.drill}
@@ -379,11 +416,37 @@ def own_plans(raw: object) -> tuple[Plan, ...] | None:
         return None
 
 
+def _stored_steps(saved: object) -> list[dict[str, Any]]:
+    """The results of the steps as stored, without those that make no sense."""
+    return [
+        dict(result)
+        for result in (saved if isinstance(saved, list) else [])
+        if isinstance(result, dict)
+        and type(result.get("darts")) is int
+        and isinstance(result.get("skipped"), bool)
+    ][:MAX_STEPS]
+
+
+def _stored_result(saved: object) -> dict[str, Any] | None:
+    """What the last plan brought as stored, None if it makes no sense."""
+    if (
+        not isinstance(saved, dict)
+        or not all(isinstance(saved.get(key), str) for key in ("plan", "name"))
+        or not isinstance(saved.get("player"), str | None)
+        or not (steps := _stored_steps(saved.get("results")))
+    ):
+        return None
+    return {**saved, "results": steps}
+
+
 class PlanRunner:
     """The plan on the board, see the module. Its games are those of the
     practice game, for player 1 like every training game."""
 
-    def __init__(self, today: date) -> None:
+    def __init__(
+        self, today: date, records: PersonalRecords, progress: Progress
+    ) -> None:
+        self.records, self.progress = records, progress
         # The own plans of the board, from its options.
         self.custom: tuple[Plan, ...] = ()
         self.day = today
@@ -395,6 +458,10 @@ class PlanRunner:
         # A result per step played; the plan's results, in order.
         self.results: list[dict[str, Any]] = []
         self.started = ""
+        # The personal best before the step being played, where it plays a whole game.
+        self.best: float | int | None = None
+        # What the last plan brought, until the next game, plan or dart.
+        self.result: dict[str, Any] | None = None
         # The plans finished on one day, for the offer of the plan of the day.
         self.done_day = ""
         self.done: list[str] = []
@@ -456,7 +523,7 @@ class PlanRunner:
         """Start a plan with its first step. One being played gives way."""
         events = self._end(practice, REPLACED, now, keep_game=True) if self.plan else []
         self.plan, self.index, self.results = plan, 0, []
-        self.started = stamp(now)
+        self.started, self.result = stamp(now), None
         self._begin(practice)
         return events
 
@@ -464,6 +531,7 @@ class PlanRunner:
         step = self.step
         self._narrow(practice, step.low, step.high)
         self.darts, self.visits = 0, 0
+        self.best = self.records.best_of(step.drill, None) if step.whole else None
         # For player 1, like every training game; the others keep their seats for
         # the next match.
         practice.play(step.drill)
@@ -474,7 +542,10 @@ class PlanRunner:
 
     def booked(self, practice: PracticeGame, darts: int, now: datetime) -> list[Event]:
         """A visit with this many darts was booked; the step may be over."""
-        if self.plan is None or not darts:
+        if not darts:
+            return []
+        if self.plan is None:
+            self.result = None
             return []
         self.darts += darts
         self.visits += 1
@@ -493,8 +564,12 @@ class PlanRunner:
 
     def follow(self, practice: PracticeGame, now: datetime) -> list[Event]:
         """A plan ends once another game takes the place of its step's, or no
-        game does."""
-        if self.plan is None or practice.drill == self.step.drill:
+        game does. What the last plan brought goes with the next game."""
+        if self.plan is None:
+            if practice.kind is not None or practice.drill:
+                self.result = None
+            return []
+        if practice.drill == self.step.drill:
             return []
         reason = REPLACED if practice.kind is not None or practice.drill else STOPPED
         return self._end(practice, reason, now, keep_game=True)
@@ -503,7 +578,7 @@ class PlanRunner:
         self, practice: PracticeGame, now: datetime, skipped: bool
     ) -> list[Event]:
         plan = cast(Plan, self.plan)
-        result = self._result(practice, skipped)
+        result = self._result(practice, skipped=skipped)
         self.results.append(result)
         events: list[Event] = [
             (
@@ -522,8 +597,10 @@ class PlanRunner:
             return events
         return [*events, *self._end(practice, FINISHED, now)]
 
-    def _result(self, practice: PracticeGame, skipped: bool) -> dict[str, Any]:
-        """What a step brought, in the words of its game."""
+    def _result(
+        self, practice: PracticeGame, *, skipped: bool = False, stopped: bool = False
+    ) -> dict[str, Any]:
+        """What a step brought, in the words of its game, and against the best."""
         drill = practice.drills[self.step.drill]
         told = (
             drill.results[0] if drill.finished and drill.results else drill.snapshot()
@@ -534,8 +611,37 @@ class PlanRunner:
             "visits": self.visits,
             "finished": drill.finished,
             "skipped": skipped,
+            "stopped": stopped,
             **{key: told[key] for key in RESULT_KEYS if key in told},
+            **self._against_best(told, practice.names[0], skipped or stopped),
         }
+
+    def _against_best(
+        self, told: dict[str, Any], name: str, broken_off: bool
+    ) -> dict[str, Any]:
+        """The number that tells how good the step was, the best before it, None for
+        the first time, and whether the step beat it. One that was broken off, or
+        brought nothing, beats none and is none to beat."""
+        step = self.step
+        unit = step.unit(broken_off)
+        value = told[unit]
+        shown = {"unit": unit, "value": value, "best": None, "new_best": False}
+        if broken_off:
+            return shown
+        bests = self.progress.steps_of(name)
+        best = self.best if step.whole else bests.get(step.key)
+        shown["best"] = best
+        if value <= 0:
+            return shown
+        fewer = unit == "darts"
+        better = best is None or (value < best if fewer else value > best)
+        if better and not step.whole:
+            # The newest is the last one, for the limit of how many stay.
+            bests.pop(step.key, None)
+            bests[step.key] = value
+            if len(bests) > STEPS_KEPT:
+                del bests[next(iter(bests))]
+        return {**shown, "new_best": better and best is not None}
 
     @staticmethod
     def _named(plan: Plan, practice: PracticeGame) -> dict[str, Any]:
@@ -558,7 +664,7 @@ class PlanRunner:
         results = list(self.results)
         if self.index < len(plan.steps) and self.darts:
             # The step being played counts with what it brought so far.
-            results.append(self._result(practice, skipped=False))
+            results.append(self._result(practice, stopped=True))
         darts = sum(result["darts"] for result in results)
         if reason == FINISHED and not darts:
             reason = STOPPED
@@ -573,6 +679,7 @@ class PlanRunner:
             "started": self.started,
             "ended": stamp(now),
         }
+        self.result = self._told(event) if reason != REPLACED and darts else None
         if reason == FINISHED:
             self._mark_done(plan, now.date())
         self._clear(practice)
@@ -580,9 +687,27 @@ class PlanRunner:
             practice.play(0)
         return [("plan_finished", event)]
 
+    @staticmethod
+    def _told(event: dict[str, Any]) -> dict[str, Any]:
+        """What stays of a plan for the scoreboard."""
+        kept = ("plan", "completed", "steps", "darts", "results", "started", "ended")
+        return {
+            **{key: event[key] for key in kept},
+            "name": event["plan_name"],
+            "player": event["name"],
+        }
+
+    def rename(self, name: str, new_name: str | None) -> None:
+        """The player of the last plan has a new name, or none any more."""
+        if (
+            self.result
+            and (self.result["player"] or "").casefold() == name.strip().casefold()
+        ):
+            self.result = {**self.result, "player": new_name}
+
     def _clear(self, practice: PracticeGame) -> None:
         self.plan, self.index, self.darts, self.visits = None, 0, 0, 0
-        self.results, self.started = [], ""
+        self.results, self.started, self.best = [], "", None
         self._narrow(practice, LOWEST_CHECKOUT, HIGHEST_CHECKOUT)
 
     def _mark_done(self, plan: Plan, day: date) -> None:
@@ -639,6 +764,8 @@ class PlanRunner:
             "visits": self.visits,
             "results": [dict(result) for result in self.results],
             "started": self.started,
+            "best": self.best,
+            "result": self.result,
             "done_day": self.done_day,
             "done": list(self.done),
         }
@@ -651,6 +778,7 @@ class PlanRunner:
         if isinstance(done, list) and isinstance(day, str):
             self.done_day = day
             self.done = [key for key in done if isinstance(key, str)]
+        self.result = _stored_result(stored.get("result"))
         plan, index = parse_plan(stored.get("plan")), stored.get("index")
         if (
             plan is None
@@ -662,14 +790,9 @@ class PlanRunner:
         self.plan, self.index = plan, index
         self.darts = _limit(stored.get("darts"), MAX_DARTS * MAX_STEPS) or 0
         self.visits = _limit(stored.get("visits"), MAX_DARTS * MAX_STEPS) or 0
-        results = stored.get("results")
-        self.results = [
-            dict(result)
-            for result in (results if isinstance(results, list) else [])
-            if isinstance(result, dict)
-            and type(result.get("darts")) is int
-            and isinstance(result.get("skipped"), bool)
-        ][:MAX_STEPS]
+        self.results = _stored_steps(stored.get("results"))
+        best = stored.get("best")
+        self.best = best if type(best) in (int, float) else None
         started = stored.get("started")
         self.started = started if isinstance(started, str) else ""
         self._narrow(practice, self.step.low, self.step.high)

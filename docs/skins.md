@@ -12,7 +12,7 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 **You want one of your own?** In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), one runs in your browser already: change something, and you see it at once. [Your first skin in ten minutes](first-skin.md) leads you from there to your scoreboard, by yourself or with an AI.
 
-**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [The result of a training plan](#the-result-of-a-training-plan) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Two to begin with
 
@@ -189,6 +189,17 @@ These are real rooms, in pixels, alone and with the *Keys* or the *Board* of the
 | TV, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
 
 A result above it, such as *Alex wins the match*, takes some 50 more: a phone on its side then leaves 810 × 140. A scene never gets less than 96 of height.
+
+## The result of a training plan
+
+`scenes.planResult` is a second scene, for what a [training plan](games.md#training-plans) brought. It gets a state of its own: `name` and `note` say in words which plan it was and how it ended, `steps` has a row for each step with its `value`, the `best` before it and `newBest`, and `next` says what to practise next. A scene for up to twelve steps always fits:
+
+```js
+planResult: ({ steps }, ui) =>
+  ui.html`<div>${steps.map((step) => ui.html`<p class=${step.newBest ? "best" : ""}>${step.name} <b>${ui.number(step.value)}</b></p>`)}</div>`,
+```
+
+The card keeps its title and that sentence above the scene, and its buttons for the next training and a new game below it. Without this scene, or where it returns `null`, the result has the standard look in your colors. This part is new and can still change.
 
 ## Colors
 
@@ -367,5 +378,5 @@ Only take pictures, fonts and logos that you may pass on.
 - **Everything that [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes.game`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.

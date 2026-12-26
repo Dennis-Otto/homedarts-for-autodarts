@@ -527,6 +527,49 @@ export function planView(state) {
   };
 }
 
+// What tells how good a step was: the darts to the end of its game, the fewer the better, or its
+// hits, checkouts or points.
+const STEP_UNITS = ["darts", "hits", "successes", "score"];
+
+// What the last training plan brought, until the next game, plan or dart: each step with the best
+// before it, which it has none of the first time.
+export function planResultView(state) {
+  const result = state?.attributes?.plan_result;
+  const steps = (Array.isArray(result?.results) ? result.results : []).filter(
+    (step) => DRILLS.includes(step?.drill) && STEP_UNITS.includes(step.unit)
+  );
+  if (!named(result?.plan) || !steps.length) return null;
+  const minutes = Math.round((Date.parse(result.ended) - Date.parse(result.started)) / 60000);
+  return {
+    key: result.plan,
+    name: String(result.name),
+    player: named(result.player),
+    completed: result.completed === true,
+    count: finite(result.steps) ?? steps.length,
+    darts: finite(result.darts) ?? 0,
+    minutes: minutes > 0 ? minutes : null,
+    streak: finite(result.streak) ?? 0,
+    ended: String(result.ended),
+    steps: steps.map((step) => {
+      const [value, best] = [finite(step.value) ?? 0, finite(step.best)];
+      const [skipped, stopped] = [step.skipped === true, step.stopped === true];
+      return {
+        drill: step.drill,
+        unit: step.unit,
+        value,
+        attempts: finite(step.attempts),
+        best,
+        newBest: step.new_best === true,
+        first: value > 0 && best === null && !skipped && !stopped,
+        darts: finite(step.darts) ?? 0,
+        hitRate: finite(step.hit_rate),
+        skipped,
+        stopped,
+      };
+    }),
+  };
+}
+
 // The plans that the idle screen can offer, the first choice first: the training for the
 // weakest skill of whoever practised alone last, where one is behind the others, and the
 // plan of the day.

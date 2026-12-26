@@ -5,7 +5,8 @@ import { test } from "node:test";
 
 import { $, $$, DEVICE, READY, loadCards, makeHass, mount, text, update, window } from "./dom.mjs";
 
-const { gameView, planButtons, planMeta, offeredPlan, planOffers, planOfferHtml, planView, scoreboardHtml } = await loadCards();
+const { gameView, planButtons, planMeta, offeredPlan, planOffers, planOfferHtml, planResultView, planView, scoreboardHtml } =
+  await loadCards();
 
 const PLAN = {
   plan: "doubles_day",
@@ -298,6 +299,177 @@ test("the live card shows a training game without a plan as before", () => {
   assert.equal($(card, ".practice-plan").innerHTML, "");
 });
 
+// A step as the practice sensor tells it.
+const step = (drill, unit, value, best, more = {}) => ({
+  drill,
+  unit,
+  value,
+  best,
+  new_best: false,
+  darts: 30,
+  visits: 10,
+  finished: false,
+  skipped: false,
+  stopped: false,
+  hit_rate: null,
+  ...more,
+});
+const RESULT = {
+  plan: "doubles_day",
+  name: "Doubles day",
+  player: "Alex",
+  completed: true,
+  steps: 4,
+  darts: 105,
+  results: [
+    step("doubles", "hits", 18, 14, { new_best: true, darts: 60, hit_rate: 30 }),
+    step("bobs_27", "score", 203, 355),
+    step("checkout", "successes", 4, null, { attempts: 10 }),
+    step("singles", "score", 0, null, { darts: 0, skipped: true }),
+  ],
+  started: "2026-10-01T20:00:00+00:00",
+  ended: "2026-10-01T20:14:20+00:00",
+  streak: 3,
+};
+const GAMES = { "select.practice_game": { state: "off", attributes: { options: ["off", "501"] } } };
+const withResult = (result) => ({
+  ...IDLE,
+  "sensor.practice_remaining": {
+    state: "unknown",
+    attributes: { plan: null, plan_result: result, plan_of_the_day: OFFER },
+  },
+});
+const words = (cell) => [...cell.childNodes].map((node) => node.textContent).filter(Boolean);
+const rows = (card) => $$(card, ".plan-result tr").map((row) => [...row.children].map((cell) => words(cell).join(" | ")));
+
+test("the result of a plan reads the practice sensor", () => {
+  const view = (result) => planResultView({ attributes: { plan_result: result } });
+  assert.equal(planResultView(undefined), null);
+  const nonsense = [null, { drill: "501" }, step("doubles", "legs", 1, null)];
+  for (const broken of [null, {}, { plan: "x" }, { ...RESULT, plan: "" }, { ...RESULT, results: nonsense }]) {
+    assert.equal(view(broken), null);
+  }
+  const { steps, ...plan } = view(RESULT);
+  assert.deepEqual(plan, {
+    key: "doubles_day",
+    name: "Doubles day",
+    player: "Alex",
+    completed: true,
+    count: 4,
+    darts: 105,
+    minutes: 14,
+    streak: 3,
+    ended: RESULT.ended,
+  });
+  assert.deepEqual(steps[0], {
+    drill: "doubles",
+    unit: "hits",
+    value: 18,
+    attempts: null,
+    best: 14,
+    newBest: true,
+    first: false,
+    darts: 60,
+    hitRate: 30,
+    skipped: false,
+    stopped: false,
+  });
+  // The first time, there is no best before it; a step that was skipped had no time at all.
+  assert.deepEqual(
+    steps.map((item) => item.first),
+    [false, false, true, false]
+  );
+  // What a broken state lacks has a value that shows.
+  const bare = view({ plan: "x", name: "y", results: [{ drill: "doubles", unit: "hits" }] });
+  assert.deepEqual([bare.player, bare.completed, bare.count, bare.darts, bare.minutes, bare.streak], [null, false, 1, 0, null, 0]);
+  const [only] = bare.steps;
+  assert.deepEqual([only.value, only.best, only.newBest, only.first, only.darts, only.hitRate], [0, null, false, false, 0, null]);
+});
+
+test("the scoreboard shows how each step of a plan went, and what to practise next", () => {
+  const { card, hass } = scoreboard({ ...withResult(RESULT), ...GAMES });
+  assert.equal(text(card, ".title"), "Doubles day");
+  assert.equal(text(card, ".meta"), "105 darts · 14 min · 3 days in a row");
+  assert.equal(text(card, ".banner"), "Alex has done the training!");
+  assert.deepEqual(rows(card), [
+    ["Doubles training | 60 darts · 30%", "18 | hits", "New record | before 14"],
+    ["Bob's 27 | 30 darts", "203 | points", "Best 355"],
+    ["Checkout training | 30 darts", "4 / 10 | checked out", "First time"],
+    ["Singles training", "–", "Skipped"],
+  ]);
+  assert.deepEqual(
+    $$(card, ".plan-result tr").map((row) => row.className),
+    ["new-best", "", "", "skipped"]
+  );
+  assert.equal($(card, ".single"), null);
+  // The next training and a new game wait below it.
+  assert.equal(text(card, ".plan-offer-name"), "Plan of the day: Checkout day");
+  $(card, ".plan-offer").click();
+  assert.deepEqual(hass.calls.at(-1), ["homedarts", "start_plan", { plan: "checkout_day" }]);
+  assert.notEqual($(card, ".idle-actions .lobby-cta"), null);
+});
+
+test("a plan that was stopped says how far it came", () => {
+  const results = [
+    step("doubles", "hits", 0, null, { hit_rate: 0 }),
+    step("bobs_27", "hits", 2, null, { stopped: true }),
+  ];
+  const stopped = { ...RESULT, player: null, completed: false, results, streak: 1, ended: RESULT.started };
+  const { card } = scoreboard(withResult(stopped));
+  assert.equal(text(card, ".banner"), "1 of 4 steps done");
+  assert.equal(text(card, ".meta"), "105 darts");
+  assert.deepEqual(rows(card), [
+    ["Doubles training | 30 darts · 0%", "0 | hits", ""],
+    ["Bob's 27 | 30 darts", "2 | hits", "Broken off"],
+  ]);
+  // Somebody without a name finished it.
+  assert.equal(text(scoreboard(withResult({ ...RESULT, player: null })).card, ".banner"), "Training done!");
+});
+
+test("the steps of a long plan stand in two tables, which a wide screen shows side by side", () => {
+  const tables = (count) => {
+    const { card } = scoreboard(withResult({ ...RESULT, results: Array.from({ length: count }, () => step("doubles", "hits", 1, 2)) }));
+    assert.equal($(card, ".plan-results").classList.contains("two"), count > 6);
+    return $$(card, ".plan-result").map((table) => table.querySelectorAll("tr").length);
+  };
+  assert.deepEqual([1, 6, 7, 12].map(tables), [[1], [6], [4, 3], [6, 6]]);
+});
+
+test("the result of a plan goes with the next dart, or once somebody closes it", () => {
+  const { card } = scoreboard(withResult(RESULT));
+  const visit = "sensor.local_visit_score";
+  const dart = { segment: "S20", number: 20, multiplier: 1, score: 20 };
+  card.hass = update(card._hass, { [visit]: { state: "20", attributes: { throws: [dart] } } });
+  assert.equal($(card, ".plan-result"), null);
+  assert.equal(text(card, ".single .big"), "20");
+  card.hass = update(card._hass, { [visit]: IDLE[visit] });
+  assert.notEqual($(card, ".plan-result"), null);
+  $(card, ".plan-close").click();
+  assert.equal($(card, ".plan-result"), null);
+  assert.notEqual($(card, ".single"), null);
+  // The result of the next plan shows again.
+  card.hass = update(card._hass, withResult({ ...RESULT, ended: "2026-10-01T21:00:00+00:00" }));
+  assert.notEqual($(card, ".plan-result"), null);
+});
+
+test("the new game screen doesn't open by itself over the result of a plan", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { card } = scoreboard({ ...PLAYING, ...GAMES }, { lobby_after: 8 });
+  card.hass = update(card._hass, withResult(RESULT));
+  t.mock.timers.tick(60_000);
+  assert.equal($(card, ".lobby"), null);
+  assert.notEqual($(card, ".plan-result"), null);
+  // Without one, it opens as after every other game.
+  const { card: other } = scoreboard({ ...PLAYING, ...GAMES }, { lobby_after: 8 });
+  other.hass = update(other._hass, IDLE);
+  t.mock.timers.tick(8_000);
+  assert.notEqual($(other, ".lobby"), null);
+});
+
+test("the overlay of a stream shows no result of a plan", () => {
+  assert.equal($(scoreboard(withResult(RESULT), { overlay: "transparent" }).card, ".plan-result"), null);
+});
+
 test("every language has the words of the plans", async () => {
   for (const language of ["de", "es", "fr", "nl"]) {
     const hass = makeHass({ language, states: PLAYING });
@@ -307,6 +479,8 @@ test("every language has the words of the plans", async () => {
     assert.doesNotMatch(title, /plan_step/, language);
     assert.notEqual(title, "Step 2 of 4: Bob's 27", language);
     assert.doesNotMatch(text(card, ".meta"), /plan_|Doubles day/, language);
+    const done = mount("homedarts-scoreboard-card", makeHass({ language, states: withResult(RESULT) }), { device_id: DEVICE });
+    assert.doesNotMatch(text(done, ".scoreboard"), /plan_|Doubles day|First time|Skipped|has done/, language);
   }
 });
 
@@ -324,5 +498,6 @@ test("the step header, Skip, Stop and the offer pass axe-core's WCAG 2.1 A and A
   };
   await check($(scoreboard(PLAYING).card, ".scoreboard"));
   await check($(scoreboard(IDLE).card, ".scoreboard"));
+  await check($(scoreboard(withResult(RESULT)).card, ".scoreboard"));
   await check($(live(PLAYING).card, ".practice"));
 });
