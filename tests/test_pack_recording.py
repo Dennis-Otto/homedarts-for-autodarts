@@ -15,6 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.homedarts import (
+    engines,
     pack_files,
     pack_recording,
     voice_recorder,
@@ -811,6 +812,13 @@ def test_a_month_that_is_none_holds_nothing_back(tmp_path):
 
 
 # -- an engine that is busy --------------------------------------------------------------
+
+
+def test_an_error_that_caused_itself_says_no_more_than_once():
+    """Whoever looks for the status of its provider would look for ever."""
+    error = HomeAssistantError("Out of order")
+    error.__cause__ = error
+    assert engines.says_no(error) is True
 
 
 @pytest.mark.parametrize(

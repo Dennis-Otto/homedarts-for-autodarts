@@ -6,7 +6,7 @@ sentence in a mood.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
@@ -149,15 +149,23 @@ def says_no(err: BaseException) -> bool:
     provider no longer has, rather than not now: one that is busy, out of order or slow
     says nothing about the way. Most tell by the status of their provider, and an error
     without one may be either."""
-    cause: BaseException | None = err
-    while cause is not None:
+    for cause in _causes(err):
         if isinstance(cause, TimeoutError):
             return False
         for name in ("status_code", "code", "status"):
             if isinstance(status := getattr(cause, name, None), int):
                 return status in _CANT
-        cause = cause.__cause__
     return True
+
+
+def _causes(err: BaseException) -> Iterator[BaseException]:
+    """An error and what caused it, each once: an engine may raise an error from itself."""
+    seen: list[BaseException] = []
+    cause: BaseException | None = err
+    while cause is not None and cause not in seen:
+        seen.append(cause)
+        yield cause
+        cause = cause.__cause__
 
 
 async def async_say(hass: HomeAssistant, engine: str, source: str) -> tuple[str, bytes]:
