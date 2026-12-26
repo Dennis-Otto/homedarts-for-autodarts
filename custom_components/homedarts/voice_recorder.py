@@ -77,6 +77,10 @@ LAST: HassKey[Recording] = HassKey(f"{DOMAIN}_voice_recording")
 
 KEEPING: HassKey[Keeping] = HassKey(f"{DOMAIN}_voice_names")
 
+# After a voice that may cost had failed, nobody asks its engine again for so long without a
+# tap: each attempt may cost as much as a name that is there.
+FAILED: HassKey[dict[str, datetime]] = HassKey(f"{DOMAIN}_voice_failed")
+FAILED_FOR = timedelta(hours=12)
 # After so long without a dart, nobody plays a game any more that still stands there.
 LEFT_STANDING = timedelta(minutes=10)
 
@@ -415,7 +419,7 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
     well, until a game begins: somebody chose its engine here for whatever it says. An
     engine that may cost gets them only with a tap, and names only as far as the pack
     allows. What fails, as while the engine is off, is tried again when the players
-    change. All of it steps aside for a recording that somebody asks for."""
+    change, at an engine that may cost only half a day later. All of it steps aside for a recording that somebody asks for."""
     found = voice_folder(hass)
     if found is None:
         return
@@ -425,7 +429,11 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
         if mark is None or mark.voice is None or not mark.speaks_names:
             continue
         names, stay = players(hass)
-        costs = await async_may_cost(hass, mark.voice.engine)
+        engine = mark.voice.engine
+        costs = await async_may_cost(hass, engine)
+        failures = hass.data.setdefault(FAILED, {})
+        if engine in failures and dt_util.utcnow() - failures[engine] < FAILED_FOR:
+            continue
         calls = _quiet(hass) and not costs
         if _tapped(hass):
             keeping.aside = True
@@ -442,6 +450,10 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
                 go_on=partial(_goes_on, hass, calls),
             )
         except HomeAssistantError as err:
+            # What is refused before the engine is asked, such as while it is off, has
+            # cost nothing.
+            if costs and not isinstance(err, ServiceValidationError):
+                failures[engine] = dt_util.utcnow()
             _LOGGER.debug("The voice pack %s lacks sounds: %s", pack, err)
         finally:
             keeping.speaks = False

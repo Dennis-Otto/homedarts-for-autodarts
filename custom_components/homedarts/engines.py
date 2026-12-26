@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant, callback
@@ -29,6 +30,8 @@ PATIENCE = 60
 # The engines in the internet that nobody pays for by the word: a subscription that is there
 # anyway, and the voice that Home Assistant starts with.
 _NO_BILL = {CLOUD, "google_translate"}
+# The answers of a provider that are about the question.
+_CANT = {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND, HTTPStatus.UNPROCESSABLE_ENTITY}
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
 _ACTORS = {GEMINI}
 
@@ -139,6 +142,22 @@ def request(hass: HomeAssistant, voice: Voice, way: Way, text: str) -> str:
                 "error": str(err),
             },
         ) from err
+
+
+def says_no(err: BaseException) -> bool:
+    """Whether an engine can't say something in that way, such as in a mood that its
+    provider no longer has, rather than not now: one that is busy, out of order or slow
+    says nothing about the way. Most tell by the status of their provider, and an error
+    without one may be either."""
+    cause: BaseException | None = err
+    while cause is not None:
+        if isinstance(cause, TimeoutError):
+            return False
+        for name in ("status_code", "code", "status"):
+            if isinstance(status := getattr(cause, name, None), int):
+                return status in _CANT
+        cause = cause.__cause__
+    return True
 
 
 async def async_say(hass: HomeAssistant, engine: str, source: str) -> tuple[str, bytes]:

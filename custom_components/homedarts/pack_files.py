@@ -134,6 +134,7 @@ class Recipe:
 # How many characters new names may use in a month at an engine that somebody may pay for,
 # where nobody said otherwise.
 NAMES_LIMIT = 500
+MONTH = re.compile(r"\d{4}-\d\d")
 
 
 @dataclass(frozen=True)
@@ -147,7 +148,9 @@ class Budget:
     spent: int = 0
 
     def pays(self, text: str, month: str) -> Budget | None:
-        """What it has said after a name, None where the month has no room for it."""
+        """What it has said after a name, None where the month has no room for it. Only a
+        later month begins anew: a clock that goes back opens none a second time."""
+        month = max(month, self.month)
         spent = (self.spent if self.month == month else 0) + len(text)
         return None if spent > self.names else replace(self, month=month, spent=spent)
 
@@ -295,7 +298,7 @@ def _read_budget(saved: object) -> Budget:
     names, month, spent = (saved.get(key) for key in ("names", "month", "spent"))
     return Budget(
         names if isinstance(names, int) else NAMES_LIMIT,
-        month if isinstance(month, str) else "",
+        month if isinstance(month, str) and MONTH.fullmatch(month) else "",
         spent if isinstance(spent, int) else 0,
     )
 
@@ -427,6 +430,10 @@ def write(folder: Path, name: str, content: bytes) -> None:
     try:
         with unfinished.open("xb") as file:
             file.write(content)
+            if name in {MARK, RECIPE}:
+                # What a pack knows of itself is there even if the power fails now.
+                file.flush()
+                os.fsync(file.fileno())
         unfinished.replace(folder / name)
     except OSError:
         unfinished.unlink(missing_ok=True)
@@ -493,6 +500,14 @@ def keep_sound(
     write(folder, f"{file}{suffix}", audio)
     for other in AUDIO_TYPES.keys() - {suffix}:
         (folder / f"{file}{other}").unlink(missing_ok=True)
+
+
+def count(folder: Path, budget: Budget) -> None:
+    """Keep in the hidden file of a pack what it has used of its budget, and nothing else
+    of a recording that goes on; runs in the executor."""
+    kept = json.loads((folder / MARK).read_text("utf-8"))
+    text = json.dumps(kept | {"budget": asdict(budget)}, ensure_ascii=False)
+    write(folder, MARK, text.encode())
 
 
 def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
