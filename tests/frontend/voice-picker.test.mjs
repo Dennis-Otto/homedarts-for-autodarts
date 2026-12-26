@@ -309,7 +309,7 @@ test("a voice that may cost says so, and whether it says new names by itself", a
   assert.doesNotMatch(piper.textContent, /charge/);
   assert.match(cloud.textContent, /Its provider may charge money or credits for every call and every sample\./);
   const names = allow(element, "names");
-  assert.match(names.closest("label").textContent, /each costs a few characters/);
+  assert.match(names.closest("label").textContent, /each costs a few characters, which count to the limit above/);
   assert.equal(names.checked, true);
   change(names, false);
   change(allow(element, "grows", "no"), true);
