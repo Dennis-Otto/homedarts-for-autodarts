@@ -25,10 +25,12 @@ from typing import Any
 
 from .board import distance_mm
 from .bot import (
+    BOT_DARTS,
     DEFAULT_DELAY,
     MAX_DELAY,
     SLOWER,
     STEADY,
+    aim_dart,
     figure_of,
     steps,
     valid_level,
@@ -67,6 +69,7 @@ from .party import (
     make_party,
     valid_gotcha_target,
 )
+from .party_bot import Goal
 from .profiles import Profiles, clean_name, renamed_seats
 from .rival import EVEN, MOODS, WAITS, Rival
 from .scoring import (
@@ -135,6 +138,14 @@ DRAWN = "drawn"
 MATCH_ENDS = ("match_won", "match_drawn")
 # A leg with a round limit ends after this many rounds at most.
 ROUND_LIMIT = 50
+
+
+def seats_of(game: str) -> int:
+    """The seats of a game that the bot plays as well, by its option: eight in a party
+    game, four in X01 and the Cricket games; none in a training game or without one."""
+    if game in PARTY_GAMES:
+        return PARTY_PLAYERS
+    return MAX_PLAYERS if game.isdigit() or game in CRICKET_GAMES else 0
 
 
 def valid_start(value: object) -> bool:
@@ -331,7 +342,7 @@ class PracticeGame:
         # often leave it out.
         self.three_in_a_bed = True
         # The bot's 3-dart average, 0 without it, and the seconds between its
-        # darts. In X01 and the Cricket games, it takes the last seat.
+        # darts. It takes the last seat in every game but the training games.
         self.bot_level = 0
         self.bot_delay = DEFAULT_DELAY
         # A bot that adapts to the players, see rival.py: its level is the one that it
@@ -809,8 +820,8 @@ class PracticeGame:
 
     def _meet(self) -> None:
         """The bot that adapts looks at its players, before their next visit."""
-        self.rival.meet(self.levels(), self._bot_skill())
-        self.bot_level = self.rival.level(self._bot_skill())
+        self.rival.meet(self.levels(), self.mode.skill)
+        self.bot_level = self.rival.level(self.mode.skill)
 
     def set_format(self, legs: int | None = None, sets: int | None = None) -> None:
         """Legs to win a set and sets to win the match, which start the match
@@ -1194,7 +1205,7 @@ class PracticeGame:
         return None if index == self.bot_seat else self.names[index] or None
 
     def _bot_plays(self) -> bool:
-        """The bot plays X01 and the Cricket games once it has a level."""
+        """The bot plays X01, the Cricket and the party games once it has a level."""
         return self.bot_level > 0 and self.mode.bot
 
     @property
@@ -1212,19 +1223,18 @@ class PracticeGame:
             return False
         return self.up == seat
 
-    def _bot_skill(self) -> str:
-        """What the level of the bot goes by in the game: the points, or in the Cricket
-        games the marks."""
-        return "points" if self.mode.cricket is None else "marks"
-
     def levels(self) -> list[Levels]:
-        """How well the players throw now, those of whom anybody knows something."""
+        """How well the players throw now, those of whom anybody knows something; their
+        doubles alone say enough where the game is about them."""
         forms = [
             self._form(seat)
             for seat in range(len(self.players))
             if seat != self.bot_seat
         ]
-        return [form.levels() for form in forms if form.known]
+        doubles = self.mode.skill == "doubles"
+        return [
+            form.levels() for form in forms if form.known or (doubles and form.tries)
+        ]
 
     def _form(self, index: int) -> Form:
         """The form of the player in a seat: what the evening says, and where it says
@@ -1244,14 +1254,26 @@ class PracticeGame:
         if not self.bot_adapts:
             return self.bot_level
         double = self.mode.at_a_double()
-        return self.rival.throws("doubles" if double else self._bot_skill())
+        return self.rival.throws("doubles" if double else self.mode.skill)
+
+    def bot_aim(self, thrown: int) -> Goal | None:
+        """Where the bot at the board aims after so many darts of its visit; None once
+        the visit is over."""
+        if self.bulling:
+            return None if thrown else Goal(aim_dart(self.snapshot()).bed)
+        return None if thrown >= BOT_DARTS else self.mode.bot_goal()
+
+    @property
+    def bot_marks(self) -> bool:
+        """Whether the bot throws with the scatter that brings the marks of its level in
+        the Cricket games."""
+        return self.mode.skill == "marks"
 
     @property
     def bot_closer(self) -> int:
         """How many steps closer to the board the bot stands."""
         more = WAITS[self.rival.mood] if self.bot_adapts else 0
-        cricket = self.mode.cricket is not None
-        return steps(self.bot_level, self.bot_tries, cricket, more)
+        return steps(self.bot_level, self.bot_tries, self.mode.skill == "marks", more)
 
     @property
     def bot_pause(self) -> float:
@@ -1603,8 +1625,8 @@ class PracticeGame:
         before = self.bot_closer
         if goes_on and effort.nowhere and not (self.bot_adapts and self._moved):
             self.bot_tries += 1
-        elif goes_on and self.mode.cricket is not None:
-            # A mark more, and it steps back again. In X01, only a win gets it further.
+        elif goes_on and self.mode.steps_back:
+            # A mark or a hit more, and it steps back again.
             self.bot_tries = 0
         self._moved = False
         if self.bot_adapts:
@@ -1624,7 +1646,7 @@ class PracticeGame:
             share.form = form.stored()
         if not self.bot_adapts or self.bot_seat is None:
             return
-        skill = self._bot_skill()
+        skill = self.mode.skill
         turn = self.rival.follow(self.levels(), skill, ending)
         self.bot_level = self.rival.level(skill)
         if turn:
@@ -2375,6 +2397,19 @@ class PracticeGame:
             "mood": self.rival.mood if adapts else None,
             "trend": self.rival.trend if adapts else None,
             "closer": self.bot_closer > 0,
+            **self._bot_aims(),
+        }
+
+    def _bot_aims(self) -> dict[str, Any]:
+        """In a party game, the bed that the bot at the board aims at, and the player
+        whose life or points the dart is to cost."""
+        if self.party is None:
+            return {}
+        goal = self.mode.bot_goal() if self.bot_up and not self.bulling else None
+        after = goal.after if goal else None
+        return {
+            "aim": goal.bed if goal else None,
+            "after": None if after is None else after + 1,
         }
 
     # -- analysis ----------------------------------------------------------------

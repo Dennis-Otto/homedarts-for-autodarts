@@ -2485,6 +2485,33 @@ def touch_screen(
             leaver.tap()
             leaver.tap()
             wait_players(3)
+
+    # The bot in Gotcha goes for the only one worth it, who has the longest name.
+    def bot_delay(seconds: float) -> None:
+        page.evaluate(
+            CALL_SERVICE,
+            ["number", "set_value", "practice_bot_delay", {"value": seconds}],
+        )
+
+    bot_delay(10)
+    party = {"game": "gotcha", "players": LONG_NAMES[:2], "bot_level": 60}
+    page.evaluate(CALL_ACTION, ["start_game", party])
+    wait_players(3)
+    for thrown, points in (([SINGLE_20], "20"), ([T20], "60")):
+        control({"event": "Throw detected", "throws": thrown})
+        page.locator(f"{card} .visit .sum .value", has_text=points).wait_for()
+        control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    hunts = page.locator(f"{card} .player.active .hunt")
+    hunts.wait_for(timeout=15000)
+    check(
+        hunts.text_content() == f"jagt {LONG_NAMES[1]}",
+        f"{device}: The bot says {hunts.text_content()!r}",
+    )
+    fits("the bot that goes for somebody with a long name", targets=False)
+    page.evaluate(
+        CALL_SERVICE, ["number", "set_value", "practice_bot_level", {"value": 0}]
+    )
+    bot_delay(2)
     game_off()
 
     # The keypad and its board, which opens whole for darts entered by hand: two

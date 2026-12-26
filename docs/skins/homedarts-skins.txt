@@ -236,7 +236,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its name, `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the settings of the user have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
-- **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
+- **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. While it is at the board in a party game, `game.aim` has the bed of its next dart alone, and in Killer and Gotcha, `rival.after` is the seat of the player whom it goes for. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
@@ -902,6 +902,11 @@ export interface Rival {
   trend: "up" | "down" | null;
   /** Nobody gets anywhere, so it has taken a step closer to the board. The card says that its players may, too. */
   closer: boolean;
+  /**
+   * In Killer and in Gotcha, while it is at the board: the seat of the player whose life or whose points that dart is to cost.
+   * It goes for somebody else with every visit, and `game.aim` has the bed. `null` while it is after nobody.
+   */
+  after: number | null;
 }
 
 /**
@@ -2462,7 +2467,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": false,
         "bot": 80,
-        "rival": {"figure": null, "adapts": false, "mood": null, "trend": null, "closer": false},
+        "rival": {"figure": null, "adapts": false, "mood": null, "trend": null, "closer": false, "after": null},
         "avatar": null,
         "dart": {"color": "#9aa7ba", "face": "robot", "hat": "antenna", "now": [], "earned": []},
         "team": null,

@@ -361,6 +361,32 @@ test("Count-Up counts rounds, and a party game without rounds none", () => {
   assert.equal(board({ practice: party("shanghai", { rounds: 7, round: null, scores: [] }) }).meta, "");
 });
 
+test("the bot in a party game shows who it is, where it aims and whom it goes for", () => {
+  const bot = { player: 2, level: 60, figure: "club", adapts: false };
+  const scores = [
+    { player: 1, name: "Alex", points: 60, number: 7, lives: 3 },
+    { player: 2, bot: true, points: 40, number: 9, lives: 3, killer: true },
+  ];
+  const at = (kind, player, more) => party(kind, { player, scores, bot: { ...bot, ...more } });
+  const seen = (practice) => gameView((name) => ({ practice })[name]);
+  // The bed of its next dart alone stands on the board, instead of all beds of the round.
+  const round = at("shanghai", 2, { aim: "T3" });
+  round.attributes.target = "3";
+  assert.deepEqual(aimBeds(seen(round)), ["T3"]);
+  assert.match(board({ practice: round }).main, /<span class="bed">T3<\/span>(?!.*class="note)/);
+  assert.match(board({ practice: round }).main, /bot_club/);
+  // For a player, it is the number of the round.
+  const player = at("shanghai", 1, {});
+  player.attributes.target = "3";
+  assert.deepEqual(aimBeds(seen(player)), ["SI3", "SO3", "T3", "D3"]);
+  // In Killer, the number stands beside its name, and the card says whose double it is after.
+  const killer = board({ practice: at("killer", 2, { aim: "D7", after: 1, closer: true }) });
+  assert.match(killer.main, /<span class="bed">D7<\/span> <span class="note hunt">bot_after<\/span>/);
+  assert.doesNotMatch(killer.main, /bot_club/);
+  const live = livePanel(seen(at("killer", 2, { aim: "D7", after: 1, closer: true })), ui);
+  assert.match(live.meta, /^bot_closer/);
+});
+
 const drill = (target, attributes) => ({ drill: { state: target, attributes } });
 
 test("the new training games show their target, points and beds", () => {

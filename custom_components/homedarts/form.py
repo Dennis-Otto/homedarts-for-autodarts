@@ -9,7 +9,9 @@ from the others counts only as far as a visit may stray.
 
 Three things are kept, each where the games show it: the points of the X01 visits that
 go for points alone, the darts at a double and those that hit it, and the marks of the
-Cricket visits. All of them are read on one scale that players know, the 3-dart average
+Cricket visits. The party games show the first two as well: in those at one number, a
+visit counts as many points as the same player would have at the treble 20. All of them
+are read on one scale that players know, the 3-dart average
 of the bot that throws like that, see bot.py.
 
 A form begins with what the profile of the player knows, and that of a stranger with a
@@ -30,26 +32,30 @@ if TYPE_CHECKING:
 # What the form of a player says who throws like the bot of a level: the points of the
 # visits at the treble 20, the part of the darts at a double that hit it, and the marks
 # of the visits at the numbers of a Cricket game, of 20 to 15 and of 20 to 10, also those
-# on a number beside the one that was aimed at. Worked out with the scatter of the bot
-# and the memory below, 20,000 visits a level; the tests work the table out anew.
+# on a number beside the one that was aimed at. Then the visits of the party games at one
+# number: their marks there, the targets that they hit in Round the World, and the
+# strokes that they save in Golf, all aimed as the bot does, see party_bot.py. Worked out
+# with the scatter of the bot and the memory below, 20,000 visits a level; the tests work
+# the table out anew.
 LEVELS: Final = (
-    (5, 3.6, 0.002, 0.09, 0.16),
-    (10, 9.7, 0.006, 0.21, 0.39),
-    (15, 17.3, 0.011, 0.35, 0.64),
-    (20, 33.4, 0.034, 0.6, 1.09),
-    (30, 39.3, 0.072, 1.15, 1.68),
-    (40, 46.7, 0.128, 1.7, 2.13),
-    (50, 56.8, 0.184, 2.14, 2.51),
-    (60, 67.6, 0.241, 2.61, 2.87),
-    (70, 77.9, 0.296, 3.05, 3.32),
-    (80, 88.6, 0.353, 3.5, 3.71),
-    (90, 101.6, 0.414, 3.94, 4.09),
-    (100, 112.6, 0.474, 4.43, 4.56),
-    (110, 124.2, 0.549, 4.87, 4.95),
-    (120, 136.6, 0.632, 5.3, 5.36),
+    (5, 3.6, 0.002, 0.09, 0.16, 0.05, 0.045, 0.047),
+    (10, 9.7, 0.006, 0.21, 0.39, 0.13, 0.135, 0.136),
+    (15, 17.3, 0.011, 0.35, 0.64, 0.26, 0.245, 0.274),
+    (20, 33.4, 0.034, 0.6, 1.09, 0.74, 0.64, 0.73),
+    (30, 39.3, 0.072, 1.15, 1.68, 1.4, 1.18, 1.15),
+    (40, 46.7, 0.128, 1.7, 2.13, 2.07, 1.77, 1.46),
+    (50, 56.8, 0.184, 2.14, 2.51, 2.57, 2.2, 2.0),
+    (60, 67.6, 0.241, 2.61, 2.87, 3.19, 2.49, 2.47),
+    (70, 77.9, 0.296, 3.05, 3.32, 3.77, 2.7, 2.81),
+    (80, 88.6, 0.353, 3.5, 3.71, 4.4, 2.84, 3.08),
+    (90, 101.6, 0.414, 3.94, 4.09, 5.03, 2.93, 3.4),
+    (100, 112.6, 0.474, 4.43, 4.56, 5.57, 2.976, 3.58),
+    (110, 124.2, 0.549, 4.87, 4.95, 6.23, 2.995, 3.75),
+    (120, 136.6, 0.632, 5.3, 5.36, 6.83, 2.999, 3.87),
 )
 # The columns of the table.
 POINTS, DOUBLES, MARKS, CLOSE_MARKS = 1, 2, 3, 4
+NUMBER_MARKS, NUMBER_HITS, STROKES_SAVED = 5, 6, 7
 # A Cricket game with more numbers than this has them so close together on the board that
 # a dart beside one of them often hits another: Tactics.
 FEW_NUMBERS = 7
@@ -68,9 +74,15 @@ SHOWS, KEPT, FADES, CHANCE = 6, 0.75, 0.992, 0.4
 # they are worth, and at most; and so many times that, a visit counts at most.
 STRAY_POINTS, STRAY_MARKS = (6.0, 0.45, 29.0), (0.5, 0.45, 1.8)
 FAR = 1.4
+# A visit at one number strays so far that it says only so much of one at the treble 20:
+# with more, chance alone would make the bot better than its players.
+SAYS = 0.4
 # The darts at a double that the level of the player counts as, the most that the
 # statistics do, and how much of the earlier ones each dart leaves.
 DOUBLES_GUESSED, DOUBLES_KNOWN, DOUBLES_KEPT = 6, 20, 0.98
+# But at least as many as bring so much of a hit: a beginner hits a double so seldom that
+# a single one says little.
+HIT_GUESSED = 0.5
 # What is left of an X01 leg when the visits no longer go for points alone: so much and
 # so many visits of the player more, and never more than a hundred.
 TOO_CLOSE, UP_TO = 30, (100, 1.5)
@@ -93,7 +105,8 @@ class Effort(NamedTuple):
     was `left` before it, the darts at a double and those that hit it, and the marks of a
     Cricket visit at its numbers, which lie `close` in Tactics; None and 0 for what it
     doesn't say. And whether it got the player nowhere: it began close to the finish and
-    didn't win, or closed nothing."""
+    didn't win, or closed nothing. In a party game at one number, the points are what the
+    visit brought there, and `points_of` is their column of the table."""
 
     points: int | None = None
     left: int = 0
@@ -102,6 +115,7 @@ class Effort(NamedTuple):
     marks: int | None = None
     close: bool = False
     nowhere: bool = False
+    points_of: int = POINTS
 
 
 class Levels(NamedTuple):
@@ -136,17 +150,25 @@ class Memory:
             # A guess is nothing that anybody has shown.
             self.shown = value if seen >= KNOWN else 0.0
 
-    def see(self, value: float, stray: tuple[float, float, float]) -> None:
-        """A visit more."""
+    def see(
+        self,
+        value: float,
+        stray: tuple[float, float, float],
+        worth: float = 1.0,
+        says: float = 1.0,
+    ) -> None:
+        """A visit more. One of another kind says only a part of what others do: what it
+        brought is `worth` so many times as much here, and strays so many times as
+        far."""
         least, part, most = stray
-        strays = min(least + part * self.now, most)
-        self.seen += 1
+        strays = min(least + part * self.now / worth, most) * worth
+        self.seen += says
         # A stranger may be far from the guess: the first visits count further.
         far = strays * FAR * (1 + 2 / self.seen)
         for name, weight in (("short", SHORT), ("long", LONG)):
             known = getattr(self, name)
             step = min(max(value - known, -far), far)
-            setattr(self, name, known + step * max(weight, 1 / self.seen))
+            setattr(self, name, known + step * says * max(weight, 1 / self.seen))
         self.shown *= FADES
         if self.seen >= SHOWS:
             sure = (self.short + self.long) / 2 - CHANCE * strays
@@ -220,8 +242,15 @@ class Form:
             # Close to the finish, a player goes for what leaves a good one.
             most, visits = UP_TO
             if effort.left > min(most, TOO_CLOSE + visits * known):
+                # As many points as the same player would have at the treble 20.
+                usual = does(levels.points, POINTS)
+                worth = usual / does(levels.points, effort.points_of)
                 self.points.know(known, GUESSED)
-                self.points.see(effort.points, STRAY_POINTS)
+                if effort.points_of == POINTS:
+                    self.points.see(effort.points, STRAY_POINTS)
+                else:
+                    brought = effort.points * worth
+                    self.points.see(brought, STRAY_MARKS, worth, SAYS)
         if effort.marks is not None:
             marks = float(effort.marks)
             if effort.close:
@@ -245,8 +274,9 @@ class Form:
         points = level_of(self.points.now, POINTS) if self.points.seen else None
         marks = level_of(self.marks.now, MARKS) if self.marks.seen else None
         scoring = next(one for one in (points, marks, GUESS) if one is not None)
-        usual = does(scoring, DOUBLES) * DOUBLES_GUESSED
-        share = (self.hits + usual) / (self.tries + DOUBLES_GUESSED)
+        usual = does(scoring, DOUBLES)
+        guessed = max(DOUBLES_GUESSED, HIT_GUESSED / usual)
+        share = (self.hits + usual * guessed) / (self.tries + guessed)
         return Levels(
             scoring,
             level_of(share, DOUBLES),

@@ -149,6 +149,15 @@ SHOWS = (
         skill=0.55,
     ),
     Show("killer-eight", "killer", 8, wanted=("player_out",), skip=40),
+    # The bot among friends: it goes for somebody else with every visit.
+    Show(
+        "killer-bot",
+        "killer",
+        2,
+        {"bot_level": 55},
+        wanted=("killer_made", "life_lost", "match_won"),
+        skill=0.45,
+    ),
     Show("golf", "golf", rules={"holes": 9}, wanted=("match_won",)),
     Show("golf-18", "golf", 4, {"holes": 18}, ("match_won",), skip=200),
     Show("baseball", "baseball", wanted=("match_won",)),

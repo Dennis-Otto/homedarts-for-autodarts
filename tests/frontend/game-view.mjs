@@ -15,6 +15,7 @@ const CHECKOUTS = ["checkout", "checkout_121", "catch_40"];
 const ENDLESS = ["checkout", "checkout_121"];
 const AIMED = ["around_the_clock", "doubles", "bobs_27", "singles", "treble_20"];
 const COUNTED = [...AIMED, "catch_40", "jdc_challenge"];
+const PARTY = ["shanghai", "halve_it", "killer", "golf", "baseball", "count_up", "bermuda", "round_the_world", "gotcha"];
 const ROUNDS = ["shanghai", "halve_it", "golf", "baseball", "count_up", "bermuda"];
 
 const seat = {
@@ -118,6 +119,17 @@ export const TYPES = {
     mood: { type: '"kind" | "even" | "tough" | null', about: "How it plays against them; null for one that doesn't adapt" },
     trend: { type: '"up" | "down" | null', about: "Whether it has sped up or slackened with the last visit of a player" },
     closer: { type: "boolean", about: "Whether it stands a step closer to the board, as nobody gets anywhere" },
+    aim: {
+      type: "string | null",
+      about: "The bed that its next dart is for, while it is at the board in a party game",
+      only: PARTY,
+      seen: ["killer", "gotcha"],
+    },
+    after: {
+      type: "number | null",
+      about: "The seat of the player whose life or points that dart is to cost; null while it is after nobody",
+      only: ["killer", "gotcha"],
+    },
   },
   X01Score: {
     ...seat,
@@ -242,10 +254,12 @@ export const TYPES = {
       only: ["shanghai", "halve_it", "bermuda"],
       seen: ["shanghai"],
     },
+    bot: { type: "Bot | null", about: "Who the bot is and how it plays now; null without it" },
     scores: scoresOf("PartyScore"),
   },
   PartyScore: {
     ...seat,
+    bot,
     ...result,
     points: { type: "number", about: "The points, strokes or runs" },
     number: {

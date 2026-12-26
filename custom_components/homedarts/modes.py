@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from .bot import NEAR
+from .bot import NEAR, aim_dart
 from .checkout import HIGHEST, checkout, setup
 from .cricket import (
     BED,
@@ -49,6 +49,7 @@ from .drills import CatchDrill, CheckoutDrill, Drill, TrebleDrill
 from .facts import Count, Fact, Leg, aim
 from .form import FEW_NUMBERS, Effort
 from .party import Gotcha, Killer, PartyGame, Shanghai, Visit, inner_single
+from .party_bot import Goal, at_a_double, effort, ending, goal, skill_of
 from .positions import SCORING_AIM, cricket_aims, x01_aims
 from .scoring import (
     BULL,
@@ -151,8 +152,13 @@ class GameMode:
     # Eight players take part, as in a party game and before a game is
     # chosen; X01, the Cricket and the training games take four.
     party_seats = True
-    # The bot plays the game, and four players can play it as two teams.
+    # The bot plays the game, and what its level goes by there, see form.Levels.
     bot = False
+    skill = "points"
+    # Whether a visit that gets the bot further lets it step back from the board again,
+    # see bot.steps; in X01, only a win gets it further.
+    steps_back = True
+    # Four players can play the game as two teams.
     team_play = False
     # Whether a match of it can move the ratings of its players.
     rated = False
@@ -233,8 +239,14 @@ class GameMode:
         return False
 
     def at_a_double(self) -> bool:
-        """Whether the next dart is thrown at the double that finishes the leg."""
+        """Whether the next dart is thrown at a double, such as the one that finishes the
+        leg."""
         return False
+
+    def bot_goal(self) -> Goal | None:
+        """Where the bot at the board aims its next dart; None once its visit is won or
+        bust or it pulls its darts, and in the games that it doesn't play."""
+        return None
 
     def passes(self) -> bool:
         """Whether a visit without darts can end, so the next player throws."""
@@ -413,6 +425,13 @@ class MatchMode(GameMode, ABC):
         """A visit without darts counts as one of three misses."""
         return True
 
+    def bot_goal(self) -> Goal | None:
+        snapshot = self.match.snapshot()
+        if snapshot.get("bust") or snapshot["won"]:
+            return None
+        bed, three_in_a_bed = aim_dart(snapshot)
+        return Goal(bed, easy=three_in_a_bed)
+
     def booking(self, booking: Booking, thrown: list[dict[str, Any]]) -> None:
         """The visit counts for the player at the board."""
         booking.player, booking.game = self.match.current, self.kind
@@ -426,6 +445,7 @@ class X01Mode(MatchMode):
     game: int
     party_seats = False
     bot = True
+    steps_back = False
     team_play = True
     rated = True
 
@@ -1110,6 +1130,7 @@ class CricketMode(MatchMode):
     cricket: str
     party_seats = False
     bot = True
+    skill = "marks"
     team_play = True
     rated = True
 
@@ -1560,11 +1581,13 @@ class PartyMode(MatchMode):
     """A party game for up to eight players, whose rules PartyGame keeps."""
 
     party: PartyGame
+    bot = True
 
     def __init__(self, match: PracticeGame, party: PartyGame) -> None:
         super().__init__(match)
         self.party = party
         self.kind = party.kind
+        self.skill = skill_of(party)
 
     @property
     def uses_out_mode(self) -> bool:
@@ -1737,6 +1760,29 @@ class PartyMode(MatchMode):
             events.append(match._turn())
         return events
 
+    def effort(self) -> Effort | None:
+        if not self.ready:
+            return None
+        return effort(self.party, self.match.current, self._darts())
+
+    def ending(self) -> bool:
+        return self.ready and ending(self.party)
+
+    def at_a_double(self) -> bool:
+        return at_a_double(self.party, self.match.current, self._darts())
+
+    def bot_goal(self) -> Goal | None:
+        match = self.match
+        return goal(
+            self.party,
+            match.current,
+            self._darts(),
+            match.bot_level,
+            match.bot_closer,
+            # The same for the whole visit, also after an undo or a restart.
+            seed=f"{match.serial}.{match.visit_id}",
+        )
+
     def last_visit(self) -> bool:
         return self.ready and self.party.last_visit(self.match.current)
 
@@ -1823,6 +1869,7 @@ class PartyMode(MatchMode):
                 {
                     "player": index + 1,
                     "name": match._name(index),
+                    **match._seat(index),
                     "points": points[index],
                     "legs": item.legs,
                     "sets": item.sets,

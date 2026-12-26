@@ -1215,7 +1215,7 @@
       "message": "Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 5 bis 120."
     },
     "bot_seat": {
-      "message": "Mit dem Bot spielen bis zu drei Spieler: Der Bot nimmt den vierten Platz ein."
+      "message": "Mit dem Bot spielen bis zu {count} Spieler: Der Bot nimmt einen eigenen Platz ein."
     },
     "too_many_players": {
       "message": "Dieses Spiel nimmt höchstens {count} Spieler; Partyspiele bis zu acht."
@@ -1777,7 +1777,7 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Gegen wen du in X01 und den Cricket-Spielen spielst: gegen einen, der sich dir anpasst und nach jeder Aufnahme etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi. Nicht zusammen mit der Bot-Stärke."
+          "description": "Gegen wen du in X01, den Cricket- und den Partyspielen spielst: gegen einen, der sich dir anpasst und nach jeder Aufnahme etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi. Nicht zusammen mit der Bot-Stärke."
         },
         "bot_mood": {
           "name": "Bot-Laune",
@@ -1785,7 +1785,7 @@
         },
         "bot_level": {
           "name": "Bot-Stärke",
-          "description": "Gegen den Bot spielen, in X01 und den Cricket-Spielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."
+          "description": "Gegen den Bot spielen, in X01, den Cricket- und den Partyspielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."
         }
       }
     },

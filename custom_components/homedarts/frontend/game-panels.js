@@ -6,6 +6,7 @@
 import { escapeHtml, fill } from "./texts.js";
 import { avatarHtml, finite, named } from "./entities.js";
 import {
+  botHunts,
   botOf,
   bullOffLeaders,
   CHECKOUT_DRILLS,
@@ -191,6 +192,11 @@ function partyNote(party, ui) {
     const number = party.taken;
     return note(number ? fill(t("killer_taken"), { number }) : t("killer_choose"), number ? "taken" : "");
   }
+  // The bot shows its next bed, and whom it goes for.
+  if (party.bot?.aim) {
+    const prey = botHunts(party, ui);
+    return bedChips(ui, [party.bot.aim]) + (prey ? ` ${note(prey, "hunt")}` : "");
+  }
   if (party.target) return `<span class="bed">${escapeHtml(targetText(ui, party.target))}</span>`;
   if (current?.left !== null && current?.left !== undefined) return note(fill(t("gotcha_left"), { points: current.left }));
   if (killer && current?.killer) return note(t("killer_hunt"));
@@ -215,9 +221,10 @@ function partyPlayers(party, ui) {
     return {
       name: playerName(ui, score, match),
       // Everybody aims at the doubles of the others, so a number stands beside its name; until
-      // it is thrown for, a question mark keeps its place.
-      badge: killer ? String(score.number ?? "?") : "",
-      badgeKind: "number",
+      // it is thrown for, a question mark keeps its place. Elsewhere, the bot shows who it is.
+      badge: killer ? String(score.number ?? "?") : score.bot && party.bot ? botBadge(party.bot, t) : "",
+      badgeKind: killer ? "number" : "",
+      trend: score.bot ? botTrend(party.bot, ui) : "",
       value: killer ? hearts(lives) : String(score.points),
       lives: killer,
       // Hearts read as "3 lives", not as three heart symbols.
@@ -875,7 +882,7 @@ export function livePanel(view, ui) {
     const killer = party.kind === "killer";
     return {
       title: t(`party_${party.kind}`),
-      meta: [partyRound(party, t), match ? turn(party) : ""].filter(Boolean).join(" · "),
+      meta: [closerNote(party, t), partyRound(party, t), match ? turn(party) : ""].filter(Boolean).join(" · "),
       big: killer ? (party.phase === "choose" ? "?" : String(current?.number ?? "–")) : String(party.points),
       route:
         party.winner !== null

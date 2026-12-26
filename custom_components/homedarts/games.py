@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from .bot import BOT_DARTS, MIN_LEVEL, Bot, aim_dart
+from .bot import BOT_DARTS, MIN_LEVEL, Bot
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
@@ -1297,29 +1297,24 @@ class BoardGames:
 
     def bot_step(self) -> None:
         """The bot's next dart, or the end of its visit once it is over."""
-        if self._bot_done():
+        if not self._bot_throw():
             self.manual.end_visit()
-        else:
-            self._bot_throw()
 
-    def _bot_done(self) -> bool:
-        """Whether the bot's visit is over: its darts thrown, a bust or a win."""
-        snapshot = self.practice.snapshot()
-        thrown = self.manual.bot_darts()
-        if snapshot["bull_off"]:
-            return thrown >= 1
-        return bool(thrown >= BOT_DARTS or snapshot.get("bust") or snapshot["won"])
-
-    def _bot_throw(self) -> None:
-        bed, three_in_a_bed = aim_dart(self.practice.snapshot())
+    def _bot_throw(self) -> bool:
+        """The bot's next dart; False once its visit is over."""
+        practice = self.practice
+        aim = practice.bot_aim(self.manual.bot_darts())
+        if aim is None:
+            return False
         dart, position = self.bot.throw(
-            bed,
-            self.practice.bot_throws,
-            cricket=self.practice.cricket is not None,
-            three_in_a_bed=three_in_a_bed,
-            closer=self.practice.bot_closer,
+            aim.bed,
+            practice.bot_throws,
+            cricket=practice.bot_marks,
+            three_in_a_bed=aim.easy,
+            closer=practice.bot_closer,
         )
         self.manual.add(dart, position, "bot")
+        return True
 
     def _finish_bot(
         self, data: dict[str, Any], state: dict[str, Any], now: datetime
@@ -1327,8 +1322,7 @@ class BoardGames:
         """The bot throws the rest of its visit at once and ends it, before the
         new darts on the board count for the next player."""
         before = self.manual.held(state)
-        while not self._bot_done():
-            self._bot_throw()
+        while self._bot_throw():
             self._track(data, self.manual.apply(before), "bot", now)
         self.manual.end_visit()
         self._track(data, self.manual.apply(before), "bot", now)

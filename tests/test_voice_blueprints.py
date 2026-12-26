@@ -113,6 +113,13 @@ ENGLISH = [
         {"game": "Cricket", "bot_level": 60},
         "Game on: Cricket with Alex and the bot.",
     ),
+    # One player and the bot are the two that Killer needs.
+    (
+        "Play the game Killer against the bot",
+        "start_game",
+        {"game": "Killer", "bot_level": 60},
+        "Game on: Killer with Alex and the bot.",
+    ),
     (
         "Play 501 against the bot",
         "start_game",

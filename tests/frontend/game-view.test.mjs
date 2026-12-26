@@ -220,6 +220,10 @@ test("the party games: rounds, targets and what each player has", () => {
   const killer = seen("killer", "a killer who took a life");
   assert.deepEqual([of(killer.scores, "number"), of(killer.scores, "lives")], [[7, 9, 11], [3, 2, 3]]);
   assert.deepEqual(of(killer.scores, "killer"), [true, false, false]);
+  const hunter = seen("killer", "the bot goes for somebody");
+  assert.deepEqual([hunter.player, hunter.bot.player, of(hunter.scores, "bot")], [3, 3, [false, false, true]]);
+  // Its next dart is for the double of the player whom it goes for.
+  assert.equal(hunter.bot.aim, `D${hunter.scores[hunter.bot.after - 1].number}`);
   assert.deepEqual(of(seen("golf", "the second hole").scores, "scorecard"), [[1], [4]]);
   assert.deepEqual(seen("count_up", "an extra round after a tie").playoff, [1, 2]);
   assert.deepEqual(of(seen("round_the_world", "three targets done").scores, "progress"), [4, 1]);

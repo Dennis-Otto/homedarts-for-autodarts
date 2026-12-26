@@ -4,6 +4,7 @@
  */
 
 import { finite, named, usable } from "./entities.js";
+import { fill } from "./texts.js";
 import { hitBeds } from "./training.js";
 
 // The darts a game counted in the current visit, by bed name.
@@ -35,6 +36,10 @@ export function botView(bot) {
     mood: named(bot.mood),
     trend: ["up", "down"].includes(bot.trend) ? bot.trend : null,
     closer: bot.closer === true,
+    // In a party game, while it is at the board: the bed it aims at, and the player whose
+    // life or points that dart is to cost.
+    aim: named(bot.aim),
+    after: Number.isInteger(bot.after) ? bot.after : null,
   };
 }
 
@@ -353,6 +358,7 @@ export function partyView(state) {
     .map((score) => ({
       player: score.player,
       name: named(score.name),
+      ...botOf(score),
       points: finite(score.points) ?? 0,
       legs: finite(score.legs) ?? 0,
       sets: finite(score.sets) ?? 0,
@@ -366,6 +372,7 @@ export function partyView(state) {
     }));
   return {
     kind: attributes.game,
+    bot: botView(attributes.bot),
     // How Gotcha has to be finished, and whether a visit without a hit halves the points, as
     // in Halve-It always and in Bermuda unless it is played without.
     outMode: attributes.game === "gotcha" ? outModeOf(attributes) : null,
@@ -456,9 +463,10 @@ export function targetBeds(target) {
 }
 
 // Beds to aim at in a party game: a number, any double or treble, the bull, or
-// the doubles a killer hunts.
+// the doubles a killer hunts; and only its own bed while the bot throws.
 export function partyBeds(party) {
   if (!party || party.won || party.winner !== null || party.needsPlayers) return [];
+  if (party.bot?.aim) return hitBeds(party.bot.aim);
   if (party.kind === "killer") {
     if (party.phase === "choose") return [];
     if (party.target) return hitBeds(party.target);
@@ -593,6 +601,12 @@ export const upScore = (game) =>
 // The bot is the bot.
 export const playerName = (ui, score, match) =>
   score.bot ? ui.t("bot") : score.name || (match ? `${ui.t("score_player")} ${score.player}` : "");
+
+// Whom the bot goes for with its next darts, in Killer and in Gotcha; nothing for anybody else.
+export const botHunts = (party, ui) => {
+  const prey = party.scores.find((score) => score.player === party.bot?.after);
+  return prey ? fill(ui.t("bot_after"), { name: playerName(ui, prey, true) }) : "";
+};
 
 // The Cricket game as players call it: Cricket, Cut-Throat Cricket, Tactics.
 export const cricketTitle = (t, kind) => t(kind === "cricket" ? "cricket" : `cricket_${kind}`);

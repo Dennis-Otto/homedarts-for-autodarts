@@ -903,16 +903,16 @@ test("the new game screen seats the bot at its level", () => {
     bot_level: 60,
     teams: true,
   });
-  // The bot plays no party or training games, and no tournament.
-  const party = startGameData({ ...choice, game: "shanghai" });
-  assert.deepEqual(["bot" in party, "bot_level" in party], [false, false]);
-  assert.equal(startGameData({ ...choice, game: "shanghai", players: [] }).legs, undefined);
+  // The bot plays no training games, and no tournament.
+  const training = startGameData({ ...choice, game: "doubles" });
+  assert.deepEqual(["bot" in training, "bot_level" in training, training.legs], [false, false, undefined]);
+  assert.equal(startGameData({ ...choice, game: "shanghai", players: [] }).legs, 1);
   assert.equal(startGameData({ ...choice, game: "cricket", players: [] }).legs, 1);
 });
 
 const PEOPLE_BOARD = {
   "sensor.local_visit_score": { state: "0", attributes: { throws: [] } },
-  "select.practice_game": { state: "off", attributes: { options: ["off", "501", "shanghai"] } },
+  "select.practice_game": { state: "off", attributes: { options: ["off", "501", "shanghai", "doubles"] } },
   "number.practice_players": "1",
   "number.practice_legs": "1",
   "number.practice_sets": "1",
@@ -959,8 +959,10 @@ test("the bot's seat on the new game screen", async () => {
   // A game of one player and the bot is a match: legs and sets, and the bull-off; X01
   // has its round limit besides.
   assert.equal($$(card, ".stepper").length, 3);
-  // Party games have no seat for the bot.
+  // It plays the party games, too, but the training games have no seat for it.
   $(card, '[data-lobby="game"][data-value="shanghai"]').click();
+  assert.equal(text(card, ".lobby-player.bot .who"), "Bot Adapts to you");
+  $(card, '[data-lobby="game"][data-value="doubles"]').click();
   assert.equal($(card, ".lobby-player.bot"), null);
   assert.equal($(card, ".suggestion.bot"), null);
   $(card, '[data-lobby="game"][data-value="501"]').click();

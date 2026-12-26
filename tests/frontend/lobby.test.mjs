@@ -133,7 +133,7 @@ test("games are grouped, filtered and ruled like the practice game", () => {
     x01: false,
     drill: false,
     teams: false,
-    bot: false,
+    bot: true,
     minPlayers: 2,
     maxPlayers: 8,
   });
@@ -532,6 +532,28 @@ test("a party game takes eight players, and in X01 the others sit out", () => {
   const party = setup({ "number.practice_players": "8" });
   tap(party.card, ".lobby-toggle");
   assert.equal(players(party.card).length, 8);
+});
+
+test("the bot takes the last of the eight seats of a party game, and the second one of Killer", () => {
+  const { hass, card } = setup();
+  tap(card, ".lobby-toggle");
+  lobbyTap(card, "game", "killer");
+  lobbyTap(card, "remove", "1");
+  assert.equal($(card, ".lobby .start").disabled, true);
+  lobbyTap(card, "bot", "add");
+  // One player and the bot are a match, with its format.
+  assert.deepEqual([$(card, ".lobby-hint"), $(card, ".lobby .start").disabled], [null, false]);
+  assert.ok($(card, ".stepper"));
+  for (let index = 0; index < 6; index += 1) lobbyTap(card, "guest");
+  assert.deepEqual([players(card).length, $(card, ".lobby-name").disabled], [8, true]);
+  assert.equal(text(card, ".lobby-hint"), "7 players at most.");
+  // In X01, three play with it.
+  lobbyTap(card, "game", "501");
+  assert.equal(text(card, ".lobby-hint"), "501 is for 3: the others sit out.");
+  lobbyTap(card, "game", "killer");
+  lobbyTap(card, "start");
+  const [, , data] = started(hass)[0];
+  assert.deepEqual([data.players.length, data.bot, data.bot_mood], [7, "adaptive", "even"]);
 });
 
 test("Killer asks for two players, and training games take the first player only", () => {

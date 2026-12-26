@@ -36,6 +36,7 @@ from .export import EXPORT_CONTENTS, EXPORT_FORMATS, async_export
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import KEPT_HIGHLIGHTS, MAX_KEPT, async_save_highlight
 from .manual import parse_bed
+from .number import no_seat_for_the_bot
 from .party import GOLF_HOLES, GOTCHA_TARGETS, MAX_ROUNDS, PARTY_GAMES, WORLD_ORDERS
 from .positions import MAX_DISTANCE
 from .practice import (
@@ -48,6 +49,7 @@ from .practice import (
     ROUND_LIMIT,
     TEAM_PLAYERS,
     PracticeGame,
+    seats_of,
     valid_start,
 )
 from .profiles import NAME_LENGTH, valid_name
@@ -675,7 +677,7 @@ def _check_players(
             )
         if key:
             seen.add(key)
-    seats = PARTY_PLAYERS if game in PARTY_GAMES else MAX_PLAYERS
+    seats = seats_of(game) or MAX_PLAYERS
     if names and len(names) > seats:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -683,11 +685,9 @@ def _check_players(
             translation_placeholders={"count": str(seats)},
         )
     count = len(names) if names else min(players, seats)
-    if bot and (game.isdigit() or game in CRICKET_GAMES):
-        if count >= MAX_PLAYERS:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="bot_seat"
-            )
+    if bot:
+        if count >= seats:
+            raise no_seat_for_the_bot(seats)
         count += 1
     if game == "killer" and count < 2:
         raise ServiceValidationError(
@@ -774,13 +774,20 @@ def async_setup_services(hass: HomeAssistant) -> None:
         level, adapts = _bot(call), call.data.get("bot") == ADAPTIVE
         if level is not None:
             _check_level(level)
-        with_bot = adapts or bool(practice.bot_level if level is None else level)
+        named = adapts or level is not None
+        if not named and game in PARTY_GAMES and len(names or []) == PARTY_PLAYERS:
+            # Eight players take every seat: the bot of the last game stays away.
+            level = 0
+        # The bot sits the training games out.
+        with_bot = seats_of(game) > 0 and (
+            adapts or bool(practice.bot_level if level is None else level)
+        )
         _check_players(
             game, names, practice.humans, call.data.get("teams") is True, with_bot
         )
         paired = game.isdigit() or game in CRICKET_GAMES
         # The bot's seat, after the players, has a start score, too.
-        seats = (len(names) if names else practice.humans) + int(with_bot and paired)
+        seats = (len(names) if names else practice.humans) + int(with_bot)
         _check_starts(
             call.data.get("start_scores"),
             seats,

@@ -414,6 +414,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     font-size: min(1em, 10cqi);
   }
   @container (max-width: 15em) { .player .route-line { min-height: calc(3.28em + 10px); } }
+  /* Whom the bot goes for stays beside the bed, so nothing moves with its darts: a long name
+     ends in an ellipsis. */
+  .route-line:has(> .hunt) { flex-wrap: nowrap; }
+  .route-line > .hunt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .route .bed, .setup .bed { padding: .12em .55em; border-radius: 10px; border-width: 2px; }
   .details { font-size: clamp(12px, 1.9cqi, 24px); color: var(--ad-muted-text); font-variant-numeric: tabular-nums; }
   .player .details { align-self: stretch; container-type: inline-size; text-align: center; line-height: 1.4; }
@@ -951,6 +955,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full .player .route { font-size: clamp(13px, min(14cqi, 12cqh), 104px); }
   .scoreboard.full .player .route-line { column-gap: min(.4em, 3cqi); min-height: 1.6em; font-size: 1em; }
   .scoreboard.full .player .route-line > * { font-size: min(.85em, 10cqi); }
+  .scoreboard.full .player .route-line > .hunt { font-size: min(.75em, 8cqi); }
   .scoreboard.full .player .route-line > .bed { font-size: min(1em, 14cqi); }
   .scoreboard.full .player .route-line:has(> .bed:nth-child(3)) > .bed { font-size: min(1em, 10.2cqi - 1.4px); }
   .scoreboard.full .player .route-line > .setup { font-size: min(1em, 11.6cqi); }

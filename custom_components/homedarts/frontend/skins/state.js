@@ -118,6 +118,7 @@ function rivalOf(bot) {
     mood: text(bot?.mood),
     trend: text(bot?.trend),
     closer: bot?.closer === true,
+    after: whole(bot?.after),
   };
 }
 
@@ -174,13 +175,17 @@ const NOTES = {
     if (game.won) return say("won", ui.t("game_shot"));
     return game.target === null ? SILENCE : say("aim", targetText(ui, game.target));
   },
-  party(game, ui, { targetText }) {
-    const { kind, phase, taken, target } = game;
+  party(game, ui, { targetText, botHunts }) {
+    const { kind, phase, taken, target, bot } = game;
     if (game.won) return say("won", ui.t("game_shot"));
     if (phase === "choose" && kind === "killer") {
       if (!taken) return say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
       const words = (key) => ui.fill(ui.t(key), { number: taken });
       return say("aim", words("killer_taken"), words("killer_taken_short"));
+    }
+    if (bot?.aim) {
+      const bed = ui.label(bot.aim);
+      return say("aim", [bed, botHunts(game, ui)].filter(Boolean).join(" "), bed);
     }
     if (target) return say("aim", targetText(ui, target));
     const current = game.scores.find((score) => score.player === game.player);

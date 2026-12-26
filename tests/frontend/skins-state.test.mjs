@@ -218,13 +218,17 @@ test("players have a name to show, a seat, a picture and a key; the bot has its 
     ["Bot", false, 2, 60, null],
   ]);
   // Who the bot is, and how it goes along with its players.
-  const plain = { figure: null, adapts: false, mood: null, trend: null, closer: false };
+  const plain = { figure: null, adapts: false, mood: null, trend: null, closer: false, after: null };
   assert.deepEqual(players.map((player) => player.rival), [null, plain]);
   const [alex, adapts] = state("501", "a bot that adapts speeds up").game.players;
   assert.deepEqual(adapts.rival, { ...plain, adapts: true, mood: "even", trend: "up" });
   assert.deepEqual([alex.rival, adapts.bot > 60], [null, true]);
   const [, beginner] = state("301", "a beginner of a bot stands closer").game.players;
   assert.deepEqual(beginner.rival, { ...plain, figure: "first_time", closer: true });
+  // In a party game, it says where it aims and at whom.
+  const hunt = state("gotcha", "the bot goes for somebody").game;
+  assert.deepEqual([hunt.aim, hunt.players[1].rival.after], [["S20"], 1]);
+  assert.deepEqual(pick(hunt, "note", "noteKind", "shortNote"), ["S20 goes for Alex", "aim", "S20"]);
   // An older integration knows no more than the level.
   const old = recorded("901", "against the bot");
   assert.deepEqual(made(changed(old, { bot: null })).state.game.players[1].rival, plain);

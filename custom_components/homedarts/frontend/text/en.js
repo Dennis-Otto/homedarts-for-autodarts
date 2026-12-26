@@ -136,6 +136,7 @@ export default {
   "bot_closer": "The bot stands a step closer now: you may, too",
   "bot_up": "speeds up",
   "bot_down": "slackens",
+  "bot_after": "goes for {name}",
   "score_player": "Player",
   "score_turn": "to throw",
   "score_winner": "wins the match!",

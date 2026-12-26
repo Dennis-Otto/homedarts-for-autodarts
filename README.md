@@ -93,7 +93,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 <summary>Matches, the bot, corrections and more</summary>
 
 - Matches of up to four players with legs and sets, two teams of two, handicap start scores and a bull-off, and a summary of every match
-- A bot to play X01 and Cricket against: one that adapts to you, or a player from *First time ever* to *Pro*
+- A bot to play X01, Cricket and the party games with: one that adapts to you, or a player from *First time ever* to *Pro*
 - A tap corrects a dart the board read wrong; a keypad enters darts by hand, also on an Autodarts board [without cameras yet](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#my-autodarts-board-has-no-cameras-yet-can-i-score-by-hand), and the last visit can be undone
 - No Autodarts? Any dartboard plays along, with every dart entered on the keypad, or sent over [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html) by a Unicorn Smartboard, a Granboard or another board with Bluetooth *(most of them experimental)*
 - Setup hints where no checkout is possible, such as T20 T20 S17 to leave 32

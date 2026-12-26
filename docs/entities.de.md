@@ -269,7 +269,7 @@ Spiele X01, [Cricket](#cricket) oder ein [Partyspiel](#partyspiele) am lokalen B
 - **Match-Zusammenfassung:** Ein beendetes Match mehrerer Spieler wird für jeden Spieler zusammengefasst: Legs, Sätze und Darts; bei X01 3-Dart- und First-9-Average, Checkout-Quote, höchster Checkout, Aufnahmen mit 100+, 140+ und 180, bestes Leg und Darts aufs Double; bei Cricket Marks pro Runde und Marks. Die [Anzeigetafel](cards.de.md#match-zusammenfassung) zeigt sie nach einem X01- oder Cricket-Match, `match_won` meldet sie, und *Übungsspiel Restpunkte* behält sie in `summary`, bis das nächste Match endet. [Wie die Zahlen gezählt werden](how-it-works.de.md#match-zusammenfassung).
 - **Sessions:** Übungsspiel und [Trainingssessions](#trainingssession) sind unabhängig. Ein Dart zählt in beiden.
 - **Korrekturen und von Hand eingegebene Darts:** Einen falsch erkannten Dart korrigierst du mit einer Aktion oder einem Tipp auf der Anzeigetafel, übersehene Darts gibst du von Hand ein, und die letzte Aufnahme lässt sich zurücknehmen; siehe [Korrekturen und von Hand eingegebene Darts](#korrekturen-und-von-hand-eingegebene-darts).
-- **Bot:** X01 und die Cricket-Spiele lassen sich gegen den Computer in einer Stärke deiner Wahl spielen; siehe [Bot](#bot).
+- **Bot:** X01, die Cricket- und die Partyspiele lassen sich gegen den Computer in einer Stärke deiner Wahl spielen; siehe [Bot](#bot).
 - **Stellwurf:** Wo die übrigen Darts nicht checken können, schlägt das Spiel vor, wohin du stattdessen wirfst; siehe [Stellwürfe](#stellwürfe).
 - **Weitere Spiele:** *Übungsspiel* bietet auch die [Cricket-Spiele](#cricket), neun [Partyspiele](#partyspiele) und acht [Trainingsspiele](#trainingsspiele).
 
@@ -285,7 +285,7 @@ Spiele X01, [Cricket](#cricket) oder ein [Partyspiel](#partyspiele) am lokalen B
 | Übungsspiel Checkout-Quote | Sensor, % | Gewonnene Legs pro Dart auf ein Double, über die letzten 10 Legs. |
 | Übungsspiel Doppelquote | Sensor, % | Dieselben Darts aufs Double zusammen mit den letzten 10 Ergebnissen aus Doppeltraining und Bob's 27. |
 | Übungsspiel gespielte Legs | Sensor, Summe | Beendete Legs in X01, den Cricket-Spielen und den Partyspielen; die Langzeitstatistik zeigt die Legs pro Tag. Eine zurückgenommene Aufnahme, die ein Leg gewonnen hat, nimmt das Leg mit zurück. |
-| Übungsspiel Spielerzahl | Zahl, *Konfiguration* | 1–4 Spieler, bei einem [Partyspiel](#partyspiele) und bevor ein Spiel gewählt ist 1–8; mit dem [Bot](#bot) 1–3 neben ihm. |
+| Übungsspiel Spielerzahl | Zahl, *Konfiguration* | 1–4 Spieler, bei einem [Partyspiel](#partyspiele) und bevor ein Spiel gewählt ist 1–8; mit dem [Bot](#bot) 1–3 neben ihm, bei einem Partyspiel 1–7. |
 | Übungsspiel Legs zum Satzgewinn | Zahl, *Konfiguration* | 1–11 Legs gewinnen einen Satz. Eine Änderung startet ein neues Match; ein Trainingsspiel läuft weiter. |
 | Übungsspiel Sätze zum Sieg | Zahl, *Konfiguration* | 1–7 Sätze gewinnen das Match. Eine Änderung startet ein neues Match; ein Trainingsspiel läuft weiter. |
 | Übungsspiel Spieler *N* | Text, *Konfiguration* | Name von Spieler 1–8, höchstens 20 Zeichen, für Anzeigetafel und Ereignisse. Ohne Namen zeigt die Karte *Spieler N*. |
@@ -448,11 +448,11 @@ evening:
 
 <img src="images/de/bot-match.webp" alt="Animation: ein 301-Match auf der Anzeigetafel. Alex wirft und zieht die Darts, die drei Darts des Bots landen nacheinander, und Alex ist wieder am Board" width="760">
 
-- **Gegen den Computer spielen** in X01 und den Cricket-Spielen: Wähl in *Übungsspiel Bot*, wer der Bot ist, einer, der sich [dir anpasst](games.de.md#gegen-den-bot-spielen), oder ein Spieler von *Zum allerersten Mal* bis *Profi*, stell *Übungsspiel Bot-Stärke* auf den 3-Dart-Average, den er spielen soll, von 5 bis 120, starte ein Spiel mit `bot` oder `bot_level` oder setz ihn in der [Spielauswahl](cards.de.md#spielauswahl) der Anzeigetafel dazu. `0` spielt ohne ihn.
-- **Was er gerade macht:** Das Attribut `bot` von *Übungsspiel Restpunkte* und *Übungsspiel Ziel* hat den Platz des Bots als `player`, die Stärke `level`, die er gerade spielt, den Spieler `figure`, der er ist, etwa `pub`, und ob er sich anpasst (`adapts`); dann seine Laune `mood` und als `trend` `up` oder `down`, wenn er gerade zugelegt oder nachgelassen hat. `closer` sagt, dass er einen Schritt näher an der Scheibe steht, weil niemand weiterkommt.
-- **Sein Platz:** Der Bot sitzt nach den Spielern; mit *Übungsspiel Spielerzahl* auf 1 spielt also einer gegen den Bot, und mit dem Bot spielen bis zu drei Spieler. Partyspiele, Trainingsspiele und Turniere laufen ohne ihn.
+- **Gegen den Computer spielen** in X01, den Cricket- und den Partyspielen: Wähl in *Übungsspiel Bot*, wer der Bot ist, einer, der sich [dir anpasst](games.de.md#gegen-den-bot-spielen), oder ein Spieler von *Zum allerersten Mal* bis *Profi*, stell *Übungsspiel Bot-Stärke* auf den 3-Dart-Average, den er spielen soll, von 5 bis 120, starte ein Spiel mit `bot` oder `bot_level` oder setz ihn in der [Spielauswahl](cards.de.md#spielauswahl) der Anzeigetafel dazu. `0` spielt ohne ihn.
+- **Was er gerade macht:** Das Attribut `bot` von *Übungsspiel Restpunkte* und *Übungsspiel Ziel* hat den Platz des Bots als `player`, die Stärke `level`, die er gerade spielt, den Spieler `figure`, der er ist, etwa `pub`, und ob er sich anpasst (`adapts`); dann seine Laune `mood` und als `trend` `up` oder `down`, wenn er gerade zugelegt oder nachgelassen hat. `closer` sagt, dass er einen Schritt näher an der Scheibe steht, weil niemand weiterkommt. Bei einem Partyspiel ist `aim` das Feld, auf das sein nächster Dart geht, solange er am Board ist, etwa `T20`, und bei Killer und Gotcha `after` der Platz des Spielers, auf dessen Leben oder Punkte er es abgesehen hat, sonst keiner.
+- **Sein Platz:** Der Bot sitzt nach den Spielern; mit *Übungsspiel Spielerzahl* auf 1 spielt also einer gegen den Bot, und mit dem Bot spielen bis zu drei Spieler, bei einem Partyspiel bis zu sieben. Trainingsspiele und Turniere laufen ohne ihn. Ein Partyspiel, das beginnt, während ein Bot eingestellt ist, hat ihn mit am Board; starte es mit `bot: "off"`, um ohne ihn zu spielen.
 - **Sein Zug:** Der Bot wirft *Übungsspiel Bot-Pause* Sekunden, nachdem die Darts des Spielers vor ihm gezogen sind, Dart für Dart, und beendet seine Aufnahme nach derselben Pause. Seine Darts erscheinen auf den Karten wie erkannte, mit ihren Positionen, und lösen die üblichen Ereignisse mit `bot: true` aus. Wirft ein Spieler, während der Bot noch am Board ist, wirft der Bot den Rest seiner Aufnahme sofort, und die neuen Darts zählen für den Spieler.
-- **Wohin er zielt:** wie ein Spieler auf die Triple 20 zum Punkten, entlang des Checkout-Wegs und auf den [Stellwurf](#stellwürfe), wo es keinen Weg gibt; bei Cricket schließt er die Zahlen und punktet, solange er zurückliegt. Seine Darts streuen um den Zielpunkt, sodass sein Average seiner Stärke entspricht. [Wie der Bot spielt](how-it-works.de.md#bot).
+- **Wohin er zielt:** wie ein Spieler auf die Triple 20 zum Punkten, entlang des Checkout-Wegs und auf den [Stellwurf](#stellwürfe), wo es keinen Weg gibt; bei Cricket schließt er die Zahlen und punktet, solange er zurückliegt, und bei einem Partyspiel spielt er für die Runde, wie es jemand seiner Stärke täte. Seine Darts streuen um den Zielpunkt, sodass sein Average seiner Stärke entspricht. [Wie der Bot spielt](how-it-works.de.md#bot).
 - **Seine Darts zählen für niemanden:** nicht für die Trainingssession, die Statistik, die Bestleistungen, die Spielerprofile, die Erfolge, den Wochenbericht oder die Korrekturquote, und sie starten keine Trainingssession. Das Ergebnis eines Matches gegen den Bot zählt in den Profilen der Spieler.
 
 ## Stellwürfe
@@ -873,7 +873,7 @@ Richtet ein Spiel mit einem Aufruf ein und startet es, für Automationen, Skript
 | `halve_on_miss` | `true`, `false` | Bermuda: ob eine Aufnahme ohne Treffer die Punkte halbiert |
 | `order` | `ascending`, `descending`, `random` | Die Reihenfolge von Round the World vor dem Bull |
 | `target_score` | 101–1001 | Die Punktzahl, bis zu der Gotcha zählt; `out_mode` entscheidet, wie es endet |
-| `bot` | `off`, `adaptive`, `first_time`, `beginner`, `pub`, `club`, `pro` | Gegen den [Bot](#bot) spielen, in X01 und den Cricket-Spielen: gegen einen, der sich dir anpasst, oder gegen einen dieser Spieler; `off` spielt ohne ihn. Nicht zusammen mit `bot_level` |
+| `bot` | `off`, `adaptive`, `first_time`, `beginner`, `pub`, `club`, `pro` | Gegen den [Bot](#bot) spielen, in X01, den Cricket- und den Partyspielen: gegen einen, der sich dir anpasst, oder gegen einen dieser Spieler; `off` spielt ohne ihn. Nicht zusammen mit `bot_level` |
 | `bot_mood` | `kind`, `even`, `tough` | Wie der Bot spielt, der sich anpasst: Er lässt dich öfter gewinnen, spielt auf Augenhöhe oder fordert dich heraus; das bleibt für die nächsten Spiele |
 | `bot_level` | `0` oder 5–120 | Gegen den [Bot](#bot) mit diesem 3-Dart-Average spielen, den er behält; `0` spielt ohne ihn |
 | `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |
@@ -884,6 +884,7 @@ Im Einzelnen:
 - **`players`:** Ein Name, den ein Spielerprofil schon hat, behält dessen Schreibweise, `alex` spielt also als Alex.
 - **`spoken_players`:** „und“, „and“, „y“, „et“, „en“ und Kommas verbinden die Namen nur. Ein Spieler mit Profil wird auch an einem Namen aus mehreren Wörtern erkannt, selbst wenn der Assistent ihn zusammenschreibt; jedes andere Wort ist ein eigener Name.
 - **`start_scores`:** Teams spielen von den Startpunkten der Spieler 1 und 2, gib also höchstens zwei an. `0` oder ein fehlender Wert spielt die Startpunkte des Spiels. Mit Double- oder Master-In und Double- oder Master-Out, außer beide sind Master, lassen sich Startpunkte von 3 nicht gewinnen und werden abgelehnt.
+- **`bot`** und **`bot_level`:** Ohne beide spielt der Bot mit, der am Board eingestellt ist, auch bei einem Partyspiel; `off` oder `0` schickt ihn nach Hause. Acht Spieler bei einem Partyspiel besetzen jeden Platz, dann geht er von selbst.
 
 ```yaml
 action: homedarts.start_game

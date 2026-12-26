@@ -79,19 +79,26 @@ async def async_setup_entry(
     )
 
 
+def no_seat_for_the_bot(seats: int) -> ServiceValidationError:
+    """The players take every seat of the game, and the bot needs one of its own."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="bot_seat",
+        translation_placeholders={"count": str(seats - 1)},
+    )
+
+
 def check_seat(practice: PracticeGame, humans: int, level: int) -> None:
     """Party games take eight players, the others four; the bot takes a seat of
-    its own in X01 and the Cricket games."""
+    its own in every game that it plays."""
     if humans > practice.seats:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="too_many_players",
             translation_placeholders={"count": str(practice.seats)},
         )
-    if level and humans >= MAX_PLAYERS and (practice.game or practice.cricket):
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="bot_seat"
-        )
+    if level and practice.mode.bot and humans >= practice.seats:
+        raise no_seat_for_the_bot(practice.seats)
 
 
 def _unchanged(practice: PracticeGame, value: int, current: int) -> bool:

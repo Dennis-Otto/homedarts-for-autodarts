@@ -336,15 +336,29 @@ async def test_the_bot_settings(hass, aioclient_mock):
     with pytest.raises(ServiceValidationError) as error:
         await set_number(hass, "practice_players", 4)
     assert error.value.translation_key == "bot_seat"
+    assert error.value.translation_placeholders == {"count": "3"}
     await set_number(hass, "practice_bot_level", 0)
     await set_number(hass, "practice_players", 4)
     with pytest.raises(ServiceValidationError) as error:
         await set_number(hass, "practice_bot_level", 60)
     assert error.value.translation_key == "bot_seat"
-    # The bot does not play party games, which have room for eight players.
+    # Party games have room for eight players, or for seven and the bot.
     await start(hass, "shanghai")
     await set_number(hass, "practice_bot_level", 60)
+    assert practice.bot_seat == 4 and practice.humans == 4
+    await set_number(hass, "practice_players", 7)
+    assert practice.bot_seat == 7
+    with pytest.raises(ServiceValidationError) as error:
+        await set_number(hass, "practice_players", 8)
+    assert error.value.translation_key == "bot_seat"
+    assert error.value.translation_placeholders == {"count": "7"}
+    # Eight players who have not chosen a game yet.
+    await select_game(hass, "off")
+    await set_number(hass, "practice_players", 8)
     assert practice.bot_level == 60 and practice.bot_seat is None
+    with pytest.raises(ServiceValidationError) as error:
+        await select_game(hass, "shanghai")
+    assert error.value.translation_placeholders == {"count": "7"}
     await set_number(hass, "practice_bot_delay", 2.5)
     assert practice.bot_delay == 2.5
 
@@ -372,10 +386,11 @@ async def test_choosing_a_game_of_the_bot_keeps_four_players(hass, aioclient_moc
         with pytest.raises(ServiceValidationError) as error:
             await select_game(hass, game)
         assert error.value.translation_key == "bot_seat"
-    assert practice.kind == "killer" and len(practice.players) == 4
-    # Party games have room for four.
+        assert error.value.translation_placeholders == {"count": "3"}
+    assert practice.kind == "killer" and len(practice.players) == 5
+    # Party games have room for four and the bot.
     await select_game(hass, "shanghai")
-    assert practice.kind == "shanghai" and len(practice.players) == 4
+    assert practice.kind == "shanghai" and practice.bot_seat == 4
 
 
 async def test_the_bot_throws_with_its_cricket_scatter(hass, aioclient_mock, freezer):
@@ -408,9 +423,19 @@ async def test_start_game_with_the_bot(hass, aioclient_mock):
     # Three players and the bot make two teams.
     await start(hass, "cricket", players=["A", "B", "C"], bot_level=80, teams=True)
     assert practice.bot_seat == 3 and practice.snapshot()["teams"] is not None
-    # Party games do not count the bot's seat.
+    # In a party game, it stays as well, and takes a seat after up to seven.
     await start(hass, "killer", players=["A", "B", "C", "D"])
-    assert len(practice.players) == 4 and practice.bot_level == 80
+    assert practice.bot_seat == 4 and practice.bot_level == 80
+    await start(hass, "killer", players=["A"])
+    assert practice.bot_seat == 1
+    eight = ["A", "B", "C", "D", "E", "F", "G", "H"]
+    with pytest.raises(ServiceValidationError) as error:
+        await start(hass, "shanghai", players=eight, bot="pub")
+    assert error.value.translation_key == "bot_seat"
+    assert error.value.translation_placeholders == {"count": "7"}
+    # Eight players without a word of it take every seat, and it stays away.
+    await start(hass, "shanghai", players=eight)
+    assert len(practice.players) == 8 and practice.bot_level == 0
     await start(hass, "501", players=["A"], bot_level=0)
     assert len(practice.players) == 1
 

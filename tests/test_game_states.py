@@ -324,6 +324,15 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "a killer who took a life",
         at("killer", "S7", "S9", "S11", "D7", "S1", "S1", on="D9", names=FOUR[:3]),
     )
+    yield one(
+        "killer",
+        "the bot goes for somebody",
+        at(
+            "killer",
+            *("S7", "S9", "S11", "MISS", "MISS", "D11", "MISS", "MISS"),
+            before=rules(bot=60),
+        ),
+    )
     # As many as can play, with one who is out: the hardest picture of all.
     numbers = [f"S{number}" for number in (7, 9, 11, 13, 15, 17, 19, 1)]
     yield one(
@@ -394,6 +403,16 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "gotcha",
         "straight out",
         at("gotcha", "T20 T20 T20", "S20", on="S20", before=rules(out_mode="straight")),
+    )
+    yield one(
+        "gotcha",
+        "the bot goes for somebody",
+        at(
+            "gotcha",
+            *("T20 S20", "T20", "MISS"),
+            names=["Alex"],
+            before=rules(bot=60),
+        ),
     )
     yield one(
         "gotcha",

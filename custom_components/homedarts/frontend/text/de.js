@@ -135,6 +135,7 @@ export default {
   "bot_closer": "Der Bot steht jetzt einen Schritt näher: Du darfst auch",
   "bot_up": "legt zu",
   "bot_down": "lässt nach",
+  "bot_after": "jagt {name}",
   "score_player": "Spieler",
   "score_turn": "ist dran",
   "score_winner": "gewinnt das Match!",

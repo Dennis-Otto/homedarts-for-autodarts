@@ -52,10 +52,10 @@ export function gameRules(game) {
   return {
     x01: group === "x01",
     drill,
-    // Four players of X01 or a Cricket game may play as two teams, and the
-    // bot plays these games, too.
+    // Four players of X01 or a Cricket game may play as two teams; the bot plays every
+    // game but the training games.
     teams: group === "x01" || group === "cricket",
-    bot: group === "x01" || group === "cricket",
+    bot: !drill,
     minPlayers: game === "killer" ? 2 : 1,
     maxPlayers: drill ? 1 : group === "party" ? PARTY_PLAYERS : LOBBY_LIMITS.players,
   };
@@ -134,10 +134,10 @@ export function lobbyChoice(board, games) {
   };
 }
 
-// Whether the bot plays the chosen game: in a match of X01 or a Cricket game.
+// Whether the bot plays the chosen game: every match, but no training game and no tournament.
 const botSeat = (choice) => Boolean(choice.bot) && !choice.tournament && gameRules(choice.game).bot;
 
-// How many players a choice takes: up to four in a match, eight in a round robin and
+// How many players a choice takes: up to four in a match, eight in a party game or a round robin and
 // 32 in the other tournaments; the bot takes a seat of its own.
 const playerLimit = (choice) =>
   choice.tournament
@@ -757,9 +757,11 @@ export function lobbyHtml(choice, ui) {
 }
 
 // Whether the start waits for players: a tournament needs the players of its format,
-// Killer two; nobody chosen is one player without a name.
+// Killer two, of whom one may be the bot; nobody chosen is one player without a name.
 const lobbyBlocked = (choice) => {
-  if (!choice.tournament) return Math.max(choice.players.length, 1) < gameRules(choice.game).minPlayers;
+  if (!choice.tournament) {
+    return Math.max(choice.players.length, 1) + Number(botSeat(choice)) < gameRules(choice.game).minPlayers;
+  }
   const [fewest, most] = tournamentPlayers(choice.format);
   return choice.players.length < fewest || choice.players.length > most;
 };

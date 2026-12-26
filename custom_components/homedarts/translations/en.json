@@ -1215,7 +1215,7 @@
       "message": "The bot level is 0, for no bot, or a 3-dart average of 5 to 120."
     },
     "bot_seat": {
-      "message": "With the bot, up to three players play: the bot takes the fourth seat."
+      "message": "With the bot, up to {count} players play: the bot takes a seat of its own."
     },
     "too_many_players": {
       "message": "This game takes {count} players at most; party games take up to eight."
@@ -1777,7 +1777,7 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Who you play against in X01 and the Cricket games: one who adapts to you and plays about as well as you do after every visit, or a player from somebody who throws for the first time to a pro. Not together with Bot level."
+          "description": "Who you play against in X01, the Cricket and the party games: one who adapts to you and plays about as well as you do after every visit, or a player from somebody who throws for the first time to a pro. Not together with Bot level."
         },
         "bot_mood": {
           "name": "Bot mood",
@@ -1785,7 +1785,7 @@
         },
         "bot_level": {
           "name": "Bot level",
-          "description": "Play against the bot in X01 and the Cricket games: the 3-dart average it plays, 5 to 120; 0 plays without the bot. The bot takes the seat after the players. Not together with Bot."
+          "description": "Play against the bot in X01, the Cricket and the party games: the 3-dart average it plays, 5 to 120; 0 plays without the bot. The bot takes the seat after the players. Not together with Bot."
         }
       }
     },

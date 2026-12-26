@@ -144,6 +144,7 @@
  "Rival.mood": "\"kind\" | \"even\" | \"tough\" | null",
  "Rival.trend": "\"up\" | \"down\" | null",
  "Rival.closer": "boolean",
+ "Rival.after": "number | null",
  "HeroDart.color": "string",
  "HeroDart.face": "\"happy\" | \"cool\" | \"cheeky\" | \"starry\" | \"grumpy\" | \"moustache\" | \"amazed\" | \"cyclops\" | \"robot\"",
  "HeroDart.hat": "\"none\" | \"cap\" | \"wool\" | \"crown\" | \"cowboy\" | \"propeller\" | \"chef\" | \"viking\" | \"antenna\"",

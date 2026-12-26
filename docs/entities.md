@@ -269,7 +269,7 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 - **Match summary:** a finished match of several players is summed up for every player: legs, sets and darts; in X01 the 3-dart and first-9 average, the checkout rate, the highest checkout, 100+, 140+ and 180 visits, the best leg and the darts at a double; in Cricket the marks per round and the marks. The [scoreboard](cards.md#match-summary) shows it after an X01 or Cricket match, `match_won` announces it, and *Practice remaining score* keeps it in `summary` until the next match ends. [How the numbers are counted](how-it-works.md#match-summary).
 - **Sessions:** the practice game and [training sessions](#training-session) are independent. A dart counts in both.
 - **Corrections and darts entered by hand:** a dart the board read wrong is corrected with an action or a tap on the scoreboard, missed darts are entered by hand, and the last visit can be taken back; see [Corrections and darts entered by hand](#corrections-and-darts-entered-by-hand).
-- **Bot:** X01 and the Cricket games can be played against the computer at a level you choose; see [Bot](#bot).
+- **Bot:** X01, the Cricket and the party games can be played against the computer at a level you choose; see [Bot](#bot).
 - **Setup:** where the darts left cannot check out, the game suggests where to aim instead; see [Setup hints](#setup-hints).
 - **More games:** *Practice game* also offers the [Cricket games](#cricket), nine [party games](#party-games) and eight [training games](#training-games).
 
@@ -285,7 +285,7 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 | Practice checkout rate | Sensor, % | Legs won per dart thrown at a double, over the last 10 legs. |
 | Practice doubles rate | Sensor, % | The same darts at a double together with the last 10 results of the doubles training and Bob's 27. |
 | Practice legs played | Sensor, total | Legs finished in X01, the Cricket games and the party games; its long-term statistics show the legs per day. An undone visit that won a leg takes the leg back. |
-| Practice players | Number, *Configuration* | 1–4 players, in a [party game](#party-games) and before a game is chosen 1–8; with the [bot](#bot), 1–3 besides it. |
+| Practice players | Number, *Configuration* | 1–4 players, in a [party game](#party-games) and before a game is chosen 1–8; with the [bot](#bot), 1–3 besides it, and 1–7 in a party game. |
 | Practice legs to win a set | Number, *Configuration* | 1–11 legs win a set. A change starts a new match; a training game goes on. |
 | Practice sets to win | Number, *Configuration* | 1–7 sets win the match. A change starts a new match; a training game goes on. |
 | Practice player *N* | Text, *Configuration* | Name of player 1–8, at most 20 characters, for the scoreboard and the events. Without a name, the card shows *Player N*. |
@@ -448,11 +448,11 @@ evening:
 
 <img src="images/en/bot-match.webp" alt="Animation: a 301 match on the scoreboard. Alex throws and pulls the darts, the bot's three darts land one by one, and Alex is at the board again" width="760">
 
-- **Play against the computer** in X01 and the Cricket games: choose who the bot is in *Practice bot*, one that [adapts to you](games.md#playing-against-the-bot) or a player from *First time ever* to *Pro*, set *Practice bot level* to the 3-dart average it plays, from 5 to 120, start a game with `bot` or `bot_level`, or seat it on the scoreboard's [new game screen](cards.md#new-game-screen). `0` plays without it.
-- **What it is doing now:** the attribute `bot` of *Practice remaining score* and *Practice target* has the seat of the bot as `player`, the `level` it plays now, the `figure` it is, such as `pub`, and whether it `adapts`; then its `mood`, and `up` or `down` as `trend` while it has just sped up or slackened. `closer` says that it stands a step closer to the board, because nobody gets anywhere.
-- **Its seat:** the bot sits after the players, so one player plays against the bot with *Practice players* at 1; with the bot, up to three players play. Party games, training games and tournaments are played without it.
+- **Play against the computer** in X01, the Cricket and the party games: choose who the bot is in *Practice bot*, one that [adapts to you](games.md#playing-against-the-bot) or a player from *First time ever* to *Pro*, set *Practice bot level* to the 3-dart average it plays, from 5 to 120, start a game with `bot` or `bot_level`, or seat it on the scoreboard's [new game screen](cards.md#new-game-screen). `0` plays without it.
+- **What it is doing now:** the attribute `bot` of *Practice remaining score* and *Practice target* has the seat of the bot as `player`, the `level` it plays now, the `figure` it is, such as `pub`, and whether it `adapts`; then its `mood`, and `up` or `down` as `trend` while it has just sped up or slackened. `closer` says that it stands a step closer to the board, because nobody gets anywhere. In a party game, `aim` is the bed that its next dart is for while it is at the board, such as `T20`, and in Killer and Gotcha `after` is the seat of the player whose life or points it goes for, otherwise none.
+- **Its seat:** the bot sits after the players, so one player plays against the bot with *Practice players* at 1; with the bot, up to three players play, and up to seven in a party game. Training games and tournaments are played without it. A party game that starts while a bot is set has it at the board; start it with `bot: "off"` to play without it.
 - **Its turn:** the bot throws *Practice bot delay* seconds after the darts of the player before were pulled, dart by dart, and ends its visit after the same pause. Its darts show on the cards like detected ones, with their positions, and fire the usual events with `bot: true`. If a player throws while the bot is still at the board, the bot throws the rest of its visit at once, and the new darts count for the player.
-- **How it aims:** like a player, at the treble 20 to score, along the checkout route, and at the [setup](#setup-hints) where no route exists; in Cricket it closes the numbers and scores while behind. Its darts scatter around the aim point so that its average matches its level. [How the bot plays](how-it-works.md#bot).
+- **How it aims:** like a player, at the treble 20 to score, along the checkout route, and at the [setup](#setup-hints) where no route exists; in Cricket it closes the numbers and scores while behind, and in a party game it plays for the round, as somebody of its level would. Its darts scatter around the aim point so that its average matches its level. [How the bot plays](how-it-works.md#bot).
 - **Its darts count for nobody:** not for the training session, the statistics, the personal bests, the player profiles, the achievements, the weekly report or the correction rate, and they never start a training session. The result of a match against the bot counts in the players' profiles.
 
 ## Setup hints
@@ -873,7 +873,7 @@ Sets up and starts a game in one call, for automations, scripts, dashboard butto
 | `halve_on_miss` | `true`, `false` | Bermuda: whether a visit without a hit halves the points |
 | `order` | `ascending`, `descending`, `random` | The order of Round the World before the bull |
 | `target_score` | 101–1001 | The score Gotcha counts up to; `out_mode` decides how it ends |
-| `bot` | `off`, `adaptive`, `first_time`, `beginner`, `pub`, `club`, `pro` | Play against the [bot](#bot) in X01 and the Cricket games: one that adapts to you, or one of these players; `off` plays without it. Not together with `bot_level` |
+| `bot` | `off`, `adaptive`, `first_time`, `beginner`, `pub`, `club`, `pro` | Play against the [bot](#bot) in X01, the Cricket and the party games: one that adapts to you, or one of these players; `off` plays without it. Not together with `bot_level` |
 | `bot_mood` | `kind`, `even`, `tough` | How the bot that adapts plays: it lets you win more often, plays even or challenges you; it stays for the next games |
 | `bot_level` | `0` or 5–120 | Play against the [bot](#bot) at this 3-dart average, which it keeps; `0` plays without it |
 | `config_entry_id` | HomeDarts entry | Only needed with more than one board |
@@ -884,6 +884,7 @@ In detail:
 - **`players`:** A name a player's profile already has keeps the profile's spelling, so `alex` plays as Alex.
 - **`spoken_players`:** "and", "und", "y", "et", "en" and commas only join the names. A player who has a profile is found by a name of several words, also when the assistant writes it as one; every other word is a name of its own.
 - **`start_scores`:** Teams play from the start scores of players 1 and 2, so give at most two. `0` or a missing score plays the game's start score. With double or master in and double or master out, unless both are master, a start score of 3 cannot be won and is refused.
+- **`bot`** and **`bot_level`:** Without either, the bot that is set on the board plays along, also in a party game; `off` or `0` sends it home. Eight players in a party game take every seat, so it goes home by itself.
 
 ```yaml
 action: homedarts.start_game

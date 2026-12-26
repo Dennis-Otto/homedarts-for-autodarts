@@ -3,6 +3,7 @@
 import json
 
 from custom_components.homedarts.bot import DEFAULT_DELAY
+from custom_components.homedarts.party import PARTY_GAMES
 from custom_components.homedarts.practice import PracticeGame, valid_delay
 
 from .local_helpers import NOW, dart, throw
@@ -44,13 +45,14 @@ def test_the_bot_takes_the_seat_after_the_players():
     assert game.humans == 3 and len(game.players) == 4
 
 
-def test_the_bot_plays_x01_and_the_cricket_games_only():
+def test_the_bot_plays_every_game_but_the_training_games():
     game = against_the_bot("cricket")
     assert game.bot_seat == 1
-    game.play("shanghai")
-    assert game.bot_seat is None and len(game.players) == 1
+    for kind in PARTY_GAMES:
+        game.play(kind)
+        assert game.bot_seat == 1 and len(game.players) == 2, kind
     game.play("around_the_clock")
-    assert game.bot_seat is None
+    assert game.bot_seat is None and game.bot_aim(0) is None
     game.play(501)
     assert game.bot_seat == 1 and game.snapshot()["bot"]["player"] == 2
     # Level 0 sends the bot home; an impossible level changes nothing.

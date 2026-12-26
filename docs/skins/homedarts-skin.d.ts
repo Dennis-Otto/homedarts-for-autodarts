@@ -612,6 +612,11 @@ export interface Rival {
   trend: "up" | "down" | null;
   /** Nobody gets anywhere, so it has taken a step closer to the board. The card says that its players may, too. */
   closer: boolean;
+  /**
+   * In Killer and in Gotcha, while it is at the board: the seat of the player whose life or whose points that dart is to cost.
+   * It goes for somebody else with every visit, and `game.aim` has the bed. `null` while it is after nobody.
+   */
+  after: number | null;
 }
 
 /**

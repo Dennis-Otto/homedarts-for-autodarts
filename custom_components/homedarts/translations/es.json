@@ -1215,7 +1215,7 @@
       "message": "El nivel del bot es 0 (sin bot) o una media de 3 dardos de 5 a 120."
     },
     "bot_seat": {
-      "message": "Con el bot juegan hasta tres jugadores: el bot ocupa el cuarto puesto."
+      "message": "Con el bot juegan hasta {count} jugadores: el bot ocupa un puesto propio."
     },
     "too_many_players": {
       "message": "Este juego admite como máximo {count} jugadores; los juegos de fiesta, hasta ocho."
@@ -1777,7 +1777,7 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Contra quién juegas en X01 y los juegos de Cricket: contra uno que se adapta a ti y tras cada tirada juega más o menos tan bien como tú, o contra un jugador, desde alguien que lanza por primera vez hasta un profesional. No junto con el nivel del bot."
+          "description": "Contra quién juegas en X01, los juegos de Cricket y los juegos de fiesta: contra uno que se adapta a ti y tras cada tirada juega más o menos tan bien como tú, o contra un jugador, desde alguien que lanza por primera vez hasta un profesional. No junto con el nivel del bot."
         },
         "bot_mood": {
           "name": "Humor del bot",
@@ -1785,7 +1785,7 @@
         },
         "bot_level": {
           "name": "Nivel del bot",
-          "description": "Juega contra el bot en X01 y los juegos de Cricket: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."
+          "description": "Juega contra el bot en X01, los juegos de Cricket y los juegos de fiesta: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."
         }
       }
     },

@@ -135,6 +135,7 @@ export default {
   "bot_closer": "De bot staat nu een stap dichterbij: jij mag dat ook",
   "bot_up": "zet aan",
   "bot_down": "neemt gas terug",
+  "bot_after": "jaagt op {name}",
   "score_player": "Speler",
   "score_turn": "aan de beurt",
   "score_winner": "wint de wedstrijd!",

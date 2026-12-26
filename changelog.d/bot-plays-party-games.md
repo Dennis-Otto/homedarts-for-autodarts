@@ -1,0 +1,5 @@
+### Features
+
+- **The bot plays the party games.** Shanghai, Halve-It, Killer, Golf, Baseball, Count-Up, Bermuda, Round the World and Gotcha now have *+ Bot*, too, beside up to seven players. It aims as somebody of its level would: at the treble or safely at the big single bed, for the double in Golf, for the Shanghai where it can. The one that adapts goes along with you here as well, and Killer no longer needs a second person.
+- **In Killer and Gotcha, it picks on nobody.** Whom it goes for is up to chance and changes with every visit, with a slight eye on whoever leads, and the scoreboard says so, such as *goes for Sam*.
+- **For automations and skins:** in a party game, the attribute `bot` of the practice sensors also has the bed that the bot aims at (`aim`) and the seat of the player whom it goes for (`after`); skins find them as `game.aim` and `player.rival.after`, and the playground has a Killer with the bot. If a bot is set on your board, a party game now starts with it: `bot: "off"` or *Practice bot* plays without it.

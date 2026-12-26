@@ -135,6 +135,7 @@ export default {
   "bot_closer": "El bot está ahora un paso más cerca: tú también puedes",
   "bot_up": "aprieta",
   "bot_down": "afloja",
+  "bot_after": "va a por {name}",
   "score_player": "Jugador",
   "score_turn": "lanza",
   "score_winner": "gana el partido",

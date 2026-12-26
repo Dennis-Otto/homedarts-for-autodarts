@@ -13,6 +13,7 @@ import { tileWords } from "./styles.js";
 import { hitLabel } from "./training.js";
 import {
   aimBeds,
+  botHunts,
   bullOffLeaders,
   deadDarts,
   gameName,
@@ -25,6 +26,7 @@ import { planName } from "./plans.js";
 
 const LOOK_TOOLS = {
   aimBeds,
+  botHunts,
   bullOffLeaders,
   containerQueries,
   cssColor,
