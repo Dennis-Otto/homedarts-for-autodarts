@@ -234,6 +234,8 @@ export const callerVoice = {
   words: null,
   crowd: null,
   cheering: null,
+  // How often a dart silenced it.
+  hushed: 0,
   sounded: 0,
 };
 // The decoded sounds kept, the most recent last.
@@ -484,16 +486,26 @@ function reactionUrl(name, base = import.meta.url) {
 }
 const reaction = (name) => loadSound(reactionUrl(name), (url) => window.fetch(url), callerAudio.context);
 
+const REACTIONS = ["laugh", "groan", "applause", "hush"];
+// Who laughs after so many milliseconds has not got the joke.
+const PROMPT = 1000;
+
+// They are small, so they are there before the first joke is.
+export const loadReactions = () => callerAudio.context && Promise.allSettled(REACTIONS.map(reaction));
+
 // The crowd laughs, groans, claps or hushes. The next dart ends it, see `aside` in hushCrowd: it is
-// not about that one.
+// not about that one. A sound that comes late, or after that dart, is not heard at all.
 export async function react(name, volume) {
-  const { round } = callerVoice;
+  const { round, hushed } = callerVoice;
+  const asked = Date.now();
   const sound = callerAudio.context && (await reaction(name).catch(() => null));
-  if (!sound || !callerAudio.unlocked || round !== callerVoice.round || callerVoice.cheering) return;
+  const late = Date.now() - asked > PROMPT || round !== callerVoice.round || hushed !== callerVoice.hushed;
+  if (!sound || late || !callerAudio.unlocked || callerVoice.cheering) return;
   crowdPlays(sound.buffer, callerAudio.context, volume).aside = true;
 }
 
 export function hushCrowd() {
+  callerVoice.hushed += 1;
   if (callerVoice.cheering?.aside) callerVoice.cheering.stop();
 }
 

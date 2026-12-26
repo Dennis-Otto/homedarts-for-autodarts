@@ -79,7 +79,8 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
   element.hass = hass;
   document.body.append(element);
   await settle();
-  asked.shift();
+  await settle();
+  asked.splice(0, asked.findIndex(({ type }) => type === "homedarts/sayings") + 1);
   return {
     element,
     asked,
@@ -97,27 +98,29 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
 
 test("the settings show what the board keeps, and each change goes to it", async () => {
   const { element, asked, changes, picked } = await picker();
-  assert.deepEqual([picked("often"), picked("cheek"), picked("spared"), picked("saying")], [["sometimes"], ["nice"], ["Kim"], ["en_bust_01", "en_wait_01"]]);
+  assert.deepEqual([picked("often"), picked("cheek"), picked("spared"), picked("saying")], [["sometimes"], ["nice"], ["Kim"], ["en_bust_01"]]);
   // Without a choice of boards, as there is one alone.
   assert.equal($(element, "select"), null);
   await changes("often", "always");
   await changes("cheek", "cheeky");
+  await changes("saying", "en_wait_01", false);
+  await changes("saying", "en_wait_01");
   await changes("spared", "Sam");
   await changes("spared", "Kim", false);
   await changes("saying", "en_bust_01", false);
-  await changes("saying", "en_bust_02");
   assert.deepEqual(
     asked.map(({ type, device_id: device, ...change }) => (type === "homedarts/set_sayings" && device === DEVICE ? change : type)),
     [
       { often: "always" },
       { cheek: "cheeky" },
+      { banned: { en_wait_01: true } },
+      { banned: { en_wait_01: false } },
       { spared: { Sam: true } },
       { spared: { Kim: false } },
       { banned: { en_bust_01: true } },
-      { banned: { en_bust_02: false } },
     ]
   );
-  assert.deepEqual([picked("often"), picked("cheek"), picked("spared"), picked("saying")], [["always"], ["cheeky"], ["Sam"], ["en_bust_02", "en_wait_01"]]);
+  assert.deepEqual([picked("often"), picked("cheek"), picked("spared"), picked("saying")], [["always"], ["cheeky"], ["Sam"], ["en_wait_01"]]);
   element.remove();
 });
 
@@ -142,8 +145,46 @@ test("nobody hears swearing by a slip of the finger", async () => {
   element.remove();
 });
 
-test("the list stays open, and the focus where it was", async () => {
+test("the list has only what may be said, and counts the rest", async () => {
   const { element, changes } = await picker();
+  const rows = () => $$(element, "li").map((one) => one.textContent.replace("▶", ""));
+  const more = () => $(element, "details p")?.textContent;
+  const all = () => $(element, "summary").textContent;
+  assert.deepEqual([rows(), more(), all()], [["As you were."], "2 more: Cheeky, No filter", "1 sayings"]);
+  assert.equal($$(element, "[data-sample]").length, 1);
+  await changes("cheek", "cheeky");
+  assert.deepEqual([rows(), more(), all()], [["As you were.", "Alex! Phone down.Cheeky"], "1 more: No filter", "2 sayings"]);
+  // Not before somebody has said yes to it.
+  await changes("cheek", "unfiltered");
+  assert.equal(rows().length, 2);
+  $(element, '[data-sure="yes"]').click();
+  await settle();
+  assert.deepEqual([rows().length, more()], [3, undefined]);
+  await changes("children", "on");
+  assert.deepEqual([rows(), more()], [["As you were."], "2 more: Cheeky, No filter"]);
+  assert.ok(!element.shadowRoot.textContent.includes("Damn"));
+  element.remove();
+});
+
+test("a voice without sayings says so", async () => {
+  const context = { device: DEVICE, pack: "mine" };
+  const pack = (key) => ({ recorded: true, sounds: { [key]: [`/media/v/mine/${key}.mp3`] } });
+  const { element, hass } = await picker({ context, pack: pack("180") });
+  assert.match($(element, ".box").textContent, /^This voice has no sayings yet/);
+  // Another voice is asked again, and one that nobody knows is that of the browser.
+  hass.callWS = async ({ type }) => (type === "homedarts/voice_pack" ? pack("say_en_bust_01") : { language: "en", settings: SETTINGS, sayings: SAYINGS });
+  element.context = { ...context, pack: "other" };
+  await settle();
+  await settle();
+  assert.equal($(element, ".box"), null);
+  element.remove();
+  const { element: gone } = await picker({ context });
+  assert.equal($(gone, ".box"), null);
+  gone.remove();
+});
+
+test("the list stays open, and the focus where it was", async () => {
+  const { element, changes } = await picker({ settings: { ...SETTINGS, cheek: "unfiltered" } });
   $(element, "details").open = true;
   const field = $$(element, '[name="saying"]')[0];
   field.focus();
@@ -158,7 +199,8 @@ test("the list stays open, and the focus where it was", async () => {
 });
 
 test("a sample is said in the browser's voice, or in that of the card", async () => {
-  const { element } = await picker();
+  const settings = { ...SETTINGS, cheek: "cheeky" };
+  const { element } = await picker({ settings });
   const plays = async (id) => {
     $(element, `[data-sample="${id}"]`).click();
     await settle();
@@ -171,7 +213,7 @@ test("a sample is said in the browser's voice, or in that of the card", async ()
 
   heard.length = 0;
   const sounds = { say_en_bust_01: ["/media/v/mine/say_en_bust_01.mp3"] };
-  const { element: other, asked } = await picker({ context: { device: DEVICE, pack: "mine" }, pack: { recorded: true, sounds }, players: [] });
+  const { element: other, asked } = await picker({ context: { device: DEVICE, pack: "mine" }, pack: { recorded: true, sounds }, players: [], settings });
   const button = (id) => $(other, `[data-sample="${id}"]`);
   button("en_bust_01").click();
   for (let turn = 0; turn < 5; turn += 1) await settle();
@@ -184,7 +226,7 @@ test("a sample is said in the browser's voice, or in that of the card", async ()
 });
 
 test("a sample that is late says nothing over the next one", async () => {
-  const { element, hass } = await picker({ context: { device: DEVICE, pack: "mine" } });
+  const { element, hass } = await picker({ context: { device: DEVICE, pack: "mine" }, settings: { ...SETTINGS, cheek: "cheeky" } });
   hass.callWS = () => new Promise((done) => setTimeout(done, 5, null));
   $(element, '[data-sample="en_bust_01"]').click();
   $(element, '[data-sample="en_wait_01"]').click();

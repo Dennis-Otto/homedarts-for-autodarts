@@ -23,11 +23,25 @@ export function sayingBook(hass, device, lang) {
 // Another page of the same browser, as in the tests, begins without the words.
 export const forgetBooks = () => books.clear();
 
-// The saying among the news of a game, or null.
-export const sayingOf = (news) => (news ?? []).filter(({ type }) => type === "saying").pop() ?? null;
-
 // Those that ask for somebody at the board: not while the screen shows that somebody is busy with it.
 export const ASKING = ["wait", "wait_more", "slow"];
+
+// After so many milliseconds, nobody knows any more what a saying is about.
+const TOLD_LATE = 15_000;
+// The time by the clock of Home Assistant, as far as its newest state tells: a tablet that slept or
+// was away for a while gets everything at once, and its own clock can be wrong.
+const serverTime = (states) => Object.values(states).reduce((newest, { last_updated: at }) => Math.max(newest, Date.parse(at) || 0), 0);
+
+// The saying among the news of a game, or null: only one of just now, to the last darts that somebody
+// threw. After a gap in the connection, the news can hold those of a visit that is long over. Their
+// identifiers are the time in milliseconds.
+export function sayingOf(news, states) {
+  const told = (news ?? []).filter(({ type }) => type === "saying").pop();
+  if (!told) return null;
+  const thrown = news.filter(({ type, id }) => ["dart", "visit"].includes(type) && id > told.id);
+  const over = thrown.some(({ visit }) => visit !== told.visit || ASKING.includes(told.moment));
+  return over || serverTime(states) - told.id > TOLD_LATE ? null : told;
+}
 
 const NAME = "{name}";
 const LETTER = /\p{L}/u;

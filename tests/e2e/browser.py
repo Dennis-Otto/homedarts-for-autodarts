@@ -3852,7 +3852,11 @@ SET_SAYINGS = f"""(change) => {{
   const device_id = ({SCOREBOARD_CARDS})()[0]._deviceId;
   return hass.callWS({{ type: 'homedarts/set_sayings', device_id, ...change }});
 }}"""
-# The words of the newest saying of the game, null while there is none.
+# The board tells what the game before brought as well, until this one brings something.
+NEWEST_FACT = f"""() => {{
+  const {{ moments }} = ({SCOREBOARD_CARDS})()[0]._state('practice').attributes;
+  return Math.max(0, ...moments.map(({{ id }}) => id));
+}}"""
 # The newest saying since the fact of another one, once the board tells it, within ten
 # seconds; null without one.
 SAYING = f"""async (before) => {{
@@ -3874,6 +3878,8 @@ def sayings(browser: Browser) -> None:
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
     )
+    # Whoever was teased in a game of another step would hear nothing now.
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
     page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
     page.evaluate(EVERY_CALL)
     page.evaluate(
@@ -3896,10 +3902,11 @@ def sayings(browser: Browser) -> None:
     )
     check(all(1 < seconds < 4 for seconds in crowd), f"The crowd lasts {crowd} s")
     said = "(words) => __spoken.some(({ text }) => text === words)"
+    before = page.evaluate(NEWEST_FACT)
     darts = [aimed("S20"), aimed("S5"), aimed("S1")]
     for count in range(1, len(darts) + 1):
         thrown([page], darts[:count])
-    saying = page.evaluate(SAYING, 0)
+    saying = page.evaluate(SAYING, before)
     check(saying is not None, "The caller has nothing to say to a 26")
     words = saying["say"].replace("{name}", "Alex")
     page.wait_for_function(said, arg=words, timeout=15000)
@@ -3909,12 +3916,17 @@ def sayings(browser: Browser) -> None:
     expect(ban).to_be_visible()
     expect(ban).to_have_attribute("aria-label", re.compile("^Never again: "))
     ban.click()
+    # He stops in the middle of it, and has no other one for these darts.
+    stopped = "(words) => __spoken.find(({ text }) => text === words).cut"
+    check(page.evaluate(stopped, words), "The thumb doesn't silence the caller")
     expect(ban).to_have_text("✓")
     settings = page.evaluate(SET_SAYINGS, {})
     check(settings["banned"] == [saying["id"]], f"The board keeps {settings}")
-    # While he says the next one, Sam throws.
-    page.wait_for_function("() => !speechSynthesis.speaking")
     pulled([page])
+    page.wait_for_function("() => !speechSynthesis.speaking")
+    since = page.evaluate("() => __spoken.map(({ text }) => text)")
+    check(since[-1] in (words, "Sam"), f"After the thumb, the caller said {since}")
+    # While he says the next one, Sam throws.
     for count in range(1, len(darts) + 1):
         thrown([page], darts[:count])
     saying = page.evaluate(SAYING, saying["fact"])
@@ -3924,6 +3936,79 @@ def sayings(browser: Browser) -> None:
     page.evaluate(
         SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
     )
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# Notes which sounds a page asks for, and which it plays, by their seconds.
+PLAYED_SOUNDS = """
+(() => {
+  window.__sounds = [];
+  window.__played = [];
+  const asks = window.fetch;
+  window.fetch = (url, ...how) => {
+    if (/\\.(wav|mp3)/.test(String(url))) window.__sounds.push(String(url));
+    return asks(url, ...how);
+  };
+  const plays = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function start(...when) {
+    window.__played.push(this.buffer.duration);
+    return plays.apply(this, when);
+  };
+})();
+"""
+# How long the sounds with this in their name are, as the browser plays them.
+SECONDS_OF = """async (part) => {
+  const { hass } = document.querySelector('home-assistant');
+  const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
+  const urls = [...new Set(__sounds)].filter((url) => url.includes(part));
+  const seconds = async (url) => (await context.decodeAudioData(await (await hass.fetchWithAuth(url.replace(location.origin, ""))).arrayBuffer())).duration;
+  return Promise.all(urls.map(seconds));
+}"""
+
+
+def sayings_of_a_voice(browser: Browser, pack: str) -> None:
+    """A recorded voice has the sayings, too: the browser really plays them."""
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
+    )
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.evaluate(
+        f"""(pack) => {{
+          const [card] = ({SCOREBOARD_CARDS})();
+          card.setConfig({{ ...card._ownConfig, caller: true, caller_voice: pack }});
+        }}""",
+        pack,
+    )
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
+    )
+    expect_state([page], {"practice_game": "501"})
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    before = page.evaluate(NEWEST_FACT)
+    darts = [aimed("S20"), aimed("S5"), aimed("S1")]
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    saying = page.evaluate(SAYING, before)
+    check(saying is not None, "The caller has nothing to say to a 26")
+    sound = f"say_{saying['id']}"
+    page.wait_for_function(
+        "(sound) => __sounds.some((url) => url.includes(sound))",
+        arg=sound,
+        timeout=15000,
+    )
+    lasts = page.evaluate(SECONDS_OF, sound)
+    page.wait_for_function(
+        """(lasts) => lasts.every((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
+        arg=lasts,
+        timeout=15000,
+    )
+    page.evaluate(SET_SAYINGS, {"often": "off"})
     page.evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
     )
@@ -4506,9 +4591,25 @@ def strategy_editor(browser: Browser) -> None:
     expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
     settings.locator("summary").click()
     listed = settings.locator("li").count()
-    check(listed > 150, f"The list has {listed} sayings")
+    check(listed > 100, f"The list has {listed} sayings")
+    # Only what may be said here stands there in words, and how much more there would be.
+    expect(settings.locator("details p")).to_have_text(re.compile("Cheeky, No filter$"))
+    check(settings.locator("li small").count() == 0, "The list has more than nice ones")
     settings.locator(f"input[name=often][value={before}]").check(force=True)
     expect(often).to_have_attribute("value", str(before))
+    # On a phone, nothing is wider than the screen, and a thumb hits each switch.
+    page.set_viewport_size({"width": 375, "height": 812})
+    settings.locator("summary").scroll_into_view_if_needed()
+    small = settings.evaluate(
+        """(element) => [...element.shadowRoot.querySelectorAll('label, button, summary')]
+          .map((one) => [one.textContent.trim().slice(0, 40), one.getBoundingClientRect()])
+          .filter(([, { left, right, height }]) => height < 40 || left < 0 || right > innerWidth)
+          .map(([words, { left, right, height }]) => [words, left, right, height])"""
+    )
+    check(small == [], f"Too small or too wide on a phone: {small[:5]}")
+    if ARTIFACTS:
+        page.screenshot(path=str(Path(ARTIFACTS) / "sayings-on-a-phone.png"))
+    page.set_viewport_size({"width": 1280, "height": 900})
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
@@ -4576,6 +4677,10 @@ def better_voice(browser: Browser) -> None:
     """The settings of the automatic dashboard record a voice with one tap: the engine is a
     stand-in whose sentences are tones between silences, loud and soft in turn. The pack is
     chosen, has the names of the players, and a call of it sounds like one sentence."""
+    # A pack has the sayings that somebody wants to hear.
+    page, _ = open_view(browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle")
+    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    page.close()
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
     page.add_init_script(CAPTURE_ERRORS)
     page.goto(f"{HA}/homedarts-auto/live")
@@ -4603,7 +4708,8 @@ def better_voice(browser: Browser) -> None:
     engine.locator("[data-do=_record]").click()
     voice.locator("progress").wait_for(timeout=15000)
     chosen = voice.locator(".voice", has=page.locator("input:checked"))
-    expect(chosen).to_contain_text("recorded by HomeDarts", timeout=90000)
+    # More than 700 sounds, on a machine that may do much else.
+    expect(chosen).to_contain_text("recorded by HomeDarts", timeout=150000)
     expect(chosen).to_contain_text("Alan medium en_GB")
     check(voice.locator(".error").count() == 0, "The settings show an error")
     chose = page.locator("homedarts-strategy-editor").evaluate(
@@ -4634,6 +4740,7 @@ def better_voice(browser: Browser) -> None:
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
+    sayings_of_a_voice(browser, pack)
 
 
 def light_theme(browser: Browser) -> None:
@@ -5365,7 +5472,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
             lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
-        Step("better voice", 1, lambda: better_voice(browser), budget=180),
+        Step("better voice", 1, lambda: better_voice(browser), budget=270),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),
         Step("a hung step", 3, lambda: hung_step(browser), budget=20, drill=True),

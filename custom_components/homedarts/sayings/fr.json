@@ -19,7 +19,7 @@
   {"id": "fr_low_06", "moment": "low", "cheek": "nice", "mood": "calm", "say": "Un point. Celui-là, on l'encadre.", "when": "points=1-1"},
   {"id": "fr_low_07", "moment": "low", "cheek": "nice", "mood": "teasing", "say": "Une fléchette travaille. Les deux autres sont en RTT.", "when": "misses=2", "crowd": "laugh"},
   {"id": "fr_low_08", "moment": "low", "cheek": "cheeky", "mood": "surprised", "say": "Et tu te lèves pour ça ?", "crowd": "laugh"},
-  {"id": "fr_low_09", "moment": "low", "cheek": "cheeky", "mood": "teasing", "say": "Maintenant, essaie avec la bonne main."},
+  {"id": "fr_low_09", "moment": "low", "cheek": "cheeky", "mood": "teasing", "say": "Même la cible a détourné le regard."},
   {"id": "fr_low_10", "moment": "low", "cheek": "cheeky", "mood": "calm", "say": "Ça m'a fait plus mal qu'à toi."},
   {"id": "fr_low_11", "moment": "low", "cheek": "cheeky", "mood": "teasing", "say": "Très beau geste. Jusqu'au moment où tu lâches.", "crowd": "laugh"},
   {"id": "fr_low_12", "moment": "low", "cheek": "unfiltered", "mood": "calm", "say": "Franchement ? C'était de la merde.", "crowd": "laugh"},

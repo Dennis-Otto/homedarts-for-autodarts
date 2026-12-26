@@ -206,6 +206,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _restore(self, saved: object) -> None:
         self.games.restore(saved, dt_util.now())
+        # What nobody wants to hear again holds for every board, also for one that was
+        # away when somebody said so.
+        for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
+            self.games.sayings.banned |= entry.runtime_data.local.games.sayings.banned
 
     def _stored(self) -> dict[str, Any]:
         """What the training store holds."""
@@ -587,6 +591,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             settings.spare(name, spare)
         for saying, ban in (banned or {}).items():
             settings.ban(saying, ban)
+        self.games.practice.facts.settle()
         # No visit changes with it, so an undo stays possible.
         self.games.revision += 1
         await self.store.async_save()
