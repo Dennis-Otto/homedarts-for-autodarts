@@ -438,6 +438,8 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "language": "de-DE",
         "voice": "de_DE-thorsten-medium",
         "name": None,
+        "model": None,
+        "settings": {},
         "feeling": "sober",
         "moods": {},
         "sounds": {file: {"say": text, "mood": "calm"} for file, text in said.items()},

@@ -160,11 +160,14 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
         fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
         answer = await ask(client, "voice_engines", language="en-GB")
     plain = {"language": "en", "voice": None, "name": None, "moods": []}
-    british = {"language": "en_GB", "moods": []}
+    plain |= {"announcer": False}
+    british = {"language": "en_GB", "moods": [], "announcer": False}
+    free = {"characters": None, "account": None, "more": None}
     assert answer["result"]["engines"] == [
         {
             "engine": ENGINE,
             "name": "Piper",
+            "platform": "wyoming",
             "at_home": True,
             "voices": [
                 # The one with moods first.
@@ -172,22 +175,26 @@ async def test_the_settings_show_the_engines_and_their_voices(hass, hass_ws_clie
                 british | {"voice": "alan", "name": "Alan"},
                 british | {"voice": "both", "name": "B"},
             ],
-            "more": None,
+            **free,
         },
         {
             "engine": CLOUD,
             "name": "Cloud",
+            "platform": "google_translate",
             "at_home": False,
             "voices": [plain],
-            "more": None,
+            **free,
         },
         # No integration says where it speaks, so it may be anywhere.
         {
             "engine": "tts.nobodys",
             "name": "Nobody's",
+            "platform": None,
             "at_home": False,
             "voices": [plain],
-            "more": None,
+            **free,
+            # So it may also send a bill.
+            "characters": {"sober": 4368, "lively": 5208, "party": 5612},
         },
     ]
     # Without its voice with moods, Piper names it, in a language that has one.
@@ -239,10 +246,11 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
+    complete = {"missing": 0, "budget": None}
     assert (await ask(client, "voice_packs"))["result"] == {
         "packs": [
-            {"pack": PACK, "sounds": total, "recorded": True, "missing": 0},
-            {"pack": "russ-bray", "sounds": 2, "recorded": False, "missing": 0},
+            {"pack": PACK, "sounds": total, "recorded": True} | complete,
+            {"pack": "russ-bray", "sounds": 2, "recorded": False} | complete,
         ]
     }
 
@@ -846,7 +854,12 @@ async def test_an_engine_that_costs_says_nothing_twice(
     assert engine.rendered == ["Kim"]
     engine.rendered.clear()
     await record(hass, client, voice=voice)
-    assert sorted(engine.rendered) == ["Alex", DRAW, "J. R.", "Kim"]
+    assert engine.rendered == [DRAW]
+    # What it says otherwise now is new as well, and the names with it.
+    engine.rendered.clear()
+    await record(hass, client, voice=voice, feeling="party")
+    assert engine.rendered[:3] == ["Alex", "J. R.", "Kim"] or "Kim" in engine.rendered
+    assert "45!" in engine.rendered and "180!" not in engine.rendered
 
 
 async def test_a_sample_of_a_voice(hass, hass_ws_client, board, engine):

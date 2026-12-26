@@ -1067,6 +1067,12 @@
     "voice_pack_failed": {
       "message": "Het stempakket {pack} kon niet worden gemaakt: {error}"
     },
+    "voice_pack_limit": {
+      "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest volgt volgende maand vanzelf."
+    },
+    "voice_pack_no_credits": {
+      "message": "ElevenLabs heeft niet genoeg tegoed voor de volgende tekst. Wat opgenomen is blijft, en de rest volgt vanzelf zodra je account weer tegoed heeft."
+    },
     "unknown_person": {
       "message": "Er is geen persoon {person} in Home Assistant."
     },

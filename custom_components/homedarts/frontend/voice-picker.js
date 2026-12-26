@@ -12,7 +12,7 @@
 import { callerSounds, voicePack, voicePackName } from "./caller.js";
 import { callerAudio, callerVoice, loadSound, playCall, resumeCaller, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { profileNames } from "./players.js";
-import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
+import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, language, translate, voiceLanguage } from "./texts.js";
 
 export const VOICE_FIELD_TYPE = "homedarts_voice";
 export const VOICE_FIELD_ELEMENT = `ha-form-${VOICE_FIELD_TYPE}`;
@@ -21,6 +21,9 @@ export const VOICE_FIELD_ELEMENT = `ha-form-${VOICE_FIELD_TYPE}`;
 const NOBODY = "Alex";
 // The engine of Home Assistant Cloud, whose voices sound like people.
 const NATURAL = "tts.home_assistant_cloud";
+const ELEVENLABS = "elevenlabs";
+// Where Home Assistant sets up its integration for it, which asks for the key.
+const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
 const PIPER_DOCS = "https://www.home-assistant.io/integrations/piper/";
 
 const VOICE_CSS = `
@@ -46,6 +49,10 @@ const VOICE_CSS = `
   button.main { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .engine > .wide { flex-basis: 100%; }
+  .limit { justify-content: space-between; }
+  .limit input { flex: 0 0 110px; width: 110px; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
+    color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   .better { margin-top: 8px; }
   .box { margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
   .box a { display: inline-block; margin: 4px 0 8px; }
@@ -76,6 +83,8 @@ export function voiceElements(Base) {
       this._recording = null;
       this._error = "";
       this._feeling = LIVELY;
+      // How many characters somebody allows an engine in a month, by the engine.
+      this._limits = new Map();
       // What the engines said so far: nobody waits, or pays, twice for the same sample.
       this._samples = new Map();
       this.shadowRoot.addEventListener("click", (event) => {
@@ -86,14 +95,25 @@ export function voiceElements(Base) {
         const { name, value } = event.target;
         if (name === "voice") this._choose(value);
         if (name === "feeling") this._feeling = value;
-        // The moods are those of the voice in the list.
-        if (event.target.dataset.index) this._draw();
+        if (name === "limit") this._limits.set(event.target.dataset.engine, Number(value));
+        // The moods are those of the voice in the list, and the price that of the model.
+        this._draw();
       });
     }
 
     set hass(hass) {
+      const engines = this._engineIds(hass);
+      const changed = this._opened && engines !== this._engineIds(this._hass);
       this._hass = hass;
       this._follow();
+      // An engine that somebody has just set up in another tab.
+      if (changed) this._loadEngines();
+    }
+
+    _engineIds(hass) {
+      return Object.keys(hass.states)
+        .filter((id) => id.startsWith("tts."))
+        .join();
     }
 
     get data() {
@@ -156,7 +176,7 @@ export function voiceElements(Base) {
         this.shadowRoot.querySelector(".state").textContent = this._t("voice_recording", recording);
         return;
       }
-      if (recording?.state === "failed") {
+      if (["failed", "paused"].includes(recording?.state)) {
         this._error = recording.error ?? this._t("voice_failed");
         // Without a single sound, the voice from before comes back.
         if (!recording.done && this._former && this._data === recording.pack) this._chooseSoon(this._former.voice);
@@ -175,7 +195,7 @@ export function voiceElements(Base) {
       setTimeout(() => {
         // One whose recording has failed already is none to choose.
         const { state, pack, done } = this._recording ?? {};
-        if (state !== "failed" || pack !== voice || done) this._choose(voice);
+        if (!["failed", "paused"].includes(state) || pack !== voice || done) this._choose(voice);
       });
     }
 
@@ -245,8 +265,8 @@ export function voiceElements(Base) {
         await Promise.all(parts.map(({ url }) => loadSound(url, options.fetch, context)));
         silenceCaller();
         await playCall(parts, "", { ...options, round: callerVoice.round });
-      } catch {
-        this._error = this._t("voice_sample_failed");
+      } catch (error) {
+        this._error = [this._t("voice_sample_failed"), error?.message].filter(Boolean).join(" ");
       }
       this._draw();
     }
@@ -260,7 +280,10 @@ export function voiceElements(Base) {
     async _open() {
       this._opened = !this._opened;
       this._draw();
-      if (!this._opened) return;
+      if (this._opened) await this._loadEngines();
+    }
+
+    async _loadEngines() {
       const { engines } = await this._ask({ type: "homedarts/voice_engines", language: voiceLanguage(this._hass) }, { engines: [] });
       this._engines = engines;
       this._draw();
@@ -274,14 +297,33 @@ export function voiceElements(Base) {
     // The voice of a row as Home Assistant is asked for it.
     _voiceAsked(index) {
       const { language: spoken, voice } = this._voiceOf(index);
-      return { engine: this._engines[index].engine, language: spoken, ...(voice ? { voice } : {}) };
+      const model = this._modelOf(index);
+      return { engine: this._engines[index].engine, language: spoken, ...(voice ? { voice } : {}), ...(model ? { model: model.id } : {}) };
+    }
+
+    // The model of ElevenLabs that speaks, the best one until somebody chooses another.
+    _modelOf(index) {
+      const models = this._engines[index].account?.models ?? [];
+      const select = this.shadowRoot.querySelector(`select[data-model="${index}"]`);
+      return models[select ? select.value : 0];
+    }
+
+    // What a complete pack counts, and what somebody allows for it, null where nobody pays.
+    _costOf(index) {
+      const { characters, engine } = this._engines[index];
+      if (!characters) return null;
+      const price = this._modelOf(index)?.price ?? 1;
+      const count = Math.ceil(characters[this._feeling] * price);
+      return { price, count, limit: this._limits.get(engine) || Math.ceil(count / 1000) * 1000 };
     }
 
     // The new pack is chosen as soon as its recording starts: whoever saves the settings and
     // closes the page has it on the scoreboard once it is there.
     async _record({ index }) {
       const name = this._voiceOf(index).name ?? this._engines[index].name;
-      await this._start({ voice: { ...this._voiceAsked(index), name }, feeling: this._feeling });
+      const cost = this._costOf(index);
+      const budget = cost ? { budget: { limit: cost.limit, price: cost.price } } : {};
+      await this._start({ voice: { ...this._voiceAsked(index), name }, feeling: this._feeling, ...budget });
     }
 
     async _complete({ pack }) {
@@ -308,15 +350,15 @@ export function voiceElements(Base) {
       if (!this._hass || !this.isConnected) return;
       const root = this.shadowRoot;
       const focus = root.activeElement?.dataset.focus;
-      const chosen = [...root.querySelectorAll("select")].map((select) => select.value);
+      const chosen = [...root.querySelectorAll("select")].map((select) => [select.dataset.focus, select.value]);
       const html = this._html();
       if (html === this._drawn) return;
       this._drawn = html;
       root.innerHTML = `<style>${VOICE_CSS}</style>${html}`;
-      chosen.forEach((value, index) => {
-        const select = root.querySelectorAll("select")[index];
+      for (const [name, value] of chosen) {
+        const select = root.querySelector(`[data-focus="${name}"]`);
         if (select) select.value = value;
-      });
+      }
       root.querySelector(`[data-focus="${focus}"]`)?.focus();
     }
 
@@ -324,7 +366,10 @@ export function voiceElements(Base) {
       const recording = this._recording?.state === "recording" ? this._recording : null;
       const { state, done: count } = this._recording ?? {};
       const kept = state === "failed" && count ? `<p>${escapeHtml(this._t("voice_kept", { count }))}</p>` : "";
-      const error = this._error ? `<p class="error" role="alert">${escapeHtml(this._error)}</p>${kept}` : "";
+      // Whatever is only over for this month is no error.
+      const paused = state === "paused" && this._error === this._recording.error;
+      const said = `<p ${paused ? 'role="status"' : 'class="error" role="alert"'}>${escapeHtml(this._error)}</p>${kept}`;
+      const error = this._error ? said : "";
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
         ${this._voices(recording)}</fieldset>
@@ -346,8 +391,9 @@ export function voiceElements(Base) {
       return rows.join("");
     }
 
-    _packRow({ pack, sounds, recorded, missing }, own, recording) {
-      const hint = this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds });
+    _packRow({ pack, sounds, recorded, missing, budget }, own, recording) {
+      const count = this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds });
+      const hint = budget && missing ? `${count}. ${this._t("voice_grows", this._numbers(budget))}` : count;
       const complete =
         this._admin && missing && !recording
           ? `<button type="button" data-do="_complete" data-pack="${escapeHtml(pack)}" data-focus="complete ${escapeHtml(pack)}">` +
@@ -381,8 +427,20 @@ export function voiceElements(Base) {
       const rows = this._engines.map((engine, index) => this._engineRow(engine, index)).join("");
       const hint = rows ? `<p>${escapeHtml(this._t("voice_better_hint"))}</p>${this._feelings()}${rows}` : "";
       // Home Assistant starts with an engine that sounds like a robot, too.
-      const natural = this._engines.some(({ engine, at_home: atHome }) => atHome || engine === NATURAL);
-      return `${button}<div class="box">${hint}${natural ? "" : this._ways(this._t(rows ? "voice_more" : "voice_none"))}</div>`;
+      const natural = this._engines.some(({ engine, at_home: atHome, platform }) => atHome || engine === NATURAL || platform === ELEVENLABS);
+      const connect = this._engines.some(({ platform }) => platform === ELEVENLABS) ? "" : this._connect();
+      return `${button}<div class="box">${hint}${natural ? "" : this._ways(this._t(rows ? "voice_more" : "voice_none"))}${connect}</div>`;
+    }
+
+    // ElevenLabs stands here also before somebody has connected it.
+    _connect() {
+      return `<div class="engine"><div><strong>ElevenLabs</strong><p>${escapeHtml(this._t("voice_eleven"))}</p>
+        <p>${escapeHtml(this._t("voice_eleven_key"))}</p></div>
+        <a href="${CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t("voice_eleven_connect"))}</a></div>`;
+    }
+
+    _numbers(values) {
+      return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, formatNumber(this._hass, value)]));
     }
 
     // How much feeling the pack gets.
@@ -395,9 +453,37 @@ export function voiceElements(Base) {
         <div class="chips">${choices.join("")}</div><p>${escapeHtml(this._t("voice_feeling_hint"))}</p></fieldset>`;
     }
 
+    // What the pack counts, what the account has left, and what somebody allows in a month.
+    _costs(index) {
+      const cost = this._costOf(index);
+      if (!cost) return "";
+      const { account, engine } = this._engines[index];
+      const words = [this._t("voice_costs", this._numbers({ count: cost.count }))];
+      if (!account) words.push(this._t("voice_costs_ask"));
+      else if (account.left === null) words.push(this._t("voice_left_unknown"));
+      else {
+        words.push(this._t("voice_left", this._numbers({ left: account.left, limit: account.limit })));
+        if (account.resets) words.push(this._t("voice_left_until", { date: formatDateTime(this._hass, account.resets * 1000) }));
+      }
+      return `<div><p>${escapeHtml(words.join(" "))}</p>
+        <label class="limit">${escapeHtml(this._t("voice_limit"))}<input type="number" name="limit" inputmode="numeric" min="500" step="500"
+          value="${cost.limit}" data-engine="${escapeHtml(engine)}" data-focus="limit ${index}"></label>
+        <p>${escapeHtml(this._t("voice_limit_hint"))} ${escapeHtml(this._t("voice_sample_costs"))}</p></div>`;
+    }
+
+    // The models of ElevenLabs, where the account has several.
+    _models(index) {
+      const models = this._engines[index].account?.models ?? [];
+      if (models.length < 2) return "";
+      const listed = ({ name, price }) => (price === 1 ? name : this._t("voice_model_price", { model: name, percent: formatPercent(this._hass, 100 * price) }));
+      const options = models.map((model, number) => `<option value="${number}">${escapeHtml(listed(model))}</option>`).join("");
+      return `<label class="wide">${escapeHtml(this._t("voice_model"))}<select data-model="${index}" data-focus="model ${index}">${options}</select></label>`;
+    }
+
     _engineRow({ name, at_home: atHome, voices, more }, index) {
       const called = (voice) => (voice.name ? `${voice.name} (${voice.language})` : voice.language);
-      const listed = (voice) => (voice.moods.length ? this._t("voice_with_moods", { voice: called(voice) }) : called(voice));
+      const known = (voice) => (voice.announcer ? "voice_announcer" : voice.moods.length < voices[0].moods.length || !voice.moods.length ? null : "voice_with_moods");
+      const listed = (voice) => (known(voice) ? this._t(known(voice), { voice: called(voice) }) : called(voice));
       const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
       // A single voice needs no list to choose from.
       const several = voices.length > 1;
@@ -407,7 +493,9 @@ export function voiceElements(Base) {
       const missing = more ? `<p>${escapeHtml(this._t("voice_more_moods", { voice: more }))}</p>` : "";
       return `<div class="engine"><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(this._t(atHome ? "voice_at_home" : "voice_in_cloud"))}</p>${missing}</div>
         ${several ? list : ""}
+        ${this._models(index)}
         ${this._moods(this._voiceOf(index).moods, index)}
+        ${this._costs(index)}
         <button type="button" data-do="_engine" data-index="${index}" data-focus="sample ${index}"
           aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>
         <button type="button" class="main" data-do="_record" data-index="${index}" data-focus="record ${index}">${escapeHtml(this._t("voice_record"))}</button></div>`;

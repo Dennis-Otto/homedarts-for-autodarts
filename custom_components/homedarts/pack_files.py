@@ -15,12 +15,12 @@ import json
 import os
 import re
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path, PurePath
 from typing import Any
 from zlib import crc32
 
-from .moods import Feeling, Mood, Way, Ways, read_ways
+from .moods import Feeling, Mood, Way, Ways, read_numbers, read_ways
 from .pack_calls import CALLS, Call
 
 # The sounds a browser and a media player play; darts-caller reads mp3 and wav.
@@ -64,15 +64,18 @@ class Sound:
 @dataclass(frozen=True)
 class Recipe:
     """How the sounds of a pack were made: the integration of the engine, what people call
-    the voice, how much feeling it has, how each mood was asked for, and each sound by the
-    name of its file. No sounds at all in a pack from before 2.20, which was given the
-    words of the screen."""
+    the voice, how much feeling it has, how each mood was asked for, each sound by the
+    name of its file, and of an engine that has them, its model and the settings that hold
+    for every mood. No sounds at all in a pack from before 2.20, which was given the words
+    of the screen."""
 
     platform: str | None = None
     name: str | None = None
     feeling: Feeling | None = None
     ways: Ways = field(default_factory=dict)
     sounds: Mapping[str, Sound] | None = None
+    model: str | None = None
+    settings: Mapping[str, float] = field(default_factory=dict)
 
     def way(self, mood: Mood | None) -> Way:
         """How the engine is asked for a mood; for one that the voice lacks as for a calm
@@ -80,6 +83,15 @@ class Recipe:
         if mood is None:
             return Way()
         return self.ways.get(mood) or self.ways.get(Mood.CALM) or Way()
+
+    def asks_like(self, other: Recipe) -> bool:
+        """Whether another recipe asks the engine in the same way for the same mood."""
+        return (self.model, self.settings, self.ways, self.feeling) == (
+            other.model,
+            other.settings,
+            other.ways,
+            other.feeling,
+        )
 
     def lacks(
         self, calls: Iterable[Call], files: Iterable[str], new: Recipe | None = None
@@ -96,7 +108,11 @@ class Recipe:
             if call.file not in there
             or (
                 (known := sounds.get(call.file)) is not None
-                and (known.say, self.way(known.mood)) != (call.text, way(call.mood))
+                and (
+                    known.say != call.text
+                    or self.way(known.mood) != way(call.mood)
+                    or (new is not None and new.model != self.model)
+                )
             )
         ]
 
@@ -111,16 +127,39 @@ class Recipe:
 
 
 @dataclass(frozen=True)
+class Budget:
+    """How many characters an engine that costs may say for a pack in a month, and what of
+    them it has said in which month, such as 2026-12. A character may cost less than a
+    whole one, by the model."""
+
+    limit: int
+    price: float = 1.0
+    month: str = ""
+    spent: float = 0.0
+
+    def in_month(self, month: str) -> Budget:
+        """The budget of a month, whole again with each new one."""
+        return self if self.month == month else replace(self, month=month, spent=0.0)
+
+    def pays(self, text: str) -> Budget | None:
+        """What is left of it after a sentence, None where it doesn't reach."""
+        spent = self.spent + len(text) * self.price
+        return None if spent > self.limit else replace(self, spent=spent)
+
+
+@dataclass(frozen=True)
 class Mark:
     """What a recorded pack keeps: its voice, None in a file
     that lost it, the file of each name of a player by the key of its sound, None in
     a pack without names, such as one that the action recorded, the home that
-    recorded it, None in a pack of an earlier release, and its recipe."""
+    recorded it, None in a pack of an earlier release, its recipe, and what it may cost,
+    None where nobody was asked."""
 
     voice: Voice | None
     names: dict[str, str] | None
     home: str | None
     recipe: Recipe = field(default_factory=Recipe)
+    budget: Budget | None = None
 
     @property
     def speaks_names(self) -> bool:
@@ -237,6 +276,19 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         Recipe(sounds=_read_sounds(saved.get("said")))
         if recipe is None
         else read_recipe(recipe),
+        _read_budget(saved.get("budget")),
+    )
+
+
+def _read_budget(saved: object) -> Budget | None:
+    if not isinstance(saved, dict) or not isinstance(limit := saved.get("limit"), int):
+        return None
+    price, spent, month = (saved.get(key) for key in ("price", "spent", "month"))
+    return Budget(
+        limit,
+        price if isinstance(price, (int, float)) else 1.0,
+        month if isinstance(month, str) else "",
+        spent if isinstance(spent, (int, float)) else 0.0,
     )
 
 
@@ -262,6 +314,8 @@ def read_recipe(saved: dict[str, Any]) -> Recipe:
         Feeling(str(feeling)) if feeling in Feeling else None,
         read_ways(saved.get("moods")),
         _read_sounds(saved.get("sounds")),
+        _word(saved.get("model")),
+        read_numbers(saved.get("settings")),
     )
 
 
@@ -284,6 +338,8 @@ def mark_text(mark: Mark) -> str:
     kept["home"] = mark.home
     if mark.names is not None:
         kept["names"] = mark.names
+    if mark.budget is not None:
+        kept["budget"] = asdict(mark.budget)
     return json.dumps(kept, ensure_ascii=False)
 
 
@@ -296,6 +352,8 @@ def recipe_text(mark: Mark) -> str:
         "platform": recipe.platform,
         **(asdict(mark.voice) if mark.voice else {}),
         "name": recipe.name,
+        "model": recipe.model,
+        "settings": dict(recipe.settings),
         "feeling": recipe.feeling,
         "moods": {mood: way.kept() for mood, way in recipe.ways.items()},
         "sounds": {file: asdict(sound) for file, sound in sounds.items()},

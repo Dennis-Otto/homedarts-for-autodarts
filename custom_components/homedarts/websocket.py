@@ -28,8 +28,8 @@ from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
-from .moods import Feeling, Mood
-from .pack_files import Voice
+from .moods import EXPRESSIVE, Feeling, Mood
+from .pack_files import Budget, Voice
 from .pack_recording import PACK_CHANGED
 from .plans import (
     MAX_DARTS,
@@ -277,6 +277,8 @@ VOICE = {
     vol.Required("engine"): cv.entity_domain("tts"),
     vol.Required("language"): LANGUAGE,
     vol.Optional("voice"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+    # One of ElevenLabs that acts.
+    vol.Optional("model"): vol.In(EXPRESSIVE),
 }
 
 
@@ -313,7 +315,11 @@ async def ws_voice_sample(
     said = [(line["text"], line["mood"]) for line in msg["say"]]
     try:
         sounds = await async_voice_samples(
-            hass, _voice(msg["voice"]), said, msg.get("feeling")
+            hass,
+            _voice(msg["voice"]),
+            said,
+            msg.get("feeling"),
+            msg["voice"].get("model"),
         )
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
@@ -336,6 +342,14 @@ async def ws_voice_sample(
         vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
             str, vol.Coerce(Feeling)
         ),
+        # How many characters the engine may say for the pack in a month, now and later, and
+        # what of a whole one each costs, for an engine that somebody pays for.
+        vol.Optional("budget"): {
+            vol.Required("limit"): vol.All(int, vol.Range(min=1, max=100_000_000)),
+            vol.Optional("price", default=1.0): vol.All(
+                vol.Coerce(float), vol.Range(min=0.01, max=10)
+            ),
+        },
     }
 )
 @websocket_api.require_admin
@@ -349,7 +363,13 @@ async def ws_record_voice(
     try:
         if voice := msg.get("voice"):
             pack = await async_record_voice(
-                hass, _voice(voice), voice["name"], language, msg["feeling"]
+                hass,
+                _voice(voice),
+                voice["name"],
+                language,
+                msg["feeling"],
+                voice.get("model"),
+                Budget(**given) if (given := msg.get("budget")) else None,
             )
         else:
             pack = msg.get("pack", "")

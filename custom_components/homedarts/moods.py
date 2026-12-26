@@ -2,9 +2,9 @@
 
 A mood is a word of our own, the same for every engine: a 180 is a shout, a bust annoys,
 and the sayings tease. An engine knows other words for it, or none. Piper has a voice whose
-speakers are moods, Home Assistant Cloud has variants of some voices, and Google Gemini
-takes a sentence that describes the style. Any other voice gets no more than what
-punctuation does. The tables here say which voice has which moods; a pack keeps in its
+speakers are moods, Home Assistant Cloud has variants of some voices, Google Gemini
+takes a sentence that describes the style, and the expressive models of ElevenLabs take a
+tag in the text. Any other voice gets no more than what punctuation does. The tables here say which voice has which moods; a pack keeps in its
 recipe what was asked for, so that a change of a table never changes the voice of a pack.
 """
 
@@ -54,6 +54,7 @@ _LOUD = {Mood.HAPPY, Mood.EXCITED, Mood.SHOUT, Mood.SURPRISED}
 PIPER = "wyoming"
 CLOUD = "cloud"
 GEMINI = "google_generative_ai_conversation"
+ELEVENLABS = "elevenlabs"
 
 # The speakers of Piper's voices with moods. Those of "semaine" are four characters of four
 # people: sensible Prudence, angry Spike, gloomy Obadiah and cheerful Poppy.
@@ -111,16 +112,52 @@ GEMINI_STYLES: dict[Mood, str] = {
 }
 
 
+# The models of ElevenLabs that act, the best first, with their names and what a character
+# costs of a credit. The others would read a tag aloud.
+EXPRESSIVE = {
+    "eleven_v4": ("Eleven v4", 1.0),
+    "eleven_v4_turbo": ("Eleven v4 Turbo", 0.5),
+    "eleven_v3": ("Eleven v3", 1.0),
+}
+# The tags that the expressive models of ElevenLabs take in the text. Each counts as text,
+# so what an exclamation mark does alone has none.
+ELEVENLABS_TAGS: dict[Mood, str] = {
+    Mood.EXCITED: "[excited]",
+    Mood.SHOUT: "[shouts]",
+    Mood.TEASING: "[mischievously]",
+    Mood.ANNOYED: "[annoyed]",
+    Mood.WHISPER: "[whispers]",
+    Mood.TIPSY: "[drunk]",
+    Mood.SLEEPY: "[yawns]",
+    Mood.SURPRISED: "[surprised]",
+}
+# How steady its voice stays: the lower, the more it acts. Version 3 takes 0, 0.5 and 1
+# alone, so these are the numbers for all models.
+_STEADY, _FREE = 0.5, 0.0
+
+
 @dataclass(frozen=True)
 class Way:
     """How an engine is asked for a mood: the options of its integration in Home
-    Assistant, such as the speaker of a voice of Piper."""
+    Assistant, such as the speaker of a voice of Piper, a tag before the words, and
+    settings of the engine itself, such as how steady a voice of ElevenLabs stays."""
 
     options: Mapping[str, str] = field(default_factory=dict)
+    tag: str = ""
+    settings: Mapping[str, float] = field(default_factory=dict)
 
     def kept(self) -> dict[str, Any]:
         """The way as a recipe keeps it."""
-        return {"options": dict(self.options)}
+        kept: dict[str, Any] = {"options": dict(self.options)}
+        if self.tag:
+            kept["tag"] = self.tag
+        if self.settings:
+            kept["settings"] = dict(self.settings)
+        return kept
+
+    def tagged(self, text: str) -> str:
+        """The words with the tag before them."""
+        return f"{self.tag} {text}" if self.tag else text
 
 
 Ways = dict[Mood, Way]
@@ -129,7 +166,11 @@ Ways = dict[Mood, Way]
 def read_ways(saved: object) -> Ways:
     """The ways that a recipe keeps, without anything that is none."""
     return {
-        Mood(mood): Way(_texts(way.get("options")))
+        Mood(mood): Way(
+            _texts(way.get("options")),
+            tag if isinstance(tag := way.get("tag"), str) else "",
+            read_numbers(way.get("settings")),
+        )
         for mood, way in (saved.items() if isinstance(saved, dict) else ())
         if mood in Mood and isinstance(way, dict)
     }
@@ -143,18 +184,36 @@ def _texts(saved: object) -> dict[str, str]:
     }
 
 
+def read_numbers(saved: object) -> dict[str, float]:
+    """The settings of an engine from a recipe."""
+    return {
+        key: value
+        for key, value in (saved.items() if isinstance(saved, dict) else ())
+        if isinstance(key, str) and isinstance(value, (int, float))
+    }
+
+
 def ways(
     platform: str | None,
     voice: str | None,
     options: Collection[str],
     voices: Collection[str],
+    model: str | None = None,
 ) -> Ways:
     """The moods that a voice has, and how its engine is asked for each: by the
-    integration of the engine, the options that it takes and the voices that it has. Empty
-    for a voice without moods."""
+    integration of the engine, the options that it takes, the voices that it has and the
+    model that speaks. Empty for a voice without moods."""
     # Whatever serves this voice, as long as it takes a speaker.
     if (speakers := PIPER_SPEAKERS.get(voice or "")) and "speaker" in options:
         return {mood: Way({"speaker": name}) for mood, name in speakers.items()}
+    if platform == ELEVENLABS and model in EXPRESSIVE:
+        return {
+            mood: Way(
+                tag=ELEVENLABS_TAGS.get(mood, ""),
+                settings={"stability": _STEADY if mood is Mood.CALM else _FREE},
+            )
+            for mood in Mood
+        }
     if platform == GEMINI and "style" in options:
         return {mood: Way({"style": style}) for mood, style in GEMINI_STYLES.items()}
     if platform == CLOUD and voice:

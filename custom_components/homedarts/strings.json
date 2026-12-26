@@ -1067,6 +1067,12 @@
     "voice_pack_failed": {
       "message": "The voice pack {pack} could not be generated: {error}"
     },
+    "voice_pack_limit": {
+      "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest follows next month by itself."
+    },
+    "voice_pack_no_credits": {
+      "message": "ElevenLabs has no credits left for the next call. What is recorded stays, and the rest follows by itself once your account has credits again."
+    },
     "unknown_person": {
       "message": "There is no person {person} in Home Assistant."
     },

@@ -1067,6 +1067,12 @@
     "voice_pack_failed": {
       "message": "Das Voice-Pack {pack} konnte nicht erzeugt werden: {error}"
     },
+    "voice_pack_limit": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest kommt nächsten Monat von selbst."
+    },
+    "voice_pack_no_credits": {
+      "message": "Bei ElevenLabs reicht das Guthaben nicht für die nächste Ansage. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, sobald dein Konto wieder Guthaben hat."
+    },
     "unknown_person": {
       "message": "Es gibt keine Person {person} in Home Assistant."
     },

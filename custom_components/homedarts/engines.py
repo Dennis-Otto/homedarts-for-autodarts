@@ -6,8 +6,9 @@ sentence in a mood.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable, Callable, Mapping
+from functools import partial
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -15,8 +16,18 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
-from .moods import CLOUD, GEMINI, PIPER, PIPER_SPEAKERS, Mood, Way, Ways, ways
-from .pack_files import AUDIO_TYPES, Voice
+from .elevenlabs import async_perform, client_of, explained
+from .moods import (
+    CLOUD,
+    ELEVENLABS,
+    GEMINI,
+    PIPER,
+    PIPER_SPEAKERS,
+    Mood,
+    Ways,
+    ways,
+)
+from .pack_files import AUDIO_TYPES, Recipe, Voice
 
 if TYPE_CHECKING:
     from homeassistant.components.tts import TextToSpeechEntity
@@ -30,7 +41,9 @@ PATIENCE = 60
 # anyway, and the voice that Home Assistant starts with.
 _NO_BILL = {CLOUD, "google_translate"}
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
-_ACTORS = {GEMINI}
+_ACTORS = {GEMINI, ELEVENLABS}
+# Says one sentence: the type of its sound, such as .mp3, and the sound.
+Speak = Callable[[], Awaitable[tuple[str, bytes]]]
 
 
 @callback
@@ -83,7 +96,7 @@ def require_engine(hass: HomeAssistant, engine: str) -> None:
 
 
 @callback
-def voice_ways(hass: HomeAssistant, voice: Voice) -> Ways:
+def voice_ways(hass: HomeAssistant, voice: Voice, model: str | None = None) -> Ways:
     """The moods that a voice has, and how its engine is asked for each."""
     entity = engine_entity(hass, voice.engine)
     if entity is None:
@@ -94,6 +107,7 @@ def voice_ways(hass: HomeAssistant, voice: Voice) -> Ways:
         voice.voice,
         entity.supported_options or [],
         {one.voice_id for one in known},
+        model,
     )
 
 
@@ -104,7 +118,7 @@ def acts(platform: str | None, moods: Ways) -> bool:
 
 @callback
 def missing_voice(
-    hass: HomeAssistant, engine: str, language: str, voices: Mapping[str, object]
+    hass: HomeAssistant, engine: str, language: str, voices: Mapping[Any, object]
 ) -> str | None:
     """The voice with moods that Piper has for a language and that isn't there, None where
     it is there or where there is none."""
@@ -119,15 +133,42 @@ def printable(text: str) -> str:
     return "".join(char if char.isprintable() else "?" for char in text)
 
 
-def request(hass: HomeAssistant, voice: Voice, way: Way, text: str) -> str:
-    """What the engine is asked for, as a media source. An engine that doesn't speak the
-    language refuses it here, before the first sound."""
+def speaker(
+    hass: HomeAssistant, voice: Voice, recipe: Recipe, text: str, mood: Mood | None
+) -> Speak:
+    """What says a sentence in a mood as the recipe wants it. An engine that doesn't speak
+    the language refuses it here, before the first sound."""
+    way = recipe.way(mood)
+    words = way.tagged(text)
+    client = client_of(hass, voice.engine) if recipe.platform == ELEVENLABS else None
+    if client and voice.voice and recipe.model:
+        settings = {**recipe.settings, **way.settings}
+        ask = partial(async_perform, client, voice, recipe.model, words, settings)
+        return partial(_async_say, voice.engine, ask)
+    options = {
+        **({"voice": voice.voice} if voice.voice else {}),
+        **({"model": recipe.model} if recipe.model else {}),
+        **way.options,
+    }
+    source = _source(hass, voice, words, options or None)
     from homeassistant.components import tts
 
-    options = {**({"voice": voice.voice} if voice.voice else {}), **way.options}
+    return partial(
+        _async_say,
+        voice.engine,
+        partial(tts.async_get_media_source_audio, hass, source),
+    )
+
+
+def _source(
+    hass: HomeAssistant, voice: Voice, text: str, options: dict[str, str] | None
+) -> str:
+    """What the engine is asked for, as a media source."""
+    from homeassistant.components import tts
+
     try:
         return tts.generate_media_source_id(
-            hass, text, voice.engine, voice.language, options or None, cache=False
+            hass, text, voice.engine, voice.language, options, cache=False
         )
     except HomeAssistantError as err:
         raise ServiceValidationError(
@@ -141,22 +182,18 @@ def request(hass: HomeAssistant, voice: Voice, way: Way, text: str) -> str:
         ) from err
 
 
-async def async_say(hass: HomeAssistant, engine: str, source: str) -> tuple[str, bytes]:
+async def _async_say(engine: str, ask: Speak) -> tuple[str, bytes]:
     """The type of a sound and the sound. Whatever goes wrong in the engine is an error
     of Home Assistant, also an engine that never answers: nobody could record any more."""
-    from homeassistant.components import tts
-
     try:
         async with asyncio.timeout(PATIENCE):
-            extension, audio = await tts.async_get_media_source_audio(hass, source)
+            extension, audio = await ask()
     except TimeoutError as err:
         raise HomeAssistantError(
             f"{engine} said nothing within {PATIENCE} seconds"
         ) from err
-    except HomeAssistantError:
-        raise
     except Exception as err:
-        raise HomeAssistantError(str(err) or type(err).__name__) from err
+        raise explained(err) from err
     if not audio:
         raise HomeAssistantError(f"{engine} gave an empty sound")
     suffix = f".{extension.lower()}"

@@ -20,23 +20,26 @@ from homeassistant.core import HomeAssistant
 from homeassistant.core_config import Config
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .calls import phrases, speaks
 from .const import DOMAIN
+from .elevenlabs import SETTINGS, OutOfCreditsError
 from .engines import (
+    Speak,
     acts,
-    async_say,
     platform_of,
     printable,
-    request,
     require_engine,
+    speaker,
     voice_ways,
 )
 from .export import ExportFolderError, export_folder
-from .moods import Feeling, felt
+from .moods import EXPRESSIVE, Feeling, felt
 from .pack_calls import CALLS, NAME_MOOD, Call, pack_calls, pack_words
 from .pack_files import (
+    Budget,
     Mark,
     Recipe,
     Sound,
@@ -69,6 +72,11 @@ _OUTDATED = Sound("")
 
 class RecordedPackError(Exception):
     """A pack of that name exists and was not generated."""
+
+
+class PausedError(HomeAssistantError):
+    """A recording that is over for now, as its engine has said what it may this month:
+    what is there stays, and the rest comes later."""
 
 
 @dataclass(frozen=True)
@@ -152,10 +160,18 @@ def new_recipe(
     voice: Voice,
     feeling: Feeling = Feeling.LIVELY,
     name: str | None = None,
+    model: str | None = None,
 ) -> Recipe:
     """How the engine of a voice is asked today."""
-    ways = {} if feeling is Feeling.SOBER else voice_ways(hass, voice)
-    return Recipe(platform_of(hass, voice.engine), name, feeling, ways, {})
+    return Recipe(
+        platform_of(hass, voice.engine),
+        name,
+        feeling,
+        {} if feeling is Feeling.SOBER else voice_ways(hass, voice, model),
+        {},
+        model,
+        SETTINGS if model in EXPRESSIVE else {},
+    )
 
 
 async def async_calls(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> list[Call]:
@@ -286,7 +302,7 @@ async def _generate(
     except RecordedPackError as err:
         raise _recorded_pack(pack) from err
     try:
-        async for _ in _record(hass, staging, voice.engine, asked, None):
+        async for _ in _record(hass, staging, asked, None):
             pass
         sounds = {call.file: Sound(call.text, call.mood) for call in calls}
         mark = Mark(voice, None, home, replace(recipe, sounds=sounds))
@@ -307,24 +323,28 @@ async def _generate(
 
 def _asked(
     hass: HomeAssistant, voice: Voice, recipe: Recipe, calls: Iterable[Call]
-) -> dict[str, str]:
-    """What the engine is asked for, by the file of each sound."""
+) -> dict[str, Speak]:
+    """What says each sound, by its file."""
     return {
-        call.file: request(hass, voice, recipe.way(call.mood), call.text)
-        for call in calls
+        call.file: speaker(hass, voice, recipe, call.text, call.mood) for call in calls
     }
+
+
+def price(recipe: Recipe, calls: Iterable[Call]) -> int:
+    """How many characters an engine is given for some calls: what it is paid for, the
+    tags of the moods included."""
+    return sum(len(recipe.way(call.mood).tagged(call.text)) for call in calls)
 
 
 async def _record(
     hass: HomeAssistant,
     folder: Path,
-    engine: str,
-    asked: dict[str, str],
+    asked: dict[str, Speak],
     step: Step | None,
 ) -> AsyncIterator[str]:
     """Record sounds into the folder of a pack, and tell of each one that is there."""
-    for done, (file, source) in enumerate(asked.items(), start=1):
-        suffix, audio = await async_say(hass, engine, source)
+    for done, (file, speak) in enumerate(asked.items(), start=1):
+        suffix, audio = await speak()
         await hass.async_add_executor_job(keep_sound, folder, file, suffix, audio)
         if step is not None:
             step(done, len(asked))
@@ -356,11 +376,13 @@ async def async_record_pack(
     players: Iterable[str],
     *,
     anew: bool,
+    budget: Budget | None = None,
     step: Step | None = None,
 ) -> int:
     """Record a voice into a pack, and return the number of new sounds: into a new one, or
     into one of the same voice, which then gets what it lacks and what it says otherwise
-    than asked now, or, `anew`, every call once more."""
+    than asked now, or, `anew`, every call once more. With a budget, what it has said this
+    month counts on."""
     async with _lock(hass):
         folder = packs_folder(hass) / pack
         require_engine(hass, voice.engine)
@@ -380,7 +402,12 @@ async def async_record_pack(
                 known = {**known, call.file: _OUTDATED}
             names = Names.of(players)
             files = {**((before and before.names) or {}), **names.files}
-            mark = Mark(voice, files, home, replace(recipe, sounds=known))
+            if not anew and recipe.asks_like(old):
+                # Whoever pays for a name gets it once.
+                names = names.without(sounds)
+            if budget and before and (spent := before.budget):
+                budget = replace(budget, month=spent.month, spent=spent.spent)
+            mark = Mark(voice, files, home, replace(recipe, sounds=known), budget)
             new = await hass.async_add_executor_job(
                 _begin, hass.config, folder, mark, home
             )
@@ -394,6 +421,8 @@ async def async_record_pack(
             return await _complete(
                 hass, folder, mark, voice, names, calls=True, go_on=None, step=step
             )
+        except PausedError:
+            raise
         except (HomeAssistantError, OSError, ValueError) as err:
             raise failed(pack, err) from err
         finally:
@@ -436,7 +465,7 @@ async def async_complete_voice_pack(
             return await _complete(
                 hass, folder, mark, voice, new, calls=calls, go_on=go_on, step=step
             )
-        except ServiceValidationError:
+        except (ServiceValidationError, PausedError):
             raise
         except (HomeAssistantError, OSError, ValueError) as err:
             raise failed(pack, err) from err
@@ -499,7 +528,7 @@ async def _complete(
         mark = replace(mark, names={**(mark.names or {}), **names.files})
     recipe = mark.recipe
     new = [*(names.calls(recipe.feeling) if names else ()), *lacking.values()]
-    asked: dict[str, str] = {}
+    asked: dict[str, Speak] = {}
     if new:
         require_engine(hass, voice.engine)
         asked = _asked(hass, voice, recipe, new)
@@ -507,14 +536,27 @@ async def _complete(
         await hass.async_add_executor_job(remember, folder, mark)
     recorded = 0
     sounds = dict(recipe.sounds or {})
+    budget = mark.budget and mark.budget.in_month(dt_util.now().strftime("%Y-%m"))
+    left = [budget]
+    # Only what the budget of the month reaches for.
+    for call in new:
+        after = left[-1] and left[-1].pays(recipe.way(call.mood).tagged(call.text))
+        if budget and not after:
+            break
+        left.append(after)
+    within = dict(list(asked.items())[: len(left) - 1]) if budget else asked
 
     async def keep() -> None:
-        now = replace(mark, recipe=replace(recipe, sounds=dict(sounds)))
+        now = replace(
+            mark,
+            recipe=replace(recipe, sounds=dict(sounds)),
+            budget=left[recorded] if budget else None,
+        )
         await hass.async_add_executor_job(remember, folder, now)
         async_dispatcher_send(hass, PACK_CHANGED, folder.name)
 
     try:
-        async for file in _record(hass, folder, voice.engine, asked, step):
+        async for file in _record(hass, folder, within, step):
             recorded += 1
             if call := lacking.get(file):
                 sounds[file] = Sound(call.text, call.mood)
@@ -524,8 +566,18 @@ async def _complete(
                 # Somebody may wait for this name.
                 async_dispatcher_send(hass, PACK_CHANGED, folder.name)
             if go_on is not None and not go_on():
-                break
+                return recorded
+        if budget and len(within) < len(asked):
+            raise PausedError(
+                translation_domain=DOMAIN,
+                translation_key="voice_pack_limit",
+                translation_placeholders={"limit": str(budget.limit)},
+            )
+    except OutOfCreditsError as err:
+        raise PausedError(
+            translation_domain=DOMAIN, translation_key="voice_pack_no_credits"
+        ) from err
     finally:
-        if lacking:
+        if lacking or budget:
             await keep()
     return recorded
