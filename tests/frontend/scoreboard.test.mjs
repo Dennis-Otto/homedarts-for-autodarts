@@ -82,6 +82,7 @@ test("the winner gets the banner; alone, busts and missing routes show a note", 
   assert.match(bust, /<div class="player"><div class="sheet"><div class="name"><\/div><div class="big">32<\/div>/);
   assert.match(bust, /<span class="note bust">bust<\/span>/);
   assert.match(bust, /<div class="details"><span class="details-line">9 leg_darts · Ø 56\.3<\/span><\/div>/);
+  assert.match(alone({ game: 301, darts: 1, average: 60, scores: [player] }), />1 leg_dart · Ø 60\.0</);
   const stuck = alone({ game: 501, scores: [{ ...player, remaining: 169 }] }, "169");
   assert.match(stuck, /<span class="note">no_checkout<\/span>/);
   const shot = alone({ game: 501, won: true, scores: [{ ...player, remaining: 0 }] }, "0");
@@ -223,7 +224,7 @@ test("party games and the bull-off have their own boards", () => {
       attributes: { game: "halve_it", round: 3, rounds: 9, target: "D", player: 1, scores: [{ player: 1, points: 80 }] },
     },
   });
-  assert.equal(halve.meta, "drill_round 3/9");
+  assert.equal(halve.meta, "drill_round 3/9 · target_hint");
   assert.match(halve.main, /<div class="big">80<\/div><div class="route"><div class="route-line"><span class="bed">any_double<\/span>/);
   const bullOff = board({
     practice: {

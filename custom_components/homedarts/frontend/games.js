@@ -3,7 +3,7 @@
  * training games, the bull-off and the training plan, and the beds to aim at next.
  */
 
-import { finite, named, usable } from "./entities.js";
+import { finite, keyScore, named, usable } from "./entities.js";
 import { fill } from "./texts.js";
 import { hitBeds } from "./training.js";
 
@@ -108,6 +108,7 @@ export function practiceView(state) {
     botLevel: finite(attributes.bot?.level),
     bust: attributes.bust === true,
     won: attributes.won === true,
+    result: resultView(attributes.result),
     darts: finite(attributes.darts) ?? 0,
     average: finite(attributes.average),
     player: finite(attributes.player) ?? 1,
@@ -133,6 +134,33 @@ export function practiceView(state) {
 // The highest score that ends a leg: two trebles 20 and the bull with double out, or
 // three trebles 20.
 export const highestCheckout = (practice) => (practice.outMode === "double" ? 170 : 180);
+
+// Why an X01 visit went bust, the key of its words first: too many points, 1 left that no double
+// finishes, or 0 left without the double, or the double or treble, that has to come last. Null
+// where the darts don't tell, as before the opening double.
+function bustReason({ visitFrom, visit, outMode, bullMode }) {
+  let left = visitFrom;
+  if (left === null) return null;
+  for (const bed of visit) {
+    left -= bed === "25" && bullMode === "50_50" ? 50 : keyScore(bed);
+    if (left < 0) return { key: "bust_over", points: -left };
+    if (outMode === "straight") continue;
+    if (left === 1) return { key: "bust_one" };
+    if (left === 0) return { key: outMode === "master" ? "bust_master" : "bust_double" };
+  }
+  return null;
+}
+
+// Why the visit counts nothing, in words that a player who is new to the game understands.
+export function bustText(game, ui) {
+  // A training visit starts from the score that a bust leaves, and ends with a double.
+  const reason = bustReason(game.thrown ? { visitFrom: game.remaining, visit: game.thrown, outMode: "double" } : game);
+  return reason ? fill(ui.t(reason.key), { points: reason.points ?? "" }) : ui.t("bust");
+}
+
+// What a dart won that ends the leg: the match, where others play along, or the leg.
+export const shotKey = (game) =>
+  game.scores.length > 1 && game.result?.decides === "match" ? "game_shot_match" : "game_shot";
 
 export const DRILLS = [
   "around_the_clock",
@@ -429,6 +457,12 @@ function takenNumber({ phase, visit, player }, scores) {
   if (phase !== "choose" || !Array.isArray(visit)) return null;
   const number = Number(/\d+$/.exec(String(visit[0] ?? ""))?.[0]);
   return scores.some((score) => score.player !== player && score.number === number) ? number : null;
+}
+
+// The number that the dart on the board picks in Killer, until it is pulled.
+export function pickedNumber({ phase, visit, taken }) {
+  const number = Number(/^[SDT](\d+)$/.exec(visit[0] ?? "")?.[1]);
+  return phase === "choose" && !taken && number ? number : null;
 }
 
 // The bull-off before a match, while it runs: the bed and distance of every

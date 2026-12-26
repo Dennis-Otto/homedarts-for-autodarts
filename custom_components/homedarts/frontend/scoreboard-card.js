@@ -321,6 +321,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard > header.keypad-switch > .heading { margin-inline-end: auto; }
   .scoreboard > header.keypad-switch > .keypad-toggle { margin-inline-start: auto; }
   .scoreboard > header.keypad-switch > .header-actions { flex-grow: 0; }
+  /* On a phone that lies down, the line below the title breaks beside the buttons instead of
+     sending them into a row of their own, which would take the height from the scores. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .scoreboard > header:not(.keypad-switch) > .heading { flex: 1 1 0; min-width: 10em; }
+    .scoreboard > header:not(.keypad-switch) > .header-actions { flex: 0 1 auto; }
+  }
   /* On a phone, the button for full screen stays in the title's row as well, at the height of its
      first line: so the game, the sound and the status have the row below for themselves. */
   @container (max-width: 430px) {
@@ -2799,6 +2805,8 @@ export function scoreboardCard(PadCard) {
       // The hints of the new game screen are read out when they change; what is typed stays.
       const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);
+      // They go with the screen, unless something else has been said since.
+      if (!hints && el.said.textContent === this._hints) el.said.textContent = "";
       this._hints = hints;
       const field = lobby ? el.main.querySelector(".lobby-name") : null;
       if (field && field !== this.shadowRoot.activeElement) field.value = this._lobby.draft;

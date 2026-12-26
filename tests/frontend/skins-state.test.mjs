@@ -112,7 +112,8 @@ test("a note says what it is about, and most in few letters", () => {
   const notes = Object.fromEntries(ALL.map(({ state: { game } }) => [game.note, [game.noteKind, game.shortNote]]));
   const wanted = {
     "Game shot!": ["won", "Game shot!"],
-    "Bust – the score stays": ["bust", "Bust"],
+    "Bust: 19 too many": ["bust", "Bust"],
+    "Bust: 40 too many": ["bust", "Bust"],
     "Start with a double": ["aim", "Any double"],
     "Killer – hit the others' doubles": ["aim", "Killer"],
     "7 is taken: throw again": ["aim", "7 is taken"],
@@ -127,6 +128,8 @@ test("a note says what it is about, and most in few letters", () => {
   assert.ok(setup.note.startsWith(`${setup.shortNote} leaves `));
   const free = made(changed(recorded("killer", "a number that somebody has"), { visit: [] })).state.game;
   assert.deepEqual(pick(free, "note", "noteKind", "shortNote"), ["Throw for your number", "aim", "Your number?"]);
+  const picked = made(changed(recorded("killer", "a number that somebody has"), { visit: ["S9"] })).state.game;
+  assert.deepEqual(pick(picked, "note", "noteKind", "shortNote"), ["9 is yours!", "aim", "9 is yours!"]);
   const master = recorded("501", "a visit under way");
   const opened = { ...master.practice.attributes, in_mode: "master", opened: false, checkout: null, setup: null };
   assert.deepEqual(pick(made(changed(master, opened)).state.game, "note", "shortNote"), ["Start with a double or a treble", "D/T"]);
@@ -250,7 +253,7 @@ test("X01: what is left, the way to finish it or to prepare a finish, and the ru
   const setup = state("301", "a finish out of reach, so darts to set one up").game;
   assert.ok(setup.leaves > 0 && setup.route.length > 0);
   const bust = state("101", "a bust");
-  assert.deepEqual([bust.visit.bust, bust.visit.scored, bust.game.sides[0].remaining, bust.game.note], [true, 0, 101, t("bust")]);
+  assert.deepEqual([bust.visit.bust, bust.visit.scored, bust.game.sides[0].remaining, bust.game.note], [true, 0, 101, "Bust: 19 too many"]);
   const master = state("301", "master in and out, bull 50/50 and a round limit").game;
   assert.deepEqual(pick(master, "in", "out", "outerBull", "rounds"), ["master", "master", 50, 10]);
   const shut = state("301", "double in, before the double").game;

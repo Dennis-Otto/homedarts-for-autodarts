@@ -48,13 +48,13 @@ Sinon, sélectionnez le bouton ci-dessus, puis choisissez **Rechercher des cible
 
 <img src="images/en/setup-menu.png" alt="Le menu de configuration de HomeDarts : rechercher des cibles sur ce réseau, saisir l'adresse d'une cible, une cible via Bluetooth ou une cible sans Autodarts" width="580">
 
-Le [guide d'installation](installation.fr.md#ajouter-votre-cible) explique chacune de ces façons en détail. Sans Autodarts, choisissez **Cible sans Autodarts : saisir soi-même chaque fléchette** et donnez un nom à la cible ; [Play without Autodarts](without-autodarts.md) montre la suite.
+Le [guide d'installation](installation.fr.md#ajouter-votre-cible) explique chacune de ces façons en détail. Sans Autodarts, choisissez **Cible sans Autodarts** et donnez un nom à la cible ; [Play without Autodarts](without-autodarts.md) montre la suite.
 
 ## 5. Créer le tableau de bord
 
 [![Ouvrez votre Home Assistant et affichez vos tableaux de bord.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-Le bouton ouvre **Paramètres → Tableaux de bord**. Sélectionnez-y **Ajouter un tableau de bord → HomeDarts**, donnez-lui un titre et sélectionnez **Créer** : cela crée un tableau de bord complet pour votre cible, avec des vues pour la partie en direct, le tableau des scores, l'entraînement, les joueurs et la cible. Il se met à jour tout seul quand vous ajoutez une cible ou qu'une version suivante apporte de nouvelles vues.
+Le bouton ouvre **Paramètres → Tableaux de bord**. Sélectionnez-y **Ajouter un tableau de bord** puis, tout en bas, **HomeDarts**, donnez-lui un titre et sélectionnez **Créer** ; vous le trouvez ensuite dans la barre latérale. C'est un tableau de bord complet pour votre cible, avec des vues pour la partie en direct, le tableau des scores, l'entraînement, les joueurs et la cible. Il se met à jour tout seul quand vous ajoutez une cible ou qu'une version suivante apporte de nouvelles vues.
 
 <img src="images/en/dashboard-strategy.png" alt="La vue d'entraînement du tableau de bord automatique" width="760">
 

@@ -9,8 +9,15 @@
           "takeover": "Take over the boards of the integration Autodarts",
           "discover": "Search for boards on this network",
           "local": "Enter board address",
-          "manual": "Dartboard without Autodarts: enter every dart yourself",
-          "bluetooth_board": "Dartboard over Bluetooth (experimental)"
+          "manual": "Dartboard without Autodarts",
+          "bluetooth_board": "Dartboard over Bluetooth"
+        },
+        "menu_option_descriptions": {
+          "takeover": "They keep their history, statistics and dashboards.",
+          "discover": "Asks the discovery service of Autodarts which boards are at your place.",
+          "local": "The IP address of the PC that runs Board Manager.",
+          "manual": "You enter every dart yourself.",
+          "bluetooth_board": "Experimental: the board reports its darts itself, without Autodarts."
         }
       },
       "reconfigure": {
@@ -93,8 +100,8 @@
       }
     },
     "error": {
-      "invalid_host": "Enter an IP address or hostname only.",
-      "cannot_connect_local": "Cannot reach the local Board Manager or its response is invalid.",
+      "invalid_host": "Enter an IP address or hostname only, for example 192.168.1.50.",
+      "cannot_connect_local": "No Board Manager answers at this address. Is the board PC on, and is Board Manager running? The address is right if your browser opens it with :3180 at the end.",
       "board_not_configured": "No board ID is configured in Board Manager. Complete board setup there first.",
       "no_boards_found": "No new boards were found automatically. Enter the board address instead.",
       "discovery_failed": "The board search is unavailable right now. Enter the board address instead.",
@@ -115,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "The board is set up. For a ready-made dashboard with the scoreboard, training and statistics, open [Settings → Dashboards](/config/lovelace/dashboards), select **Add dashboard** and choose **HomeDarts**."
+      "default": "The board is set up. Next comes the dashboard with the scoreboard, training and statistics: open [Settings → Dashboards](/config/lovelace/dashboards), select **Add dashboard** and, at the very bottom, **HomeDarts**. You then find it in the sidebar."
     }
   },
   "options": {

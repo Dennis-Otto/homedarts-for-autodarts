@@ -560,10 +560,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.equal(form.computeHelper({ name: "title" }), undefined);
   assert.equal(form.computeLabel({ name: "theme" }), "theme");
   assert.equal(form.computeLabel({ name: "" }), undefined);
-  assert.equal(form.computeLabel(scoreboard), "Scoreboard view");
+  assert.equal(form.computeLabel(scoreboard), "Scoreboard view: look, caller, party fun");
   assert.match(form.computeHelper(scoreboard), /^Options of the scoreboard in its view/);
   assert.equal(form.computeLabel({ name: "keypad" }), "Keypad for darts entered by hand");
   assert.match(form.computeHelper({ name: "keypad" }), /manual entry/);
+  assert.match(form.computeHelper({ name: "caller" }), /^Calls scores, checkouts and winners/);
   assert.equal(form.computeLabel({ name: "caller_voice" }), "Voice");
   assert.match(form.computeHelper({ name: "caller_voice" }), /voice pack of darts-caller/);
 

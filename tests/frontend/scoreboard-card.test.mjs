@@ -164,7 +164,7 @@ test("Cricket, party games, the bull-off and training games get their own boards
   assert.equal(text(card, ".main .player.active .route"), "Throw for your number");
 
   card.hass = update(hass, game({ game: "shanghai", round: 4, rounds: 7, target: "4", points: 12 }));
-  assert.equal(text(card, ".meta"), "Round 4/7");
+  assert.equal(text(card, ".meta"), "Round 4/7 · Hit the number of the round");
 
   card.hass = update(
     hass,
@@ -279,7 +279,7 @@ test("party games on the scoreboard show lives, targets and the winner", () => {
       tile.querySelector(".details").textContent,
     ]);
   const { hass, card } = setup(killer({}));
-  assert.equal(text(card, ".meta"), "2 legs to win a set · 2 sets to win");
+  assert.equal(text(card, ".meta"), "The last player with a life wins · 2 legs to win a set · 2 sets to win");
   assert.deepEqual(tiles(card), [
     [
       "player active",
@@ -301,7 +301,16 @@ test("party games on the scoreboard show lives, targets and the winner", () => {
   card.hass = update(hass, killer({ scores: [{ ...killers[0], lives: 1 }, killers[1]] }));
   assert.equal($(card, ".main .big.lives").getAttribute("aria-label"), "1 life");
   card.hass = update(hass, killer({ target: "D12" }));
-  assert.equal(tiles(card)[0][3], "D12");
+  // The own double, and what it is good for where no legs need the line.
+  assert.deepEqual(tiles(card)[0].slice(3), ["D12", "Legs 1 · Sets 0 · Killer"]);
+  const hunter = [{ ...killers[0], killer: false }, killers[1]];
+  card.hass = update(hass, killer({ target: "D7", scores: hunter, legs_to_win: 1, sets_to_win: 1 }));
+  assert.deepEqual(tiles(card)[0].slice(3), ["D7", "makes you a killer"]);
+  // The first dart picks a number, and then the others are up.
+  card.hass = update(hass, killer({ phase: "choose", visit: [] }));
+  assert.equal(tiles(card)[0][3], "Throw for your number");
+  card.hass = update(hass, killer({ phase: "choose", visit: ["S7"], scores: [{ ...killers[0], killer: false }, killers[1]] }));
+  assert.deepEqual(tiles(card)[0].slice(3), ["7 is yours!", "Now pull your dart"]);
   card.hass = update(hass, killer({ needs_players: 2 }));
   assert.equal(tiles(card)[0][3], "Killer needs at least two players");
   card.hass = update(hass, killer({ won: true }));

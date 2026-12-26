@@ -19,7 +19,7 @@ Fang mit der schnellen Prüfung an. Darunter stehen die Meldungen der Einrichtun
 ## Einrichtung
 
 - *Gib nur eine IP-Adresse oder einen Hostnamen ein.*: Der Text ist keine Adresse eines Boards, etwa wegen eines Leerzeichens darin oder `https://` davor. Trage die IP-Adresse oder den Hostnamen ein, oder füge die Adresse ein, die der Browser für den Board Manager zeigt und die mit `http://` beginnt.
-- *Der lokale Board Manager ist nicht erreichbar oder liefert keine gültigen Daten.*: Falsche Adresse oder falscher Port, der Board Manager läuft nicht, oder auf dem Port antwortet etwas anderes. Öffne die Adresse wie in Schritt 1 oben im Browser und berichtige sie im Formular, das deine Eingabe behält.
+- *Unter dieser Adresse antwortet kein Board Manager.*: Falsche Adresse oder falscher Port, der Board Manager läuft nicht, oder auf dem Port antwortet etwas anderes. Öffne die Adresse wie in Schritt 1 oben im Browser und berichtige sie im Formular, das deine Eingabe behält.
 - *Das Board verweigert den Zugriff (HTTP 401 oder 403).*: Der Board Manager selbst braucht keine Anmeldung. Etwas vor Port 3180 blockiert Home Assistant, zum Beispiel ein Reverse Proxy, eine Firewall oder eine Anmeldeseite. Lass Home Assistant direkt auf das Board zugreifen oder trage die Adresse des Boards selbst ein.
 - *Im Board Manager ist noch keine Board-ID eingerichtet.*: Das Board ist noch nicht bei Autodarts eingerichtet. Schließe die Einrichtung im Board Manager ab und versuche es erneut.
 - *Es wurden keine neuen Boards automatisch gefunden.*: Die Suche findet nur Boards, die von deinem Internetanschluss aus registriert und noch nicht eingerichtet sind. Gib stattdessen die Adresse ein.

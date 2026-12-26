@@ -3860,8 +3860,8 @@ async ([path, device]) => {
 }
 """
 MANUAL_MENU = {
-    "en": "Dartboard without Autodarts: enter every dart yourself",
-    "de": "Dartscheibe ohne Autodarts: jeden Dart selbst eingeben",
+    "en": "Dartboard without Autodarts",
+    "de": "Dartscheibe ohne Autodarts",
 }
 MANUAL_TITLE = {"en": "Dartboard without Autodarts", "de": "Dartscheibe ohne Autodarts"}
 

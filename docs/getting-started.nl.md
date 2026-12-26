@@ -48,13 +48,13 @@ Selecteer anders de knop hierboven en kies **Borden zoeken in dit netwerk**, of 
 
 <img src="images/en/setup-menu.png" alt="Het menu voor het instellen van HomeDarts: borden zoeken in dit netwerk, een bordadres invoeren, een dartbord via Bluetooth of een dartbord zonder Autodarts" width="580">
 
-De [installatiehandleiding](installation.nl.md#je-bord-toevoegen) legt de manieren uitgebreid uit. Zonder Autodarts kies je **Dartbord zonder Autodarts: elke dart zelf invoeren** en geef je het bord een naam; [Play without Autodarts](without-autodarts.md) laat de rest zien.
+De [installatiehandleiding](installation.nl.md#je-bord-toevoegen) legt de manieren uitgebreid uit. Zonder Autodarts kies je **Dartbord zonder Autodarts** en geef je het bord een naam; [Play without Autodarts](without-autodarts.md) laat de rest zien.
 
 ## 5. Het dashboard maken
 
 [![Open je Home Assistant en toon je dashboards.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-De knop opent **Instellingen → Dashboards**. Selecteer daar **Voeg dashboard toe → HomeDarts**, geef het een titel en selecteer **Maak aan**: dat maakt een compleet dashboard voor je bord, met weergaven voor het livespel, het scorebord, de training, de spelers en het bord. Het werkt zichzelf bij wanneer je een bord toevoegt of wanneer een latere versie nieuwe weergaven brengt.
+De knop opent **Instellingen → Dashboards**. Selecteer daar **Voeg dashboard toe** en helemaal onderaan **HomeDarts**, geef het een titel en selecteer **Maak aan**; daarna vind je het in de zijbalk. Het is een compleet dashboard voor je bord, met weergaven voor het livespel, het scorebord, de training, de spelers en het bord. Het werkt zichzelf bij wanneer je een bord toevoegt of wanneer een latere versie nieuwe weergaven brengt.
 
 <img src="images/en/dashboard-strategy.png" alt="De trainingsweergave van het automatische dashboard" width="760">
 

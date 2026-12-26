@@ -359,7 +359,9 @@ export const PAD_CSS = `
   .pad button[aria-pressed="true"] {
     color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill);
   }
-  .pad .multiplier { min-width: 56px; }
+  /* The letter as the beds have it, and below it what it stands for. */
+  .pad .multiplier { display: grid; align-content: center; justify-items: center; min-width: 56px; padding: 0 4px; line-height: 1.1; }
+  .pad .multiplier small { font-size: max(.62em, 11px); font-weight: 600; }
   .pad .zoom {
     display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
     background: var(--ad-own-tile, var(--ha-card-background, var(--card-background-color, #fff)));

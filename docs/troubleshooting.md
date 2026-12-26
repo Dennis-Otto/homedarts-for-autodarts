@@ -19,7 +19,7 @@ Start with the quick checks. Below them are the messages of the setup, the repai
 ## Setup
 
 - *Enter an IP address or hostname only*: The text is no address of a board, for example because of a space in it or `https://` before it. Enter the IP address or host name, or paste the address that the browser shows for the Board Manager, which starts with `http://`.
-- *Cannot reach the local Board Manager or its response is invalid*: Wrong address or port, the Board Manager is not running, or something else answers on that port. Open the address in a browser, as step 1 above says, and correct it in the form, which keeps what you entered.
+- *No Board Manager answers at this address.*: Wrong address or port, the Board Manager is not running, or something else answers on that port. Open the address in a browser, as step 1 above says, and correct it in the form, which keeps what you entered.
 - *The board refused access (HTTP 401 or 403)*: The Board Manager itself needs no login, so something in front of port 3180 blocks Home Assistant, for example a reverse proxy, a firewall or a login page. Let Home Assistant reach the board directly, or enter the board's own address.
 - *No board ID is configured in Board Manager*: The board has not been set up with Autodarts yet. Finish the setup in the Board Manager, then try again.
 - *No new boards were found automatically*: The search only finds boards that registered from your internet connection and that are not set up yet. Enter the address instead.

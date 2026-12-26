@@ -48,13 +48,13 @@ Sonst wählst du die Schaltfläche oben und dann **Boards im Netzwerk suchen** o
 
 <img src="images/de/setup-menu.png" alt="Das Einrichtungsmenü von HomeDarts: Boards im Netzwerk suchen, eine Board-Adresse eingeben, eine Dartscheibe über Bluetooth oder eine ohne Autodarts" width="580">
 
-Die [Installationsanleitung](installation.de.md#board-hinzufügen) erklärt die Wege im Detail. Ohne Autodarts wählst du **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben** und gibst dem Board einen Namen; [Spielen ohne Autodarts](without-autodarts.de.md) zeigt den Rest.
+Die [Installationsanleitung](installation.de.md#board-hinzufügen) erklärt die Wege im Detail. Ohne Autodarts wählst du **Dartscheibe ohne Autodarts** und gibst dem Board einen Namen; [Spielen ohne Autodarts](without-autodarts.de.md) zeigt den Rest.
 
 ## 5. Dashboard anlegen
 
 [![Home Assistant öffnen und deine Dashboards anzeigen.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashboard hinzufügen → HomeDarts**, gib ihm einen Titel und wähle **Erstellen**: Das legt ein komplettes Dashboard für dein Board an, mit Ansichten für das laufende Spiel, die Anzeigetafel, das Training, die Spieler und das Board. Es aktualisiert sich selbst, wenn du ein Board hinzufügst oder eine neue Version neue Ansichten bringt.
+Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashboard hinzufügen** und ganz unten **HomeDarts**, gib ihm einen Titel und wähle **Erstellen**; danach findest du es in der Seitenleiste. Es ist ein komplettes Dashboard für dein Board, mit Ansichten für das laufende Spiel, die Anzeigetafel, das Training, die Spieler und das Board. Es aktualisiert sich selbst, wenn du ein Board hinzufügst oder eine neue Version neue Ansichten bringt.
 
 <img src="images/de/dashboard-strategy.png" alt="Die Trainingsansicht des automatischen Dashboards" width="760">
 

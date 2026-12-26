@@ -48,13 +48,13 @@ Si no, selecciona el botón de arriba y elige **Buscar dianas en esta red**, o *
 
 <img src="images/en/setup-menu.png" alt="El menú de configuración de HomeDarts: buscar dianas en esta red, introducir la dirección de una diana, una diana por Bluetooth o una diana sin Autodarts" width="580">
 
-La [guía de instalación](installation.es.md#añadir-tu-diana) explica cada forma en detalle. Sin Autodarts, elige **Diana sin Autodarts: introduce tú cada dardo** y dale un nombre a la diana; [Play without Autodarts](without-autodarts.md) muestra el resto.
+La [guía de instalación](installation.es.md#añadir-tu-diana) explica cada forma en detalle. Sin Autodarts, elige **Diana sin Autodarts** y dale un nombre a la diana; [Play without Autodarts](without-autodarts.md) muestra el resto.
 
 ## 5. Crear el panel
 
 [![Abre tu Home Assistant y muestra tus paneles de control.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-El botón abre **Configuración → Paneles de control**. Allí, selecciona **Añadir panel de control → HomeDarts**, dale un título y selecciona **Crear**: así se crea un panel completo para tu diana, con vistas para la partida en directo, el marcador, el entrenamiento, los jugadores y la diana. Se actualiza solo cuando añades una diana o una versión posterior trae vistas nuevas.
+El botón abre **Configuración → Paneles de control**. Allí, selecciona **Añadir panel de control** y, al final del todo, **HomeDarts**, dale un título y selecciona **Crear**; después lo encuentras en la barra lateral. Es un panel completo para tu diana, con vistas para la partida en directo, el marcador, el entrenamiento, los jugadores y la diana. Se actualiza solo cuando añades una diana o una versión posterior trae vistas nuevas.
 
 <img src="images/en/dashboard-strategy.png" alt="La vista de entrenamiento del panel automático" width="760">
 

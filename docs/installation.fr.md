@@ -85,13 +85,13 @@ L'intégration lit l'identifiant de la cible dans le Board Manager. Elle refuse 
 
 ### 4. Une cible sans Autodarts
 
-Choisissez **Cible sans Autodarts : saisir soi-même chaque fléchette** et donnez un nom à la cible, comme *Garage*. Vous saisissez ses fléchettes sur le pavé numérique de la carte en direct et du tableau des scores, et les jeux, l'entraînement et les statistiques fonctionnent comme avec Autodarts ; [Play without Autodarts](without-autodarts.md) explique tout. Vous pouvez en avoir plusieurs, à côté de cibles Autodarts, et chacune peut [recevoir plus tard sa cible Autodarts](without-autodarts.md#autodarts-later).
+Choisissez **Cible sans Autodarts** et donnez un nom à la cible, comme *Garage*. Vous saisissez ses fléchettes sur le pavé numérique de la carte en direct et du tableau des scores, et les jeux, l'entraînement et les statistiques fonctionnent comme avec Autodarts ; [Play without Autodarts](without-autodarts.md) explique tout. Vous pouvez en avoir plusieurs, à côté de cibles Autodarts, et chacune peut [recevoir plus tard sa cible Autodarts](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="Le formulaire d'une cible sans Autodarts, avec le nom Dartboard rempli" width="580">
 
 ### 5. Une cible via Bluetooth
 
-Allumez la cible. Home Assistant la trouve tout seul et la propose sous **Paramètres → Appareils et services → Découvertes** : sélectionnez **Ajouter**. Sinon, choisissez **Cible via Bluetooth (expérimental)**, puis la cible. Home Assistant a besoin d'un adaptateur Bluetooth ou d'un proxy Bluetooth ESPHome à sa portée, et l'application du fabricant ne doit pas être connectée à la cible. [Dartboards over Bluetooth](bluetooth.md) nomme les cibles et montre le reste.
+Allumez la cible. Home Assistant la trouve tout seul et la propose sous **Paramètres → Appareils et services → Découvertes** : sélectionnez **Ajouter**. Sinon, choisissez **Cible via Bluetooth**, puis la cible. Home Assistant a besoin d'un adaptateur Bluetooth ou d'un proxy Bluetooth ESPHome à sa portée, et l'application du fabricant ne doit pas être connectée à la cible. [Dartboards over Bluetooth](bluetooth.md) nomme les cibles et montre le reste.
 
 ### Après la configuration
 

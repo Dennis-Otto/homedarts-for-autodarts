@@ -43,13 +43,13 @@ Ist HomeDarts installiert, dauert der Rest keine Minute:
 
    [![Home Assistant öffnen und HomeDarts for Autodarts einrichten.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-   Wähle **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** und bestätige. Eine eingeschaltete Dartscheibe mit Bluetooth erscheint auch unter **Entdeckt**, oder du wählst **Dartscheibe über Bluetooth (experimentell)**. Für jede andere wählst du **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben**.
+   Wähle **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** und bestätige. Eine eingeschaltete Dartscheibe mit Bluetooth erscheint auch unter **Entdeckt**, oder du wählst **Dartscheibe über Bluetooth**. Für jede andere wählst du **Dartscheibe ohne Autodarts**.
 
 3. **Karten hinzufügen.** Erzeuge in einem Schritt ein komplettes Dashboard:
 
    [![Home Assistant öffnen und deine Dashboards anzeigen.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-   Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashboard hinzufügen → HomeDarts**, gib ihm einen Titel und wähle **Erstellen**. Oder bearbeite ein Dashboard, wähle **Karte hinzufügen** und suche nach *HomeDarts*.
+   Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashboard hinzufügen** und ganz unten **HomeDarts**, gib ihm einen Titel und wähle **Erstellen**; danach findest du es in der Seitenleiste. Oder bearbeite ein Dashboard, wähle **Karte hinzufügen** und suche nach *HomeDarts*.
 
 Neu bei Home Assistant? [Von null bis zur Anzeigetafel](https://dennis-otto.github.io/homedarts-for-autodarts/de/getting-started.html) führt dich von null bis zur Anzeigetafel neben deinem Board. Die [Installationsanleitung](https://dennis-otto.github.io/homedarts-for-autodarts/de/installation.html) beschreibt die manuelle Installation, die Neukonfiguration, Updates und das Entfernen.
 

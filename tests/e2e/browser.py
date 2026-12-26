@@ -643,7 +643,7 @@ def practice(browser: Browser) -> None:
     )
     state = page.evaluate(PRACTICE_STATE)
     check(
-        state["aim"] == 4 and " · 1 darts · " in state["meta"],
+        state["aim"] == 4 and " · 1 dart · " in state["meta"],
         f"Around the Clock state {state}",
     )
     control({"status": "Throw", "event": "Takeout finished", "throws": []})
@@ -1484,7 +1484,7 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby-toggle").click()
     end = page.locator(f"{card} [data-lobby='end']")
     end.click()
-    check(end.text_content() == "Confirm?", "Ending did not ask for confirmation")
+    check(end.text_content() == "Really end the game?", "Ending did not ask first")
     end.click()
     page.wait_for_function(
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
@@ -1497,8 +1497,63 @@ def lobby(browser: Browser) -> None:
     page.close()
 
 
+# What the scoreboard tells somebody who sees a game for the first time: the line below the title,
+# the note and the line below it in the tile of the player at the board, and whether the buttons
+# stay beside the title.
+FOR_A_NEWCOMER = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const said = (part) => root.querySelector(part)?.textContent.trim() ?? '';
+  const box = (part) => root.querySelector(part).getBoundingClientRect();
+  return {{
+    meta: said('.meta'),
+    note: said('.player.active .route'),
+    step: said('.player.active .details'),
+    beside: box('.header-actions').top < box('.heading').bottom,
+  }};
+}}"""
+
+
+def for_a_newcomer(page: Page, takeout: Callable[[], None]) -> None:
+    """Killer and Halve-It say what to do, also on a phone that lies down."""
+
+    def wait(condition: str) -> dict:
+        page.wait_for_function(
+            f"() => {{ const said = ({FOR_A_NEWCOMER})(); return {condition}; }}",
+            timeout=15000,
+        )
+        return page.evaluate(FOR_A_NEWCOMER)
+
+    def start(game: str) -> None:
+        page.evaluate(
+            CALL_ACTION, ["start_game", {"game": game, "players": ["Alex", "Sam"]}]
+        )
+
+    before = page.viewport_size
+    page.set_viewport_size({"width": 852, "height": 393})
+    start("killer")
+    said = wait("said.note === 'Throw for your number'")
+    check(said["meta"] == "The last player with a life wins", f"Killer {said}")
+    control({"event": "Throw detected", "throws": [aimed("S7")]})
+    said = wait("said.note === '7 is yours!'")
+    check(said["step"] == "Now pull your dart", f"A number in Killer {said}")
+    takeout()
+    control({"event": "Throw detected", "throws": [aimed("S9")]})
+    wait("said.note === '9 is yours!'")
+    takeout()
+    said = wait("said.note === 'D7'")
+    check(said["step"] == "makes you a killer", f"The own double {said}")
+    start("halve_it")
+    said = wait("said.meta.startsWith('Round 1/9')")
+    check(
+        said["meta"].endswith("Hit the target, or your points are halved")
+        and said["beside"],
+        f"Halve-It on a phone that lies down {said}",
+    )
+    page.set_viewport_size(before)
+
+
 def more_games(browser: Browser) -> None:
-    """A team match, Tactics and Golf on the scoreboard."""
+    """A team match, Tactics and Golf on the scoreboard, and what games say to newcomers."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
     page.add_init_script(CAPTURE_ERRORS)
     page.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -1560,6 +1615,7 @@ def more_games(browser: Browser) -> None:
         state["scorecard"][0][0] == "Alex" and state["scorecard"][0][-1] == "2",
         f"Scorecard of Golf {state}",
     )
+    for_a_newcomer(page, takeout)
     call("number", "set_value", "practice_players", value=1)
     call("select", "select_option", "practice_game", option="off")
     errors = page_errors(page, [])

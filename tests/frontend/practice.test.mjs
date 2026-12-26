@@ -30,6 +30,7 @@ test("the practice view reads the remaining score sensor", () => {
       botLevel: null,
       bust: false,
       won: false,
+      result: null,
       darts: 9,
       average: 126.67,
       player: 1,

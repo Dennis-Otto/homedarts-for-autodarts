@@ -38,7 +38,7 @@ test("Bermuda aims at the bullseye alone in its last round", () => {
   assert.deepEqual(aimBeds(view(last)), ["Bull"]);
   const html = board(last);
   assert.equal(html.title, "party_bermuda");
-  assert.equal(html.meta, "drill_round 13/13");
+  assert.equal(html.meta, "drill_round 13/13 · target_hint");
   assert.match(html.main, /<span class="bed">bullseye_target<\/span>/);
   // The round before, both bulls count, as in Halve-It.
   assert.deepEqual(aimBeds(view(party("bermuda", { target: "25", scores: [] }))), ["Bull", "25"]);
