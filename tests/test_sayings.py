@@ -25,13 +25,16 @@ from custom_components.homedarts.sayings import (
     CHEEK,
     CHEEKY,
     FOLDER,
+    HOST,
     IDS,
     MOMENTS,
     NAME,
     NICE,
     OFF,
     OFTEN,
+    OTHER,
     PACE,
+    ROOM,
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
@@ -73,9 +76,9 @@ NEVER = re.compile(
 SWEARING = re.compile(
     r"schei(?:ß|ss)|verdammt|arsch|fresse|verkack|versaut|bekackt|geil\b|beschissen"
     r"|shit|fuck|bloody|damn|arse|bugger|\bsod\b|\bhell\b|bastard|piss|crap"
-    r"|joder|coño|mierda|puta|puto|hostia|cojones|cagado"
-    r"|putain|merde|bordel|merdé"
-    r"|kut\b|klote|verdomme|verkloot|\bshit",
+    r"|\bjod(?:er|ido|ida)|coño|mierda|puta|puto|hostia|cojon|cagado"
+    r"|putain|merde|bordel|merdé|conneries|\bchier|\bje me fous|\bcul\b"
+    r"|\bkut|klote|verdom|verkloot|\blul\b|\breet\b|opzouten",
     re.IGNORECASE,
 )
 
@@ -101,9 +104,14 @@ def test_the_words_of_a_language_can_be_said(language):
         assert saying.cheek in CHEEK
         assert saying.mood in MOODS
         assert saying.crowd in CROWD
-        assert 3 <= len(saying.say) <= 90, saying
-        assert saying.say.count(NAME) <= 1
-        assert "{" not in saying.say.replace(NAME, ""), saying
+        hosted = saying.moment.startswith(HOST)
+        # In about five seconds between two visits, and in ten where nobody can throw.
+        assert 3 <= len(saying.say) <= (125 if hosted else 75), saying
+        # Only the host asks for somebody, and names both who play, and the room.
+        assert saying.say.count(NAME) <= 1 + hosted
+        assert saying.say.count(OTHER) + saying.say.count(ROOM) <= int(hosted), saying
+        words = saying.say.replace(NAME, "").replace(OTHER, "").replace(ROOM, "")
+        assert "{" not in words, saying
         assert saying.say == saying.say.strip() and "  " not in saying.say
         if language == "fr":
             assert not re.search(r"\S[;?!]| [:;?!]|\w:", saying.say), saying
@@ -122,13 +130,16 @@ def test_no_identifier_is_given_twice():
 def test_every_moment_has_something_nice(language):
     for moment, some in SAYINGS[language].items():
         nice = [saying for saying in some if saying.cheek == NICE]
-        assert any(not saying.when for saying in nice) or moment == "first", moment
+        # Who plays, and whether anybody looks on, is never nothing.
+        asks = moment in ("first", "host_welcome", "host_match", "host_crowd")
+        assert asks or any(not saying.when for saying in nice), moment
     # The evening begins alone or not.
-    first = {
-        saying.when for saying in SAYINGS[language]["first"] if saying.cheek == NICE
-    }
-    assert "alone" in first
-    assert first - {"alone", "evening"}
+    for moment in ("first", "host_welcome"):
+        first = {
+            saying.when for saying in SAYINGS[language][moment] if saying.cheek == NICE
+        }
+        assert first & {"", "alone"}
+        assert first & {"", "company"}
     # As a place in the words, the name of somebody without one has nothing to say.
     assert any(NAME in saying.say for saying in SAYINGS[language]["wait"])
 
@@ -175,6 +186,10 @@ def test_a_name_is_said_between_recorded_parts():
     )
     assert parts[f"say_{front.id}_1"] == "Letzter Aufruf:"
     assert f"say_{front.id}_2" not in parts
+    # The host names whoever plays against somebody as well, or alone.
+    both, other = "say_de_host_match_01", "say_de_host_between_06"
+    assert (parts[f"{both}_1"], parts[f"{both}_2"][:3]) == ("gegen", "Ich")
+    assert parts[f"{other}_1"].startswith("jetzt")
 
 
 # -- the moments ----------------------------------------------------------------------------
@@ -848,7 +863,7 @@ def test_what_is_chosen_during_a_visit_is_for_the_next_one():
 
 def test_a_saying_that_a_later_release_dropped_is_not_said():
     evening = Evening()
-    told = {"seat": 1, "say": {"de": "de_low_01"}}
+    told = {"seat": 1, "moment": "low", "say": {"de": "de_low_01"}}
     assert evening.game.sayings.allows(told, evening.game.seats_taken)
     told["say"]["en"] = "en_low_99"
     assert not evening.game.sayings.allows(told, evening.game.seats_taken)
@@ -904,13 +919,13 @@ def test_what_a_board_keeps_comes_back():
 
 
 @pytest.mark.parametrize(
-    "saved", [None, [], {"match": "x", "tales": 3, "last_players": [1]}, {"tales": [0]}]
+    "saved", [None, [], {"match": "x", "tales": 3, "behind": ["1"]}, {"tales": [0]}]
 )
 def test_a_broken_store_begins_anew(saved):
     sayings = Evening().game.sayings
     sayings.restore(saved)
     assert sayings.match == -1
-    assert sayings.last_players == []
+    assert sayings.behind == []
     assert sayings.tales in ([], [Tale()])
     evening = Evening().game.evening
     evening.restore({"said": [1], "hears": "x", "waited": -1})
@@ -1164,6 +1179,21 @@ def test_who_is_up_and_does_not_throw_is_called_twice_and_then_left_alone():
     assert said == ["wait", "wait_more", "at_last"]
 
 
+def test_nobody_has_waited_for_a_dart_of_a_new_game():
+    table = Table()
+    for _ in range(3):
+        table.round()
+    table.wait(20)
+    table.games.start_game(501, names=["Alex", "Sam"])
+    table.games.changed([], table.now)
+    # They get all the time again, from now on, and no greeting for a wait before that.
+    due = table.games.silence(table.now)
+    assert due is not None and (due - table.now).total_seconds() == 30
+    table.visit(25)
+    told = [fact.get("moment") for fact in table.games.practice.facts.told]
+    assert not {"wait", "at_last"} & set(told)
+
+
 def test_who_stops_the_call_is_not_greeted():
     table = Table()
     for _ in range(3):
@@ -1402,7 +1432,7 @@ async def test_the_words_and_what_is_wanted_of_them(
     assert found["language"] == "de"
     assert found["settings"] == Settings().stored()
     assert len(found["sayings"]) == len(WORDS["de"])
-    assert found["sayings"][0] == {
+    assert next(one for one in found["sayings"] if one["moment"] == "bot_won") == {
         "id": "de_bot_won_01",
         "moment": "bot_won",
         "cheek": NICE,

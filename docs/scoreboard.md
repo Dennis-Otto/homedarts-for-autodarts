@@ -247,6 +247,14 @@ The caller also has something to say besides the numbers: he teases three darts 
 - **He is fair.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, whoever leads gets a share, and after several weak visits comes something kind. No saying comes twice in an evening while others of its kind are left.
 - **The crowd plays along:** it groans, claps or goes "shh", and laughs at a joke now and then. `call_sounds: false` leaves it out, together with the cheers for a 180.
 
+**He hosts the evening, too.** He welcomes everybody to the first game and says who plays whom, and what is special about it: a rematch, somebody who keeps winning, or two who have never met at your board. Between two legs he knows where the match stands, and whoever comes back from far behind is welcomed back. Once a match is over and nobody begins another one, he asks for it after a while, and a long evening ends with a good night. Each of these lines comes once in an evening, and towards the end of a match he is as tense as you are: he says less, and more quietly.
+
+- **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? The match that does it, or the end of the evening, gives the answer. Whoever plays at your board for the first time hears a welcome of their own.
+- **Jokes grow.** The first breakfast of an evening is explained, the next one is funnier with somebody else, and after many a 26, the kitchen is open again. Whoever wins with it at last gets the last word on it.
+- **He knows the room.** Give the board an area in Home Assistant, such as *Darts room*, on the page of its device, and he greets it by its name. A [recorded voice](#a-better-voice) records that name with those of the players.
+
+> "Good evening, everyone! I'm the voice. You're the entertainment."
+
 What he says is about the throwing, never about you. How much of it you want to hear is in the settings of the caller, under **Sayings**. The board keeps it for all its screens:
 
 | Setting | Choices |

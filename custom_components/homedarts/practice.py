@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import random
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
@@ -59,7 +59,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .profiles import Profiles, clean_name, renamed_seats
-from .sayings import Sayings
+from .sayings import CALM, CHAT, Sayings, tension
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -370,6 +370,8 @@ class PracticeGame:
         # after it, or with the next change of a setting.
         self.hold = False
         self.resume: dict[str, Any] | None = None
+        # What Home Assistant calls the room of the board, if it knows it.
+        self.room: Callable[[], str | None] = lambda: None
         self._visit: list[dict[str, Any]] = []
         # Board positions of the visit's darts, where the board reports them.
         self._positions: list[tuple[float, float] | None] = []
@@ -1553,6 +1555,23 @@ class PracticeGame:
         finally:
             self.current, self._visit, self._skip = now
 
+    def tension(self, progress: float) -> int:
+        """How tense the match is before the next dart, from 0 to 4, once so much of the
+        leg is played, see sayings.tension. Calm, where nobody plays, and relaxed, where
+        somebody plays alone."""
+        if not self.mode.playing or self.over:
+            return CALM
+        seats = range(len(self.players))
+        if len(seats) == 1:
+            return CHAT
+        wins = {self.decision(seat)[0] == "match" for seat in seats}
+        return tension(
+            self.stakes(),
+            progress,
+            decides="some" if len(wins) > 1 else "all" if True in wins else "none",
+            legs=max(self.legs_to_win, self.sets_to_win) > 1,
+        )
+
     def winning_beds(self) -> list[str]:
         """Every bed with which the next dart decides what is at stake."""
         return [hit_key(dart) for dart in SCORE_BEDS if self.mode.wins(dart)]
@@ -1957,8 +1976,10 @@ class PracticeGame:
 
     def _booked_ahead(self, now: datetime) -> PracticeGame:
         """A scratch copy of the game that has booked the visit on the board."""
-        # The copy must not touch the profiles and doubles of the players.
+        # The copy must not touch the profiles and doubles of the players, nor Home
+        # Assistant.
         memo: dict[int, Any] = {
+            id(self.room): lambda: None,
             id(self.profiles): Profiles(),
             id(self.doubles): DoubleStats(),
             id(self.double_hits): DoubleHits(),
@@ -2236,6 +2257,7 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        game["tension"] = self.tension(game["leg_progress"] or 0)
         # What the visit is worth in the game, which its beds don't say.
         game["worth"] = self.worth()
         self._show_darts(game, evening)

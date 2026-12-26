@@ -532,7 +532,12 @@ class BoardGames:
         ]
 
     def silence(self, now: datetime) -> datetime | None:
-        """When the caller asks for the player at the board next, see Teller.due."""
+        """When the caller asks for the player at the board next, or for another game,
+        see Teller.due. Neither a tournament nor a training plan needs that: they go on by
+        themselves."""
+        director, _ = self._seat()
+        if self.practice.over and (director.running or self.plans.plan is not None):
+            return None
         return self.practice.facts.due(now)
 
     def break_silence(self, now: datetime) -> bool:
@@ -643,16 +648,18 @@ class BoardGames:
         replaced = self.plans.follow(self.practice, now)
         if replaced:
             self._undo.clear()
-        return [
-            *(self._recorded(replaced, now) if replaced else []),
-            *self.life.follow(
-                self.practice,
-                stamp(now),
-                tournament=director.running and not director.waiting_at(board),
-                darts=darts,
-                idle=idle,
-            ),
-        ]
+        plays = director.running and not director.waiting_at(board)
+        events = self.life.follow(
+            self.practice, stamp(now), tournament=plays, darts=darts, idle=idle
+        )
+        # The match of a tournament is announced as such.
+        begins = any(
+            kind == "game_started" and not details["resumed"] and not plays
+            for kind, details in events
+        )
+        if begins:
+            self.practice.facts.open(now)
+        return [*(self._recorded(replaced, now) if replaced else []), *events]
 
     def follow_game(self, now: datetime) -> list[Announcement]:
         """The start and the end of the games after another board of a

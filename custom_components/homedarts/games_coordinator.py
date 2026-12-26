@@ -28,6 +28,7 @@ from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.core import Event as CoreEvent
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
@@ -169,6 +170,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.reports = BoardReports(hass, entry.entry_id, self)
         self.games = BoardGames(self.reports, dt_util.now())
         self.games.key = entry.entry_id
+        self.games.practice.room = self._room
         # The options flow checked them; a hand-edited store may hold anything.
         self.games.plans.custom = own_plans(entry.options.get(CONF_PLANS, [])) or ()
         # Set up and not shut down, for the other boards of a tournament.
@@ -770,18 +772,28 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # -- tournaments -------------------------------------------------------------
 
-    def board_name(self) -> str:
-        """The name of the board as Home Assistant shows it, for the cards and
-        events of a tournament on several boards."""
+    def _devices(self) -> list[dr.DeviceEntry]:
+        """The board among the devices of Home Assistant."""
         devices = dr.async_entries_for_config_entry(
             dr.async_get(self.hass), self._entry.entry_id
         )
-        names = [
-            device.name_by_user or device.name
-            for device in devices
-            if (DOMAIN, self.board_id) in device.identifiers
-        ]
+        return [one for one in devices if (DOMAIN, self.board_id) in one.identifiers]
+
+    def board_name(self) -> str:
+        """The name of the board as Home Assistant shows it, for the cards and
+        events of a tournament on several boards."""
+        names = [device.name_by_user or device.name for device in self._devices()]
         return next((name for name in names if name), self.device_name)
+
+    def _room(self) -> str | None:
+        """The area of the board, which the host greets, see host.py."""
+        areas = ar.async_get(self.hass)
+        found = [
+            area.name
+            for device in self._devices()
+            if device.area_id and (area := areas.async_get_area(device.area_id))
+        ]
+        return next(iter(found), None)
 
     async def async_start_tournament(
         self,

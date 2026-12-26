@@ -42,7 +42,7 @@ import {
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
-import { ASKING, CROWD_FIRST, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
 const VOICE_AGAIN = 60_000;
@@ -368,7 +368,9 @@ export class CardCaller {
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     const saying = this.saying(news, current);
-    if (saying) calls.push(saying);
+    // The host speaks before the game begins, all others once everything is said.
+    const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
+    if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);
     if (saying || calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
       hushCrowd();
@@ -386,17 +388,19 @@ export class CardCaller {
   // What the integration lets the caller say besides, for a card that wants to hear it.
   saying(news, { names }) {
     const { call_sayings: wanted, teasing } = this.config;
+    followConnection(this.card._hass.connection);
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     if (!told || (told.teases && teasing === false)) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
-    return { kind: "saying", say: told.say, name: names[told.seat] ?? "" };
+    const kind = OPENING.includes(told.moment) ? "opening" : "saying";
+    return { kind, say: told.say, who: { name: names[told.seat] ?? "", other: names[told.other] ?? "", ...told.places } };
   }
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
   // its own for the moment. A pack says it in its own voice or not at all: then the crowd may still
   // clap, but nobody laughs or groans at a player without a joke.
-  async aside({ say, name }) {
+  async aside({ say, who }) {
     const { voice, volume } = this;
     const { context } = callerAudio;
     const { round } = callerVoice;
@@ -406,7 +410,7 @@ export class CardCaller {
     const saying = (await sayingBook(hass, device, speaks)).get(say[speaks]);
     if (!saying || round !== callerVoice.round || callerVoice.sounded >= this.landed) return;
     const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
-    const sounds = voice && context ? sayingSounds(saying, name) : [];
+    const sounds = voice && context ? sayingSounds(saying, who) : [];
     const spoken = sounds.every((sound) => voice?.sounds.has(sound));
     const crowd = reacts && (spoken || saying.crowd === "applause") ? saying.crowd : null;
     const first = CROWD_FIRST.includes(crowd);
@@ -417,7 +421,7 @@ export class CardCaller {
     }
     if (spoken) {
       this.offer(saying);
-      const words = sayingWords(saying, name);
+      const words = sayingWords(saying, who);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
       const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
       const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
@@ -436,7 +440,7 @@ export class CardCaller {
     ban.hidden = !shows;
     if (!shows) return;
     ban.textContent = "👎";
-    ban.title = fill(this.t("saying_ban"), { words: saying.say.replace("{name}", "…") });
+    ban.title = fill(this.t("saying_ban"), { words: sayingWords(saying, {}) });
     ban.setAttribute("aria-label", ban.title);
     this.thumb = setTimeout(() => this.offer(null), THUMB);
   }
@@ -463,7 +467,7 @@ export class CardCaller {
     this.greeting = null;
     const { lang, voice, volume } = this;
     if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
-    if (call.kind === "saying") return this.aside(call);
+    if (["saying", "opening"].includes(call.kind)) return this.aside(call);
     const words = callerText(call, this.t);
     const { context } = callerAudio;
     if (!voice || !context) return sayWords(words, lang, volume);

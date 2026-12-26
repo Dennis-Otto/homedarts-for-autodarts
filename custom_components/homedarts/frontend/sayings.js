@@ -20,11 +20,32 @@ export function sayingBook(hass, device, lang) {
   return books.get(lang);
 }
 
-// Another page of the same browser, as in the tests, begins without the words.
-export const forgetBooks = () => books.clear();
+// A connection that was away for a while tells everything at once when it is back. So many
+// milliseconds later it has caught up, and what comes then is new.
+const CAUGHT_UP = 5000;
+const connections = new WeakSet();
+let back = 0;
 
-// Those that ask for somebody at the board: not while the screen shows that somebody is busy with it.
-export const ASKING = ["wait", "wait_more", "slow"];
+export function followConnection(connection) {
+  if (!connection?.addEventListener || connections.has(connection)) return;
+  connections.add(connection);
+  connection.addEventListener("ready", () => {
+    back = Date.now();
+  });
+}
+
+// Another page of the same browser, as in the tests, begins without the words.
+export function forgetBooks() {
+  books.clear();
+  back = 0;
+}
+
+// Those that ask for somebody at the board, or for another game: not while the screen shows that
+// somebody is busy with it.
+export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye"];
+// What the host says before the first throw of a match or of a leg: before "Game on!", and gone with
+// that throw.
+export const OPENING = ["host_welcome", "host_match", "host_between"];
 
 // After so many milliseconds, nobody knows any more what a saying is about.
 const TOLD_LATE = 15_000;
@@ -37,26 +58,31 @@ const serverTime = (states) => Object.values(states).reduce((newest, { last_upda
 // identifiers are the time in milliseconds.
 export function sayingOf(news, states) {
   const told = (news ?? []).filter(({ type }) => type === "saying").pop();
-  if (!told) return null;
+  if (!told || Date.now() - back < CAUGHT_UP) return null;
   const thrown = news.filter(({ type, id }) => ["dart", "visit"].includes(type) && id > told.id);
-  const over = thrown.some(({ visit }) => visit !== told.visit || ASKING.includes(told.moment));
+  const before = [...ASKING, ...OPENING].includes(told.moment);
+  const over = thrown.some(({ visit }) => visit !== told.visit || before);
   return over || serverTime(states) - told.id > TOLD_LATE ? null : told;
 }
 
-const NAME = "{name}";
+const NAMES = /\{(name|other|room)\}/;
 const LETTER = /\p{L}/u;
 
-// The sounds of a saying in a voice pack: one, or the parts around the name of a player, which has
-// a sound of its own. As sayings.py names them.
-export function sayingSounds({ id, say }, name) {
-  if (!say.includes(NAME)) return [`say_${id}`];
-  const [before, after] = say.split(NAME);
-  const parts = [before, after].filter((part) => LETTER.test(part));
-  const sounds = parts.map((_, index) => `say_${id}_${index + 1}`);
-  return LETTER.test(before) ? [sounds[0], name.toLowerCase(), ...sounds.slice(1)] : [name.toLowerCase(), ...sounds];
+// The sounds of a saying in a voice pack: one, or the parts around the names of the players, each of
+// which has a sound of its own, as has the room. As sayings.py names them. `who` are the names, by
+// their places.
+export function sayingSounds({ id, say }, who) {
+  const parts = say.split(NAMES);
+  if (parts.length < 2) return [`say_${id}`];
+  let spoken = 0;
+  // Every second part is a place.
+  return parts.flatMap((part, index) => {
+    if (index % 2) return [who[part]?.toLowerCase()];
+    return LETTER.test(part) ? [`say_${id}_${(spoken += 1)}`] : [];
+  });
 }
 
-export const sayingWords = ({ say }, name) => say.replace(NAME, () => name);
+export const sayingWords = ({ say }, who) => say.replace(new RegExp(NAMES, "g"), (_, place) => who[place] ?? "…");
 
 // How the browser's own voice says it: it knows no moods, only how fast, how high and how loud.
 export const TONES = {

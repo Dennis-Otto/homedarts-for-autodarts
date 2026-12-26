@@ -782,6 +782,7 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "result",
             "stakes",
             "stakes_beds",
+            "tension",
             "next_player",
             "last_leg",
             "leg_progress",

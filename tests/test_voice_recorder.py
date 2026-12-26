@@ -4,6 +4,7 @@ recording in the background, and the names of the players that follow the profil
 import asyncio
 import base64
 import json
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -530,6 +531,13 @@ async def test_a_name_comes_as_soon_as_its_player_takes_part(
     scoreboard = await hass_ws_client(hass)
     assert (await ask(scoreboard, "voice_pack_changes"))["success"] is True
     engine.rendered.clear()
+    # The host greets the room as well, and keeps its name.
+    board.local.games.practice.room = lambda: "Dartkeller"
+    await board.local.async_set_daily_goal(100)
+    await spoken(hass)
+    assert engine.rendered == ["Dartkeller"]
+    engine.rendered.clear()
+    await scoreboard.receive_json()
     await board.local.async_set_player_name(0, "Anatoli")
     await spoken(hass)
     assert engine.rendered == []
@@ -552,7 +560,7 @@ async def test_a_name_comes_as_soon_as_its_player_takes_part(
     await board.local.async_play(0)
     await spoken(hass)
     assert not (pack / "kim.mp3").exists()
-    assert names_of(pack).keys() == {"alex", "j. r.", "anatoli"}
+    assert names_of(pack).keys() == {"alex", "j. r.", "anatoli", "dartkeller"}
     # The players of a tournament as well, before their first match.
     await board.local.async_start_tournament([], players=["Robin", "Sam", "Alex"])
     await spoken(hass)
@@ -622,8 +630,10 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     now = words(pack)
     assert {file: now[file] for file in RENEWED} == RENEWED and now["draw"]
     assert not (pack / "gameshot.mp3").exists() and (pack / "gameshot+2.mp3").exists()
-    # Each once, and nothing whose words are the same.
-    assert len(engine.rendered) == len(set(engine.rendered)) == listed["missing"]
+    # Each once, and nothing whose words are the same. Some sayings share the words beside
+    # a name, such as "gegen".
+    assert len(engine.rendered) == listed["missing"]
+    assert not Counter(engine.rendered) - Counter(now.values())
     assert now["yr_40"] == "Du brauchst 40" and "yr_40" in said
     assert "Du brauchst 40" not in engine.rendered
     # The take of the user's own stays, and the recipe doesn't know it.

@@ -247,6 +247,14 @@ Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Da
 - **Er ist fair.** Niemand wird zweimal geneckt, ohne dass dazwischen etwas Nettes kommt, niemand hört mehr als zwei hintereinander, solange andere mitspielen, auch wer führt, bekommt etwas ab, und nach mehreren schwachen Aufnahmen kommt etwas Freundliches. Kein Spruch kommt an einem Abend zweimal, solange noch andere seiner Art da sind.
 - **Das Publikum macht mit:** Es raunt, klatscht oder macht „psst“, und ab und zu lacht es über einen Spruch. `call_sounds: false` lässt es weg, zusammen mit dem Jubel bei einer 180.
 
+**Er moderiert auch den Abend.** Er begrüßt alle zum ersten Spiel und sagt an, wer gegen wen spielt und was daran besonders ist: eine Revanche, jemand, der immer gewinnt, oder zwei, die an deinem Board noch nie gegeneinander gespielt haben. Zwischen zwei Legs weiß er, wie das Match steht, und wer sich von weit hinten zurückkämpft, wird willkommen geheißen. Ist ein Match vorbei und beginnt niemand ein neues, fragt er nach einer Weile danach, und ein langer Abend endet mit einem „Gute Nacht“. Jeder dieser Sätze kommt an einem Abend nur einmal, und gegen Ende eines Matches ist er so angespannt wie ihr: Er sagt weniger, und das leiser.
+
+- **Jeder Abend hat eine Frage.** Am Anfang geht es um den Sieg vom letzten Mal: Wer hält Alex heute auf? Das Match, in dem es gelingt, oder das Ende des Abends gibt die Antwort. Wer zum ersten Mal an deinem Board spielt, wird eigens begrüßt.
+- **Witze wachsen.** Das erste Frühstück eines Abends wird erklärt, das nächste ist bei jemand anderem lustiger, und nach vielen 26ern hat die Küche wieder geöffnet. Wer am Ende damit gewinnt, bekommt auch den letzten Satz dazu.
+- **Er kennt den Raum.** Gib dem Board auf der Seite seines Geräts in Home Assistant einen Bereich, etwa *Dartkeller*, und er begrüßt ihn beim Namen. Eine [aufgenommene Stimme](#eine-bessere-stimme) nimmt ihn mit den Namen der Spieler auf.
+
+> „Guten Abend zusammen! Ich bin die Stimme, ihr seid das Programm.“
+
 Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, steht in den Einstellungen des Callers unter **Sprüche**. Das Board merkt es sich für alle seine Bildschirme:
 
 | Einstellung | Auswahl |

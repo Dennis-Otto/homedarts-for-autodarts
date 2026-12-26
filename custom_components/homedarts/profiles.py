@@ -495,6 +495,28 @@ class Profiles:
         wins = self.head_to_head.setdefault(f"{first}\x00{second}", [0, 0])
         wins[0 if first == champion else 1] += 1
 
+    def seasoned(self, name: str | None) -> bool:
+        """Whether somebody with this name has finished a match here before."""
+        profile = self.players.get(_key(name or ""))
+        return profile is not None and profile.matches_played > 0
+
+    def unknown(self, name: str | None) -> bool:
+        """Whether nobody with this name has ever thrown a dart of a game here."""
+        return _key(name or "") not in self.players
+
+    def strangers(self, first: str | None, second: str | None) -> bool:
+        """Whether two players who have both played matches never had one together."""
+        both = {_key(first or ""), _key(second or "")}
+        return (
+            self.seasoned(first)
+            and self.seasoned(second)
+            and not any(both == set(pair.split("\x00")) for pair in self.head_to_head)
+            and not any(
+                both <= {_key(entry.get("name") or "") for entry in match["players"]}
+                for match in self.matches
+            )
+        )
+
     def delete(self, name: str) -> bool:
         """Forget a player and their head-to-head records; matches stay."""
         key = _key(name)
