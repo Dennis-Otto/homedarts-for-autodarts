@@ -333,9 +333,24 @@ export function voiceElements(Base) {
       return models[select ? select.value : 0];
     }
 
-    // What a complete pack counts, by what the account says that a character costs.
+    // The recording of a voice that is there already, with the model that is chosen: another one
+    // says everything anew.
+    _recordedOf(index) {
+      const { recorded } = this._voiceOf(index);
+      return recorded?.model === (this._modelOf(index)?.id ?? null) ? recorded : null;
+    }
+
+    // What is still to be recorded with a voice counts, by what the account says that a character
+    // costs: all of it, or what its pack lacks.
     _count(index) {
-      return Math.ceil(this._engines[index].characters[this._feeling] * (this._modelOf(index)?.price ?? 1));
+      const { characters } = this._recordedOf(index) ?? this._engines[index];
+      return Math.ceil(characters[this._feeling] * (this._modelOf(index)?.price ?? 1));
+    }
+
+    // What of it still fits into the month, by the limit and by what the account has, null for all.
+    _fits(count, { limit, spent }, account) {
+      const room = Math.max(0, Math.min(limit - spent, account?.left ?? Infinity));
+      return count > room ? room : null;
     }
 
     // What an engine may say: what somebody has filled in here, else what holds already, else what
@@ -381,9 +396,10 @@ export function voiceElements(Base) {
       await this._start(asked);
     }
 
-    // The limit to begin with: a whole voice, rounded up.
+    // The limit to begin with: a whole voice, rounded up, and no more than the account has in a month.
     _enough(index) {
-      return Math.ceil(this._count(index) / 1000) * 1000;
+      const enough = Math.max(1, Math.ceil(this._count(index) / 1000)) * 1000;
+      return Math.min(enough, this._engines[index].account?.limit ?? enough);
     }
 
     // A pack of an engine that may cost needs a limit first, also one of an automation.
@@ -468,6 +484,11 @@ export function voiceElements(Base) {
 
     _packRow({ pack, sounds, recorded, missing, budget, own: files }, own, recording) {
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
+      if (budget && missing) {
+        words.push(this._t("voice_lacks", this._numbers({ count: missing, characters: budget.missing })));
+        const fits = budget.limit === null ? null : this._fits(budget.missing, budget);
+        if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
+      }
       if (budget?.grows && missing) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
       if (files) words.push(this._t("voice_own", { count: files }));
       const hint = words.join(". ");
@@ -585,7 +606,12 @@ export function voiceElements(Base) {
     // has left and whether it goes on after that, and what somebody allows in a month.
     _costs({ budget, account }, index) {
       if (!budget) return "";
-      const words = [this._t("voice_costs", this._numbers({ count: this._count(index) })), this._t("voice_may_cost")];
+      const count = this._count(index);
+      const whole = this._recordedOf(index) ? "voice_costs_rest" : "voice_costs";
+      const words = [this._t(count ? whole : "voice_costs_nothing", this._numbers({ count })), this._t("voice_may_cost")];
+      const { limit, valid } = this._allows(budget, this._enough(index));
+      const fits = valid ? this._fits(count, { ...budget, limit: Number(limit) }, account) : null;
+      if (fits !== null) words.splice(1, 0, this._t("voice_costs_later", this._numbers({ count: fits })));
       if (account?.left === null) words.push(this._t("voice_left_unknown"));
       else if (account) {
         words.push(this._t("voice_left", this._numbers({ left: account.left, limit: account.limit })));

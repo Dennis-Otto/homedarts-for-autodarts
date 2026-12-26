@@ -480,6 +480,9 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     assert (await ask(client, "voice_packs"))["result"] == {"packs": []}
     assert await voices.async_mark(hass, PACK) is None
     await voice_recorder.async_keep_packs(hass)
+    said = [{"language": "en", "voice": None, "name": None}]
+    await voice_recorder._recorded(hass, CLOUD, "Cloud", said)
+    assert "recorded" not in said[0]
     # Nor before the first pack.
     hass.config.media_dirs = {"local": str(board.folder / "nowhere")}
     assert (await ask(client, "voice_packs"))["result"] == {"packs": []}

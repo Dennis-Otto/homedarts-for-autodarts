@@ -224,18 +224,23 @@ class State:
 
 
 async def async_state(
-    hass: HomeAssistant, folder: Path, voice: Voice, mark: Mark, files: set[str]
+    hass: HomeAssistant,
+    folder: Path,
+    voice: Voice,
+    mark: Mark,
+    files: set[str],
+    new: Recipe | None = None,
 ) -> State:
     """What a recorded pack lacks, or says with other words or in another mood than
-    today. Runs before anything is recorded, so a file of somebody's own is known by its
-    size alone."""
+    today, or than a `new` recipe asks for. Runs before anything is recorded, so a file of
+    somebody's own is known by its size alone."""
     recipe = await _known(hass, voice, mark)
     known = dict(recipe.sounds or {})
     changed = await hass.async_add_executor_job(own_files, folder, known, ())
     for file in changed:
         del known[file]
     lacking = replace(recipe, sounds=known).lacks(
-        await async_calls(hass, voice, recipe), files
+        await async_calls(hass, voice, new or recipe), files, new
     )
     names = set((mark.names or {}).values())
     names -= await hass.async_add_executor_job(own_files, folder, mark.spoken, ())
@@ -418,6 +423,22 @@ async def _generate(
 
 
 # -- a pack that fills ------------------------------------------------------------------
+
+
+async def async_names(
+    hass: HomeAssistant,
+    voice: Voice,
+    mark: Mark,
+    players: Iterable[str],
+    sounds: Mapping[str, object],
+    new: Recipe | None = None,
+) -> Names:
+    """The names that a pack gets with its next recording: those that it lacks, or all of
+    them where a `new` recipe asks for them in another way."""
+    names = _ours(Names.of(players), sounds, mark.names or {})
+    if new is None or new.asks_like(await _known(hass, voice, mark)):
+        return names.without(sounds)
+    return names
 
 
 def price(recipe: Recipe, calls: Iterable[Call]) -> int:

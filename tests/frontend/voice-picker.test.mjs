@@ -654,6 +654,37 @@ test("before anything is spent, the settings say how much, and somebody sets the
   });
 });
 
+test("the number before a tap is that of what is still to be recorded", async () => {
+  const [brian, ...others] = ELEVEN.voices;
+  const left = (model, lively) => ({ ...brian, recorded: { model, characters: { sober: 0, lively, party: 5000 } } });
+  const engine = (voice, budget) => ({ ...ELEVEN, voices: [voice, ...others], budget: { ...nothing("tts.eleven"), ...budget } });
+  const shows = async (one) => {
+    const { element, press } = await picker({ engines: [one] });
+    await press("Record a better voice");
+    return { element, text: () => $(element, ".engine").textContent.replace(/\s+/g, " ") };
+  };
+  const { element, text } = await shows(engine(left("eleven_v4", 900), { limit: 1000, spent: 400 }));
+  assert.match(text(), /What this voice still lacks counts 900 characters\. 600 characters of that still fit into this month: the names and the scores first/);
+  // With another limit, all of it fits.
+  change(allow(element, "limit"), "1300");
+  assert.doesNotMatch(text(), /still fit/);
+  // One that is used up has no room, and no less than that.
+  change(allow(element, "limit"), "100");
+  assert.match(text(), /0 characters of that still fit/);
+  // A pack of one feeling lacks more than one of another.
+  change($(element, "input[value=party]"), true);
+  assert.match(text(), /What this voice still lacks counts 5,000 characters/);
+  change($(element, "select[data-model]"), "1");
+  assert.match(text(), /All of it counts 3,550 characters/);
+  const done = await shows(engine(left("eleven_v4", 0), {}));
+  assert.match(done.text(), /This voice has everything already\. Recording it once more counts nothing\./);
+  assert.equal(allow(done.element, "limit").value, "1000");
+  // Nor does the limit begin with more than the account has in a month, and what it has left counts.
+  const full = await shows({ ...engine(brian, {}), characters: { sober: 1, lively: 12_400, party: 1 } });
+  assert.equal(allow(full.element, "limit").value, "10000");
+  assert.match(full.text(), /All of it counts 12,400 characters\. 8,200 characters of that still fit into this month/);
+});
+
 test("an account that tells little, and an engine whose price nobody here knows", async () => {
   const silent = { ...ELEVEN, account: { models: [ELEVEN.account.models[0]], left: null, limit: null, resets: null } };
   const undated = { ...ELEVEN, engine: "tts.other", budget: nothing("tts.other"), account: { ...silent.account, left: 5, limit: 10, extends: true } };
@@ -676,9 +707,9 @@ test("an account that tells little, and an engine whose price nobody here knows"
 });
 
 test("a pack that has said what it may this month is no failure, and grows on", async () => {
-  const packs = [{ pack: "Brian en", sounds: 300, recorded: true, missing: 290, budget: { engine: "tts.eleven", limit: 7000, spent: 6950, grows: true, names: true } }];
+  const packs = [{ pack: "Brian en", sounds: 300, recorded: true, missing: 290, budget: { engine: "tts.eleven", limit: 7000, spent: 6950, grows: true, names: true, missing: 3400 } }];
   const { element, press, told, values } = await picker({ data: "russ-bray", engines: [ELEVEN], packs });
-  assert.deepEqual(rows(element)[1], ["Brian en", "300 calls, recorded by HomeDarts. Still growing: 6,950 of 7,000 characters this month", false]);
+  assert.deepEqual(rows(element)[1], ["Brian en", "300 calls, recorded by HomeDarts. 290 calls are missing, which count about 3,400 characters. 50 characters of that still fit into this month. Still growing: 6,950 of 7,000 characters this month", false]);
   await press("Record a better voice");
   change(allow(element, "grows", "yes"), true);
   await press("Record this voice");

@@ -363,14 +363,19 @@ async def test_without_the_client_the_engine_gets_the_model_and_the_tags(
     assert answer["success"] is True
     assert engine.rendered == ["[shouts] 180!"]
     assert engine.asked[-1]["options"] == {"voice": "b1", "model": "eleven_v4"}
+
     # One that has the right name and gives something else is none either.
-    for number, odd in enumerate((client.get, lambda voice_id: None)):
+    async def whole(voice_id, **how) -> bytes:
+        return b"ID3"
+
+    odds = (client.get, lambda voice_id: None, lambda voice_id, **how: None, whole)
+    for number, odd in enumerate(odds):
         client.text_to_speech = SimpleNamespace(convert=odd)
         client.entry.runtime_data = SimpleNamespace(client=client)
         say = [{"text": str(number), "mood": "shout"}]
         answer = await ask(socket, "voice_sample", language="de", voice=voice, say=say)
         assert answer["success"] is True, answer
-    assert len(engine.rendered) == 3
+    assert len(engine.rendered) == 1 + len(odds)
     # A model that doesn't act would read the tag aloud.
     assert ways("elevenlabs", "b1", [], [], "eleven_multilingual_v2") == {}
 
@@ -505,6 +510,19 @@ async def test_a_key_that_is_no_longer_valid_says_so_once(
     assert "nimmt den Schlüssel nicht mehr an" in end["error"]
 
 
+async def test_a_client_that_doesnt_tell_the_cost_still_acts(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+):
+    """The way that Home Assistant itself uses the client in."""
+    client.text_to_speech = SimpleNamespace(convert=client.text_to_speech.convert)
+    socket = await hass_ws_client(hass)
+    end = await record(hass, socket, voice=VOICE, budget=allows(9_000))
+    assert end["state"] == "done" and len(client.asked) == SOUNDS + 2
+
+
 async def test_a_client_that_goes_away_midway_costs_nothing_twice(
     hass,
     hass_ws_client,
@@ -540,6 +558,8 @@ def test_the_errors_of_elevenlabs_in_its_words():
     paid = ApiError(403, code="voice_access_denied", message="Not for free users")
     assert str(explained(paid)) == "Not for free users"
     assert str(explained(HomeAssistantError("off"))) == "off"
+    empty = OutOfCreditsError()
+    assert explained(empty) is empty
     assert str(explained(KeyError())) == "KeyError"
     # Never with the head of the answer, which its own words begin with.
     odd = ApiError(422)
@@ -602,15 +622,19 @@ async def test_a_limit_can_be_changed_later(
     socket = await hass_ws_client(hass)
     await record(hass, socket, voice=VOICE, budget=allows(700))
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
-    spent = listed["budget"]["spent"]
-    assert listed["budget"] == allows(700) | {"engine": ELEVEN, "spent": spent}
+    known = {name: listed["budget"][name] for name in ("spent", "missing")}
+    assert known["spent"] <= 700 < known["missing"]
+    assert listed["budget"] == allows(700) | {"engine": ELEVEN} | known
     asked = len(client.asked)
     change = {"language": "de", "pack": PACK}
     more = allows(1_000, grows=True, names=False)
     answer = await ask(socket, "voice_budget", budget=more, **change)
     assert answer["success"] is True
     await spoken(hass)
-    assert spent < sum(map(len, client.texts)) <= 1_000 and len(client.asked) > asked
+    assert (
+        known["spent"] < sum(map(len, client.texts)) <= 1_000
+        and len(client.asked) > asked
+    )
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert (listed["budget"]["limit"], listed["budget"]["names"]) == (1_000, False)
     # Not for what is no recording of ours.

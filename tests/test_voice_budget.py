@@ -20,7 +20,12 @@ from homeassistant.util import dt as dt_util
 from custom_components.homedarts import engines, voice_recorder, voices
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Mood
+from custom_components.homedarts.pack_calls import Call
 from custom_components.homedarts.pack_files import MARK, Voice
+from custom_components.homedarts.pack_recording import (
+    Performer,
+    async_complete_voice_pack,
+)
 from custom_components.homedarts.voice_budget import (
     BOOKS,
     STANDARD,
@@ -280,6 +285,9 @@ async def test_the_book_is_on_the_disk_before_the_engine_hears_a_word(
         False,
         30,
     )
+    # A change of something else leaves the limit and what suggests one.
+    await books(hass).async_allow("tts.a", names=False)
+    assert (await books(hass).async_of("tts.a")).limit == 100
     # What the provider says in the end holds, in the month of the sentence.
     await books(hass).async_settle(receipt, 12)
     assert (await books(hass).async_of("tts.a")).spent == 12
@@ -491,6 +499,96 @@ async def test_the_action_never_passes_the_limit_of_somebody(
     assert {"alex", "j. r_"} & words(board.folder / PACK).keys()
 
 
+async def test_the_action_with_another_voice_leaves_nothing_of_the_one_before(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Its calls are said anew, and the names, which only the settings record, go."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget=allows(9_000))
+    await generate(hass, **ACTION | {"pack": PACK, "voice": "a1"})
+    assert len(engine.rendered) == SOUNDS
+    assert not {"alex", "j. r_"} & words(board.folder / PACK).keys()
+
+
+async def test_the_number_before_a_tap_is_what_a_recording_then_counts(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """Of a new voice, of one that is there in part, and with another feeling."""
+    socket = await hass_ws_client(hass)
+
+    async def shown(feeling: str = "lively") -> tuple[int, int, int]:
+        """By the voice, by a pack of it, and of a whole one."""
+        answer = await ask(socket, "voice_engines", language="de")
+        [one] = [one for one in answer["result"]["engines"] if one["engine"] == ELEVEN]
+        [voice] = [each for each in one["voices"] if each["voice"] == "b1"]
+        packs = (await ask(socket, "voice_packs"))["result"]["packs"]
+        lacks = [pack["budget"]["missing"] for pack in packs]
+        left = voice.get("recorded", {"model": "", "characters": one["characters"]})
+        assert left["model"] in ("", "eleven_v4")
+        # Recorded under the name that the settings show.
+        brian["name"] = voice["name"]
+        return left["characters"][feeling], *lacks, one["characters"][feeling]
+
+    brian = dict(VOICE)
+    [all_of_it, whole] = await shown()
+    assert all_of_it == whole
+    await record(hass, socket, voice=brian, budget=allows(SOME))
+    left = whole - await spent(hass)
+    assert 0 < left < whole and await shown() == (left, left, whole)
+    await record(hass, socket, voice=brian, budget=allows(9_000))
+    assert await spent(hass) == whole and await shown() == (0, 0, whole)
+    # A file of somebody's own is none that is still to be recorded, a lost one is.
+    [pack] = board.folder.iterdir()
+    (pack / "alex.mp3").unlink()
+    (pack / "180.mp3").write_bytes(b"ID3 my own")
+    assert await shown() == (4, 4, whole)
+    before = await spent(hass)
+    [party, *_] = await shown("party")
+    await record(hass, socket, voice=brian, feeling="party", budget=allows(90_000))
+    assert await spent(hass) == before + party
+
+
+async def test_only_a_recorded_pack_can_be_completed(hass, board):  # noqa: F811
+    for pack in ("../homedarts", "", "darts-caller"):
+        with pytest.raises(HomeAssistantError) as error:
+            await async_complete_voice_pack(hass, pack, [], calls=True, stay=None)
+        assert error.value.translation_key == "voice_pack_recorded"
+
+
+async def test_the_names_of_who_is_gone_go_also_while_the_engine_waits(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """A provider that is out of order for half a day is no reason to keep them."""
+
+    async def busy(voice_id, **how):
+        client.asked.append(how)
+        raise ApiError(503)
+        yield b""
+
+    socket = await hass_ws_client(hass)
+    budget = allows(9_000, grows=True, names=True)
+    await record(hass, socket, voice=VOICE, budget=budget)
+    client.text_to_speech.convert = busy
+    played(board.local, "Kim")
+    await voice_recorder.async_keep_packs(hass)
+    asked = len(client.asked)
+    assert "alex" in words(board.folder / PACK) and hass.data[voice_recorder.FAILED]
+    await board.local.async_delete_player("Alex")
+    await spoken(hass)
+    assert not list((board.folder / PACK).rglob("*alex*"))
+    assert len(client.asked) == asked
+
+
 # -- what is billed is counted -----------------------------------------------------------
 
 
@@ -594,6 +692,36 @@ async def test_an_engine_that_is_busy_for_a_moment_keeps_its_moods(
     await record(hass, socket, voice=VOICE, budget=allows(20_000))
     assert len(words(pack)) == SOUNDS + 2
     assert sorted(client.texts) == sorted({*client.texts}) and len(first) > 0
+
+
+async def test_a_month_that_is_full_takes_no_mood_away(
+    hass,
+    client,  # noqa: F811
+):
+    """The mood was refused and the call said calmly, and then there was no room to ask a
+    second time: nobody knows yet that the voice can't say it so."""
+
+    async def refuses(voice_id, **how):
+        if how["text"].startswith("["):
+            client.asked.append(how)
+            raise ApiError(400)
+        async for part in client.convert(voice_id, **how):
+            yield part
+
+    client.text_to_speech.convert = refuses
+    voice = Voice(ELEVEN, "de", "b1")
+    recipe = engines_recipe(hass, voice)
+    text = recipe.way(Mood.SHOUT).tagged("Schön!")
+    calm = recipe.way(Mood.CALM).tagged("Schön!")
+    assert text.startswith("[") and not calm.startswith("[")
+    await books(hass).async_allow(ELEVEN, limit=2 * len(text) + len(calm) - 1)
+    purse = await engines.async_purse(hass, voice, recipe.model)
+    performer = Performer(hass, voice, recipe, purse)
+    assert await performer.say(Call("nice", "Schön!", Mood.SHOUT)) == (
+        ".mp3",
+        "ID3 Schön!".encode(),
+    )
+    assert performer.recipe.ways == recipe.ways and len(client.asked) == 2
 
 
 async def test_a_power_failure_forgets_nothing_that_was_paid(
