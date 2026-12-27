@@ -5,6 +5,7 @@
  * of either is chosen at once.
  */
 
+import { sign } from "./signs.js";
 import { escapeHtml, language } from "./texts.js";
 
 // Where somebody gives their key one more permission.
@@ -153,7 +154,7 @@ export const newVoice = (Base) =>
     _candidate({ name, lines, listen, take }) {
       const words = lines.filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`);
       const { action, focus, data } = listen;
-      const hear = this._button(action, "voice_listen", focus, data, `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}"`, {}, "▶ ");
+      const hear = this._button(action, "voice_listen", focus, data, `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}"`, {}, `${sign("play")} `);
       return `<div class="proposal"><div><strong>${escapeHtml(name)}</strong>${words.join("")}</div><div class="does">${hear}${take}</div></div>`;
     }
   };

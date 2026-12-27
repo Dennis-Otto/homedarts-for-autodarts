@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, READY, loadCards, makeHass, mount, settle, text, update, Utterance, window } from "./dom.mjs";
+import { $, $$, READY, loadCards, makeHass, mount, settle, signed, text, update, Utterance, window } from "./dom.mjs";
 
 await loadCards();
 
@@ -284,7 +284,7 @@ test("party games on the scoreboard show lives, targets and the winner", () => {
     [
       "player active",
       "big lives",
-      "♥♥♥",
+      "♥\uFE0E♥\uFE0E♥\uFE0E",
       "Killer – hit the others' doubles",
       "Legs 1 · Sets 0 · Killer",
     ],
@@ -450,15 +450,15 @@ test("a tap switches the caller on, even without Web Audio, and a second tap mut
   const { hass, card } = setup(x01(501), { caller: true });
   const button = $(card, ".caller-toggle");
   // The label stays; the pressed state and the speaker tell whether the caller is on.
-  const state = () => [button.getAttribute("aria-pressed"), button.textContent, button.title];
-  assert.deepEqual(state(), ["false", "🔇Caller", "Tap to switch the caller on or off"]);
-  assert.equal(button.querySelector(".caller-icon").getAttribute("aria-hidden"), "true");
+  const state = () => [button.getAttribute("aria-pressed"), signed(button), button.title];
+  assert.deepEqual(state(), ["false", "muted Caller", "Tap to switch the caller on or off"]);
+  assert.equal(button.querySelector(".caller-icon > svg").getAttribute("aria-hidden"), "true");
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
   assert.deepEqual(spoken, []);
 
   tap(card);
   assert.deepEqual(spoken.splice(0), [["Caller on", "en"]]);
-  assert.deepEqual(state(), ["true", "🔊Caller", "Tap to switch the caller on or off"]);
+  assert.deepEqual(state(), ["true", "speaker Caller", "Tap to switch the caller on or off"]);
   card.hass = update(hass, visit());
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
   // Without an audio context there is no crowd.
@@ -467,7 +467,7 @@ test("a tap switches the caller on, even without Web Audio, and a second tap mut
 
   tap(card);
   assert.deepEqual(spoken.splice(0), [["cancel"]]);
-  assert.deepEqual(state(), ["false", "🔇Caller", "Tap to switch the caller on or off"]);
+  assert.deepEqual(state(), ["false", "muted Caller", "Tap to switch the caller on or off"]);
 });
 
 test("the caller unlocks the prefixed audio context of Safari", async () => {
@@ -807,7 +807,7 @@ test("without speech synthesis the caller stays silent", (t) => {
   const { hass, card } = setup({}, { caller: true });
   tap(card);
   card.hass = update(hass, visit(dart(20, 1), dart(20, 1), dart(20, 1)));
-  assert.equal($(card, ".caller-toggle").textContent, "🔇No voice");
+  assert.equal(signed($(card, ".caller-toggle")), "muted No voice");
   window.speechSynthesis = speech;
   card.hass = update(hass, visit(dart(20, 1), dart(20, 1), dart(19, 1)));
   delete window.speechSynthesis;

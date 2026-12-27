@@ -164,7 +164,7 @@ test("nobody hears swearing by a slip of the finger", async () => {
 
 test("the list has only what may be said, and counts the rest", async () => {
   const { element, changes } = await picker();
-  const rows = () => $$(element, "li").map((one) => one.textContent.replace("▶", ""));
+  const rows = () => $$(element, "li").map((one) => one.textContent);
   const more = () => $(element, "details p")?.textContent;
   const all = () => $(element, "summary").textContent;
   assert.deepEqual([rows(), more(), all()], [["As you were."], "2 more: Cheeky, No filter", "1 sayings"]);
@@ -255,7 +255,7 @@ test("the list stays open, and the focus where it was", async () => {
   assert.equal(element.shadowRoot.activeElement.value, "en_bust_01");
   // By its moments, with the level of those that aren't for everybody, and no markup of the words.
   assert.deepEqual($$(element, "h5").map((one) => one.textContent), ["Bust", "It's their turn, and nobody throws"]);
-  assert.deepEqual($$(element, "li").map((one) => one.textContent.replace("▶", "")), ["As you were.", "Damn <it>.No filter", "Alex! Phone down.Cheeky"]);
+  assert.deepEqual($$(element, "li").map((one) => one.textContent), ["As you were.", "Damn <it>.No filter", "Alex! Phone down.Cheeky"]);
   assert.equal($$(element, "li .off").length, 2);
   element.remove();
 });
@@ -334,7 +334,7 @@ test("a line that greets the room names it, or one that is made up", async () =>
     [{ den: { name: "The <den>" } }, "Good evening, The <den>!"],
   ]) {
     const { element } = await picker({ sayings, areas });
-    assert.equal($(element, "li").textContent.replace("▶", ""), words);
+    assert.equal($(element, "li").textContent, words);
     $(element, "[data-sample]").click();
     for (let turn = 0; turn < 3; turn += 1) await settle();
     assert.equal(heard.at(-1)[0], words);

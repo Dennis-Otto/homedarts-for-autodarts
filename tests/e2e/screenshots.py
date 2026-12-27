@@ -60,6 +60,8 @@ BOARD = "http://board-mock:3180"
 LANGUAGE = os.environ.get("DEMO_LANGUAGE", "en")
 OUTPUT = Path(os.environ.get("OUTPUT", "/repo/docs/images")) / LANGUAGE
 LOCALE = {"en": "en-US", "de": "de-DE"}[LANGUAGE]
+# A life in Killer as the cards write it, in the color of the words.
+HEART = "♥\ufe0e"
 # Screenshots of a failed run, never next to the scripts (ignored by Git).
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 # The frozen clock of the demo (compose.frozen.yaml): the moment it stands at, and the
@@ -1177,11 +1179,11 @@ def killer_animation(page: Page) -> None:
         (["S7"], detail.format(0, "7")),
         (["S12"], detail.format(1, "12")),
         (["S3"], detail.format(2, "3")),
-        (["D7", "D12", "D12"], lives.format(1, "♥")),
+        (["D7", "D12", "D12"], lives.format(1, HEART)),
         (["S1"], detail.format(2, "3")),
         (["D3"], detail.format(2, "Killer")),
-        (["D12", "D3", "D3"], lives.format(2, "♥")),
-        (["S5"], lives.format(2, "♥")),
+        (["D12", "D3", "D3"], lives.format(2, HEART)),
+        (["S5"], lives.format(2, HEART)),
     ]
     for names, shown in visits:
         thrown: list[dict] = []
@@ -2085,7 +2087,8 @@ def party_scoreboard(page: Page) -> None:
     control({"event": "Throw detected", "throws": [at("D7"), at("D12")]})
     wait_card(
         board,
-        "r.querySelectorAll('.main .player')[1]?.querySelector('.big')?.textContent === '♥♥'",
+        "r.querySelectorAll('.main .player')[1]?.querySelector('.big')?.textContent"
+        f" === '{2 * HEART}'",
         SCOREBOARD,
     )
     board.wait_for_timeout(800)

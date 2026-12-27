@@ -5,6 +5,7 @@
  */
 
 import { hasOwn } from "./older-browsers.js";
+import { sign } from "./signs.js";
 import { documentation, escapeHtml, formatNumber, language, TEXT } from "./texts.js";
 
 export const ELEVENLABS = "elevenlabs";
@@ -317,7 +318,7 @@ export const sharedVoices = (Base) =>
       const busy = this._busy ? "disabled" : "";
       const main = `class="main" ${busy}`;
       const listen = card.samples
-        ? `<button type="button" data-do="_listenTo" data-focus="listen other" ${busy} aria-label="${escapeHtml(this._t("voice_listen_to", card))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>`
+        ? `<button type="button" data-do="_listenTo" data-focus="listen other" ${busy} aria-label="${escapeHtml(this._t("voice_listen_to", card))}">${sign("play")} ${escapeHtml(this._t("voice_listen"))}</button>`
         : "";
       const load = !(pack && same) && this._button("_install", pack && !earlier ? "voice_others_update" : "voice_others_install", "install", {}, main);
       const record = goesOn && !gone && this._button("_recordSame", "voice_record", "install", {}, main);

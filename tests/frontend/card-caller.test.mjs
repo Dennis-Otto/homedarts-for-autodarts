@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
+import { $, loadCards, makeHass, mount, READY, settle, signed, text, update, window } from "./dom.mjs";
 
 const { document } = window;
 const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
@@ -122,7 +122,7 @@ function scoreboard(config = {}, wiring = {}) {
       card.hass = update(card._hass, states);
       await settle();
     },
-    says: () => text(card, ".caller-toggle"),
+    says: () => signed($(card, ".caller-toggle")),
     hint: (part) => ($(card, part).hidden ? null : text(card, part)),
   };
 }
@@ -387,10 +387,10 @@ test("a card without a caller asks for the sound once its show has some", async 
 test("where nothing can speak, the button says so and the card what to do", async () => {
   loaded({}, { speaks: false });
   const { card, button, tap, says, hint, shows } = scoreboard();
-  assert.equal(says(), "🔇Caller");
+  assert.equal(says(), "muted Caller");
   tap();
   await settle();
-  assert.deepEqual([says(), on(button)], ["🔇No voice", "false"]);
+  assert.deepEqual([says(), on(button)], ["muted No voice", "false"]);
   assert.match(hint(".voice-hint"), /^This device has no voice of its own, as in the app of Home Assistant on Android\..* Record a better voice×$/);
   assert.match($(card, ".voice-hint a").href, /scoreboard.html#a-better-voice$/);
   assert.match(button.title, /^This device has no voice/);
@@ -398,17 +398,17 @@ test("where nothing can speak, the button says so and the card what to do", asyn
   await shows(T180);
   assert.equal(callerTurns.speaking, null);
   $(card, ".voice-hint button").click();
-  assert.deepEqual([hint(".voice-hint"), says()], [null, "🔇No voice"]);
+  assert.deepEqual([hint(".voice-hint"), says()], [null, "muted No voice"]);
   // The sounds of the show are on, so the next tap switches off.
   tap();
   await settle();
-  assert.deepEqual([callerAudio.unlocked, says(), hint(".voice-hint")], [false, "🔇Caller", null]);
+  assert.deepEqual([callerAudio.unlocked, says(), hint(".voice-hint")], [false, "muted Caller", null]);
 
   // After a reload the button says it, and nobody is asked again.
   loaded({ "homedarts-sound": "on" }, { speaks: false });
   const again = scoreboard();
   await settle();
-  assert.deepEqual([again.says(), again.hint(".voice-hint")], ["🔇No voice", null]);
+  assert.deepEqual([again.says(), again.hint(".voice-hint")], ["muted No voice", null]);
 });
 
 test("a voice pack speaks also where the browser has no voice", async () => {
@@ -418,17 +418,17 @@ test("a voice pack speaks also where the browser has no voice", async () => {
   const { tap, says, hint } = scoreboard({ caller_voice: "russ-bray" }, pack);
   tap();
   await settle();
-  assert.deepEqual([says(), hint(".voice-hint")], ["🔊Caller", null]);
+  assert.deepEqual([says(), hint(".voice-hint")], ["speaker Caller", null]);
   answer({ sounds: { 180: ["/media/180.mp3"] } });
   await settle();
-  assert.deepEqual([says(), hint(".voice-hint")], ["🔊Caller", null]);
+  assert.deepEqual([says(), hint(".voice-hint")], ["speaker Caller", null]);
   tap();
   tap();
   await settle();
   // The pack is gone meanwhile.
   answer({ sounds: {} });
   await settle();
-  assert.deepEqual([says(), hint(".voice-hint") !== null], ["🔇No voice", true]);
+  assert.deepEqual([says(), hint(".voice-hint") !== null], ["muted No voice", true]);
 });
 
 test("the voices of a browser may come late, and one that speaks has a voice", async (t) => {
@@ -443,19 +443,19 @@ test("the voices of a browser may come late, and one that speaks has a voice", a
   const { tap, says } = scoreboard();
   tap();
   await wait(500);
-  assert.equal(says(), "🔊Caller");
+  assert.equal(says(), "speaker Caller");
   window.speechSynthesis.voices = [ANNA];
   await wait(500);
-  assert.deepEqual([says(), callerAudio.voice], ["🔊Caller", true]);
+  assert.deepEqual([says(), callerAudio.voice], ["speaker Caller", true]);
 
   loaded({}, { voices: [] });
   const none = scoreboard();
   none.tap();
   await wait(3500);
-  assert.equal(none.says(), "🔇No voice");
+  assert.equal(none.says(), "muted No voice");
   // It lists none and speaks all the same.
   window.speechSynthesis.last.onstart();
-  assert.equal(none.says(), "🔊Caller");
+  assert.equal(none.says(), "speaker Caller");
   window.speechSynthesis.last.onstart();
   assert.equal(none.hint(".voice-hint"), null);
 
@@ -467,11 +467,11 @@ test("the voices of a browser may come late, and one that speaks has a voice", a
   const late = scoreboard();
   late.tap();
   await wait(3500);
-  assert.deepEqual([late.says(), listeners.length, listeners[0][0]], ["🔇No voice", 1, "voiceschanged"]);
+  assert.deepEqual([late.says(), listeners.length, listeners[0][0]], ["muted No voice", 1, "voiceschanged"]);
   assert.notEqual(late.hint(".voice-hint"), null);
   speech.voices = [ANNA];
   listeners[0][1]();
-  assert.deepEqual([late.says(), late.hint(".voice-hint")], ["🔊Caller", null]);
+  assert.deepEqual([late.says(), late.hint(".voice-hint")], ["speaker Caller", null]);
 });
 
 test("a device that speaks like a robot is told of a better voice, once", async () => {
@@ -480,7 +480,7 @@ test("a device that speaks like a robot is told of a better voice, once", async 
   const { card, tap, says, hint } = scoreboard();
   tap();
   await settle();
-  assert.equal(says(), "🔊Caller");
+  assert.equal(says(), "speaker Caller");
   assert.match(hint(".voice-hint"), /^This device speaks like a robot/);
   $(card, ".voice-hint button").click();
   tap();

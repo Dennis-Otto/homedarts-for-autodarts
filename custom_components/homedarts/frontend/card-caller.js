@@ -56,6 +56,7 @@ import { BANDS, BED, bedOf, directed, HUSH, isModest, isOver, MARCH, RESULTS, so
 import { playerName } from "./games.js";
 import { nameSound } from "./joints.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { sign } from "./signs.js";
 import { callPlace, SILENT_SPEAKER, speakerOf } from "./speaker.js";
 import { victoriesOf } from "./victories.js";
 
@@ -233,8 +234,8 @@ export class CardCaller {
     if (!this.config.caller) return "";
     return (
       `<button class="caller-toggle" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
-      `<span class="caller-icon" aria-hidden="true">🔇</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>` +
-      `<button type="button" class="saying-ban" hidden>👎</button>`
+      `<span class="caller-icon">${sign("muted")}</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>` +
+      `<button type="button" class="saying-ban" hidden></button>`
     );
   }
 
@@ -360,7 +361,7 @@ export class CardCaller {
     if (button) {
       button.setAttribute("aria-pressed", String(on));
       button.title = this.t(dumb ? "caller_no_voice_hint" : told.on ? "caller_speaker_hint" : "caller_hint");
-      icon.textContent = on ? "🔊" : "🔇";
+      this.card._setHtml(icon, sign(on ? "speaker" : "muted"));
       label.textContent = this.t(dumb ? "caller_no_voice" : "caller");
     }
     this.tip.show();
@@ -966,7 +967,7 @@ export class CardCaller {
     this.said = shows ? saying : null;
     ban.hidden = !shows;
     if (!shows) return;
-    ban.textContent = "👎";
+    this.card._setHtml(ban, sign("dislike"));
     ban.title = fill(this.t("saying_ban"), { words: sayingWords(saying, {}) });
     ban.setAttribute("aria-label", ban.title);
     this.thumb = setTimeout(() => this.offer(null), THUMB);
@@ -985,7 +986,7 @@ export class CardCaller {
       () => true,
       () => false
     );
-    parts.ban.textContent = done ? "✓" : "✗";
+    card._setHtml(parts.ban, done ? "✓" : "✗");
     card._text(card._el.said, this.t(done ? "saying_banned" : "saying_failed"));
   }
 

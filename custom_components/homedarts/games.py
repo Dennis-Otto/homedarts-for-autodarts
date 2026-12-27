@@ -1160,6 +1160,12 @@ class BoardGames:
         if self.practice.set_rule(rule, value) and rule != "out_mode":
             self.practice.new_match()
 
+    def knows(self, name: str) -> bool:
+        """Whether delete_player has something to forget: a profile, or the share of the
+        evening of somebody who has finished no leg yet."""
+        profiles, evening = self.practice.profiles, self.practice.evening
+        return clean_name(name).casefold() in profiles.players or evening.knows(name)
+
     def delete_player(self, name: str) -> bool:
         """Forget a player profile, and the name in the records, the player
         slots, the evening and the next tournament; False when nothing knows

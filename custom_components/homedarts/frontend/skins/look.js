@@ -52,6 +52,8 @@ const PLACE_CSS = (tileWords) => `
   .scoreboard.patterned :is(.heading, .main:not(.staged)) {
     border-radius: 6px; background: var(--ad-own-tile); box-shadow: 0 0 0 6px var(--ad-own-tile);
   }
+  /* The ground reaches into the gap: what wraps below the title keeps clear of it. */
+  .scoreboard.patterned > header { row-gap: 12px; }
   .scoreboard.patterned .lobby-actions { background: var(--ad-own-tile); }
   ${tileWords(".scoreboard.patterned :is(.heading, .main:not(.staged))")}
 `;

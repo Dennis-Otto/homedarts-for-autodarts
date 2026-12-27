@@ -4,7 +4,7 @@
  */
 
 import { styles } from "./older-browsers.js";
-import { cssColor, escapeHtml, fill } from "./texts.js";
+import { cssColor, escapeHtml, fill, refusalWords } from "./texts.js";
 import { EXPORT_FORMATS, LOBBY_LIMITS, nameKey, PLAYERS_DEFAULTS, PLAYERS_KEYS } from "./entities.js";
 import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
@@ -482,8 +482,9 @@ export function playersCard(CardBase) {
         this._returnTo = action === "delete" ? null : value;
         dialog.close();
       } catch (failure) {
+        const words = (await refusalWords(this._hass, failure)) || this._t("manage_failed");
         if (this._managing !== asked) return;
-        error.textContent = failure?.message || this._t("manage_failed");
+        error.textContent = words;
         error.hidden = false;
         confirm.disabled = false;
       }

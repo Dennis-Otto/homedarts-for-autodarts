@@ -215,7 +215,7 @@ test("party games and the bull-off have their own boards", () => {
   // Hearts read as the number of lives.
   assert.match(
     killer.main,
-    /<div class="big lives" role="img" aria-label="killer_lives">♥♥♥<\/div><div class="route"><div class="route-line"><span class="note">killer_hunt<\/span>/
+    /<div class="big lives" role="img" aria-label="killer_lives">♥\uFE0E♥\uFE0E♥\uFE0E<\/div><div class="route"><div class="route-line"><span class="note">killer_hunt<\/span>/
   );
   assert.match(killer.main, /<div class="player out"><div class="sheet"><div class="name">Sam <span class="badge number">12<\/span><\/div><div class="big lives" role="img" aria-label="killer_lives">✕<\/div>/);
   const halve = board({

@@ -52,7 +52,7 @@ function home(sheet) {
   const mute = sheet.mute ? `<p class="note">${sheet.t("caller_no_voice_hint")}</p>` : "";
   const now =
     `<section>${heading(sheet.t("sound_here"))}<div class="now">` +
-    `<button type="button" class="big" data-do="caller" data-key="caller" ${pressed(speaks)}>${speaks ? "🔊" : "🔇"} ${sheet.t(speaks ? "sound_caller_on" : "sound_caller_off")}</button>` +
+    `<button type="button" class="big" data-do="caller" data-key="caller" ${pressed(speaks)}>${sheet.tools.sign(speaks ? "speaker" : "muted")} ${sheet.t(speaks ? "sound_caller_on" : "sound_caller_off")}</button>` +
     `<button type="button" class="big step" data-do="volume" data-value="-10" data-key="softer" aria-label="${sheet.t("sound_softer")}">−</button>` +
     `<button type="button" class="big step" data-do="volume" data-value="10" data-key="louder" aria-label="${sheet.t("sound_louder")}">+</button></div>` +
     `<div class="level"><small id="volume">${sheet.t("sound_volume")}</small><progress max="100" value="${volume}" aria-labelledby="volume"></progress><small>${sheet.percent(volume)}</small></div>` +
@@ -100,7 +100,7 @@ function where(sheet) {
 
 function effects(sheet) {
   const config = sheet.lasting();
-  const sample = !sheet.samples ? "" : `<button type="button" class="pill" data-do="surprise" data-key="surprise">▶ ${sheet.t("sound_show_one")}</button>`;
+  const sample = !sheet.samples ? "" : `<button type="button" class="pill" data-do="surprise" data-key="surprise">${sheet.tools.sign("play")} ${sheet.t("sound_show_one")}</button>`;
   return (
     where(sheet) +
     `<section>${heading(sheet.t("moments_section"))}${choices(sheet, "moments", ["full", "light", "off"], config.moments)}</section>` +
@@ -181,7 +181,7 @@ function look(sheet) {
       (run ? `<p class="words run" style="--run: ${RUNS[run]}">${sheet.t(`sound_run_${run}`)}</p>` : "") +
       (missed ? `<p class="words">${sheet.t(`sound_missed_${missed}`)}</p>` : "") +
       (id === chosen ? settings(sheet, name) : "") +
-      (trouble ? "" : `<button type="button" class="pill" data-do="try" data-value="${sheet.html(id)}" data-key="try ${sheet.html(id)}">▶ ${sheet.t("sound_try")}</button>`) +
+      (trouble ? "" : `<button type="button" class="pill" data-do="try" data-value="${sheet.html(id)}" data-key="try ${sheet.html(id)}">${sheet.tools.sign("play")} ${sheet.t("sound_try")}</button>`) +
       `</div>`
     );
   };

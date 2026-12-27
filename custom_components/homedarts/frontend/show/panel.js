@@ -128,14 +128,14 @@ export class Panel {
 
   draw() {
     if (!this.box) return;
-    const { escapeHtml, documentation } = this.tools;
+    const { escapeHtml, documentation, sign } = this.tools;
     const { films, admin } = this.show;
     const t = (key) => escapeHtml(this.show.t(key));
     const row = (film, index) => {
       const words = momentWords(film.moment, this.words());
       const who = film.player ? ` · ${film.player}` : "";
       const problem = film.plays ? "" : `<em>${t("film_play")}</em>`;
-      return `<li><button type="button" class="film" data-play="${index}"><span aria-hidden="true">▶</span>
+      return `<li><button type="button" class="film" data-play="${index}"><span>${sign("play")}</span>
         <b>${escapeHtml(words)}${escapeHtml(who)}</b><small>${escapeHtml(film.file)}</small></button>${this.remove(film.file)}${problem}</li>`;
     };
     const wrong = films.unnamed.map(
@@ -163,11 +163,11 @@ export class Panel {
   // Deleting takes a second tap.
   remove(file) {
     if (!this.show.admin) return "";
-    const { escapeHtml, fill } = this.tools;
+    const { escapeHtml, fill, sign } = this.tools;
     const sure = this.asked === file;
     const label = sure ? this.show.t("confirm") : fill(this.show.t("film_remove"), { name: file });
     return `<button type="button" class="${sure ? "confirm" : ""}" data-remove="${escapeHtml(file)}" aria-label="${escapeHtml(label)}">${
-      sure ? escapeHtml(label) : "🗑"
+      sure ? escapeHtml(label) : sign("bin")
     }</button>`;
   }
 

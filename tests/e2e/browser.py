@@ -3575,6 +3575,181 @@ PHONE_HEAD = f"""() => {{
 }}"""
 
 
+# A skin with a plain ground and one with a pattern, whose title has a tile of its own.
+HEAD_SKINS = ("homedarts-chalk.js", "homedarts-midnight.js")
+# Phones from the smallest to the largest, with the view that has a bar above it.
+HEAD_PHONES = ((320, 568), (360, 740), (402, 874), (430, 932))
+# What of the head of the scoreboard is cut off, out of its place or on top of something else:
+# the card ends where its edge is, and at the top the bar of Home Assistant lies over it. A
+# button has the ring of its focus around it, four pixels wide.
+HEAD_PROBLEMS = f"""
+() => {{
+  const [bar] = ({find("hui-root")})().map((root) => root.shadowRoot.querySelector('.header').getBoundingClientRect());
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const frame = root.querySelector('ha-card').getBoundingClientRect();
+  const head = root.querySelector('.scoreboard > header');
+  const room = head.getBoundingClientRect();
+  const problems = [];
+  const parts = [...head.querySelectorAll('button, .pill, .title, .meta')]
+    .filter((part) => part.getClientRects().length && getComputedStyle(part).clipPath !== 'inset(50%)')
+    .map((part) => {{
+      const words = document.createRange();
+      words.selectNodeContents(part);
+      const button = part.matches('button');
+      return {{ name: part.className, button, box: (part.matches('.title, .meta') ? words : part).getBoundingClientRect() }};
+    }})
+    .filter(({{ box }}) => box.width > 0);
+  for (const {{ name, button, box }} of parts) {{
+    const ring = button ? 4 : 0;
+    const top = Math.max(frame.top, bar.bottom);
+    if (box.top - ring < top - 0.5) problems.push(`${{name}} is cut off by ${{Math.round(top - box.top + ring)}} px`);
+    if (box.left - ring < frame.left - 0.5 || box.right + ring > frame.right + 0.5) problems.push(`${{name}} runs out of the card`);
+    if (button && (box.top < room.top - 0.5 || box.bottom > room.bottom + 0.5)) problems.push(`${{name}} hangs out of the head`);
+  }}
+  parts.forEach((one, index) => {{
+    for (const two of parts.slice(index + 1)) {{
+      const wide = Math.min(one.box.right, two.box.right) - Math.max(one.box.left, two.box.left);
+      const high = Math.min(one.box.bottom, two.box.bottom) - Math.max(one.box.top, two.box.top);
+      if (wide > 0.5 && high > 0.5) problems.push(`${{one.name}} lies on ${{two.name}}`);
+    }}
+  }});
+  return problems;
+}}
+"""
+
+
+def head_fits(page: Page, state: str) -> None:
+    """The head of the scoreboard is whole in this state on every phone, with the text from the
+    left to the right and the other way round."""
+    for width, height in HEAD_PHONES:
+        page.set_viewport_size({"width": width, "height": height})
+        for direction in ("rtl", "ltr"):
+            page.evaluate("(dir) => { document.documentElement.dir = dir; }", direction)
+            problems = page.evaluate(HEAD_PROBLEMS)
+            where = f"{state} at {width} px, {direction}"
+            check(not problems, f"The head of the scoreboard {where}: {problems}")
+
+
+def head_on_a_phone(browser: Browser) -> None:
+    """Nothing in the head of the scoreboard is cut off on a phone, neither by the edge of the
+    card nor by the bar of Home Assistant, whatever is played and whatever the board looks like;
+    and while a band says that the detection stands still, the status doesn't say it as well."""
+    context = browser.new_context(
+        locale="de-DE",
+        viewport={"width": 402, "height": 874},
+        device_scale_factor=3,
+        is_mobile=True,
+        has_touch=True,
+    )
+    page = context.new_page()
+    page.add_init_script(CAPTURE_ERRORS)
+    page.add_init_script(phone_style(59, 34))
+    page.route(
+        "**/local/*",
+        lambda route: route.fulfill(
+            path=SKINS
+            / urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
+        ),
+    )
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card = f"({SCOREBOARD_CARDS})()[0]"
+    root = f"{card}.shadowRoot"
+    page.wait_for_function(f"() => {card}?.shadowRoot?.querySelector('.main')")
+    page.evaluate(
+        "async (skins) => { for (const skin of skins) await import(`/local/${skin}`); }",
+        list(HEAD_SKINS),
+    )
+    page.evaluate(
+        f"() => {card}.setConfig({{ ...{card}._ownConfig, caller: true, caller_tip: false }})"
+    )
+
+    def whole(state: str, shown: str, again: str = "() => {}") -> None:
+        """The head of every look while the card shows this; `again` brings back what a new
+        look has closed."""
+        for look in ("chalk", "midnight", "standard"):
+            page.evaluate(WEAR, look)
+            page.evaluate(again)
+            page.wait_for_function(f"() => {root}.querySelector({shown!r})")
+            head_fits(page, f"{state} with the look {look}")
+
+    def play(game: str, **more: object) -> None:
+        page.evaluate(
+            CALL_ACTION, ["start_game", {"game": game, "players": ["Alex"], **more}]
+        )
+
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    whole("between games", ".lobby-cta")
+    # The title is the name of the board then, which may be a single long word.
+    page.evaluate(
+        f"() => {card}.setConfig({{ ...{card}._ownConfig, title: 'Wohnzimmerdartscheibe' }})"
+    )
+    whole("with a long name of the board", ".lobby-cta")
+    page.evaluate(f"() => {card}.setConfig({{ ...{card}._ownConfig, title: '' }})")
+    whole("on the new game screen", ".lobby", f"() => {card}._openLobby(false)")
+    page.evaluate(f"() => {root}.querySelector('[data-lobby=\"close\"]').click()")
+    play("killer", players=["Alex", "Sam"])
+    whole("in a party game", ".lobby-toggle:not([hidden])")
+
+    # The detection stands still: the band says so, and the head is a row shorter.
+    play("301", players=["Alex", "Sam"])
+    page.wait_for_function(
+        f"() => {root}.querySelector('.title').textContent === '301'"
+    )
+    whole("in a game", ".lobby-toggle:not([hidden])")
+    page.evaluate(CALL_SERVICE, ["switch", "turn_off", "detection"])
+    page.wait_for_function(f"() => {card}._waits?.cause === 'detection'")
+    band = ".waits:not([hidden])"
+    at_once = f"() => {{ const card = {card}; card._waits.since = 0; card._update(); }}"
+    whole("with the detection off", band, at_once)
+    said = page.evaluate(
+        f"""() => {{
+          const root = {root};
+          const pill = root.querySelector('.pill');
+          return {{
+            band: root.querySelector('.waits b').textContent,
+            pill: pill.textContent,
+            seen: pill.getBoundingClientRect().width > 1,
+          }};
+        }}"""
+    )
+    check(
+        said
+        == {"band": "Erkennung gestoppt", "pill": "Erkennung gestoppt", "seen": False},
+        f"Beside the band, the status says {said}",
+    )
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "detection"])
+    page.wait_for_function(f"() => {root}.querySelector('.waits').hidden")
+    pulled([page])
+
+    # A leg that is won, and the keypad beside its game.
+    play("101")
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": CHECKOUT_101[:count]})
+    whole("after a leg", ".note.won")
+    pulled([page])
+    page.evaluate(
+        CALL_ACTION,
+        ["start_tournament", {"game": "101", "players": ["Alex", "Sam", "Kim"]}],
+    )
+    whole("in a tournament", ".lobby-toggle:not([hidden])")
+    page.evaluate(CALL_ACTION, ["stop_tournament", {}])
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
+    page.evaluate(f"() => {card}.setConfig({{ ...{card}._ownConfig, keypad: true }})")
+    play("501")
+    whole("with the keypad", ".pad")
+    page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    context.close()
+
+
 def phone_languages(phones: list[Screen]) -> None:
     """The scoreboard during a game on the phones in the other languages: its buttons
     and status take a width of their own in each."""
@@ -4749,7 +4924,11 @@ def caller(browser: Browser) -> None:
     )
     # The label stays "Caller"; the pressed state tells that it is on.
     text = page.evaluate(f"() => {toggle}.textContent")
-    check(text == "🔊Caller", f"Caller after the tap: {text}")
+    drawn = page.evaluate(f"() => {toggle}.querySelector('svg').dataset.sign")
+    check(
+        (text, drawn) == ("Caller", "speaker"),
+        f"Caller after the tap: {text}, {drawn}",
+    )
     page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
     # Three darts, one right after the other, that win the leg, and the board is clear.
     darts = ["T20", "S9", "D16"]
@@ -4826,7 +5005,8 @@ def caller(browser: Browser) -> None:
     )
     button = page.locator("homedarts-scoreboard-card .caller-toggle")
     button.click()
-    expect(button).to_have_text("🔇No voice")
+    expect(button).to_have_text("No voice")
+    expect(button.locator("svg")).to_have_attribute("data-sign", "muted")
     better = page.locator("homedarts-scoreboard-card .voice-hint a")
     expect(better).to_have_text("Record a better voice")
     errors = page_errors(page, problems)
@@ -5029,7 +5209,7 @@ def big_moments(browser: Browser) -> None:
     row = panel.locator("[data-play]")
     row.wait_for(timeout=15000)
     text = " ".join(row.inner_text().split())
-    check(text == "▶ 180 points 180.webm", f"The film in the list: {text}")
+    check(text == "180 points 180.webm", f"The film in the list: {text}")
     try:
         # A tap in the list shows it as its moment will.
         layer = card.locator(".show-layer.over-screen video")
@@ -6187,7 +6367,7 @@ def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     voice.locator("[data-act=typed]").click()
     expect(voice.locator("p[role=status]")).to_contain_text("Saved.")
     spoken = voice.locator('input[data-name="Siobhan"]')
-    # A player who comes with a game can't be removed there: the field stays where it is.
+    # Whoever only plays along right now has no button at the end: the field stays there.
     stays = spoken.evaluate(LEFT_WITHOUT_THE_LAST)
     check(stays, "Without the last button, the field of a name begins elsewhere")
     spoken.fill("Shiv awn")
@@ -6197,6 +6377,35 @@ def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator('[data-act=drop][data-name="Toni"]').click()
     expect(voice.locator('input[data-name="Toni"]')).to_have_count(0)
+    voice.locator("[data-act=toggle]").click()
+    player_goes(page, voice)
+
+
+def player_goes(page: Page, voice: Locator) -> None:
+    """A player stands in a group of their own and goes with everything, after a question
+    in place that the keyboard gets out of without leaving the settings."""
+    start = {"game": "101", "players": ["Robin"]}
+    page.evaluate(CALL_ACTION, ["start_game", start])
+    expect_state([page], {"practice_game": "101"})
+    for count in range(1, 4):
+        thrown([page], CHECKOUT_101[:count])
+    # The leg counts, and Robin has a profile, once the darts are pulled.
+    pulled([page])
+    voice.locator("[data-act=toggle]").click()
+    expect(voice.locator("h4")).to_have_text(["Typed in by you", "They play here"])
+    cross = voice.locator('[data-act=ask][data-name="Robin"]')
+    cross.click()
+    question = voice.get_by_role("group", name="Delete Robin?")
+    expect(question).to_contain_text("The statistics, badges and progress of Robin")
+    expect(question.get_by_role("button", name="Cancel")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(question).to_have_count(0)
+    expect(cross).to_be_focused()
+    cross.click()
+    question.get_by_role("button", name="Delete").click()
+    expect(voice.locator("p[role=status]")).to_have_text("Robin is deleted.")
+    expect(voice.locator('input[data-name="Robin"]')).to_have_count(0)
+    check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator("[data-act=toggle]").click()
 
 
@@ -6707,6 +6916,7 @@ def manual_board(browser: Browser) -> None:
               return [main.scrollHeight - main.clientHeight, main.clientHeight];
             }}"""
         )
+        head_fits(phone, "of a board without Autodarts")
         phone.close()
         check(
             room[0] <= 1 and room[1] >= 96,
@@ -7006,6 +7216,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         # 41 s at most in CI.
         Step("new cards on an open page", 3, lambda: new_cards(browser)),
         Step("the scoreboard comes back", 3, lambda: comes_back(browser)),
+        Step("the head on a phone", 3, lambda: head_on_a_phone(browser)),
         Step("every screen size", 3, lambda: screens(browser), budget=150),
         Step("accessibility", 4, lambda: accessibility(browser)),
         # 126 s at most in CI.

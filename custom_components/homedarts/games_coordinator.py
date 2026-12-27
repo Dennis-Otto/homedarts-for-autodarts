@@ -56,6 +56,7 @@ from .quality import RECALIBRATE_RATE, RECOVERED_RATE
 from .report import BoardReports
 from .storage import BoardStore
 from .tournament import TournamentDirector
+from .voice_names import greets
 
 _LOGGER = logging.getLogger(__name__)
 # A tournament match that is due waits this long before it looks again whether
@@ -957,7 +958,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return next((name for name in names if name), self.device_name)
 
     def _room(self) -> str | None:
-        """The area of the board, which the host greets, see host.py."""
+        """The room that the host greets, see host.py: that of the board, unless somebody has
+        taken it off the names of the voices."""
+        area = self.area()
+        return area if area and greets(self.hass, area) else None
+
+    def area(self) -> str | None:
+        """The area of the board, as Home Assistant calls it."""
         areas = ar.async_get(self.hass)
         found = [
             area.name

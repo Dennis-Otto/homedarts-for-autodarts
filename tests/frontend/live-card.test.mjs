@@ -1021,8 +1021,8 @@ test("Killer shows the phases, the lives and the doubles a killer hunts", () => 
   assert.equal(text(card, ".practice-route"), "Killer – hit the others' doubles");
   assert.deepEqual(paths(card, "aim"), [bedPath("D12")]);
   assert.deepEqual(scores(card), [
-    ["player-score active", "Alex 7", "Killer", "♥♥♥"],
-    ["player-score", "Sam 12", "", "♥♥"],
+    ["player-score active", "Alex 7", "Killer", "♥\uFE0E♥\uFE0E♥\uFE0E"],
+    ["player-score", "Sam 12", "", "♥\uFE0E♥\uFE0E"],
     ["player-score out", "Player 3 5", "out", "✕"],
   ]);
 

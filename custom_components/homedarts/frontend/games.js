@@ -598,7 +598,7 @@ export function targetText(ui, target) {
   return ui.label(target);
 }
 
-export const hearts = (lives) => (lives > 0 ? "♥".repeat(lives) : "✕");
+export const hearts = (lives) => (lives > 0 ? "♥\uFE0E".repeat(lives) : "✕");
 
 // Training plans --------------------------------------------------------------
 

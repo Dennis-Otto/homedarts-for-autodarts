@@ -122,6 +122,8 @@ export const BASE_CSS = `
     font: inherit; font-size: clamp(12px, 1.5cqi, 18px); font-weight: 600; color: var(--ad-muted-text);
     border: 1px solid var(--ad-line, rgba(127,127,127,.4)); background: var(--ad-own-tile, none);
   }
+  /* As large as the picture on the button beside it, in a button that stays as high as its words. */
+  .caller-icon { display: inline-flex; margin-block: -.2em; font-size: 1.4em; }
   :is(.caller-toggle, .keypad-toggle)[aria-pressed="true"] {
     color: #fff; background: var(--ad-accent-fill); border: 1px solid var(--ad-accent-fill);
   }

@@ -342,7 +342,7 @@ const NAME_LETTERS = 8;
 const MARK_LETTERS = 4;
 // A name longer than this takes two lines where three and more players share the width.
 const LONG_NAME = 12;
-const longest = (texts, least) => Math.max(least, ...texts.map((text) => Array.from(text).length));
+const longest = (texts, least) => Math.max(least, ...texts.map((text) => Array.from(text.replaceAll("\uFE0E", "")).length));
 
 // Up to so many tiles have room for the nicknames, and so many columns of Cricket.
 const NICKED_TILES = 4;

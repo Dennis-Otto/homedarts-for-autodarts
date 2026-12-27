@@ -13,6 +13,7 @@ import {
   language,
   pageHass,
   pageText,
+  refusalWords,
 } from "./texts.js";
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
@@ -373,14 +374,26 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .scoreboard:has(.lobby) > header:not(.keypad-switch) > .heading { min-width: 7em; }
     .scoreboard:has(.lobby) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
   }
-  /* On a phone, the button for full screen stays in the title's row as well, at the height of its
-     first line: so the game, the sound and the status have the row below for themselves. */
+  /* On a phone, the button for full screen stays in the title's row as well, so that the game, the
+     sound and the status have the row below for themselves. The row is as high as the button: one
+     that hung out of it would be cut off by the edge of the card or lie below the bar of Home
+     Assistant, and so would the ring of its focus. The title stands beside its middle, and breaks
+     even a single long word, as the name of a board can be one, before it lies on the buttons. */
   @container (max-width: 430px) {
     .scoreboard:not(.only) > header:not(.keypad-switch) { position: relative; }
-    .scoreboard:not(.only) > header:not(.keypad-switch) > .heading { flex: 1 0 100%; box-sizing: border-box; padding-inline-end: 52px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch) > .heading {
+      flex: 1 0 100%; box-sizing: border-box; min-height: 44px; align-content: center; padding-inline-end: 52px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .scoreboard:not(.only) > header:not(.keypad-switch, :has(.sound-open, .fullscreen-toggle:not([hidden]))) > .heading { min-height: 0; padding-inline-end: 0; }
     .scoreboard:not(.only) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
     .scoreboard:not(.only) > header:not(.keypad-switch) .fullscreen-toggle {
-      position: absolute; inset-block-start: 9px; inset-inline-end: 0; transform: translateY(-50%);
+      position: absolute; inset-block-start: 0; inset-inline-end: 0; width: 44px; height: 44px;
+    }
+    /* The band below says in big letters what the status says: a screen reader still has it here, and
+       the head is a row shorter. */
+    .scoreboard:not(.only):has(> .waits:not([hidden])) > header .pill {
+      position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
   }
   .scoreboard .meta { font-size: clamp(12px, 1.7cqi, 28px); }
@@ -478,7 +491,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     text-align: center; color: var(--ad-text); overflow-wrap: anywhere; hyphens: auto;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
-  .player.active .name::before { content: "▶ "; content: "▶ " / ""; color: var(--ad-accent-text); }
+  .player.active .name::before { content: "▶\uFE0E "; content: "▶\uFE0E " / ""; color: var(--ad-accent-text); }
   .big {
     font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
     color: var(--ad-text);
@@ -2770,20 +2783,8 @@ export function scoreboardCard(PadCard) {
       return this._hass.callService("homedarts", service, data, undefined, false);
     }
 
-    // Why the integration refused an action, in the language of the user as Home Assistant's
-    // toast says it, or the message of the answer.
     async _refusal(failure) {
-      const { translation_domain: domain, translation_key: key, translation_placeholders: values } = failure ?? {};
-      let text = "";
-      if (domain && key && typeof this._hass.loadBackendTranslation === "function") {
-        try {
-          const localize = await this._hass.loadBackendTranslation("exceptions", domain);
-          text = localize(`component.${domain}.exceptions.${key}.message`, values);
-        } catch {
-          // The message of the answer says it in English.
-        }
-      }
-      return text || failure?.message || this._t("lobby_start_failed");
+      return (await refusalWords(this._hass, failure)) || this._t("lobby_start_failed");
     }
 
     // Detection is stopped on a board that is online.

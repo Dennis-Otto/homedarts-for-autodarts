@@ -90,7 +90,7 @@ async function board({ household = USUAL, practice = X01, admin = true, config =
     root,
     part: (selector) => root.querySelector(selector),
     key: (key) => [...root.querySelectorAll("[data-key]")].find(({ dataset }) => dataset.key === key),
-    words: () => root.querySelector(".page").innerHTML.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
+    words: () => root.querySelector(".page").innerHTML.replace(/<svg data-sign="(\w+)"/g, " $1 $&").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
     async tap(key) {
       made.key(key).click();
       await settle();
@@ -157,10 +157,10 @@ test("a second tap on the button opens no second page", async () => {
 
 test("everybody switches the caller and its volume for this screen, also where the dashboard has none", async () => {
   const { card, tap, words, part, asked, key } = await board({ admin: false });
-  assert.match(words(), /^This screen 🔇 Caller is off − \+ Volume 100%/);
+  assert.match(words(), /^This screen muted Caller is off − \+ Volume 100%/);
   await tap("caller");
   assert.deepEqual([callerAudio.unlocked, screenChoices(DEVICE), card._config.caller], [true, { caller: true }, true]);
-  assert.match(words(), /🔊 Caller is on .*The browser's voice · Cheeky · Now and then/);
+  assert.match(words(), /speaker Caller is on .*The browser's voice · Cheeky · Now and then/);
   // The card was built anew below the page, which is still there.
   assert.equal(part("dialog").open, true);
   mock.timers.enable({ apis: ["setTimeout"] });
@@ -199,7 +199,7 @@ test("the page knows the speakers of the home: they speak for every screen, and 
   await settle();
   // The sound of this screen is off, and everybody hears the caller all the same.
   assert.equal(callerAudio.unlocked, false);
-  assert.match(words(), /🔊 Caller is on .* Cheeky · Now and then Comes from Cellar &lt;b&gt;, Kitchen, for every screen/);
+  assert.match(words(), /speaker Caller is on .* Cheeky · Now and then Comes from Cellar &lt;b&gt;, Kitchen, for every screen/);
   assert.doesNotMatch(words(), /The browser's voice · /);
   assert.match(words(), /📻 Speakers Cellar &lt;b&gt;, Kitchen ›/);
   // A tap on the volume is for this screen, and nobody says a word from the speaker for it.
@@ -213,7 +213,7 @@ test("the page knows the speakers of the home: they speak for every screen, and 
   await tap("caller");
   assert.deepEqual(speakers.at(-1), { type: "homedarts/speaker_mute", muted: true, device_id: DEVICE });
   sounds({ muted: true, on: false });
-  assert.match(words(), /🔇 Caller is off/);
+  assert.match(words(), /muted Caller is off/);
   assert.match(words(), /Speakers Cellar &lt;b&gt;, Kitchen · off/);
   assert.doesNotMatch(words(), /Comes from/);
   sounds({ chosen: false, names: [], on: false });
@@ -689,7 +689,7 @@ test("a look shows itself for ten seconds with the game that is on", async () =>
   await tap("open look");
   await settle();
   assert.equal(part("dialog").classList.contains("wide"), true);
-  assert.match(words(), /Standard Clear and fast.*Arcade Like a machine\. By Kim ▶ Try for 10 seconds/);
+  assert.match(words(), /Standard Clear and fast.*Arcade Like a machine\. By Kim play Try for 10 seconds/);
   assert.deepEqual([key("skin later").disabled, key("try later")], [true, undefined]);
   assert.deepEqual(
     [...root.querySelectorAll(".look img")].map(({ src }) => src),

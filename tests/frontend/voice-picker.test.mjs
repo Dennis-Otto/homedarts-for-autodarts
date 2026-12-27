@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, $$, settle, timers, window } from "./dom.mjs";
+import { $, $$, settle, signed, timers, window } from "./dom.mjs";
 import { allow, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, NO_BOTS, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
 
 const { document } = window;
@@ -196,8 +196,8 @@ test("files of somebody's own in a recorded pack are said to stay", async () => 
 test("each mood of a voice is there to hear, and how much feeling the pack gets", async () => {
   const { element, press, asked } = await picker({ engines: [{ ...PIPER, engine: "tts.moods", more: "de_DE-moody" }] });
   await press("Record a better voice");
-  const chips = () => $$(element, "[data-mood]").map((chip) => chip.textContent);
-  assert.deepEqual(chips(), ["▶ Calm", "▶ Shouts"]);
+  const chips = () => $$(element, "[data-mood]").map(signed);
+  assert.deepEqual(chips(), ["play Calm", "play Shouts"]);
   assert.match($(element, ".engine").textContent, /Piper has a voice with moods as well: de_DE-moody\. Update Piper/);
   await press("Shouts");
   // The mood as it is, whatever the pack gets.
@@ -832,15 +832,26 @@ test("a pack that has said what it may this month is no failure, and grows on", 
 });
 
 // The names as Home Assistant keeps them.
-function keeps(hass, names = [], players = []) {
+function keeps(hass, names = [], players = [], more = {}) {
   const { callWS } = hass;
-  const kept = { names, players, saved: [], learns: true };
+  const deletes = Object.fromEntries(players.map((name) => [name, [{ config_entry_id: "cellar", board: null }]]));
+  const kept = { names, players, deletes, away: [], rooms: [], saved: [], learns: true, deleted: [], refused: {}, answer: null, ...more };
   hass.callWS = async (message) => {
     if (message.type === "homedarts/save_voice_names") {
       kept.saved.push(message.names);
       kept.names = message.names;
+    } else if (message.type === "homedarts/greet_room") {
+      kept.rooms = kept.rooms.map((room) => (room.name === message.room ? { ...room, greeted: message.greeted } : room));
+    } else if (message.type === "call_service") {
+      const { service, service_data: { name, config_entry_id: board } } = message;
+      kept.deleted.push([service, name, board]);
+      await kept.answer;
+      if (kept.refused[board]) throw kept.refused[board];
+      kept.deletes[name] = kept.deletes[name].filter((one) => one.config_entry_id !== board);
+      if (!kept.deletes[name].length) kept.players = kept.players.filter((one) => one !== name);
     } else if (message.type !== "homedarts/voice_names") return callWS(message);
-    return { names: kept.names, players: kept.players, learns: kept.learns };
+    const { players: plays, deletes: on, away, rooms, learns } = kept;
+    return { names: kept.names, players: plays, deletes: on, away, rooms, learns };
   };
   return kept;
 }
@@ -872,10 +883,240 @@ test("names come ahead of time, typed or with a tap on somebody known", async ()
   assert.equal($(element, ".names").textContent, "Names and words (4)");
   await press("Remove Kim");
   assert.equal(names(element).includes("Kim"), false);
-  // Only somebody whom the voices don't know yet can go.
+  // Somebody who plays goes with everything, not just with the name.
   assert.equal(element.shadowRoot.querySelector('[aria-label="Remove Sam"]'), null);
   await press("Names and words");
   assert.equal($(element, "[data-names]"), null);
+});
+
+const headings = (element) => $$(element, ".box h4").map((one) => one.textContent);
+const label = (element) => element.shadowRoot.activeElement?.getAttribute("aria-label") ?? element.shadowRoot.activeElement?.textContent;
+
+async function sure(element) {
+  $(element, ".danger").click();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+}
+
+test("the names stand by where they come from, and a player goes after a question", async () => {
+  const { element, press, hass } = await picker();
+  const kept = keeps(hass, [ahead("Kim")], ["Robin", "Sam", "Toni"]);
+  // A guest who only plays along right now, without anything to delete.
+  kept.deletes.Toni = [];
+  await press("Names and words");
+  assert.deepEqual(headings(element), ["Typed in by you", "They play here"]);
+  assert.match(element.shadowRoot.textContent, /because these people play on your board\. ✕ deletes the whole player/);
+  assert.equal($(element, '[aria-label="Delete the player Toni"]'), null);
+  assert.deepEqual($$(element, ".danger"), []);
+
+  await press("Delete the player Robin");
+  const asks = () => $(element, ".box .box");
+  assert.equal(asks().getAttribute("aria-label"), "Delete Robin?");
+  assert.match(asks().textContent, /The statistics, badges and progress of Robin go for good/);
+  assert.doesNotMatch(asks().textContent, /Deleted on these boards|spoken the name/);
+  assert.equal($(element, '[aria-label="Delete the player Robin"]').getAttribute("aria-expanded"), "true");
+  assert.equal($(element, ".danger").textContent, "Delete");
+  assert.match($(element, "style").textContent, /button\.danger \{ background: var\(--error-color\)/);
+  // The keyboard begins with the answer that changes nothing, and comes back to the button.
+  assert.equal(label(element), "Cancel");
+  await press("Cancel");
+  assert.deepEqual([asks(), label(element), kept.deleted], [null, "Delete the player Robin", []]);
+  // A second tap on the same button closes the question as well, and so does Escape.
+  await press("Delete the player Robin");
+  await press("Delete the player Robin");
+  assert.deepEqual([asks(), label(element)], [null, "Delete the player Robin"]);
+  await press("Delete the player Robin");
+  const beyond = [];
+  const seen = ({ key }) => beyond.push(key);
+  document.addEventListener("keydown", seen);
+  const type = (key) => {
+    const event = new window.KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true });
+    element.shadowRoot.activeElement.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(type("a"), false);
+  assert.equal(type("Escape"), true);
+  assert.deepEqual([asks(), label(element)], [null, "Delete the player Robin"]);
+  // Without a question, it is the key of the dialog around the settings again.
+  assert.equal(type("Escape"), false);
+  document.removeEventListener("keydown", seen);
+  assert.deepEqual(beyond, ["a", "Escape"]);
+
+  await press("Delete the player Robin");
+  await sure(element);
+  assert.deepEqual(kept.deleted, [["delete_player", "Robin", "cellar"]]);
+  assert.deepEqual(names(element), ["Kim", "Sam", "Toni"]);
+  assert.equal($(element, "[role=status]").textContent, "Robin is deleted.");
+  // The next one who can go has the focus, and after the last one the list itself.
+  assert.equal(label(element), "Delete the player Sam");
+  await press("Delete the player Sam");
+  assert.equal($(element, "[role=status]"), null);
+  await sure(element);
+  assert.equal(label(element), "Names and words (1)");
+});
+
+test("with several boards, the question says which, and a refusal why", async () => {
+  const { element, press, hass } = await picker();
+  const boards = [{ config_entry_id: "one", board: "Cellar" }, { config_entry_id: "two", board: "Loft <b>" }];
+  const refusal = { translation_domain: "homedarts", translation_key: "player_in_tournament", translation_placeholders: { name: "Sam" } };
+  const kept = keeps(hass, [], ["Robin", "Sam"], { refused: { two: Object.assign(new Error("Validation error"), refusal) } });
+  kept.deletes = { Robin: [boards[0]], Sam: boards };
+  hass.loadBackendTranslation = async () => (key, { name }) => `${name}: ${key.split(".").at(-2)}`;
+  await press("Names and words");
+  await press("Delete the player Sam");
+  assert.match($(element, ".box .box").textContent, /Deleted on these boards: Cellar, Loft <b>\./);
+  await sure(element);
+  assert.deepEqual(kept.deleted.map(([, , board]) => board), ["one", "two"]);
+  // The question stays open and says it where somebody has just tapped.
+  assert.equal($(element, ".box .box .error").textContent, "Loft <b>: Sam: player_in_tournament");
+  assert.deepEqual([label(element), $(element, "[role=status]"), $$(element, ".error").length], ["Cancel", null, 1]);
+  // The next try is for the board that refused.
+  assert.match($(element, ".box .box").textContent, /Deleted on these boards: Loft <b>\./);
+  kept.refused = { two: {} };
+  const deleting = sure(element);
+  // Nobody deletes twice with a second tap.
+  assert.deepEqual([$(element, ".danger").disabled, $(element, ".error")], [true, null]);
+  await deleting;
+  assert.equal($(element, ".error").textContent, "Loft <b>: That did not work. Try again.");
+  await press("Cancel");
+  await press("Delete the player Sam");
+  assert.equal($(element, ".error"), null);
+  // Somebody else was faster: the player is gone, which is what was asked for.
+  kept.refused = { two: new Error("No player Sam") };
+  kept.players = ["Robin"];
+  await sure(element);
+  assert.deepEqual([names(element), $(element, ".error"), $(element, "[role=status]").textContent], [["Robin"], null, "Sam is deleted."]);
+});
+
+test("what the board answers about a player leaves the question about another one alone", async () => {
+  const { element, press, hass } = await picker();
+  const kept = keeps(hass, [], ["Lee", "Robin", "Sam"]);
+  await press("Names and words");
+  // Somebody deletes a player, cancels while the board still thinks, and goes on with `then`.
+  const slowly = async (name, then) => {
+    let answers;
+    kept.answer = new Promise((resolve) => { answers = resolve; });
+    await press(`Delete the player ${name}`);
+    const deleting = sure(element);
+    await press("Cancel");
+    await then();
+    await deleting;
+    answers();
+    for (let turn = 0; turn < 12; turn += 1) await settle();
+  };
+  const question = () => $(element, ".box .box")?.getAttribute("aria-label");
+  const about = (name) => async () => {
+    await press(`Delete the player ${name}`);
+    assert.equal($(element, ".danger").disabled, true);
+  };
+
+  // The board refuses: the words stand above, with the player they are about.
+  kept.refused = { cellar: { message: "Robin plays in the tournament." } };
+  await slowly("Robin", about("Sam"));
+  assert.deepEqual([question(), $(element, ".box .box .error"), label(element)], ["Delete Sam?", null, "Cancel"]);
+  assert.equal($(element, ".box > [role=alert]").textContent, "Delete Robin? Robin plays in the tournament.");
+  assert.equal($(element, ".danger").disabled, false);
+  await press("Cancel");
+  await press("Delete the player Lee");
+  assert.equal($(element, "[role=alert]"), null);
+  await press("Cancel");
+
+  // It does as it is told: the question about Sam stays, and nothing happens to Sam.
+  kept.refused = {};
+  await slowly("Robin", about("Sam"));
+  assert.deepEqual([question(), label(element), $(element, "[role=status]").textContent], ["Delete Sam?", "Cancel", "Robin is deleted."]);
+  assert.equal($(element, ".danger").disabled, false);
+  assert.deepEqual([names(element), kept.deleted.map(([, name]) => name)], [["Lee", "Sam"], ["Robin", "Robin"]]);
+  await press("Cancel");
+
+  // Without another question, the focus goes on as ever, but not away from what somebody does.
+  await slowly("Lee", async () => {});
+  assert.deepEqual([question(), label(element)], [undefined, "Delete the player Sam"]);
+  await slowly("Sam", async () => $(element, "[data-names]").focus());
+  assert.deepEqual([names(element), element.shadowRoot.activeElement], [[], $(element, "[data-names]")]);
+});
+
+test("a board that isn't loaded keeps the player, and the question and the answer say so", async () => {
+  const { element, press, hass } = await picker();
+  const on = [{ config_entry_id: "one", board: "Cellar" }];
+  const kept = keeps(hass, [], ["Robin", "Sam"], { deletes: { Robin: on, Sam: on }, away: ["Attic", "Loft <b>"] });
+  await press("Names and words");
+  await press("Delete the player Robin");
+  const stays = (name) => `Not loaded right now: Attic, Loft <b>. If ${name} plays there as well, the player stays there and is back in this list with the board.`;
+  const told = () => $$(element, ".box .box p").map((one) => one.textContent).slice(1);
+  assert.deepEqual(told(), ["Deleted on these boards: Cellar.", stays("Robin")]);
+  await sure(element);
+  assert.equal($(element, "[role=status]").textContent, `Robin is deleted on these boards: Cellar. ${stays("Robin")}`);
+  // The board has gone away as well before it could answer: nobody hears that the player is deleted.
+  await press("Delete the player Sam");
+  Object.assign(kept, { refused: { one: { message: "Not loaded" } }, players: [], away: ["Cellar"] });
+  await sure(element);
+  assert.match($(element, "[role=status]").textContent, /^Not loaded right now: Cellar\. If Sam plays there as well/);
+});
+
+test("a player stays in the list while Home Assistant is away", async () => {
+  const { element, press, hass } = await picker();
+  keeps(hass, [ahead("Kim")], ["Sam"]);
+  await press("Names and words");
+  await press("Delete the player Sam");
+  hass.callWS = () => Promise.reject(new Error("Connection lost"));
+  await sure(element);
+  assert.equal($(element, ".box .box .error").textContent, "Connection lost");
+  assert.deepEqual(names(element), ["Kim", "Sam"]);
+});
+
+test("a name that somebody has spoken outlives the player, and the question says so", async () => {
+  const packs = [{ pack: "Alan en", people: ["sam"] }, { pack: "Kim en", people: ["robin", "sam"] }, { pack: "Old" }];
+  const { element, press, hass } = await picker({ packs: packs.map((one) => ({ sounds: 300, recorded: true, missing: 0, budget: null, ...one })) });
+  keeps(hass, [], ["Lee", "Sam"]);
+  await press("Names and words");
+  await press("Delete the player Sam");
+  assert.match($(element, ".box .box").textContent, /Somebody has spoken the name Sam themselves \(voice: Alan en, Kim en\)/);
+  await press("Delete the player Lee");
+  assert.doesNotMatch($(element, ".box .box").textContent, /themselves/);
+  assert.equal($$(element, ".box .box").length, 1);
+  // Home Assistant may tell the names before it has told the packs.
+  element._packs = null;
+  await press("Delete the player Lee");
+  await press("Delete the player Sam");
+  assert.doesNotMatch($(element, ".box .box").textContent, /themselves/);
+  // Whoever closes the list hasn't left a question behind.
+  await press("Names and words");
+  await press("Names and words");
+  assert.deepEqual($$(element, ".box .box"), []);
+});
+
+test("the room is a group of its own, which the caller greets or leaves out", async () => {
+  const { element, press, hass } = await picker();
+  const rooms = [{ name: "Attic", greeted: true }, { name: "Cellar <1>", greeted: true }];
+  const kept = keeps(hass, [ahead("attic")], [], { rooms });
+  await press("Names and words");
+  assert.deepEqual(headings(element), ["Typed in by you", "The room"]);
+  assert.match(element.shadowRoot.textContent, /Your board hangs here, and the caller greets the room/);
+  assert.deepEqual(names(element), ["attic", "Attic", "Cellar <1>"]);
+  // It is spelled and heard like every name, where that isn't already above.
+  assert.deepEqual($$(element, "input[name=spoken]").map((one) => one.dataset.name), ["attic", "Cellar <1>"]);
+  kept.learns = false;
+  const cross = () => $(element, '[aria-label="Stop greeting Cellar <1>"]');
+  cross().focus();
+  await press("Stop greeting Cellar <1>");
+  assert.equal(cross(), null);
+  assert.deepEqual(names(element), ["attic", "Attic", "Cellar <1>The caller leaves it out."]);
+  assert.equal($(element, "[role=status]").textContent, "Saved.");
+  // The way back stands in the same place, and has the keyboard.
+  assert.equal(label(element), "Greet Cellar <1> again");
+  assert.equal(element.shadowRoot.activeElement.textContent, "Greet it again");
+  kept.learns = true;
+  await press("Greet Cellar <1> again");
+  assert.equal(label(element), "Stop greeting Cellar <1>");
+  assert.equal($(element, "[role=status]").textContent, "Saved. The voices are about to learn it.");
+});
+
+test("a page newer than Home Assistant still shows the names", async () => {
+  const { element, press, hass } = await picker();
+  const { callWS } = hass;
+  hass.callWS = (message) => (message.type === "homedarts/voice_names" ? Promise.resolve({ names: [], players: ["Sam"] }) : callWS(message));
+  await press("Names and words");
+  assert.deepEqual([names(element), headings(element), $$(element, "[data-act=ask]")], [["Sam"], ["They play here"], []]);
 });
 
 test("where no voice learns anything, the settings promise nothing, and a paid one has its price", async () => {
@@ -884,7 +1125,7 @@ test("where no voice learns anything, the settings promise nothing, and a paid o
   const { element, press, hass } = await picker({ packs });
   keeps(hass).learns = false;
   await press("Names and words");
-  assert.match(element.shadowRoot.textContent, /With a voice that costs money, all of it counts: each new name, each new spelling and each ▶\./);
+  assert.match(element.shadowRoot.textContent, /With a voice that costs money, all of it counts: each new name, each new spelling and each ▶\uFE0E\./);
   $(element, "[data-names]").value = "Kim";
   await press("Add");
   assert.equal($(element, "[role=status]").textContent, "Saved.");

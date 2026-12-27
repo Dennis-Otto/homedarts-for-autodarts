@@ -64,7 +64,7 @@ export const OWN = {
     at(-30, -36, face({ size: 8, look: [1, -1], mouth: "smile", eyes: "happy" })) + times(3, (index) => at(12 + index * 15, -28, travel(circle(0, 0, 4.5, "#43e07c", PLAIN), { y1: 0, y2: -9, y3: 0, takes: 0.6, after: index * 0.12 }))).replace(/^/, '<g class="think">') + "</g>" + come(box(2, -52, 56, 46, 3, "#12324a", PLAIN) + label(value ?? 42, 28, -15, 44, "#43e07c"), { o: 0, after: 1, takes: 0.1 }) + line("M0 -80V-94") + swing(circle(0, -96, 5, RED), { o: 0.3, takes: 0.7 }),
   jackpot: () =>
     path("M-84 78V-34Q-84 -86 0 -86T84 -34V78Z", RED) + path("M-60 -44Q-40 -72 0 -72T60 -44Z", GOLD) + star(0, -54, 11, WHITE) + box(-70, -32, 140, 60, 6, INK) +
-    times(3, (index) => at(-44 + index * 44, -2, box(-19, -24, 38, 48, 3, WHITE) + pane(-17, -22, 34, 44, come(label("7", 0, 15, 42, RED) + label("★", 0, -34, 30, GOLD) + label("7", 0, -82, 42, BLUE) + label("♥", 0, -130, 34, PINK) + label("7", 0, -178, 42, GREEN), { y: 178, takes: 0.6 + index * 0.4, ease: "cubic-bezier(.2,.7,.4,1.1)" })))) +
+    times(3, (index) => at(-44 + index * 44, -2, box(-19, -24, 38, 48, 3, WHITE) + pane(-17, -22, 34, 44, come(label("7", 0, 15, 42, RED) + label("★", 0, -34, 30, GOLD) + label("7", 0, -82, 42, BLUE) + label("♥\uFE0E", 0, -130, 34, PINK) + label("7", 0, -178, 42, GREEN), { y: 178, takes: 0.6 + index * 0.4, ease: "cubic-bezier(.2,.7,.4,1.1)" })))) +
     box(-50, 42, 100, 22, 4, "#a71d2a") + times(5, (index) => at(-34 + index * 17, 66, come(circle(0, 0, 10, GOLD), { y: -26, s: 0, after: 1.5 + index * 0.07 }))) + at(84, 14, come(line("M0 0H16V-44", INK, 8) + circle(16, -52, 11, GOLD), { r: 50, takes: 0.5 })),
   thirteen: () =>
     circle(-66, -48, 26, "#fff3b0") + line("M-124 62H124", INK, 6) +

@@ -17,6 +17,7 @@ import { libraryVoices } from "./library-voices.js";
 import { newVoice } from "./new-voice.js";
 import { profileNames } from "./players.js";
 import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
+import { sign } from "./signs.js";
 import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
 import { VoiceNames } from "./voice-names.js";
 
@@ -71,6 +72,7 @@ export const VOICE_CSS = `
   button, a { box-sizing: border-box; min-height: 40px; padding: 8px 14px; border-radius: 20px; font: inherit; cursor: pointer;
     color: var(--primary-text-color); background: none; border: 1px solid var(--divider-color); text-decoration: none; }
   button.main { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+  button.danger { background: var(--error-color); border-color: var(--error-color); color: #fff; }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .engine > .wide { flex-basis: 100%; min-width: 0; }
@@ -83,12 +85,18 @@ export const VOICE_CSS = `
   .add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .text textarea, .add textarea { flex: 1 1 180px; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; font: inherit; resize: vertical;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
+  .box h4 { margin: 16px 0 0; font-size: 14px; font-weight: 600; }
+  .box h4 + p { margin-top: 4px; }
+  .box:has(> .chips > .danger) { border-color: var(--error-color); }
   /* The place of the last button stays free where there is none, so that the fields stand below each other. */
   .name { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 40px; align-items: center; gap: 6px; padding: 4px 0; }
   .name span { overflow-wrap: anywhere; }
   .name input { width: auto; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
+  .name small { display: block; color: var(--secondary-text-color); }
   .name button { padding: 8px 0; }
+  .name .last { grid-column: 4; }
+  .name .again { grid-column: 2 / -1; justify-self: end; padding: 8px 14px; }
   .names, .better { margin-top: 8px; }
   .names { margin-right: 12px; }
   .box { margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
@@ -205,8 +213,15 @@ export function voiceElements(Base) {
         this._typed(dataset.fills);
         if (dataset.fills === "words") this._showWhole(target);
       });
-      this.shadowRoot.addEventListener("keydown", ({ key, target: { dataset } }) => {
+      this.shadowRoot.addEventListener("keydown", (event) => {
+        const { key, target: { dataset } } = event;
         if (key === "Enter" && dataset.enter) this[dataset.enter]();
+        const no = key === "Escape" && this._asks !== null && this._field("no");
+        if (!no) return;
+        // The question closes, and the dialog of the settings around it stays.
+        event.preventDefault();
+        event.stopPropagation();
+        this._keep(no.dataset);
       });
     }
 
@@ -465,6 +480,10 @@ export function voiceElements(Base) {
       if (act === "toggle") await this._people.toggle();
       if (act === "add") await this._people.add(name);
       if (act === "drop") await this._people.drop(name);
+      if (act === "ask") this._people.ask(name);
+      if (act === "delete") await this._people.remove(name);
+      if (act === "leave") await this._people.greet(name, false);
+      if (act === "greet") await this._people.greet(name, true);
       if (act === "listen") await this._hear(name, this._field(`spoken ${name}`).value.trim());
       if (act === "typed") {
         const field = this._field("typed");
@@ -652,7 +671,7 @@ export function voiceElements(Base) {
     // Whoever deletes a pack hears first what goes with it, and who is left without it.
     async _askDelete({ pack }) {
       if (this._asks === pack) {
-        this._keep({ focus: `delete ${pack}` });
+        this._keep({ back: `delete ${pack}` });
         return;
       }
       this._error = "";
@@ -672,9 +691,9 @@ export function voiceElements(Base) {
       this._draw();
     }
 
-    _keep({ focus }) {
+    _keep({ back }) {
       this._askAbout(null);
-      this._focusOn(focus);
+      this._focusOn(back);
     }
 
     async _delete({ pack }) {
@@ -877,10 +896,12 @@ export function voiceElements(Base) {
       return `<fieldset class="feeling"><legend>${escapeHtml(this._t("voice_deleted"))}</legend>${rows.join("")}</fieldset>`;
     }
 
-    _sure(ask, words, yes, focus, no = "voice_delete_no") {
+    // A question in place: what goes along, `back` is the button that asked, and `wrong` why it
+    // didn't work out.
+    _sure(ask, words, yes, back, no = "voice_delete_no", wrong = "") {
       const lines = words.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
-      return `<div class="box" role="group" aria-label="${escapeHtml(ask)}"><strong>${escapeHtml(ask)}</strong>${lines}
-        <div class="chips">${yes}${this._button("_keep", no, "keep", { focus })}</div></div>`;
+      return `<div class="box" role="group" aria-label="${escapeHtml(ask)}"><strong>${escapeHtml(ask)}</strong>${lines}${wrong && `<p class="error" role="alert">${escapeHtml(wrong)}</p>`}
+        <div class="chips">${yes}${this._button("_keep", no, "no", { back })}</div></div>`;
     }
 
     // What a pack may cost, for whoever changes their mind or has never been asked.
@@ -920,7 +941,7 @@ export function voiceElements(Base) {
       const focus = escapeHtml(value);
       const listen = sample
         ? `<button type="button" data-do="${sample}" data-pack="${focus}" data-focus="listen ${focus}" ` +
-          `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>`
+          `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">${sign("play")} ${escapeHtml(this._t("voice_listen"))}</button>`
         : "";
       return `<div class="voice"><label><input type="radio" name="voice" value="${focus}" data-focus="voice ${focus}"${checked ? " checked" : ""}>
         <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label><div class="does">${more}${listen}</div>${note ? `<p>${escapeHtml(note)}</p>` : ""}</div>`;
@@ -1112,7 +1133,7 @@ export function voiceElements(Base) {
         ${this._costs(engine, index)}
         ${this._speaking === index ? `<div><p role="status">${escapeHtml(this._t("voice_speaking"))}</p></div>` : ""}
         <button type="button" data-do="_engine" data-index="${index}" data-focus="sample ${index}"
-          aria-label="${escapeHtml(this._t("voice_listen_to", engine))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>
+          aria-label="${escapeHtml(this._t("voice_listen_to", engine))}">${sign("play")} ${escapeHtml(this._t("voice_listen"))}</button>
         <button type="button" class="main" data-do="_record" data-index="${index}" data-focus="record ${index}">${escapeHtml(this._t("voice_record"))}</button>`;
     }
 
@@ -1122,7 +1143,7 @@ export function voiceElements(Base) {
       const chips = moods.map(
         (mood) =>
           `<button type="button" data-do="_mood" data-index="${index}" data-mood="${mood}" data-focus="mood ${index} ${mood}">` +
-          `▶ ${escapeHtml(this._t(`voice_mood_${mood}`))}</button>`,
+          `${sign("play")} ${escapeHtml(this._t(`voice_mood_${mood}`))}</button>`,
       );
       return `<div><p>${escapeHtml(this._t("voice_moods"))}</p><div class="chips">${chips.join("")}</div></div>`;
     }

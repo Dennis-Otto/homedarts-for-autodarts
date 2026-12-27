@@ -11,6 +11,7 @@ import { entityIndex } from "./entities.js";
 import { Hand } from "./hand.js";
 import { profileNames } from "./players.js";
 import { sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { sign } from "./signs.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
 import { sampleContext, VOICE_CSS } from "./voice-picker.js";
 
@@ -251,7 +252,7 @@ export function sayingsElements(Base) {
         const heard = nice ? value === "nice" : value !== "unfiltered" || cheek === value;
         const some = heard && sayings.some((saying) => saying.cheek === value && !settings.banned.includes(saying.id));
         const sample = some
-          ? `<button type="button" data-level="${value}" data-key="level ${value}" aria-label="${t("sayings_listen", { words: this._t(`sayings_${value}`) })}">▶</button>`
+          ? `<button type="button" data-level="${value}" data-key="level ${value}" aria-label="${t("sayings_listen", { words: this._t(`sayings_${value}`) })}">${sign("play")}</button>`
           : "";
         return `<div class="level">${option}${sample}</div>`;
       }).join("");
@@ -285,7 +286,7 @@ export function sayingsElements(Base) {
         const hint = cheek === "nice" ? "" : this._t(`sayings_${cheek}`);
         return (
           `<li>${this._option("checkbox", "saying", id, !off, off ? `<span class="off">${words}</span>` : words, { hint })}` +
-          `<button type="button" data-sample="${escapeHtml(id)}" data-key="${escapeHtml(`sample ${id}`)}" aria-label="${escapeHtml(this._t("sayings_listen", { words: spoken }))}">▶</button></li>`
+          `<button type="button" data-sample="${escapeHtml(id)}" data-key="${escapeHtml(`sample ${id}`)}" aria-label="${escapeHtml(this._t("sayings_listen", { words: spoken }))}">${sign("play")}</button></li>`
         );
       };
       return moments

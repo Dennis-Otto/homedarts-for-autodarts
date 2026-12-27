@@ -90,7 +90,9 @@ from .voice_names import (
     MAX_NAMES,
     SPOKEN_LENGTH,
     KnownName,
+    async_greet,
     async_save_names,
+    greets,
     known_names,
     spoken_as,
 )
@@ -151,6 +153,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_record_voice)
     websocket_api.async_register_command(hass, ws_voice_names)
     websocket_api.async_register_command(hass, ws_save_voice_names)
+    websocket_api.async_register_command(hass, ws_greet_room)
     websocket_api.async_register_command(hass, ws_voice_budget)
     websocket_api.async_register_command(hass, ws_stop_recording)
     websocket_api.async_register_command(hass, ws_films)
@@ -1329,16 +1332,59 @@ def ws_controls(
     )
 
 
+def _away(hass: HomeAssistant) -> list[str]:
+    """The boards that aren't loaded, by name: one that is switched off or can't start keeps
+    its players, and nobody can delete them there."""
+    names = []
+    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+        if entry.state is ConfigEntryState.LOADED:
+            continue
+        board = (DOMAIN, entry.data.get(CONF_BOARD_ID))
+        devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        called = [
+            device.name_by_user or device.name
+            for device in devices
+            if board in device.identifiers
+        ]
+        names.append(next(filter(None, called), entry.title))
+    return sorted(names)
+
+
 def _names_told(hass: HomeAssistant, names: list[KnownName]) -> dict[str, Any]:
     """The names typed in ahead of time and the spellings, and whom the voices know
-    anyway: those who play."""
+    anyway: those who play, written as whoever plays now or played last writes it, each with
+    the boards that can delete them, and the rooms of the boards, with whether the host
+    greets them. A board has its name there where it isn't the only one."""
     ahead = {name.key for name in names if name.ahead}
-    known = {name.strip() for name in players(hass)[0]}
+    boards = {
+        entry.entry_id: entry.runtime_data.local
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+    }
+    away = _away(hass)
+    rooms = {KnownName(area).key: area for b in boards.values() if (area := b.area())}
+    plays: dict[str, list[dict[str, str | None]]] = {}
+    # They come in the order in which they played, so the first spelling is the newest.
+    newest = {KnownName(one).key: one for one in reversed(players(hass)[0])}
+    for key, name in newest.items():
+        on = [
+            {
+                "config_entry_id": entry_id,
+                "board": board.board_name() if len(boards) + len(away) > 1 else None,
+            }
+            for entry_id, board in boards.items()
+            if board.games.knows(name)
+        ]
+        if key not in ahead and (on or key not in rooms):
+            plays[name.strip()] = on
     return {
         "names": [asdict(name) for name in names],
-        "players": sorted(
-            (name for name in known if name.lower() not in ahead), key=str.casefold
-        ),
+        "players": sorted(plays, key=str.casefold),
+        "deletes": plays,
+        "away": away,
+        "rooms": [
+            {"name": rooms[key], "greeted": greets(hass, rooms[key])}
+            for key in sorted(rooms)
+        ],
     }
 
 
@@ -1381,6 +1427,27 @@ async def ws_save_voice_names(
     learns = await async_learns(hass)
     async_names_changed(hass)
     connection.send_result(msg["id"], {**_names_told(hass, names), "learns": learns})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/greet_room",
+        vol.Required("room"): vol.All(str, vol.Length(min=1, max=255)),
+        vol.Required("greeted"): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_greet_room(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Let the host greet the room of a board, or leave it out, whose name the voices then
+    forget. The answer is that of the names."""
+    await async_greet(hass, msg["room"], msg["greeted"])
+    learns = await async_learns(hass)
+    async_names_changed(hass)
+    told = _names_told(hass, known_names(hass))
+    connection.send_result(msg["id"], {**told, "learns": learns})
 
 
 @websocket_api.websocket_command(

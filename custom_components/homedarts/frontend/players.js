@@ -667,7 +667,7 @@ export function sparkline(values) {
   );
 }
 
-const TREND_ARROWS = { up: "↗", down: "↘", steady: "→" };
+const TREND_ARROWS = { up: "↗\uFE0E", down: "↘\uFE0E", steady: "→" };
 
 export function trendsHtml(players, ui) {
   const { t, format, percent } = ui;

@@ -12,6 +12,7 @@ import { chooseHere, layered, screenChoices } from "./moods.js";
 import { styles } from "./older-browsers.js";
 import { keepHere, keptHere, onCast, readColor } from "./page.js";
 import { showConfig, showLoader } from "./showtime.js";
+import { sign } from "./signs.js";
 import { cssColor, documentation, escapeHtml, fill, language, learn, translate } from "./texts.js";
 
 const SOUND_TOOLS = {
@@ -32,6 +33,7 @@ const SOUND_TOOLS = {
   readColor,
   screenChoices,
   showConfig,
+  sign,
   styles,
   translate,
   voicePackName,
@@ -59,10 +61,10 @@ export const SOUND_BUTTON_CSS = `
   @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) { .sound-open span { display: none; } }
   @container (max-width: 430px) {
     .scoreboard:not(.only) > header:not(.keypad-switch) .sound-open {
-      position: absolute; inset-block-start: 9px; inset-inline-end: 52px; transform: translateY(-50%); width: 44px; height: 44px; min-height: 0; padding: 0;
+      position: absolute; inset-block-start: 0; inset-inline-end: 52px; width: 44px; height: 44px; min-height: 0; padding: 0;
     }
     .scoreboard:not(.only) > header:not(.keypad-switch):has(.fullscreen-toggle[hidden]) .sound-open { inset-inline-end: 0; }
-    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open) > .heading { padding-inline-end: 104px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open):has(.fullscreen-toggle:not([hidden])) > .heading { padding-inline-end: 104px; }
   }
 `;
 

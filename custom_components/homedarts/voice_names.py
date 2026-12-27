@@ -7,6 +7,9 @@ of time, for every voice that somebody recorded there. Such a name stays althoug
 has a profile with it. A name that a voice reads wrong gets a spelling for the voices alone:
 "Schwann" for Siobhan, say, while the scoreboard goes on writing it as it is.
 
+The host greets the room where a board hangs as well, by the name of its area, unless
+somebody has taken that off the list: then no line has it, and no voice records it.
+
 The list belongs to the household and to no pack: a new voice knows it from the start. It
 stays in the storage of Home Assistant and goes only where the names of the players go, to
 the engines that somebody chose for their voices.
@@ -26,6 +29,8 @@ from .const import DOMAIN
 from .profiles import NAME_LENGTH, clean_name
 
 NAMES: HassKey[list[KnownName]] = HassKey(f"{DOMAIN}_voice_known_names")
+# The rooms that the host doesn't greet, by the keys of their names.
+LEFT_OUT: HassKey[set[str]] = HassKey(f"{DOMAIN}_rooms_left_out")
 STORAGE_KEY = f"{DOMAIN}.voice_names"
 # As many names as anybody types in.
 MAX_NAMES = 200
@@ -57,11 +62,23 @@ async def async_load_names(hass: HomeAssistant) -> None:
     release knows of a name is left out."""
     saved = await _store(hass).async_load() or {}
     hass.data[NAMES] = cleaned(saved.get("names", []))
+    hass.data[LEFT_OUT] = set(saved.get("rooms_left_out", []))
+
+
+async def _async_save(hass: HomeAssistant) -> None:
+    """Keep what somebody has said of the names. A release that knows nothing of the rooms
+    leaves them out of what it reads."""
+    names = [asdict(name) for name in known_names(hass)]
+    rooms = sorted(hass.data.get(LEFT_OUT, ()))
+    await _store(hass).async_save(
+        {"names": names, **({"rooms_left_out": rooms} if rooms else {})}
+    )
 
 
 async def async_remove_names(hass: HomeAssistant) -> None:
     """The last board is gone, and the names go with it."""
     hass.data.pop(NAMES, None)
+    hass.data.pop(LEFT_OUT, None)
     await _store(hass).async_remove()
 
 
@@ -89,8 +106,21 @@ async def async_save_names(
 ) -> list[KnownName]:
     """Keep the list, and return it as it is kept."""
     known = hass.data[NAMES] = cleaned(names)
-    await _store(hass).async_save({"names": [asdict(name) for name in known]})
+    await _async_save(hass)
     return known
+
+
+@callback
+def greets(hass: HomeAssistant, room: str) -> bool:
+    """Whether the host greets a room, as it does until somebody says otherwise."""
+    return KnownName(room).key not in hass.data.get(LEFT_OUT, ())
+
+
+async def async_greet(hass: HomeAssistant, room: str, greeted: bool) -> None:
+    """Greet a room from now on, or leave it out."""
+    left_out = hass.data.setdefault(LEFT_OUT, set())
+    (left_out.discard if greeted else left_out.add)(KnownName(room).key)
+    await _async_save(hass)
 
 
 async def async_forget_name(hass: HomeAssistant, name: str) -> None:
