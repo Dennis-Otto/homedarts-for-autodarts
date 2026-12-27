@@ -106,7 +106,7 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
     <img src="images/de/scoreboard-portrait.png" alt="Die Anzeigetafel auf einem Tablet im Hochformat: die Cricket-Kreidetafel von Alex und Sam mit T19 als nächstem Ziel und der aktuellen Aufnahme am unteren Rand" width="400">
 
-- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte von oben bis unten ein. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
+- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
 - **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
 
@@ -139,7 +139,7 @@ Die Anzeigetafel zeigt immer, was gespielt wird, und der Spieler am Board ist he
 - **Ausbullen:** Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft
 - **Trainingsspiele:** Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote
 
-Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und ihre Punkte, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100 und bei neun Marks in Cricket. An ihrer Stelle spielt die Anzeigetafel [eigene Filme](films.de.md), etwa einen Clip von ein paar Sekunden für die 180. *Feiern mit: Nichts* in den Einstellungen der Karte schaltet alles davon ab, und mit reduzierter Bewegung im System bleibt es aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
+Am unteren Rand stehen die drei Darts der aktuellen Aufnahme und [was sie im Spiel wert sind](cards.de.md#was-die-aufnahme-wert-ist), etwa *6 Marks* bei Cricket, und solange das Board leer ist, die letzte Aufnahme; ein Tipp auf einen Dart [korrigiert ihn](#darts-korrigieren-und-eingeben). Beim Spielen bewegt sich nichts: Die Kacheln behalten ihre Höhe vom ersten Dart bis zum Game Shot. Große Momente werden darüber gefeiert, ohne etwas zu verschieben und nach zweieinhalb Sekunden wieder weg: Konfetti und ein goldenes Leuchten bei einer 180, Konfetti beim Game Shot und beim Match, ein Leuchten bei einer Aufnahme ab 100, bei Cricket ab fünf Marks. An ihrer Stelle spielt die Anzeigetafel [eigene Filme](films.de.md), etwa einen Clip von ein paar Sekunden für die 180. *Feiern mit: Nichts* in den Einstellungen der Karte schaltet alles davon ab, und mit reduzierter Bewegung im System bleibt es aus. Ist ein Match entschieden, nennt ein Banner den Sieger mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, und nach einem X01- oder Cricket-Match tritt die [Match-Zusammenfassung](games.de.md#match-zusammenfassung) an die Stelle der Spieler: Averages, Checkout-Quote, höchster Checkout, 180er und das beste Leg aller Spieler.
 
 <img src="images/de/celebration.webp" alt="Animation: eine 180 auf der Anzeigetafel. Alex wirft drei Triple 20, ein goldenes Leuchten erhellt die Anzeigetafel und Konfetti fliegt aus ihrer Mitte, dann zeigt die Anzeigetafel 321 wie zuvor" width="760">
 
@@ -234,7 +234,34 @@ Ein Bildschirm, der weg war, auf einer anderen Ansicht oder ohne seine Verbindun
 
 Zwei Anzeigetafeln desselben Boards in einer Ansicht, etwa eine große und eine kleinere daneben, sagen jede Ansage einmal an: Ein Tipp auf **Caller** schaltet den Caller für beide ein, und was die eine angesagt hat, lässt die andere aus. Eine Ansage, die nur eine von beiden macht, weil die andere diese Art von Ansage ausgeschaltet hat, sagt diese eine an. Einen Dart oder einen Weg, den beide verschieden ansagen, etwa einen Dart mit seinem Feld auf der einen und mit seinen Punkten auf der anderen, sagt eine von beiden einmal an, mit ihren Worten.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match` und `call_sounds` schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds` und [`call_sayings`](#mehr-als-zahlen-sprüche) schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+
+### Mehr als Zahlen: Sprüche
+
+Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Darts in der Wand, serviert bei einer 26 Frühstück, lobt jeden, der sich wieder fängt, und fragt, wo du bleibst, wenn du dran bist.
+
+> „26.“ „Mit Ei oder ohne?“
+
+- **Wann:** nach drei Fehlwürfen, sehr wenigen Punkten, einer 26, einer guten oder einer überragenden Aufnahme, beim Überwerfen und bei einem Double, das immer wieder nicht fällt, wenn jemand aufholt oder ein Vorsprung schmilzt, am Ende eines Legs und eines Matches, bei einer Revanche, zu Beginn des Abends und spät in der Nacht. Auch der Bot bekommt etwas ab, von einem, der selbst eine Maschine ist: wenn er hochfährt, wenn er trifft und danebenwirft, und wenn einer, der sich dir anpasst, aufdreht oder nachlässt. Auch die Uhr sieht er: Wer viel schneller wirft als sonst, bekommt etwas zu hören, und wer lange mit dem Dart in der Hand dasteht, auch. Gemessen wird jeder an seinem eigenen Tempo. Wirft niemand, obwohl jemand dran ist, fragt er nach. Wer einfach langsam ist, hört das an einem Abend nur einmal, denn dann kennt der Caller dein Tempo; wer immer wieder verschwindet, höchstens dreimal, mit Pausen dazwischen.
+- **Er ist nie im Weg.** Ein Spruch füllt nur eine Stille: Dein nächster Dart beendet ihn sofort, jede Ansage geht vor, und vor einem Dart, der das Match gewinnen kann, sagt er in keinem Spiel etwas. Ein Film oder ein Skin mit einem eigenen Ton tritt an seine Stelle. War das Tablet kurz ohne WLAN, holt er nichts nach.
+- **Er ist fair.** Niemand wird zweimal geneckt, ohne dass dazwischen etwas Nettes kommt, niemand hört mehr als zwei hintereinander, solange andere mitspielen, auch wer führt, bekommt etwas ab, und nach mehreren schwachen Aufnahmen kommt etwas Freundliches. Kein Spruch kommt an einem Abend zweimal, solange noch andere seiner Art da sind.
+- **Das Publikum macht mit:** Es raunt, klatscht oder macht „psst“, und ab und zu lacht es über einen Spruch. `call_sounds: false` lässt es weg, zusammen mit dem Jubel bei einer 180.
+
+Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, steht in den Einstellungen des Callers unter **Sprüche**. Das Board merkt es sich für alle seine Bildschirme:
+
+| Einstellung | Auswahl |
+| --- | --- |
+| Wie oft | *Nie*, *Ab und zu* (etwa bei jeder achten Aufnahme, die Vorgabe), *Oft* (etwa bei jeder fünften) oder *Bei jeder Gelegenheit* (bei jeder zweiten oder dritten) |
+| Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest |
+| Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus. Auch ein Backup, das du wiederherstellst, nimmt die Sperre nicht ab und macht den Caller nicht frecher, als er gerade ist |
+| Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot |
+| Die Liste | Alle Sprüche, die bei deiner Einstellung vorkommen, nach Anlässen, jeder mit einem Schalter und einer Hörprobe. Von den frecheren steht nur da, wie viele es sind |
+
+<img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste der Sprüche" width="520">
+
+**Einen Spruch satt?** Das 👎 neben der Taste des Callers erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
+
+Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann, und die Zahl der Zeichen steht daneben. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
 
 ### Für blinde und sehbehinderte Spieler
 
@@ -308,16 +335,26 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 
 ### ElevenLabs
 
-[ElevenLabs](https://elevenlabs.io/) hat Stimmen, die schauspielern. Das ist ein Dienst im Internet mit einem kostenlosen Konto von 10.000 Zeichen im Monat, und eine ganze Stimme zählt etwa 7.000.
+[ElevenLabs](https://elevenlabs.io/) hat Stimmen, die schauspielern. Das ist ein Dienst im Internet mit einem kostenlosen Konto von 10.000 Zeichen im Monat. Wie viel eine ganze Stimme zählt, hängt von **So soll er rufen** ab und davon, wie frech seine [Sprüche](#mehr-als-zahlen-sprüche) sein dürfen; auf Deutsch sind es etwa:
+
+| Was er sagt | Zeichen |
+| --- | --- |
+| **Sachlich**, nur was ein Schiedsrichter sagt | 4.800 |
+| **Lebendig**, ohne Sprüche | 7.000 |
+| mit den netten Sprüchen | 13.400 |
+| auch mit den frechen | 18.200 |
+| ohne Filter | 20.800 |
+
+Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und viele Sprüche, und den Rest in den Monaten danach.
 
 1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
 3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören.
 4. Setz das Limit: wie viele Zeichen ElevenLabs im Monat höchstens zählen darf. Beantworte, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden, und tippe auf **Diese Stimme aufnehmen**.
 
-- **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen die ganze Stimme zählt und wie viele dein Konto noch hat. Das günstigere Modell, *Turbo*, zählt die Hälfte.
+- **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen noch aufzunehmen sind, wie viele davon in den Monat passen und wie viele dein Konto noch hat. Eine Stimme, die zum Teil schon da ist, zählt nur, was ihr fehlt. Das günstigere Modell, *Turbo*, zählt die Hälfte.
 - **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
-- **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Weil die wichtigsten Ansagen zuerst kommen, ist das das meiste eines Spiels. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
+- **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Das ist das meiste eines Spiels: Zuerst kommen die Namen, dann die Punkte und die Ansagen der großen Momente, dann die Sprüche, die du am häufigsten hörst, vor den seltenen. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
 - **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
 - **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben und die Namen neuer Spieler zählen dann zusammen höchstens 500 Zeichen im Monat.
 - **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
@@ -352,6 +389,7 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Das nächste Ziel | `bs_target_is`, dann das Ziel: `20` oder `s20`, `d16`, `t20`, `bs_any_double` für ein beliebiges Double, `bull` für das Bull und `bullseye` für das Bullseye allein |
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
 | Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen, `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2`; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
+| Nur dort: ein [Spruch](#mehr-als-zahlen-sprüche) | `say_` und seine Kennung, etwa `say_de_bust_01`; steht der Name eines Spielers darin, die Teile um den Namen, `say_de_wait_01_1` |
 | Nur dort: alles andere | `leave_yourself` und eine Punktzahl, `bs_any_triple`, `player_1` bis `player_4` für Spieler ohne Namen, `bot`, `caller_on` |
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.

@@ -219,6 +219,10 @@ def decided(events, how, sets) -> Iterator[dict]:
             }
 
 
+def worth(value, unit=None) -> dict:
+    return {"value": int(value), "unit": unit or "points"}
+
+
 def in_order(facts) -> list[dict]:
     return sorted(facts, key=lambda fact: json.dumps(fact, sort_keys=True))
 
@@ -241,6 +245,8 @@ class Player:
         self.attempted = 0
         # The targets done before this visit.
         self.done = 0
+        # The state in which the visit began.
+        self.began: dict[str, Any] = {}
 
     def aim(self, state) -> str:
         """Mostly a bed that the game wants, so that games end."""
@@ -280,8 +286,9 @@ class Player:
             anew = copy.deepcopy(self.practice)
             anew.drills[anew.drill].reset()
             before = anew.snapshot()
-        if before["drill"] and not self.beds:
-            self.done = before["drill"].get("progress", 0)
+        if not self.beds:
+            self.began = before
+            self.done = (before["drill"] or {}).get("progress", 0)
         done = self.complete(before) or (self.beds and self.rng.random() < 0.05)
         expected = self.pull(before) if done else self.throw(before)
         if before.get("needs_players"):
@@ -311,7 +318,43 @@ class Player:
             "scored": scored,
             "marks": None if bull_off else state.get("visit_marks"),
             "bust": (state["drill"] or state).get("bust") is True,
+            "worth": None if bull_off else self.worth(up, state, scored),
         }
+
+    def worth(self, up, state, scored) -> dict:
+        """What the visit brought, from the state in which it began and the one now."""
+        if drill := state["drill"]:
+            return self.trained(self.began["drill"], drill)
+        kind = state["game"]
+        if "visit_marks" in state:
+            return worth(state["visit_marks"], "marks")
+        had, has = (item["scores"] for item in (self.began, state))
+        own, now = had[up - 1], has[up - 1]
+        if kind == "round_the_world":
+            return worth(now["progress"] - own["progress"], "hits")
+        if kind != "killer":
+            return worth(scored, {"golf": "strokes", "baseball": "runs"}.get(kind))
+        if self.began["phase"] == "choose":
+            return worth(now["number"] or 0, "number")
+        lost = {
+            row["player"]: row["lives"] - left["lives"]
+            for row, left in zip(had, has, strict=True)
+        }
+        own_life = lost.pop(up)
+        if any(lost.values()) or own_life:
+            return worth(sum(lost.values()) or -own_life, "lives")
+        return worth(0, "lives") if own["killer"] else worth(now["killer"], "killer")
+
+    def trained(self, had, has) -> dict:
+        if "remaining" in has:
+            return worth(had["remaining"] - has["remaining"])
+        if has["drill"] in ("around_the_clock", "doubles"):
+            return worth(has["progress"] - had["progress"], "hits")
+        points = has["score"] - had["score"]
+        if has["drill"] == "bobs_27" and not points:
+            # Bob's 27 takes the double off, which the state shows after the takeout.
+            points = -score(dart(had["target"]))
+        return worth(points)
 
     def attempt(self, drill, success) -> dict:
         """An attempt at a finish that ended."""
@@ -791,13 +834,26 @@ def test_a_visit_entered_as_its_score_is_told_in_one_step():
     assert types(told) == ["visit"]
     entered = {"seat": 1, "dart": None, "beds": [None] * 3, "marks": None}
     assert of(told, "visit") == [
-        {**entered, "points": 180, "scored": 180, "bust": False}
+        {
+            **entered,
+            "points": 180,
+            "scored": 180,
+            "bust": False,
+            "worth": worth(180),
+        }
     ]
     games.practice.players[1].remaining = 32
     told = enter(games, 100)
     assert types(told) == ["bust", "visit"]
     assert of(told, "visit") == [
-        {**entered, "seat": 2, "points": 100, "scored": 0, "bust": True}
+        {
+            **entered,
+            "seat": 2,
+            "points": 100,
+            "scored": 0,
+            "bust": True,
+            "worth": worth(0),
+        }
     ]
     games.practice.players[0].remaining = 40
     told = enter(games, 40, 1, 1, True)

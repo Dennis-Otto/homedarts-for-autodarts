@@ -59,6 +59,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .profiles import Profiles, clean_name, renamed_seats
+from .sayings import Sayings
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -379,6 +380,8 @@ class PracticeGame:
         self.evening = Evening()
         # The small surprises of the visits, see tricks.py.
         self.tricks = Tricks(self.evening)
+        # What the caller has to say besides the numbers, see sayings.py.
+        self.sayings = Sayings(self.evening, self._luck)
         # The number of the visit at the board, which grows with every visit and leg
         # and comes back with an undo, and that of the first visit of the match.
         self.visit_id = 1
@@ -394,6 +397,11 @@ class PracticeGame:
         # Darts of the current visit thrown before the leg began.
         self._skip = 0
         self._announced: str | None = None
+
+    def _luck(self, visit: int) -> random.Random:
+        """Chance for the sayings of a visit, the same however often it is asked."""
+        self.tricks.rolls(visit)
+        return random.Random(f"{self.tricks.seed}.{visit}.saying")
 
     @property
     def goes_on(self) -> bool:
@@ -572,6 +580,7 @@ class PracticeGame:
         self.facts.restore(saved.get("moments"))
         tricks = saved.get("tricks")
         self.tricks.restore(tricks)
+        self.sayings.restore(saved.get("sayings"))
         if "evening" in saved:
             self.evening.restore(saved["evening"])
         else:
@@ -643,6 +652,7 @@ class PracticeGame:
             "serial": self.serial,
             "moments": self.facts.stored(),
             "tricks": self.tricks.stored(),
+            "sayings": self.sayings.stored(),
             "evening": self.evening.stored(),
             "visit_id": self.visit_id,
             "first_visit": self._first_visit,
@@ -1452,6 +1462,19 @@ class PracticeGame:
             return {}
         return self.mode.visit_result()
 
+    def worth(self, ended: bool = False) -> dict[str, Any] | None:
+        """What the visit on the board is worth in the game so far, see facts.Worth, with
+        each of its darts where one is worth something else than its bed; with `ended`,
+        what the whole visit was worth, now that its darts are pulled. None in a bull-off
+        and for darts thrown before the game started."""
+        if self.bulling or not self._thrown():
+            return None
+        count = self.mode.count(ended)
+        if count is None or count.worth is None:
+            return None
+        each = {} if ended else {"darts": [dart.told() for dart in count.each]}
+        return {**count.worth.told(), **each}
+
     def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
 
@@ -1519,6 +1542,16 @@ class PracticeGame:
         if not self.mode.playing or self.over or self.bulling or not self.darts_left:
             return None
         return self.decision(self.current)[0] if self.mode.decisive() else None
+
+    def stakes_of(self, seat: int) -> str | None:
+        """The same for a player who throws later, from the seat, as if nothing changed
+        until then: the darts on the board don't count."""
+        now = self.current, self._visit, self._skip
+        self.current, self._visit, self._skip = seat, [], 0
+        try:
+            return self.stakes()
+        finally:
+            self.current, self._visit, self._skip = now
 
     def winning_beds(self) -> list[str]:
         """Every bed with which the next dart decides what is at stake."""
@@ -1615,6 +1648,7 @@ class PracticeGame:
             del self.players[seat], self.tallies[seat], self._places[seat]
             self.facts.leave(seat + 1, self._first_visit)
             self.tricks.leave(seat + 1)
+            self.sayings.leave(seat + 1)
             self._leave_last_leg(seat + 1)
             self.set_starter = seat_after(self.set_starter, seat, players)
             self.starter = seat_after(self.starter, seat, players)
@@ -2202,6 +2236,8 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        # What the visit is worth in the game, which its beds don't say.
+        game["worth"] = self.worth()
         self._show_darts(game, evening)
         return game
 

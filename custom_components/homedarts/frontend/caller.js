@@ -8,7 +8,7 @@ import { fill } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { dartKey, keyScore, visitThrows } from "./entities.js";
 import { hitBeds, newestVisit } from "./training.js";
-import { CHECKOUT_DRILLS, cricketMarks, playerName, targetBeds, upScore, WILD_TARGETS } from "./games.js";
+import { CHECKOUT_DRILLS, cricketMarks, greatOf, playerName, targetBeds, upScore } from "./games.js";
 
 // What the caller says --------------------------------------------------------
 
@@ -24,18 +24,9 @@ export function visitCount(view, keys, start) {
     // Darts before the opening double score nothing, so the remaining score tells.
     return { kind: "score", score: start - practice.remaining };
   }
-  if (view.mode === "cricket" && !view.cricket.won) {
-    const { cricket } = view;
-    // In Wild Mouse a dart marks its number, or doubles or triples once, and a bed once more.
-    const marks =
-      cricket.kind === "wild_mouse"
-        ? keys.reduce((sum, key, index) => {
-            const counted = cricket.counted[index];
-            return sum + (WILD_TARGETS.includes(counted) ? 1 : cricketMarks(key, counted ? [Number(counted)] : []));
-          }, Number(cricket.bed))
-        : keys.reduce((sum, key) => sum + cricketMarks(key, cricket.numbers), 0);
-    return { kind: "marks", marks };
-  }
+  // The marks that closed a number or scored, which the integration counts: three darts on numbers
+  // that nobody needs any more are none.
+  if (view.mode === "cricket") return view.cricket.won || !view.worth ? null : { kind: "marks", marks: view.worth.value };
   // Killer counts lives, and in Golf the last dart counts, whenever the darts are pulled.
   const { party } = view;
   if (view.mode !== "party" || party.won || ["killer", "golf"].includes(party.kind)) return null;
@@ -86,6 +77,7 @@ export function factsOf(previous, current) {
     points: score,
     scored: score,
     bust: false,
+    worth: { value: score, unit: "points" },
   }));
 }
 
@@ -97,9 +89,11 @@ export function clearsMoments(previous, current) {
   const news = newsOf(previous, current);
   if (!news) return current.visit !== previous.visit && current.darts > 0;
   const thrown = (fact) => fact.corrected === true || fact.type === "dart" || (fact.type === "visit" && fact.beds.includes(null));
-  // The third dart of a visit that is taken back leaves the first two where they are.
+  // The third dart of a visit that is taken back leaves the first two where they are. A saying that
+  // nobody wants to hear is taken back as well, and shows nowhere.
   const { visit, facts } = previous.told ?? { facts: [] };
-  const gone = facts.some((fact) => fact.visit === current.told.visit && !current.told.facts.some(({ id }) => id === fact.id));
+  const shown = facts.filter(({ type }) => type !== "saying");
+  const gone = shown.some((fact) => fact.visit === current.told.visit && !current.told.facts.some(({ id }) => id === fact.id));
   return current.told.visit < visit || gone || news.some(thrown);
 }
 
@@ -525,7 +519,7 @@ export function voicePack(result) {
     const urls = Array.isArray(files) ? files.filter((url) => typeof url === "string" && url.startsWith("/media/")) : [];
     if (urls.length) sounds.set(key, urls);
   }
-  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true } : null;
+  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true, language: result.language ?? null } : null;
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,
@@ -704,8 +698,8 @@ const CONFETTI = { max: 36, match: 48, leg: 28 };
 const CONFETTI_COLORS = [GOLD, VISIT_COLORS.high, VISIT_COLORS.ton, "var(--ad-accent)", "#e5484d"];
 
 // What the change from one caller state to the next celebrates, if anything: the match, a
-// leg, or a finished visit of a 180, 140 or more, 100 or more, or nine marks in Cricket. The
-// match comes with the dart that decides it, where the integration tells it.
+// leg, or a finished visit of a 180, 140 or more, 100 or more, and in Cricket nine marks, seven or
+// five. The match comes with the dart that decides it, where the integration tells it.
 export function celebrationOf(previous, current) {
   if (!previous) return null;
   const news = newsOf(previous, current);
@@ -717,11 +711,10 @@ export function celebrationOf(previous, current) {
 }
 
 // The moments of a visit, the greatest first.
-const MOMENTS = ["max", "ton40", "ton", "nine"];
-function momentOf(count) {
-  if (count.kind === "marks") return count.marks >= 9 ? "nine" : null;
-  if (count.kind !== "score" || count.score < 100) return null;
-  return count.score === 180 ? "max" : count.score >= 140 ? "ton40" : "ton";
+const MOMENTS = ["max", "nine", "ton40", "ton"];
+function momentOf({ kind, score, marks }) {
+  const worth = { score: { value: score, unit: "points" }, marks: { value: marks, unit: "marks" } }[kind];
+  return [null, "ton", "ton40", kind === "marks" ? "nine" : "max"][greatOf(worth)];
 }
 
 // The glow and the confetti of a moment; every piece flies its own way, the same in every run.

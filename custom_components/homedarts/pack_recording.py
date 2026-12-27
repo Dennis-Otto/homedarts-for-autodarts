@@ -68,6 +68,7 @@ from .pack_files import (
     recorded_files,
     remember,
 )
+from .sayings import CHEEK, NICE, OFF
 from .voice_budget import PausedError, Purse, Why, books
 from .voices import (
     async_home,
@@ -188,6 +189,18 @@ def new_recipe(
     )
 
 
+@callback
+def _cheek(hass: HomeAssistant) -> str | None:
+    """How far the sayings of a pack go: as far as some board wants to hear them, so that
+    nothing is recorded, or paid for, that nobody hears. None where nobody wants any."""
+    chosen = [
+        entry.runtime_data.local.games.sayings
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+    ]
+    levels = [NICE if one.children else one.cheek for one in chosen if one.often != OFF]
+    return max(levels, key=CHEEK.index, default=None)
+
+
 async def async_calls(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> list[Call]:
     """What a pack with this recipe says, the most useful first, in the words of the
     caller in the language of the voice, such as German for de-CH."""
@@ -197,6 +210,7 @@ async def async_calls(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> list
         language,
         recipe.feeling or Feeling.LIVELY,
         acts=acts(recipe.platform, recipe.ways),
+        cheek=_cheek(hass),
     )
 
 

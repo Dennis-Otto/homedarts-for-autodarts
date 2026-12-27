@@ -155,6 +155,7 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("last_leg") is None
     assert stored.pop("tricks") == Tricks().stored()
     assert stored.pop("evening") == Evening().stored()
+    assert stored.pop("sayings") == PracticeGame().sayings.stored()
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved

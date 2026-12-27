@@ -32,6 +32,7 @@ from pages import (
     expect_state,
     find,
     open_card_form,
+    open_scoreboard_options,
     open_voices,
     probe,
     run_until,
@@ -2848,12 +2849,20 @@ LAYOUT_PROBLEMS = """
         if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
         const next = within(visible, e.getBoundingClientRect());
         const scrolls = /auto|scroll/.test(style.overflowX + style.overflowY);
+        // What is scrolled out of sight as a whole is nothing that another edge could cut.
+        if (scrolls && area(next) === 0) return { visible: next, cut };
         const narrower = next.right - next.left < visible.right - visible.left - 2;
         const lower = next.bottom - next.top < (visible.bottom - visible.top) * 0.6;
         if (!scrolls && (narrower || lower)) cut = true;
         visible = next;
       }
       return { visible, cut };
+    };
+    // The bar of the new game screen, and a row of a table that sticks to its edge.
+    const stays = (el) => {
+      if (el.closest('.lobby-actions')) return true;
+      const cell = el.closest('td, th');
+      return Boolean(cell) && getComputedStyle(cell).position === 'sticky';
     };
     const texts = [];
     const range = document.createRange();
@@ -2882,7 +2891,7 @@ LAYOUT_PROBLEMS = """
         // higher than what they show.
         const inner = (visible.bottom - visible.top) * 0.2;
         const core = { ...visible, top: visible.top + inner, bottom: visible.bottom - inner };
-        texts.push({ el, rect: core, fixed: Boolean(el.closest('.lobby-actions')) });
+        texts.push({ el, rect: core, fixed: stays(el) });
       }
     }
     for (const el of root.querySelectorAll('*')) {
@@ -3175,6 +3184,78 @@ def waits_for_the_takeout(screens: list[Screen]) -> None:
     check(after == scores, f"The restart changed the scores {scores} to {after}")
 
 
+# The head of the scoreboard on a phone on its side: whether the title and the buttons are in one
+# row, and how much of the card is empty below the keys.
+PHONE_ON_ITS_SIDE = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const box = (name) => root.querySelector(name).getBoundingClientRect();
+  const [board, title, button, pad] = ['.scoreboard', '.title', '.lobby-toggle', '.pad'].map(box);
+  return {{
+    row: title.top < button.bottom && button.top < title.bottom,
+    below: Math.round(board.bottom - pad.bottom),
+  }};
+}}"""
+
+
+PHONES_ON_THEIR_SIDE = ("small phone on its side", "iPhone on its side")
+
+
+def one_row(screens: list[Screen]) -> None:
+    """With the keypad on a phone on its side, the title and the buttons share one row, and
+    the keys reach the bottom of the card."""
+    for screen in screens:
+        if screen.name == "iPhone on its side":
+            head = screen.page.evaluate(PHONE_ON_ITS_SIDE)
+            if not head["row"] or head["below"] > 24:
+                screen.problems.append(f"{screen.name}: the head and the keys {head}")
+
+
+# The board to tap on a phone on its side: how far below the title it begins.
+BOARD_FROM_THE_TOP = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const top = (name) => root.querySelector(name).getBoundingClientRect().top;
+  return Math.round(top('.pad') - top('.scoreboard > header'));
+}}"""
+# A long chalkboard: the rows that end below the scores' part of the card, and whether the points
+# are in sight there.
+ROWS_IN_SIGHT = f"""() => {{
+  const main = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.main');
+  const end = main.getBoundingClientRect().bottom + 1;
+  const inside = (part) => part.getBoundingClientRect().bottom <= end;
+  const rows = [...main.querySelectorAll('.cricket tr')].filter((row) => row.offsetParent);
+  return {{
+    below: rows.filter((row) => !inside(row)).map((row) => row.firstElementChild.textContent),
+    points: [...main.querySelectorAll('.cricket tr.total > *')].every(inside),
+  }};
+}}"""
+
+
+def whole_board(screens: list[Screen]) -> None:
+    """The board to tap keeps the height of a phone on its side from top to bottom, as its
+    trebles are small enough."""
+    for screen in screens:
+        if screen.name in PHONES_ON_THEIR_SIDE:
+            below = screen.page.evaluate(BOARD_FROM_THE_TOP)
+            if below > 1:
+                screen.problems.append(
+                    f"{screen.name}: the board begins {below} px below the title"
+                )
+
+
+def long_chalkboard(screens: list[Screen]) -> None:
+    """Tactics with its twelve numbers and the keypad on a phone: every row is in sight, and on
+    the smallest one at least the points."""
+    for screen in screens:
+        if screen.name not in ("small phone", *PHONES_ON_THEIR_SIDE):
+            continue
+        shown = screen.page.evaluate(ROWS_IN_SIGHT)
+        whole = screen.name == "iPhone on its side"
+        if not shown["points"] or (whole and shown["below"]):
+            screen.problems.append(
+                f"{screen.name}: rows of Tactics out of sight {shown}"
+            )
+
+
 def screen_views(screens: list[Screen]) -> None:
     """Every view and the scoreboard's own screens on every screen at once: the board
     plays each game once, and every screen shows it."""
@@ -3225,10 +3306,24 @@ def screen_views(screens: list[Screen]) -> None:
     wait_for(pages, f"() => {root}.querySelector('.pad')")
     thrown(pages, [T20, SINGLE_20])
     look(screens, "scoreboard-keypad-four-players")
+    one_row(screens)
     click("[data-pad='board']")
     wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     look(screens, "scoreboard-board-to-tap")
+    whole_board(screens)
     pad_problems("scoreboard-board-to-tap")
+    click("[data-pad='keys']")
+    first.evaluate(
+        CALL_ACTION, ["start_game", {"game": "tactics", "players": ["Alex", "Sam"]}]
+    )
+    pulled(pages)
+    wait_for(pages, f"() => {root}.querySelectorAll('.cricket.many td').length")
+    thrown(pages, [T20, SINGLE_20])
+    look(screens, "scoreboard-keypad-tactics")
+    long_chalkboard(screens)
+    # The card remembers the choice, and the correction below shows the board.
+    click("[data-pad='board']")
+    wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     first.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
     pulled(pages)
     # A dart the board read wrong and the board to correct it: zoomed in on where the
@@ -3588,6 +3683,8 @@ STEADY_GAMES = (
         ["D5 S5 S1", "D12 S12 S3", "D17 S1 S1", "D12 D12 S5"],
     ),
     ("checkout_121", ["Alex"], {}, ["T20 S11 BULL", "T20 T20 D20"]),
+    # What the visit is worth has words of another length with every dart.
+    ("golf", ["Alex", "Sam"], {}, ["S1 D1 S20", "T1", "S2 S5"]),
 )
 
 
@@ -3750,6 +3847,178 @@ KEYS_BELOW_HINT = f"""() => {{
 }}"""
 
 
+# What the caller has to say besides the numbers, as the people at the board want it.
+SET_SAYINGS = f"""(change) => {{
+  const {{ hass }} = document.querySelector('home-assistant');
+  const device_id = ({SCOREBOARD_CARDS})()[0]._deviceId;
+  return hass.callWS({{ type: 'homedarts/set_sayings', device_id, ...change }});
+}}"""
+# The board tells what the game before brought as well, until this one brings something.
+NEWEST_FACT = f"""() => {{
+  const {{ moments }} = ({SCOREBOARD_CARDS})()[0]._state('practice').attributes;
+  return Math.max(0, ...moments.map(({{ id }}) => id));
+}}"""
+# The newest saying since the fact of another one, once the board tells it, within ten
+# seconds; null without one.
+SAYING = f"""async (before) => {{
+  const {{ hass }} = document.querySelector('home-assistant');
+  const [card] = ({SCOREBOARD_CARDS})();
+  const newest = () => card._state('practice').attributes.moments.filter(({{ type, id }}) => type === 'saying' && id > before).pop();
+  for (let tries = 100; tries && !newest(); tries -= 1) await new Promise((done) => setTimeout(done, 100));
+  const said = newest();
+  if (!said) return null;
+  const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
+  const {{ sayings }} = await hass.callWS(asked);
+  return {{ ...sayings.find(({{ id }}) => id === said.say.en), fact: said.id }};
+}}"""
+
+
+def sayings(browser: Browser) -> None:
+    """The caller says something besides the numbers, once the score is said; the next dart ends
+    it, and the thumb beside his button bans it for good."""
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
+    )
+    # Whoever was teased in a game of another step would hear nothing now.
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    page.evaluate(EVERY_CALL)
+    page.evaluate(
+        CALL_ACTION,
+        ["start_game", {"game": "501", "players": ["Alex", "Sam"], "legs": 2}],
+    )
+    expect_state([page], {"practice_game": "501"})
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
+    # The crowd is served beside the cards, as a sound that the browser can play.
+    crowd = page.evaluate(
+        """async () => {
+          const context = new OfflineAudioContext(1, 1, 48000);
+          const seconds = async (name) => {
+            const answer = await fetch(`/homedarts/crowd-${name}.mp3`);
+            return (await context.decodeAudioData(await answer.arrayBuffer())).duration;
+          };
+          return Promise.all(['laugh', 'groan', 'applause', 'hush'].map(seconds));
+        }"""
+    )
+    check(all(1 < seconds < 4 for seconds in crowd), f"The crowd lasts {crowd} s")
+    said = "(words) => __spoken.some(({ text }) => text === words)"
+    before = page.evaluate(NEWEST_FACT)
+    darts = [aimed("S20"), aimed("S5"), aimed("S1")]
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    saying = page.evaluate(SAYING, before)
+    check(saying is not None, "The caller has nothing to say to a 26")
+    words = saying["say"].replace("{name}", "Alex")
+    page.wait_for_function(said, arg=words, timeout=15000)
+    heard = page.evaluate("() => __spoken.map(({ text }) => text)")
+    check(heard.index("26") < heard.index(words), f"The caller said {heard}")
+    ban = page.locator("homedarts-scoreboard-card .saying-ban")
+    expect(ban).to_be_visible()
+    expect(ban).to_have_attribute("aria-label", re.compile("^Never again: "))
+    ban.click()
+    # He stops in the middle of it, and has no other one for these darts.
+    stopped = "(words) => __spoken.find(({ text }) => text === words).cut"
+    check(page.evaluate(stopped, words), "The thumb doesn't silence the caller")
+    expect(ban).to_have_text("✓")
+    settings = page.evaluate(SET_SAYINGS, {})
+    check(settings["banned"] == [saying["id"]], f"The board keeps {settings}")
+    pulled([page])
+    page.wait_for_function("() => !speechSynthesis.speaking")
+    since = page.evaluate("() => __spoken.map(({ text }) => text)")
+    check(since[-1] in (words, "Sam"), f"After the thumb, the caller said {since}")
+    # While he says the next one, Sam throws.
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    saying = page.evaluate(SAYING, saying["fact"])
+    check(saying is not None, "The caller has nothing to say to the next one")
+    words = saying["say"].replace("{name}", "Sam")
+    page.wait_for_function(said, arg=words, timeout=15000)
+    page.evaluate(
+        SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
+    )
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# Notes which sounds a page asks for, and which it plays, by their seconds.
+PLAYED_SOUNDS = """
+(() => {
+  window.__sounds = [];
+  window.__played = [];
+  const asks = window.fetch;
+  window.fetch = (url, ...how) => {
+    if (/\\.(wav|mp3)/.test(String(url))) window.__sounds.push(String(url));
+    return asks(url, ...how);
+  };
+  const plays = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function start(...when) {
+    window.__played.push(this.buffer.duration);
+    return plays.apply(this, when);
+  };
+})();
+"""
+# How long the sounds with this in their name are, as the browser plays them.
+SECONDS_OF = """async (part) => {
+  const { hass } = document.querySelector('home-assistant');
+  const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
+  const urls = [...new Set(__sounds)].filter((url) => url.includes(part));
+  const seconds = async (url) => (await context.decodeAudioData(await (await hass.fetchWithAuth(url.replace(location.origin, ""))).arrayBuffer())).duration;
+  return Promise.all(urls.map(seconds));
+}"""
+
+
+def sayings_of_a_voice(browser: Browser, pack: str) -> None:
+    """A recorded voice has the sayings, too: the browser really plays them."""
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
+    )
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.evaluate(
+        f"""(pack) => {{
+          const [card] = ({SCOREBOARD_CARDS})();
+          card.setConfig({{ ...card._ownConfig, caller: true, caller_voice: pack }});
+        }}""",
+        pack,
+    )
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
+    )
+    expect_state([page], {"practice_game": "501"})
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    before = page.evaluate(NEWEST_FACT)
+    darts = [aimed("S20"), aimed("S5"), aimed("S1")]
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    saying = page.evaluate(SAYING, before)
+    check(saying is not None, "The caller has nothing to say to a 26")
+    sound = f"say_{saying['id']}"
+    page.wait_for_function(
+        "(sound) => __sounds.some((url) => url.includes(sound))",
+        arg=sound,
+        timeout=15000,
+    )
+    lasts = page.evaluate(SECONDS_OF, sound)
+    page.wait_for_function(
+        """(lasts) => lasts.every((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
+        arg=lasts,
+        timeout=15000,
+    )
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
 def caller(browser: Browser) -> None:
     """The caller stays silent until a tap switches it on, falls silent for a player who throws
     while it speaks, is there again after a reload, and says so where it has no voice."""
@@ -3760,6 +4029,8 @@ def caller(browser: Browser) -> None:
     state = page.evaluate(f"() => {toggle}.getAttribute('aria-pressed')")
     check(state == "false", f"Caller before the tap: {state}")
     page.evaluate(EVERY_CALL)
+    # What he has to say besides the numbers comes by chance, see the step after this one.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
     page.evaluate(
         CALL_ACTION,
         ["start_game", {"game": "101", "players": ["Alex", "Sam"], "legs": 2}],
@@ -4308,6 +4579,38 @@ def strategy_editor(browser: Browser) -> None:
         fields == ["device_id", "title", "scoreboard", "overlay_view"],
         f"Strategy editor fields {fields}",
     )
+    # What the caller has to say besides the numbers is kept by the board at once.
+    settings = open_scoreboard_options(page).locator("ha-form-homedarts_sayings")
+    settings.wait_for(timeout=15000)
+    settings.scroll_into_view_if_needed()
+    often = settings.locator("input[name=often]:checked")
+    before = often.get_attribute("value")
+    settings.locator("input[name=often][value=always]").check(force=True)
+    expect(often).to_have_attribute("value", "always")
+    settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
+    settings.locator("[data-sure=no]").click()
+    expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
+    settings.locator("summary").click()
+    listed = settings.locator("li").count()
+    check(listed > 100, f"The list has {listed} sayings")
+    # Only what may be said here stands there in words, and how much more there would be.
+    expect(settings.locator("details p")).to_have_text(re.compile("Cheeky, No filter$"))
+    check(settings.locator("li small").count() == 0, "The list has more than nice ones")
+    settings.locator(f"input[name=often][value={before}]").check(force=True)
+    expect(often).to_have_attribute("value", str(before))
+    # On a phone, nothing is wider than the screen, and a thumb hits each switch.
+    page.set_viewport_size({"width": 375, "height": 812})
+    settings.locator("summary").scroll_into_view_if_needed()
+    small = settings.evaluate(
+        """(element) => [...element.shadowRoot.querySelectorAll('label, button, summary')]
+          .map((one) => [one.textContent.trim().slice(0, 40), one.getBoundingClientRect()])
+          .filter(([, { left, right, height }]) => height < 40 || left < 0 || right > innerWidth)
+          .map(([words, { left, right, height }]) => [words, left, right, height])"""
+    )
+    check(small == [], f"Too small or too wide on a phone: {small[:5]}")
+    if ARTIFACTS:
+        page.screenshot(path=str(Path(ARTIFACTS) / "sayings-on-a-phone.png"))
+    page.set_viewport_size({"width": 1280, "height": 900})
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
@@ -4375,6 +4678,10 @@ def better_voice(browser: Browser) -> None:
     """The settings of the automatic dashboard record a voice with one tap: the engine is a
     stand-in whose sentences are tones between silences, loud and soft in turn. The pack is
     chosen, has the names of the players, and a call of it sounds like one sentence."""
+    # A pack has the sayings that somebody wants to hear.
+    page, _ = open_view(browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle")
+    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    page.close()
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
     page.add_init_script(CAPTURE_ERRORS)
     page.goto(f"{HA}/homedarts-auto/live")
@@ -4402,7 +4709,8 @@ def better_voice(browser: Browser) -> None:
     engine.locator("[data-do=_record]").click()
     voice.locator("progress").wait_for(timeout=15000)
     chosen = voice.locator(".voice", has=page.locator("input:checked"))
-    expect(chosen).to_contain_text("recorded by HomeDarts", timeout=90000)
+    # More than 700 sounds, on a machine that may do much else.
+    expect(chosen).to_contain_text("recorded by HomeDarts", timeout=150000)
     expect(chosen).to_contain_text("Alan medium en_GB")
     check(voice.locator(".error").count() == 0, "The settings show an error")
     chose = page.locator("homedarts-strategy-editor").evaluate(
@@ -4434,6 +4742,7 @@ def better_voice(browser: Browser) -> None:
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
+    sayings_of_a_voice(browser, pack)
 
 
 def grows(page: Page, voice: Locator) -> None:
@@ -4730,6 +5039,65 @@ async ([path, entry]) => {
 """
 
 
+def what_a_visit_is_worth(page: Page, entry: str) -> None:
+    """Golf on the keypad: the tiles say strokes, one tap keeps an early dart, and the tile
+    of the last visit still says what it was worth. In Cricket the marks count."""
+    board = f"({SCOREBOARD_CARDS})()[0]?.shadowRoot"
+
+    def key(bed: str) -> None:
+        ring = "SDT".index(bed[0]) + 1
+        page.evaluate(
+            f'() => {board}.querySelector(\'[data-pad="multiplier"]'
+            f'[data-value="{ring}"]\').click()'
+        )
+        page.evaluate(
+            f"() => {board}.querySelector('.pad-number[data-value=\"{bed}\"]').click()"
+        )
+
+    def says(tile: str, *darts: str) -> None:
+        shown = f"""() => [{board}.querySelector('.visit .sum').textContent,
+          ...[...{board}.querySelectorAll('.visit .dart .words')].map((one) => one.textContent)]"""
+        try:
+            page.wait_for_function(
+                f"(wanted) => JSON.stringify(({shown})()) === JSON.stringify(wanted)",
+                arg=[tile, *darts],
+                timeout=15000,
+            )
+        except PlaywrightTimeout:
+            check(False, f"The visit says {page.evaluate(shown)}, not {[tile, *darts]}")
+
+    def play(game: str) -> None:
+        players = ["Alex", "Sam"]
+        page.evaluate(
+            CALL_ACTION,
+            [
+                "start_game",
+                {"config_entry_id": entry, "game": game, "players": players},
+            ],
+        )
+
+    page.goto(f"{HA}/{MANUAL_DASHBOARD}/scoreboard")
+    page.wait_for_function(f"() => {board}?.querySelector('.pad')", timeout=30000)
+    play("golf")
+    page.wait_for_function(
+        f"() => {board}.querySelector('.title').textContent === 'Golf'", timeout=15000
+    )
+    key("S1")
+    says("Visit 4 strokes", "4 strokes")
+    key("D1")
+    says("Visit 1 stroke", "4 strokes", "1 stroke")
+    page.evaluate(f"() => {board}.querySelector('[data-pad=\"next\"]').click()")
+    says("Last 1 stroke")
+    play("cricket")
+    page.wait_for_function(
+        f"() => {board}.querySelector('.title').textContent === 'Cricket'",
+        timeout=15000,
+    )
+    for bed in ("T18", "S18", "T12"):
+        key(bed)
+    says("Visit 4 marks", "3 marks", "1 mark", "No marks")
+
+
 def manual_board(browser: Browser) -> None:
     """A dartboard without Autodarts: set up from the menu, its darts entered with
     taps on the keypad of the live card and the scoreboard, its status card with
@@ -4910,6 +5278,7 @@ def manual_board(browser: Browser) -> None:
             for view in views:
                 view.evaluate(f"() => {root}.querySelector({selector!r}).click()")
 
+        one_row(screens)
         click('[data-pad="score"]')
         look(screens, "manual-scoreboard-score")
         # The question after a score keeps the pad's height, and so does Cancel.
@@ -4937,6 +5306,7 @@ def manual_board(browser: Browser) -> None:
             screen.close()
             found += screen.problems
         check(not found, "Layout problems:\n" + "\n".join(found))
+        what_a_visit_is_worth(page, entry)
     finally:
         page.evaluate(REMOVE_MANUAL_BOARD, [MANUAL_DASHBOARD, entry])
         page.close()
@@ -5085,6 +5455,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("skins in Safari", 1, lambda: skins_in_safari(playwright)),
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
+        Step("sayings of the caller", 1, lambda: sayings(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
@@ -5141,7 +5512,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
             lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
-        Step("better voice", 1, lambda: better_voice(browser), budget=180),
+        Step("better voice", 1, lambda: better_voice(browser), budget=270),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),
         Step("a hung step", 3, lambda: hung_step(browser), budget=20, drill=True),

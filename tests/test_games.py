@@ -405,6 +405,9 @@ def test_what_is_undone_and_thrown_again_leaves_no_trace(game, visits, back):
         evening = stored["practice"]["evening"]
         for told in ("tricks", "moments"):
             evening[told] = [{**entry, "at": None} for entry in evening[told]]
+        # And nobody knows how fast the darts of an undone visit were.
+        for share in evening["shares"]:
+            del share["pace"]
     assert kept == known
     known, seen = straight.training.snapshot(), games.training.snapshot()
     assert {key: seen[key] for key in COUNTERS} == {key: known[key] for key in COUNTERS}

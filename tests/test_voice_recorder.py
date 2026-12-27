@@ -28,6 +28,7 @@ from custom_components.homedarts.pack_files import (
     name_files,
     read_mark,
 )
+from custom_components.homedarts.sayings import CHEEKY, NICE, OFF, OFTEN, recordings
 
 from .local_helpers import setup_local, until
 from .test_voices import (
@@ -41,6 +42,8 @@ from .test_voices import (
     words,
 )
 
+# What an English pack has, with the sayings that a board wants from the start.
+CALLS_TOLD = SOUNDS + len(recordings("en", NICE))
 CLOUD = "tts.cloud"
 MOODY = "en_GB-semaine-medium"
 # Its moods that sound different: it has four speakers.
@@ -239,7 +242,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     (board.folder / ".hidden").mkdir()
     (board.folder / "empty").mkdir()
     end = await record(hass, client, voice=VOICE)
-    total = SOUNDS + 2
+    total = CALLS_TOLD + 2
     assert end == {
         "pack": PACK,
         "done": total,
@@ -323,11 +326,11 @@ async def test_a_recording_that_fails_says_why(hass, hass_ws_client, board, engi
     pack = board.folder / PACK
     assert len(words(pack)) == 5
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
-    assert (listed["sounds"], listed["missing"]) == (5, SOUNDS - 3)
+    assert (listed["sounds"], listed["missing"]) == (5, CALLS_TOLD - 3)
     engine.fail_at = None
     end = await record(hass, client, pack=PACK)
-    assert (end["state"], end["total"]) == ("done", SOUNDS - 3)
-    assert len(engine.rendered) == len(words(pack)) == SOUNDS + 2
+    assert (end["state"], end["total"]) == ("done", CALLS_TOLD - 3)
+    assert len(engine.rendered) == len(words(pack)) == CALLS_TOLD + 2
     # An error without words of ours comes as it is.
     full = HomeAssistantError("full")
     with patch.object(voice_recorder, "async_record_pack", side_effect=full):
@@ -427,7 +430,7 @@ async def test_a_recording_that_is_broken_off_goes_on_later(
     assert names_of(pack)["alex"] == "alex" and words(pack).keys() == {"alex"}
     engine.wait = None
     await voice_recorder.async_keep_packs(hass)
-    assert len(words(pack)) == len(engine.rendered) == SOUNDS + 2
+    assert len(words(pack)) == len(engine.rendered) == CALLS_TOLD + 2
 
 
 async def test_the_action_cleans_up_what_a_restart_broke_off(
@@ -450,7 +453,7 @@ async def test_a_pack_tells_what_it_has_while_it_is_recorded(
     await ask(client, "voice_pack_changes")
     await record(hass, client, voice=VOICE)
     # The names of the two players, every few calls, and the end.
-    heard = [await client.receive_json() for _ in range(2 + SOUNDS // 25 + 1)]
+    heard = [await client.receive_json() for _ in range(2 + CALLS_TOLD // 25 + 1)]
     assert {one["event"]["pack"] for one in heard} == {PACK}
 
 
@@ -577,6 +580,29 @@ async def test_a_name_comes_as_soon_as_its_player_takes_part(
     assert sorted(engine.rendered) == ["Anatoli", "Kim", "Robin", "Sam"]
 
 
+async def test_the_sayings_follow_what_somebody_wants_to_hear(
+    hass, hass_ws_client, board, engine
+):
+    """A pack has only those that may be said, and gets the others once they are."""
+    client = await hass_ws_client(hass)
+    await board.local.async_set_sayings(often=OFF)
+    await record(hass, client, voice=VOICE)
+    assert len(engine.rendered) == SOUNDS + 2
+    engine.rendered.clear()
+    for change, more in (({"often": OFTEN}, NICE), ({"cheek": CHEEKY}, CHEEKY)):
+        await board.local.async_set_sayings(**change)
+        await spoken(hass)
+        said = {file for file in words(board.folder / PACK) if file.startswith("say_")}
+        assert said == {one.key for one in recordings("en", more)}
+        assert len(engine.rendered) == len(said)
+    # Nothing goes with a milder level: somebody may want it back.
+    await board.local.async_set_sayings(children=True)
+    await spoken(hass)
+    assert (
+        len(engine.rendered) == len(said) and len(words(board.folder / PACK)) > SOUNDS
+    )
+
+
 GERMAN = {"engine": ENGINE, "language": "de-DE", "name": "Thorsten"}
 OLD = {"gameshot": "Game shot, und das Leg!", "t20": "Triple 20"}
 RENEWED = {"gameshot": "Gehm schott, und das Legg!", "t20": "Trippel 20"}
@@ -593,7 +619,8 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     # As a release before 2.20 left it, but for a call of the user's own.
     said = recipe_of(pack)["sounds"]
     (pack / RECIPE).unlink()
-    for file in (*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3")):
+    later = [*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3"), *pack.glob("say_*.mp3")]
+    for file in later:
         file.unlink()
     for file, text in OLD.items():
         (pack / f"{file}.mp3").write_bytes(b"ID3 " + text.encode())
@@ -652,14 +679,14 @@ async def test_a_pack_of_2_20_gets_the_moods_of_its_voice_with_a_tap(
     speaks_at(hass, ENGINE, "wyoming", "unavailable")
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
     # The words of the 180 have changed, and J. R. has no sound.
-    assert listed["missing"] == SOUNDS
+    assert listed["missing"] == CALLS_TOLD
     await voice_recorder.async_keep_packs(hass)
     assert engine.rendered == [] and not (pack / RECIPE).exists()
     speaks_at(hass, ENGINE, "wyoming", "unknown")
     engine.options.append("speaker")
     engine.voices["en-GB"] = [MOODY]
     await voice_recorder.async_keep_packs(hass)
-    assert len(engine.rendered) == SOUNDS
+    assert len(engine.rendered) == CALLS_TOLD
     assert {one["options"].get("speaker") for one in engine.asked} == {None}
     assert recipe_of(pack)["moods"] == {}
     await record(hass, client, voice=VOICE | {"voice": MOODY, "name": "Alan (low)"})
@@ -853,7 +880,7 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     assert end["pack"] == pack.name and recipe_of(pack)["feeling"] == "party"
     assert engine.rendered.index("45!") > 0
     # A voice at home says everything anew.
-    assert len(engine.rendered) == SOUNDS + 2
+    assert len(engine.rendered) == CALLS_TOLD + 2
     after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
     assert before["45"] != after["45"]
     # What came with the pack is asked for as it was, also when our tables change.

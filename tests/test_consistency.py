@@ -40,6 +40,7 @@ from custom_components.homedarts.practice import (
     MAX_PLAYERS,
     MAX_SETS,
 )
+from custom_components.homedarts.sayings import MOMENTS
 from custom_components.homedarts.sensor import LOCAL_STATES
 from custom_components.homedarts.services import (
     DELETE_PLAYER_SCHEMA,
@@ -407,6 +408,9 @@ CARD_TEXT_FAMILIES = (
     ("plans_end_", ""),
     ("record_", ""),
     ("rules_", ""),
+    ("saying_", ""),
+    ("sayings_", ""),
+    ("sayings_", "_hint"),
     ("skill_", ""),
     ("skill_", "_value"),
     ("tricks_", ""),
@@ -475,6 +479,7 @@ CARD_TEXT_SOURCES = {
     ("achievement_", ""): frozenset(ACHIEVEMENTS),
     ("achievement_", "_goal"): frozenset(ACHIEVEMENTS),
     ("drill_", ""): frozenset(DRILLS),
+    ("saying_", ""): frozenset(MOMENTS),
     ("tournament_stage_", ""): frozenset(NAMED_STAGES),
     ("voice_feeling_", ""): frozenset(Feeling),
     ("voice_mood_", ""): frozenset(Mood),

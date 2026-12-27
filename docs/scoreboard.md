@@ -106,7 +106,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
     <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
 
-- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen from top to bottom. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
+- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
 - **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
 
@@ -139,7 +139,7 @@ The scoreboard always shows what is being played, and the player at the board is
 - **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
 - **Training games:** The target in large type with the round, the points or the hit rate
 
-Along the bottom it shows the three darts of the current visit and their score, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more and for nine marks in Cricket. In place of them, the scoreboard plays [films of your own](films.md), such as a clip of a few seconds for the 180. *Celebrate with: Nothing* in the card's settings switches all of it off, and with reduced motion in the system it stays away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
+Along the bottom it shows the three darts of the current visit and [what they are worth](cards.md#what-the-visit-is-worth) in the game, such as *6 marks* in Cricket, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more, in Cricket for one of five marks or more. In place of them, the scoreboard plays [films of your own](films.md), such as a clip of a few seconds for the 180. *Celebrate with: Nothing* in the card's settings switches all of it off, and with reduced motion in the system it stays away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
 
 <img src="images/en/celebration.webp" alt="Animation: a 180 on the scoreboard. Alex throws three triple 20s, a golden glow lights up the scoreboard and confetti flies from its middle, then the scoreboard shows 321 as before" width="760">
 
@@ -234,7 +234,34 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match` and `call_sounds` switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds` and [`call_sayings`](#more-than-numbers-sayings) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+
+### More than numbers: sayings
+
+The caller also has something to say besides the numbers: he teases three darts in the wall, serves breakfast with a 26, praises whoever recovers and wonders where you are when it is your turn.
+
+> "26." "How would you like your eggs?"
+
+- **When:** after three misses, very few points, a 26, a good visit or an outstanding one, a bust and a double that is missed again and again, when somebody catches up or a lead melts, at the end of a leg and a match, in a rematch, at the beginning of the evening and late at night. The bot gets its share from him, who is a machine as well: while it boots, when it hits and misses, and when one that adapts to you speeds up or slackens. He sees the clock as well: whoever throws much faster than usual hears of it, and so does whoever stands there with a dart in the hand for long. Each player is measured against their own pace. If nobody throws although somebody is up, he asks. Whoever is simply slow hears that once in an evening, as the caller knows your pace then; whoever disappears again and again hears it three times at most, with breaks in between.
+- **He never gets in the way.** A saying only fills a silence: your next dart ends it at once, every call goes first, and before a dart that can win the match he says nothing, in any game. A film or a skin with a sound of its own takes its place. After a while without Wi-Fi, a tablet makes up for nothing that it missed.
+- **He is fair.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, whoever leads gets a share, and after several weak visits comes something kind. No saying comes twice in an evening while others of its kind are left.
+- **The crowd plays along:** it groans, claps or goes "shh", and laughs at a joke now and then. `call_sounds: false` leaves it out, together with the cheers for a 180.
+
+What he says is about the throwing, never about you. How much of it you want to hear is in the settings of the caller, under **Sayings**. The board keeps it for all its screens:
+
+| Setting | Choices |
+| --- | --- |
+| How often | *Never*, *Now and then* (about every eighth visit, the default), *Often* (about every fifth) or *Whenever he can* (every second or third) |
+| How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on |
+| Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again. A backup that you restore doesn't take the lock off either, nor makes the caller cheekier than he is |
+| Only nice ones for | Players who are left out of the cheek. While one of them plays, the caller swears at nobody, not even at the bot |
+| The list | Every saying that your settings allow, by occasion, each with a switch and a sample. Of the cheekier ones it says only how many there are |
+
+<img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of the sayings" width="520">
+
+**Heard enough of one?** The 👎 beside the button of the caller shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
+
+`call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
 ### For blind and low-vision players
 
@@ -308,16 +335,26 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 
 ### ElevenLabs
 
-[ElevenLabs](https://elevenlabs.io/) has voices that act. It is a service on the internet with a free account of 10,000 characters a month, and a whole voice counts about 7,000.
+[ElevenLabs](https://elevenlabs.io/) has voices that act. It is a service on the internet with a free account of 10,000 characters a month. A whole voice counts more or less, depending on **How to call** and on how cheeky his [sayings](#more-than-numbers-sayings) may be; in English about:
+
+| What he says | Characters |
+| --- | --- |
+| **Plain**, only what a referee says | 4,400 |
+| **Lively**, without sayings | 6,600 |
+| with the nice sayings | 12,000 |
+| with the cheeky ones as well | 15,700 |
+| with no filter | 18,000 |
+
+So a free account has the names, all scores and many sayings in the first month, and the rest in the months after.
 
 1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
 3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one.
 4. Set the limit: how many characters ElevenLabs may count in a month. Answer whether missing calls are recorded by themselves each month, and tap **Record this voice**.
 
-- **Before anything is spent,** the settings say how many characters the whole voice counts and how many your account has left. The cheaper model, *Turbo*, counts half.
+- **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half.
 - **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls and automations. Its month is that of your account, where ElevenLabs tells it.
-- **When the limit or your credits are used up,** what is there stays and speaks, and as the most important calls come first, that is most of a game. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
+- **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
 - **Without a limit,** nothing is recorded in the settings. Samples together with the names of new players then count at most 500 characters a month.
 - **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
@@ -352,6 +389,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
 | Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name, `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2`; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
+| Only there: a [saying](#more-than-numbers-sayings) | `say_` and its identifier, such as `say_en_bust_01`; with the name of a player in it, the parts around the name, `say_en_wait_01_1` |
 | Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `bot`, `caller_on` |
 
 The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.

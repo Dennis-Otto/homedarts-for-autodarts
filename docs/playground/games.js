@@ -106,7 +106,7 @@ export class Games {
       if (how === "corrected" || how === "undone") found.set(how, { type: how, move });
       for (const fact of game.moments) {
         if (found.has(fact.id)) continue;
-        const maximum = fact.type === "visit" && fact.points === 180;
+        const maximum = fact.type === "visit" && fact.worth?.value === 180;
         found.set(fact.id, { type: maximum ? "maximum" : fact.type, move });
       }
     });

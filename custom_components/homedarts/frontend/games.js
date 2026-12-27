@@ -4,6 +4,7 @@
  */
 
 import { finite, named, usable } from "./entities.js";
+import { fill } from "./texts.js";
 import { hitBeds } from "./training.js";
 
 // The darts a game counted in the current visit, by bed name.
@@ -276,20 +277,62 @@ export function cricketMarks(key, numbers) {
   return match && numbers.includes(Number(match[2])) ? "SDT".indexOf(match[1]) + 1 : 0;
 }
 
-// The marks of every dart on the board in a Cricket game, null where they aren't known. A dart
-// of Wild Mouse marks its number, or doubles or triples once.
-export function dartMarks(view, darts) {
-  if (view?.mode !== "cricket") return darts.map(() => null);
-  const { counted, visit } = view.cricket;
-  const offset = darts.length - counted.length;
-  if (counted.length !== visit.length || offset < 0) return darts.map(() => null);
-  return darts.map((_, index) => {
-    if (index < offset) return null;
-    const target = counted[index - offset];
-    if (target === null) return 0;
-    return WILD_TARGETS.includes(target) ? 1 : cricketMarks(visit[index - offset], [Number(target)]);
-  });
+// What a visit or a dart is worth in the game, as the integration says it (facts.py), null for
+// anything else: so many marks in Cricket, strokes in Golf or lives in Killer.
+const oneWorth = (worth) =>
+  Number.isInteger(worth?.value) && named(worth.unit) ? { value: worth.value, unit: worth.unit } : null;
+export function worthView(worth) {
+  const whole = oneWorth(worth);
+  return whole && { ...whole, darts: (Array.isArray(worth.darts) ? worth.darts : []).map(oneWorth) };
 }
+
+// What each dart on the board is worth in the game, null where it is worth its bed. The darts of
+// the game are the last ones of the visit.
+export function dartWorths(view, darts) {
+  const each = view?.worth?.darts ?? [];
+  const offset = darts.length - each.length;
+  return darts.map((_, index) => (offset < 0 ? null : (each[index - offset] ?? null)));
+}
+
+// A number with a minus sign in place of the hyphen, which a voice would leave out.
+const withMinus = (value) => (value < 0 ? `−${-value}` : String(value));
+
+// The words for a worth with the place of its number, "{value} marks": for none, for one and for
+// more. A unit without words, as points, is a number alone.
+const WORTH_WORDS = new Map([
+  ["marks", ["worth_marks_0", "worth_marks_1", "worth_marks"]],
+  ["strokes", ["worth_strokes", "worth_strokes_1", "worth_strokes"]],
+  ["runs", ["worth_runs_0", "worth_runs_1", "worth_runs"]],
+  ["lives", ["worth_lives_0", "worth_lives_1", "worth_lives"]],
+  ["hits", ["worth_hits_0", "worth_hits_1", "worth_hits"]],
+  ["killer", ["worth_killer_0", "worth_killer", "worth_killer"]],
+  ["number", ["worth_number_0", "worth_number", "worth_number"]],
+]);
+function worthTemplate({ value, unit }, t) {
+  const words = WORTH_WORDS.get(unit);
+  return words ? t(words[Math.min(Math.abs(value), 2)]) : "{value}";
+}
+export const worthText = (worth, t) => fill(worthTemplate(worth, t), { value: withMinus(worth.value) });
+
+// The same in the parts that a tile shows: what stands before the number, the number, and what
+// follows it. Nothing is a plain 0, and a worth without a number, such as Killer, is its word.
+export function worthParts(worth, t) {
+  const number = withMinus(worth.value);
+  if (worth.value === 0) return ["", number, ""];
+  const [before, after] = worthTemplate(worth, t).split("{value}");
+  return after === undefined ? ["", before, ""] : [before.trim(), number, after.trim()];
+}
+
+// A worth as a sign, for a tile without the room for its words: the marks as on a chalkboard.
+export function worthSign({ value, unit }) {
+  if (unit === "killer") return value ? "K" : "–";
+  return (unit === "marks" && CRICKET_MARKS[value]) || withMinus(value);
+}
+
+// How great a visit is by what it was worth, whatever its beds are: 3 for the most there is, a 180
+// or nine marks, 2 from 140 points or seven marks on, 1 from 100 or five, and else 0.
+const GREAT = new Map([["points", [100, 140, 180]], ["marks", [5, 7, 9]]]);
+export const greatOf = (worth) => (GREAT.get(worth?.unit) ?? []).filter((least) => worth.value >= least).length;
 
 // The darts on the board that counted nothing in a Cricket game: on a number nobody
 // needs any more, or none of the game. The game's darts are the last ones of the visit.
@@ -519,17 +562,8 @@ export function planOffers(state) {
 export function gameView(stateOf) {
   const view = gameOnBoard(stateOf);
   if (view.mode === "idle") return view;
-  const { match, fresh } = stateOf("practice")?.attributes ?? {};
-  return { ...view, match: finite(match), fresh: fresh === true };
-}
-
-// What the darts of a visit count, given their points: nothing after a bust or before the
-// dart that opens the leg, and in X01 what they took off the score.
-export function visitCounts(view, points) {
-  if ((view.practice ?? view.party ?? view.drill)?.bust) return "0";
-  const { from, remaining, opened } = view.practice ?? {};
-  if (from > remaining) return String(from - remaining);
-  return opened === false ? "0" : points;
+  const { match, fresh, worth } = stateOf("practice")?.attributes ?? {};
+  return { ...view, match: finite(match), fresh: fresh === true, worth: worthView(worth) };
 }
 
 function gameOnBoard(stateOf) {

@@ -358,7 +358,8 @@ test("the bull-off has no score, and says who leads", () => {
 test("the darts are those of the game, with the place where the board saw them", () => {
   const item = recorded("501", "a visit under way");
   const { darts } = made(item, { throws: [{ ...thrown("T20"), x: -0.1, y: 0.6 }, thrown("S1", 1)] }).state;
-  assert.deepEqual(darts[0], { bed: "T20", number: 20, multiplier: 3, points: 60, x: -0.1, y: 0.6, dead: false });
+  const sixty = { value: 60, unit: "points", words: "60" };
+  assert.deepEqual(darts[0], { bed: "T20", number: 20, multiplier: 3, points: 60, worth: sixty, x: -0.1, y: 0.6, dead: false });
   // The board tells of a dart a moment before or after the game: the game counts.
   assert.deepEqual(made(item, { throws: [thrown("S5")] }).state.darts.map((dart) => pick(dart, "bed", "x")), [
     ["T20", null],
@@ -369,8 +370,8 @@ test("the darts are those of the game, with the place where the board saw them",
   // Thrown before the game began, it counts for nothing.
   const fresh = recorded("101", "a finish with the darts left");
   assert.deepEqual(made(fresh, { throws: [thrown("MISS"), thrown("BULL", 1)] }).state.darts, [
-    { bed: "MISS", number: 0, multiplier: 0, points: 0, x: 0, y: 0.2, dead: true },
-    { bed: "BULL", number: 25, multiplier: 2, points: 50, x: 0.1, y: 0.2, dead: true },
+    { bed: "MISS", number: 0, multiplier: 0, points: 0, worth: null, x: 0, y: 0.2, dead: true },
+    { bed: "BULL", number: 25, multiplier: 2, points: 50, worth: null, x: 0.1, y: 0.2, dead: true },
   ]);
 });
 
@@ -379,7 +380,8 @@ test("a visit entered as its score has points and no beds", () => {
   const darts = [0, 1, 2].map((index) => ({ ...thrown("T20", index), total: true }));
   const { attributes } = practice;
   const { state: entered } = made({ practice: { ...practice, attributes: { ...attributes, visit_id: attributes.visit_id - 1 } } }, { throws: darts });
-  assert.deepEqual(entered.darts[0], { bed: null, number: 0, multiplier: 0, points: 60, x: null, y: null, dead: false });
+  const worth = { value: 60, unit: "points", words: "60" };
+  assert.deepEqual(entered.darts[0], { bed: null, number: 0, multiplier: 0, points: 60, worth, x: null, y: null, dead: false });
   assert.deepEqual(entered.visit.events.map((event) => [event.type, event.points, event.beds]), [["visit", 180, [null, null, null]]]);
 });
 
@@ -391,6 +393,8 @@ test("events name players in place of seats, and one of somebody who is gone is 
     { id: 3, visit: 3, seat: 1, type: "number_taken", dart: 1, owner: 3 },
     { id: 4, visit: 3, seat: 3, type: "bust", dart: 1 },
     { id: 5, visit: 3, seat: 1, type: "leg_won", dart: 1, winners: [1, 3] },
+    // What the caller says is none of its business.
+    { id: 6, visit: 3, seat: 1, type: "saying", dart: null, moment: "leg", teases: false, say: { en: "en_leg_01" } },
   ];
   assert.deepEqual(eventsOf(facts, players), [
     { corrected: true, event: { id: 1, visit: 3, type: "life_lost", dart: 1, by: players[0], lives: 2, player: players[1] } },

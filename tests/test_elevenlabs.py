@@ -21,6 +21,7 @@ from custom_components.homedarts import elevenlabs, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
 from custom_components.homedarts.pack_files import MARK, read_recipe
+from custom_components.homedarts.sayings import NICE, recordings
 from custom_components.homedarts.voice_budget import books
 
 from .test_voice_recorder import (
@@ -45,6 +46,8 @@ VOICE = {
     "model": "eleven_v4",
 }
 PACK = "Brian de"
+# With what the caller has to say besides.
+CALLS_TOLD = SOUNDS + len(recordings("de", NICE))
 
 
 def allows(limit: int, *, grows: bool = False, names: bool = True) -> dict:
@@ -249,7 +252,7 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
     ]
     assert eleven["voices"][0]["moods"] == list(Mood)
     costs = eleven["characters"]
-    assert 4_000 < costs["sober"] < costs["lively"] < costs["party"] < 9_000
+    assert 4_000 < costs["sober"] < costs["lively"] < costs["party"] < 16_000
     # Nobody asked it to say anything.
     assert client.asked == []
     # An account that goes on after its credits, for money, says so.
@@ -318,7 +321,7 @@ async def test_each_call_has_settings_of_its_own(hass, hass_ws_client, board, cl
     end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
     pack = board.folder / PACK
     assert (end["pack"], end["state"]) == (PACK, "done")
-    assert len(words(pack)) == SOUNDS + 2
+    assert len(words(pack)) == CALLS_TOLD + 2
     asked = {one["text"]: one for one in client.asked}
     great = asked["[shouts] Einhunderrrt... aaachtzig!"]
     assert great == {
@@ -404,7 +407,7 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert sum(map(len, client.texts)) <= 700
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert listed["budget"]["limit"] == 700 and 650 < listed["budget"]["spent"] <= 700
-    assert listed["missing"] == SOUNDS + 2 - len(said)
+    assert listed["missing"] == CALLS_TOLD + 2 - len(said)
     # Nothing more this month, not even with a tap.
     before = len(client.asked)
     await voice_recorder.async_keep_packs(hass)
@@ -421,7 +424,7 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert len(more) > len(said) and sum(map(len, client.texts[before:])) <= 700
     # More is allowed, and it goes on from there: nothing is said twice.
     end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
-    assert end["state"] == "done" and len(client.texts) == SOUNDS + 2
+    assert end["state"] == "done" and len(client.texts) == CALLS_TOLD + 2
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert (listed["missing"], listed["budget"]["limit"]) == (0, 50_000)
     # A new player costs what the name costs.
@@ -442,7 +445,7 @@ async def test_a_cheaper_model_reaches_further(hass, hass_ws_client, board, clie
     # The better model says everything anew.
     client.asked.clear()
     await record(hass, socket, voice=VOICE, budget=allows(90_000))
-    assert len(client.texts) == SOUNDS + 2
+    assert len(client.texts) == CALLS_TOLD + 2
     assert recipe_of(board.folder / PACK)["model"] == "eleven_v4"
 
 
@@ -456,7 +459,7 @@ async def test_without_credits_what_is_there_stays(
     """And nobody asks again and again: at the earliest half a day later, or with a tap."""
     client.credits = 500
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget=allows(9_000, grows=True))
+    end = await record(hass, socket, voice=VOICE, budget=allows(20_000, grows=True))
     assert end["state"] == "paused"
     assert end["error"].startswith("Bei ElevenLabs reicht das Guthaben nicht")
     assert "von selbst" in end["error"]
@@ -472,7 +475,7 @@ async def test_without_credits_what_is_there_stays(
     assert len(client.asked) == asked + 1
     freezer.tick(13 * 3600)
     await voice_recorder.async_keep_packs(hass)
-    assert len(words(pack)) == SOUNDS + 2
+    assert len(words(pack)) == CALLS_TOLD + 2
 
 
 async def test_without_credits_from_the_start_there_is_no_pack(
@@ -483,7 +486,7 @@ async def test_without_credits_from_the_start_there_is_no_pack(
 ):
     client.credits = 0
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget=allows(9_000))
+    end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
     assert (end["state"], end["done"]) == ("paused", 0)
     # Whoever said no to more by itself reads that it waits for them.
     assert end["error"].endswith("bis du wieder aufnimmst.")
@@ -505,7 +508,7 @@ async def test_a_key_that_is_no_longer_valid_says_so_once(
 
     client.text_to_speech.convert = refused
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget=allows(9_000))
+    end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
     assert end["state"] == "failed" and len(client.asked) == 1
     assert "nimmt den Schlüssel nicht mehr an" in end["error"]
 
@@ -519,8 +522,8 @@ async def test_a_client_that_doesnt_tell_the_cost_still_acts(
     """The way that Home Assistant itself uses the client in."""
     client.text_to_speech = SimpleNamespace(convert=client.text_to_speech.convert)
     socket = await hass_ws_client(hass)
-    end = await record(hass, socket, voice=VOICE, budget=allows(9_000))
-    assert end["state"] == "done" and len(client.asked) == SOUNDS + 2
+    end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
+    assert end["state"] == "done" and len(client.asked) == CALLS_TOLD + 2
 
 
 async def test_a_client_that_goes_away_midway_costs_nothing_twice(
@@ -544,7 +547,7 @@ async def test_a_client_that_goes_away_midway_costs_nothing_twice(
     socket = await hass_ws_client(hass)
     end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
     assert end["state"] == "done" and len(client.asked) == 11
-    assert len(engine.rendered) == SOUNDS + 2 - 11
+    assert len(engine.rendered) == CALLS_TOLD + 2 - 11
 
 
 def test_the_errors_of_elevenlabs_in_its_words():

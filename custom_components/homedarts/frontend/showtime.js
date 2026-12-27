@@ -11,7 +11,8 @@ import { GOLD, VISIT_COLORS } from "./board.js";
 import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
 import { clearsMoments, factsOf } from "./caller.js";
-import { callerAudio, callerVoice, switchSound } from "./caller-voice.js";
+import { greatOf, worthText } from "./games.js";
+import { callerAudio, callerTurns, callerVoice, switchSound } from "./caller-voice.js";
 
 const SHOW_TOOLS = {
   callerAudio,
@@ -20,10 +21,12 @@ const SHOW_TOOLS = {
   escapeHtml,
   fill,
   GOLD,
+  greatOf,
   nameKey,
   styles,
   switchSound,
   VISIT_COLORS,
+  worthText,
 };
 
 // How big the big moments are: with films, with the glow and the confetti of the card alone, or
@@ -43,10 +46,10 @@ export function momentsOf({ moments, celebrations, show_only: only }) {
 export const MOMENT_KINDS = ["big", "small", "fails"];
 const BIG = ["match_won", "match_drawn", "leg_won", "leg_tied", "drill_finished", "personal_best", "player_out", "highlight"];
 const FAILS = ["bust", "score_halved", "sent_back"];
-export function kindOfMoment({ type, points, scored, marks, mood }) {
+export function kindOfMoment({ type, worth, mood }) {
   if (FAILS.includes(type) || mood === "fail") return "fails";
-  const high = type === "visit" && ((scored ?? points) >= 100 || marks >= 9);
-  return high || BIG.includes(type) ? "big" : "small";
+  // A visit is as great as what the game counts of it: 122 points are nothing in Cricket, but six marks are.
+  return (type === "visit" && greatOf(worth) > 0) || BIG.includes(type) ? "big" : "small";
 }
 
 // The level of a kind: never more than that of all moments.
@@ -282,10 +285,12 @@ export class Showtime {
     this.card._caller.show();
   }
 
-  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd.
+  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd and of
+  // what the caller says besides the numbers.
   sound() {
     callerVoice.sounded = Date.now();
     callerVoice.cheering?.stop();
+    callerTurns.make();
   }
 
   // Whether the caller has a button, which is the switch of every sound.

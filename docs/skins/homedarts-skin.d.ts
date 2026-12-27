@@ -755,6 +755,29 @@ export type BoardNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 
 /** What a game wants to be hit: any bed of a number (`"20"`), any of a kind, or one bed (`"D16"`, `"BULL"` for the bullseye alone). `ui.target` writes it, and `game.aim` has the beds. */
 export type Target = `${BoardNumber}` | "any_bull" | "any_double" | "any_treble" | "three_in_a_bed" | Bed;
 
+/**
+ * What a visit or a dart is worth in the game that is played, whatever its beds are: a treble 18, a single 18 and the
+ * bull are 122 points on the board, but six marks in Cricket. Say `words`, and it is right in every game.
+ */
+export interface Worth {
+  /** How many. Below 0 for a visit that halves the score or costs a double, and for the own life that a killer hits. */
+  value: number;
+  /**
+   * What the game counts:
+   *
+   * - `points`: X01, Count-Up, Halve-It and all others that go by points; 0 for a bust, and before the opening double
+   * - `marks`: every game of Cricket, only those that closed a number or scored
+   * - `strokes`: Golf, where the last dart counts. `runs`: Baseball
+   * - `lives`: Killer, what a killer took from the others; the own life only where nothing else was hit. Before that `killer`,
+   *   1 for the dart that makes one, and while the numbers are chosen `number`, the number that the dart picked, or 0
+   * - `hits`: the targets done in Round the World, Around the Clock and the doubles training
+   * @open Say `words` for one that you don't know.
+   */
+  unit: "points" | "marks" | "strokes" | "runs" | "lives" | "killer" | "number" | "hits";
+  /** The same in the language of the card, as its tile *Visit* says it: `6 marks`, `1 stroke`, `No runs`, `Killer`. Points are their number alone: `26`. */
+  words: string;
+}
+
 export interface Dart {
   /** `null` for a dart of a visit that was entered as its score: only the points of the visit are known. */
   bed: Bed | null;
@@ -764,6 +787,8 @@ export interface Dart {
   multiplier: 0 | 1 | 2 | 3;
   /** What the bed is worth, whether or not the game counts it. 50 for the outer bull with the bull mode 50/50. */
   points: number;
+  /** What it is worth in the game, as the card says it below the bed. `null` for a dart that was thrown before the game began. */
+  worth: Worth | null;
   /**
    * Where it landed, seen from the front: 0, 0 is the middle, `y` grows towards the 20 and `x` towards
    * the 6. 1 is the outer edge of the double ring, so a miss lies beyond it. `null` where nobody
@@ -789,6 +814,13 @@ export interface Visit {
   scored: number | null;
   /** The marks in Cricket; `null` elsewhere. */
   marks: number | null;
+  /** What it is worth in the game so far: say this wherever you say what a visit was. `null` before its first dart and in the bull-off. */
+  worth: Worth | null;
+  /**
+   * How great it is by what it is worth, for what you celebrate: 3 for the most there is, a 180 or nine marks, 2 from 140 points or
+   * seven marks on, 1 from 100 points or five marks, else 0. Points that the game doesn't count are never great.
+   */
+  great: 0 | 1 | 2 | 3;
   /** It went too far and counts nothing: X01, Gotcha and the checkout trainings. */
   bust: boolean;
   /** Nothing more can be thrown in it; the darts wait to be pulled. */
@@ -1302,6 +1334,9 @@ export interface VisitEvent extends EventBase {
   points: number;
   scored: number | null;
   marks: number | null;
+  /** As in {@link Visit}: `event.worth.words` is what a moment of it says, and `event.great` whether it is one. `null` in the bull-off. */
+  worth: Worth | null;
+  great: 0 | 1 | 2 | 3;
   bust: boolean;
 }
 
@@ -1436,7 +1471,7 @@ export interface DrillFinishedEvent extends EventBase {
  * The player beat the best of this board so far. The board keeps one best for each record, whoever
  * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
  * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
- * record `highest_visit` comes from 100 points on. It is told with the dart that sets it, beside the visit or
+ * record `highest_visit` comes from 100 points on, where the game counts them. It is told with the dart that sets it, beside the visit or
  * the leg: say it in one line with them, as a second moment would cover the next player. Several can come with one leg. @open
  */
 export interface PersonalBestEvent extends EventBase {

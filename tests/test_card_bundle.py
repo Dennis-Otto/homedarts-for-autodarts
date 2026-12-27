@@ -172,7 +172,7 @@ def test_the_card_module_makes_the_elements_of_its_files(tmp_path):
     joined, apart = json.loads(result.stdout)
     assert joined == apart
     # Seven cards, the strategy with its editor, and the voice of the caller in a form.
-    assert len(joined) == 10
+    assert len(joined) == 11
 
 
 @each_module
@@ -253,7 +253,8 @@ def test_the_show_runs_as_one_module(tmp_path):
         "films.take({ films: [{ file: '180.mp4', moment: '180', player: null }],\n"
         "  problems: [], folder: null });\n"
         "const beds = ['T20', 'T20', 'T20'];\n"
-        "const found = films.find({ type: 'visit', beds, points: 180 }, {});\n"
+        "const worth = { value: 180, unit: 'points' };\n"
+        "const found = films.find({ type: 'visit', beds, worth }, {});\n"
         "process.stdout.write([found.file, ...Object.keys(made)].join());"
     )
     result = subprocess.run(

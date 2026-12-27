@@ -11,7 +11,7 @@ import {
   cricketTable,
   cricketView,
   dashboardStrategy,
-  dartMarks,
+  dartWorths,
   deadDarts,
   drillBeds,
   drillView,
@@ -142,14 +142,14 @@ test("Tactics and Cut-Throat Cricket play their own numbers and rules", () => {
   assert.deepEqual(view.numbers, numbers);
   const html = board({ practice: tactics });
   assert.equal(html.title, "cricket_tactics");
-  assert.match(html.main, /<table class="cricket many">/);
+  assert.match(html.main, /<table class="cricket many" style="--rows:14">/);
   assert.equal((html.main.match(/<tr/g) ?? []).length, 1 + 12 + 1);
   assert.deepEqual(aimBeds(gameView((name) => ({ practice: tactics })[name])), ["T10"]);
   const cut = { state: "unknown", attributes: { ...tactics.attributes, game: "cut_throat", numbers: undefined } };
   const cutHtml = board({ practice: { ...cut, attributes: { ...cut.attributes, scores: [] } } });
   assert.equal(cutHtml.title, "cricket_cut_throat");
   assert.equal(cutHtml.meta, "cut_throat_hint");
-  assert.match(cricketTable(cricketView(cut), ui), /<table class="cricket">/);
+  assert.match(cricketTable(cricketView(cut), ui), /<table class="cricket" style="--rows:9">/);
   assert.equal(livePanel(gameView((name) => ({ practice: cut })[name]), ui).title, "cricket_cut_throat");
 });
 
@@ -182,7 +182,7 @@ test("Wild Mouse closes doubles, triples and three in a bed besides the numbers"
   const html = board({ practice: wild });
   assert.equal(html.title, "cricket_wild_mouse");
   assert.equal(html.meta, "wild_mouse_hint");
-  assert.match(html.main, /<table class="cricket many">/);
+  assert.match(html.main, /<table class="cricket many" style="--rows:12">/);
   assert.equal((html.main.match(/<tr/g) ?? []).length, 1 + 10 + 2);
   assert.match(html.main, /<tr class="target"><th>wild_doubles<\/th>/);
   assert.match(html.main, /<tr class=""><th>wild_triples<\/th>/);
@@ -195,9 +195,6 @@ test("Wild Mouse closes doubles, triples and three in a bed besides the numbers"
   assert.deepEqual(beds("S20", "bed"), ["SI20", "SO20"]);
   assert.deepEqual(beds("BULL", "25"), ["Bull", "25"]);
   assert.equal(cricketView({ ...wild, attributes: { ...wild.attributes, target: "X", target_row: 7 } }).target, null);
-  // A T20 marked the 20 three times, a second one triples once, and the bed once more.
-  const count = visitCount({ mode: "cricket", cricket: view }, ["T20", "T20", "T20"], null);
-  assert.deepEqual(count, { kind: "marks", marks: 5 });
   // Other Cricket games know nothing of these targets.
   const cricket = cricketView({ ...wild, attributes: { ...wild.attributes, game: "cricket", scores: [] } });
   assert.deepEqual([cricket.targets, cricket.targetRow, cricket.bed, cricket.target], [[], null, false, null]);
@@ -256,15 +253,29 @@ test("darts that counted nothing in a Cricket game are the last of the visit", (
   assert.deepEqual(deadDarts({ mode: "x01" }, darts), [false, false, false]);
 });
 
-test("a dart in a Cricket game has its marks, as far as they are known", () => {
-  const game = (counted, visit) => ({ mode: "cricket", cricket: { counted, visit } });
+test("a dart has its worth in the game, as far as it is known", () => {
+  const marks = (value) => ({ value, unit: "marks" });
+  const game = (...darts) => ({ mode: "cricket", worth: { ...marks(5), darts } });
   const darts = [{}, {}, {}];
-  assert.deepEqual(dartMarks(game(["20", "25", "25"], ["D20", "25", "BULL"]), darts), [2, 1, 2]);
-  assert.deepEqual(dartMarks(game(["15", "triples", null], ["T15", "T15", "S3"]), darts), [3, 1, 0]);
-  // A dart before the leg began and darts beyond a won leg count for no game.
-  assert.deepEqual(dartMarks(game(["19", "18"], ["T19", "S18"]), darts), [null, 3, 1]);
-  assert.deepEqual(dartMarks(game([null], ["S1", "S2"]), darts), [null, null, null]);
-  assert.deepEqual(dartMarks({ mode: "x01" }, darts), [null, null, null]);
+  assert.deepEqual(dartWorths(game(marks(2), marks(1), marks(2)), darts), [marks(2), marks(1), marks(2)]);
+  // A dart before the leg began counts for no game, and one that the board hasn't told of yet is none.
+  assert.deepEqual(dartWorths(game(marks(3), marks(1)), darts), [null, marks(3), marks(1)]);
+  assert.deepEqual(dartWorths(game(marks(3), marks(1)), [{}]), [null]);
+  // Where a dart is worth its bed, and without a game, there is nothing to say.
+  assert.deepEqual(dartWorths(game(), darts), [null, null, null]);
+  assert.deepEqual(dartWorths({ mode: "idle" }, darts), [null, null, null]);
+  assert.deepEqual(dartWorths({ mode: "x01", worth: null }, darts), [null, null, null]);
+});
+
+test("a chalkboard says how many lines a low screen shares its height among", () => {
+  const lines = (names) => {
+    const scores = names.map((name, index) => ({ player: index + 1, name, marks: Array(12).fill(0), points: 0 }));
+    const numbers = [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 25];
+    const tactics = cricketView({ state: "unknown", attributes: { game: "tactics", numbers, scores } });
+    return Number(/--rows:(\d+)/.exec(cricketTable(tactics, ui))[1]);
+  };
+  // The names, twelve numbers and the points; the narrow columns of three and more break a long name.
+  assert.deepEqual([lines(["Alex"]), lines(["Alex", "Sam"]), lines(["Alex", "Sam", "Kim"])], [14, 14, 15]);
 });
 
 test("team Cricket shows a column per team, the partner at the board in bold", () => {

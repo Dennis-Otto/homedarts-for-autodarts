@@ -1,0 +1,1533 @@
+"""The sayings of the caller: the words, which one a visit brings and to whom, how often,
+what the clock adds, and what the people at a board want to hear."""
+
+import json
+import random
+import re
+from collections import Counter
+from datetime import timedelta
+from itertools import pairwise
+from unittest.mock import patch
+
+import pytest
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
+
+from custom_components.homedarts.bot import Bot
+from custom_components.homedarts.clock import Clock
+from custom_components.homedarts.const import DOMAIN, LANGUAGES
+from custom_components.homedarts.evening import Seat, Share
+from custom_components.homedarts.facts import CALLED
+from custom_components.homedarts.games import BoardGames
+from custom_components.homedarts.pack_recording import _cheek
+from custom_components.homedarts.sayings import (
+    ALWAYS,
+    CHEEK,
+    CHEEKY,
+    FOLDER,
+    HEARD,
+    IDS,
+    MOMENTS,
+    NAME,
+    NICE,
+    OFF,
+    OFTEN,
+    PACE,
+    SAYINGS,
+    SOMETIMES,
+    UNFILTERED,
+    Settings,
+    Tale,
+    recordings,
+)
+
+from .local_helpers import NOW, S20, board, setup_local
+from .test_games import Reports
+from .test_manual_board import setup_manual
+from .test_tricks import Match, bed_for
+
+MOODS = {
+    "calm",
+    "happy",
+    "excited",
+    "shout",
+    "teasing",
+    "annoyed",
+    "whisper",
+    "tipsy",
+    "sleepy",
+    "surprised",
+}
+CROWD = {"", "groan", "laugh", "applause", "hush"}
+WORDS = {
+    language: [saying for some in SAYINGS[language].values() for saying in some]
+    for language in LANGUAGES
+}
+BY_ID = {saying.id: saying for some in WORDS.values() for saying in some}
+# Not about anybody's faith, and nobody is left-handed for a joke.
+NEVER = re.compile(
+    r"\bgott|\bgod|jesus|jezus|hostia|dios\b|\bdieu|(?:richtigen|other) hand"
+    r"|mano buena|bonne main|goede hand",
+    re.IGNORECASE,
+)
+# What nobody hears who didn't switch it on.
+SWEARING = re.compile(
+    r"schei(?:ß|ss)|verdammt|arsch|fresse|verkack|versaut|bekackt|geil\b|beschissen"
+    r"|shit|fuck|bloody|damn|arse|bugger|\bsod\b|\bhell\b|bastard|piss|crap"
+    r"|joder|coño|mierda|puta|puto|hostia|cojones|cagado"
+    r"|putain|merde|bordel|merdé"
+    r"|kut\b|klote|verdomme|verkloot|\bshit",
+    re.IGNORECASE,
+)
+
+
+@pytest.fixture(autouse=True)
+def no_sayings():
+    """Here he has something to say, unlike in all other tests."""
+
+
+# -- the words ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_words_of_a_language_can_be_said(language):
+    """Each short enough to be heard once over a noisy room, with a mood and a crowd that
+    everybody knows, and an identifier that a sound can be named after."""
+    entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
+    assert len(entries) == len(WORDS[language])
+    said = [saying.say for saying in WORDS[language]]
+    assert len(set(said)) == len(said)
+    for saying in WORDS[language]:
+        assert re.fullmatch(rf"{language}_{saying.moment}_\d\d", saying.id), saying
+        assert saying.cheek in CHEEK
+        assert saying.mood in MOODS
+        assert saying.crowd in CROWD
+        assert 3 <= len(saying.say) <= 90, saying
+        assert saying.say.count(NAME) <= 1
+        assert "{" not in saying.say.replace(NAME, ""), saying
+        assert saying.say == saying.say.strip() and "  " not in saying.say
+        if language == "fr":
+            assert not re.search(r"\S[;?!]| [:;?!]|\w:", saying.say), saying
+        if language == "es":
+            assert saying.say.count("¿") == saying.say.count("?"), saying
+            assert saying.say.count("¡") == saying.say.count("!"), saying
+        # An engine reads digits and short forms as it likes.
+        assert not re.search(r"\d|[&%/()]|\b(?:usw|bzw|ca|etc)\b", saying.say), saying
+
+
+def test_no_identifier_is_given_twice():
+    assert len(IDS) == sum(len(some) for some in WORDS.values())
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_every_moment_has_something_nice(language):
+    for moment, some in SAYINGS[language].items():
+        nice = [saying for saying in some if saying.cheek == NICE]
+        assert any(not saying.when for saying in nice) or moment == "first", moment
+    # The evening begins alone or not.
+    first = {
+        saying.when for saying in SAYINGS[language]["first"] if saying.cheek == NICE
+    }
+    assert "alone" in first
+    assert first - {"alone", "evening"}
+    # As a place in the words, the name of somebody without one has nothing to say.
+    assert any(NAME in saying.say for saying in SAYINGS[language]["wait"])
+
+
+@pytest.mark.parametrize(("language", "least"), [("de", 150), ("en", 150), ("es", 100)])
+def test_there_is_enough_for_many_evenings(language, least):
+    assert len(WORDS[language]) >= least
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_who_did_not_ask_for_it_hears_no_swearing(language):
+    clean = [saying for saying in WORDS[language] if saying.cheek != UNFILTERED]
+    assert [saying.say for saying in clean if SWEARING.search(saying.say)] == []
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_some_things_are_never_a_joke(language):
+    said = [saying.say for saying in WORDS[language]]
+    assert [words for words in said if NEVER.search(words)] == []
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_voice_pack_records_what_is_heard_most_first(language):
+    nice, everything = recordings(language), recordings(language, UNFILTERED)
+    assert len({one.key for one in everything}) == len(everything)
+    assert {one.key for one in nice} < {one.key for one in everything}
+    assert len(recordings(language, CHEEKY)) < len(everything)
+    # The moments that come most often have several before a rare one has its first.
+    of = [re.sub(r"^say_.._|_\d\d(_\d)?$", "", one.key) for one in nice]
+    before = of[: of.index("rematch")]
+    assert before.count("good") > 2 and set(HEARD) <= set(before)
+    assert set(of) == set(MOMENTS)
+    assert {one.mood for one in everything} <= MOODS
+
+
+def test_a_third_of_the_sounds_says_most_of_an_evening():
+    """So a voice that is recorded over some months has soon most of what is heard."""
+    sounds = [one.key for one in recordings("de", CHEEKY)]
+    first = {re.sub(r"(_\d\d)_\d$", r"\1", key) for key in sounds[: len(sounds) // 3]}
+    said = []
+    for levels in ([30, 45], [55, 50]):
+        evening = Evening(legs_to_win=2)
+        evening.settings.often, evening.settings.cheek = OFTEN, CHEEKY
+        evening.game.tricks.seed = sum(levels) / 1000
+        told = throw_like_the_bot(evening, levels, 120)
+        said += [f"say_{one['say']['de']}" for one in told if one]
+    assert sum(key in first for key in said) > 0.6 * len(said)
+
+
+def test_a_name_is_said_between_recorded_parts():
+    parts = {one.key: one.text for one in recordings("de", UNFILTERED)}
+    asked = next(
+        saying for saying in WORDS["de"] if saying.say.startswith("{name}? Du")
+    )
+    assert parts[f"say_{asked.id}_1"] == "Du bist dran. Ja, du!"
+    assert f"say_{asked.id}" not in parts
+    # The mark behind the name is no word.
+    front = next(
+        saying for saying in WORDS["de"] if saying.say == "Letzter Aufruf: {name}!"
+    )
+    assert parts[f"say_{front.id}_1"] == "Letzter Aufruf:"
+    assert f"say_{front.id}_2" not in parts
+
+
+# -- the moments ----------------------------------------------------------------------------
+
+
+class Evening(Match):
+    """A match in the middle of an evening, whose caller has something to say each time."""
+
+    def __init__(self, game: str = "501", players: int = 2, **settings) -> None:
+        super().__init__(game, players, **settings)
+        self.settings.often = ALWAYS
+        self.game.evening.began = self.game.evening.last_at = self.now
+
+    @property
+    def settings(self) -> Settings:
+        return self.game.sayings.settings
+
+    def facts(self) -> list[dict]:
+        """What was said since the match began."""
+        return [fact for fact in self.game.facts.told if fact["type"] == "saying"]
+
+    def after(self, *visits: str) -> dict | None:
+        """What is said to the last of these visits, before its darts are pulled."""
+        *before, last = visits
+        self.throw(*before)
+        # Thrown once more, it has another saying.
+        self.game.track([], [], now=self.now)
+        self.aim(last)
+        visit = self.game.visit_id
+        return next((one for one in self.facts() if one["visit"] == visit), None)
+
+
+def heard(told: dict | None) -> tuple[str, int] | None:
+    return None if told is None else (told["moment"], told["seat"])
+
+
+FORTY = "S20 S15 S5"
+LOW = "S1 S2 S1"
+TON = "T20 S20 S20"
+
+
+@pytest.mark.parametrize(
+    ("moment", "seat", "visits"),
+    [
+        ("miss", 1, ["MISS MISS MISS"]),
+        ("low", 1, [FORTY, FORTY, LOW]),
+        ("twenty_six", 1, ["S20 S5 S1"]),
+        ("good", 1, [FORTY, FORTY, TON]),
+        ("great", 1, ["T20 T20 S20"]),
+        ("again", 1, [FORTY, FORTY, FORTY]),
+        ("comfort", 1, [FORTY, FORTY, LOW, FORTY, "S1 S1 S1", FORTY, "S2 S1 S1"]),
+        ("recover", 1, [FORTY, FORTY, LOW, FORTY, "S1 S1 S1", FORTY, "S20 S20 S1"]),
+        ("hot", 1, [LOW, LOW, "S20 S20 S1", LOW, "S20 S20 S2", LOW, TON]),
+        ("leads", 1, [TON, LOW, "T20 T20 S19"]),
+    ],
+)
+def test_a_visit_brings_its_moment(moment, seat, visits):
+    evening = Evening()
+    # Only this visit has something to say.
+    evening.settings.often = OFF
+    evening.throw(*visits[:-1])
+    evening.settings.often = ALWAYS
+    assert heard(evening.after(visits[-1])) == (moment, seat)
+
+
+def quietly(evening: Evening, *visits: str) -> Evening:
+    """Visits before the one that matters, to which nobody says anything."""
+    evening.settings.often = OFF
+    evening.throw(*visits)
+    evening.settings.often = ALWAYS
+    return evening
+
+
+@pytest.mark.parametrize(
+    ("moment", "seat", "visits"),
+    [
+        ("bust", 1, ["T20 S1 S1", FORTY, "T20"]),
+        ("doubles", 1, ["T20 S1 S8", LOW, "S1 S1 MISS", LOW, "S1 S1 MISS"]),
+        ("close", 2, ["T20 S1 MISS", "T20 S5 S1"]),
+        ("leg", 1, [FORTY, LOW, "T15 D8"]),
+        ("finish", 1, ["T20 S1 D20"]),
+    ],
+)
+def test_the_end_of_a_leg_brings_its_moment(moment, seat, visits):
+    evening = quietly(Evening("101", legs_to_win=2), *visits[:-1])
+    assert heard(evening.after(visits[-1])) == (moment, seat)
+
+
+FAR = ["T20 T20 T20", LOW]
+
+
+def test_who_was_far_ahead_hears_that_the_others_come():
+    """It is said to the one in front, not to the one who caught up."""
+    evening = quietly(Evening(), *FAR)
+    # 321 to 497, and then 321 to 340.
+    quietly(evening, "MISS MISS MISS", "T20 T20 S17")
+    assert heard(evening.after("MISS MISS MISS")) == ("miss", 1)
+    evening = quietly(Evening(), *FAR, "MISS MISS MISS")
+    evening.settings.ban(BY_ID["de_good_01"].id, True)
+    told = evening.after("T20 T20 S17")
+    # Such a visit is a great one first of all; the lead comes behind it.
+    assert told is not None and told["moment"] in ("good", "melts")
+
+
+def test_whoever_overtakes_hears_of_the_way_back():
+    evening = quietly(Evening(), *FAR, "MISS MISS MISS", "T20 T20 S12", LOW)
+    assert heard(evening.after("T19 S15 S5")) == ("comeback", 2)
+
+
+def test_a_bot_that_was_caught_hears_nothing():
+    evening = Evening("501", players=1, bot_level=60)
+    assert evening.game.bot_seat == 1
+    quietly(evening, LOW, "T20 T20 T20")
+    told = evening.after("T20 T19 S20")
+    assert told is None or told["seat"] == 1
+
+
+# -- the end of a match ------------------------------------------------------------------------
+
+
+def won(evening: Evening) -> dict | None:
+    """Alex wins a leg of 101 in two visits, which is the match."""
+    return quietly(evening, FORTY, FORTY).after("T15 D8")
+
+
+def single(**settings) -> Evening:
+    return Evening("101", legs_to_win=1, **settings)
+
+
+def test_a_match_is_for_whoever_lost_it_and_whoever_won_it():
+    evening = quietly(single(), "S20 S20 MISS", FORTY)
+    told = set()
+    for seed in range(20):
+        evening.game.tricks.seed = float(seed)
+        told.add(heard(evening.after("T15 D8")))
+    assert told == {("lost", 2), ("won", 1)}
+    # Teased a moment ago, so it is the winner who hears something.
+    evening = quietly(single(), "S20 S20 MISS", FORTY)
+    evening.game.evening.of(Seat(1, "Sam")).mocked = True
+    assert heard(evening.after("T15 D8")) == ("won", 1)
+
+
+def test_of_several_who_lost_nobody_has_to_hear_it():
+    evening = quietly(single(players=3), "S20 S20 MISS", FORTY, FORTY)
+    assert heard(evening.after("T15 D8")) == ("won", 1)
+
+
+def test_the_third_match_of_somebody_is_a_series():
+    evening = quietly(single())
+    evening.game.evening.of(Seat(0, "Alex")).matches = 2
+    assert heard(won(evening)) == ("wins_again", 1)
+
+
+def test_a_bot_that_wins_makes_a_loser_and_one_that_loses_a_winner():
+    evening = Evening("101", players=1, bot_level=60, legs_to_win=1)
+    quietly(evening, "S20 S20 MISS")
+    assert heard(evening.after("T20 S1 D20")) == ("bot_won", 1)
+    evening = Evening("101", players=1, bot_level=60, legs_to_win=1)
+    assert heard(won(evening)) == ("bot_lost", 1)
+
+
+def test_a_leg_of_the_bot_is_no_news():
+    evening = Evening("101", players=1, bot_level=60, legs_to_win=2)
+    quietly(evening, "S20 S20 MISS")
+    assert evening.after("T20 S1 D20") is None
+
+
+@pytest.mark.parametrize(
+    ("visit", "moment"),
+    [
+        ("S1 S1 S1", "bot_low"),
+        ("MISS MISS MISS", "bot_low"),
+        (TON, "bot_good"),
+        ("T20 T20 T20", "bot_great"),
+        (FORTY, None),
+    ],
+)
+def test_the_darts_of_the_bot_are_talked_about(visit, moment):
+    evening = Evening("501", players=1, bot_level=60)
+    quietly(evening, FORTY, "S20 S15 S10", FORTY)
+    told = evening.after(visit)
+    assert (told and told["moment"]) == moment
+
+
+def test_the_bot_goes_bust():
+    evening = Evening("101", players=1, bot_level=60, legs_to_win=2)
+    quietly(evening, FORTY, "T20 S1 S1", LOW)
+    assert heard(evening.after("T20")) == ("bot_bust", 2)
+
+
+def test_the_bot_boots_once_and_is_waited_for_after_that():
+    evening = Evening("501", players=1, bot_level=60)
+    evening.game.bot_delay = 2.0
+    assert heard(evening.after(FORTY)) == ("bot_boots", 2)
+    quietly(evening, FORTY, FORTY)
+    assert words(evening, "bot_next", "S20 S15 S7") == {
+        saying.say
+        for saying in SAYINGS["de"]["bot_next"]
+        if saying.cheek == NICE and not saying.when
+    }
+    # One that takes its time.
+    evening.game.bot_delay = 5.0
+    slow = {one.say for one in SAYINGS["de"]["bot_next"] if one.when == "dawdles"}
+    assert words(evening, "bot_next", "S20 S15 S7") & slow
+    # What always is so would come again and again: each of them is said once.
+    for one in IDS:
+        if "_bot_next_" in one:
+            evening.game.evening.said[one] = 1
+    assert evening.after("S20 S15 S7") is None
+
+
+@pytest.mark.parametrize(
+    ("fact", "moment"),
+    [
+        ({"type": "bot_pace", "trend": "up"}, "bot_up"),
+        ({"type": "bot_pace", "trend": "down"}, "bot_down"),
+        ({"type": "bot_closer"}, "bot_closer"),
+    ],
+)
+def test_a_bot_that_goes_along_with_the_players_is_noticed(fact, moment):
+    """The game tells it with the visit of a player, and it is said once the bot has
+    thrown like that: then somebody walks to the board."""
+    evening = Evening("501", players=1, bot_level=60)
+    quietly(evening, FORTY, FORTY, FORTY)
+    facts = evening.game.facts
+    visit = evening.game.visit_id - 1
+    told = {"id": facts._next(evening.now), "visit": visit, "seat": 2, "dart": None}
+    facts._keep(list(facts.told), [{**told, **fact}])
+    assert heard(evening.after("S20 S15 S7")) == (moment, 2)
+    # With its next visit, that is an old story.
+    quietly(evening, "S20 S15 S7", FORTY)
+    assert evening.after("S20 S15 S7") is None
+    # And so is one of the match before.
+    facts._keep(list(facts.told), [{**told, **fact}])
+    evening.game._first_visit = evening.game.visit_id
+    assert evening.after("S20 S15 S7") is None
+
+
+def test_a_match_that_the_last_round_decides():
+    """No dart wins it, so the caller says it once the darts are pulled."""
+    evening = Evening("501", legs_to_win=1, max_rounds=1)
+    quietly(evening, TON)
+    evening.game.evening.of(Seat(1, "Sam")).mocked = True
+    assert evening.after(LOW) is None
+    evening.game.finish_visit(now=evening.now)
+    told = evening.facts()[-1]
+    assert (told["moment"], told["seat"]) == ("won", 1)
+    # What was said to the last visit is enough.
+    evening = Evening("501", legs_to_win=1, max_rounds=1)
+    quietly(evening, TON)
+    evening.throw("S20 S5 S1")
+    assert [fact["moment"] for fact in evening.facts()] == ["twenty_six"]
+
+
+def test_a_draw_is_nobodys_moment():
+    evening = Evening("501", legs_to_win=2, draws=True)
+    evening.game.players[0].legs = 1
+    evening.game.starter = 1
+    evening.game.current = 1
+    evening.game.players[1].remaining = 40
+    assert evening.after("D20") is None or evening.game.facts.told[-1]["seat"] == 2
+
+
+# -- the evening ---------------------------------------------------------------------------------
+
+
+def test_the_evening_begins_and_a_rematch_is_one():
+    evening = single()
+    evening.game.evening.clear()
+    assert heard(evening.after(FORTY)) == ("first", 1)
+    evening.throw(FORTY)
+    quietly(evening, FORTY, "T15 D8")
+    evening.game.new_match()
+    evening.game.evening.of(Seat(0, "Alex")).mocked = True
+    evening.game.evening.hears = ""
+    assert heard(evening.after(FORTY)) == ("rematch", 1)
+    # Another one plays: that is none.
+    quietly(evening, FORTY, FORTY, "T15 D8")
+    evening.game.set_players(3)
+    evening.game.new_match()
+    assert heard(evening.after(FORTY)) != ("rematch", 1)
+
+
+def test_the_first_visit_after_a_quiet_night_is_no_rematch():
+    evening = quietly(single(), "T20 S1 D20")
+    evening.game.new_match()
+    evening.now += timedelta(hours=20)
+    assert heard(evening.after(FORTY)) == ("first", 1)
+
+
+@pytest.mark.parametrize(("hours", "late"), [(0, False), (4, True), (8, True)])
+def test_late_in_the_evening(hours, late):
+    evening = quietly(Evening(), FORTY, FORTY)
+    evening.now = evening.now.replace(hour=19) + timedelta(hours=hours)
+    evening.game.evening.last_at = evening.now
+    told = evening.after("S20 S15 S7")
+    assert (heard(told) == ("late", 1)) is late
+
+
+# -- what a saying asks for ----------------------------------------------------------------------
+
+
+def words(evening: Evening, moment: str, *visits: str) -> set[str]:
+    """Everything that could be said to this visit in German, whatever chance says."""
+    found = set()
+    for seed in range(60):
+        evening.game.tricks.seed = float(seed)
+        told = evening.after(*visits)
+        assert told is not None and told["moment"] == moment, told
+        found.add(BY_ID[told["say"]["de"]].say)
+    return found
+
+
+def test_a_saying_comes_only_where_it_is_true():
+    breakfast = words(Evening(), "twenty_six", "S20 S5 S1")
+    assert "Mit Ei oder ohne?" in breakfast
+    assert "Zweites Frühstück!" not in breakfast
+    evening = Evening()
+    evening.game.evening.of(Seat(0, "Alex")).moments["twenty_six"] = 1
+    again = words(evening, "twenty_six", "S20 S5 S1")
+    assert "Zweites Frühstück!" in again
+    assert "Drittes Frühstück. Langsam bin ich satt." not in again
+    evening.game.evening.of(Seat(0, "Alex")).moments["twenty_six"] = 6
+    assert "Wie viele Brötchen willst du denn noch?" in words(
+        evening, "twenty_six", "S20 S5 S1"
+    )
+
+
+def test_few_points_have_their_own_words():
+    evening = quietly(Evening(), FORTY, FORTY)
+    assert "Dreimal die Eins. In der Schule wäre das super." in words(
+        evening, "low", "S1 S1 S1"
+    )
+    assert "Den Punkt rahmen wir ein." in words(evening, "low", "S1 MISS MISS")
+
+
+def test_cheek_goes_as_far_as_somebody_wants_it():
+    def levels() -> set[str]:
+        said = words(evening, "bust", "T20")
+        return {one.cheek for one in WORDS["de"] if one.say in said}
+
+    evening = quietly(Evening("101", legs_to_win=2), "T20 S1 S1", FORTY)
+    assert levels() == {NICE}
+    evening.settings.cheek = CHEEKY
+    assert levels() == {NICE, CHEEKY}
+    evening.settings.cheek = UNFILTERED
+    assert levels() == set(CHEEK)
+    # Who is left out of it, in any spelling, and everybody with children.
+    evening.settings.spare("ALEX", True)
+    assert levels() == {NICE}
+    evening.settings.spare("Alex", False)
+    evening.settings.children = True
+    assert levels() == {NICE}
+
+
+def test_who_is_left_out_of_it_hears_no_swearing_at_anybody():
+    settings = Settings(cheek=UNFILTERED)
+    alex, sam, bot = Seat(0, "Alex"), Seat(1, "Sam"), Seat(2, None, bot=True)
+    everybody = [alex, sam, bot, Seat(3, None)]
+    assert [settings.level(everybody, seat) for seat in (1, 2, 3, 4)] == [
+        UNFILTERED
+    ] * 4
+    settings.spare("Sam", True)
+    # Teased they may be, sworn at not; and what the bot hears, Sam hears.
+    assert [settings.level(everybody, seat) for seat in (1, 2, 3, 4)] == [
+        CHEEKY,
+        NICE,
+        NICE,
+        CHEEKY,
+    ]
+    assert settings.level([alex, bot], 2) == UNFILTERED
+    settings.cheek = NICE
+    assert settings.level(everybody, 1) == NICE
+
+
+def test_against_the_bot_whoever_is_left_out_hears_only_nice_ones():
+    evening = Evening(players=1, bot_level=50)
+    evening.game.set_bot(50)
+    evening.settings.cheek = UNFILTERED
+    evening.settings.spare("Alex", True)
+    said = [one for one in throw_like_the_bot(evening, [50, 50], 200) if one]
+    assert any(one["moment"].startswith("bot_") for one in said)
+    levels = {BY_ID[saying].cheek for one in said for saying in one["say"].values()}
+    assert levels == {NICE}
+
+
+def test_what_is_banned_never_comes_again():
+    evening = quietly(Evening("101", legs_to_win=2), "T20 S1 S1", FORTY)
+    before = words(evening, "bust", "T20")
+    gone = next(one for one in SAYINGS["de"]["bust"] if one.say in before)
+    evening.settings.ban(gone.id, True)
+    assert words(evening, "bust", "T20") == before - {gone.say}
+    evening.settings.ban(gone.id, False)
+    assert words(evening, "bust", "T20") == before
+    for one in WORDS["de"]:
+        evening.settings.ban(one.id, True)
+    # The other languages go on.
+    told = evening.after("T20")
+    assert told is not None and set(told["say"]) == set(LANGUAGES) - {"de"}
+    for one in IDS:
+        evening.settings.ban(one, True)
+    assert evening.after("T20") is None
+
+
+def test_a_guest_without_a_name_is_not_called_by_one():
+    evening = Evening()
+    evening.game.names[:2] = [None, None]
+    told = {
+        BY_ID[one["say"]["de"]].say
+        for visit in range(200)
+        if (
+            one := evening.game.sayings.told(
+                "wait", evening.game.seats_taken, 1, visit, NOW
+            )
+        )
+    }
+    assert told
+    assert not any(NAME in say for say in told)
+
+
+def test_before_a_dart_that_can_win_the_match_nobody_talks():
+    """Sam has 40 left and a leg to win, so Alex hears nothing about the bust."""
+
+    def bust(legs: int) -> dict | None:
+        evening = Evening("101", legs_to_win=legs)
+        quietly(evening, "T20 S1 S1", "T20 S1 MISS")
+        return evening.after("T20")
+
+    assert bust(1) is None
+    assert heard(bust(2)) == ("bust", 1)
+
+
+@pytest.mark.parametrize(
+    ("game", "players"),
+    [("cricket", 2), ("cut_throat", 2), ("round_the_world", 2), ("301", 2)],
+)
+def test_nobody_talks_before_a_match_dart_of_any_game(game, players):
+    """Not only in X01: whoever can win with the next dart has silence, also where that
+    is known only once the darts before it are pulled."""
+    chances = said = 0
+    for seed in range(25):
+        evening = Evening(game, players, legs_to_win=1)
+        evening.game.rng = random.Random(seed)
+        evening.game.tricks.seed = float(seed)
+        levels = [70] * players
+        for _ in range(60):
+            told = throw_like_the_bot(evening, levels, 1)
+            said += told[0] is not None
+            if evening.game.facts.told and evening.game.stakes() == "match":
+                chances += 1
+                visit = evening.game.visit_id
+                assert not [one for one in evening.facts() if one["visit"] >= visit - 1]
+    assert chances > 10
+    assert said > 50
+
+
+def test_a_match_dart_that_only_the_visit_before_makes_ends_what_is_said():
+    """Alex takes Kim's last life: now Sam needs one dart, which nobody knew before."""
+    evening = Evening("killer", 3, legs_to_win=1)
+    party = evening.game.mode.party
+    party.numbers, party.lives = [20, 19, 18], [1, 3, 1]
+    party.killers = [True, True, False]
+    # The first visit of an evening has something to say in every game.
+    evening.game.evening.began = None
+    assert heard(evening.after("D18 MISS MISS")) == ("first", 1)
+    evening.game.finish_visit(now=evening.now)
+    assert (evening.game.current, evening.game.stakes()) == (1, "match")
+    assert evening.facts() == []
+
+
+def test_the_darts_of_now_do_not_count_for_who_throws_later():
+    evening = Evening("101", legs_to_win=1)
+    evening.game.players[1].remaining = 40
+    evening.aim("S20 S20")
+    game = evening.game
+    before = game.current, list(game._visit), game._skip
+    assert (game.stakes(), game.stakes_of(1)) == (None, "match")
+    assert (game.current, game._visit, game._skip) == before
+
+
+# -- who hears it, and how often ------------------------------------------------------------------
+
+
+def test_a_beginner_gets_kind_words_too():
+    """Who brings twelve points is proud of twenty, and needs no thirty-two."""
+    beginner = quietly(Evening(), "S5 S5 S2", FORTY, "S5 S5 S2", FORTY)
+    assert heard(beginner.after("S10 S5 S5")) == ("good", 1)
+    assert heard(beginner.after("S10 S5 S4")) is None
+    better = quietly(Evening(), TON, TON)
+    assert heard(better.after("T20 S20 S19")) is None
+    assert heard(better.after("T20 T20 S1")) == ("good", 1)
+    # The first visit of a match has nothing to be compared with.
+    assert heard(Evening().after("S20 S5 S5")) is None
+
+
+def test_nobody_is_teased_twice_without_a_kind_word():
+    evening = quietly(Evening(players=1), FORTY)
+    assert heard(evening.after(LOW)) == ("low", 1)
+    evening.throw(LOW)
+    # It would be low once more, and then comfort is due.
+    assert evening.after(LOW) is None
+    evening.throw(LOW)
+    assert heard(evening.after(LOW)) == ("comfort", 1)
+    evening.throw(LOW)
+    evening.game.sayings.settings.often = ALWAYS
+    assert evening.game.evening.of(Seat(0, "Alex")).mocked is False
+
+
+def test_nobody_hears_more_than_two_in_a_row_while_others_play():
+    evening = quietly(Evening(), FORTY, FORTY)
+    told = [heard(evening.after(TON)), None, None]
+    evening.throw(TON)
+    quietly(evening, FORTY)
+    evening.throw("T20 S20 S19")
+    assert evening.game.evening.in_a_row == 2
+    quietly(evening, FORTY)
+    told[1] = heard(evening.after("T20 T20 S20"))
+    assert told[0] == ("good", 1)
+    assert told[1] is None
+    # Alone, nobody else can have a turn.
+    alone = Evening(players=1)
+    alone.game.evening.hears = alone.game.evening.of(Seat(0, "Alex")).key
+    alone.game.evening.in_a_row = 5
+    assert heard(alone.after("T20 T20 S20")) == ("great", 1)
+
+
+def throw_like_the_bot(evening: Evening, levels: list[int], visits: int) -> list:
+    """So many visits of players with these averages, match after match: what was said to
+    each, or None."""
+    bot, game = Bot(random.Random(sum(levels))), evening.game
+    told: list = []
+    while len(told) < visits:
+        darts, places = [], []
+        level = levels[game.current]
+        while len(darts) < 3:
+            bed = bed_for(game, len(darts))
+            one, place = bot.throw(bed, level, cricket=game.cricket is not None)
+            darts.append(one)
+            places.append(place)
+            game.track(list(darts), list(places), now=evening.now)
+            if any(
+                fact["type"] in ("visit", "leg_won")
+                for fact in game.facts.told
+                if fact["visit"] == game.visit_id
+            ):
+                break
+        visit = game.visit_id
+        told.append(next((o for o in evening.facts() if o["visit"] == visit), None))
+        evening.now += timedelta(seconds=20)
+        game.finish_visit(now=evening.now)
+        if game.over:
+            game.new_match()
+    return told
+
+
+@pytest.mark.parametrize("cheek", CHEEK)
+@pytest.mark.parametrize("levels", [[25, 30], [55, 50], [85, 80], [30, 45, 70]])
+@pytest.mark.parametrize("often", list(PACE))
+def test_an_evening_keeps_the_rules(often, levels, cheek):
+    """About every eighth visit now and then, about every fifth often, and every second or
+    third one where somebody wants to hear something at nearly every chance."""
+    evening = Evening(players=len(levels), legs_to_win=2)
+    evening.settings.often, evening.settings.cheek = often, cheek
+    evening.game.tricks.seed = sum(levels) / 1000
+    told = throw_like_the_bot(evening, levels, 240)
+    said = [one for one in told if one]
+    least, most = {SOMETIMES: (5, 12), OFTEN: (3, 7), ALWAYS: (1.5, 4)}[often]
+    assert least < len(told) / len(said) < most
+    # Everybody has a share, and it isn't always about the same.
+    hears = Counter(one["seat"] for one in said)
+    assert min(hears[seat] for seat in range(1, len(levels) + 1)) >= 0.12 * len(said)
+    assert len({one["moment"] for one in said}) >= 9
+    if often == SOMETIMES:
+        for language in LANGUAGES:
+            ids = [one["say"][language] for one in said if language in one["say"]]
+            assert len(set(ids)) == len(ids)
+    for seat in range(1, len(levels) + 1):
+        mine = [MOMENTS[one["moment"]].teases for one in said if one["seat"] == seat]
+        assert not any(one and other for one, other in pairwise(mine))
+
+
+# -- facts, undo and what is stored ----------------------------------------------------------------
+
+
+def test_a_saying_is_a_fact_that_a_correction_takes_back():
+    evening = quietly(Evening(), FORTY, FORTY)
+    told = evening.after("T20 T20 S20")
+    assert told is not None
+    assert told["say"].keys() == set(LANGUAGES)
+    # Asked again, chance says the same.
+    evening.aim("T20 T20 S20")
+    assert {**evening.facts()[-1], "id": told["id"]} == told
+    corrected = evening.after("S20 S5 S1")
+    assert heard(corrected) == ("twenty_six", 1)
+    assert told not in evening.facts()
+    # It counts once the darts are pulled.
+    assert evening.game.evening.said == {}
+    evening.throw("S20 S5 S1")
+    assert evening.game.evening.said == dict.fromkeys(corrected["say"].values(), 1)
+    assert evening.game.evening.of(Seat(0, "Alex")).moments["twenty_six"] == 1
+
+
+CHANGES = {
+    "ban": lambda evening, told: evening.settings.ban(told["say"]["de"], True),
+    # Another screen speaks another language, and all of them fall silent.
+    "ban in English": lambda evening, told: evening.settings.ban(
+        told["say"]["en"], True
+    ),
+    "off": lambda evening, told: setattr(evening.settings, "often", OFF),
+    "children": lambda evening, told: setattr(evening.settings, "children", True),
+    "nice": lambda evening, told: setattr(evening.settings, "cheek", NICE),
+    "left out": lambda evening, told: evening.settings.spare("Alex", True),
+}
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_who_stops_a_saying_hears_no_other_one(change):
+    """While the darts stick, the board is asked again and again; then they are pulled."""
+    stopped = 0
+    for seed in range(12):
+        evening = Evening("101", legs_to_win=2)
+        quietly(evening, "T20 S1 S1", FORTY)
+        evening.settings.cheek = UNFILTERED
+        evening.game.tricks.seed = float(seed)
+        told = evening.after("T20")
+        assert told is not None
+        CHANGES[change](evening, told)
+        facts = evening.game.facts
+        facts.settle()
+        wanted = evening.game.sayings.allows(told, evening.game.seats_taken)
+        stopped += not wanted
+        evening.settings.often = ALWAYS
+        for _ in range(3):
+            facts.follow(evening.now)
+            assert evening.facts() == ([told] if wanted else [])
+        evening.game.finish_visit(now=evening.now)
+        assert evening.facts() == ([told] if wanted else [])
+        said = evening.game.evening.said
+        assert set(said) == (set(told["say"].values()) if wanted else set())
+    assert stopped > 3
+
+
+def test_a_correction_after_a_ban_brings_no_other_one():
+    evening = quietly(Evening(), FORTY, FORTY)
+    told = evening.after("S20 S5 S1")
+    evening.settings.ban(told["say"]["de"], True)
+    evening.game.facts.settle()
+    assert evening.after("T20 T20 S20") is None
+    evening.throw("T20 T20 S20")
+    assert evening.facts() == []
+    evening.throw("S20 S5 S1")
+    assert evening.facts() != []
+
+
+def test_what_is_chosen_during_a_visit_is_for_the_next_one():
+    evening = quietly(Evening(), FORTY, FORTY)
+    evening.settings.often = OFF
+    assert evening.after("T20 T20 S20") is None
+    evening.settings.often = ALWAYS
+    evening.game.facts.settle()
+    evening.game.facts.follow(evening.now)
+    evening.throw("T20 T20 S20")
+    assert evening.facts() != []
+    evening = quietly(Evening(), FORTY, FORTY)
+    evening.settings.often = OFF
+    evening.aim("T20 T20 S20")
+    evening.settings.often = ALWAYS
+    evening.game.finish_visit(now=evening.now)
+    assert evening.facts() == []
+
+
+def test_a_saying_that_a_later_release_dropped_is_not_said():
+    evening = Evening()
+    told = {"seat": 1, "say": {"de": "de_low_01"}}
+    assert evening.game.sayings.allows(told, evening.game.seats_taken)
+    told["say"]["en"] = "en_low_99"
+    assert not evening.game.sayings.allows(told, evening.game.seats_taken)
+
+
+class Hours(Reports):
+    """Reports of games that take a while."""
+
+    def observe(self, events, now, booked=None):
+        """Nothing here."""
+
+
+def games(*names: str) -> BoardGames:
+    made = BoardGames(Hours(), NOW, random.Random(1))
+    made.start_game(501, names=list(names), legs=3)
+    made.sayings.often = ALWAYS
+    made.practice.tricks.seed = 0.5
+    return made
+
+
+def test_an_undo_forgets_what_was_said_but_not_what_was_banned():
+    made = games("Alex", "Sam")
+    play_board(made)
+    for one in range(1, 4):
+        play_board(made, *[S20] * one)
+    play_board(made)
+    assert made.practice.evening.said
+    made.sayings.ban("de_good_01", True)
+    made.sayings.cheek = CHEEKY
+    made.undo_visit(NOW)
+    assert made.practice.evening.said == {}
+    assert made.sayings.banned == {"de_good_01"}
+    assert made.sayings.cheek == CHEEKY
+
+
+def play_board(made: BoardGames, *hits: tuple, status="Throw", now=NOW) -> None:
+    made.follow_visit({}, board(*hits, status=status), "websocket", now)
+
+
+def test_what_a_board_keeps_comes_back():
+    evening = quietly(Evening("101", legs_to_win=2), "T20 S1 S1", LOW)
+    evening.throw("T20", LOW, "S1 S1 MISS")
+    sayings = evening.game.sayings
+    stored = json.loads(json.dumps(evening.game.stored()))
+    fresh = Evening("101")
+    fresh.game.restore(stored)
+    assert fresh.game.sayings.stored() == sayings.stored()
+    assert fresh.game.sayings.tales == sayings.tales
+    for name in ("said", "waited", "hears", "in_a_row"):
+        kept = getattr(fresh.game.evening, name)
+        assert kept == getattr(evening.game.evening, name)
+    assert fresh.game.evening.said
+
+
+@pytest.mark.parametrize(
+    "saved", [None, [], {"match": "x", "tales": 3, "last_players": [1]}, {"tales": [0]}]
+)
+def test_a_broken_store_begins_anew(saved):
+    sayings = Evening().game.sayings
+    sayings.restore(saved)
+    assert sayings.match == -1
+    assert sayings.last_players == []
+    assert sayings.tales in ([], [Tale()])
+    evening = Evening().game.evening
+    evening.restore({"said": [1], "hears": "x", "waited": -1})
+    assert (evening.said, evening.hears, evening.waited) == ({}, "", 0)
+    evening.restore({"said": {"de_low_01": "2", "de_low_02": 1}, "hears": ["1", 2]})
+    assert evening.said == {"de_low_02": 1}
+    assert (evening.hears, evening.in_a_row) == ("1", 2)
+
+
+def test_the_settings_come_back_and_broken_ones_are_new():
+    settings = Settings()
+    assert settings.stored() == {
+        "often": SOMETIMES,
+        "cheek": NICE,
+        "children": False,
+        "spared": [],
+        "banned": [],
+    }
+    settings.often, settings.cheek, settings.children = OFTEN, UNFILTERED, True
+    settings.spare("Sam", True)
+    settings.ban("de_low_01", True)
+    again = Settings()
+    again.restore(settings.stored())
+    assert again == settings
+    again.restore({"often": "x", "cheek": 3, "children": 1, "spared": 4, "banned": [2]})
+    assert again == Settings()
+    again.restore(None)
+    assert again == Settings()
+
+
+def test_who_has_another_name_is_left_out_of_it_as_before():
+    made = games("Alex", "Sam")
+    made.practice.profiles.rate("Alex", False)
+    settings = made.sayings
+    settings.spare("Sam", True)
+    settings.rename("Alex", "Kim")
+    assert settings.stored()["spared"] == ["Sam"]
+    settings.rename("sam", "Lea")
+    assert settings.stored()["spared"] == ["Lea"]
+    settings.cheek = CHEEKY
+    others = [Seat(0, "LEA"), Seat(1, "Alex")]
+    assert [settings.level(others, seat) for seat in (1, 2)] == [NICE, CHEEKY]
+
+
+def test_who_leaves_takes_the_tale_of_the_leg_along():
+    evening = quietly(Evening("101", players=3, legs_to_win=2), "T20 S1 S8", LOW, LOW)
+    quietly(evening, "S1 S1 MISS")
+    before = list(evening.game.sayings.tales)
+    evening.game.sayings.leave(1)
+    assert evening.game.sayings.tales == before[1:]
+
+
+def test_two_names_of_one_player_are_one_share():
+    one = Share(moments={"miss": 1}, pace={"gap": 2.0}, mocked=True)
+    one.join(Share(moments={"miss": 2, "low": 1}))
+    assert one.moments == {"miss": 3, "low": 1}
+    assert one.pace == {"gap": 2.0}
+    assert one.mocked is False
+
+
+# -- by the clock -------------------------------------------------------------------------------------
+
+
+KNOWN = {"gap": 3.0, "gaps": 5, "start": 12.0, "starts": 5}
+
+
+def at(seconds: float):
+    return NOW + timedelta(seconds=seconds)
+
+
+def ticking(*seconds: float, ready: bool = True, live: bool = True) -> Clock:
+    """A turn that began now, with darts after so many seconds."""
+    clock = Clock(1, ready=ready, live=live)
+    clock.follow(0, NOW)
+    for number, second in enumerate(seconds, 1):
+        clock.follow(number, at(second))
+    return clock
+
+
+def test_each_player_is_fast_by_their_own_measure():
+    assert ticking(5, 5.8, 6.6).fast(1, Share(pace=dict(KNOWN)))
+    assert not ticking(5, 7, 9).fast(1, Share(pace=dict(KNOWN)))
+    # Somebody who always throws like that isn't, nor is one nobody knows, nor another
+    # visit than the one on the clock.
+    assert not ticking(5, 5.8, 6.6).fast(1, Share(pace={**KNOWN, "gap": 0.9}))
+    assert not ticking(5, 5.8, 6.6).fast(1, Share())
+    assert not ticking(5, 5.8, 6.6).fast(2, Share(pace=dict(KNOWN)))
+    # Nor darts that come together, as in a test or from a board that sends them late.
+    assert not ticking(5, 5, 5).fast(1, Share(pace={**KNOWN, "gap": 0.0}))
+    # Two seconds between the darts are never fast.
+    assert not ticking(5, 7.2, 9.4).fast(1, Share(pace={**KNOWN, "gap": 9.0}))
+
+
+def test_only_darts_that_the_board_tells_of_have_a_time():
+    share = Share(pace=dict(KNOWN))
+    assert not ticking(5, 5.8, 6.6, live=False).fast(1, share)
+    together = ticking(5)
+    together.follow(3, at(5.2))
+    assert not together.fast(1, share)
+    corrected = ticking(5, 5.8)
+    corrected.follow(1, at(6))
+    corrected.follow(2, at(6.2))
+    corrected.follow(3, at(6.4))
+    assert not corrected.fast(1, share)
+    assert not ticking(5, 5.8).fast(1, share)
+
+
+def test_somebody_is_missed_after_three_times_what_they_usually_take():
+    clock = ticking()
+    assert clock.due(Share(pace=dict(KNOWN))) == at(36)
+    assert clock.due(Share(pace={**KNOWN, "start": 2.0})) == at(30)
+    assert clock.due(Share(pace={**KNOWN, "start": 50.0})) == at(90)
+    # Whoever always takes long gets as long as that, and more.
+    assert clock.due(Share(pace={**KNOWN, "start": 80.0})) == at(120)
+    # As long as nobody knows, a stranger has more time, and is called once.
+    assert clock.due(Share()) == at(50)
+    assert clock.due(Share(moments={"wait": 1})) is None
+    clock.called = 1
+    assert clock.due(Share()) is None
+    assert clock.due(Share(pace=dict(KNOWN))) == at(36 + 35)
+    clock.called = 2
+    assert clock.due(Share(pace=dict(KNOWN))) is None
+
+
+def test_while_the_board_does_not_wait_nobody_is_late():
+    clock = ticking(ready=False)
+    assert clock.due(Share()) is None
+    clock.ready = True
+    clock.follow(0, at(20))
+    assert clock.due(Share()) == at(70)
+    # The detection stops, and begins once more.
+    clock.ready = False
+    clock.follow(0, at(30))
+    assert clock.due(Share()) is None
+    clock.ready = True
+    clock.follow(0, at(40))
+    assert clock.due(Share()) == at(90)
+
+
+def test_a_dart_in_the_hand_for_long():
+    share = Share(pace=dict(KNOWN))
+    clock = ticking(5)
+    assert clock.due(share) == at(17)
+    assert ticking(5, 8).due(Share(pace={**KNOWN, "gap": 6.0})) == at(32)
+    assert clock.due(Share()) is None
+    assert ticking(5, live=False).due(share) is None
+    assert ticking(5, 8, 11).due(share) is None
+    clock.nudged = True
+    assert clock.due(share) is None
+
+
+def test_the_clock_learns_the_pace():
+    share = Share()
+    for _ in range(3):
+        ticking(10, 12, 16).book(1, share)
+    assert share.pace == {"gaps": 3, "gap": 3.0, "starts": 3, "start": 10.0}
+    # The last ones count, a new one a tenth at most.
+    share.pace["gaps"] = share.pace["starts"] = 40
+    called = ticking(60, 61, 62)
+    called.called = 1
+    called.book(1, share)
+    assert share.pace == {"gaps": 10, "gap": 2.8, "starts": 10, "start": 15.0}
+    # Whoever was away for long counts as long as five minutes.
+    ticking(5000, 5001, 5002).book(1, share)
+    assert share.pace["start"] == 43.5
+    # One dart tells how long it took, and nothing of the time between two.
+    ticking(43.5).book(1, share)
+    assert (share.pace["start"], share.pace["gap"]) == (43.5, 2.62)
+    before = dict(share.pace)
+    ticking().book(1, share)
+    ticking(1, 2, 3).book(2, share)
+    ticking(1, 2, 3, live=False).book(1, share)
+    assert share.pace == before
+
+
+def test_another_visit_has_another_clock():
+    clock = ticking(5, 6)
+    assert clock.of(1) is clock
+    fresh = clock.of(2)
+    assert (fresh.visit, fresh.darts, fresh.ready, fresh.live) == (2, 0, True, True)
+
+
+class Table:
+    """Two players at a board that tells of every dart as it lands."""
+
+    def __init__(self, **settings) -> None:
+        self.games = games("Alex", "Sam")
+        for name, value in settings.items():
+            setattr(self.games.sayings, name, value)
+        self.now = NOW
+        self.darts = 0
+        self.pull()
+
+    def wait(self, seconds: float) -> None:
+        self.now += timedelta(seconds=seconds)
+
+    def pull(self) -> None:
+        self.darts = 0
+        play_board(self.games, status="Takeout in progress", now=self.now)
+        play_board(self.games, now=self.now)
+
+    def visit(self, *gaps: float) -> None:
+        """More darts, each so many seconds after the one before."""
+        for gap in gaps:
+            self.wait(gap)
+            self.darts += 1
+            play_board(self.games, *[S20] * self.darts, now=self.now)
+
+    def round(self) -> None:
+        for _ in range(2):
+            self.visit(8, 3, 3)
+            self.wait(4)
+            self.pull()
+
+    def silence(self) -> list[tuple[str, int]]:
+        """What the caller says while nobody does anything, and after how long."""
+        told = []
+        while due := self.games.silence(self.now):
+            waited = (due - self.now).total_seconds()
+            self.now = due
+            assert not self.games.break_silence(self.now - timedelta(seconds=1))
+            if self.games.break_silence(self.now):
+                fact = self.games.practice.facts.told[-1]
+                told.append((fact["moment"], fact["seat"], waited))
+        return told
+
+
+def test_who_is_up_and_does_not_throw_is_called_twice_and_then_left_alone():
+    table = Table()
+    # Nobody has thrown a dart: the board may have been left like this days ago.
+    assert table.games.silence(table.now) is None
+    for _ in range(3):
+        table.round()
+    revision = table.games.revision
+    assert table.silence() == [("wait", 1, 30.0), ("wait_more", 1, 35.0)]
+    assert table.games.revision == revision + 2
+    # A dart at last.
+    table.visit(3)
+    told = [f for f in table.games.practice.facts.told if f["type"] == "saying"]
+    assert [fact["moment"] for fact in told[-3:]] == ["wait", "wait_more", "at_last"]
+    assert told[-1]["dart"] == 1
+    # The calls stay, and the visit has had enough of them.
+    table.visit(3)
+    table.visit(3)
+    visit = table.games.practice.facts.told[-1]["visit"]
+    said = [
+        fact["moment"]
+        for fact in table.games.practice.facts.told
+        if fact["type"] == "saying" and fact["visit"] == visit
+    ]
+    assert said == ["wait", "wait_more", "at_last"]
+
+
+def test_who_stops_the_call_is_not_greeted():
+    table = Table()
+    for _ in range(3):
+        table.round()
+    assert table.silence()
+    facts = table.games.practice.facts
+    for one in facts.told[-1]["say"].values():
+        table.games.sayings.ban(one, True)
+    for one in facts.told[-2]["say"].values():
+        table.games.sayings.ban(one, True)
+    facts.settle()
+    visit = table.games.practice.visit_id
+    table.visit(3, 3, 3)
+    table.pull()
+    assert not [f for f in facts.told if f["visit"] == visit and f["type"] == "saying"]
+
+
+def test_the_greeting_is_chosen_once_and_never_before_a_match_dart():
+    table = Table()
+    for _ in range(3):
+        table.round()
+    table.silence()
+    table.visit(3)
+    facts = table.games.practice.facts
+    greeting = facts.told[-1]
+    assert greeting["moment"] == "at_last"
+    table.games.sayings.ban(greeting["say"]["de"], True)
+    facts.settle()
+    table.visit(3)
+    assert "at_last" not in [fact.get("moment") for fact in facts.told]
+
+    table = Table()
+    for _ in range(3):
+        table.round()
+    table.silence()
+    match = table.games.practice
+    match.legs_to_win, match.players[0].remaining = 1, 60
+    table.visit(3)
+    assert match.stakes() == "match"
+    assert "at_last" not in [fact.get("moment") for fact in match.facts.told]
+
+
+@pytest.mark.parametrize("often", list(PACE))
+@pytest.mark.parametrize("seconds", [20, 55, 100, 200, 400])
+def test_who_is_simply_slow_is_called_once_at_most(often, seconds):
+    """The same player needs so long for the first dart, turn after turn."""
+    for seed in range(5):
+        table = Table(often=often)
+        table.games.practice.tricks.seed = float(seed)
+        called = []
+        for turn in range(80):
+            left = seconds if turn % 2 else 8
+            while (due := table.games.silence(table.now)) and (
+                wait := (due - table.now).total_seconds()
+            ) <= left:
+                table.wait(wait)
+                left -= wait
+                if table.games.break_silence(table.now):
+                    called.append(table.games.practice.facts.told[-1]["moment"])
+            table.visit(left, 3, 3)
+            table.wait(4)
+            table.pull()
+        assert called in ([], ["wait"])
+
+
+def test_who_goes_away_again_and_again_is_called_now_and_then():
+    """Quick as long as they are there: called after so long, but not in every turn."""
+    share = Share(pace={"starts": 5, "start": 8.0})
+    calls = []
+    for visit in range(70):
+        clock = Clock(visit, ready=True, live=True)
+        clock.follow(0, NOW)
+        away = visit in (12, 14, 30, 45, 60)
+        due = clock.due(share)
+        if away and due is not None and due < at(120):
+            calls.append(visit)
+            clock.called += 1
+            share.moments["wait"] = share.moments.get("wait", 0) + 1
+            clock.rest(share)
+        for dart in range(3):
+            clock.follow(dart + 1, at((120 if away else 8) + dart * 3))
+        clock.book(visit, share)
+    assert calls == [12, 30, 45]
+
+
+def test_a_dart_in_the_hand_is_talked_about_once_in_an_evening():
+    table = Table()
+    for _ in range(3):
+        table.round()
+    table.visit(8)
+    assert table.silence() == [("slow", 1, 12.0)]
+    table.visit(1, 2)
+    table.pull()
+    for player in (2, 1):
+        table.visit(8)
+        assert table.silence() == ([("slow", 2, 12.0)] if player == 2 else [])
+        table.visit(1, 1)
+        table.pull()
+
+
+def test_not_everybody_who_takes_long_is_called():
+    calls = 0
+    for seed in range(40):
+        table = Table(often=SOMETIMES)
+        table.games.practice.tricks.seed = float(seed)
+        for _ in range(3):
+            table.round()
+        calls += bool(table.silence())
+    assert 14 < calls < 34
+
+
+def test_nobody_is_called_where_nobody_should_be():
+    def after(change) -> object:
+        table = Table()
+        for _ in range(3):
+            table.round()
+        change(table)
+        return table.games.silence(table.now)
+
+    assert after(lambda table: None) is not None
+    assert after(lambda table: setattr(table.games.sayings, "often", OFF)) is None
+    # They have gone to bed.
+    assert after(lambda table: table.wait(700)) is None
+    assert after(lambda table: table.games.practice.play(None, 2)) is None
+    # The visit is complete, and the darts are in the board.
+    assert after(lambda table: table.visit(8, 3, 3)) is None
+
+    def match_dart(table: Table) -> None:
+        table.games.practice.legs_to_win = 1
+        table.games.practice.players[0].remaining = 40
+
+    assert after(match_dart) is None
+    assert set(CALLED) < set(MOMENTS)
+
+
+def test_everything_is_said_already():
+    table = Table(often=SOMETIMES, banned=set(IDS))
+    for _ in range(3):
+        table.round()
+    assert table.silence() == []
+
+
+# -- Home Assistant -------------------------------------------------------------------------------------
+
+
+async def test_the_caller_asks_for_somebody_who_takes_long(
+    hass, aioclient_mock, freezer
+):
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    settings = local.games.sayings
+    settings.often = ALWAYS
+    await local.async_start_game(501, names=["Alex", "Sam"], legs=3)
+
+    async def pass_by(seconds: float) -> None:
+        freezer.tick(seconds)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+
+    async def visit() -> None:
+        for darts in range(1, 4):
+            await pass_by(3)
+            local.async_receive("state", board(*[S20] * darts))
+        await pass_by(3)
+        local.async_receive("state", board(status="Takeout in progress"))
+        local.async_receive("state", board())
+        await hass.async_block_till_done()
+
+    def calls() -> list[str]:
+        told = local.data["practice"]["moments"]
+        visit = local.data["practice"]["visit_id"]
+        return [
+            fact["moment"]
+            for fact in told
+            if fact["type"] == "saying" and fact["visit"] == visit
+        ]
+
+    for _ in range(6):
+        await visit()
+    await pass_by(29)
+    assert calls() == []
+    await pass_by(2)
+    assert calls() == ["wait"]
+    # He is switched off meanwhile, and on again.
+    await local.async_set_sayings(often=OFF)
+    await pass_by(60)
+    assert calls() == []
+    await local.async_set_sayings(often=ALWAYS)
+    await pass_by(1)
+    assert calls() == ["wait_more"]
+    await pass_by(120)
+    assert calls() == ["wait_more"]
+    # And nobody is called by a board that is gone.
+    await visit()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert local._silence_unsub is None
+
+
+async def test_who_was_not_called_at_first_is_not_called_later(
+    hass, aioclient_mock, freezer
+):
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    games = local.games
+    due = [dt_util.utcnow() + timedelta(seconds=1), None]
+    with (
+        patch.object(games, "silence", side_effect=lambda now: due.pop(0)),
+        patch.object(games, "break_silence", return_value=False),
+        patch.object(local.store, "save_later") as saved,
+    ):
+        local._schedule_silence()
+        freezer.tick(2)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+    assert not saved.called
+
+
+@pytest.mark.expected_errors
+async def test_the_words_and_what_is_wanted_of_them(
+    hass, aioclient_mock, hass_ws_client, hass_admin_user, device_registry
+):
+    entry = await setup_local(hass, aioclient_mock)
+    other = await setup_manual(hass)
+    here, there = (one.runtime_data.local for one in (entry, other))
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, here.board_id), entry.entry_id
+    )
+    client = await hass_ws_client(hass)
+
+    async def ask(kind: str = "set_sayings", **data) -> dict:
+        message = {"type": f"homedarts/{kind}", "device_id": device.id, **data}
+        await client.send_json_auto_id(message)
+        return await client.receive_json()
+
+    found = (await ask("sayings", language="de-CH"))["result"]
+    assert found["language"] == "de"
+    assert found["settings"] == Settings().stored()
+    assert len(found["sayings"]) == len(WORDS["de"])
+    assert found["sayings"][0] == {
+        "id": "de_bot_won_01",
+        "moment": "bot_won",
+        "cheek": NICE,
+        "mood": "calm",
+        "say": BY_ID["de_bot_won_01"].say,
+        "crowd": "laugh",
+    }
+    # A language that he doesn't speak is English.
+    assert (await ask("sayings", language="pl"))["result"]["language"] == "en"
+
+    changed = await ask(often=OFTEN, cheek=UNFILTERED, spared={"Sam": True})
+    assert changed["result"] == {
+        **Settings().stored(),
+        "often": OFTEN,
+        "cheek": UNFILTERED,
+        "spared": ["Sam"],
+    }
+    # What nobody wants to hear holds for every board, the level for this one.
+    await ask(banned={"de_low_01": True, "de_low_02": True})
+    await ask(banned={"de_low_02": False})
+    assert here.games.sayings.banned == there.games.sayings.banned == {"de_low_01"}
+    assert there.games.sayings.cheek == NICE
+
+    await ask(children=True)
+    # A tablet on the wall is no administrator: it can lock, and not unlock.
+    hass_admin_user.groups = [await hass.auth.async_get_group("system-users")]
+    assert (await ask(children=False))["error"]["code"] == "unauthorized"
+    assert here.games.sayings.children
+    assert (await ask(often=ALWAYS))["success"]
+    for wrong in (
+        {"often": "hourly"},
+        {"cheek": "rude"},
+        {"banned": {"de_low_99": True}},
+        {"device_id": "nobody"},
+    ):
+        assert not (await ask(**wrong))["success"]
+    assert not (await ask("sayings", device_id="nobody", language="de"))["success"]
+
+
+async def test_who_only_looks_on_changes_nothing(
+    hass, aioclient_mock, hass_ws_client, hass_read_only_access_token, device_registry
+):
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, local.board_id), entry.entry_id
+    )
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    message = {"type": "homedarts/set_sayings", "device_id": device.id, "often": OFF}
+    await client.send_json_auto_id(message)
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"
+    assert local.games.sayings.often == SOMETIMES
+
+
+async def test_a_board_that_comes_later_knows_what_nobody_wants_to_hear(
+    hass, aioclient_mock
+):
+    here = (await setup_local(hass, aioclient_mock)).runtime_data.local
+    await here.async_set_sayings(banned={"de_low_01": True}, cheek=UNFILTERED)
+    there = (await setup_manual(hass)).runtime_data.local
+    assert there.games.sayings.banned == {"de_low_01"}
+    assert there.games.sayings.cheek == NICE
+
+
+async def test_a_pack_has_the_sayings_that_some_board_wants(hass, aioclient_mock):
+    assert _cheek(hass) is None
+    here = (await setup_local(hass, aioclient_mock)).runtime_data.local
+    there = (await setup_manual(hass)).runtime_data.local
+    assert _cheek(hass) == NICE
+    await here.async_set_sayings(cheek=UNFILTERED)
+    assert _cheek(hass) == UNFILTERED
+    await here.async_set_sayings(children=True)
+    assert _cheek(hass) == NICE
+    await there.async_set_sayings(cheek=CHEEKY)
+    assert _cheek(hass) == CHEEKY
+    for one in (here, there):
+        await one.async_set_sayings(often=OFF)
+    assert _cheek(hass) is None
+
+
+async def test_a_thumb_takes_the_saying_from_every_screen(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    practice = local.games.practice
+    practice.names[:2] = ["Alex", "Sam"]
+    practice.set_players(2)
+    practice.play(501, 2)
+    practice.evening.began = practice.evening.last_at = dt_util.now()
+    await local.async_set_sayings(often=ALWAYS)
+    local.async_receive("state", board(S20, ("S5", 5, 1), ("S1", 1, 1)))
+
+    def said() -> list[dict]:
+        sensors = hass.states.async_all("sensor")
+        state = next(one for one in sensors if "moments" in one.attributes)
+        return [one for one in state.attributes["moments"] if one["type"] == "saying"]
+
+    (told,) = said()
+    await local.async_set_sayings(banned={told["say"]["en"]: True})
+    await hass.async_block_till_done()
+    assert said() == []
+
+
+async def test_a_player_who_is_deleted_or_renamed(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    local.games.practice.profiles.link("Alex", "person.alex")
+    await local.async_set_sayings(spared={"Alex": True})
+    await local.async_rename_player("Alex", "Kim")
+    assert local.games.sayings.stored()["spared"] == ["Kim"]
+    await local.async_delete_player("Kim")
+    assert local.games.sayings.stored()["spared"] == []

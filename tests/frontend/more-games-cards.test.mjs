@@ -141,6 +141,7 @@ test("a dart that counted nothing in Cricket is struck through on both cards", (
       target: "T19",
       visit: ["T20", "S14"],
       counted: ["20", null],
+      worth: { value: 3, unit: "marks", darts: [{ value: 3, unit: "marks" }, { value: 0, unit: "marks" }] },
       scores: [
         { player: 1, name: "Alex", marks: [3, 0, 0, 0, 0, 0, 0], points: 0 },
         { player: 2, name: "Sam", marks: [0, 0, 0, 0, 0, 0, 0], points: 0 },
@@ -158,7 +159,7 @@ test("a dart that counted nothing in Cricket is struck through on both cards", (
   );
   // Marks count in Cricket, not the points on the board.
   assert.deepEqual(
-    $$(board, ".visit .dart .points .said").map((words) => words.textContent),
+    $$(board, ".visit .dart .points .words").map((words) => words.textContent),
     ["3 marks", "No marks"]
   );
   // Where the words have no room, the signs of a chalkboard say the same.

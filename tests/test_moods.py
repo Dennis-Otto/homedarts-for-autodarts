@@ -30,6 +30,7 @@ from custom_components.homedarts.pack_calls import (
     pack_words,
 )
 from custom_components.homedarts.pack_files import Recipe, Sound
+from custom_components.homedarts.sayings import NICE, UNFILTERED, recordings
 from custom_components.homedarts.takes import DRAWN, LEG, TAKES
 
 INTEGRATION = Path(moods.__file__).parent
@@ -126,11 +127,13 @@ def test_the_punctuation_of_a_mood():
 def test_every_language_says_the_same_calls(language):
     """In its own words, each with a mood, and nothing with a place left open."""
     for feeling in Feeling:
-        calls = pack_calls(messages(language), language, feeling)
+        calls = pack_calls(messages(language), language, feeling, cheek=UNFILTERED)
         files = [call.file for call in calls]
         assert len(files) == len(set(files)) and set(files) <= CALLS
         assert not [call for call in calls if not call.text or "{" in call.text]
-    assert said(language, Feeling.PARTY).keys() == CALLS
+    # But the sayings, which are written in each language.
+    numbers = {file for file in CALLS if not file.startswith("say_")}
+    assert said(language, Feeling.PARTY).keys() == numbers
     assert DRAWN[language].keys() >= {"180", "gameshot", LEG, "matchshot"}
     takes = TAKES[language]
     assert {key: len(found) for key, found in takes.items()} == {
@@ -154,6 +157,23 @@ def test_the_words_and_the_moods_of_a_lively_pack():
     # A loud score says what is left without the joy.
     assert (calls["120"].text, calls["c_120"].text) == ("120!", "120")
     assert calls["c_120"].mood is Mood.CALM
+
+
+def test_the_sayings_come_after_what_a_game_needs():
+    """Each in its mood, up to the level that somebody wants, and none in a sober pack."""
+    calls = said("de", Feeling.LIVELY, cheek=NICE)
+    sayings = [file for file in calls if file.startswith("say_")]
+    assert sayings == [one.key for one in recordings("de", NICE)]
+    order = list(calls)
+    assert order.index("180") < order.index("busted+2") < order.index(sayings[0])
+    assert order.index(sayings[-1]) < order.index("t7")
+    assert calls["say_de_low_02"] == Call(
+        "say_de_low_02", "Das bleibt unter uns.", Mood.WHISPER
+    )
+    assert "say_de_low_18" not in calls
+    assert "say_de_low_18" in said("de", Feeling.PARTY, cheek=UNFILTERED)
+    for quiet in (said("de", Feeling.SOBER, cheek=NICE), said("de", Feeling.LIVELY)):
+        assert not [file for file in quiet if file.startswith("say_")]
 
 
 def test_an_engine_that_acts_draws_the_great_calls_out():

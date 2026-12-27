@@ -34,7 +34,7 @@ from .profiles import clean_name, valid_name
 from .progress import Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
-from .records import LEG_RECORDS, PersonalRecords
+from .records import LEG_RECORDS, PersonalRecords, points_counted
 from .scoring import BULL_25_50, points
 from .tournament import (
     FINISHED,
@@ -61,6 +61,8 @@ Announcement = tuple[str, dict[str, Any], str]
 # can leave the game to the practice caller.
 PLAY_EVENTS = ("dart_detected", "dart_corrected", "visit_thrown", "visit_completed")
 DART_EVENTS = ("dart_detected", "dart_corrected")
+# The source of the darts that a board tells of in the moment in which they land.
+LIVE = "websocket"
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
@@ -157,6 +159,9 @@ class BoardGames:
         self.records = PersonalRecords()
         # The visit whose bests were looked up last, by its fact, and those.
         self._ahead: tuple[int, list[tuple[int, dict[str, Any]]]] = (0, [])
+        # What the people at the board want to hear from the caller; no undo takes back
+        # what somebody banned, so the games don't store it with the visits.
+        self.sayings = self.practice.sayings.settings
         self.progress = Progress()
         self.tournament = TournamentDirector()
         # The training plan on the board, which plays training games in a row.
@@ -213,6 +218,7 @@ class BoardGames:
         self.plans.day = now.date()
         self.plans.restore(stored.get("plan"), self.practice)
         self.life.restore(stored.get("lifecycle"))
+        self.sayings.restore(stored.get("sayings"))
         if isinstance(saved, dict) and "lifecycle" not in saved:
             self.life.adopt(
                 self.practice,
@@ -269,6 +275,7 @@ class BoardGames:
             "tournament": self.tournament.stored(),
             "plan": self.plans.stored(),
             "lifecycle": self.life.stored(),
+            "sayings": self.sayings.stored(),
         }
 
     # -- the darts on the board --------------------------------------------------
@@ -311,6 +318,11 @@ class BoardGames:
         """Training, practice game and records follow the darts on the board."""
         announced = self._announced
         changed = False
+        # Whether the board waits for a dart, and whether it tells of one as it lands: a
+        # board that is only asked now and then says nothing of the pace.
+        clock = self.practice.facts.clock
+        waits = str(state.get("status", "")).lower() == "throw"
+        clock.ready, clock.live = state.get("running") is True and waits, source == LIVE
         self.plans.day = now.date()
         self.training.bull_mode = self.bull_mode
         observed = self.training.observe(state, now)
@@ -342,6 +354,8 @@ class BoardGames:
                 self.practice.facts.best(attributes, False, now)
             announced.append((kind, attributes, source))
             if kind == "visit_completed":
+                if not attributes.get("bot"):
+                    self.training.weigh(self.practice.worth(ended=True))
                 self._checkpoint(attributes, reports, records)
                 self._book_visit(source, now, bot=attributes.get("bot") is True)
         if (positions := _throw_positions(state)) is not None:
@@ -375,6 +389,7 @@ class BoardGames:
         if self._ahead[0] == visit["id"]:
             return self._ahead[1]
         thrown = visit_details(self.training.visit(), self.bull_mode)
+        thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
         bests = [
             (visit["seat"], best)
             for best in self.records.beaten("visit_completed", thrown)
@@ -443,6 +458,11 @@ class BoardGames:
                 result.extend(self.progress.improved(since, now.date()))
             # The bot sets no personal bests and throws no darts of the day.
             if not attributes.get("bot") and kind not in RESULT_EVENTS:
+                if kind == "visit_completed":
+                    # The game still has the visit, and knows which points count.
+                    worth = self.practice.worth(ended=True)
+                    counted = points_counted(attributes["score"], worth)
+                    attributes = {**attributes, "score": counted}
                 result.extend(self.records.observe(kind, attributes, now))
         for kind, attributes in booked or []:
             if not attributes.get("bot"):
@@ -510,6 +530,18 @@ class BoardGames:
             else throw
             for slot, throw in enumerate(throws if isinstance(throws, list) else [])
         ]
+
+    def silence(self, now: datetime) -> datetime | None:
+        """When the caller asks for the player at the board next, see Teller.due."""
+        return self.practice.facts.due(now)
+
+    def break_silence(self, now: datetime) -> bool:
+        """The caller asks for them, if it is still time; whether there is news."""
+        due = self.silence(now)
+        if due is None or due > now or not self.practice.facts.call(now):
+            return False
+        self.revision += 1
+        return True
 
     def practice_snapshot(self) -> dict[str, Any]:
         """The practice game for the entities, and whether the last visit of a
@@ -981,6 +1013,7 @@ class BoardGames:
             self.records.forget(name)
             self.progress.forget(name)
             self._reports.forget(name)
+            self.sayings.spare(name, False)
         return deleted
 
     def rename_player(self, name: str, new_name: str, now: datetime) -> dict[str, Any]:
@@ -1012,6 +1045,7 @@ class BoardGames:
         self.progress.rename(old, spelled, profiles, now)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
+        self.sayings.rename(old, spelled)
         return {"old": old, "new": spelled, "merged": merged}
 
     def start_game(

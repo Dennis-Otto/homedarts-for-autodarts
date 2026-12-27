@@ -40,6 +40,8 @@ FRONTEND = Path(__file__).parent / "frontend"
 # for the cards and the dashboard strategy, which is there before Home Assistant stops
 # waiting for it.
 STRATEGY = "homedarts-strategy.js"
+# The sounds of the crowd beside the caller, which a scoreboard asks for when they come.
+SOUND = ".mp3"
 # A month, as Home Assistant sends its own static files; the tests compare the two.
 CACHE_CONTROL = "public, max-age=2678400"
 # One content coding of Accept-Encoding with its optional weight, a number from 0 to 1
@@ -204,6 +206,9 @@ class FileView(HomeAssistantView):
     requires_auth = False
 
     def __init__(self, name: str, content: bytes, compressed: bytes, tag: str) -> None:
+        sound = name.endswith(SOUND)
+        self._type = "audio/mpeg" if sound else "text/javascript"
+        self._charset = None if sound else "utf-8"
         self.url = f"/{DOMAIN}/{name}"
         self.extra_urls = [versioned("{version}", name)]
         # The name says which file this is; Home Assistant gives it to no route.
@@ -236,14 +241,14 @@ class FileView(HomeAssistantView):
         if _accepts_gzip(request.headers.get(hdrs.ACCEPT_ENCODING, "")):
             return web.Response(
                 body=self._compressed,
-                content_type="text/javascript",
-                charset="utf-8",
+                content_type=self._type,
+                charset=self._charset,
                 headers={**headers, hdrs.CONTENT_ENCODING: "gzip"},
             )
         return web.Response(
             body=self._content,
-            content_type="text/javascript",
-            charset="utf-8",
+            content_type=self._type,
+            charset=self._charset,
             headers=headers,
         )
 
@@ -270,7 +275,8 @@ def _load() -> tuple[dict[str, tuple[bytes, bytes]], str]:
     """
     files = {
         path.relative_to(FRONTEND).as_posix(): path.read_bytes()
-        for path in FRONTEND.rglob("*.js")
+        for path in FRONTEND.rglob("*")
+        if path.suffix in (".js", SOUND)
     }
     digest = hashlib.sha256(b"".join(files[name] for name in sorted(files)))
     served = {
@@ -279,6 +285,7 @@ def _load() -> tuple[dict[str, tuple[bytes, bytes]], str]:
         SKINS: bundle(files, SKINS),
         SHOW: bundle(files, SHOW),
         TRICKS: bundle(files, TRICKS),
+        **{name: content for name, content in files.items() if name.endswith(SOUND)},
     }
     # Without a time stamp the same file always compresses to the same bytes.
     return {

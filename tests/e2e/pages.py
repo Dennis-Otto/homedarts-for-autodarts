@@ -299,9 +299,9 @@ REMOVE_VOICE = """
 """
 
 
-def open_voices(page: Page) -> Locator:
-    """The voice of the caller in the settings of the automatic dashboard, which is open
-    in edit mode, with the engines that can record a better one."""
+def open_scoreboard_options(page: Page) -> Locator:
+    """The settings of the automatic dashboard, which is open in edit mode, with those of
+    the scoreboard and its caller."""
     editor = page.locator("homedarts-strategy-editor")
     editor.locator("> ha-form").wait_for(timeout=15000)
     editor.evaluate(
@@ -312,7 +312,12 @@ def open_voices(page: Page) -> Locator:
           panel.shadowRoot.querySelector('ha-expansion-panel').expanded = true;
         }"""
     )
-    voice = editor.locator("ha-form-homedarts_voice")
+    return editor
+
+
+def open_voices(page: Page) -> Locator:
+    """The voice of the caller there, with the engines that can record a better one."""
+    voice = open_scoreboard_options(page).locator("ha-form-homedarts_voice")
     voice.wait_for(timeout=15000)
     voice.scroll_into_view_if_needed()
     voice.locator("[data-do=_open]").click()

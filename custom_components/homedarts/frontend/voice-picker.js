@@ -28,7 +28,7 @@ const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
 const REPAIR = `/config/integrations/integration/${ELEVENLABS}`;
 const PIPER_DOCS = "https://www.home-assistant.io/integrations/piper/";
 
-const VOICE_CSS = `
+export const VOICE_CSS = `
   :host { display: block; color: var(--primary-text-color); font-size: 14px; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   legend { padding: 0; font-size: 16px; }
@@ -72,7 +72,7 @@ const SOME = 5000;
 const samples = new Map();
 
 // An audio context for a sample, unlocked by the tap on it; the caller itself stays as it is.
-function sampleContext() {
+export function sampleContext() {
   const Context = window.AudioContext || window.webkitAudioContext;
   callerAudio.context ??= Context ? new Context() : null;
   resumeCaller();

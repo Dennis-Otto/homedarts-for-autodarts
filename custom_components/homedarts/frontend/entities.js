@@ -114,6 +114,8 @@ export const SCOREBOARD_DEFAULTS = {
   // The crowd that cheers after a 180, and the frame of a match: who throws first, the number of
   // the leg and the score in legs.
   call_sounds: true,
+  // What the caller says besides the numbers, as the people at the board chose it, see sayings.py.
+  call_sayings: true,
   call_match: true,
   // In percent, beside the volume of the device.
   caller_volume: 100,
@@ -486,10 +488,15 @@ export function personLinks(hass, profiles) {
 
 // Board status ----------------------------------------------------------------
 
-// Whether a visit takes no further dart by hand: it has its three, or a dart of it went
-// bust, after which none counts.
+// Whether a visit takes no further dart by hand: it has its three, a dart of it went bust, or
+// the game says that it is complete, as with the dart that wins the leg and the one that picks a
+// number in Killer. None after it counts.
 export const visitBust = (stateOf) => ["practice", "drill"].some((name) => stateOf(name)?.attributes?.bust === true);
-export const visitOver = (stateOf) => visitThrows(stateOf("visit")).length >= 3 || visitBust(stateOf);
+export function visitOver(stateOf) {
+  const { moments, visit_id: visit } = stateOf("practice")?.attributes ?? {};
+  const told = Array.isArray(moments) && moments.some((fact) => fact?.type === "visit" && fact.visit === visit);
+  return told || visitThrows(stateOf("visit")).length >= 3 || visitBust(stateOf);
+}
 
 // What the status says while a game goes on; it keeps the width of the longest.
 export const PLAY_STATUSES = ["status_ready", "status_full", "status_takeout", "status_hand"];

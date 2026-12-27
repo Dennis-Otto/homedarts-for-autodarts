@@ -100,20 +100,27 @@ class Share(Kept):
     legs: int = 0
     matches: int = 0
     highest: int = 0
-    # How often each trick came.
+    # How often each trick came, in the order in which they came last.
     came: dict[str, int] = field(default_factory=dict)
     # For each level of the tricks: what the cheers and the teasing add up to, the
-    # visits since the last trick, that trick, and the last one that whoever wants no
-    # teasing saw.
+    # visits since the last trick, how many that tease came in a row, the last trick, and
+    # the last one that whoever wants no teasing saw.
     account: dict[str, int] = field(default_factory=dict)
     quiet: dict[str, int] = field(default_factory=dict)
+    teased: dict[str, int] = field(default_factory=dict)
     last: dict[str, str] = field(default_factory=dict)
     kind: dict[str, str] = field(default_factory=dict)
+    # How often each moment of the sayings came, and whether the last one teased.
+    moments: dict[str, int] = field(default_factory=dict)
+    mocked: bool = False
+    # The usual seconds to the first dart and between two, see clock.py.
+    pace: dict[str, float] = field(default_factory=dict)
 
     @classmethod
     def restored(cls, saved: object) -> Self:
         made = super().restored(saved)
-        for counts in (made.came, made.account, made.quiet):
+        kept = (made.came, made.account, made.quiet, made.teased)
+        for counts in (*kept, made.moments, made.pace):
             only_numbers(counts)
         for names in (made.last, made.kind):
             names.update({key: str(name) for key, name in names.items()})
@@ -122,15 +129,19 @@ class Share(Kept):
 
     def join(self, other: Share) -> None:
         """Takes over what another share of the same player has; the accounts of the
-        tricks are those of the other one, who threw last."""
+        tricks and the pace are those of the other one, who threw last."""
         self.here = self.here or other.here
         self.legs += other.legs
         self.matches += other.matches
         self.highest = max(self.highest, other.highest)
         for trick, times in other.came.items():
             self.came[trick] = self.came.get(trick, 0) + times
+        for moment, times in other.moments.items():
+            self.moments[moment] = self.moments.get(moment, 0) + times
         self.account, self.quiet = other.account, other.quiet
+        self.teased = other.teased
         self.last, self.kind = other.last, other.kind
+        self.mocked, self.pace = other.mocked, other.pace or self.pace
 
 
 type Entries = tuple[dict[str, Any], ...]
@@ -213,6 +224,12 @@ class Evening:
         # The tricks that were told, for each level, and the big moments.
         self.tricks: Entries = ()
         self.moments: Entries = ()
+        # The sayings that were said, by their identifiers, the visits since the last
+        # one, and who heard it, by the key, how many in a row; see sayings.py.
+        self.said: dict[str, int] = {}
+        self.waited = 0
+        self.hears = ""
+        self.in_a_row = 0
         # The visit that was on the board when somebody began a new evening by hand, and
         # when a dart was gone at once after so many quiet hours, see takes.
         self.left_out: int | None = None
@@ -242,6 +259,7 @@ class Evening:
         self.waiting = {}
         self.players = self.unnamed = 0
         self.tricks, self.moments = (), ()
+        self.said, self.waited, self.hears, self.in_a_row = {}, 0, "", 0
         self.left_out, self.doubt = visit, None
 
     def takes(self, at: datetime, darts: int, whole: bool) -> bool:
@@ -554,6 +572,9 @@ class Evening:
             "unnamed": self.unnamed,
             "tricks": list(self.tricks),
             "moments": list(self.moments),
+            "said": dict(self.said),
+            "waited": self.waited,
+            "hears": [self.hears, self.in_a_row],
             "left_out": self.left_out,
             "doubt": stamp(self.doubt) if self.doubt else None,
         }
@@ -588,6 +609,15 @@ class Evening:
         self.unnamed = _count(data.get("unnamed"))
         self.tricks = _entries(data.get("tricks"), "trick", "mood", "level")
         self.moments = _entries(data.get("moments"), "type")
+        said, hears = data.get("said"), data.get("hears")
+        self.said = {
+            saying: times
+            for saying, times in (said if isinstance(said, dict) else {}).items()
+            if type(times) is int
+        }
+        self.waited = _count(data.get("waited"))
+        if isinstance(hears, list) and len(hears) == 2:
+            self.hears, self.in_a_row = str(hears[0]), _count(hears[1])
         left_out = data.get("left_out")
         self.left_out = left_out if type(left_out) is int else None
         self.doubt = _moment(data, "doubt")

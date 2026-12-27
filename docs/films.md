@@ -158,7 +158,7 @@ In the editor of the scoreboard card, the section *Big moments* has them; for th
 
 | Kind | What belongs to it | Option |
 | --- | --- | --- |
-| *Big moments* | A leg, the match, a visit of 100 or more, nine marks, the end of a training game, a personal best, a player who is out | `big` |
+| *Big moments* | A leg, the match, a visit of 100 or more, in Cricket one of five marks or more, the end of a training game, a personal best, a player who is out | `big` |
 | *Small surprises* | Everything else, such as a number that is closed, a visit of 41 for which you have a film, or a [trick](tricks.md) that cheers or jokes | `small` |
 | *What goes wrong* | A bust, a halved score, a player who is sent back, a [trick](tricks.md#teasing) that teases | `fails` |
 

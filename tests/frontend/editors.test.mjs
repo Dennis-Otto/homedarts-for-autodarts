@@ -195,10 +195,11 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     ],
     "summary_seconds",
     [
-      ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_route", "call_target"],
+      ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_sayings", "call_route", "call_target"],
       "call_darts",
       "caller_voice",
       "caller_volume",
+      "caller_sayings",
     ],
     [["lobby"], "lobby_games", "lobby_after"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
@@ -232,6 +233,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.deepEqual(
     caller.schema[0].schema.slice(5).map((field) => [field.name, form.computeLabel(field), field.default]),
     [
+      ["call_sayings", "Say something besides the numbers", true],
       ["call_route", "Call the checkout route", false],
       ["call_target", "Call the next target", false],
     ]
@@ -311,12 +313,12 @@ test("the big moments have a section of their own, and stay off where they were 
   assert.match(form.computeHelper(level), /^Default: Films, glow and confetti\. The films are your own: files such as 180\.mp4/);
   assert.equal(form.computeLabel(tricks), "Party fun");
   assert.deepEqual(labels(tricks), [
-    "Party: about every fourth visit",
-    "Normal: about every eighth visit",
+    "Party: every visit with something special in it",
+    "Normal: about every third visit",
     "Rare: only for rare darts",
     "Off",
   ]);
-  assert.match(form.computeHelper(tricks), /^Default: Normal: about every eighth visit\. Three doubles, 26 once more/);
+  assert.match(form.computeHelper(tricks), /^Default: Normal: about every third visit\. Three doubles, 26 once more/);
   assert.throws(() => form.assertConfig({ tricks: "always" }), /The option tricks does not accept "always"/);
   // The heartbeat and the second screen are off.
   assert.deepEqual(
@@ -508,19 +510,22 @@ test("the dashboard strategy has an editor with the board and the title", async 
     scoreboard.schema[5].schema.map((field) => [field.name, field.default]),
     [
       ["call_match", true],
+      ["call_sayings", true],
       ["call_route", false],
       ["call_target", false],
     ]
   );
-  assert.equal(scoreboard.schema[6].name, "lobby_games");
-  assert.equal(scoreboard.schema[7].selector.select.options[0].label, "Tournament");
-  assert.deepEqual(scoreboard.schema[8].selector.select.options.map((option) => option.label), [
+  // What the caller says besides the numbers is no value of the form: the board keeps it.
+  assert.deepEqual(scoreboard.schema[6].context, { device: "device_id", pack: "caller_voice" });
+  assert.equal(scoreboard.schema[7].name, "lobby_games");
+  assert.equal(scoreboard.schema[8].selector.select.options[0].label, "Tournament");
+  assert.deepEqual(scoreboard.schema[9].selector.select.options.map((option) => option.label), [
     "Films, glow and confetti",
     "Glow and confetti",
     "Nothing",
   ]);
   // How much each kind of moment may show is an object of its own.
-  const rules = scoreboard.schema[9];
+  const rules = scoreboard.schema[10];
   assert.deepEqual([rules.name, rules.flatten, form.computeLabel(rules)], ["moment_rules", undefined, "Which moments"]);
   assert.deepEqual(
     rules.schema.map((field) => [field.name, form.computeLabel(field), field.selector.select.options.map((option) => option.value).join()]),
@@ -532,11 +537,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.match(form.computeHelper(rules.schema[2]), /^A bust/);
   assert.deepEqual(
-    [scoreboard.schema[10].name, ...scoreboard.schema[10].selector.select.options.map((option) => option.value)],
+    [scoreboard.schema[11].name, ...scoreboard.schema[11].selector.select.options.map((option) => option.value)],
     ["tricks", "party", "normal", "rare", "off"]
   );
   assert.deepEqual(
-    scoreboard.schema[11].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[12].schema.map((field) => [field.name, field.default]),
     [
       ["teasing", true],
       ["moments_screen", true],

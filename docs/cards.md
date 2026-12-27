@@ -264,7 +264,7 @@ show_system: false
 - **Match summary:** when an X01 or Cricket match ends, the [match summary](#match-summary) takes the place of the players.
 - **Tournaments:** the round of the match, and between the matches the table or the bracket; see [tournaments](#tournaments).
 - **Pictures:** players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) show the person's picture next to their name.
-- **Visit:** the three darts of the current visit along the bottom, and beside them its score. While the board is empty, and between games where the big number is the visit, that tile shows the last visit instead, which two taps take back. A tap on a dart corrects it; see [correcting and entering darts](#correcting-and-entering-darts). Nothing on the card changes its height during a game: the lines for a route, a note and the details keep their room while empty, and a narrow tile keeps two lines for a long route from the start.
+- **Visit:** the three darts of the current visit along the bottom, and beside them what the visit is worth in the game: points in X01, *6 marks* in Cricket, *1 stroke* in Golf, *2 runs* in Baseball, *1 life* in Killer. [What the visit says in each game](#what-the-visit-is-worth). While the board is empty, and between games where the big number is the visit, that tile shows the last visit instead, which two taps take back. A tap on a dart corrects it; see [correcting and entering darts](#correcting-and-entering-darts). Nothing on the card changes its height during a game: the lines for a route, a note and the details keep their room while empty, and a narrow tile keeps two lines for a long route from the start.
 - **Caller:** with `caller: true`, the screen at the board calls the game itself in the language of Home Assistant: English, German, Dutch, French or Spanish (other languages hear English). It calls only what counts:
     - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a crowd that cheers after a 180 that counted. The bot is called *Bot*.
     - Every match: who throws first, the number of each leg that is won, and between two players the score in legs.
@@ -317,6 +317,24 @@ The screen never opens in the preview of the card editor.
 
 <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
 
+### What the visit is worth
+
+The beds of three darts say little in many games: T18, S18 and Bull are 122 points on the board, but six marks in Cricket and a missed hole in Golf. So the tile *Visit* beside the darts says what the visit is worth in the game, *Last* says the same of the visit before, and below each dart stands what that dart counts.
+
+| Game | What it says |
+| --- | --- |
+| X01, Count-Up, Gotcha | The points that count: 0 after a bust, and in X01 before the double that opens a leg with double in |
+| All six [Cricket games](games.md#cricket-games) | The marks that close a number or score, such as *6 marks*; three darts on numbers that nobody needs any more are 0 |
+| Golf | The strokes of the last dart, such as *1 stroke* |
+| Baseball | The runs, such as *2 runs* |
+| Killer | First the number that you picked, then *Killer* for the dart that makes you one, and from then on the lives that you took, such as *1 life*. With a minus, *−1 life*, it was your own |
+| Shanghai, Halve-It, Bermuda | The points on the target, and what a visit without a hit costs, such as −20 |
+| Round the World, Around the Clock, doubles training | The targets you hit, such as *2 hits* |
+| Bob's 27, singles training, JDC Challenge, 99 at treble 20 | The points of the training game; in Bob's 27, a visit without a hit costs the double |
+| Checkout training, 121 checkout, Catch 40 | What comes off the score |
+
+Where a tile is too narrow for the words, the number stands alone, and in Cricket the sign of a chalkboard: /, X or Ⓧ. A screen reader says the words all the same.
+
 ### Correcting and entering darts
 
 The darts of the visit along the bottom are buttons while `corrections` is on, which it is by default.
@@ -337,18 +355,18 @@ The darts of the visit along the bottom are buttons while `corrections` is on, w
 
 - **Keypad:** with `keypad: true`, a keypad shows while *Practice manual entry* is on, for darts the board missed or a player without cameras; on a [dartboard without Autodarts](without-autodarts.md) it shows unless the card sets `keypad: false`, for example on a TV without touch, and on one [over Bluetooth](bluetooth.md), which enters its own darts, it starts hidden unless the card sets `keypad: true`.
     - On a dartboard without Autodarts, **Keypad** at the top of the card hides the keypad and shows it again; each browser keeps its choice for the board, so the tablet at the board and a phone each keep their own. On a board with Autodarts, *Practice manual entry* switches it.
-    - Every tap on a bed enters a dart with [`homedarts.throw_dart`](entities.md#enter-a-dart-homedartsthrow_dart), and the next dart starts from S again. After three darts, the keys and the board turn grey, and the button that ends the visit stands out.
-    - *Next: Sam*, with the name and the picture of whoever throws next, ends the visit without a takeout. After three darts or a bust one tap is enough, before that it needs a second one. Where that isn't decided yet, it says *Next player*. When you play alone, the button says *Next turn*, and after the dart that wins a leg *Continue*. Once the match is over, it goes.
+    - Every tap on a bed enters a dart with [`homedarts.throw_dart`](entities.md#enter-a-dart-homedartsthrow_dart), and the next dart starts from S again. After three darts, or once the visit is over before that, such as with *Game shot!*, the keys and the board turn grey, and the button that ends the visit stands out.
+    - *Next: Sam*, with the name and the picture of whoever throws next, ends the visit without a takeout. Once the visit is over, after three darts, a bust or the dart that wins the leg, one tap is enough, before that it needs a second one. In Golf the last dart counts, so one tap keeps an early dart as well. Where that isn't decided yet, it says *Next player*. When you play alone, the button says *Next turn*, and after the dart that wins a leg *Continue*. Once the match is over, it goes.
     - While the bot is at the board, the keypad waits.
 - **Score:** in X01, *Keys | Board | Score* has a third view, the score of a visit: its digits in as many rows as the numbers of the keys, the score typed and what it leaves in the head, and **OK**, which sends [`homedarts.enter_visit`](entities.md#enter-a-visits-score-homedartsenter_visit).
     - A score that no visit makes from where the player stands, such as 179, or 180 before the opening double with double in, says so, and **OK** waits for another.
     - **Questions:** A checkout asks for its darts where it could take fewer than three, and for the darts at a double where they can differ; a visit that leaves a double in reach asks for the darts at it. The answers keep the rows of the digits, so the pad keeps its height, and *Cancel* goes back to the score.
     - **With a keyboard:** A keyboard types the score too: when the score view opens, the pad takes the focus; digits type the score, Backspace takes back a digit, and Enter sends it, also while a digit of the pad has the focus. During a question, the digits of its answers answer it, and Escape or Backspace go back to the score. The pad keeps the focus after a score went in, so the next one can be typed at once, and while the bot throws, the keys wait as the pad does.
     - On a narrow pad, such as on a 360 pixel phone, the three views show icons, the dots of a keypad, the rings of the board and a sum, so they keep the line of S, D and T; their names stay their labels for screen readers.
-- **On a small phone,** upright or on its side, *Keypad* and *New game* show their icons alone while the keys are open, so that the scores keep their room. Where they still don't all fit, as with a party of eight, the player at the board comes into sight with the turn, and a finger scrolls to the others.
+- **On a small phone,** upright or on its side, *Keypad* and *New game* show their icons alone while the keys are open, so that the scores keep their room. On its side, the title and the buttons share one row where the screen is high enough for it, and the keys take the height below them. Where they still don't all fit, as with a party of eight, the player at the board comes into sight with the turn, and a finger scrolls to the others.
 - **Undo:** the tile *Last* beside the darts shows the last visit with a curved arrow while [`homedarts.undo_visit`](entities.md#undo-a-visit-homedartsundo_visit) can take it back, for a wrong reading noticed after the darts were pulled or a typo on the keypad. A tap turns it red and asks *Undo?*, a second tap takes the visit back; it comes back to correct its darts, and the keypad's *Next player* or [`homedarts.next_player`](entities.md#pass-the-turn-homedartsnext_player) ends it again. The tile of such a visit keeps the arrow, for the visit before it. With the keypad too, the tile is the undo, so the keypad keeps the same keys after every visit.
 - **Marks:** a dart that a tap corrects has a frame and a pencil at its top right; one entered or corrected by hand has a dashed frame, and the bot's darts are tinted in the accent color. On a dartboard without Autodarts, where every dart is entered by hand, only corrected darts get the dashed frame.
-- **After a bust,** the keypad takes no further dart and no score: *Next player* ends the visit, and a wrong dart can still be corrected. *Visit* says what the visit counts, so 0 after a bust and before the double that opens a leg with double in.
+- **After a bust,** the keypad takes no further dart and no score: *Next player* ends the visit, and a wrong dart can still be corrected. *Visit* and then *Last* say 0, as before the double that opens a leg with double in.
 
 On a full-height scoreboard in landscape, the pad and the keypad sit beside the scores, so the players, the visit and the pad fit the screen together. The pad and the keypad make room for the new game screen, idle mode, the match summary and a tournament's table, and never react in the preview of the card editor.
 
@@ -419,7 +437,8 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `call_checkouts` | boolean | `true` | Call what the next player requires when a checkout is possible |
 | `call_results` | boolean | `true` | Call busts and game shots |
 | `call_match` | boolean | `true` | Call who throws first, the number of a leg and the score in legs |
-| `call_sounds` | boolean | `true` | Let a crowd cheer after a 180 |
+| `call_sayings` | boolean | `true` | Say something besides the numbers, as the board has it in its [settings](scoreboard.md#more-than-numbers-sayings) |
+| `call_sounds` | boolean | `true` | Let a crowd cheer after a 180, and laugh, groan or clap with what the caller says |
 | `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 |
 | `call_route` | boolean | `false` | Call the route of a checkout, and after each dart that leaves another one the bed that comes next |
 | `call_target` | boolean | `false` | Call the next target of a training or party game, such as Double 16 |
@@ -434,7 +453,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `idle_panels` | list of panels | every panel | The panels of idle mode, in this order: `tournament`, `leaderboard`, `records`, `today`, `last_match`, `clock` |
 | `show_summary` | boolean | `true` | Show the [match summary](#match-summary) when an X01 or Cricket match ends |
 | `summary_seconds` | 0–600 | `0` | How long the summary stays, in seconds; `0` keeps it until the next game starts |
-| `moments` | `full`, `light`, `off` | `full` | What a 180, a visit of 100 or more, nine marks, a game shot and the match show: your own [films](films.md) where there are some, otherwise a glow and confetti; `light` leaves out the films, and `off` everything |
+| `moments` | `full`, `light`, `off` | `full` | What a 180, a visit of 100 or more, in Cricket one of five marks or more, a game shot and the match show: your own [films](films.md) where there are some, otherwise a glow and confetti; `light` leaves out the films, and `off` everything |
 | `moment_rules` | object | none | How much each [kind of moment](films.md#settings) may show at most: `big`, `small` and `fails`, each `full`, `light` or `off` |
 | `tricks` | `party`, `normal`, `rare`, `off` | `normal` | How often [party fun](tricks.md#how-often) comes: a small surprise for darts that anybody throws. Over a stream it comes only where it is set for the overlay, in the layout `full` |
 | `teasing` | boolean | `true` | Whether it may [tease about darts that went wrong](tricks.md#teasing) |

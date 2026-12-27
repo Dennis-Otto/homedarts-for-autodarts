@@ -9,7 +9,7 @@ description: "Why ElevenLabs speaks through the client that Home Assistant keeps
 
 ## Context
 
-ElevenLabs has the most lively voices, and a free account has enough characters for a whole voice. Its expressive models take a mood as a tag in the text, and act more or less by a number called stability. A referee's "forty-five" wants a steady voice, a 180 none at all.
+ElevenLabs has the most lively voices, and a free account has 10,000 characters a month, enough for all calls of a game. With what the caller has to say besides, a voice in German counts up to 21,000. Its expressive models take a mood as a tag in the text, and act more or less by a number called stability. A referee's "forty-five" wants a steady voice, a 180 none at all.
 
 Home Assistant has an integration for ElevenLabs. It has the key, and takes the voice and the model with each sentence. Stability, similarity and the rest are one setting for everything it says. It also doesn't tell how many characters the account has left.
 
@@ -36,6 +36,7 @@ Whatever happens, less is recorded rather than more. So one place decides about 
 - **A month opens once.** It is that of the account where the account tells when it turns, else that of the calendar. A clock that goes back opens no month a second time, and a sentence counts in the month in which it was said. Where the account tells its turn only later, what was said before counts in its month as well.
 - **"Not now" is not "no".** An engine that is busy, slow or out of reach is asked once more a moment later, and then half a day later at the earliest. Only an answer about the question itself takes a mood out of a recording, and only when it comes twice.
 - **Without a limit, nothing is recorded** in the settings and nothing by itself. Samples and the names of new players, which 2.21 recorded with a yes, stop together at 500 characters. The action is the exception: whoever wrote an automation that names a paid engine has said yes to it, and a release in between must not break it. It records without a limit, but no sentence twice, answers with the characters it has counted, and a repair suggests a limit.
+- **The number before a tap is the number afterwards.** The settings ask for what is still to be recorded, in the pack that this tap would complete, and say how much of it fits into the month. What doesn't comes later, so the order counts: names, what a game needs, then the sayings by how often each is heard, measured with players of the tests. A pack without a saying keeps silent there, so a part of them is no broken voice.
 - **Whether a pack goes on by itself** the next month, also with the calls of later releases, is a question that the settings ask before the first recording and that has no answer of its own. When the account has no credits, the recording stops as well.
 
 A test throws random events at it: errors before and after the bill, restarts, a wrong clock, two browsers, an automation, new players and a limit that changes. At no moment may the bill be higher than what somebody allowed.
