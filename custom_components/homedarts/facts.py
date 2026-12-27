@@ -426,7 +426,7 @@ class Teller(Moments):
         last = self.last
         self.hour = now.hour
         at = self.land(match.visit_id, len(match._thrown()), now)
-        self.clock = self.clock.of(match.visit_id)
+        self.watch(now)
         self.clock.follow(len(match._thrown()), now)
         facts, _, _ = self._facts(at, ended=False)
         self.tell(
@@ -439,6 +439,14 @@ class Teller(Moments):
             aimed=self._aimed,
         )
         return self._tricks(last)
+
+    def watch(self, now: datetime) -> None:
+        """Whoever is up now has their own clock, also where no dart has told of it, as in
+        a new game: nobody has waited for them yet, however long the last one stood still."""
+        match = self._match
+        if match.visit_id != self.clock.visit:
+            self.clock = self.clock.of(match.visit_id)
+            self.clock.follow(len(match._thrown()), now)
 
     def _tricks(self, last: int) -> list[tuple[str, dict[str, Any]]]:
         """The tricks told since the fact with this id, as events of the board: each
@@ -879,10 +887,6 @@ class Teller(Moments):
         plays. Where somebody still chooses the game, once is enough. The first visit
         books it, see book. Whether anything was said."""
         match, evening = self._match, self._match.evening
-        if not match._thrown():
-            # Nobody has waited for a dart of it, however long the last game stood still.
-            self.clock = self.clock.of(match.visit_id)
-            self.clock.follow(0, now)
         if (
             not match.mode.playing
             or match.over

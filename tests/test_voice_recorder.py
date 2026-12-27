@@ -434,10 +434,22 @@ async def test_a_pack_tells_what_it_has_while_it_is_recorded(
     """The scoreboards play what is there, and so does the pack after a power failure."""
     client = await hass_ws_client(hass)
     await ask(client, "voice_pack_changes")
-    await record(hass, client, voice=VOICE)
-    # The names of the two players, every few calls, and the end.
-    heard = [await client.receive_json() for _ in range(2 + CALLS_TOLD // 25 + 1)]
-    assert {one["event"]["pack"] for one in heard} == {PACK}
+    calls = pack_recording.pack_calls
+    few = patch.object(
+        pack_recording, "pack_calls", lambda *of, **how: calls(*of, **how)[:60]
+    )
+    with few:
+        asked = {"type": "homedarts/record_voice", "language": "en", "voice": VOICE}
+        await client.send_json_auto_id(asked)
+        await until(lambda: voice_recorder.recording_state(hass))
+        await spoken(hass)
+    # Whatever came before the answer to a last question, also before the one above.
+    await client.send_json_auto_id({"type": "ping"})
+    heard = []
+    while (told := await client.receive_json())["type"] != "pong":
+        heard += [told["event"]] if told["type"] == "event" else []
+    # The names of the two players, every 25 sounds, and the end.
+    assert heard == [{"pack": PACK}] * (2 + 2 + 1)
 
 
 async def test_many_legs_wait_for_an_engine_as_one(hass, hass_ws_client, board, engine):

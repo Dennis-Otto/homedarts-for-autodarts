@@ -4014,6 +4014,11 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
     expect_state([page], {"practice_game": "501"})
     page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    # He greets in the voice of the pack as soon as the page knows its sounds; until then the
+    # browser's own voice would say everything.
+    page.wait_for_function(
+        "() => __sounds.some((url) => url.includes('caller_on'))", timeout=15000
+    )
     before = page.evaluate(NEWEST_FACT)
     darts = [aimed("S20"), aimed("S5"), aimed("S1")]
     for count in range(1, len(darts) + 1):
