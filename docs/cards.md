@@ -649,13 +649,14 @@ The **Board** view:
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
-In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
+In YAML, the whole dashboard is one line; `device_id`, `title`, `theme`, `scoreboard` and `overlay_view` are optional. `theme` names a theme of Home Assistant for the views of this dashboard alone; the bar with the tabs, the stream overlay and everything else keep their look. A theme of two modes is light or dark as your Home Assistant is, so one that only has a dark mode does nothing while Home Assistant is light. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
 
 ```yaml
 strategy:
   type: custom:homedarts
   device_id: 0123456789abcdef   # only this board
   title: Darts
+  theme: Midnight   # one of your themes
   scoreboard:
     caller: true
     keypad: true
@@ -665,7 +666,7 @@ strategy:
     overlay_layout: corner
 ```
 
-To choose the board, the title or the scoreboard's options later, select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. Home Assistant shows the dashboard's own editor, with the scoreboard's options in the section *Scoreboard view* and those of the stream overlay in *Stream overlay view*:
+To choose the board, the title, the theme or the scoreboard's options later, select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. Home Assistant shows the dashboard's own editor, with the scoreboard's options in the section *Scoreboard view* and those of the stream overlay in *Stream overlay view*:
 
 <img src="images/en/strategy-editor.png" alt="The editor of the automatic dashboard with the board and the title" width="608">
 

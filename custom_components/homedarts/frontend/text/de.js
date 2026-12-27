@@ -1118,6 +1118,8 @@ export default {
   "board_settings": "Board-Einstellungen",
   "training_settings": "Trainingseinstellungen",
   "strategy_device_helper": "Optional. Ohne Auswahl zeigt das Dashboard jedes Board.",
+  "strategy_theme": "Theme",
+  "strategy_theme_helper": "Optional. Ein Theme von Home Assistant nur für die Ansichten dieses Dashboards; alles andere behält sein Aussehen.",
   "strategy_scoreboard": "Ansicht Anzeigetafel",
   "strategy_scoreboard_helper": "Optionen der Anzeigetafel in ihrer Ansicht; was du nicht setzt, bleibt beim Standard der Karte.",
   "strategy_overlay": "Ansicht Stream-Overlay",

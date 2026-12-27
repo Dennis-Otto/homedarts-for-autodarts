@@ -615,9 +615,10 @@ test("colors hold for the whole card, and only what a color is", async () => {
 test("a scene knows whether it lies on light or dark, however a color is written", async () => {
   let ui;
   // happy-dom knows no color() and no lab(), which a browser reads as they are.
-  const read = mock.method(window, "getComputedStyle", () => ({ color: read.color }));
+  const read = mock.method(window, "getComputedStyle", ({ style }) => ({ color: read.color ?? style.color, getPropertyValue: () => "" }));
   const schemeOf = async (colors) => {
-    [read.color] = Object.values(colors);
+    const [only, ...more] = Object.values(colors);
+    read.color = more.length ? null : only;
     play(register({ colors, scenes: { game: (_, given) => (ui = given) && ui.html`<i></i>` } }));
     await settle();
     return ui.scheme;
@@ -630,11 +631,35 @@ test("a scene knows whether it lies on light or dark, however a color is written
   assert.equal(await schemeOf({ text: "oklch(0.9 0.1 100)" }), "dark");
   assert.equal(await schemeOf({ text: "lab(20 1 1)" }), "light");
   assert.equal(await schemeOf({ text: "canvastext" }), "light");
+  // A text that is no bright one, on a ground that is darker still; on a pattern, the tile is its ground.
+  assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "rgb(0, 0, 0)" }), "dark");
+  assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "rgb(255, 255, 255)" }), "light");
+  assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "linear-gradient(red, blue)", tile: "rgb(0, 0, 0)" }), "dark");
   // Without a word of the skin, the dashboard says it, or the device.
   assert.equal(await schemeOf({ accent: "gold" }), "light");
   wishes.dark = true;
   assert.equal(await schemeOf({ accent: "gold" }), "dark");
   wishes.dark = false;
+  read.mock.restore();
+});
+
+test("a dashboard with a dark theme of its own is dark, also in a light Home Assistant", async () => {
+  let [ui, words] = [null, "rgb(255, 237, 207)"];
+  // What the browser says of the card: the text of the theme of its view, and the same as a color.
+  const read = mock.method(window, "getComputedStyle", ({ style }) => ({
+    color: style.color,
+    getPropertyValue: (name) => (name === "--primary-text-color" ? ` ${words}` : ""),
+  }));
+  const card = play(register({ scenes: { game: (_, given) => (ui = given) && ui.html`<i></i>` } }));
+  await settle();
+  assert.equal(ui.scheme, "dark");
+  // Another theme, and the other way round: a light one in a dark Home Assistant.
+  wishes.dark = true;
+  words = "rgb(33, 33, 33)";
+  card._update();
+  frame();
+  wishes.dark = false;
+  assert.equal(ui.scheme, "light");
   read.mock.restore();
 });
 

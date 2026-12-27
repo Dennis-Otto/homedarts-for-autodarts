@@ -8,7 +8,7 @@
 import { containerQueries, LegacyContainers, styles } from "./older-browsers.js";
 import { cssColor, documentation, fill, formatNumber, formatPercent, language, pageText, translate } from "./texts.js";
 import { dartKey, dartPoints, visitThrows } from "./entities.js";
-import { onCast } from "./page.js";
+import { brightness, onCast, onDark } from "./page.js";
 import { tileWords } from "./styles.js";
 import { hitLabel } from "./training.js";
 import {
@@ -29,6 +29,7 @@ import { planName } from "./plans.js";
 
 const LOOK_TOOLS = {
   aimBeds,
+  brightness,
   bullOffLeaders,
   containerQueries,
   cssColor,
@@ -47,6 +48,7 @@ const LOOK_TOOLS = {
   language,
   LegacyContainers,
   onCast,
+  onDark,
   over,
   pageText,
   planName,

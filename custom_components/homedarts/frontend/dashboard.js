@@ -474,18 +474,20 @@ export function dashboardStrategy(hass, config = {}, controls = {}) {
   }
   const options = scoreboardOptions(config);
   const overlay = overlayOptions(config);
+  const theme = config.theme && typeof config.theme === "string" ? { theme: config.theme } : {};
   const views = devices.flatMap((deviceId, number) => {
     const board = boardContext(hass, t, deviceId, number, devices.length, controls[deviceId]);
-    return [
+    const tabs = [
       liveDashboardView(board),
       scoreboardDashboardView(board, options),
       trainingDashboardView(board),
       playersDashboardView(board),
       gamesDashboardView(board),
       boardDashboardView(board),
-      overlayDashboardView(board, overlay),
-      showDashboardView(board, options),
     ].filter(Boolean);
+    // The theme dresses the views with a tab; the overlay and the second screen have looks
+    // of their own.
+    return [...tabs.map((view) => ({ ...view, ...theme })), overlayDashboardView(board, overlay), showDashboardView(board, options)];
   });
   return { title, views };
 }
@@ -531,7 +533,7 @@ export function strategyElements(Base) {
         form.addEventListener("value-changed", (event) => {
           event.stopPropagation();
           const config = { ...event.detail.value };
-          for (const key of ["device_id", "title"]) if (!config[key]) delete config[key];
+          for (const key of ["device_id", "title", "theme"]) if (!config[key]) delete config[key];
           // Scoreboard options left empty follow the card's defaults.
           const scoreboard = scoreboardOptions(config);
           if (Object.keys(scoreboard).length) config.scoreboard = scoreboard;

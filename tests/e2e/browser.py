@@ -4621,7 +4621,7 @@ def strategy_editor(browser: Browser) -> None:
     form.wait_for(timeout=15000)
     fields = form.evaluate("(element) => element.schema.map((field) => field.name)")
     check(
-        fields == ["device_id", "title", "scoreboard", "overlay_view"],
+        fields == ["device_id", "title", "theme", "scoreboard", "overlay_view"],
         f"Strategy editor fields {fields}",
     )
     # What the caller has to say besides the numbers is kept by the board at once.
@@ -4657,6 +4657,89 @@ def strategy_editor(browser: Browser) -> None:
         page.screenshot(path=str(Path(ARTIFACTS) / "sayings-on-a-phone.png"))
     page.set_viewport_size({"width": 1280, "height": 900})
     page.keyboard.press("Escape")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# The automatic dashboard with settings of its own, at an address of its own: a step beside this
+# one may measure the other.
+THEMED_DASHBOARD = "homedarts-themed"
+CREATE_DASHBOARD = """
+async (url_path) => {
+  const { hass } = document.querySelector('home-assistant');
+  await hass.callWS({
+    type: 'lovelace/dashboards/create', url_path, title: 'Themed', mode: 'storage',
+    show_in_sidebar: false, require_admin: false,
+  });
+}
+"""
+SAVE_STRATEGY = """
+async ([url_path, options]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const strategy = { type: 'custom:homedarts', ...options };
+  await hass.callWS({ type: 'lovelace/config/save', url_path, config: { strategy } });
+}
+"""
+# The color of the texts of the first card, that of the page around the dashboard, and whether
+# what the browser draws in the card itself, such as an open list, is light or dark.
+TEXT_COLORS = """
+(cards) => {
+  const read = (element) => getComputedStyle(element).getPropertyValue('--primary-text-color').trim();
+  const page = read(document.documentElement);
+  return { card: read(cards[0]), page, lists: getComputedStyle(cards[0]).colorScheme };
+}
+"""
+# That of the theme in demo.configuration.yaml.
+MIDNIGHT_TEXT = "#eef1ff"
+
+
+def dashboard_theme(browser: Browser) -> None:
+    """A dashboard with a dark theme of its own in a light Home Assistant: each view with a
+    tab wears it, down to what the browser draws in a card, such as an open list. The page
+    around them and the stream overlay don't. A theme that is gone leaves the views as they
+    were."""
+    page = browser.new_page(
+        locale="en-US",
+        viewport={"width": 1280, "height": 900},
+        color_scheme="light",
+    )
+    page.add_init_script(CAPTURE_ERRORS)
+
+    def wears(theme: str, color: str | None, *views: tuple[str, str]) -> None:
+        options = {"theme": theme} if theme else {}
+        page.evaluate(SAVE_STRATEGY, [THEMED_DASHBOARD, options])
+        for view, cards in views:
+            page.goto(f"{HA}/{THEMED_DASHBOARD}/{view}")
+            page.wait_for_function(
+                f"() => ({cards})()[0]?.style.colorScheme", timeout=30000
+            )
+            shown = page.evaluate(f"() => ({TEXT_COLORS})(({cards})())")
+            lists = "dark" if color else "light"
+            check(
+                shown == {"card": color or light, "page": light, "lists": lists},
+                f"The view {view} with the theme {theme or 'of the page'}: {shown}",
+            )
+
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(f"() => ({CARDS})().length", timeout=30000)
+    light = page.evaluate(f"() => ({TEXT_COLORS})(({CARDS})())")["page"]
+    page.evaluate(CREATE_DASHBOARD, THEMED_DASHBOARD)
+    try:
+        wears("", None, ("live", CARDS))
+        wears(
+            "Midnight",
+            MIDNIGHT_TEXT,
+            ("live", CARDS),
+            ("scoreboard", SCOREBOARD_CARDS),
+            ("training", TRAINING_CARDS),
+            ("players", PLAYERS_CARDS),
+            ("board", STATUS_CARDS),
+        )
+        wears("Midnight", None, ("overlay", SCOREBOARD_CARDS))
+        wears("Taken away", None, ("live", CARDS))
+    finally:
+        page.evaluate(REMOVE_PLAIN_DASHBOARD, THEMED_DASHBOARD)
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
@@ -5518,6 +5601,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
             lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
+        Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),
         Step("better voice", 1, lambda: better_voice(browser), budget=270),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),

@@ -305,7 +305,7 @@ export class Look {
   }
 
   get dark() {
-    return this.host._hass.themes?.darkMode ?? window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return this.card.onDark(this.host) ?? this.host._hass.themes?.darkMode ?? window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
 
   wear(skin, colors) {
@@ -314,7 +314,7 @@ export class Look {
     const { themes } = this.host._hass;
     const worn = JSON.stringify([read, dark]);
     if (worn === this.worn && themes === this.themes) return;
-    Object.assign(this, { worn, themes, scheme: schemeOf(this.host, read, dark) });
+    Object.assign(this, { worn, themes, scheme: schemeOf(read, dark, (value) => this.card.brightness(this.host, value)) });
     paint(this.host, read, this.scheme);
   }
 

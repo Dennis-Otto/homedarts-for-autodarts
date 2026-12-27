@@ -1539,6 +1539,7 @@ export function scoreboardCard(PadCard) {
     // Back on the screen counts as a look at it: the idle time starts again.
     connectedCallback() {
       cardComes(this);
+      this._followTheme();
       this._caller.come();
       if (!this._el) return;
       this._showAsBefore();

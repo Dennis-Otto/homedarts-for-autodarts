@@ -1131,6 +1131,8 @@ export default {
   "board_settings": "Board settings",
   "training_settings": "Training settings",
   "strategy_device_helper": "Optional. Without a selection, the dashboard shows every board.",
+  "strategy_theme": "Theme",
+  "strategy_theme_helper": "Optional. A theme of Home Assistant for the views of this dashboard alone; everything else keeps its look.",
   "strategy_scoreboard": "Scoreboard view",
   "strategy_scoreboard_helper": "Options of the scoreboard in its view; options left unset keep the card's defaults.",
   "strategy_overlay": "Stream overlay view",

@@ -381,11 +381,12 @@ export const FORMS = {
   doubles: () => [deviceField, titleField, playerField(), dropdown("heatmap_palette", "palette", HEAT_PALETTES), accentField],
 };
 
-// The dashboard's settings: the board, the title and, in a section of its own, what
+// The dashboard's settings: the board, the title, the theme and, in a section of its own, what
 // the scoreboard view offers, in the page language.
 export const strategyForm = (hass) => [
   deviceField,
   titleField,
+  { name: "theme", selector: { theme: {} } },
   {
     type: "expandable",
     name: "scoreboard",
@@ -460,10 +461,11 @@ export const strategyForm = (hass) => [
 ];
 
 // Labels and help of the dashboard's settings that differ from those of the cards.
-export const STRATEGY_LABELS = { ...FORM_LABELS, scoreboard: "strategy_scoreboard", overlay_view: "strategy_overlay" };
+export const STRATEGY_LABELS = { ...FORM_LABELS, theme: "strategy_theme", scoreboard: "strategy_scoreboard", overlay_view: "strategy_overlay" };
 export const STRATEGY_HELPERS = {
   ...FORM_HELPERS,
   device_id: "strategy_device_helper",
+  theme: "strategy_theme_helper",
   scoreboard: "strategy_scoreboard_helper",
   overlay_view: "strategy_overlay_helper",
 };

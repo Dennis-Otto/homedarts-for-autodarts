@@ -1116,6 +1116,8 @@ export default {
   "board_settings": "Paramètres de la cible",
   "training_settings": "Paramètres d'entraînement",
   "strategy_device_helper": "Facultatif. Sans sélection, le tableau de bord affiche toutes les cibles.",
+  "strategy_theme": "Thème",
+  "strategy_theme_helper": "Facultatif. Un thème de Home Assistant pour les seules vues de ce tableau de bord\u00a0; tout le reste garde son apparence.",
   "strategy_scoreboard": "Vue du tableau des scores",
   "strategy_scoreboard_helper": "Options du tableau des scores dans sa vue\u00a0; celles que vous ne définissez pas gardent les valeurs par défaut de la carte.",
   "strategy_overlay": "Vue d'incrustation du stream",
