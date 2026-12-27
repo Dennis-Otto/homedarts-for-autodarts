@@ -64,10 +64,11 @@ DART_EVENTS = ("dart_detected", "dart_corrected")
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
-# How many visits the bot throws at once when a player throws while it is up: its
-# dart of the bull-off or the visit that ends a leg, and then the first visit of
-# the match or the leg, when it starts that as well.
-BOT_VISITS = 2
+# How many visits the bot throws at once at most when a player throws while it is up:
+# its dart of the bull-off or the visit that ends a leg, and then the first visit of the
+# match or the leg, when it starts that as well; and in Killer a dart that picks no
+# number again and again, until one does.
+BOT_VISITS = 100
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 

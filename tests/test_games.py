@@ -534,6 +534,29 @@ def test_a_dart_thrown_early_never_counts_for_the_bot(bull_off):
     assert games.practice.snapshot()["visit"] == ["T20"]
 
 
+def test_a_dart_thrown_early_waits_until_the_bot_has_a_number_in_killer():
+    """A dart that picks no number is thrown again: the bot throws as often as it takes,
+    and the new dart is the player's."""
+    longest = 0
+    for seed in range(60):
+        games = BoardGames(Reports(), NOW, random.Random(seed))
+        games.start_game("killer", names=["Alex"], bot_level=5)
+        play(games, board())
+        visit(games, S20)
+        assert games.practice.bot_up
+        announced, _ = play(games, board(T20))
+        assert not games.practice.bot_up
+        kind, detected, source = announced[-1]
+        assert (kind, detected["name"], source) == (
+            "dart_detected",
+            "Alex",
+            "websocket",
+        )
+        thrown = [kind for kind, _, source in announced if source == "bot"]
+        longest = max(longest, thrown.count("visit_completed"))
+    assert longest > 2
+
+
 def test_the_bot_ends_its_visit_after_its_darts():
     games = match("Alex", bot_level=5)
     visit(games, T20, T20, T20)
