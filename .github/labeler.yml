@@ -146,6 +146,7 @@
           - custom_components/homedarts/takes.py
           - custom_components/homedarts/own_sounds.py
           - custom_components/homedarts/own_takes.py
+          - custom_components/homedarts/voice_ahead.py
           - custom_components/homedarts/voice_names.py
           - custom_components/homedarts/voice_package.py
           - custom_components/homedarts/voice_recorder.py

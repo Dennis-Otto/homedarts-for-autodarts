@@ -21,6 +21,7 @@ import { sign } from "./signs.js";
 import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
 import { VoiceMic } from "./voice-mic.js";
 import { VoiceNames } from "./voice-names.js";
+import { VoiceSentences } from "./voice-sentences.js";
 
 export const VOICE_FIELD_TYPE = "homedarts_voice";
 export const VOICE_FIELD_ELEMENT = `ha-form-${VOICE_FIELD_TYPE}`;
@@ -67,6 +68,10 @@ export const VOICE_CSS = `
   .feeling legend { font-size: 14px; font-weight: 600; }
   .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
   .feeling .answers label { flex-basis: auto; padding: 8px 16px; }
+  .much { margin: 12px 0; }
+  .much legend { font-size: 14px; font-weight: 600; }
+  .much label { padding: 6px 0; }
+  .much b { color: var(--primary-text-color); white-space: nowrap; }
   .feeling label:has(:checked) { border-color: var(--primary-color); }
   select { flex: 1 1 180px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
@@ -142,12 +147,14 @@ export function voiceElements(Base) {
       this._checked = [];
       this._asks = null;
       this._used = null;
-      this._recording = null;
+      // Undefined until Home Assistant has told of it, null without one.
+      this._recording = undefined;
       this._error = "";
       this._feeling = LIVELY;
       // The language of the caller, null for that of the page.
       this._language = null;
       this._people = new VoiceNames(this);
+      this._whole = new VoiceSentences(this);
       this._own = new VoiceMic(this);
       // The voice chosen before in which somebody has spoken themselves, and whether that comes
       // along into a new one.
@@ -195,6 +202,7 @@ export function voiceElements(Base) {
           const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : value;
           this._allow(dataset.of, { [dataset.allow]: given });
         }
+        if (dataset.much || dataset.player) this._whole.choose(dataset, checked);
         if (name === "voice") this._turnTo(value);
         if (name === "feeling") this._feeling = value;
         if (name === "bots") this._withBots[checked ? "add" : "delete"](value);
@@ -298,7 +306,11 @@ export function voiceElements(Base) {
     // The packs, and how far a recording is, also one that somebody started before.
     _follow() {
       if (this._following || !this._hass || !this.isConnected) return;
-      const told = ({ recording }) => this._heard(recording);
+      const told = ({ recording, ahead }) => {
+        // What a recording has said once isn't said again because of the sentences.
+        if (JSON.stringify(recording) !== JSON.stringify(this._recording)) this._heard(recording);
+        this._whole.heard(ahead ?? null);
+      };
       this._following = this._hass.connection.subscribeMessage(told, { type: "homedarts/voice_recording" }).catch(() => () => {});
       this._loadPacks();
     }
@@ -561,6 +573,11 @@ export function voiceElements(Base) {
       }
     }
 
+    async _sentences({ act, pack }) {
+      if (act === "toggle") await this._whole.toggle(pack);
+      else await this._whole.keep();
+    }
+
     // -- a voice of one's own ----------------------------------------------------
 
     _mic({ act, pack }) {
@@ -648,9 +665,15 @@ export function voiceElements(Base) {
       return price === 1 ? name : this._t("voice_model_price", { model: name, percent: formatPercent(this._hass, 100 * price) });
     }
 
+    // The account of the engine of a pack, once somebody has looked at the engines.
+    _accountOf(budget) {
+      return this._engines?.find(({ engine }) => engine === budget.engine)?.account;
+    }
+
     // What of it still fits into the month, by the limit and by what the account has, null for all.
-    _fits(count, { limit, spent }, account) {
-      const room = Math.max(0, Math.min(limit - spent, account?.left ?? Infinity));
+    // So much of both `keeps` its room for something else.
+    _fits(count, { limit, spent }, account, keeps = 0) {
+      const room = Math.max(0, Math.min(limit - spent, account?.left ?? Infinity) - keeps);
       return count > room ? room : null;
     }
 
@@ -871,12 +894,12 @@ export function voiceElements(Base) {
       const gone = silent && silent !== "over";
       if (budget && missing && !gone) {
         words.push(this._t("voice_lacks", this._numbers({ count: missing, characters: budget.missing })));
-        const { account } = this._engines?.find(({ engine }) => engine === budget.engine) ?? {};
-        const fits = budget.limit === null ? null : this._fits(budget.missing, budget, account);
+        const fits = budget.limit === null ? null : this._fits(budget.missing, budget, this._accountOf(budget));
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
       if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
       if (files) words.push(this._t("voice_own", { count: files }));
+      words.push(...this._whole.words(one));
       if (refused) words.push(this._t("voice_takes_refused"));
       // A link has no size: its pack is elsewhere, and nobody deletes it from here.
       if (size) words.push(this._t("voice_size", this._size(size)));
@@ -905,6 +928,8 @@ export function voiceElements(Base) {
           : "";
       const shown = limit && this._limitOf === pack ? this._limitBox(pack, budget) : "";
       const spoken = speak ? this._own.html({ pack, mine }, this._people.everybody()) : "";
+      const speaks = this._admin && one.sentences;
+      const sentences = speaks ? this._whole.button(one) : "";
       const goesOn = this._admin && origin.goes_on && !recording ? this._namesButton(one) : "";
       const goes = this._admin && size && recording?.pack !== pack;
       const offers = this._admin && (goes || this._offers(origin));
@@ -916,7 +941,7 @@ export function voiceElements(Base) {
       const follows = this._admin && budget ? this._follows(one.successor, budget.engine, `follows ${pack}`) : "";
       const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
       const along = this._asks === `own/${pack}` ? this._alongBox(one) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", speak + limit + complete + named + goesOn + more, note) + along + follows + shown + names + box + spoken;
+      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + goesOn + more, note) + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.

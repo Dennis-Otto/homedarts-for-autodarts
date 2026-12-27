@@ -159,7 +159,7 @@ SPOKE: HassKey[set[tuple[str, str | None]]] = HassKey(f"{DOMAIN}_elevenlabs_spok
 # What a voice costs for each credit of others where ElevenLabs says something of it that
 # nobody can count with, or nothing at all: rather too much, until its answer says what a
 # sentence has cost.
-_DEAR = 10
+DEAR = 10
 # The voice in the options of its integration: Home Assistant speaks with that one where
 # nobody names any.
 CONF_VOICE = "voice"
@@ -204,7 +204,8 @@ class Account:
     """What ElevenLabs tells of the account: the models that act, the best first, and,
     where the key may ask for it, how many credits are left of how many, until when, whether
     it goes on after them, for money, how many of its places for own voices are taken, and
-    whether somebody pays for it."""
+    whether somebody pays for it. The prices of the models are `guessed` where it names
+    none: they are what they were when this was written."""
 
     models: list[Model]
     left: int | None = None
@@ -214,9 +215,10 @@ class Account:
     voices: int | None = None
     places: int | None = None
     paid: bool | None = None
+    guessed: bool = False
 
     def told(self) -> dict[str, Any]:
-        return asdict(self)
+        return {key: one for key, one in asdict(self).items() if key != "guessed"}
 
 
 @callback
@@ -533,7 +535,7 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
     permission."""
     runtime, client = _runtime(hass, engine), client_of(hass, engine)
     if client is None:
-        return Account(_models(None))
+        return Account(_models(None), guessed=True)
     models, credits = await asyncio.gather(
         _ask(hass, lambda: client.models.list),
         _ask(hass, lambda: client.user.subscription.get),
@@ -546,7 +548,7 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
     limit = getattr(credits, "character_limit", None)
     used = getattr(credits, "character_count", None)
     if not isinstance(limit, int) or not isinstance(used, int):
-        return Account(_models(models), paid=paid)
+        return Account(_models(models), paid=paid, guessed=not models)
     resets = getattr(credits, "next_character_count_reset_unix", None)
     used_places = getattr(credits, "voice_slots_used", None)
     places = getattr(credits, "voice_limit", None)
@@ -560,6 +562,7 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
         used_places if isinstance(used_places, int) else None,
         places if isinstance(places, int) else None,
         paid,
+        guessed=not models,
     )
 
 
@@ -597,17 +600,18 @@ def rate_of(hass: HomeAssistant, engine: str, voice: str | None) -> float:
     return _rate(_known(hass, engine, _speaks(hass, engine, voice)))
 
 
-async def async_rate(hass: HomeAssistant, engine: str, voice: str | None) -> float:
+async def async_rate(
+    hass: HomeAssistant, engine: str, voice: str | None
+) -> float | None:
     """The same for whoever is about to pay: a voice that Home Assistant hasn't heard of,
-    such as one that is newer than its start, is asked for, which is free. One of which
-    nobody tells anything is a dear one: without a voice or a model, Home Assistant speaks,
-    which doesn't say what a sentence has cost."""
+    such as one that is newer than its start, is asked for, which is free. None for one of
+    which nobody tells anything."""
     await async_ask_voices(hass, engine)
     client, voice = client_of(hass, engine), _speaks(hass, engine, voice)
     told = _known(hass, engine, voice)
     if told is None and client and voice:
         told = await _ask(hass, lambda: partial(client.voices.get, voice))
-    return _DEAR if told is None else _rate(told)
+    return None if told is None else _rate(told)
 
 
 @callback
@@ -631,7 +635,7 @@ def _rate(told: Any) -> float:
     if rate is None:
         return 1
     number = counted(rate)
-    return _DEAR if number is None else max(1, number)
+    return DEAR if number is None else max(1, number)
 
 
 @callback

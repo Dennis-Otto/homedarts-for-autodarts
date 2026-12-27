@@ -77,8 +77,10 @@ class Why(Enum):
     # By themselves: the name of a new player, and what a pack lacks.
     NAME = "name"
     GROWS = "grows"
-    # Whole sentences with the names of an evening, see voice_takes.py.
+    # Whole sentences with the names of an evening, see voice_takes.py, and those that
+    # somebody has recorded ahead, see voice_ahead.py.
     SHOW = "show"
+    AHEAD = "ahead"
     # Proposals for a voice of one's own, see elevenlabs_make.py.
     MADE = "made"
     # What the caller says right now on the speakers of a board, where no recording has it.
@@ -133,6 +135,15 @@ class OutOfCreditsError(PausedError):
 
     def __init__(self) -> None:
         super().__init__("voice_pack_no_credits")
+
+
+class DearerError(Exception):
+    """A character costs more than somebody has said yes to, so nobody has asked the engine:
+    `told` by its provider, or by a guess of ours where that says nothing right now."""
+
+    def __init__(self, told: bool) -> None:
+        super().__init__("A character costs more than somebody has said yes to.")
+        self.told = told
 
 
 class Refusal(StrEnum):
@@ -235,11 +246,22 @@ class Receipt:
 @dataclass(frozen=True)
 class Terms:
     """What a character costs, when the month of the account turns, and what it has left
-    until then, each None where nobody knows."""
+    until then, each None where nobody knows. Where the provider names no price, `price` is
+    a guess, and a high one, and `least` is what a character costs at the least. `told` is
+    whether it has named the price just now, and that of the model as well, and `monthly`
+    what the account has at the start of a month."""
 
     price: float = 1
     turns: float | None = None
     left: float | None = None
+    least: float | None = None
+    told: bool = True
+    monthly: float | None = None
+
+    @property
+    def shown(self) -> float:
+        """What somebody sees before they say yes."""
+        return self.price if self.least is None else self.least
 
 
 class Purse:
@@ -265,6 +287,16 @@ class Purse:
         # How far the month may go by what the account has left.
         self._has = math.inf
         self.said: float = 0
+        # How much of the limit, and of what the account has, this task leaves to whatever
+        # is more important.
+        self.leaves: float = 0
+        # The most that a character may cost, where somebody has said yes to a price.
+        self.each: float = math.inf
+
+    async def async_terms(self) -> Terms:
+        """What a character costs right now, and until when the month goes."""
+        terms = await self._known()
+        return replace(terms, turns=(await self._now(terms)).until)
 
     async def _known(self) -> Terms:
         """The terms of now: a long recording goes on into the next month of the account,
@@ -303,7 +335,8 @@ class Purse:
         allowed = await self._now(terms)
         for words, why in sentences:
             cost += len(words) * terms.price
-            if cost > min(allowed.room(why, self._cap), self._has - allowed.spent):
+            room = min(allowed.room(why, self._cap), self._has - allowed.spent)
+            if cost > room - self.leaves:
                 break
             reached += 1
         return reached
@@ -311,12 +344,15 @@ class Purse:
     async def async_pay(self, words: str, why: Why) -> Receipt:
         """Count a sentence that the engine is about to hear, or refuse it."""
         terms = await self._known()
+        if terms.price > self.each:
+            raise DearerError(terms.told)
         receipt = await self._books.async_pay(
             self._engine,
             len(words) * terms.price,
             why,
             cap=self._cap,
             has=self._has,
+            leaves=self.leaves,
             turns=terms.turns,
         )
         self.said += receipt.characters
@@ -440,16 +476,18 @@ class Books:
         *,
         cap: float = math.inf,
         has: float = math.inf,
+        leaves: float = 0,
         turns: float | None = None,
     ) -> Receipt:
         """Count a sentence that an engine is about to hear, or refuse it. `has` is how far
-        the credits of the account reach, and `turns` when its month ends, where it tells."""
+        the credits of the account reach, `leaves` how much of all that stays for others, and
+        `turns` when its month ends, where it tells."""
         async with self._lock:
             key = self._key(engine)
             now = _turned((await self._known()).get(key, Allowance()), turns, True)
-            if characters > now.room(why, cap):
+            if characters + leaves > now.room(why, cap):
                 raise NoRoomError(why, now.bound(why, cap))
-            if characters > has - now.spent:
+            if characters + leaves > has - now.spent:
                 raise OutOfCreditsError
             shows = why is Why.SHOW
             late = _near_turn(now, _DAY if turns is None else _LATE)

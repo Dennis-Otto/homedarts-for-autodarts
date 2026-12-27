@@ -208,6 +208,12 @@ class Mark:
         for them."""
         return self.voice is not None and self.names is not None
 
+    @property
+    def says_sentences(self) -> bool:
+        """Whether its engine can say whole sentences with these names: in a pack that was
+        recorded before there were moods, they would sound like somebody else."""
+        return self.speaks_names and self.recipe.feeling is not None
+
 
 def sound_key(name: str) -> str | None:
     """The key of a sound as darts-caller reads it from the file name: 180 of

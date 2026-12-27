@@ -265,10 +265,14 @@ async def test_a_voice_that_nobody_knows_counts_as_a_dear_one(hass, client):  # 
     """Such as with a Home Assistant that keeps its choice elsewhere."""
     asked = answers(client)
     unknown = Voice(ELEVEN, "de")
-    assert await async_rate(hass, ELEVEN, unknown.voice) == 10
+    assert await async_rate(hass, ELEVEN, unknown.voice) is None
     client.entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
-    assert await async_rate(hass, ELEVEN, "b1") == 10
+    assert await async_rate(hass, ELEVEN, "b1") is None
     assert asked == []
+    purse = await async_purse(hass, unknown, "eleven_v4")
+    terms = await purse.async_terms()
+    # What it counts, and what it costs at the least, which is shown.
+    assert (terms.price, terms.least, terms.shown) == (10, 1, 1)
 
 
 async def test_the_settings_show_what_a_dearer_voice_costs(

@@ -4865,10 +4865,10 @@ NAMELESS = f"""async () => {{
 }}"""
 
 
-def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
+def sayings_of_a_voice(browser: Browser, pack: str) -> None:
     """A recorded voice has the sayings, too: the browser really plays them. One with the
-    names of the players is said as a whole by its engine, whose `entry` goes afterwards, and so
-    are the names of those who walk on."""
+    names of the players is said as a whole by its engine, and so are the names of those who
+    walk on."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
     )
@@ -4929,7 +4929,6 @@ def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
         # The host says who plays, and then both walk on, each for about six seconds.
         timeout=40000,
     )
-    page.evaluate(REMOVE_VOICE, entry)
     page.evaluate(
         SET_SAYINGS, {"often": "off", "banned": dict.fromkeys(nameless, False)}
     )
@@ -6560,7 +6559,8 @@ def better_voice(browser: Browser, playwright: Playwright) -> None:
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
-    sayings_of_a_voice(browser, pack, entry)
+    sayings_of_a_voice(browser, pack)
+    whole_sentences(browser, pack, entry)
 
 
 # Whether a pack has a sound for a name by now.
@@ -6673,7 +6673,7 @@ LEFT_WITHOUT_THE_LAST = """
 def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     """A name that somebody types in is there in the recorded voice before anybody plays,
     and somebody spells it for the voices."""
-    voice.locator("[data-act=toggle]").click()
+    voice.locator("[data-do=_names][data-act=toggle]").click()
     voice.locator("[data-names]").fill("Toni, Siobhan")
     voice.locator("[data-act=typed]").click()
     expect(voice.locator("p[role=status]")).to_contain_text("Saved.")
@@ -6688,7 +6688,7 @@ def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator('[data-act=drop][data-name="Toni"]').click()
     expect(voice.locator('input[data-name="Toni"]')).to_have_count(0)
-    voice.locator("[data-act=toggle]").click()
+    voice.locator("[data-do=_names][data-act=toggle]").click()
     player_goes(page, voice)
 
 
@@ -6702,7 +6702,7 @@ def player_goes(page: Page, voice: Locator) -> None:
         thrown([page], CHECKOUT_101[:count])
     # The leg counts, and Robin has a profile, once the darts are pulled.
     pulled([page])
-    voice.locator("[data-act=toggle]").click()
+    voice.locator("[data-do=_names][data-act=toggle]").click()
     expect(voice.locator("h4")).to_have_text(["Typed in by you", "They play here"])
     cross = voice.locator('[data-act=ask][data-name="Robin"]')
     cross.click()
@@ -6717,7 +6717,73 @@ def player_goes(page: Page, voice: Locator) -> None:
     expect(voice.locator("p[role=status]")).to_have_text("Robin is deleted.")
     expect(voice.locator('input[data-name="Robin"]')).to_have_count(0)
     check(voice.locator(".error").count() == 0, "The names show an error")
-    voice.locator("[data-act=toggle]").click()
+    voice.locator("[data-do=_names][data-act=toggle]").click()
+
+
+def whole_sentences(browser: Browser, pack: str, entry: str) -> None:
+    """Somebody wants whole sentences for Alex: they come while nobody plays, and the browser
+    plays the first of them as a match begins. The engine of `entry` goes afterwards."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
+    page.add_init_script(CAPTURE_ERRORS)
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({CARDS})().some((card) => card.shadowRoot?.querySelector('.board svg'))",
+        timeout=30000,
+    )
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    voice = open_scoreboard_options(page).locator("ha-form-homedarts_voice")
+    row = voice.locator(".voice", has_text=pack)
+    row.locator("[data-do=_sentences]").click()
+    much = voice.locator("fieldset.much")
+    expect(much).to_contain_text("13 for each player")
+    # An engine at home has no price.
+    check("characters" not in much.inner_text(), f"The choice: {much.inner_text()}")
+    players = voice.locator("input[data-player]")
+    for player in players.all():
+        player.set_checked(player.get_attribute("data-player") == "Alex")
+    voice.locator("[data-act=keep]").click()
+    expect(voice).to_contain_text("The sentences come one after the other")
+    expect(row).to_contain_text("Whole sentences with names: 13 of 13", timeout=60000)
+    check(voice.locator(".error").count() == 0, "The whole sentences show an error")
+    page.keyboard.press("Escape")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
+    )
+    page.evaluate(
+        f"""(pack) => {{
+          const [card] = ({SCOREBOARD_CARDS})();
+          card.setConfig({{ ...card._ownConfig, caller: true, caller_voice: pack }});
+        }}""",
+        pack,
+    )
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    page.wait_for_function(
+        "() => __sounds.some((url) => url.includes('caller_on'))", timeout=15000
+    )
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
+    )
+    # "Alex, first to throw": without a saying and a show, no other take is played.
+    page.wait_for_function(
+        "() => __sounds.some((url) => url.includes('/homedarts/takes/'))", timeout=15000
+    )
+    lasts = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    page.wait_for_function(
+        """(lasts) => lasts.some((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
+        arg=lasts,
+        timeout=15000,
+    )
+    page.evaluate(REMOVE_VOICE, entry)
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
 
 
 def grows(page: Page, voice: Locator) -> None:
@@ -7571,7 +7637,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),
-        Step("better voice", 1, lambda: better_voice(browser, playwright), budget=270),
+        Step("better voice", 1, lambda: better_voice(browser, playwright), budget=360),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),
         Step("a hung step", 3, lambda: hung_step(browser), budget=20, drill=True),

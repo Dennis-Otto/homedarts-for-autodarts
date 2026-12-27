@@ -42,6 +42,9 @@ export function nameSounds(name) {
   return [key, ...others.filter((one) => one !== key)];
 }
 
+// The key of a whole sentence that is said with a name, such as yr_40@alex.
+export const wholeSound = (key, name) => `${key}@${soundName(name)}`;
+
 // The pause between two parts of a sentence, by the marks that stand between them. Whoever whispers
 // breathes in before the next words, and that is as long as a comma.
 export function pauseOf(marks, whispered = false) {

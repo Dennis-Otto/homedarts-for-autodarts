@@ -8,7 +8,7 @@ with a limit fills over some months, has a 180 long before it has the double 7.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from .const import LANGUAGES
@@ -123,7 +123,7 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     words["busted"] = say["voice_pack_bust"]
     words["gameshot"] = say["voice_pack_leg"]
     words["matchshot"] = say["voice_pack_match"]
-    for number, ordinal in enumerate(_ordinals(say), start=1):
+    for number, ordinal in enumerate(ordinals(say), start=1):
         words[_leg(number)] = say["voice_pack_leg_number"].format(number=ordinal)
     words["gameon"] = say["voice_pack_game_on"]
     words["first_to_throw"] = say["voice_pack_first"]
@@ -164,7 +164,7 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     return words
 
 
-def lead(say: dict[str, str], legs: int, others: int) -> str:
+def lead(say: Mapping[str, str], legs: int, others: int) -> str:
     """What follows the name of whoever leads."""
     to = say["voice_pack_zero"] if others == 0 else others
     return f"{say['voice_pack_leads']} {legs} {say['voice_pack_to']} {to}."
@@ -174,7 +174,7 @@ def _leg(number: int) -> str:
     return LEG.format(number=number)
 
 
-def _ordinals(say: dict[str, str]) -> list[str]:
+def ordinals(say: Mapping[str, str]) -> list[str]:
     """The numbers of the legs in words, empty ones where a language has too few."""
     known = say["voice_pack_ordinals"].split(", ")
     return [*known, *[""] * NUMBERED_LEGS][:NUMBERED_LEGS]
@@ -205,11 +205,11 @@ def _never() -> set[str]:
 
 def _takes(say: dict[str, str], language: str) -> list[Call]:
     """The further takes of the great calls: all second ones, then the third ones."""
-    ordinals = _ordinals(say)[:TAKEN_LEGS]
+    counted = ordinals(say)[:TAKEN_LEGS]
     found = []
     for key, takes in TAKES[language].items():
         for number, take in enumerate(takes, start=2):
-            places = enumerate(ordinals, start=1) if key == LEG else [(0, "")]
+            places = enumerate(counted, start=1) if key == LEG else [(0, "")]
             found += [
                 (
                     number,
@@ -230,7 +230,7 @@ def _first_takes(say: dict[str, str], language: str) -> list[Call]:
     words = pack_words(say)
     drawn = dict(DRAWN[language])
     leg = drawn.pop(LEG)
-    for number, ordinal in enumerate(_ordinals(say), start=1):
+    for number, ordinal in enumerate(ordinals(say), start=1):
         drawn[_leg(number)] = leg.format(number=ordinal)
     first, never = _by_worth(), _never()
     later = sorted(words.keys() - set(first), key=list(words).index)
