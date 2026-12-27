@@ -146,6 +146,7 @@ MOMENTS = {
     # The host leads through the evening, see host.py; to the crowd he speaks in a game.
     "host_welcome": Moment(5, apart=True, once=True),
     "host_match": Moment(5, apart=True, once=True),
+    "host_walkon": Moment(5, apart=True, once=True),
     "host_between": Moment(5, apart=True, once=True),
     "host_next": Moment(5, apart=True, once=True),
     "host_bye": Moment(5, apart=True, once=True),
@@ -216,6 +217,7 @@ HEARD = {
     "comeback": 3,
     "great": 3,
     "wait": 3,
+    "host_walkon": 6,
     "host_welcome": 2,
     "host_bye": 2,
     "host_crowd": 2,
@@ -262,6 +264,13 @@ RARELY = frozenset(
 )
 # How the moments of the host begin, who speaks to everybody, see host.py.
 HOST = "host_"
+
+
+def said_in(told: Mapping[str, Any]) -> list[str]:
+    """Every saying of a fact, in all languages: its own, and those with which the players
+    walk on."""
+    each = (told, *told.get("walks", ()))
+    return [saying for one in each for saying in one["say"].values()]
 
 
 def _by_use(sayings: Iterable[Saying]) -> list[Saying]:
@@ -702,6 +711,9 @@ class Sayings:
         self.evening = evening
         # What chance says of a visit, the same each time it is asked.
         self.luck = luck
+        # Who listens besides those who have played this evening, by their names: the
+        # players of a tournament.
+        self.company: Callable[[], Iterable[str]] = tuple
         self.match = -1
         self.tales: list[Tale] = []
         # How many legs each seat was behind in the match, at most.
@@ -794,13 +806,17 @@ class Sayings:
         fact = {"seat": seat, "moment": moment, "teases": teases, "say": say}
         return fact if say else None
 
+    def listening(self, now: datetime) -> list[str]:
+        """The names of those who hear the host, also while they sit out."""
+        return [*self.evening.names(now), *self.company()]
+
     def level(
         self, moment: str, seats: Sequence[Seat], seat: int, now: datetime
     ) -> str:
         """How far a saying of this moment may go. What the host says is for everybody, so
         whoever has played this evening counts as well: they are still in the room."""
         if moment.startswith(HOST):
-            return self.settings.level_of_all(seats, self.evening.names(now))
+            return self.settings.level_of_all(seats, self.listening(now))
         return self.settings.level(seats, seat)
 
     def allows(
@@ -814,7 +830,7 @@ class Sayings:
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
             and saying not in settings.banned
-            for saying in told["say"].values()
+            for saying in said_in(told)
         )
 
     def _enough(
@@ -910,8 +926,12 @@ class Sayings:
     def heard(self, told: dict[str, Any], seats: Sequence[Seat]) -> None:
         """A saying was said: the evening remembers it, and so does who heard it."""
         evening = self.evening
-        for saying in told["say"].values():
+        for saying in said_in(told):
             evening.said[saying] = evening.said.get(saying, 0) + 1
+        for walk in told.get("walks", ()):
+            # Somebody may have gone home before the first dart.
+            if walk["seat"] <= len(seats):
+                evening.of(seats[walk["seat"] - 1]).came_to("host_walkon")
         if told["moment"].startswith(HOST):
             # Whoever led through the evening just now has said enough for a while.
             evening.waited = 0

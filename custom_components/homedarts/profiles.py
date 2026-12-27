@@ -17,12 +17,12 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from .darts import by_name, shown, valid
 from .doubles import DoubleStats
-from .moments import stamp
+from .moments import parse_moment, stamp
 from .rating import DIGITS, RECENT_LEGS, START_RATING, rating_changes
 
 # The X01 start scores; a leg from another start sets no fewest darts.
@@ -30,6 +30,13 @@ GAMES = (101, 301, 501, 701, 901, 1001)
 # The bests of a profile that a merge keeps the better of; every other whole
 # number of a profile is a count that a merge adds up.
 BESTS = ("highest_visit", "highest_checkout", "best_mpr")
+
+# What somebody is known for: the most points of a visit, a finish from more points than
+# this, so many matches without a win, so many that nobody counts them, and how long
+# somebody was away.
+MAXIMUM, HIGH_FINISH = 180, 100
+SEVERAL, MANY = 5, 30
+AWAY = timedelta(days=30)
 
 # The matches of the history, with the numbers of their summaries: enough for a
 # few evenings or a tournament of eight in groups, and few enough that the list
@@ -503,6 +510,23 @@ class Profiles:
     def unknown(self, name: str | None) -> bool:
         """Whether nobody with this name has ever thrown a dart of a game here."""
         return _key(name or "") not in self.players
+
+    def known_for(self, name: str | None, now: datetime) -> set[str]:
+        """What is worth telling about somebody who walks to the board: a `maximum`, a high
+        finish, a first win that is still missing, how often they were here, and that it was
+        long ago."""
+        profile = self.players.get(_key(name or ""))
+        if profile is None:
+            return set()
+        last = parse_moment(profile.last_played)
+        true = {
+            "maximum": profile.highest_visit == MAXIMUM,
+            "finisher": profile.highest_checkout > HIGH_FINISH,
+            "winless": profile.matches_played >= SEVERAL and not profile.matches_won,
+            "regular": profile.matches_played >= MANY,
+            "away": last is not None and now - last > AWAY,
+        }
+        return {what for what, holds in true.items() if holds}
 
     def strangers(self, first: str | None, second: str | None) -> bool:
         """Whether two players who have both played matches never had one together."""

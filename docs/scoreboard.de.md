@@ -265,7 +265,7 @@ Ein Bildschirm, der weg war, auf einer anderen Ansicht oder ohne seine Verbindun
 
 Zwei Anzeigetafeln desselben Boards in einer Ansicht, etwa eine große und eine kleinere daneben, sagen jede Ansage einmal an: Ein Tipp auf **Caller** schaltet den Caller für beide ein, und was die eine angesagt hat, lässt die andere aus. Eine Ansage, die nur eine von beiden macht, weil die andere diese Art von Ansage ausgeschaltet hat, sagt diese eine an. Einen Dart oder einen Weg, den beide verschieden ansagen, etwa einen Dart mit seinem Feld auf der einen und mit seinen Punkten auf der anderen, sagt eine von beiden einmal an, mit ihren Worten.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#mehr-als-zahlen-sprüche) und [`call_show`](#das-ende-eines-matches-stille-und-sieg) schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#mehr-als-zahlen-sprüche) und [`call_show`](#vor-dem-match-der-einmarsch) schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
 
 ### Mehr als Zahlen: Sprüche
 
@@ -303,6 +303,20 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 
 Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann, und die Zahl der Zeichen steht daneben. Machst du ihn braver oder schaltest die Sprüche aus, bleiben die aufgenommenen da, damit niemand noch einmal auf sie wartet oder für sie bezahlt. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
 
+### Vor dem Match: der Einmarsch
+
+Das erste Match eines Abends beginnt wie im Fernsehen. Hat der Moderator gesagt, wer spielt, ruft er einen nach dem anderen ans Board:
+
+> *Ein Marsch, alle klatschen mit.* „Für diesen Namen habe ich mir den ganzen Tag die Stimme geschont.“ *Trommelwirbel.* „RUUUUBEN!“ *Die Band haut drauf, die Halle tobt.*
+
+- **Ein eigener Satz,** und er stimmt: wer den letzten Abend gewonnen hat, wer heute vorne liegt, wer hier schon eine 180 geworfen hat, wer lange nicht da war und wer neu ist. Bei drei Spielern bekommen zwei einen, bei vieren einer; wer, entscheidet der Zufall, und die anderen laufen nur mit ihrem Namen ein. Der Bot wird als die Maschine angekündigt, die er ist. Kein Satz kommt an einem Abend zweimal, und *Wie frech* gilt auch hier.
+- **Dann der Name.** Eine [Stimme von ElevenLabs](#elevenlabs) zieht ihn lang wie ein Hallensprecher, sobald ihr jemand etwas für den Abend erlaubt hat. Jede andere aufgenommene Stimme ruft den Namen, wie sie es immer tut, und wo einer Stimme der Name fehlt, lässt sie diesen Spieler aus. Ein Gast ohne Namen ist „Spieler 3“, wie auf der Anzeigetafel.
+- **Einmal am Abend,** bei zwei bis vier Spielern. Spielt später jemand Neues mit, läuft nur diese Person ein, und danach nennt der Moderator noch die Namen derer, die schon da sind. Wenn auf einer Party der Sieger stehen bleibt, spielt die Band also für alle genau einmal.
+- **In einem [Turnier](#turniere)** werden auch alle einmal ausgerufen, vor ihrem ersten Match. Beginnen mehrere Boards im selben Moment, spielt der Marsch nur an einem, denn zwei wären bloß Lärm; an den anderen kommen die Namen nur mit dem Schlag der Band. Vor dem Finale gibt es einen zweiten Einmarsch.
+- **Heute zu lang?** Wirf. Der erste Dart beendet ihn sofort und zählt wie jeder andere. Ein Bot, der anfängt, wartet, bis alle eingelaufen sind, aber nur, solange ihn auch jemand hört, von einem Bildschirm mit eingeschaltetem Caller oder aus einem [Lautsprecher](speakers.de.md).
+
+Er dauert etwa eine halbe Minute. Er gehört zu den Sprüchen: Wer dort *Nie* gewählt oder `call_sayings` oder `call_show` ausgeschaltet hat, beginnt mit „Game on!“.
+
 ### Das Ende eines Matches: Stille und Sieg
 
 Je näher ein Match seinem Ende kommt, desto weniger sagt der Caller, und wer es gewinnt, bekommt eine Show wie im Fernsehen:
@@ -313,9 +327,9 @@ Je näher ein Match seinem Ende kommt, desto weniger sagt der Caller, und wer es
 - **Wie groß der Sieg wird,** hängt vom Abend ab. Das erste Match, das jemand heute gewinnt, ein Finale und eine Aufholjagd bekommen alles, 17 Sekunden, ebenso ein Match, das ins entscheidende Leg geht, sobald vier Siege weniger bekommen haben. Die anderen bekommen etwa 8 Sekunden, und ab dem vierten solchen Match hintereinander zwischen denselben Leuten etwa 4. Die Band hat drei Stücke und spielt nie zweimal hintereinander dasselbe.
 - **Ein Leg auf dem Weg dorthin** bekommt Applaus. Für den Bot jubelt niemand, und wer allein spielt, hat kein Publikum.
 
-Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. Ein Film oder ein Skin mit einem eigenen Ton tritt an die Stelle des Siegs. Wer [jeden Dart, den Weg oder das Ziel](#für-blinde-und-sehbehinderte-spieler) hören will, behält die ganzen Sätze und hat keine Musik unter dem Spiel, damit nichts zu spät kommt. Ein altes Tablet mit wenig Speicher, ein Fernseher, der die Anzeigetafel über Cast bekommt, und ein Browser, der Daten spart, lassen die Musik unter dem Spiel weg.
+Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. Ein Film oder ein Skin mit einem eigenen Ton tritt an die Stelle des Siegs. Wer [jeden Dart, den Weg oder das Ziel](#für-blinde-und-sehbehinderte-spieler) hören will, behält die ganzen Sätze und hat keine Musik unter dem Spiel und beim Einmarsch keinen Marsch, damit nichts zu spät kommt. Ein altes Tablet mit wenig Speicher, ein Fernseher, der die Anzeigetafel über Cast bekommt, und ein Browser, der Daten spart, lassen die Musik unter dem Spiel weg.
 
-**Nur die Ansagen, bitte?** Schalte *Das Ende eines Matches als Show* in den Optionen des Callers im Editor der Karte aus, oder beim automatischen Dashboard in seinen Einstellungen, *Ansicht Anzeigetafel*: `call_show: false`. Ohne die Ergebnisse, `call_results: false`, gibt es auch keine Show. Alles ist so laut wie der Caller, nach `caller_volume`, und endet, wenn du ihn stumm schaltest oder das Dashboard bearbeitest. Die Sprüche und das Publikum nach einer 180 haben eigene Schalter, `call_sayings` und `call_sounds`.
+**Nur die Ansagen, bitte?** Schalte *Das Match als Show* in den Optionen des Callers im Editor der Karte aus, oder beim automatischen Dashboard in seinen Einstellungen, *Ansicht Anzeigetafel*: `call_show: false`. Ohne die Ergebnisse, `call_results: false`, gibt es auch keine Show. Alles ist so laut wie der Caller, nach `caller_volume`, und endet, wenn du ihn stumm schaltest oder das Dashboard bearbeitest. Die Sprüche und das Publikum nach einer 180 haben eigene Schalter, `call_sayings` und `call_sounds`.
 
 Keine Band und kein Publikum wurde dafür aufgenommen: HomeDarts macht jeden Klang selbst, aus Formeln. Wie spannend ein Match ist, von 0 bis 4, steht im Attribut [`tension`](entities.de.md) des Trainingsspiels, damit auch ein Licht dem folgen kann.
 
@@ -401,10 +415,10 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 4.800 |
 | **Lebendig**, ohne Sprüche | 7.000 |
-| mit den netten Sprüchen | 20.500 |
-| auch mit den frechen | 27.000 |
-| ohne Filter | 30.000 |
-| **Party** statt **Lebendig**, dazu | 1.400 |
+| mit den netten Sprüchen | 23.000 |
+| auch mit den frechen | 30.000 |
+| ohne Filter | 33.500 |
+| **Party** statt **Lebendig**, dazu | 1.500 |
 
 Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die ersten Sprüche, und den Rest in den Monaten danach. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 

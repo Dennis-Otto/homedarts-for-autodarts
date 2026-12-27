@@ -20,9 +20,9 @@ to hit has words of its own, see aim.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from . import host
@@ -325,11 +325,16 @@ class Moments:
         move up, in its facts as well, and what happened to the player or by them is
         gone with them, like the facts of the matches before."""
 
+        def without(key: str, value: Any) -> Any:
+            if key == "walks":
+                stay = [walk for walk in value if walk["seat"] != seat]
+                return [
+                    {**one, "seat": seats_without(one["seat"], seat)} for one in stay
+                ]
+            return seats_without(value, seat) if key in SEATS else value
+
         self.told = tuple(
-            {
-                key: seats_without(value, seat) if key in SEATS else value
-                for key, value in entry.items()
-            }
+            {key: without(key, value) for key, value in entry.items()}
             for entry in self.told
             if entry["visit"] >= since
             and not any(names_seat(entry.get(key), seat) for key in SEATS)
@@ -417,6 +422,8 @@ class Teller(Moments):
         self.clock = Clock()
         # The visit whose saying nobody wanted to hear: it gets no other one.
         self._hushed = -1
+        # When the names of those are called who walk on in the match, by host.who.
+        self._names: dict[str, datetime] = {}
         # When the match was over, and how much the host has said since or left out, see
         # host.AFTER.
         self.closed: datetime | None = None
@@ -431,6 +438,9 @@ class Teller(Moments):
         at = self.land(match.visit_id, len(match._thrown()), now)
         self.watch(now)
         self.clock.follow(len(match._thrown()), now)
+        if match._thrown():
+            # The match has begun, and what was called before it with it.
+            self._names = {}
         facts, _, _ = self._facts(at, ended=False)
         self.tell(
             match.visit_id,
@@ -837,7 +847,13 @@ class Teller(Moments):
         if self.clock.darts and share.moments.get("slow"):
             # Some can't let go of a dart, and it hurts to hear of it again.
             return None
-        return self.clock.due(share)
+        due = self.clock.due(share)
+        # Nobody is late who still walks on.
+        opening = self._opening()
+        if due is None or "walks" not in opening or self.clock.darts:
+            return due
+        seats = range(1, len(match.players) + 1)
+        return due + timedelta(seconds=host.lasts(opening, seats))
 
     def call(self, now: datetime) -> bool:
         """The caller asks where the player at the board is, or about the dart in the
@@ -901,41 +917,125 @@ class Teller(Moments):
         stage = host.Stage(seats, now, true, room, match.bot_up)
         return host.speak(sayings, moment, stage, visit)
 
-    def speaks(self, now: datetime) -> float:
+    def speaks(
+        self, now: datetime, shows: Collection[int] = (), late: float = 0
+    ) -> float:
         """For how many seconds more a bot waits before it throws the first dart of a leg:
-        what the host says there, nobody could hear to its end otherwise."""
+        what the host says there, nobody could hear to its end otherwise. And until everybody
+        of `shows` has walked on, by the seats, which a dart would end. A speaker is `late`
+        with each of its sounds. Once somebody has thrown, there is nothing left to wait
+        for."""
         told = next((fact for fact in self.told[::-1] if fact["type"] == "saying"), {})
-        if told.get("moment") not in (*host.OPENINGS, host.BREAK):
+        # What is said between two legs came with the visit before.
+        last = told.get("moment") == host.BREAK
+        opens = told.get("moment") in host.OPENINGS
+        fresh = told.get("visit") == self._match.visit_id - last
+        if not (last or opens) or not fresh or self._match._thrown():
             return 0
         since: float = now.timestamp() - told["id"] / 1000
-        if since >= host.WAITS:
-            return 0
-        return max(0, host.takes(told["say"].values()) - since)
+        return max(0, host.lasts(told, shows, late) - since)
+
+    def _opening(self) -> dict[str, Any]:
+        """What the host has said before the first dart of the match; empty without it."""
+        told = self._of_visit(self._match.visit_id)
+        return next((one for one in told if one.get("moment") in host.OPENINGS), {})
 
     def open(self, now: datetime) -> bool:
         """A match begins and nobody has thrown: the host welcomes everybody, or says who
-        plays. Where somebody still chooses the game, once is enough. The first visit
-        books it, see book. Whether anything was said."""
+        plays. Where somebody still chooses the game, once is enough, and whoever joins
+        then walks on. The first visit books it, see book. Whether anything was said."""
         match, evening = self._match, self._match.evening
         if (
             not match.mode.playing
             or match.over
             or match._thrown()
             or match.visit_id == self._hushed
-            or (self.told and self.told[-1].get("moment") in host.OPENINGS)
         ):
             return False
+        # Whose name was called shortly before, as somebody still chooses.
+        since = now - host.THERE
+        called = {who for who, at in self._names.items() if since < at <= now}
+        last = self.told[-1] if self.told else {}
+        begun = since.timestamp() * 1000 < last.get("id", 0)
+        if last.get("moment") in host.OPENINGS and begun:
+            return self._begins_anew(called, now)
         seats, teams = match.seats_taken, match._teamed()
         true = host.opening(seats, match.sayings, match.profiles, now, teams)
         first = evening.new(now)
         moment = host.WELCOME if first else host.MATCH
         chances = None if first else host.OPENS
         told = self._host(moment, true, match.visit_id, now, chances)
-        if told:
-            self._add(told, now)
-            if "returned" in host.asked_for(told["say"].values()):
-                evening.welcomed = now
-        return told is not None
+        if told and "returned" in host.asked_for(told["say"].values()):
+            evening.welcomed = now
+        return self._opens(moment, told, now, called=called)
+
+    def walk_on(
+        self, now: datetime, hall: host.Hall, board: str | None, *, final: bool
+    ) -> bool:
+        """A match of a tournament begins, which the board announces as such: then everybody
+        only walks on, once in the tournament and in the final once more. While somebody
+        does at another board of it, the march stays there, and here are only the names,
+        with the hit of the band. The final comes first."""
+        match = self._match
+        others = [at for other, at in hall.until.items() if other != board]
+        busy = not final and any(now < at for at in others)
+        if match._thrown() or match.visit_id == self._hushed:
+            return False
+        walked = hall.walked
+        if not self._opens(
+            host.MATCH, None, now, called=walked, again=final, brief=busy
+        ):
+            return False
+        hall.walked |= self._names.keys()
+        hall.until[board] = max(self._names.values())
+        return True
+
+    def _begins_anew(self, called: set[str], now: datetime) -> bool:
+        """Somebody still chooses the game or who plays, and the host has spoken already.
+        That ended the show, so it begins anew for those who weren't `called` yet. Without
+        any, what he has said belongs to the match that begins now."""
+        *before, told = self.told
+        self.told = tuple(before)
+        if self._opens(host.MATCH, None, now, called=called):
+            return True
+        self.told = (*before, {**told, "visit": self._match.visit_id})
+        return False
+
+    def _opens(
+        self,
+        moment: str,
+        told: dict[str, Any] | None,
+        now: datetime,
+        *,
+        called: Collection[str] = (),
+        again: bool = False,
+        brief: bool = False,
+    ) -> bool:
+        """What the host says before a match, and how everybody walks on after it who wasn't
+        `called` yet. Whether there is anything of it."""
+        match, seats = self._match, self._match.seats_taken
+        walks = host.walk_ons(
+            match.sayings,
+            match.profiles,
+            seats,
+            match.visit_id,
+            now,
+            called=called,
+            again=again,
+            brief=brief,
+        )
+        if not told and not walks:
+            return False
+        nothing = {"seat": 1, "moment": moment, "teases": False, "say": {}}
+        said = (told or nothing) | ({"walks": walks} if walks else {})
+        times = {host.who(seats[seat - 1]): after for seat, after in host.named(said)}
+        # Whoever was called before stays so, however soon this ends.
+        self._names = {
+            who: now + timedelta(seconds=0 if who in called else after)
+            for who, after in times.items()
+        }
+        self._add(said, now)
+        return True
 
     def _between(self, facts: list[Fact], ended: Ended, now: datetime) -> list[Fact]:
         """What the host says of the match once a leg is over and the darts are pulled,

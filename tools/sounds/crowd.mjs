@@ -190,7 +190,7 @@ export function roar(track, { at = 0, seconds = 4, rise = 0.25, hold = 1.2, gain
 }
 
 // Hands: dry little bursts, each pair with its own hollow.
-export function claps(track, { at = 0, seconds = 4, rate = 420, rise = 0.5, seed = 6, gain = 1, together = null }) {
+export function claps(track, { at = 0, seconds = 4, rate = 420, rise = 0.5, seed = 6, gain = 1, together = null, always = false }) {
   const chance = dice(seed);
   const kinds = Array.from({ length: 24 }, () => {
     const [hz, q] = [chance.span(750, 2300), chance.span(0.8, 2.6)];
@@ -202,7 +202,7 @@ export function claps(track, { at = 0, seconds = 4, rate = 420, rise = 0.5, seed
     let t = chance() * seconds;
     if (together) t = Math.round(t / together) * together + chance.bell() * 0.045;
     const level = swell(t, rise, seconds * 0.3, seconds * 0.7 - rise, 1.3);
-    if (chance() > level) continue;
+    if (!always && chance() > level) continue;
     const far = 0.2 + chance() * 0.8;
     track.add(chance.pick(kinds), at + t, (gain * 0.3) / (0.4 + far * 2), chance.span(-1, 1));
   }

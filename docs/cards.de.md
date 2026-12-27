@@ -442,7 +442,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `call_results` | Wahrheitswert | `true` | Überwerfen und Game shot ansagen |
 | `call_match` | Wahrheitswert | `true` | Ansagen, wer beginnt, das wievielte Leg es war und wie es in Legs steht |
 | `call_sayings` | Wahrheitswert | `true` | Auch etwas anderes sagen als Zahlen, wie es in den [Einstellungen](scoreboard.de.md#mehr-als-zahlen-sprüche) des Boards steht |
-| `call_show` | Wahrheitswert | `true` | Das [Ende eines Matches als Show](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg): Musik unter dem letzten Drittel, Stille vor den letzten Darts und eine Band für den Sieg. Sie braucht `call_results` |
+| `call_show` | Wahrheitswert | `true` | Das Match als Show: Am Anfang ist [Einmarsch](scoreboard.de.md#vor-dem-match-der-einmarsch), am Ende gibt es [Stille und Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), mit Musik unter dem letzten Drittel und einer Band für den Sieg. Sie braucht `call_results` |
 | `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen, und zu den Sprüchen des Callers lachen, raunen oder klatschen |
 | `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 |
 | `call_route` | Wahrheitswert | `false` | Den Weg eines Checkouts ansagen, und nach jedem Dart, der einen anderen lässt, das Feld, das als Nächstes kommt |

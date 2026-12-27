@@ -335,6 +335,66 @@ test("a saying that isn't ready yet comes by itself once the crowd is quiet, unl
   assert.deepEqual([failed, turns.playing.items.map(({ call }) => call.kind)], [[["leg", "silent"]], ["saying"]]);
 });
 
+// A match begins: the host speaks, two walk on and a third one is there already.
+const BEGINS = [{ kind: "opening" }, { kind: "walk", walk: { player: 1 } }, { kind: "walk", walk: { player: 2 } }, { kind: "walk", walk: { player: 3, here: true } }, { kind: "game_on" }];
+const begins = (turns, calls = BEGINS, state = at(1, 0)) => turns.follow(state, { news: [], calls, cue: null });
+
+test("whoever walks on has a play of their own, and the next one waits for the crowd", async (t) => {
+  // Four seconds each, and the crowd is there for five more.
+  const { turns, log, passes, failed } = turnsOf(t, { delay: 1000, spoken: 4000, length: 9000 });
+  begins(turns);
+  await passes(60_000);
+  // The delay is a part of the crowd's time already.
+  assert.deepEqual(log(), [[60, "opening", 3000], [5420, "walk", 3000], [11_420, "walk walk game_on", 3000]]);
+  assert.deepEqual(failed, []);
+});
+
+test("a slow speaker needs no time for the crowd, and one that can't be cut off plays it to its end", async (t) => {
+  for (const [more, times] of [
+    [{ delay: 2500 }, [60, 6920, 13_780]],
+    [{ delay: 1000, stops: false }, [60, 10_060, 20_060]],
+  ]) {
+    await t.test(JSON.stringify(more), async (one) => {
+      const { turns, log, passes } = turnsOf(one, { spoken: 4000, length: 9000, ...more });
+      begins(turns);
+      await passes(60_000);
+      assert.deepEqual(log().map(([time]) => time), times);
+    });
+  }
+});
+
+test("whoever throws while somebody walks on ends all of it", async (t) => {
+  const { turns, follow, log, passes } = turnsOf(t, { delay: 1000, spoken: 4000 });
+  begins(turns);
+  await passes(7000);
+  follow(at(1, 1));
+  await passes(30_000);
+  assert.deepEqual(log().map(([, what]) => what), ["opening", "walk", "hush"]);
+});
+
+test("a match has one opening on a speaker, too, and what waits for it comes after the new one", async (t) => {
+  const { turns, log, passes } = turnsOf(t, { delay: 1000, spoken: 4000 });
+  const again = [{ kind: "opening" }, { kind: "walk", walk: { player: 2 } }];
+  begins(turns);
+  await passes(7000);
+  // Somebody has left before the first dart.
+  begins(turns, again);
+  await passes(30_000);
+  assert.deepEqual(log().map(([, what]) => what), ["opening", "walk", "hush", "opening", "walk game_on"]);
+  // Also while the last one of them walks on, with whom the game begins.
+  begins(turns, [...again, { kind: "game_on" }]);
+  await passes(7000);
+  begins(turns, again);
+  await passes(30_000);
+  assert.deepEqual(log().map(([, what]) => what), ["opening", "walk game_on", "hush", "opening", "walk game_on"]);
+  // A score that is being said has nothing to do with it.
+  begins(turns, [{ kind: "score" }]);
+  await passes(100);
+  begins(turns, again);
+  await passes(30_000);
+  assert.deepEqual(log().map(([, what]) => what), ["score", "opening", "walk"]);
+});
+
 test("how long a play may wait goes by what is most lasting in it", async (t) => {
   const { follow, log, passes, turns } = turnsOf(t, { delay: 0, spoken: 10 });
   const waits = async () => {
@@ -604,7 +664,7 @@ const told = (moments, more = {}) => x01(321, ["T20", "T20", "T20"], { visit_id:
 
 // Home Assistant with a speaker: what the page asked for, and `tells` what the speaker is now.
 function atHome({ told = TOLD, sounds = VOICE, pack = {}, play = ({ voice }) => ({ played: true, delay: 1000, said: voice.map((_, index) => 500 * (index + 1)), spoken: 1500, length: 1500 }) } = {}) {
-  const home = { asked: [], brought: [], lines: [], played: [], told, fetchWithAuth: undefined, brings: () => ({ ok: true, json: async () => ({ sound: `sound ${home.brought.length}` }) }) };
+  const home = { asked: [], shown: [], brought: [], lines: [], played: [], told, fetchWithAuth: undefined, brings: () => ({ ok: true, json: async () => ({ sound: `sound ${home.brought.length}` }) }) };
   home.connection = {
     subscribeMessage: async (callback, message, options) => {
       if (message.type !== "homedarts/speaker") return () => {};
@@ -626,6 +686,7 @@ function atHome({ told = TOLD, sounds = VOICE, pack = {}, play = ({ voice }) => 
     if (message.type === "homedarts/sayings") return { sayings: JOKES };
     if (message.type === "homedarts/set_sayings") return home.asked.push(message);
     if (!message.type.startsWith("homedarts/speaker")) throw { code: "unknown_command" };
+    if (message.type === "homedarts/speaker_show") return home.shown.push(message);
     home.asked.push(message);
     if (message.type !== "homedarts/speaker_play") return null;
     home.played.push(message);
@@ -679,7 +740,7 @@ test("a silent screen, such as a television, calls from the speaker", async (t) 
   clock(t);
   const home = atHome();
   const { card, said, shows, button } = await tablet(home);
-  assert.deepEqual(home.lines[0].message, { type: "homedarts/speaker", device_id: DEVICE, caller: true, words: false, sayings: true, sound: false, visible: true });
+  assert.deepEqual(home.lines[0].message, { type: "homedarts/speaker", device_id: DEVICE, caller: true, words: false, sayings: true, sound: false, visible: true, show: [1, 2] });
   // The pack is asked for as soon as there is a speaker.
   assert.equal(home.lines.at(-1).message.words, true);
   assert.deepEqual([button.getAttribute("aria-pressed"), button.title], ["true", "The caller speaks from the speakers. Tap to switch it on or off for everybody"]);
@@ -907,6 +968,35 @@ test("a page tells whether it can sound and whether somebody sees it, over one l
   // What comes after that is for nobody.
   home.lines.at(-1).callback(TOLD);
   assert.equal(speakerOf(DEVICE).told, SILENT_SPEAKER);
+});
+
+test("who can walk on goes over the line that is there, so that no other page takes the lead", async (t) => {
+  clock(t);
+  const home = atHome({ told: SILENT_SPEAKER });
+  const { card, shows } = await tablet(home, { config: { caller_voice: null }, sound: true });
+  const lines = home.lines.length;
+  const message = { type: "homedarts/speaker_show", device_id: DEVICE };
+  const alone = x01(501);
+  const { attributes } = alone["sensor.practice_remaining"];
+  attributes.scores = attributes.scores.slice(0, 1);
+  home.shown.length = 0;
+  await shows(alone);
+  await shows({ ...alone, ...thrown("T20") });
+  assert.deepEqual(home.shown, [{ ...message, show: [1] }]);
+  // A Home Assistant that doesn't know it yet is no trouble, and one that forgot everything hears all of it.
+  home.connection.subscribeMessage = async (_, asked) => {
+    if (asked.type === "homedarts/speaker") home.lines.push({ message: asked });
+    return () => {};
+  };
+  card._hass.callWS = async () => {
+    throw { code: "unknown_command" };
+  };
+  await shows(x01(501));
+  assert.equal(home.lines.length, lines);
+  speakerOf(DEVICE).back();
+  await settled();
+  assert.deepEqual([home.lines.length, home.lines.at(-1).message.show], [lines + 1, [1, 2]]);
+  card.remove();
 });
 
 test("without speakers in Home Assistant, or in the preview, nothing is asked for", async (t) => {

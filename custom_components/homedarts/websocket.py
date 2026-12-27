@@ -96,7 +96,7 @@ from .voice_recorder import (
     players,
     recording_state,
 )
-from .voice_takes import line_of, takes
+from .voice_takes import line_of, takes, walk_on_of
 from .voices import PACK_LENGTH, async_mark, async_voice_pack
 
 if TYPE_CHECKING:
@@ -352,8 +352,10 @@ def ws_voice_pack_changes(
         vol.Required("type"): f"{DOMAIN}/voice_take",
         vol.Required("device_id"): str,
         vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
-        # The saying that the board has told, by the identifier of its fact.
+        # The saying that the board has told, by the identifier of its fact, and who walks
+        # on with it, counted from 0: then it is their name.
         vol.Required("fact"): int,
+        vol.Optional("walk"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.async_response
@@ -376,7 +378,10 @@ async def ws_voice_take(
             one._replace(name=practice.bot_name) if one.bot else one
             for one in practice.seats_taken
         ]
-        line = line_of(told[0], seats, speaks(mark.voice.language), spoken)
+        if "walk" in msg:
+            line = walk_on_of(told[0], msg["walk"], seats, spoken)
+        else:
+            line = line_of(told[0], seats, speaks(mark.voice.language), spoken)
         place = await takes(hass).async_take(mark, line) if line else None
     url = quote(f"/media/{place}") if place else None
     connection.send_result(msg["id"], {"url": url})

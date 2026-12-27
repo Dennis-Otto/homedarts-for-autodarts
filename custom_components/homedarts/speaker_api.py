@@ -69,12 +69,16 @@ _SOUND = vol.All(
         vol.Exclusive("file", "sound"): _ADDRESS,
         vol.Exclusive("brought", "sound"): vol.All(str, vol.Length(min=64, max=64)),
         vol.Optional("volume"): _VOLUME,
+        # How much of it is left behind the voice.
+        vol.Optional("behind"): _VOLUME,
         vol.Optional("at"): _MOMENT,
         vol.Optional("lasts"): vol.Any(None, _MOMENT),
         vol.Optional("after"): vol.All(int, vol.Range(1, _PARTS)),
     },
     cv.has_at_least_one_key("file", "brought"),
 )
+# Who walks on before a match, by the seats.
+_SHOW = [vol.All(int, vol.Range(min=1))]
 _CLOCK = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -82,6 +86,7 @@ async def async_setup_speakers(hass: HomeAssistant) -> None:
     await speakers_of(hass).async_restore()
     for command in (
         ws_speaker,
+        ws_show,
         ws_play,
         ws_hush,
         ws_mute,
@@ -116,13 +121,14 @@ def _speaker(
         vol.Required("type"): f"{DOMAIN}/speaker",
         vol.Required("device_id"): str,
         # Whether its scoreboard has a caller, and that a recorded voice for the speakers and
-        # more to say than numbers, whether this page has sound of its own, and whether
-        # somebody sees it.
+        # more to say than numbers, whether this page has sound of its own, whether somebody
+        # sees it, and who can walk on there before a match.
         vol.Required("caller"): bool,
         vol.Required("words"): bool,
         vol.Optional("sayings", default=True): bool,
         vol.Required("sound"): bool,
         vol.Required("visible"): bool,
+        vol.Optional("show", default=list): _SHOW,
     }
 )
 @callback
@@ -157,9 +163,31 @@ def ws_speaker(
                 sayings=msg["sayings"],
                 sound=msg["sound"],
                 visible=msg["visible"],
+                show=frozenset(msg["show"]),
+                page=connection,
             )
         )
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/speaker_show",
+        vol.Required("device_id"): str,
+        vol.Required("show"): _SHOW,
+    }
+)
+@callback
+def ws_show(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Somebody else can walk on now on a page that listens already: it keeps its place, so
+    that no other one takes the lead in the middle of a walk-on."""
+    if (entry := entry_of(hass, msg["device_id"])) is None:
+        no_board(connection, msg)
+        return
+    speakers_of(hass).board(entry).show(connection, frozenset(msg["show"]))
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(

@@ -53,6 +53,7 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
@@ -62,8 +63,8 @@ from homeassistant.util.hass_dict import HassKey
 
 from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
-from .listeners import HEARD, Listener
-from .mixing import Behind, Mix, Voice, beeps, mixed, silence, wav
+from .listeners import CHANGED, HEARD, Listener
+from .mixing import BEHIND, Behind, Mix, Voice, beeps, mixed, silence, wav
 from .speaker_sounds import SoundError, UnknownSound, sounds_of
 
 _LOGGER = logging.getLogger(__name__)
@@ -422,6 +423,8 @@ class BoardSpeaker:
         self.entry = entry
         self.listeners: list[Listener] = []
         self._unsub: list[CALLBACK_TYPE] = []
+        # What the board knows of who hears the host.
+        self._known: tuple[float | None, frozenset[int]] = (None, frozenset())
         # How often something was taken back: what was asked for before doesn't begin.
         self._hushed = 0
 
@@ -453,8 +456,25 @@ class BoardSpeaker:
                 self.tell()
             else:
                 self._unfollow()
+                self._heard_anew()
 
         return leave
+
+    @callback
+    def show(self, page: object, seats: frozenset[int]) -> None:
+        """Who can walk on before a match on a page."""
+        for one in self.listeners:
+            if one.page is page:
+                one.show = seats
+        self._heard_anew()
+
+    @callback
+    def _heard_anew(self) -> None:
+        """Tells the board where somebody else hears the host now."""
+        now = (self.heard, self.shown)
+        if now != self._known:
+            self._known = now
+            async_dispatcher_send(self.hass, CHANGED.format(self.entry.entry_id))
 
     @callback
     def _follow(self) -> None:
@@ -511,6 +531,7 @@ class BoardSpeaker:
             if now != listener.told:
                 listener.told = now
                 listener.tell(now)
+        self._heard_anew()
 
     @property
     def told(self) -> dict[str, Any]:
@@ -534,16 +555,34 @@ class BoardSpeaker:
 
     @property
     def heard(self) -> float | None:
-        """How many seconds late somebody hears the host, None where nobody does: from the
-        speakers, as long as they aren't too slow for him, and otherwise from a page that
-        somebody sees, see callPlace() of speaker.js."""
+        """How many seconds late somebody hears the host, None where nobody does."""
+        if not self._hosts:
+            return None
+        told = self.told
+        return told["delay"] / 1000 if self._speaks(told, self.leader) else 0
+
+    @property
+    def shown(self) -> frozenset[int]:
+        """Who walks on before a match where somebody hears the host, by the seats."""
+        return frozenset().union(*(one.show for one in self._hosts))
+
+    @property
+    def _hosts(self) -> list[Listener]:
+        """The pages whose host somebody hears: the one that leads from the speakers, as
+        long as they aren't too slow for him, and otherwise each that somebody sees, see
+        callPlace() of speaker.js."""
         told, leader = self.told, self.leader
         if told["muted"]:
-            return None
-        spoken = leader is not None and (told["words"] or leader.words)
-        if leader and told["on"] and spoken and told["delay"] <= _USUAL:
-            return told["delay"] / 1000 if leader.sayings else None
-        return 0 if any(one.hears for one in self.listeners) else None
+            return []
+        if leader and self._speaks(told, leader):
+            return [leader] if leader.sayings else []
+        return [one for one in self.listeners if one.hears]
+
+    @staticmethod
+    def _speaks(told: dict[str, Any], leader: Listener | None) -> bool:
+        """Whether the host speaks from the speakers."""
+        words = leader is not None and (told["words"] or leader.words)
+        return bool(told["on"] and words and told["delay"] <= _USUAL)
 
     @callback
     def set(self, **changes: Any) -> None:
@@ -644,6 +683,7 @@ class BoardSpeaker:
                 asked.get("at", 0),
                 after if after and after <= len(voice) else None,
                 asked.get("lasts"),
+                asked.get("behind", BEHIND),
             )
 
         said = await asyncio.gather(*map(part, voice))
@@ -773,6 +813,10 @@ class Speakers:
         board = self.boards.get(entry_id)
         return board.heard if board else None
 
+    def shown(self, entry_id: str) -> frozenset[int]:
+        board = self.boards.get(entry_id)
+        return board.shown if board else frozenset()
+
     @callback
     def player(self, entity_id: str) -> Player:
         if entity_id not in self._players:
@@ -820,7 +864,7 @@ class Speakers:
 def speakers_of(hass: HomeAssistant) -> Speakers:
     if _SPEAKERS not in hass.data:
         speakers = hass.data[_SPEAKERS] = Speakers(hass)
-        hass.data[HEARD] = speakers.heard
+        hass.data[HEARD] = speakers
     return hass.data[_SPEAKERS]
 
 

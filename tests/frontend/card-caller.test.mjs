@@ -579,7 +579,7 @@ test("the crowd cheers after the call of a 180 and goes on behind the next one",
   const { gain } = started[0].gain;
   assert.deepEqual([gain.value, gain.levels], [0.45, []]);
   await shows(x01(40, [], { player: 2, name: "Sam", checkout: "D20" }));
-  assert.deepEqual([words(), gain.levels.map((level) => Math.round(level * 100))], [["Sam, you require 40"], [9]]);
+  assert.deepEqual([words(), gain.levels.map((level) => Math.round(level * 100))], [["Sam, you require 40"], [6]]);
   // It ends with the sound of the page, and one that is over changes nothing.
   const { cheering } = callerVoice;
   tap();
@@ -1176,7 +1176,8 @@ test("Home Assistant hears of a page only while somebody hears the caller there"
   await shows(x01(501, [], BEGINS));
   await shows(x01(501, [], BEGINS));
   assert.deepEqual([connection.open.size, connection.heard], [1, 1]);
-  assert.equal([...connection.open][0].device_id, card._deviceId);
+  const [page] = connection.open;
+  assert.deepEqual([page.device_id, page.show], [card._deviceId, [1, 2]]);
   // Nobody looks at the page, or he says only numbers.
   Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
   document.dispatchEvent(new window.Event("visibilitychange"));

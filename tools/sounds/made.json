@@ -1,5 +1,5 @@
 {
-  "sources": "f205e63774eef50a1b146dc7c6331342ce78fcd61306d1581fbbb65a6f429ef8",
+  "sources": "7156800559012a2485758c83529f38955edae675fe002d6677a13f6c08fc3b43",
   "files": {
     "boom": {
       "sha256": "53a36581eb33d88a5451620ee9615bed6cce6e59e8976316c2d17707fbcc8461",
@@ -24,6 +24,26 @@
     "anthem": {
       "sha256": "debde52fe45c93c3b7a9a276aa0111aa8eff254915424b86d4ba637ebfdf8da6",
       "seconds": 13
+    },
+    "march": {
+      "sha256": "23c570095a6d686fd87e47b10fb1917b6e3c12186e50d43d4056c31c0f9f644d",
+      "seconds": 7.77
+    },
+    "roll": {
+      "sha256": "afb1b6ae3481c25b6e4069dc85fd532ebf8af6abd7e3c376b1873e5ebc196560",
+      "seconds": 1.8
+    },
+    "button": {
+      "sha256": "5cf10c3a93d908c204fa6f1b542ed13e21c251dd16fb873e7ed4074bb6414be7",
+      "seconds": 3.6
+    },
+    "button-high": {
+      "sha256": "f9b3330d28ca98a9385339c082327d6c06a8bbf3bbd84d41c18ddd3f7d934ff9",
+      "seconds": 3.6
+    },
+    "cheer-big": {
+      "sha256": "b9b21b9a5c295fa91cdf610bde3a8bcfbb4dcc24fe474e6b4df9dd09709d0515",
+      "seconds": 4
     }
   }
 }

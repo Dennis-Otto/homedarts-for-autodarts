@@ -4313,6 +4313,11 @@ EVERY_CALL = f"""() => {{
   const [card] = ({SCOREBOARD_CARDS})();
   card.setConfig({{ ...card._ownConfig, caller: true, call_darts: 'bed', call_route: true }});
 }}"""
+# Without the calls for whoever goes by the words alone, who gets no music below them.
+SHOW_CALLS = f"""() => {{
+  const [card] = ({SCOREBOARD_CARDS})();
+  card.setConfig({{ ...card._ownConfig, call_darts: 'off', call_route: false }});
+}}"""
 CALLER = f"({SCOREBOARD_CARDS})()[0].shadowRoot"
 # The keys of the pad that lie below "Tap for sound", and how many keys there are.
 KEYS_BELOW_HINT = f"""() => {{
@@ -4357,9 +4362,14 @@ SAYING = f"""async (before) => {{
 
 def sayings(browser: Browser) -> None:
     """The caller says something besides the numbers, once the score is said; the next dart ends
-    it, and the thumb beside his button bans it for good. He is the host of the evening, too."""
+    it, and the thumb beside his button bans it for good. He is the host of the evening, too, and
+    calls everybody to the board, with a band."""
     page, problems = open_view(
-        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
+        browser,
+        "scoreboard",
+        SCOREBOARD_CARDS,
+        ".caller-toggle",
+        script=STAND_IN_VOICE + SOUNDS_HEARD,
     )
     # Whoever was teased in a game of another step would hear nothing now.
     page.evaluate(CALL_ACTION, ["new_evening", {}])
@@ -4418,10 +4428,11 @@ def sayings(browser: Browser) -> None:
     check(saying is not None, "The caller has nothing to say to the next one")
     words = saying["say"]
     page.wait_for_function(said, arg=words, timeout=15000)
-    # Another evening: the host welcomes everybody, and then the game begins.
+    # Another evening: the host welcomes everybody, they walk on, and then the game begins.
+    page.evaluate(SHOW_CALLS)
     page.evaluate(CALL_ACTION, ["new_evening", {}])
     page.wait_for_function("() => !speechSynthesis.speaking")
-    page.evaluate("() => { __spoken.length = 0; }")
+    page.evaluate("() => { __spoken.length = 0; __heard.length = 0; }")
     page.evaluate(
         CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
     )
@@ -4429,11 +4440,15 @@ def sayings(browser: Browser) -> None:
     welcome = page.evaluate(SAYING, saying["fact"])
     check(welcome and welcome["moment"] == "host_welcome", f"He says {welcome}")
     page.wait_for_function(
-        "() => __spoken.some(({ text }) => /game on/i.test(text))", timeout=20000
+        "() => __spoken.some(({ text }) => /game on/i.test(text))", timeout=40000
     )
     heard = page.evaluate("() => __spoken.map(({ text }) => text)")
     begins = next(place for place, one in enumerate(heard) if "ame on" in one)
-    check(heard.index(welcome["say"]) < begins, f"The host said {heard}")
+    order = [heard.index(one) for one in (welcome["say"], "Alex!", "Sam!")]
+    check([*order, begins] == sorted([*order, begins]), f"The host said {heard}")
+    band = page.evaluate(SHOW, ["march", "roll", "cheer-big"])
+    played = [one["name"] for one in page.evaluate(HEARD, band)]
+    check(played == ["march", "roll", "cheer-big"] * 2, f"The band played {played}")
     page.evaluate(
         SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
     )
@@ -4460,15 +4475,15 @@ SOUNDS_HEARD = """
   };
 })();
 """
-# The sounds of the show and how long each lasts, as this browser decodes them. The band has three
-# pieces, all of them as long as this one.
-SHOW = """async () => {
+# These sounds of the show and how long each lasts, as this browser decodes them. The band has
+# three pieces for whoever wins, all of them as long as the first one.
+SHOW = """async (names) => {
   const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
   const seconds = async (name) => {
     const answer = await fetch(`/homedarts/desk-${name}.mp3`);
     return [name, (await context.decodeAudioData(await answer.arrayBuffer())).duration];
   };
-  return Object.fromEntries(await Promise.all(['tight', 'boom', 'cheer', 'triumph'].map(seconds)));
+  return Object.fromEntries(await Promise.all(names.map(seconds)));
 }"""
 # What of the show was heard so far, by the names of the sounds.
 HEARD = """(show) => Object.entries(show).flatMap(([name, seconds]) =>
@@ -4493,7 +4508,7 @@ def end_of_a_match(browser: Browser) -> None:
       card.setConfig({{ ...card._ownConfig, ...options }});
     }}"""
     page.evaluate(configure, {"caller": True})
-    show = page.evaluate(SHOW)
+    show = page.evaluate(SHOW, ["tight", "boom", "cheer", "triumph"])
     check(10 < show["tight"] < 13 and show["boom"] < 4, f"The show lasts {show}")
     names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
     page.evaluate(CALL_ACTION, ["start_game", names])
@@ -4606,7 +4621,8 @@ NAMELESS = f"""async () => {{
 
 def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
     """A recorded voice has the sayings, too: the browser really plays them. One with the
-    names of the players is said as a whole by its engine, whose `entry` goes afterwards."""
+    names of the players is said as a whole by its engine, whose `entry` goes afterwards, and so
+    are the names of those who walk on."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
     )
@@ -4656,13 +4672,16 @@ def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
         CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
     )
     page.wait_for_function(
-        "() => __sounds.some((url) => url.includes('/homedarts/takes/'))", timeout=20000
+        "() => new Set(__sounds.filter((url) => url.includes('/homedarts/takes/'))).size > 2",
+        timeout=40000,
     )
-    (lasts,) = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    lasts = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    check(len(lasts) == 3, f"The takes last {lasts}")
     page.wait_for_function(
-        "(lasts) => __played.some((played) => Math.abs(played - lasts) < 0.01)",
+        """(lasts) => lasts.every((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
         arg=lasts,
-        timeout=15000,
+        # The host says who plays, and then both walk on, each for about six seconds.
+        timeout=40000,
     )
     page.evaluate(REMOVE_VOICE, entry)
     page.evaluate(
@@ -6120,6 +6139,16 @@ async ([pack, name]) => {
 """
 
 
+# Whether the field of a name begins at the same place without the last button of its row.
+LEFT_WITHOUT_THE_LAST = """
+(field) => {
+  const left = field.getBoundingClientRect().left;
+  field.parentElement.lastElementChild.remove();
+  return field.getBoundingClientRect().left === left;
+}
+"""
+
+
 def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     """A name that somebody types in is there in the recorded voice before anybody plays,
     and somebody spells it for the voices."""
@@ -6128,6 +6157,9 @@ def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     voice.locator("[data-act=typed]").click()
     expect(voice.locator("p[role=status]")).to_contain_text("Saved.")
     spoken = voice.locator('input[data-name="Siobhan"]')
+    # A player who comes with a game can't be removed there: the field stays where it is.
+    stays = spoken.evaluate(LEFT_WITHOUT_THE_LAST)
+    check(stays, "Without the last button, the field of a name begins elsewhere")
     spoken.fill("Shiv awn")
     spoken.press("Tab")
     voice.locator('[data-act=listen][data-name="Siobhan"]').click()

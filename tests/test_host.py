@@ -4,6 +4,7 @@ and once it is over, and whom it is about."""
 import json
 import random
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from homeassistant.helpers import area_registry as ar
@@ -40,12 +41,19 @@ from .test_sayings import BY_ID, FORTY, LOW, TON, Evening, games, play_board, qu
 # A leg of 101 in one visit, and one that brings nothing.
 WINS = "T20 S1 D20"
 BEDS = (T20, ("S1", 1, 1), ("D20", 20, 2))
-HOSTED = [moment for moment in SAYINGS["de"] if moment.startswith("host_")]
+HOSTED = [
+    moment
+    for moment in SAYINGS["de"]
+    if moment.startswith("host_") and moment != host.WALK_ON
+]
 
 
 @pytest.fixture(autouse=True)
 def no_sayings():
-    """Here he has something to say, unlike in all other tests."""
+    """Here he has something to say, unlike in all other tests. Nobody walks on, though: that
+    has its own tests in test_walk_on.py."""
+    with patch.object(host, "walk_ons", lambda *args, **more: []):
+        yield
 
 
 class Party(Evening):
@@ -708,7 +716,7 @@ def test_a_board_opens_each_game_once():
     # Somebody chooses another game before anybody threw.
     made.start_game(301, names=["Alex", "Sam"])
     made.changed([], NOW)
-    assert made.practice.facts.told == (told,)
+    assert made.practice.facts.told == (told | {"visit": made.practice.visit_id},)
     for darts in range(4):
         play_board(made, *[S20] * darts)
     play_board(made)
@@ -1476,6 +1484,10 @@ async def test_a_bot_waits_only_while_somebody_hears_the_host(
     def heard() -> bool:
         return listeners.heard(hass, entry.entry_id) is not None
 
+    def shown() -> frozenset[int]:
+        """Who walks on before a match for them."""
+        return listeners.shown(hass, entry.entry_id)
+
     async def tell(**page) -> dict:
         device = {"device_id": device_of(hass, entry).id}
         await client.send_json_auto_id(
@@ -1517,6 +1529,11 @@ async def test_a_bot_waits_only_while_somebody_hears_the_host(
     await hass.async_block_till_done()
     assert not heard()
     client = await hass_ws_client(hass)
+    # Not every page has the show before a match, or can say every name.
+    assert (await tell())["success"] and not shown()
+    assert (await tell(show=[1, 2], sound=False))["success"] and not shown()
+    assert (await tell(show=[2]))["success"] and (await tell(show=[1]))["success"]
+    assert shown() == {1, 2} and not listeners.shown(hass, "another")
     refused = await tell(device_id="nothing")
     assert refused["error"]["code"] == "not_found"
 

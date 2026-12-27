@@ -104,6 +104,25 @@ test("what sounds gets quiet before a word, stays so through a sentence, and com
   assert.equal(desk.sounding.size, 0);
 });
 
+test("the band is quieter behind a word than all the rest, for as long as it plays", async (t) => {
+  const { desk, gains, pass, played } = setup(t);
+  await desk.begin({ file: "a.mp3" }, 1);
+  desk.room();
+  // He speaks already as the band begins.
+  await desk.begin({ file: "b.mp3", behind: 0.05 }, 1);
+  await desk.begin({ file: "a.mp3" }, 1);
+  const hand = gains[1];
+  assert.deepEqual(hand.told, [[BEHIND, 0], [0.05, 0]]);
+  desk.back();
+  await pass(300);
+  desk.room();
+  played[1].onended();
+  desk.back();
+  await pass(300);
+  desk.room();
+  assert.deepEqual(hand.told.map(([level]) => level), [BEHIND, 0.05, 1, 0.05, 1, BEHIND]);
+});
+
 test("the bed goes round where it fits, and breaks off or fades", async (t) => {
   const { desk, gains, played, pass, comes } = setup(t);
   const bed = { file: "a.mp3", loop: 3, rises: 1.5 };

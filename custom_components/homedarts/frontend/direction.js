@@ -1,9 +1,12 @@
 /*
- * How the end of a match is directed. The closer it comes, the fewer the words; music lies under the last
- * third of the leg that can end it, a minute at most, and breaks off before the dart that can. Then nobody
- * hears anything but the number that is left. Whoever wins gets all of it at once: a blow, the call, the
- * name, the crowd and the band. How tense it is, the integration says, see tension() in sayings.py, and how
- * much of a victory there is, victories.js.
+ * How a match is directed, its beginning and its end. Everybody walks on once in an evening: a line about them
+ * while the march plays, a roll, the name, and then the band and the crowd. Whoever is there already is only named
+ * after that.
+ *
+ * And the end. The closer it comes, the fewer the words; music lies under the last third of the leg that can end
+ * it, a minute at most, and breaks off before the dart that can. Then nobody hears anything but the number that
+ * is left. Whoever wins gets all of it at once: a blow, the call, the name, the crowd and the band. How tense it
+ * is, the integration says, see tension() in sayings.py, and how much of a victory there is, victories.js.
  */
 
 const [TENSE, BREATHLESS] = [3, 4];
@@ -25,6 +28,11 @@ export const BANDS = [
   { file: "desk-shuffle.mp3", short: 1400, middle: 4400 },
   { file: "desk-anthem.mp3", short: 1500, middle: 4450 },
 ];
+
+// So little is left of the band behind the caller, who may announce the next match over it. Measured as BEHIND
+// in desk.js: with a tenth of it, every third sentence is lost that is understood without it, and with this much
+// hardly any.
+export const BAND_BEHIND = 0.07;
 
 // The silence before "Game on" and before the number that is left, in milliseconds.
 const BEFORE_THE_GAME = [0, 800, 1000, 1400, 1800];
@@ -84,8 +92,42 @@ export function victorySheet(parts, crowd, { size, piece }) {
     sounds: [
       { file: BOOM, at: blow },
       ...(crowd ? [{ file: CHEER, after: 1, lasts: cheers }] : []),
-      { file: band.file, after: last, at: 100, lasts: band[size] ?? null },
+      { file: band.file, after: last, at: 100, lasts: band[size] ?? null, behind: BAND_BEHIND },
     ],
+  };
+}
+
+// The march under what is said of somebody who walks on, in seconds, and what comes after it. The last one gets the
+// higher chord.
+export const MARCH = { file: "desk-march.mp3", loop: (16 * 60) / 132 };
+const [ROLL, HIT, LAST_HIT, BIG_CHEER] = ["desk-roll.mp3", "desk-button.mp3", "desk-button-high.mp3", "desk-cheer-big.mp3"];
+export const WALK_ON = [MARCH.file, ROLL, HIT, LAST_HIT, BIG_CHEER];
+// The march is alone for two beats, the roll for a little more, and the crowd until the next one walks on, in
+// milliseconds.
+const [ENTERS, ROLLS] = [900, 1150];
+export const CHEERS = 2000;
+// The silence that the crowd asks for after the last one.
+export const HUSH = 900;
+// And until the next name where it comes with nothing but the hit.
+const RINGS = 1500;
+
+// The cue sheet of somebody who walks on. `parts` are the line, where there is one, and the name. `brief` is the
+// name with the hit alone, while another board of the tournament has the march. A speaker gets all of it as one
+// sound from `afar`: without the march, nobody waits for the first word, and what comes after the name has the
+// whole room at once, as after hit() in desk.js.
+export function walkOnSheet(parts, { last, crowd, brief, afar = false }) {
+  const name = parts.length;
+  const loud = afar ? { behind: 1 } : {};
+  const hit = { file: last ? LAST_HIT : HIT, after: name, ...loud };
+  if (brief) return { voice: parts.map((part) => ({ ...part, rest_after: RINGS })), sounds: [hit] };
+  const story = name - 1;
+  const enters = afar ? 0 : ENTERS;
+  const cheers = afar ? CHEERS + HUSH : CHEERS;
+  const cheer = { file: BIG_CHEER, after: name, at: 50, ...(afar ? { lasts: cheers } : {}), ...loud };
+  return {
+    voice: parts.map((part, index) => ({ ...part, rest_after: index < story ? ROLLS : cheers })),
+    voice_at: story ? enters : enters + ROLLS,
+    sounds: [{ file: ROLL, after: story, at: story ? 0 : enters }, hit, ...(crowd ? [cheer] : [])],
   };
 }
 

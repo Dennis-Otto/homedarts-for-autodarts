@@ -265,7 +265,7 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#the-end-of-a-match-silence-and-victory) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#before-a-match-everybody-walks-on) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
 ### More than numbers: sayings
 
@@ -303,6 +303,20 @@ What he says is about the throwing, never about you. How much of it you want to 
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
+### Before a match: everybody walks on
+
+The first match of an evening begins as on television. Once the host has said who plays, he calls one after the other to the board:
+
+> *A march, and everybody claps.* "I have been saving my voice for this name all day." *A roll of the drum.* "RUUUUBEN!" *The band hits it, the crowd goes wild.*
+
+- **A line of their own,** about what is true: who won the last evening, who leads tonight, who has thrown a 180 here before, who hasn't been here for a while, and who is new. With three players, two of them get one, and with four, one does; chance decides who, and the others walk on to their name alone. The bot is announced as the machine that it is. No line comes twice in an evening, and *How cheeky* holds here as well.
+- **Then the name.** An [ElevenLabs voice](#elevenlabs) draws it out like a hall announcer, once somebody has allowed it something for the evening. Any other recorded voice calls the name as it always does, and a voice without the name leaves the player out. A guest without a name is "Player 3", as on the scoreboard.
+- **Once in an evening,** for two to four players. When somebody new plays later, they alone walk on, and after them the caller only names whoever is there already. So at a party where the winner stays on, the band plays once for everybody.
+- **In a [tournament](#tournaments)** everybody is called once as well, before their first match. When several boards begin at the same moment, only one of them has the march, as two would be nothing but noise; at the others, the names come with the hit of the band alone. The final gets another walk-on.
+- **Too long today?** Throw. The first dart ends it at once, and the game counts it like any other. A bot that begins waits until everybody has walked on, but only while somebody hears it, from a screen with the caller on or from a [speaker](speakers.md).
+
+It takes about half a minute. It belongs to the sayings: whoever has chosen *Never*, or switched off `call_sayings` or `call_show`, begins with "Game on!".
+
 ### The end of a match: silence and victory
 
 The closer a match comes to its end, the less the caller says, and whoever wins it gets a show, as on television:
@@ -313,9 +327,9 @@ The closer a match comes to its end, the less the caller says, and whoever wins 
 - **How much of a victory** depends on the evening. The first match that somebody wins tonight, a final and a comeback get all of it, 17 seconds, and so does a match that goes to its deciding leg, once four victories have had less. The others get about 8 seconds, and from the fourth such match in a row between the same players about 4. The band has three pieces and never plays the same one twice in a row.
 - **A leg on the way there** gets applause. Nobody cheers for the bot, and whoever plays alone has no audience.
 
-It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
+It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game and no march at the walk-on, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
 
-**Only the calls, please?** Switch off *The end of a match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
+**Only the calls, please?** Switch off *The match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
 
 No recording of a band or a crowd is in it: HomeDarts makes every sound itself, by formulas. How tense a match is, from 0 to 4, is in the attribute [`tension`](entities.md) of the practice game, so that a light can follow it.
 
@@ -401,9 +415,9 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | --- | --- |
 | **Plain**, only what a referee says | 4,400 |
 | **Lively**, without sayings | 6,600 |
-| with the nice sayings | 19,000 |
-| with the cheeky ones as well | 23,500 |
-| with no filter | 26,500 |
+| with the nice sayings | 21,000 |
+| with the cheeky ones as well | 26,500 |
+| with no filter | 30,000 |
 | **Party** instead of **Lively**, on top | 1,400 |
 
 So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:

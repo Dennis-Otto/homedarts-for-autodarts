@@ -9,6 +9,7 @@ import pytest
 
 from custom_components.homedarts import mixing
 from custom_components.homedarts.mixing import (
+    BEHIND,
     RATE,
     Behind,
     Voice,
@@ -74,11 +75,23 @@ def test_the_crowd_gets_quiet_for_the_caller_and_comes_back():
     voice = [Voice(tone(500, 0.1), 200), Voice(tone(300, 0.1))]
     mix = mixed(voice, [Behind(tone(4000, 0.4))])
     assert (mix.spoken, mix.length) == (1000, 4000)
-    assert level(mix.samples, 0, 1000) == pytest.approx(0.1 + 0.4 * 0.2, abs=0.01)
+    assert level(mix.samples, 0, 1000) == pytest.approx(0.1 + 0.4 * BEHIND, abs=0.01)
     # Between two parts it stays quiet, and it is back in full soon after the last one.
-    assert level(mix.samples, 520, 680) == pytest.approx(0.08, abs=0.01)
+    assert level(mix.samples, 520, 680) == pytest.approx(0.4 * BEHIND, abs=0.01)
     assert 0.1 < level(mix.samples, 1300, 1400) < 0.35
     assert level(mix.samples, 1800, 4000) == pytest.approx(0.4, abs=0.01)
+
+
+def test_each_sound_says_how_much_of_it_is_left_behind_the_caller():
+    """The band covers more of what he says than a crowd, and the hit after a name comes in
+    full with its end."""
+    voice = [Voice(tone(600, 0.1))]
+    band = mixed(voice, [Behind(tone(3000, 0.4), behind=0.05)])
+    assert level(band.samples, 0, 600) == pytest.approx(0.12, abs=0.005)
+    hit = mixed(voice, [Behind(tone(500, 0.4), after=1, behind=1)])
+    assert level(hit.samples, 601, 650) == pytest.approx(0.4, abs=0.01)
+    later = mixed(voice, [Behind(tone(500, 0.4), after=1)])
+    assert level(later.samples, 601, 650) == pytest.approx(0.4 * BEHIND, abs=0.01)
 
 
 def test_the_voice_may_come_after_the_first_blow():

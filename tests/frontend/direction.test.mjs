@@ -1,6 +1,6 @@
-// The end of a match as a show: the music under it and its silence, the fewer words, the victory with its
-// crowd and its band, and what ends all of it. When how much of it is right, direction.js says; what sounds
-// and when, the desk.
+// A match as a show. Its beginning: everybody walks on. Its end: the music under it and its silence, the
+// fewer words, the victory with its crowd and its band, and what ends all of it. When how much of it is right, direction.js says;
+// what sounds and when, the desk.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
@@ -9,7 +9,7 @@ import { Games } from "../../docs/playground/games.js";
 import { $, DEVICE, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 
 const {
-  BANDS, BED, bedOf, callerAudio, callerSounds, callerVoice, desk, directed, isModest, isOver, SILENT_SPEAKER, silenceCaller, soundsOfShow,
+  BANDS, BED, bedOf, BEHIND, callerAudio, callerSounds, callerVoice, desk, directed, isModest, isOver, SILENT_SPEAKER, silenceCaller, soundsOfShow,
   switchSound, Victories, victoriesOf, victorySheet,
 } = await loadCards();
 // The piece that the band has for the match on the board.
@@ -81,7 +81,8 @@ beforeEach(() => {
   silenceCaller();
   Object.assign(callerVoice, { crowd: Promise.resolve(null), cheering: null, sounded: 0 });
   for (const kept of ["sounds", "files", "show"]) callerVoice[kept].clear();
-  Object.assign(desk, { out: null, until: 0, volume: 1 });
+  // A timer of the test before is none any more: this clock would take another one for it.
+  Object.assign(desk, { out: null, until: 0, volume: 1, rests: null });
   victoriesOf(DEVICE).last = new Victories().last;
   heard.length = 0;
   window.localStorage.clear();
@@ -117,8 +118,9 @@ const won = (seat = 1, more = {}) => {
 };
 
 // A scoreboard whose caller is on, on a clock that the test moves.
-// A `speaker` says what Home Assistant tells of it, and the page's sound is off then, unless it is `aloud`.
-async function scoreboard(t, config = {}, { pack = null, first = game(), speaker = null } = {}) {
+// A `speaker` says what Home Assistant tells of it, and the page's sound is off then, unless it is `aloud`. `asks`
+// are answers of Home Assistant by their type.
+async function scoreboard(t, config = {}, { pack = null, first = game(), speaker = null, asks = {} } = {}) {
   match += 1;
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: 1_000_000 * match });
   const turns = async () => {
@@ -140,15 +142,20 @@ async function scoreboard(t, config = {}, { pack = null, first = game(), speaker
     ...makeHass({ states: { ...READY, ...first } }),
     fetchWithAuth: async (url) => file(url),
     callWS: async (message) => {
-      if (message.type === "homedarts/speaker_play") return played(message);
-      if (message.type.startsWith("homedarts/speaker")) return hears(message.type.split("/")[1]);
-      return message.type === "homedarts/voice_pack" ? pack : { language: "en", settings: {}, sayings: [] };
+      const { type, ...asked } = message;
+      if (type in asks) return asks[type](asked);
+      if (type === "homedarts/speaker_play") return played(message);
+      if (type === "homedarts/speaker_show") return null;
+      if (type.startsWith("homedarts/speaker")) return hears(type.split("/")[1]);
+      return type === "homedarts/voice_pack" ? pack : { language: "en", settings: {}, sayings: [] };
     },
   };
   // Each part of the voice takes half a second there.
   const plays = [];
+  const times = [];
   const played = ({ voice, voice_at, sounds }) => {
     plays.push({ voice, voice_at, sounds });
+    times.push(Date.now() - began);
     const said = voice.map((_, index) => 300 + voice_at + 500 * (index + 1) + voice.slice(0, index).reduce((sum, { rest_after }) => sum + rest_after, 0));
     const spoken = said[said.length - 1];
     return { played: true, delay: speaker.delay, said, spoken, length: spoken + (sounds.length ? 9000 : 0) };
@@ -180,6 +187,7 @@ async function scoreboard(t, config = {}, { pack = null, first = game(), speaker
   return {
     card,
     plays,
+    times,
     pass,
     says,
     tells: (more) => tells(more),
@@ -420,7 +428,7 @@ test("who wins gets a blow, the call, the name, the crowd and the band", async (
   assert.ok(Math.abs(heard[1][0] - 750) <= 20, `the call at ${heard[1][0]}`);
   // What sounds gets quiet before the word and comes back after it.
   const hand = desk.out.gain;
-  assert.deepEqual(hand.levels.map(([level]) => level), [0.2]);
+  assert.deepEqual(hand.levels.map(([level]) => level), [BEHIND]);
   assert.ok(hand.levels[0][1] <= heard[1][0] - 310, "before the first syllable");
   listen();
   await says();
@@ -608,7 +616,7 @@ test("a speaker gets the victory as one sound: the blow, the call, the crowd, th
     {
       voice: [{ text: "Game shot, and the match!", rest_after: 900 }, { text: "Alex!", rest_after: 350 }],
       voice_at: 750,
-      sounds: [{ file: "desk-boom.mp3", at: 300 }, { file: "desk-cheer.mp3", after: 1, lasts: null }, { file: band(), after: 2, at: 100, lasts: null }],
+      sounds: [{ file: "desk-boom.mp3", at: 300 }, { file: "desk-cheer.mp3", after: 1, lasts: null }, { file: band(), after: 2, at: 100, lasts: null, behind: 0.07 }],
     },
   ]);
   // The screen is silent, and the band plays on until the next match begins.
@@ -970,3 +978,464 @@ for (const [size, least, most] of [["whole", 16_000, 18_500], ["middle", 7000, 9
     }
   });
 }
+
+// The walk-on -----------------------------------------------------------------------------------
+
+const LINES = [
+  { id: "m", moment: "host_match", cheek: "nice", mood: "calm", say: "{name} against {other}." },
+  { id: "a", moment: "host_walkon", cheek: "nice", mood: "excited", say: "Here comes trouble." },
+  { id: "b", moment: "host_walkon", cheek: "nice", mood: "whisper", say: "Nobody saw this one coming." },
+];
+const SAYINGS = { "homedarts/sayings": () => ({ language: "en", settings: {}, sayings: LINES }) };
+const walk = (seat, line, more = {}) => ({ seat, teases: false, say: line ? { en: line } : {}, ...more });
+const opens = (walks, say = { en: "m" }) =>
+  game({ fresh: true, visit_id: 1, moments: [{ id: 70, type: "saying", visit: 1, seat: 1, other: 2, dart: null, moment: "host_match", teases: false, say, walks }] });
+const BOTH = [walk(1, "a"), walk(2, "b")];
+
+// A new match begins, and everything that the caller says lasts for so many milliseconds.
+async function walksOn(t, { walks = BOTH, say, config, ...more } = {}) {
+  const talks = window.speechSynthesis;
+  window.speechSynthesis = { ...talks, speak: (utterance) => (talks.speak(utterance), setTimeout(() => utterance.onend?.(), 1000)) };
+  const stage = await scoreboard(t, config, { asks: SAYINGS, ...more });
+  await stage.pass(1500);
+  match += 1;
+  listen();
+  await stage.shows(opens(walks, say));
+  return stage;
+}
+// Everything that was heard, with its time in tenths of a second.
+const scene = () =>
+  heard.splice(0).map(([at, what]) => {
+    const [, sound, begins = at] = what.match(/^(.*?)(?: (?:at|in) (\d+))?$/);
+    return `${Math.round((what.startsWith("stop") ? at : begins) / 100)} ${sound}`;
+  });
+
+test("everybody walks on to the march, with a line, a roll and the name, and then it is the turn of the band and the crowd", async (t) => {
+  const { pass } = await walksOn(t);
+  await pass(13_500);
+  assert.deepEqual(scene(), [
+    "0 Alex against Sam.",
+    "10 desk-march.mp3",
+    "19 Here comes trouble.",
+    "29 desk-roll.mp3",
+    "41 Alex!",
+    "51 stop desk-march.mp3",
+    "51 desk-button.mp3",
+    "51 desk-cheer-big.mp3",
+    "67 desk-march.mp3",
+    "76 (Nobody saw this one coming.)",
+    "86 desk-roll.mp3",
+    "98 Sam!",
+    "108 stop desk-march.mp3",
+    "108 desk-button-high.mp3",
+    "108 desk-cheer-big.mp3",
+    // Quiet, please.
+    "125 crowd-hush.mp3",
+  ]);
+  // The game begins after it, however long it took.
+  await pass(2000);
+  assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
+});
+
+test("nobody hears the band before its time, and nothing drowns out a word", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(1, "a")] });
+  await pass(1050);
+  const hand = desk.out.gain;
+  assert.equal(hand.value, 1, "the march has the room");
+  await pass(5000);
+  // Quiet for the line, up for the roll, quiet for the name, and at once all of it.
+  assert.deepEqual(hand.levels.map(([level]) => level), [BEHIND, 1, BEHIND, 1, 1]);
+  assert.equal(heard.filter(([, what]) => what.startsWith("desk-button-high")).length, 1, "who is alone is the last one");
+});
+
+for (const [when, time, sounds] of [
+  ["the line", 2000, ["march"]],
+  ["the roll", 3400, ["march", "roll"]],
+  ["the name", 4500, ["march", "roll"]],
+]) {
+  test(`a dart during ${when} sends the band home`, async (t) => {
+    const { shows, pass } = await walksOn(t);
+    await pass(time);
+    only();
+    await shows(game({ left: 481, visit: ["S20"], moments: [{ id: 71, type: "dart", visit: 1, seat: 1, dart: 1, bed: "S20", points: 20 }] }));
+    assert.deepEqual(only(), sounds.map((name) => `stop desk-${name}.mp3 in 300`));
+    await pass(9000);
+    assert.deepEqual(only(), []);
+  });
+}
+
+test("whoever is there already is named after those who come, without a march of their own", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(2, "b"), walk(1, null, { here: true })] });
+  await pass(10_000);
+  assert.deepEqual(scene(), [
+    "0 Alex against Sam.",
+    "10 desk-march.mp3",
+    "19 (Nobody saw this one coming.)",
+    "29 desk-roll.mp3",
+    "41 Sam!",
+    "51 stop desk-march.mp3",
+    // Nobody else comes.
+    "51 desk-button-high.mp3",
+    "51 desk-cheer-big.mp3",
+    "71 Alex!",
+    "81 crowd-hush.mp3",
+  ]);
+  await pass(2000);
+  assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
+});
+
+test("while another board has the march, the names come with the hit alone", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(1, null, { brief: true }), walk(2, null, { brief: true })], say: {} });
+  await pass(5000);
+  assert.deepEqual(scene(), ["0 Alex!", "10 desk-button.mp3", "25 Sam!", "35 desk-button-high.mp3"]);
+  await pass(3000);
+  assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
+});
+
+test("nobody waits for somebody who has gone home", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(1, "a"), walk(3, "b")], say: {} });
+  await pass(9000);
+  const what = only();
+  assert.equal(what.filter((one) => one.startsWith("desk-button-high")).length, 1, "Alex is the last one");
+  assert.deepEqual(what.filter((one) => /[!.)]$/.test(one)), ["Here comes trouble.", "Alex!", "Alex to throw first. Game on!"]);
+});
+
+test("another match takes the place of a walk-on", async (t) => {
+  const { shows, pass } = await walksOn(t);
+  await pass(5300);
+  only();
+  match += 1;
+  await shows(game({ fresh: true }));
+  assert.deepEqual(only().filter((what) => what.startsWith("stop")), ["stop desk-roll.mp3 in 300", "stop desk-button.mp3 in 300", "stop desk-cheer-big.mp3 in 300"]);
+  await pass(3000);
+  assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
+});
+
+test("as somebody leaves before the first dart, the show begins anew for whoever stays", async (t) => {
+  const { shows, pass } = await walksOn(t);
+  await pass(2500);
+  assert.ok(only().includes("Here comes trouble."));
+  // It is the same match, and what waits for the opening goes on waiting.
+  const next = opens([walk(2, "b"), walk(1, null, { here: true })], {});
+  next["sensor.practice_remaining"].attributes.moments[0].id = 90;
+  await shows(next);
+  await pass(12_000);
+  const what = only();
+  assert.equal(what[0], "stop desk-march.mp3 in 300");
+  assert.deepEqual(what.filter((one) => /[!.)]$/.test(one)), ["(Nobody saw this one coming.)", "Sam!", "Alex!", "Alex to throw first. Game on!"]);
+});
+
+test("the sound of a film ends the walk-on", async (t) => {
+  const { pass } = await walksOn(t);
+  await pass(2000);
+  only();
+  callerVoice.round += 1;
+  await pass(4000);
+  assert.deepEqual(only(), ["stop desk-march.mp3 in 300", "Alex to throw first. Game on!"]);
+});
+
+const NAMED = { say_a: ["/media/v/say_a.mp3"], say_b: ["/media/v/say_b.mp3"], alex: ["/media/v/alex.mp3"], sam: ["/media/v/sam.mp3"], matchon: ["/media/v/matchon.mp3"] };
+const packed = (sounds, more = {}) => ({ pack: { sounds, names: true, recorded: true, language: "en", ...more } });
+// What a pack plays ends by itself.
+const plays = async (pass, time) => {
+  for (let left = time; left > 0; left -= 500) {
+    await pass(500);
+    callerVoice.playing?.stop();
+  }
+  return only()
+    .filter((what) => !/^(stop|desk|crowd)/.test(what))
+    .map((what) => what.replace(/ at \d+$/, ""));
+};
+
+test("a pack calls each name as nobody else can, or as it calls it always", async (t) => {
+  const asked = [];
+  const take = ({ fact, walk: who }) => {
+    asked.push([fact, who]);
+    if (who === 1) throw new Error("no money left");
+    return { url: "/media/takes/loud.mp3" };
+  };
+  const { pass } = await walksOn(t, { ...packed(NAMED), say: {}, asks: { ...SAYINGS, "homedarts/voice_take": take } });
+  assert.deepEqual(await plays(pass, 14_000), ["say_a.mp3", "loud.mp3", "say_b.mp3", "sam.mp3", "alex.mp3", "matchon.mp3"]);
+  assert.deepEqual(asked, [[70, 0], [70, 1]]);
+});
+
+test("whoever has no name in the voice of the pack doesn't walk on, and a line that it lacks is left out", async (t) => {
+  const { alex, matchon } = NAMED;
+  const pack = packed({ alex, matchon }, { names: false });
+  const { pass } = await walksOn(t, { ...pack, say: {} });
+  assert.deepEqual(await plays(pass, 9000), ["alex.mp3", "alex.mp3", "matchon.mp3"]);
+});
+
+test("a pack without any of the names begins the game at once", async (t) => {
+  const { matchon } = NAMED;
+  const { pass } = await walksOn(t, { ...packed({ matchon }, { names: false }), say: {} });
+  await pass(900);
+  assert.deepEqual(only(), ["matchon.mp3 at 800"]);
+});
+
+for (const [who, more, file, bot_name = "Nora"] of [
+  ["its first name", { nora: ["/media/v/nora.mp3"] }, "nora.mp3"],
+  ["what a pack without that says instead", {}, "bot.mp3"],
+  ["what it is, in a match from before it had a name", {}, "bot.mp3", null],
+]) {
+  test(`a bot walks on by ${who}`, async (t) => {
+    const bot = ["/media/v/bot.mp3"];
+    const { shows, pass } = await scoreboard(t, {}, { ...packed({ ...NAMED, bot, ...more }), asks: SAYINGS });
+    match += 1;
+    const told = opens([walk(2, "a")], {});
+    Object.assign(told["sensor.practice_remaining"].attributes.scores[1], { name: null, bot: true, bot_name });
+    await shows(told);
+    assert.deepEqual(await plays(pass, 8000), ["say_a.mp3", file, "alex.mp3", "matchon.mp3"]);
+  });
+}
+
+for (const [what, more, said] of [
+  ["walks on as the scoreboard calls them", { player_2: ["/media/v/player_2.mp3"] }, ["say_a.mp3", "player_2.mp3", "alex.mp3"]],
+  // Nobody new comes, and nobody has to hear who is there.
+  ["doesn't walk on in a voice without a word for them", {}, []],
+]) {
+  test(`a guest without a name ${what}`, async (t) => {
+    const { shows, pass } = await scoreboard(t, {}, { ...packed({ ...NAMED, ...more }), asks: SAYINGS });
+    match += 1;
+    const told = opens([walk(2, "a"), walk(1, null, { here: true })], {});
+    told["sensor.practice_remaining"].attributes.scores[1].name = null;
+    await shows(told);
+    assert.deepEqual(await plays(pass, 9000), [...said, "alex.mp3", "matchon.mp3"]);
+  });
+}
+
+// -- who hears it ----------------------------------------------------------------------------
+
+// What a page tells Home Assistant of those who can walk on there, each time something changes.
+function follows(t, card) {
+  const told = [];
+  t.mock.method(card._caller.speaker, "come", (_card, _hass, { sayings, show }) => {
+    const now = sayings && show.join();
+    if (now !== told[told.length - 1]) told.push(now);
+  });
+  return told;
+}
+
+const HOST = { say_en_host_match_01: ["/media/v/host.mp3"], matchon: NAMED.matchon };
+for (const [what, seats, more, config] of [
+  ["all of them in the voice of the browser", "1,2", {}],
+  ["nobody without the show", "", {}, { call_show: false }],
+  ["those that a pack has", "1", packed({ ...HOST, alex: NAMED.alex, player_2: ["/media/v/player_2.mp3"] }, { names: false })],
+  ["nobody in a pack without names", "", packed(HOST, { names: false })],
+  ["all of them in a pack that records them", "1,2", packed(HOST)],
+]) {
+  test(`a bot waits for the names that somebody hears: ${what}`, async (t) => {
+    const { card, shows } = await scoreboard(t, config, { asks: SAYINGS, ...more });
+    const told = follows(t, card);
+    await shows(game({ fresh: true, visit_id: 1 }));
+    assert.deepEqual(told, [seats]);
+  });
+}
+
+test("a bot waits no longer for a name that Home Assistant couldn't record", async (t) => {
+  let money = false;
+  const take = () => (money ? { url: "/media/takes/sam.mp3" } : { url: null });
+  const { card, shows, pass } = await scoreboard(t, {}, { ...packed({ ...HOST, alex: NAMED.alex }), asks: { ...SAYINGS, "homedarts/voice_take": take } });
+  const told = follows(t, card);
+  match += 1;
+  await shows(opens(BOTH, {}));
+  assert.deepEqual(told, ["1,2"]);
+  assert.deepEqual(await plays(pass, 9000), ["alex.mp3", "alex.mp3", "matchon.mp3"]);
+  assert.deepEqual(told, ["1,2", "1"]);
+  // It can again, and everybody hears it.
+  money = true;
+  match += 1;
+  const next = opens([walk(2, null)], {});
+  next["sensor.practice_remaining"].attributes.moments[0].id = 90;
+  await shows(next);
+  assert.deepEqual(await plays(pass, 9000), ["sam.mp3", "alex.mp3", "matchon.mp3"]);
+  assert.deepEqual(told, ["1,2", "1", "1,2"]);
+});
+
+// From a speaker -------------------------------------------------------------------------------
+
+// What a speaker gets behind a line and a name, with this hit.
+const afar = (hit) => [
+  { file: "desk-roll.mp3", after: 1, at: 0 },
+  { file: hit, after: 2, behind: 1 },
+  { file: "desk-cheer-big.mp3", after: 2, at: 50, lasts: 2900, behind: 1 },
+];
+
+test("from a speaker, everybody walks on in a sound of their own, without the march", async (t) => {
+  const { pass, plays, times } = await walksOn(t, { speaker: { delay: 1000 } });
+  await pass(16_000);
+  const rests = (text, rest_after, more = {}) => ({ text, ...more, rest_after });
+  assert.deepEqual(plays, [
+    { voice: [rests("Alex against Sam.", 350)], voice_at: 0, sounds: [] },
+    { voice: [rests("Here comes trouble.", 1150), rests("Alex!", 2900)], voice_at: 0, sounds: afar("desk-button.mp3") },
+    {
+      voice: [rests("Nobody saw this one coming.", 1150, { volume: 0.6 }), rests("Sam!", 3700), rests("Alex to throw first. Game on!", 350)],
+      voice_at: 0,
+      sounds: afar("desk-button-high.mp3"),
+    },
+  ]);
+  // The crowd has its two seconds before the next one is heard: he is through after two of the sound, which is
+  // heard after one.
+  assert.ok(Math.abs(times[2] - times[1] - 4450) <= 40, String(times));
+  assert.deepEqual(only(), [], "the screen is silent");
+});
+
+test("a dart ends the walk-on of a speaker, and so does the sound of a film", async (t) => {
+  const { shows, pass, plays } = await walksOn(t, { speaker: { delay: 1000 } });
+  await pass(2500);
+  assert.equal(plays.length, 2);
+  await shows(game({ visit_id: 1, visit: ["T20"], left: 441 }));
+  await pass(15_000);
+  assert.deepEqual([plays.length, only()], [2, ["speaker_hush"]]);
+  match += 1;
+  const next = opens(BOTH);
+  next["sensor.practice_remaining"].attributes.moments[0].id = 90;
+  await shows(next);
+  await pass(2500);
+  callerVoice.sounded = Infinity;
+  await pass(15_000);
+  assert.deepEqual(plays.slice(4).map(({ voice }) => voice.map(({ text }) => text)), [["Alex to throw first. Game on!"]]);
+});
+
+test("a speaker that only calls names them, and the screen has the band and the crowd in time with it", async (t) => {
+  const { card, pass, plays } = await walksOn(t, { walks: [walk(1, "a")], speaker: { delay: 1000, everything: false, aloud: true }, say: {} });
+  await pass(500);
+  assert.deepEqual([plays.length, plays[0].sounds, $(card, ".saying-ban").hidden], [1, [], true]);
+  await pass(1000);
+  // The thumb is there for the line.
+  assert.equal($(card, ".saying-ban").hidden, false);
+  await pass(6000);
+  const played = heard.splice(0).map(([, what]) => what.split(" at ")).slice(0, 3);
+  assert.deepEqual(played.map(([what]) => what), ["desk-roll.mp3", "desk-button-high.mp3", "desk-cheer-big.mp3"]);
+  // The speaker is heard after a second: half a second of a line, the roll, and the name until 2450.
+  const [roll, hit] = played.map(([, time]) => Number(time));
+  assert.ok(Math.abs(hit - roll - 1650) <= 40, `${roll} ${hit}`);
+});
+
+test("a throw ends the band of the screen beside the speaker, before it begins and in the middle", async (t) => {
+  for (const [time, sounds] of [[500, []], [2200, ["desk-roll.mp3"]]]) {
+    await t.test(String(time), async (one) => {
+      const { shows, pass } = await walksOn(one, { walks: [walk(1, "a")], speaker: { delay: 1000, everything: false, aloud: true }, say: {} });
+      await pass(time);
+      await shows(game({ visit_id: 1, visit: ["T20"], left: 441 }));
+      await pass(6000);
+      assert.deepEqual(only().map((what) => what.split(" at ")[0]).filter((what) => what.startsWith("desk")), sounds);
+      one.mock.timers.reset();
+    });
+  }
+});
+
+test("a pack says the names on the speaker, whoever lacks one is left out, and whoever is there comes last", async (t) => {
+  const asked = [];
+  let loud = 0;
+  const take = ({ walk: who }) => {
+    asked.push(who);
+    return { url: who === loud ? "/media/takes/loud.mp3" : null };
+  };
+  const { say_a, alex, matchon } = NAMED;
+  const walks = [walk(1, "a"), walk(2, "b")];
+  const more = { ...packed({ ...HOST, say_a, alex, matchon }), speaker: { delay: 1000 }, say: {}, asks: { ...SAYINGS, "homedarts/voice_take": take } };
+  const { card, shows, pass, plays } = await walksOn(t, { walks, ...more });
+  const told = [];
+  t.mock.method(card._caller.speaker, "come", (_card, _hass, { show }) => told.push(show.join()));
+  await pass(12_000);
+  assert.deepEqual(asked, [0, 1]);
+  const files = () => plays.splice(0).map(({ voice }) => voice.map(({ file: from }) => from.split("/").pop()));
+  assert.deepEqual(files(), [["say_a.mp3", "loud.mp3"], ["alex.mp3", "matchon.mp3"]]);
+  assert.deepEqual([...new Set(told)].slice(-1), ["1"], "a bot doesn't wait for Sam");
+  // Nobody new has a name here, so nobody has to hear who is there. And the hit is enough beside the march of
+  // another board.
+  for (const [entries, said] of [
+    [[walk(2, "b"), walk(1, null, { here: true })], [["alex.mp3", "matchon.mp3"]]],
+    [[walk(1, null, { brief: true })], [["loud.mp3", "alex.mp3", "matchon.mp3"]]],
+  ]) {
+    match += 1;
+    loud = said[0].length === 3 ? 0 : null;
+    const next = opens(entries, {});
+    next["sensor.practice_remaining"].attributes.moments[0].id = 70 + match;
+    asked.length = 0;
+    await shows(next);
+    await pass(12_000);
+    assert.deepEqual(files(), said);
+  }
+});
+
+test("whoever is there already is named on the speaker after those who come", async (t) => {
+  const { pass, plays } = await walksOn(t, { walks: [walk(2, null, { brief: true }), walk(1, null, { here: true })], say: {}, speaker: { delay: 1000 } });
+  await pass(5000);
+  assert.deepEqual(plays, [
+    {
+      voice: [{ text: "Sam!", rest_after: 1500 }, { text: "Alex!", rest_after: 1150 }, { text: "Alex to throw first. Game on!", rest_after: 350 }],
+      voice_at: 0,
+      sounds: [{ file: "desk-button-high.mp3", after: 1, behind: 1 }],
+    },
+  ]);
+});
+
+test("from a speaker, the names alone walk on where Home Assistant doesn't tell the lines", async (t) => {
+  const asks = {
+    "homedarts/sayings": () => {
+      throw new Error("offline");
+    },
+  };
+  // Nobody has asked for those of this language before.
+  const { pass, plays } = await walksOn(t, { walks: [walk(1, null, { say: { fr: "a" } })], say: {}, ...packed(NAMED, { language: "fr" }), asks, speaker: { delay: 1000 } });
+  await pass(6000);
+  assert.deepEqual(plays.map(({ voice }) => voice.map(({ file: from }) => from)), [["/media/v/alex.mp3", "/media/v/alex.mp3", "/media/v/matchon.mp3"]]);
+});
+
+test("a match begins without the sayings that Home Assistant doesn't tell, and nobody asks it for one of them", async (t) => {
+  const asked = [];
+  const asks = {
+    "homedarts/sayings": ({ language }) => {
+      asked.push(language);
+      throw new Error("offline");
+    },
+    "homedarts/voice_take": () => assert.fail("asked for a sentence"),
+  };
+  // Nobody has asked for those of this language before.
+  const { pass } = await walksOn(t, { walks: [walk(1, null, { say: { nl: "a" } })], say: { nl: "m" }, ...packed(NAMED, { language: "nl" }), asks });
+  assert.deepEqual(await plays(pass, 6000), ["alex.mp3", "matchon.mp3"]);
+  assert.ok(asked.length > 0 && asked.every((language) => language === "nl"), asked.join());
+});
+
+test("who wants no teasing hears the name alone, and who wants no crowd no hands", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(1, "a", { teases: true })], say: {}, config: { teasing: false, call_sounds: false } });
+  await pass(5000);
+  assert.deepEqual(scene(), ["0 desk-march.mp3", "9 desk-roll.mp3", "21 Alex!", "31 stop desk-march.mp3", "31 desk-button-high.mp3"]);
+  await pass(2500);
+  assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
+});
+
+test("whoever goes by the words has no march under them", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(1, "a")], say: {}, config: { call_target: true } });
+  await pass(4500);
+  assert.deepEqual(scene(), ["6 Here comes trouble.", "16 desk-roll.mp3", "27 Alex!", "37 desk-button-high.mp3", "38 desk-cheer-big.mp3"]);
+});
+
+test("a walk-on ends with the caller, as when somebody edits the dashboard", async (t) => {
+  const { card, shows, pass } = await walksOn(t);
+  await pass(2000);
+  only();
+  card.preview = true;
+  await shows(opens(BOTH));
+  assert.deepEqual(only(), ["stop desk-march.mp3 in 300"]);
+  card.preview = false;
+  await pass(9000);
+  assert.deepEqual(only().filter((what) => what.includes("desk-")), []);
+});
+
+test("nobody walks on without the show", async (t) => {
+  const { pass } = await walksOn(t, { config: { call_show: false } });
+  await pass(5000);
+  assert.deepEqual(only(), ["Alex against Sam.", "Alex to throw first. Game on!"]);
+});
+
+test("an old tablet has no march, and the rest of it", async (t) => {
+  const memory = Object.getOwnPropertyDescriptor(navigator, "deviceMemory");
+  Object.defineProperty(navigator, "deviceMemory", { value: 1, configurable: true });
+  t.after(() => (memory ? Object.defineProperty(navigator, "deviceMemory", memory) : delete navigator.deviceMemory));
+  const { pass } = await walksOn(t, { walks: [walk(1, "a")], say: {} });
+  await pass(4500);
+  assert.deepEqual(scene(), ["6 Here comes trouble.", "16 desk-roll.mp3", "27 Alex!", "37 desk-button-high.mp3", "38 desk-cheer-big.mp3"]);
+});

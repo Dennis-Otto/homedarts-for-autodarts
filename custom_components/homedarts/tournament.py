@@ -63,6 +63,7 @@ from .brackets import (
 )
 from .cricket import CRICKET_GAMES, marks_per_round
 from .errors import ActionRefused
+from .host import Hall
 from .moments import parse_moment
 from .practice import (
     GAMES,
@@ -167,6 +168,8 @@ NAMED_STAGES = (
     GRAND_FINAL,
     GRAND_FINAL_RESET,
 )
+# The matches in which the tournament is won.
+FINALS = (KNOCKOUT_STAGES[0], GRAND_FINAL)
 # The states of the tournament sensor: the stage being played.
 STATES = [
     "no_tournament",
@@ -1430,6 +1433,8 @@ class TournamentDirector:
         self.tournament: Tournament | None = None
         # The practice settings from before the tournament being played.
         self.saved: dict[str, Any] | None = None
+        # Who has walked on in it. After a restart, everybody may once more.
+        self.hall = Hall()
 
     @property
     def waiting(self) -> bool:
@@ -1615,6 +1620,7 @@ class TournamentDirector:
             best_of=self.setup.best_of,
             points=self.setup.points,
         )
+        self.hall = Hall()
         # The settings to go back to: those before an earlier tournament, if
         # the practice game has not gone back to them yet.
         self.saved = practice.resume or practice.settings()

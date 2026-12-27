@@ -47,7 +47,7 @@ from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
 from .errors import ActionRefused
 from .games import Announcement, BoardGames, Event
 from .household import USUAL, VOICE_CHOSEN
-from .listeners import heard
+from .listeners import async_follow_listeners, heard, shown
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
 from .quality import RECALIBRATE_RATE, RECOVERED_RATE
@@ -194,6 +194,9 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._result_unsub: CALLBACK_TYPE | None = None
         self._mood_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
+        # Whether that waits for the host, and what ends hearing of who listens to him.
+        self._bot_listens = False
+        self._listeners_unsub: CALLBACK_TYPE | None = None
         self._silence_unsub: CALLBACK_TYPE | None = None
         # What the games announce before the entities of the board and the
         # automations listen, see _announce_held; None once they do.
@@ -260,6 +263,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._language_unsub = self.hass.bus.async_listen(
                 EVENT_CORE_CONFIG_UPDATE, self._async_config_changed
             )
+        if self._listeners_unsub is None:
+            self._listeners_unsub = async_follow_listeners(
+                self.hass, self._entry.entry_id, self._listeners_changed
+            )
         # The bot goes on with its turn after a restart.
         self._schedule_bot()
         # The best aims of the restored darts.
@@ -283,12 +290,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._midnight_unsub,
             self._language_unsub,
             self._held_unsub,
+            self._listeners_unsub,
         ):
             if unsub:
                 unsub()
         self._idle_unsub = self._fixture_unsub = self._midnight_unsub = None
         self._language_unsub = self._held_unsub = self._result_unsub = None
-        self._mood_unsub = None
+        self._mood_unsub = self._listeners_unsub = None
         self._cancel_bot()
         self._cancel_silence()
         await self._async_settle()
@@ -1179,12 +1187,28 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._cancel_bot()
         elif self._bot_unsub is None:
             practice = self.games.practice
-            delay = practice.bot_pause
-            late = heard(self.hass, self._entry.entry_id)
-            speaks = practice.facts.speaks(dt_util.now())
-            if late is not None and speaks:
-                delay = max(delay, speaks + late)
+            pause, talks = practice.bot_pause, self._host_talks()
+            self._bot_listens = talks > pause
+            delay = max(pause, talks)
             self._bot_unsub = async_call_later(self.hass, delay, self._bot_step)
+
+    def _host_talks(self) -> float:
+        """For how many seconds more somebody listens to the host before the next dart."""
+        late = heard(self.hass, self._entry.entry_id)
+        if late is None:
+            return 0
+        shows = shown(self.hass, self._entry.entry_id)
+        return self.games.practice.facts.speaks(dt_util.now(), shows, late)
+
+    @callback
+    def _listeners_changed(self) -> None:
+        """A page came, left or fell silent: a bot that waits for its turn listens to the
+        host as long as somebody else does, and no longer."""
+        if self._bot_unsub is None:
+            return
+        if self._bot_listens or self._host_talks() > self.games.practice.bot_pause:
+            self._cancel_bot()
+            self._schedule_bot()
 
     @callback
     def _schedule_silence(self) -> None:

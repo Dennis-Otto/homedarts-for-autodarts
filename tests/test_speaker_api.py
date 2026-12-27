@@ -80,6 +80,7 @@ async def guest(hass, world, hass_ws_client, hass_read_only_access_token) -> Pag
 
 COMMANDS = {
     "speaker": SEES,
+    "speaker_show": {"show": [1]},
     "speaker_play": {"start_by": 1000},
     "speaker_hush": {},
     "speaker_mute": {"muted": True},
@@ -98,7 +99,7 @@ async def test_every_question_needs_a_board(page, command):
 
 @pytest.mark.expected_errors
 @pytest.mark.parametrize(
-    "command", sorted({*COMMANDS} - {"speaker", "speaker_settings"})
+    "command", sorted({*COMMANDS} - {"speaker", "speaker_show", "speaker_settings"})
 )
 async def test_whoever_only_looks_on_changes_nothing(guest, command):
     answer = await guest.ask(command, **COMMANDS[command])
@@ -119,6 +120,20 @@ async def test_a_scoreboard_hears_of_the_speaker_until_it_leaves(hass, world, pa
     )
     assert (await page.client.receive_json())["success"]
     assert board.listeners == []
+
+
+async def test_a_page_keeps_its_line_when_others_walk_on(hass, world, page, guest):
+    """Whoever only looks on tells it as well, and each page for itself."""
+    board = speakers_of(hass).board(world.entry)
+    for one in (page, guest):
+        assert (await one.ask("speaker", **SEES, show=[1, 2]))["success"]
+        assert (await one.client.receive_json())["type"] == "event"
+    assert board.shown == {1, 2}
+    leads = board.leader
+    assert await page.result("speaker_show", show=[3]) is None
+    assert (board.shown, board.leader) == ({1, 2, 3}, leads)
+    assert await guest.result("speaker_show", show=[]) is None
+    assert board.shown == {3}
 
 
 async def test_a_guest_hears_of_it_and_never_leads(hass, world, guest):

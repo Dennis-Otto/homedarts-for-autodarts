@@ -14,7 +14,11 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.homedarts import speakers
 from custom_components.homedarts.const import CONF_SPEAKER, DOMAIN
-from custom_components.homedarts.listeners import Listener
+from custom_components.homedarts.listeners import (
+    Listener,
+    async_follow_listeners,
+    shown,
+)
 from custom_components.homedarts.speakers import Settings, speakers_of
 
 from .local_helpers import setup_local, until
@@ -773,6 +777,31 @@ async def test_somebody_hears_the_host_from_a_page_or_from_a_speaker(hass, world
     assert late(controls=False) == 0
     world.board.set(muted=True)
     assert late() is None
+
+
+async def test_who_walks_on_where_somebody_hears_it(hass, world):
+    """From the speakers, those whose name the page that leads can say. The board hears of
+    a change, and of nothing else."""
+    changes = []
+    entry_id = world.entry.entry_id
+    async_follow_listeners(
+        hass, entry_id, lambda: changes.append(shown(hass, entry_id))
+    )
+    page, other = object(), object()
+    _, leave = listens(world, show=frozenset({1}), page=page)
+    _, away = listens(world, show=frozenset({2}), page=other, words=False)
+    assert changes == [{1}, {1, 2}]
+    world.board.show(other, frozenset({2, 3}))
+    world.board.show(other, frozenset({2, 3}))
+    assert changes[2:] == [{1, 2, 3}]
+    choose(world, world.add("kitchen", STOPS))
+    assert changes[3:] == [{1}]
+    world.board.set(volume=30)
+    # Another page takes the lead, without a voice for the speaker.
+    leave()
+    assert changes[4:] == [{2, 3}]
+    away()
+    assert changes[5:] == [set()]
 
 
 async def test_the_scoreboards_hear_of_every_change(hass, world, freezer):

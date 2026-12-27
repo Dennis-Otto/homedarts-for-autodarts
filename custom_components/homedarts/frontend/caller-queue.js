@@ -32,7 +32,7 @@ const landed = ({ match, told }) => [match, Math.max(0, ...(told?.facts ?? []).f
 const LANDS = ["dart", "visit"];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
-const ADVICE = ["standing", "opening", "game_on", "numbers", "require", "setup", "route", "target"];
+const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "require", "setup", "route", "target"];
 // The calls for a moment of the game, and by what it is over as long as they wait. The numbers that
 // a leg drew are worth saying as long as it lasts.
 const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed };
@@ -53,12 +53,13 @@ const TOLD_BY = {
   tie: "leg_tied",
   saying: "saying",
   opening: "saying",
+  walk: "saying",
 };
 // What only fills a silence.
 export const fills = (item) => item?.call.kind === "saying";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
-const brought = ({ kind }) => !["dart", "saying", "opening"].includes(kind) && kind in TOLD_BY;
+const brought = ({ kind }) => !["dart", "saying", "opening", "walk"].includes(kind) && kind in TOLD_BY;
 
 // After a call that was cut off, a breath, in which it fades out, see CUT in caller-voice.js: a
 // browser that is told to stop and to speak in the same moment may do only the first.
@@ -70,6 +71,15 @@ const QUICK = 2500;
 const OLD = 15_000;
 // And a saying is no joke any more after so long.
 const FLAT = 6000;
+
+// What the host says before a match, and whoever walks on after it, which are calls of their own on a speaker.
+export const isOpening = (item) => ["opening", "walk"].includes(item?.call.kind);
+
+// Queues a call: what waits for an opening is said after the new one as well.
+export function queue(waiting, item, here = () => true) {
+  const first = isOpening(item) ? waiting.findIndex((one) => here(one) && !isOpening(one) && ADVICE.includes(one.call.kind)) : -1;
+  waiting.splice(first < 0 ? waiting.length : first, 0, item);
+}
 
 // Whether a call is only for a moment of the game, and gone with it.
 export const passes = (kind) => kind in PASSING;
@@ -135,10 +145,11 @@ export class CallerQueue {
     const behind = quick && visitEnded(state) && calls.some(brought);
     if (calls.length) this.make();
     this.waiting = this.waiting.filter((item) => !here(item) || !passed(item, state));
+    if (calls.some(({ kind }) => kind === "opening")) this.reopen(here);
     for (const item of this.waiting) if (here(item) && thrownPast(item, state)) item.call = { ...item.call, name: undefined };
     for (const call of calls) {
       if (behind && call.kind === "dart") continue;
-      this.waiting.push({ board, state, call, facts: factsTold(news, call), say, at: Date.now() });
+      queue(this.waiting, { board, state, call, facts: factsTold(news, call), say, at: Date.now() }, here);
     }
     if (here(this.speaking)) {
       if (ends(this.speaking, state)) this.cut();
@@ -151,6 +162,12 @@ export class CallerQueue {
   make() {
     this.waiting = this.waiting.filter((item) => !fills(item));
     if (fills(this.speaking)) this.cut();
+  }
+
+  // A match has one opening: as somebody leaves before the first dart, a new one takes the place of the last.
+  reopen(here) {
+    this.waiting = this.waiting.filter((item) => !here(item) || !isOpening(item));
+    if (here(this.speaking) && isOpening(this.speaking)) this.cut();
   }
 
   // Whether a dart landed right after the one before it in the same visit.
@@ -183,6 +200,8 @@ export class CallerQueue {
     const ended = () => {
       if (this.speaking !== item) return;
       this.speaking = null;
+      // Whoever walked on took their time, and what waited for them, such as "Game on!", is as new as before.
+      if (isOpening(item)) for (const one of this.waiting) one.at = Date.now();
       this.next();
     };
     new Promise((resolve) => resolve(item.say(item.call))).then(ended, ended);

@@ -5,6 +5,9 @@ it, knows where a match stands between two legs, asks for one more game and says
 night. What he says is a saying like all others, see sayings.py: a fact, in the words of
 each language, that a dart ends, and that an undo takes back.
 
+Once in an evening, everybody walks on: a line about the player while the march plays, a
+roll, and then the name. The page stages it, see frontend/walk-on.js.
+
 What a line asks for has to be true, and some of it is about somebody: whoever won the
 last match is {name} then, and the one who lost it {other}. So the board chooses first
 whom the host talks about, once for all languages, and then the words of each. What is
@@ -22,8 +25,8 @@ after a long rest, or where somebody ends the evening, he says good night.
 from __future__ import annotations
 
 import random
-from collections.abc import Collection, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -36,6 +39,8 @@ from .sayings import (
     EVERY,
     GAGS,
     NAME,
+    NICE,
+    OFF,
     OFTEN,
     OTHER,
     ROOM,
@@ -50,6 +55,11 @@ from .sayings import (
 
 WELCOME, MATCH, BREAK = "host_welcome", "host_match", "host_between"
 NEXT, BYE = "host_next", "host_bye"
+WALK_ON = "host_walkon"
+# With more players than this, everybody else would wait for too long. And so many of those
+# who walk on get a line, by how many they are: about half a minute, and the game is on.
+WALKERS = 4
+LINES = {1: 1, 2: 2, 3: 2, 4: 1}
 # What is said before the first dart of a match, and what once it is over.
 OPENINGS = (WELCOME, MATCH)
 AFTERWARDS = (NEXT, BYE)
@@ -73,6 +83,9 @@ THERE = timedelta(minutes=30)
 # of so many letters, so many seconds at most. The host says so many letters in a second, and
 # begins a moment after the leg.
 SHORT, WAITS, LETTERS, BEGINS = 75, 6.0, 14, 0.5
+# What the band, the name and the crowd need for each player who walks on, in seconds; the
+# name with only the hit of the band; and the name alone of somebody who is there already.
+WALKS, BRIEF_WALK, NAMED = 6.0, 2.5, 1.5
 # Later than so long after it was time for it, nobody wants to hear it any more.
 MISSED = timedelta(seconds=30)
 # So many matches and so much time make an evening that ends with a good night.
@@ -96,6 +109,15 @@ RARE = dict.fromkeys(("still", "returned", *ANSWERS), SURELY) | dict.fromkeys(
 SPECIAL = 4
 # Lines about whoever is behind.
 TEASES = ("ahead", "one", "far", "streak")
+
+
+@dataclass
+class Hall:
+    """A tournament in one room: who has walked on there, at whichever of its boards, and
+    until when somebody does at each of them, as two marches at once are only noise."""
+
+    walked: set[str] = field(default_factory=set)
+    until: dict[str | None, datetime] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -223,6 +245,104 @@ def _last(seats: Sequence[Seat], evening: Evening) -> dict[str, tuple[int, ...]]
     return {"last": order, **({"streak": order} if evening.streak >= STREAK else {})}
 
 
+def who(seat: Seat) -> str:
+    """Somebody by a key that stays the same in another seat; a guest without a name by the
+    seat."""
+    if seat.bot:
+        return "#bot"
+    return key_of(seat.name) if seat.name else f"#{seat.place}"
+
+
+def walk_ons(
+    sayings: Sayings,
+    profiles: Profiles,
+    seats: Sequence[Seat],
+    visit: int,
+    now: datetime,
+    *,
+    called: Collection[str] = (),
+    again: bool = False,
+    brief: bool = False,
+) -> list[dict[str, Any]]:
+    """How everybody walks on before a match, once in an evening: whoever hasn't yet, and was
+    not `called` elsewhere. Chance decides who of many gets a line, about what is true of
+    them, and the others only the name; with `brief`, everybody does, without the march.
+    Whoever is there already is named after them. Nobody does alone, or with too many
+    others."""
+    evening, settings = sayings.evening, sayings.settings
+    if settings.often == OFF or not 1 < len(seats) <= WALKERS:
+        return []
+    enters = [
+        seat
+        for seat in seats
+        if again
+        or not (who(seat) in called or WALK_ON in evening.share(seat, now).moments)
+    ]
+    if not enters:
+        return []
+    level = settings.level_of_all(seats, sayings.listening(now))
+    allowed = CHEEK[: CHEEK.index(level) + 1]
+    heard = {*settings.banned, *(() if evening.new(now) else evening.said)}
+    chance = f"{sayings.luck(visit).random()}"
+    lines = 0 if brief else LINES[len(enters)]
+    told = random.Random(chance).sample(enters, lines)
+    walks = []
+    for seat in enters:
+        true = _known_of(seat, seats, evening, profiles, now)
+        say = {}
+        for language in LANGUAGES if seat in told else ():
+            fitting = [
+                saying
+                for saying in SAYINGS[language][WALK_ON]
+                if saying.cheek in allowed
+                and saying.id not in heard
+                and set(saying.when.split()) <= true
+                # What is said of people isn't true of a machine.
+                and seat.bot == ("bot" in saying.when)
+            ]
+            if fitting:
+                luck = random.Random(f"{chance}.{seat.place + 1}")
+                weights = [_weight(saying, level) for saying in fitting]
+                say[language] = luck.choices(fitting, weights)[0].id
+        heard.update(say.values())
+        teases = any(EVERY[saying].cheek != NICE for saying in say.values())
+        walk = {"seat": seat.place + 1, "teases": teases, "say": say}
+        walks.append(walk | ({"brief": True} if brief else {}))
+    here = [seat.place + 1 for seat in seats if seat not in enters]
+    named = [{"seat": seat, "teases": False, "say": {}, "here": True} for seat in here]
+    return [*walks, *named]
+
+
+def _known_of(
+    seat: Seat,
+    seats: Sequence[Seat],
+    evening: Evening,
+    profiles: Profiles,
+    now: datetime,
+) -> set[str]:
+    """What is true of somebody who walks on."""
+    if seat.bot:
+        return {"bot"}
+    share = evening.share(seat, now)
+    most = max((one.matches for one in evening.shares.values()), default=0)
+    leads = [one for one in evening.shares.values() if one.matches == most]
+    here, last = not evening.new(now), evening.last_at
+    just = here and last is not None and now - last <= THERE
+    true = {
+        "won": just and share.key != "" and evening.won_by == share.key,
+        "front": here and leads == [share] and most >= WINS,
+    }
+    found = {what for what, holds in true.items() if holds}
+    if seat.name is None:
+        # Nobody knows whether this guest was here before.
+        return found
+    if _seat_of(evening.last_champion(now), seats) == seat.place + 1:
+        found.add("champion")
+    if profiles.unknown(seat.name):
+        found.add("new")
+    return found | profiles.known_for(seat.name, now)
+
+
 def between(
     true: dict[str, tuple[int, ...]],
     legs: Sequence[int],
@@ -266,8 +386,36 @@ def asked_for(lines: Iterable[str]) -> set[str]:
 def takes(lines: Iterable[str]) -> float:
     """For how many seconds a bot waits until this is said, in the language that takes
     longest."""
-    longest = max(len(EVERY[line].say) for line in lines)
-    return min(WAITS, BEGINS + longest / LETTERS)
+    return min(WAITS, BEGINS + _lasts(lines))
+
+
+def lasts(told: Mapping[str, Any], shows: Collection[int], late: float = 0) -> float:
+    """For how many seconds a bot waits until this is said and everybody of `shows`, the seats
+    whose name somebody hears, has walked on. From a speaker, each of them does so in a sound
+    of their own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
+    walks = [walk for walk in told.get("walks", ()) if walk["seat"] in shows]
+    sounds = 1 + sum(not walk.get("here") for walk in walks)
+    return takes(told["say"].values()) + sum(map(_walks, walks)) + late * sounds
+
+
+def named(told: Mapping[str, Any]) -> list[tuple[int, float]]:
+    """Whose name is called with this, by the seat, and after how many seconds."""
+    at, found = takes(told["say"].values()), []
+    for walk in told.get("walks", ()):
+        at += _walks(walk)
+        found.append((walk["seat"], at))
+    return found
+
+
+def _walks(walk: Mapping[str, Any]) -> float:
+    """For how many seconds somebody walks on."""
+    if walk.get("here") or walk.get("brief"):
+        return NAMED if walk.get("here") else BRIEF_WALK
+    return WALKS + _lasts(walk["say"].values())
+
+
+def _lasts(lines: Iterable[str]) -> float:
+    return max((len(EVERY[line].say) for line in lines), default=0) / LETTERS
 
 
 def closing(

@@ -86,6 +86,8 @@ class Line:
     text: str
     mood: Mood
     names: tuple[str, ...] = ()
+    # The same for a voice that acts, where that needs other letters.
+    acted: str = ""
     # Whether a bot is named, which is called otherwise the next time.
     bot: bool = False
 
@@ -124,6 +126,36 @@ def line_of(
     whose = tuple(_key(names[mark]) for mark, one in people.items() if not one.bot)
     bot = len(whose) < len(people)
     return Line(text, Mood(saying.mood), whose, bot=bot)
+
+
+def walk_on_of(
+    told: Mapping[str, Any], walk: int, seats: Sequence[Seat], spoken: Mapping[str, str]
+) -> Line | None:
+    """The name with which somebody walks on, as the board has `told` it, called over the
+    whole room; the first name of a bot, which has another one in every match."""
+    walks = told.get("walks", ())
+    if walk >= len(walks) or walks[walk]["seat"] > len(seats):
+        return None
+    one = seats[walks[walk]["seat"] - 1]
+    if not one.name:
+        return None
+    name = plain(spoken.get(_key(one.name), one.name))
+    if not name:
+        return None
+    whose = () if one.bot else (_key(one.name),)
+    return Line(f"{name}!", Mood.SHOUT, whose, f"{drawn_out(name)}!", bot=one.bot)
+
+
+def drawn_out(name: str) -> str:
+    """A name as a hall announces it, as long as the breath lasts: ALEX with four A. Only
+    the first vowel, and only one that stands alone, as two of them are another sound. A
+    voice that acts reads capitals as loud, every other one may spell them."""
+    return re.sub(
+        r"(?<![AEIOUYÄÖÜ])([AEIOUÄÖÜ])(?![AEIOUYÄÖÜ])",
+        r"\1\1\1\1",
+        name.upper(),
+        count=1,
+    )
 
 
 def _key(name: str) -> str:
@@ -196,8 +228,9 @@ class Takes:
             # Recorded before there were moods, it would sound like somebody else.
             return None
         mood = felt(line.mood, recipe.feeling)
-        words = pointed(spelled(line.text, speaks(voice.language)), mood)
         way = recipe.way(mood)
+        text = line.acted if way.tag and line.acted else line.text
+        words = pointed(spelled(text, speaks(voice.language)), mood)
         asked = [
             asdict(voice),
             recipe.model,
@@ -205,8 +238,8 @@ class Takes:
             way.kept(),
             words,
         ]
-        text = json.dumps(asked, sort_keys=True)
-        key = hashlib.sha256(text.encode()).hexdigest()[:32]
+        what = json.dumps(asked, sort_keys=True)
+        key = hashlib.sha256(what.encode()).hexdigest()[:32]
         source, folder = found
         this = Asked(key, folder, mark, voice, way, words, line.names, line.bot)
         # One that is there waits for no engine that says another one.

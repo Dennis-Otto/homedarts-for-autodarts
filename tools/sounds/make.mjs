@@ -12,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { boom, button, joy, march, tight } from "./band.mjs";
+import { boom, button, drumroll, joy, march, tight } from "./band.mjs";
 import { master, RATE, Track } from "./dsp.mjs";
 import { anthem, shuffle, triumph } from "./victory.mjs";
 
@@ -32,13 +32,12 @@ export const SOUNDS = {
   triumph: { make: triumph, level: -17, rate: 80 },
   shuffle: { make: shuffle, level: -17, rate: 80 },
   anthem: { make: anthem, level: -17, rate: 80 },
-};
-// Made and tried, for the walk-on of the players. They ship as soon as something plays them.
-export const COMING = {
-  march: { make: march, level: -21, rate: 96 },
-  button: { make: button, level: -14, rate: 96 },
-  "button-high": { make: () => button(true), level: -14, rate: 96 },
-  "cheer-big": { make: () => joy(4, { count: 170, clap: 420, whistles: 2, seed: 90 }), level: -15.5, rate: 96 },
+  // The walk-on of the players. The hit and the crowd come together, as loud as the voice before them.
+  march: { make: march, level: -21, rate: 64, loop: true },
+  roll: { make: drumroll, level: -19, rate: 64 },
+  button: { make: button, level: -16, rate: 80 },
+  "button-high": { make: () => button(true), level: -16, rate: 80 },
+  "cheer-big": { make: () => joy(4, { count: 170, clap: 420, whistles: 2, seed: 90 }), level: -18.5, rate: 80 },
 };
 
 // So much of a loop is there twice, at each end, in seconds: a window of its exact length then goes round without a seam, wherever in it

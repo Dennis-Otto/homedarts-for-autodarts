@@ -66,6 +66,7 @@ A call helps only while it is true. So what comes from a speaker goes by how lat
 | A bust | Speaker | Screen, or the speaker where nobody has a screen with sound before them | Screen |
 | The score of a visit, what somebody requires | Speaker | Speaker | Screen |
 | A [saying](scoreboard.md#more-than-numbers-sayings) | Speaker | Speaker | Screen |
+| Everybody who [walks on](scoreboard.md#before-a-match-everybody-walks-on) before a match | Speaker | Speaker | Screen |
 | The crowd, films and the sounds of a skin | Speaker | Speaker | Screen |
 | A leg and the match, with the applause and [the victory](scoreboard.md#the-end-of-a-match-silence-and-victory), and who throws next | Speaker | Speaker | Speaker |
 | The music under the end of a match | Screen | Screen | Screen |
@@ -74,6 +75,7 @@ A call helps only while it is true. So what comes from a speaker goes by how lat
 
 - **Too late is left out.** As soon as the next player throws, nobody hears what the visit before was worth. A speaker that can stop falls silent; the others say what they have begun to its end. Of several speakers, a quick one that still waits for the slowest doesn't even begin.
 - **A saying follows the score in the same sound,** as it would come two seconds later than the score otherwise. The next call takes its place, on every speaker but one of Music Assistant, which plays one after the other. The next dart ends it on a speaker that can stop; on the others, he says it to its end. The 👎 shows on every screen of the board with the caller switched on, once the saying is heard.
+- **Everybody walks on there as well,** each in a sound of their own: the line about them, the roll of a drum, the name, the hit of the band and the crowd. The march stays away, as a speaker plays nothing that goes round until somebody has finished speaking. Every sound costs the delay again, so on a slow speaker a short silence comes before the next one. The first dart ends it, on a speaker that can stop at once and on the others after the name that they have begun. A bot that begins waits for all of it.
 - **The victory is one sound:** the blow, "Game shot, and the match!", the crowd, the name and the band come from the speaker together, up to 17 seconds of it. The next match takes the place of the band, though not on Music Assistant: there, it plays to its end first. A correction of the last dart ends it on a speaker that can stop. A film or a skin with a sound of its own takes its place, as on the screen.
 - **Silence is part of it.** The pause before "Game on!" and before the last number is there on a speaker as well: its delay already is one, so HomeDarts adds only what is missing.
 - **[Sentences with your names in one go](scoreboard.md#sentences-with-your-names-in-one-go)** come from a speaker, too. A call never waits for one. If your engine is still saying it, the call and its crowd come first, and the sentence follows by itself. One that nothing goes before waits for the engine, a little over two seconds at the most.

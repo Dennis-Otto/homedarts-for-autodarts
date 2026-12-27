@@ -28,8 +28,10 @@ from custom_components.homedarts.voice_takes import (
     STORAGE_KEY,
     TAKES,
     Line,
+    drawn_out,
     line_of,
     takes,
+    walk_on_of,
 )
 from custom_components.homedarts.voices import async_mark
 
@@ -153,6 +155,40 @@ def test_what_needs_no_take_of_its_own():
     assert line_of({"id": 7, "type": "dart", "seat": 1}, seats, "en", {}) is None
     assert line_of(told("wins_again", named("wins_again")), seats, "de", {}) is None
     assert line_of(told("wins_again", "en_won_99"), seats, "en", {}) is None
+
+
+def test_a_name_is_called_over_the_whole_room():
+    seats = [Seat(0, "Siobhan"), Seat(1, "Nora", bot=True), Seat(2, None)]
+    walks = [{"seat": seat, "teases": False, "say": {}} for seat in (1, 2, 3, 4)]
+    fact = told("host_match", "none") | {"walks": walks}
+    line = walk_on_of(fact, 0, seats, {"siobhan": "Shiv awn"})
+    assert line == Line("Shiv awn!", Mood.SHOUT, ("siobhan",), "SHIIIIV AWN!")
+    # The bot has another name in the next match, so nobody has to remember this one.
+    line = walk_on_of(fact, 1, seats, {})
+    assert line == Line("Nora!", Mood.SHOUT, (), "NOOOORA!", bot=True)
+    # Nothing of this spelling can be said.
+    assert walk_on_of(fact, 0, seats, {"siobhan": "[<>]"}) is None
+    # Somebody without a name, a match of others, and nobody at all.
+    for walk in (2, 3, 4):
+        assert walk_on_of(fact, walk, seats, {}) is None
+    assert walk_on_of(told("host_match", "none"), 0, seats, {}) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "called"),
+    [
+        ("Ruben", "RUUUUBEN"),
+        ("Åsa", "ÅSAAAA"),
+        ("Jörg", "JÖÖÖÖRG"),
+        # Two vowels are another sound, and a Y may be anything.
+        ("Lea", "LEA"),
+        ("Joanna", "JOANNAAAA"),
+        ("Yves", "YVEEEES"),
+        ("Lynn", "LYNN"),
+    ],
+)
+def test_how_a_hall_announces_a_name(name, called):
+    assert drawn_out(name) == called
 
 
 # -- an engine at home -----------------------------------------------------------------------
@@ -533,6 +569,26 @@ async def test_an_engine_that_costs_says_them_only_within_an_evening(
     assert await take(hass, PACK, Line("Lee takes it!", Mood.EXCITED)) is None
 
 
+async def test_only_a_voice_that_acts_draws_a_name_out(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Any other one may spell what is written in capitals."""
+    page = await hass_ws_client(hass)
+    name = Line("Alex!", Mood.SHOUT, ("alex",), "AAAALEX!")
+    await record(hass, page, voice=VOICE, budget=allows(60))
+    client.asked.clear()
+    assert await take(hass, PACK, name) is not None
+    assert [text.partition("] ")[2] for text in client.texts] == ["AAAALEX!"]
+    await record(hass, page, voice=PIPER)
+    engine.rendered.clear()
+    assert await take(hass, AT_HOME, name) is not None
+    assert engine.rendered == ["Alex!"]
+
+
 async def test_nothing_is_paid_that_nobody_can_keep(
     hass,
     hass_ws_client,
@@ -721,7 +777,14 @@ async def test_the_scoreboard_gets_the_sentence_that_the_board_has_told(
     assert url.startswith("/media/local/homedarts/takes/")
     assert engine.rendered.count(EVERY[saying].say.replace(NAME, "Kim")) == 1
     assert (await ask(page, "voice_take", **asks))["result"] == {"url": url}
-    for other in ({"fact": 8}, {"pack": "Nobody"}):
+    # Who walks on with it hears the name alone.
+    walks = [{"seat": seat, "teases": False, "say": {}} for seat in (1, 2)]
+    opening = told("host_match", "none") | {"id": 9, "walks": walks}
+    practice.facts.told = (*practice.facts.told, opening)
+    answer = await ask(page, "voice_take", **asks | {"fact": 9, "walk": 1})
+    assert answer["result"]["url"] != url
+    assert engine.rendered[-1] == "Kim!"
+    for other in ({"fact": 8}, {"pack": "Nobody"}, {"walk": 0}):
         answer = await ask(page, "voice_take", **asks | other)
         assert answer["result"] == {"url": None}
     answer = await ask(page, "voice_take", **asks | {"device_id": "none"})
@@ -731,7 +794,10 @@ async def test_the_scoreboard_gets_the_sentence_that_the_board_has_told(
     await local.async_start_game(301, names=["Alex"], bot_level=40)
     bot = practice.bot_name
     assert bot and "(" not in bot
-    practice.facts.told = (*practice.facts.told, told("wins_again", saying, 2))
+    practice.facts.told = (told("wins_again", saying, 2), opening)
     answer = await ask(page, "voice_take", **asks)
     assert answer["result"]["url"] not in (None, url)
     assert engine.rendered[-1] == EVERY[saying].say.replace(NAME, bot)
+    answer = await ask(page, "voice_take", **asks | {"fact": 9, "walk": 1})
+    assert answer["result"]["url"] is not None
+    assert engine.rendered[-1] == f"{bot}!"

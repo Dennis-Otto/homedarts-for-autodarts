@@ -40,6 +40,7 @@ from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
 from .scoring import BULL_25_50, points
 from .tournament import (
+    FINALS,
     FINISHED,
     MAX_BOARDS,
     TournamentCheckpoint,
@@ -173,6 +174,7 @@ class BoardGames:
         self.household = Household(self.sayings, self._last_darts)
         self.progress = Progress()
         self.tournament = TournamentDirector()
+        self.practice.sayings.company = lambda: self._seat()[0].entrants()
         # The training plan on the board, which plays training games in a row.
         self.plans = PlanRunner(now.date(), self.records, self.progress)
         # The start and the end of the games, for game_started and game_ended.
@@ -746,13 +748,17 @@ class BoardGames:
         events = self.life.follow(
             self.practice, stamp(now), tournament=plays, darts=darts, idle=idle
         )
-        # The match of a tournament is announced as such.
-        begins = any(
-            kind == "game_started" and not details["resumed"] and not plays
+        if any(
+            kind == "game_started" and not details["resumed"]
             for kind, details in events
-        )
-        if begins:
-            self.practice.facts.open(now)
+        ):
+            facts = self.practice.facts
+            if plays:
+                # The board announces it as a match of the tournament.
+                final = director.state(board) in FINALS
+                facts.walk_on(now, director.hall, board, final=final)
+            else:
+                facts.open(now)
         return [*(self._recorded(replaced, now) if replaced else []), *events]
 
     def follow_game(self, now: datetime) -> list[Announcement]:
@@ -1282,6 +1288,9 @@ class BoardGames:
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
         events = practice.leave(seat)
+        if practice.match_started is None:
+            # Those who stay may still walk on.
+            practice.facts.open(now)
         self._undo.clear()
         self.revision += 1
         self.life.lineup_changed(practice)

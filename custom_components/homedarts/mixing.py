@@ -31,9 +31,10 @@ _KEEP_AFTER = 0.04
 # How loud an engine speaks, as the root mean square, and how loud anything may get.
 _LOUDNESS = 0.12
 _LOUDEST = 0.98
-# How much of a sound is left while the caller speaks, and the milliseconds in which it
-# gets quiet before the first word, stays so after the last one and comes back.
-_BEHIND = 0.2
+# How much of a sound is left while the caller speaks, as at the desk of the page, where it is
+# measured (desk.js), and the milliseconds in which it gets quiet before the first word, stays
+# so after the last one and comes back.
+BEHIND = 0.14
 _BEFORE, _HOLD, _BACK = 320, 120, 580
 # A sound that is cut off fades within so many milliseconds, as at the desk of the page.
 _FADE = 600
@@ -60,14 +61,16 @@ class Voice:
 @dataclass(frozen=True)
 class Behind:
     """A sound behind the caller: how loud, from which millisecond on, or from the end of
-    a part of the voice, counted from 1, and so many milliseconds later; and after how
-    many it has faded out, None for one that sounds to its end."""
+    a part of the voice, counted from 1, and so many milliseconds later; after how many it
+    has faded out, None for one that sounds to its end; and how much of it is left while he
+    speaks."""
 
     samples: Samples
     volume: float = 1
     at: int = 0
     after: int | None = None
     lasts: int | None = None
+    behind: float = BEHIND
 
     @property
     def heard(self) -> int:
@@ -194,8 +197,8 @@ def _together(
     total = array("i", bytes(4 * end))
     for begin, until in _pieces(0, min(end, len(spoken))):
         total[begin:until] = array("i", spoken[begin:until])
-    points = _quiet(spans)
     for sound, at in behind:
+        points = _quiet(spans, sound.behind)
         stop = min(end, _ends(sound, at))
         cut = stop - at < len(sound.samples)
         for begin, until, gain in _steps(points, at, stop, _count(_FADE) if cut else 0):
@@ -217,9 +220,9 @@ def _together(
     return _scaled(total, _LOUDEST * _FULL / peak if peak > _FULL else 1)
 
 
-def _quiet(spans: list[tuple[int, int]]) -> list[tuple[int, float]]:
-    """How loud the sounds are behind the voice, as the corners of a line. They stay
-    quiet between two parts that follow each other closely."""
+def _quiet(spans: list[tuple[int, int]], left: float) -> list[tuple[int, float]]:
+    """How loud a sound is behind the voice, where so much of it is `left`, as the corners
+    of a line. It stays quiet between two parts that follow each other closely."""
     joined: list[list[int]] = []
     for begin, end in spans:
         if joined and begin - joined[-1][1] < _count(_BEFORE + _HOLD + _BACK):
@@ -229,8 +232,8 @@ def _quiet(spans: list[tuple[int, int]]) -> list[tuple[int, float]]:
     points: list[tuple[int, float]] = []
     for begin, end in joined:
         held = end + _count(_HOLD)
-        points += [(begin - _count(_BEFORE), 1), (begin, _BEHIND)]
-        points += [(held, _BEHIND), (held + _count(_BACK), 1)]
+        points += [(begin - _count(_BEFORE), 1), (begin, left)]
+        points += [(held, left), (held + _count(_BACK), 1)]
     return points
 
 

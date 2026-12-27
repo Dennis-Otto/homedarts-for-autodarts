@@ -75,11 +75,12 @@ export const VOICE_CSS = `
   .add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .add textarea { flex: 1 1 180px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; font: inherit; resize: vertical;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
-  .name { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
-  .name span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-  .name input { flex: 1 1 0; min-width: 0; width: auto; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
+  /* The place of the last button stays free where there is none, so that the fields stand below each other. */
+  .name { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 40px; align-items: center; gap: 6px; padding: 4px 0; }
+  .name span { overflow-wrap: anywhere; }
+  .name input { width: auto; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
-  .name button { flex: none; padding: 8px 12px; }
+  .name button { padding: 8px 0; }
   .names, .better { margin-top: 8px; }
   .names { margin-right: 12px; }
   .box { margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
