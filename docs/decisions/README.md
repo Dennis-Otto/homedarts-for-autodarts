@@ -70,4 +70,5 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1142](1142-a-choice-at-the-board-lies-over-the-dashboard.md) | A choice at the board lies over the dashboard | accepted |
 | [1147](1147-everybody-walks-on-once-in-an-evening.md) | Everybody walks on, once in an evening | accepted |
 | [1148](1148-a-name-in-the-tone-of-what-stands-beside-it.md) | A name in the tone of what stands beside it | accepted |
+| [1149](1149-the-sentences-of-the-regulars-are-recorded-ahead.md) | The sentences of the regulars are recorded ahead | accepted |
 | [1150](1150-what-somebody-says-themselves-stays.md) | What somebody says themselves stays | accepted |
