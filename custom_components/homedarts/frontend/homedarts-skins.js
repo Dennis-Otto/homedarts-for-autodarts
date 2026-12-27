@@ -15,6 +15,7 @@ import "./skins/helpers.js";
 import "./skins/colors.js";
 import "./skins/live.js";
 import "./skins/moment.js";
+import "./skins/pages.js";
 import { Registry } from "./skins/registry.js";
 import { Look } from "./skins/look.js";
 import { addLookFields } from "./skins/fields.js";

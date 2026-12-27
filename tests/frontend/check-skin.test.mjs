@@ -109,11 +109,12 @@ test("the report says the worst first, with the place of each finding", () => {
   const found = [
     { level: "error", words: "Broken.", names: ["501", "golf"], name: "501", move: 4, size: "tv", times: 9 },
     { level: "warning", words: "Folder.", names: [], times: 1 },
+    { level: "warning", words: "Stuck.", names: ["501"], name: "501", move: 4, size: "tv", page: "rules", times: 1 },
     { level: "hint", words: "Standard.", names: ["golf"], name: "golf", times: 1 },
   ];
   assert.equal(
     report({ about: { name: { en: "Arcade", de: "Halle" }, version: "1.0" }, found }),
-    "Arcade 1.0\nREPAIR  Broken. (501 and 1 more, move 5, tv, 9 times)\nLOOK AT  Folder.\nCONSIDER  Standard. (golf, move 1)\n1 to repair, 1 to look at, 1 to consider"
+    "Arcade 1.0\nREPAIR  Broken. (501 and 1 more, move 5, tv, 9 times)\nLOOK AT  Folder.\nLOOK AT  Stuck. (501, move 5, tv, page rules)\nCONSIDER  Standard. (golf, move 1)\n1 to repair, 2 to look at, 1 to consider"
   );
   assert.equal(report({ about: { name: "Arcade", version: "1.0" }, found: [] }), "Arcade 1.0\nNothing to complain about: every game, on every screen.");
   // Without a graphics card, it says as what it has seen the skin.

@@ -125,6 +125,7 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 | `registry.js` | The skins of the page: how they register, how their files load, and what is wrong with them |
 | `look.js` | The look of one scoreboard: the scene in its middle, or the standard look in its place |
 | `moment.js` | What a skin answers to a big moment, as something for the [stage of the card](#how-a-big-moment-reaches-the-scoreboard) |
+| `pages.js` | The pages of a skin over the scoreboard, also in the place of the new game screen, with their buttons and the games that they start |
 | `fields.js` | *Look* and the settings of a skin in the editors |
 
 - **A module of its own.** The files of `skins/` become `homedarts-skins.js`, which `looks.js` loads for the first card that has a look chosen, and for the editor. They import nothing of the cards, as that would bring a second copy of them: what they need is in `LOOK_TOOLS`, which `looks.js` hands over.

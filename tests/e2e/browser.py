@@ -1042,6 +1042,27 @@ BROKEN_SKIN = """
   scenes: { game() { throw new Error("no chalk left"); } },
 });
 """
+# One that has a page of its own in the place of the new game screen.
+WALL_SKIN = """
+(window.homedartsSkins ??= []).push({
+  id: "wall", name: "Wall", version: "1.0", api: 1, issues: "https://example.com/issues",
+  scenes: { game: () => null },
+  pages: {
+    wall: {
+      newGame: true,
+      mount(root, state, ui) {
+        ui.render(root, ui.html`${ui.games().map(({ id, name }) =>
+          ui.html`<button data-game="${id}">${name}</button>`)}<button>More</button>`);
+        root.addEventListener("click", ({ target }) => {
+          const { game } = target.dataset;
+          if (game) ui.start({ ...ui.lastGame(), game });
+          else ui.newGame();
+        });
+      },
+    },
+  },
+});
+"""
 # A module that every dashboard loads, as the Marketplace adds one, and gone again.
 ADD_RESOURCE = """
 async (url) => {
@@ -1514,6 +1535,39 @@ def lobby(browser: Browser) -> None:
         timeout=15000,
     )
     page.locator(f"{card} [data-lobby='close']").click()
+    page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
+
+    # A page of a skin takes its place, starts a game with the players of the last one, and
+    # leads to it for the rest.
+    page.evaluate(WALL_SKIN)
+    page.evaluate(WEAR, "wall")
+    wall = page.locator(f"{card} .page .room")
+
+    def open_wall(button: str) -> None:
+        # Until the skin has loaded, the tap opens the screen of the card.
+        page.wait_for_function(
+            f"() => ({SCOREBOARD_CARDS})()[0]._look?.pages?.starter", timeout=15000
+        )
+        page.locator(f"{card} {button}").click()
+        wall.wait_for(timeout=15000)
+
+    open_wall(".lobby-cta")
+    offered = wall.locator("[data-game]").count()
+    check(offered == games, f"A page has {offered} of {games} games")
+    wall.locator("[data-game='301']").click()
+    page.wait_for_function(
+        f"() => ({SCOREBOARD_STATE})().title.endsWith('301')", timeout=15000
+    )
+    check(wall.count() == 0, "The page of the skin stays after the start")
+    names = page.evaluate(STATE_OF, "practice_players")
+    check(names in ("2", "2.0"), f"A page began with {names!r} players")
+    open_wall(".lobby-toggle")
+    wall.get_by_text("More", exact=True).click()
+    page.locator(f"{card} .lobby .game").first.wait_for(timeout=15000)
+    page.locator(f"{card} [data-lobby='close']").click()
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
     page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")

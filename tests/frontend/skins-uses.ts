@@ -9,6 +9,7 @@ import type {
   LivingScene,
   Moment,
   PlanResult,
+  Page,
   Scene,
   Side,
   Skin,
@@ -95,6 +96,22 @@ export const show: Skin = {
   prepare: async (ui) => [await ui.load("champion.mp4"), await import(ui.file("three.js"))],
   moment,
 };
+
+// A page in the place of the new game screen, with the players of the last game.
+const wall: Page = {
+  newGame: true,
+  mount(root, state, ui) {
+    const last = ui.lastGame();
+    const count = last?.players?.length ?? 1;
+    const fitting = ui.games().filter((one) => one.group !== "training" && one.minPlayers <= count && count <= one.maxPlayers);
+    ui.render(root, ui.html`${fitting.map(({ id, name }) => ui.html`<button data-game="${id}">${name}</button>`)}`);
+    root.addEventListener("click", async ({ target }) => {
+      const { game } = (target as HTMLElement).dataset;
+      if (!game || !(await ui.start({ ...last, game }))) ui.newGame();
+    }, { signal: ui.signal });
+  },
+};
+export const inside: Skin = { ...base, pages: { wall } };
 
 // A side of one game is a side of any, and an event says by its type what it has.
 export const left = (sides: X01Side[]): number => sides.reduce((sum, side) => sum + side.remaining, 0);

@@ -6,7 +6,7 @@
 import { Live } from "./live.js";
 import { settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "pictures"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "pictures", "pages"];
 const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
 const API = 1;

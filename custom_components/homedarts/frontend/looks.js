@@ -135,5 +135,9 @@ export function lookAhead(card, until) {
     off: stop,
     away() {},
     picture: () => null,
+    // How many milliseconds the card still waits for it.
+    get coming() {
+      return Math.max(until - Date.now(), 0);
+    },
   };
 }

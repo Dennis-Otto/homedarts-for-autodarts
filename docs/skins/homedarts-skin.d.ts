@@ -121,6 +121,12 @@ export interface SkinParts {
    * @preview
    */
   pictures: { readonly [game: string]: string };
+  /**
+   * Pages over the whole scoreboard by names of your own, such as `{ rules: { name: "Rules", mount(root, state, ui) { … } } }`:
+   * see {@link Page}. Unlike a scene, a page gets taps.
+   * @preview
+   */
+  pages: { readonly [page: string]: Page };
 }
 
 export interface Scenes {
@@ -457,6 +463,129 @@ export interface LivingUi extends Ui {
   readonly room: { readonly width: number; readonly height: number };
   /** Ends when the scene goes: `addEventListener(…, { signal: ui.signal })`, `fetch(…, { signal: ui.signal })`. */
   readonly signal: AbortSignal;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Pages
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * A page lies over the whole scoreboard until somebody closes it, with `ui.close()` or Escape, so give it a button
+ * for that. The game goes on below. A page that fails goes, and the console names the skin.
+ */
+export interface Page {
+  /** With a name, the card has a button for the page at its top. Without one, only `ui.open` opens it. */
+  name?: LocalText;
+  /**
+   * Opens by itself with a new game, before its first dart, unless a page is open, and goes with that dart. Not
+   * when the scoreboard opens in the middle of a game. The first page that has it counts.
+   */
+  intro?: boolean;
+  /**
+   * Opens by itself once a game is over, unless a page is open, and goes when the next one starts or the game goes on
+   * after a correction. Not when the scoreboard opens after the end. Leave the ground of `root` clear where the
+   * result should show through. The first page that has it counts.
+   */
+  outro?: boolean;
+  /**
+   * Opens in the place of the new game screen of HomeDarts: for a tap on the button for a new game, and by itself a while
+   * after a game, unless a page is open. One that opened by itself goes with the next dart, and each goes when a game
+   * starts elsewhere or the board offers none any more, also where `ui.open` has led on from it. The new game screen has
+   * more, such as tournaments, so lead there with `ui.newGame()`; it also opens where the page fails. The first page
+   * that has it counts.
+   */
+  newGame?: boolean;
+  /**
+   * The page opens. `root` is its empty room, a size container that scrolls. `state` is `null` without a game. Where it
+   * waits for a file, draw something before that: a page that is still empty after three seconds counts as failed.
+   */
+  mount(root: HTMLElement, state: GameState | null, ui: PageUi): LivePage | void | Promise<LivePage | void>;
+}
+
+export interface LivePage {
+  /** The card has news, such as a dart or a game that begins or ends: often, so change only what is new. */
+  update?(state: GameState | null, ui: PageUi): void;
+  /** The page is closed. `ui.signal`, `ui.frame` and its sounds have ended by themselves. */
+  destroy?(): void;
+}
+
+/** What a page has besides. */
+export interface PageUi extends LivingUi {
+  /** Closes the page. */
+  close(): void;
+  /** Opens another one of `pages` in its place. */
+  open(page: string): void;
+  /**
+   * Closes the page and starts a game on the board, for a tap of somebody, or after a countdown that they see and can
+   * stop. `false` where it doesn't: a game that the board doesn't offer, one that is being played without `replace`, or
+   * a refusal, which the new game screen explains. With more `players` than the game has seats, that screen opens as
+   * well and shows who would sit out: `maxPlayers` of `games()` tells it before.
+   */
+  start(game: GameStart): Promise<boolean>;
+  /** Closes the page and opens the new game screen of HomeDarts, which also has tournaments and ends a game. */
+  newGame(): void;
+  /**
+   * The games that the board offers now, without those that the user has left out, in the order of the new game screen.
+   * Empty where nobody may start one.
+   */
+  games(): OfferedGame[];
+  /** The players that the board knows, those at home first. `average` is that of three darts. */
+  people(): { name: string; picture: string | null; home: boolean; average: number | null }[];
+  /**
+   * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
+   * with another `game`. `null` where nobody may start one.
+   */
+  lastGame(): GameStart | null;
+}
+
+/** A game that the board offers. */
+export interface OfferedGame {
+  id: string;
+  /** In the language of the card. */
+  name: string;
+  /** `more` are those that this HomeDarts doesn't know yet. New ones can come. */
+  group: "x01" | "cricket" | "party" | "training" | "more" | (string & {});
+  minPlayers: number;
+  /** With the bot, which takes a seat. */
+  maxPlayers: number;
+  /** Whether four can play it as two teams. */
+  teams: boolean;
+  /** Whether the bot plays it. */
+  bot: boolean;
+}
+
+/** A game to start. What you leave out stays as the last game had it, but for the players, the legs, the sets, the teams and the bot. */
+export interface GameStart {
+  /** One of `ui.games()`: its `id`. */
+  game: string;
+  /** Their names in the order of throwing. Default: one player without a name. */
+  players?: string[];
+  /** Default: 1. */
+  legs?: number;
+  /** Default: 1. */
+  sets?: number;
+  /** Two teams of two, with four players: the first and the third play together. */
+  teams?: boolean;
+  /** The level of the bot, `adaptive` for the one that adapts to its players, or 0 without it, which is the default. */
+  bot?: number | "adaptive";
+  /**
+   * Start scores of their own in X01, in the order of `players` and with that of the bot after them; 0 is that of the
+   * game. In teams, the first two are those of the teams. Default: the same for all.
+   */
+  starts?: number[];
+  /** How a leg of X01 opens and how it ends. */
+  in?: "straight" | "double" | "master";
+  out?: "straight" | "double" | "master";
+  /** What the outer bull scores in X01. */
+  outerBull?: 25 | 50;
+  /** The last round of a leg of X01, up to 50, after which the lowest score wins; `null` without a limit. */
+  rounds?: number | null;
+  /** Whether a throw at the bull decides who begins, with two players or more. */
+  bullOff?: boolean;
+  /** Whether three in a bed counts in Wild Mouse. */
+  threeInABed?: boolean;
+  /** Ends a game that is being played: ask before. */
+  replace?: boolean;
 }
 
 /** The texts that stay. The card has more, but only these are promised. @open */

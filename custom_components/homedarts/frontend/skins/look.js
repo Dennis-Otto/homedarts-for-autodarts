@@ -9,6 +9,7 @@
 
 import { calmChange, changeOf, changesTo, lastTold } from "./change.js";
 import { paint, readColors, schemeOf } from "./colors.js";
+import { Pages } from "./pages.js";
 import { helpers, helpersWith, livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
 import { CALM_CSS, filmOf, momentOf } from "./moment.js";
@@ -82,6 +83,7 @@ export class Look {
     this.halved = false;
     // The games whose picture of the skin didn't load.
     this.unseen = new Set();
+    this.pages = new Pages(this);
     // The search for a skin that the page doesn't have, and the line about it that shows.
     this.search = null;
     this.line = null;
@@ -97,6 +99,12 @@ export class Look {
 
   get skin() {
     return this.registry.off ? undefined : this.registry.known.get(this.id);
+  }
+
+  // How many milliseconds the card still waits for the skin with its parts, before it goes on without.
+  get coming() {
+    const { registry, skin, until } = this;
+    return registry.off || skin?.parts || skin?.trouble ? 0 : Math.max(until - Date.now(), 0);
   }
 
   // What the card asks for ------------------------------------------------------------------
@@ -120,6 +128,14 @@ export class Look {
     this.prepare();
     if (!skin) this.find();
     this.tell();
+    // A card that isn't on the page has none over it.
+    if (this.host.isConnected) this.pages.draw(skin, skin?.parts?.pages ? this.stateNow() : null);
+  }
+
+  // The state of the game, whatever the card shows of it; null without one.
+  stateNow() {
+    if (!this.said || !this.host._state("practice")) return null;
+    return skinState(this.card, this.input(this.said))?.state ?? null;
   }
 
   // The skin may be on its way with the page, or was installed on another device since the page is
@@ -191,6 +207,7 @@ export class Look {
 
   // The card gets another look, or leaves the page.
   off() {
+    this.pages.end();
     this.end();
     clearTimeout(this.search);
     this.search = null;
@@ -213,6 +230,7 @@ export class Look {
     // What the one before couldn't draw, this one may.
     this.refused = null;
     this.unseen.clear();
+    this.pages.end();
     this.end();
     this.host._update();
   }

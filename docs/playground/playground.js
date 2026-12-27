@@ -584,8 +584,8 @@ export class Playground {
   }
 
   async show(change = {}) {
-    // The mark of a finding goes with whatever comes next.
-    this.view = { ...this.view, quiet: false, mark: null, ...change };
+    // The mark of a finding and its page go with whatever comes next.
+    this.view = { ...this.view, quiet: false, mark: null, page: null, ...change };
     this.showState();
     await Promise.all(this.screens.map((screen) => screen.show(this.shown())));
   }
@@ -702,13 +702,14 @@ export class Playground {
   }
 
   // Where a finding is: its games, the screen, and how often.
-  placeOf({ names, times, size, setting }) {
+  placeOf({ names, times, size, setting, page }) {
     const words = GAMES[this.language];
     const first = names.slice(0, 3).map((name) => words[name]).join(", ");
     const more = names.length > 3 ? ` ${this.text("more", { count: names.length - 3 })}` : "";
     return [
       names.length ? this.text("in_games", { names: `${first}${more}` }) : "",
       size ? this.text(size) : "",
+      page ? this.text("on_page", { page }) : "",
       setting ? this.text("with_setting", { setting }) : "",
       times > 1 ? this.text("times", { count: times }) : "",
     ]
@@ -740,10 +741,10 @@ export class Playground {
   }
 
   // Shows what a finding is about.
-  go({ value, name, move = 0, size = this.size, long, language = this.view.language, settings = this.view.settings }) {
+  go({ value, name, move = 0, size = this.size, page = null, long, language = this.view.language, settings = this.view.settings }) {
     this.pause();
     this.resize(size);
-    this.show({ name, move, names: long ? "long" : null, language, settings, quiet: true, mark: value ?? null });
+    this.show({ name, move, names: long ? "long" : null, language, settings, page, choosing: false, quiet: true, mark: value ?? null });
     this.el.screens.scrollIntoView({ block: "center" });
   }
 

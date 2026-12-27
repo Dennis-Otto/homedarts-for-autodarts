@@ -346,17 +346,22 @@ export function lobbySuggestions(profiles, names, links, chosen) {
   return [...all.filter((person) => person.home), ...all.filter((person) => !person.home)];
 }
 
+// The choice as the last game was played: players of a match who all play without a name are still
+// as many.
+export function lastChoice(board, games) {
+  const choice = lobbyChoice(board, games);
+  const count = within(board.players, PARTY_PLAYERS, 1);
+  return choice.players.length || count < 2 ? choice : { ...choice, players: Array(count).fill("") };
+}
+
 // The game that has just ended once more, with its players and settings as the board still
 // has them. As between friends at a board, the next player in the order begins; the bot keeps
 // its seat after the players. Null where the screen doesn't offer the game any more.
 export function rematchChoice(board, games) {
   if (!games.includes(board.game)) return null;
-  const choice = lobbyChoice(board, games);
-  // Players of a match who all play without a name are still as many.
-  const count = within(board.players, PARTY_PLAYERS, 1);
-  const players = choice.players.length || count < 2 ? choice.players : Array(count).fill("");
+  const choice = lastChoice(board, games);
   const next = (seats) => (seats.length > 1 ? [...seats.slice(1), seats[0]] : seats);
-  return { ...choice, players: next(players), starts: next(choice.starts) };
+  return { ...choice, players: next(choice.players), starts: next(choice.starts) };
 }
 
 // "Rematch" for a match, "Play again" for a game of one player; and who begins, where not the
@@ -374,6 +379,56 @@ export function rematchHtml(choice, ui, starting = false) {
 
 // The seats of the players in a match: the bot takes one, and players beyond them sit out.
 export const seatsFor = (choice) => gameRules(choice.game).maxPlayers - Number(botSeat(choice));
+
+// A game to choose from, as a page of a skin gets it: how many can play it, and with whom.
+export function pageGame(id, name) {
+  const { minPlayers, maxPlayers, teams, bot } = gameRules(id);
+  return { id, name, group: gameGroup(id), minPlayers, maxPlayers, teams, bot };
+}
+
+// A choice in the words of a page, which can start it again as it is.
+export const pageStart = ({ game, players, legs, sets, teams, bot = 0, bot_adapts: adapts, starts, botStart, ...rules }) => ({
+  ...{ game, players, legs, sets, teams, bot: bot > 0 && adapts ? "adaptive" : bot, starts: bot > 0 ? [...starts, botStart] : starts },
+  in: rules.in_mode,
+  out: rules.out_mode,
+  outerBull: rules.bull_mode === "50_50" ? 50 : 25,
+  rounds: rules.max_rounds || null,
+  bullOff: rules.bull_off,
+  threeInABed: rules.three_in_a_bed,
+});
+
+// The rules that a page of a skin gives a game, as the choice has them; what it leaves out, or
+// what no rule can be, stays as the board has it.
+export function pageRules({ in: opening, out, outerBull, rounds, bullOff, threeInABed }) {
+  const limit = rounds === null ? 0 : rounds;
+  return {
+    ...(X01_MODES.includes(opening) && { in_mode: opening }),
+    ...(X01_MODES.includes(out) && { out_mode: out }),
+    ...((outerBull === 25 || outerBull === 50) && { bull_mode: `${outerBull}_50` }),
+    ...(Number.isInteger(limit) && { max_rounds: Math.min(Math.max(limit, 0), lastOf(ROUND_STEPS)) }),
+    ...(typeof bullOff === "boolean" && { bull_off: bullOff }),
+    ...(typeof threeInABed === "boolean" && { three_in_a_bed: threeInABed }),
+  };
+}
+
+// The bot of a page: one that adapts to its players, as in the mood of the last game, one with a
+// level of its own, or none.
+const pageBot = (bot) => (bot === "adaptive" ? botChange({ bot: 0 }, bot, null) : { bot: Number(bot) || 0, bot_adapts: false });
+
+// What a page of a skin starts, as the choice has it. A page can say anything: what is no list of
+// names or numbers counts as left out.
+export function pageChoice({ game, players, legs, sets, teams, bot, starts, ...rules }) {
+  const names = (Array.isArray(players) ? players : []).map((name) => cleanName(String(name ?? "")));
+  // One for each player and the bot's after them; 0 is that of the game.
+  const own = Array.isArray(starts) ? starts : [];
+  const scores = [...names, null].map((_, seat) => Math.max(Math.trunc(Number(own[seat])) || 0, 0));
+  return {
+    ...pageRules(rules),
+    ...{ game: String(game), players: names, starts: scores.slice(0, names.length), botStart: scores[names.length] },
+    ...{ legs: within(legs, LOBBY_LIMITS.legs, 1), sets: within(sets, LOBBY_LIMITS.sets, 1), ...pageBot(bot) },
+    ...{ teams: teams === true, fair_start: false, tournament: false },
+  };
+}
 
 // The start_game action for a choice; rules the game or the board does not have stay out.
 export function startGameData(choice, { entry = null, distance = false, bed = false } = {}) {
