@@ -559,6 +559,7 @@ export default {
   "call_results": "Game shots en busts omroepen",
   "call_sounds": "Het publiek: gejuich bij een 180, gelach en gemor",
   "call_sayings": "Ook eens iets anders zeggen dan getallen",
+  "call_show": "Het einde van een wedstrijd als show: muziek onder het spel, stilte voor de laatste darts, een band voor wie wint",
   "call_match": "Omroepen wie begint, de hoeveelste leg het was en de stand in legs",
   "call_route": "De uitgooiroute omroepen",
   "call_target": "Het volgende doel omroepen",

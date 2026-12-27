@@ -1,0 +1,29 @@
+{
+  "sources": "f205e63774eef50a1b146dc7c6331342ce78fcd61306d1581fbbb65a6f429ef8",
+  "files": {
+    "boom": {
+      "sha256": "53a36581eb33d88a5451620ee9615bed6cce6e59e8976316c2d17707fbcc8461",
+      "seconds": 2.4
+    },
+    "cheer": {
+      "sha256": "e97028fa4719bb3d3e7df1351be327d1be569d7acb1c64e2a7ae4b0045b094d6",
+      "seconds": 9
+    },
+    "tight": {
+      "sha256": "d6fd6c8c5a816eb1b0b18b8bda811e59e979c124ac59684f9d17c354ede67272",
+      "seconds": 11.54
+    },
+    "triumph": {
+      "sha256": "8d03eff795b13a6a04af2b0ef9a4de96b4ae584861e6d8fcf2cb5f58ca78beac",
+      "seconds": 13
+    },
+    "shuffle": {
+      "sha256": "67ad5e254f174e4b2fb49d5d9ce66666b1b13ef4837b55d7b428e010b5c40d19",
+      "seconds": 13
+    },
+    "anthem": {
+      "sha256": "debde52fe45c93c3b7a9a276aa0111aa8eff254915424b86d4ba637ebfdf8da6",
+      "seconds": 13
+    }
+  }
+}

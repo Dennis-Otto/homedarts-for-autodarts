@@ -44,6 +44,9 @@ from custom_components.homedarts.sayings import (
     Tale,
     recordings,
 )
+from custom_components.homedarts.sayings import (
+    tension as how_tense,
+)
 
 from .local_helpers import NOW, S20, board, setup_local
 from .test_games import Reports
@@ -1585,3 +1588,53 @@ async def test_a_player_who_is_deleted_or_renamed(hass, aioclient_mock):
     assert local.games.sayings.stored()["spared"] == ["Kim"]
     await local.async_delete_player("Kim")
     assert local.games.sayings.stored()["spared"] == []
+
+
+@pytest.mark.parametrize(
+    ("stakes", "progress", "decides", "legs", "tension"),
+    [
+        (None, 0, "none", True, 1),
+        (None, 0, "all", False, 1),
+        (None, 0.7, "none", True, 2),
+        (None, 0.7, "all", False, 2),
+        # Somebody can win the match with this leg, or everybody.
+        (None, 0, "some", True, 2),
+        (None, 0, "all", True, 3),
+        ("leg", 0.2, "none", True, 3),
+        ("set", 0.9, "none", True, 3),
+        (None, 0.9, "none", True, 2),
+        (None, 0.9, "all", False, 4),
+        (None, 0.9, "some", True, 4),
+        ("match", 0.5, "all", True, 4),
+    ],
+)
+def test_how_tense_it_is_grows_towards_the_end(
+    stakes, progress, decides, legs, tension
+):
+    assert how_tense(stakes, progress, decides=decides, legs=legs) == tension
+
+
+def test_the_tension_of_a_game():
+    game = Evening(legs_to_win=2).game
+
+    def tension() -> int:
+        return game.snapshot()["tension"]
+
+    assert tension() == 1
+    game.players[1].remaining = 160
+    assert tension() == 2
+    game.players[0].remaining = 40
+    assert tension() == 3
+    game.players[0].legs = 1
+    assert tension() == 4
+    game.players[0].remaining = 90
+    assert tension() == 2
+    game.players[1].legs = 1
+    assert tension() == 3
+    game.winner = 0
+    assert tension() == 0
+    assert Evening("around_the_clock").game.snapshot()["tension"] == 0
+    # Nobody else is there.
+    alone = Evening(players=1).game
+    alone.players[0].remaining = 40
+    assert alone.snapshot()["tension"] == 1

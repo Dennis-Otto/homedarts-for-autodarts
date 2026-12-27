@@ -559,6 +559,7 @@ export default {
   "call_results": "Anunciar game shots y busts",
   "call_sounds": "El público: ovación con cada 180, risas y murmullos",
   "call_sayings": "Decir algo más que números",
+  "call_show": "El final de un partido como un espectáculo: música bajo el juego, silencio antes de los últimos dardos y una banda para quien gana",
   "call_match": "Anunciar quién empieza, el número del leg y el marcador de legs",
   "call_route": "Anunciar la ruta de cierre",
   "call_target": "Anunciar el siguiente objetivo",

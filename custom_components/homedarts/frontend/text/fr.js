@@ -559,6 +559,7 @@ export default {
   "call_results": "Annoncer les game shots et les busts",
   "call_sounds": "Le public : ovation pour un 180, rires et murmures",
   "call_sayings": "Dire autre chose que des chiffres",
+  "call_show": "La fin d'un match comme un spectacle\u00a0: de la musique sous le jeu, le silence avant les dernières fléchettes, un orchestre pour qui gagne",
   "call_match": "Annoncer qui commence, le numéro de la manche et le score en manches",
   "call_route": "Annoncer la combinaison de finish",
   "call_target": "Annoncer la prochaine zone à viser",

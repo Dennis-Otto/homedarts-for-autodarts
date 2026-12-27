@@ -559,6 +559,7 @@ export default {
   "call_results": "Game shot und Überwerfen ansagen",
   "call_sounds": "Das Publikum: Jubel bei einer 180, Lachen und Raunen",
   "call_sayings": "Auch mal etwas anderes sagen als Zahlen",
+  "call_show": "Das Ende eines Matches als Show: Musik unter dem Spiel, Stille vor den letzten Darts, eine Band für den Sieg",
   "call_match": "Ansagen, wer beginnt, das wievielte Leg es war und wie es steht",
   "call_route": "Den Checkout-Weg ansagen",
   "call_target": "Das nächste Ziel ansagen",

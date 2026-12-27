@@ -1890,6 +1890,7 @@ export function scoreboardCard(PadCard) {
     // saw last, to know the first new ones after its return.
     _leave() {
       clearTimeout(this._rejoinTimer);
+      this._caller.quiet();
       this._away ??= { states: this._hass?.states };
     }
 

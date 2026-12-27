@@ -219,7 +219,7 @@ test("whoever laughs late, or after the next dart, isn't heard", async (t) => {
   assert.deepEqual(crowd(), ["crowd-groan.mp3"]);
   card.remove();
   anew();
-  const { card: other } = await scoreboard({ call_sayings: false });
+  const { card: other } = await scoreboard({ call_sayings: false, call_show: false });
   assert.equal(callerVoice.sounds.size, 0);
   other.remove();
 });

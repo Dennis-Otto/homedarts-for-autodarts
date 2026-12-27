@@ -6,6 +6,7 @@
 
 import { CallerQueue } from "./caller-queue.js";
 import { makeCrowd } from "./crowd.js";
+import { BEHIND, Desk } from "./desk.js";
 import { keepHere, keptHere } from "./page.js";
 
 // The sound of the page ---------------------------------------------------------
@@ -234,6 +235,8 @@ export const callerVoice = {
   words: null,
   crowd: null,
   cheering: null,
+  // The sounds of the show.
+  show: new Map(),
   // How often a dart silenced it.
   hushed: 0,
   sounded: 0,
@@ -463,9 +466,8 @@ export async function playCall(parts, words, { round, lang, fetch, context, even
 
 // The crowd ----------------------------------------------------------------------
 
-// How loud it is beside a voice of full volume, and how much of that is left once the caller speaks.
+// How loud it is beside a voice of full volume.
 const CROWD = 0.9;
-const BEHIND = 0.2;
 
 // Makes the crowd before somebody needs it. A browser that can't gets along without one.
 export const readyCrowd = () => (callerVoice.crowd ??= makeCrowd().catch(() => null));
@@ -477,14 +479,16 @@ export async function cheer(volume) {
   if (buffer && callerAudio.unlocked) crowdPlays(buffer, context, volume);
 }
 
-// What it does besides: small sounds, made by the code of the skin Big Show as well (MIT), which
-// the integration serves beside the cards.
-function reactionUrl(name, base = import.meta.url) {
-  const url = new URL(`crowd-${name}.mp3`, base);
+// The integration serves the sounds that ship with it beside the cards.
+function shippedUrl(file, base = import.meta.url) {
+  const url = new URL(file, base);
   url.search = new URL(base).search;
   return url.href;
 }
-const reaction = (name) => loadSound(reactionUrl(name), (url) => window.fetch(url), callerAudio.context);
+const shipped = (url) => window.fetch(url);
+
+// What it does besides: small sounds, made by the code of the skin Big Show as well (MIT).
+const reaction = (name) => loadSound(shippedUrl(`crowd-${name}.mp3`), shipped, callerAudio.context);
 
 const REACTIONS = ["laugh", "groan", "applause", "hush"];
 // Who laughs after so many milliseconds has not got the joke.
@@ -533,6 +537,24 @@ function crowdPlays(buffer, context, volume) {
   return cheering;
 }
 
+// The desk -----------------------------------------------------------------------
+
+// The sounds of the show, decoded once: they are long, and each has the loudness that it needs, see
+// tools/sounds/make.mjs. One that failed is asked for again next time.
+export function showSound(file) {
+  const { context } = callerAudio;
+  const kept = callerVoice.show;
+  if (!kept.has(file)) {
+    const sound = fetchSound(shippedUrl(file), shipped).then((data) => context.decodeAudioData(data));
+    kept.set(file, sound);
+    sound.catch(() => kept.delete(file));
+  }
+  return kept.get(file);
+}
+
+// What sounds behind the caller of the page.
+export const desk = new Desk({ context: () => callerAudio.context, load: showSound });
+
 // Whose turn it is ---------------------------------------------------------------
 
 // What the caller says now ends.
@@ -551,6 +573,7 @@ export function silenceCaller() {
   callerTurns.clear();
   hushCaller();
   callerVoice.cheering?.stop();
+  desk.clear();
 }
 
 // The scoreboards on the page. With the last one, its game leaves the page, and the caller has

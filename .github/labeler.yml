@@ -137,6 +137,7 @@
           - custom_components/homedarts/websocket.py
           - tests/frontend/**
           - tests/test_card*.py
+          - tools/sounds/**
 "area: blueprints":
   - changed-files:
       - any-glob-to-any-file:
