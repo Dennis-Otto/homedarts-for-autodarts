@@ -424,6 +424,7 @@ export default {
   "speaker_engine_costs": "{name} (puede costar dinero)",
   "speaker_engine_limit": "Cada palabra cuenta para el límite mensual de este proveedor: {limit} caracteres.",
   "speaker_no_voice": "La voz del navegador no puede salir por un altavoz. Graba o elige una en «Voz», o elige una aquí.",
+  "speaker_no_names": "Esta voz no dice nombres, así que faltan en lo que sale por los altavoces. Elige aquí una voz para ellos, o en «Voz» una que aprenda los nombres de tus jugadores.",
   "speaker_voice_leaving": "Lo que no tiene grabación, como un nombre nuevo, sale aquí con la voz {voice}. ElevenLabs la apaga el {date}, y entonces puede faltar o llegar con otra voz. Elige otra antes.",
   "speaker_voice_over": "Lo que no tiene grabación, como un nombre nuevo, sale aquí con la voz {voice}. ElevenLabs había anunciado que la apagaría el {date}. HomeDarts la sigue pidiendo, pero puede faltar o llegar con otra voz. Elige otra.",
   "speaker_voice_refused": "Lo que no tiene grabación, como un nombre nuevo, falta: ElevenLabs rechaza {voice}, la voz para ello. Elige otra.",

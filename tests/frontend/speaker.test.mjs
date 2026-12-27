@@ -7,7 +7,7 @@ import { $, DEVICE, loadCards, makeHass, mount, READY, settle, update, window } 
 import { Audio, visible } from "./show.mjs";
 
 const {
-  callerAudio, callerTurns, callerVoice, callPlace, forgetBooks, sheetOf, silenceCaller, SILENT_SPEAKER, speakerOf, SpeakerTurns, switchSound, wavOf,
+  callerAudio, callerTurns, callerVoice, callPlace, forgetBooks, sheetOf, silenceCaller, SILENT_SPEAKER, speakerOf, SpeakerTurns, switchSound,
 } = await loadCards();
 const { document } = window;
 globalThis.SpeechSynthesisUtterance = class {
@@ -634,17 +634,6 @@ test("a page that no longer leads forgets what waited", async (t) => {
   assert.deepEqual(log(), []);
 });
 
-// -- a sound as a file ---------------------------------------------------------------
-
-test("a sound of the page becomes a file with one channel", () => {
-  const channels = [[0, 1, -1, 2], [0, 0, -1, 2]];
-  const file = new DataView(wavOf({ sampleRate: 8000, length: 4, numberOfChannels: 2, getChannelData: (index) => channels[index] }));
-  const words = (from, to) => String.fromCharCode(...new Uint8Array(file.buffer.slice(from, to)));
-  assert.deepEqual([words(0, 4), words(8, 16), words(36, 40)], ["RIFF", "WAVEfmt ", "data"]);
-  assert.deepEqual([file.getUint32(4, true), file.getUint32(24, true), file.getUint32(40, true), file.byteLength], [44, 8000, 8, 52]);
-  assert.deepEqual([0, 1, 2, 3].map((index) => file.getInt16(44 + index * 2, true)), [0, 16383, -32767, 32767]);
-});
-
 // -- the scoreboards of a page -------------------------------------------------------
 
 const PLAYERS = ["Alex", "Sam"].map((name, index) => ({ player: index + 1, name, remaining: 501, legs: 0, sets: 0 }));
@@ -706,7 +695,7 @@ function atHome({ told = TOLD, sounds = VOICE, pack = {}, play = ({ voice }) => 
 // The page of a tablet. Its sound is on or off, as after a tap.
 async function tablet(home, { config = {}, sound = false, preview = false } = {}) {
   silenceCaller();
-  Object.assign(callerVoice, { crowd: null, sounded: 0 });
+  callerVoice.sounded = 0;
   callerVoice.sounds.clear();
   window.localStorage.clear();
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
@@ -1055,9 +1044,55 @@ test("the first call with a new name waits for its sound here, too", async (t) =
   card.remove();
 });
 
-test("the crowd is brought once, before the first 180, and once more to a Home Assistant that forgot it", async (t) => {
+test("the engine that somebody chose for it says a name that the pack still lacks, and nobody else does", async (t) => {
   clock(t);
-  let forgets = 1;
+  const home = atHome({ sounds: { you_require: ["/media/require.mp3"], "40": ["/media/40.mp3"], matchshot: ["/media/match.mp3"] }, pack: { names: true, learns: false } });
+  const { card } = await tablet(home);
+  const said = async (call) => (await card._caller.cue({ name: "Alex", players: 2, ...call }, [])).voice.map(({ file, text }) => file ?? text);
+  const require = { kind: "require", remaining: 40 };
+  assert.deepEqual(await said(require), ["/media/require.mp3", "/media/40.mp3"]);
+  await home.tells({ engine: true });
+  assert.deepEqual(await said(require), ["Alex", "/media/require.mp3", "/media/40.mp3"]);
+  assert.deepEqual(await said({ kind: "match" }), ["/media/match.mp3", "Alex"]);
+  // It says all of a call that is nothing without the names.
+  assert.deepEqual(await said({ kind: "tournament_won" }), ["Alex wins the tournament!"]);
+  // The screen has no other voice than the browser's, which nobody wants in the middle of a sentence.
+  assert.deepEqual(card._caller.partsOf({ ...require, name: "Alex", players: 2 }, true).map(({ sound }) => sound), ["you_require", "40"]);
+  card.remove();
+});
+
+test("the crowd of a 180 comes with the call, from the files of the integration, and no page brings it", async (t) => {
+  clock(t);
+  const home = atHome();
+  // Nor could it: a tablet that makes no sound of its own, on a line on which nothing ever arrives.
+  home.brings = () => new Promise(() => {});
+  delete window.OfflineAudioContext;
+  const { card, shows } = await tablet(home);
+  await shows(T180);
+  await passes(t, 100);
+  assert.deepEqual(home.brought, []);
+  assert.deepEqual(home.played.map(({ voice, sounds }) => [voice, sounds]), [
+    [[{ file: "/media/180.mp3", rest_after: 350 }], [{ file: "desk-cheer-180.mp3", volume: 0.9, after: 1 }]],
+  ]);
+  // Where the voice stays on the screen, the crowd is all that comes from there.
+  await speakerOf(DEVICE).play([{ call: { kind: "fanfare" } }], [], Date.now() + 3000);
+  assert.deepEqual([home.played.at(-1).voice, home.played.at(-1).sounds], [[], [{ file: "desk-cheer-180.mp3", volume: 0.9 }]]);
+  // The sound of a film takes its place, and a call without a word is none.
+  const film = { sound: { address: "/media/local/homedarts/films/180.mp4?authSig=1" } };
+  await speakerOf(DEVICE).play([{ call: { kind: "fanfare" } }], [film], Date.now() + 3000);
+  assert.deepEqual(home.played.at(-1).sounds, [{ file: "/media/local/homedarts/films/180.mp4" }]);
+  const count = home.played.length;
+  const nothing = await speakerOf(DEVICE).play([{ call: { kind: "standing" }, cue: async () => ({ voice: [] }) }], [], Date.now() + 3000);
+  assert.deepEqual([nothing, home.played.length], [{ played: false, why: "silent", later: [] }, count]);
+  // Between the parts of one call lies a shorter rest than after it.
+  await speakerOf(DEVICE).play([{ call: { kind: "standing" }, cue: async () => ({ voice: [{ text: "Alex" }, { text: "leads" }] }) }], [], Date.now() + 3000);
+  assert.deepEqual(home.played.at(-1).voice, [{ text: "Alex", rest_after: 100 }, { text: "leads", rest_after: 350 }]);
+  card.remove();
+});
+
+test("the sound of a skin is brought once, and once more to a Home Assistant that forgot it", async (t) => {
+  clock(t);
+  let forgets = 0;
   const home = atHome({
     play: () => {
       if (forgets === 0) return { played: true, delay: 0, spoken: 0, length: 0 };
@@ -1065,47 +1100,39 @@ test("the crowd is brought once, before the first 180, and once more to a Home A
       throw { code: "unknown_sound" };
     },
   });
-  const buffer = { sampleRate: 8000, length: 100, numberOfChannels: 1, getChannelData: () => new Float32Array(100) };
-  callerVoice.crowd = null;
-  const { card, shows } = await tablet(home, { config: { call_sounds: false } });
-  callerVoice.crowd = Promise.resolve(buffer);
-  card.setConfig({ ...card._config, call_sounds: true });
-  await home.tells({ delay: 900 });
-  await settled();
-  assert.deepEqual(home.brought, [{ url: `/api/homedarts/speaker/bring/${DEVICE}`, size: 244 }]);
-  await shows(T180);
-  await passes(t, 100);
-  assert.deepEqual(home.played.map(({ sounds }) => sounds), [
-    [{ brought: "sound 1", volume: 0.9, after: 1 }],
-    [{ brought: "sound 2", volume: 0.9, after: 1 }],
-  ]);
-  // Where the voice stays on the screen, the crowd is all that comes from there.
-  card._caller.pack = null;
-  await speakerOf(DEVICE).play([{ call: { kind: "fanfare" } }], [], Date.now() + 3000);
-  assert.deepEqual([home.played.at(-1).voice, home.played.at(-1).sounds], [[], [{ brought: "sound 2", volume: 0.9 }]]);
-  // The sound of a film takes its place, and a call without a word is none.
-  const film = { sound: { address: "/media/local/homedarts/films/180.mp4?authSig=1" } };
-  await speakerOf(DEVICE).play([{ call: { kind: "fanfare" } }], [film], 3000);
-  assert.deepEqual(home.played.at(-1).sounds, [{ file: "/media/local/homedarts/films/180.mp4" }]);
-  const count = home.played.length;
-  const nothing = await speakerOf(DEVICE).play([{ call: { kind: "standing" }, cue: async () => ({ voice: [] }) }], [], 3000);
-  assert.deepEqual([nothing, home.played.length], [{ played: false, why: "silent", later: [] }, count]);
-  // Between the parts of one call lies a shorter rest than after it.
-  await speakerOf(DEVICE).play([{ call: { kind: "standing" }, cue: async () => ({ voice: [{ text: "Alex" }, { text: "leads" }] }) }], [], 3000);
-  assert.deepEqual(home.played.at(-1).voice, [{ text: "Alex", rest_after: 100 }, { text: "leads", rest_after: 350 }]);
-  // Any other fault is one, and the call is over.
-  forgets = 1;
-  home.brings = () => ({ ok: false });
+  const { card } = await tablet(home);
   const speaker = speakerOf(DEVICE);
+  const fanfare = { sound: async () => new ArrayBuffer(244) };
+  const plays = async () => {
+    await speaker.play([], [fanfare], Date.now() + 1500);
+    return home.played.at(-1).sounds;
+  };
+  assert.deepEqual([await plays(), await plays()], [[{ brought: "sound 1" }], [{ brought: "sound 1" }]]);
+  assert.deepEqual(home.brought, [{ url: `/api/homedarts/speaker/bring/${DEVICE}`, size: 244 }]);
+  forgets = 1;
+  assert.deepEqual([await plays(), home.brought.length, home.played.length], [[{ brought: "sound 2" }], 2, 4]);
+  home.brings = () => ({ ok: false });
   assert.equal(await speaker.source(async () => new ArrayBuffer(4)), null);
-  await assert.rejects(
-    (async () => {
-      home.callWS = card._hass.callWS = async () => Promise.reject({ code: "home_assistant_error" });
-      speaker.hass = card._hass;
-      await speaker.play([], [film], 3000);
-    })(),
-    { code: "home_assistant_error" }
-  );
+  // Any other fault is one, and the call is over.
+  const film = { sound: { address: "/media/local/homedarts/films/180.mp4?authSig=1" } };
+  home.callWS = card._hass.callWS = async () => Promise.reject({ code: "home_assistant_error" });
+  speaker.hass = card._hass;
+  await assert.rejects(speaker.play([], [film], Date.now() + 1500), { code: "home_assistant_error" });
+  card.remove();
+});
+
+test("the words don't wait for a sound that never arrives, and the film has it on the screen", async (t) => {
+  clock(t);
+  const home = atHome();
+  home.brings = () => new Promise(() => {});
+  const { card, shows } = await tablet(home);
+  await shows(T180);
+  const shown = speakerOf(DEVICE).show(async () => new ArrayBuffer(4), "visit 90");
+  await passes(t, 1000);
+  assert.deepEqual([home.brought.length, home.played.length], [1, 0]);
+  await passes(t, 200);
+  assert.deepEqual(home.played.map(({ voice, sounds, start_by }) => [voice, sounds, start_by > 300]), [[[{ file: "/media/180.mp3", rest_after: 350 }], [], true]]);
+  assert.equal(await shown.begins, false);
   card.remove();
 });
 
@@ -1241,7 +1268,7 @@ test("without a pack, the engine says it, and a crowd that the speaker doesn't p
   await passes(t, 100);
   assert.deepEqual(
     home.played.slice(1).map(({ voice, sounds }) => [voice[0].text, voice[0].rest_after, sounds[0].file, sounds[0].after]),
-    [["140", 850, "crowd-groan.mp3", 1], ["180", 350, undefined, 1]]
+    [["140", 850, "crowd-groan.mp3", 1], ["180", 350, "desk-cheer-180.mp3", 1]]
   );
   // A whisper is one for an engine as well.
   assert.deepEqual((await card._caller.cue({ ...joke(1, "en_quiet_01"), kind: "saying" }, [])).voice, [{ text: "Not a word.", volume: 0.6 }]);

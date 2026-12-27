@@ -107,6 +107,9 @@ _YIELD = {"esphome", "sonos", "squeezebox"}
 _LEAD = 300
 # The pause between two plays of different boards, in milliseconds.
 _APART = 300
+# So many seconds before a play has to begin, it stops waiting for a sound behind the
+# words: they come in any case.
+_WITHOUT = 0.4
 # How long an address holds, and how long a speaker is left alone that failed, in seconds.
 HOLDS = 120
 RESTS = 60
@@ -547,7 +550,10 @@ class BoardSpeaker:
             "muted": bool(settings.speakers) and settings.muted,
             "on": bool(here) and not settings.muted and not rests,
             "everything": settings.everything,
+            # A voice for words, which the one of the page that leads is as well, and one
+            # for those that a recorded voice lacks.
             "words": settings.engine is not None,
+            "engine": settings.engine is not None,
             "delay": max(map(self.delay, here), default=0),
             "stops": bool(here) and all(player.stops for player in here),
             "yields": bool(here) and all(player.yields for player in here),
@@ -616,9 +622,12 @@ class BoardSpeaker:
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
-        a sound, which the answer names by its place under `missing`; one of a page that is
-        gone from memory raises UnknownSound instead: the page brings it again."""
+        a sound, also one that is late, which the answer names by its place under
+        `missing`; one of a page that is gone from memory raises UnknownSound instead:
+        the page brings it again."""
         until = self.hass.loop.time() + start_by / 1000
+        # A sound that is there already is one also where there is hardly any time left.
+        without = until - min(_WITHOUT, start_by / 2000)
         hushed = self._hushed
         if not self.told["on"]:
             return {"played": False, "why": "off"}
@@ -626,7 +635,9 @@ class BoardSpeaker:
             return {"played": False, "why": "busy"}
         try:
             async with asyncio.timeout_at(until):
-                said, behind = await self._gathered(voice, sounds, language, pack, even)
+                said, behind = await self._gathered(
+                    voice, sounds, language, pack, even, without
+                )
         except TimeoutError:
             return {"played": False, "why": "late"}
         if not any(part.samples for part in said) and not any(behind):
@@ -648,34 +659,41 @@ class BoardSpeaker:
         language: str,
         pack: str | None,
         even: bool,
+        without: float,
     ) -> tuple[list[Voice], list[Behind | None]]:
         source = sounds_of(self.hass)
         engine = self.settings.engine
 
+        # A name that the engine still has to say is no reason to say nothing at all.
+        recorded = any("file" in asked for asked in voice)
+
         async def part(asked: dict[str, Any]) -> Voice:
+            by = without if recorded and "file" not in asked else None
             try:
-                samples = await (
-                    source.async_file(asked["file"], even=even)
-                    if "file" in asked
-                    else source.async_words(asked["text"], language, engine, pack)
-                )
-            except HomeAssistantError as err:
-                _LOGGER.debug("A part of a call is missing: %s", err)
+                async with asyncio.timeout_at(by):
+                    samples = await (
+                        source.async_file(asked["file"], even=even)
+                        if "file" in asked
+                        else source.async_words(asked["text"], language, engine, pack)
+                    )
+            except (HomeAssistantError, TimeoutError) as err:
+                _LOGGER.debug("A part of a call is missing: %s", err or "it is late")
                 return Voice(silence(0))
             rest, volume = asked.get("rest_after", 0), asked.get("volume", 1)
             return Voice(samples, rest, volume, even or "text" in asked)
 
         async def sound(asked: dict[str, Any]) -> Behind | None:
             try:
-                samples = await (
-                    source.async_brought(asked["brought"])
-                    if "brought" in asked
-                    else source.async_file(asked["file"])
-                )
+                async with asyncio.timeout_at(without):
+                    samples = await (
+                        source.async_brought(asked["brought"])
+                        if "brought" in asked
+                        else source.async_file(asked["file"])
+                    )
             except UnknownSound:
                 raise
-            except SoundError as err:
-                _LOGGER.debug("A sound is missing: %s", err)
+            except (SoundError, TimeoutError) as err:
+                _LOGGER.debug("A sound is missing: %s", err or "it is late")
                 return None
             after = asked.get("after")
             return Behind(
@@ -687,9 +705,9 @@ class BoardSpeaker:
                 asked.get("behind", BEHIND),
             )
 
-        said = await asyncio.gather(*map(part, voice))
-        behind = await asyncio.gather(*map(sound, sounds))
-        return said, behind
+        return await asyncio.gather(
+            asyncio.gather(*map(part, voice)), asyncio.gather(*map(sound, sounds))
+        )
 
     async def _begin(
         self,

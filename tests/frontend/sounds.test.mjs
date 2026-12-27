@@ -111,7 +111,7 @@ test("the desk ends a piece early where one of its parts rings out, and not in t
 test("the band plays its pieces, each from its beginning to its end", () => {
   const played = Object.values(SOUNDS).map(({ make }) => make());
   played.forEach(sounds);
-  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 7, 2, 4, 4, 4]);
+  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 7, 2, 4, 4, 4, 4]);
 });
 
 test("the same code makes the same sound every time", () => {
@@ -170,5 +170,5 @@ test("whoever makes one of them writes down what it was made of", () => {
   const { SOUND_RATE: _, ...env } = process.env;
   const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("../../tools/sounds/make.mjs", import.meta.url)), "bomm"], { env, encoding: "utf-8" });
   assert.equal(status, 1);
-  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, march, roll, button, button-high, cheer-big./);
+  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, march, roll, button, button-high, cheer-big, cheer-180./);
 });

@@ -610,12 +610,14 @@ export function callNames(call) {
 }
 
 // A call of a pack that gets the names of the players, as long as it lacks one: without the
-// name, as a word of the browser's voice in the middle of a sentence is worse than none. Null
-// where the call says nothing without it: then the browser's voice says all of it.
+// name, as a word of the browser's voice in the middle of a sentence is worse than none. One
+// that somebody chose for what the pack lacks `helps` out with it. Null where the call says
+// nothing without it: then the other voice says all of it.
 const NEEDS_NAMES = ["tournament_next", "tournament_won"];
-export function inOneVoice(call, parts) {
+export function inOneVoice(call, parts, helps = false) {
   if (!parts || parts.every(({ sound }) => sound)) return parts;
-  return NEEDS_NAMES.includes(call.kind) ? null : parts.filter(({ sound }) => sound);
+  if (NEEDS_NAMES.includes(call.kind)) return null;
+  return helps ? parts : parts.filter(({ sound }) => sound);
 }
 
 // The parts of a call as a pack says them: its recorded sounds, and the words of a name it has

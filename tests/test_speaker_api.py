@@ -9,7 +9,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts import speaker_api, speakers
-from custom_components.homedarts.pack_files import Voice
+from custom_components.homedarts.pack_files import Mark, Voice
 from custom_components.homedarts.speakers import speakers_of
 from custom_components.homedarts.voice_budget import STANDARD, Refusal, books
 
@@ -25,6 +25,7 @@ from .speaker_helpers import (
 )
 from .test_elevenlabs import ELEVEN, seconds  # noqa: F401
 from .test_voice_gone import AFTER, BEFORE, ROGER
+from .test_voices import Engine
 
 SEES = {"caller": True, "words": True, "sound": True, "visible": True}
 
@@ -308,6 +309,42 @@ async def test_the_settings_name_the_voices_and_what_would_speak_twice(
         {**engine, "limit": limit, "ends": None}
         for (engine, _), limit in zip(budgets, limits, strict=True)
     ]
+
+
+async def test_the_settings_say_whether_the_voice_knows_names(
+    hass, world, page, tmp_path
+):
+    """One that somebody downloaded says "you require 40" to nobody by name, and the
+    caller on the speaker has no other voice for it than one that somebody chose."""
+
+    async def names(kind="speaker_settings", **asked) -> bool | None:
+        return (await page.result(kind, language="en", **asked))["names"]
+
+    folder = tmp_path / "media" / "homedarts" / "voices" / "show"
+    folder.mkdir(parents=True)
+    # Without a pack, or with one that is gone, there is no voice at all.
+    assert await names() is await names(pack="show") is None
+    (folder / "180.wav").write_bytes(tone_file(100))
+    with patch.object(speaker_api, "players", lambda hass: (["Alex", "Sam"], None)):
+        assert await names(pack="show") is False
+        # Somebody has put a name there.
+        (folder / "sam.wav").write_bytes(tone_file(100))
+        assert await names(pack="show") is True
+        (folder / "sam.wav").unlink()
+        # Or one in some tone, which the page takes as well.
+        (folder / "alex_loud_end.wav").write_bytes(tone_file(100))
+        assert await names(pack="show") is True
+        (folder / "alex_loud_end.wav").unlink()
+        with Engine("wav") as piper:
+            piper.supported_languages = ["en-GB"]
+            hass.states.async_set("tts.piper", "unknown")
+            asked = {"pack": "show", "engine": "tts.piper"}
+            assert await names("set_speaker", **asked) is True
+            assert await names("set_speaker", **asked | {"engine": None}) is False
+            # A voice that HomeDarts records gets them.
+            mark = Mark(Voice("tts.piper", "en-GB"), {}, "home")
+            with patch.object(speaker_api, "async_mark", return_value=mark):
+                assert await names(pack="show") is True
 
 
 async def test_the_settings_tell_what_becomes_of_the_voice_for_words(

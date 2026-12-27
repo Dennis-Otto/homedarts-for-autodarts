@@ -27,14 +27,14 @@ from homeassistant.util.hass_dict import HassKey
 from .card import FRONTEND
 from .const import DOMAIN
 from .elevenlabs import heard
-from .engines import async_at_home, async_purse, async_say, engine_entity
+from .engines import async_at_home, async_purse, async_say, engine_entity, says_no
 from .films import FILM_TYPES
 from .highlights import media_folder
 from .mixing import LONGEST, RATE, Samples, shaped
 from .moods import Way
 from .pack_files import AUDIO_TYPES, Recipe, Voice
 from .spelling import spelled, well_said
-from .voice_budget import PausedError, Why
+from .voice_budget import PausedError, VoiceRefusedError, Why
 from .voices import async_mark
 
 _LOGGER = logging.getLogger(__name__)
@@ -51,6 +51,9 @@ _FORMATS = "mp3,wav,ogg,flac,mov,mp4,m4a,matroska,webm"
 _PIPE = "cache:pipe:0"
 # How long reading a sound may take, in seconds, also on a slow computer.
 _PATIENCE = 10
+# How long nobody asks an engine again that said nothing, in seconds. Where a question counts
+# in the month, the rest is twice as long each time, up to the longest one.
+_REST, _LONGEST_REST = 10, 300
 _SOUNDS: HassKey[Sounds] = HassKey(f"{DOMAIN}_speaker_sounds")
 
 
@@ -93,11 +96,22 @@ class Sounds:
         # What somebody has paid for goes last, and the engines that may say no more.
         self._paid: set[str] = set()
         self._silent: set[str] = set()
+        # The engines that somebody waited for in vain, each with the last words that it was
+        # asked for, until it says something again.
+        self._late: dict[str, str] = {}
+        # Until when nobody asks an engine that failed, or for words that it refused, and how
+        # long that is.
+        self._resting: dict[str, tuple[float, float]] = {}
 
     async def _once(self, key: str, make: Callable[[], Awaitable[Samples]]) -> Samples:
         if key in self._kept:
             self._kept.move_to_end(key)
             return self._kept[key]
+        return await asyncio.shield(self._asked(key, make))
+
+    def _asked(
+        self, key: str, make: Callable[[], Awaitable[Samples]]
+    ) -> asyncio.Task[Samples]:
         if key not in self._coming:
 
             async def come() -> Samples:
@@ -112,7 +126,7 @@ class Sounds:
             )
             coming.add_done_callback(lambda done: done.cancelled() or done.exception())
             self._coming[key] = coming
-        return await asyncio.shield(self._coming[key])
+        return self._coming[key]
 
     def _keep(self, key: str, samples: Samples) -> Samples:
         self._kept[key] = samples
@@ -164,12 +178,14 @@ class Sounds:
     ) -> Samples:
         """Words in the voice of a pack that was recorded at home, or else in that of
         the engine that somebody chose for it, which says no more than its limit allows:
-        whoever controls the board decides about the words."""
+        whoever controls the board decides about the words. An engine that hangs holds up
+        one call: after that nobody waits for it, but it is asked for one thing after the
+        other until it answers, and what it said then is there for the next call."""
         voice = await self._voice(language, engine, pack)
         if voice is None:
             raise SoundError("Nobody chose a voice for words")
         # Where nobody names a voice, that of the options of ElevenLabs, which may change.
-        key = f"{heard(self.hass, voice)} {text}"
+        key, engine_id = f"{heard(self.hass, voice)} {text}", voice.engine
 
         async def make() -> Samples:
             words = well_said(spelled(text, voice.language[:2].lower()), voice.voice)
@@ -178,15 +194,49 @@ class Sounds:
                 _, audio = await async_say(
                     self.hass, purse, voice, Recipe(), Way(), words, Why.LIVE
                 )
+                samples = await self._shaped(await self._read(_PIPE, audio), True)
             except PausedError as err:
-                self._pauses(voice.engine, err)
+                self._pauses(engine_id, err)
                 raise
-            self._silent.discard(voice.engine)
+            except VoiceRefusedError:
+                # Which has a rest of its own, see _async_ask_again() of engines.py.
+                raise
+            except HomeAssistantError as err:
+                longest = _LONGEST_REST if purse else _REST
+                self._rests(key if says_no(err) else engine_id, longest)
+                raise
+            self._silent.discard(engine_id)
+            self._late.pop(engine_id, None)
+            for one in (engine_id, key):
+                self._resting.pop(one, None)
             if purse:
                 self._paid.add(key)
-            return await self._shaped(await self._read(_PIPE, audio), True)
+            return samples
 
-        return await self._once(key, make)
+        if key not in self._kept:
+            now = self.hass.loop.time()
+            if any(now < self._resting.get(one, (0, 0))[0] for one in (engine_id, key)):
+                raise SoundError(f"{engine_id} said nothing a moment ago")
+            if last := self._late.get(engine_id):
+                if last not in self._coming:
+                    self._late[engine_id] = key
+                    self._asked(key, make)
+                raise SoundError(f"Nobody waits for {engine_id} until it answers")
+        try:
+            return await self._once(key, make)
+        except asyncio.CancelledError:
+            self._late[engine_id] = key
+            raise
+
+    def _rests(self, what: str, longest: float) -> None:
+        """Ask an engine, or for words, no more for a while."""
+        _, before = self._resting.get(what, (0, _REST / 2))
+        rest = min(2 * before, longest)
+        self._resting[what] = self.hass.loop.time() + rest, rest
+
+    async def async_speaks(self, language: str, engine: str | None, pack: str) -> bool:
+        """Whether somebody says what a pack lacks."""
+        return await self._voice(language, engine, pack) is not None
 
     def _pauses(self, engine: str, why: PausedError) -> None:
         """Say once that an engine has said what it may this month."""

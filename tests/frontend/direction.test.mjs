@@ -82,7 +82,7 @@ const file = (url) => {
 beforeEach(() => {
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
   silenceCaller();
-  Object.assign(callerVoice, { crowd: Promise.resolve(null), cheering: null, sounded: 0 });
+  Object.assign(callerVoice, { roar: null, cheering: null, sounded: 0 });
   for (const kept of ["sounds", "files", "show", "showFiles"]) callerVoice[kept].clear();
   // A timer of the test before is none any more: this clock would take another one for it.
   Object.assign(desk, { out: null, until: 0, volume: 1, rests: null });
@@ -345,7 +345,7 @@ test("over the music of a skin, nothing ticks, and the silence before the last d
   await shows(game({ ...NEAR, visit_id: 2 }));
   await pass(1000);
   assert.deepEqual(only(), []);
-  assert.deepEqual(fetched.filter((name) => name.startsWith("desk")), ["desk-boom.mp3", "desk-cheer.mp3", band()], "the band is there in case the music ends with the leg");
+  assert.deepEqual(fetched.filter((name) => name.startsWith("desk")), ["desk-cheer-180.mp3", "desk-boom.mp3", "desk-cheer.mp3", band()], "the band is there in case the music ends with the leg");
   // The music of the skin ends, or somebody takes another skin: nothing comes late, in the middle of the tension.
   loop.ended = true;
   await shows(game({ ...NEAR, visit_id: 3 }));
@@ -469,7 +469,7 @@ test("no music on an old tablet, and none that nobody wants, but the silence sta
   const { shows, pass } = await scoreboard(t);
   await shows(game({ ...NEAR, visit_id: 2 }));
   assert.deepEqual(only(), []);
-  assert.deepEqual(fetched.filter((name) => name.startsWith("desk")), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+  assert.deepEqual(fetched.filter((name) => name.startsWith("desk")), ["desk-cheer-180.mp3", "desk-boom.mp3", "desk-cheer.mp3", band()]);
   await shows(game({ ...LAST, visit_id: 3 }));
   await pass(910);
   assert.deepEqual(only(), ["(40)"]);
@@ -556,6 +556,8 @@ test("the sounds of the show are there for the end of a match, and take no memor
   assert.equal(callerVoice.show.size, 4);
   const shown = asked.filter((name) => name.startsWith("desk"));
   assert.deepEqual([shown.length, new Set(shown)], [callerVoice.showFiles.size, new Set(callerVoice.showFiles.keys())]);
+  // A 180 may come at any time, so its crowd is none of them, and stays.
+  assert.equal((await callerVoice.roar).file, "desk-cheer-180.mp3");
 });
 
 test("a sound of the show that can't be decoded is asked for again, as it may be the page of a hotel's Wi-Fi", async () => {

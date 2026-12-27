@@ -73,7 +73,6 @@ export * from "./idle.js";
 export * from "./caller.js";
 export * from "./caller-queue.js";
 export * from "./joints.js";
-export * from "./crowd.js";
 export * from "./desk.js";
 export * from "./caller-voice.js";
 export * from "./caller-tip.js";

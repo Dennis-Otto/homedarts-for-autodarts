@@ -34,12 +34,12 @@ import {
   hushCrowd,
   loadAhead,
   loadReactions,
+  loadRoar,
   loadSound,
   nextSound,
   playCall,
   react,
   reactionFile,
-  readyCrowd,
   restoreSound,
   robotVoice,
   sayWords,
@@ -322,7 +322,6 @@ export class CardCaller {
       hushCrowd();
     }
     if (this.told.on) this.follow();
-    if (this.told.leads && this.config.call_sounds) this.speaker.ready();
     this.look();
     this.card._showtime.switched();
     this.card._sheet?.follow();
@@ -334,7 +333,7 @@ export class CardCaller {
     if (!this.parts) return;
     if (callerAudio.unlocked && this.wants) {
       if (this.config.caller && this.config.call_sounds) {
-        readyCrowd();
+        loadRoar().catch(() => {});
         if (this.config.call_sayings || this.config.call_show) loadReactions();
       }
       this.follow();
@@ -584,7 +583,7 @@ export class CardCaller {
     const how = voice ? { language: this.lang, pack, even: voice.recorded } : { language: this.lang };
     const { volume } = call.whisper ? TONES.whisper : {};
     const file = ({ sound, text, ...rest }) => ({ ...(sound ? { file: soundUrl(voice.sounds.get(sound)) } : { text }), ...(volume && { volume }), ...rest });
-    const parts = (this.partsOf(call, true) ?? []).filter(({ sound, text }) => sound || text);
+    const parts = (this.partsOf(call, true, this.told.engine) ?? []).filter(({ sound, text }) => sound || text);
     if (this.celebrates(call)) {
       // A speaker gets all of it at once. The desk of this screen sees for itself whether a skin still has music when it
       // is the turn of the band, as many a skin ends its own with the picture of the winner, which comes after the call.
@@ -622,14 +621,14 @@ export class CardCaller {
     return voice.names && !call.whisper ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
   }
 
-  // The parts of a call in the sounds of the pack where that `plays`, with words for what it lacks; null for a
-  // call that is left out then. Without a pack, it is said in words.
-  partsOf(call, plays) {
+  // The parts of a call in the sounds of the pack where that `plays`, with words for what it lacks, also for a name
+  // where another voice `helps` out; null for a call that is left out then. Without a pack, it is said in words.
+  partsOf(call, plays, helps = false) {
     const { voice } = this;
     const words = [{ text: callerText(call, this.t) }];
     if (!voice || !plays) return words;
     const said = callerSounds(call, (key) => voice.sounds.has(key), this.t);
-    const sounds = voice.names ? inOneVoice(call, said) : said;
+    const sounds = voice.names ? inOneVoice(call, said, helps) : said;
     if (!sounds && EXTRA_CALLS.includes(call.kind)) return null;
     const parts = sounds ?? words;
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;

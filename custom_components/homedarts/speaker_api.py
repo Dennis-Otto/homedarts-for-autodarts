@@ -24,6 +24,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import CONF_BOARD_ID, DOMAIN
 from .engines import async_ending
 from .listeners import Listener
+from .pack_files import whose
 from .speaker_sounds import LARGEST, SoundError, UnknownSound, sounds_of
 from .speakers import (
     LONGEST_DELAY,
@@ -32,9 +33,9 @@ from .speakers import (
     speakers_of,
 )
 from .voice_budget import STANDARD
-from .voice_recorder import async_voice_engines
-from .voices import PACK_LENGTH
-from .websocket import LANGUAGE, controls_board, entry_of, may_control, no_board
+from .voice_recorder import async_voice_engines, players
+from .voices import async_mark, async_voice_pack
+from .websocket import LANGUAGE, PACK, controls_board, entry_of, may_control, no_board
 
 if TYPE_CHECKING:
     # As in websocket.py.
@@ -200,7 +201,7 @@ def ws_show(
         vol.Optional("sounds", default=list): vol.All([_SOUND], vol.Length(max=5)),
         vol.Required("start_by"): vol.All(int, vol.Range(0, _WAITS)),
         vol.Optional("language", default="en"): LANGUAGE,
-        vol.Optional("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Optional("pack"): PACK,
         # Whether every sound of the pack gets the same loudness.
         vol.Optional("even", default=True): bool,
     }
@@ -268,6 +269,8 @@ async def ws_mute(
         vol.Required("type"): f"{DOMAIN}/speaker_settings",
         vol.Required("device_id"): str,
         vol.Required("language"): LANGUAGE,
+        # The voice pack of the caller, which isn't a setting of the speakers.
+        vol.Optional("pack"): PACK,
     }
 )
 @websocket_api.async_response
@@ -278,7 +281,7 @@ async def ws_settings(
     if (entry := entry_of(hass, msg["device_id"])) is None:
         no_board(connection, msg)
         return
-    connection.send_result(msg["id"], await _settings(hass, entry, msg["language"]))
+    connection.send_result(msg["id"], await _settings(hass, entry, msg))
 
 
 def _limit(budget: dict[str, Any] | None) -> int | None:
@@ -287,6 +290,21 @@ def _limit(budget: dict[str, Any] | None) -> int | None:
         return None
     limit: int | None = budget["limit"]
     return STANDARD if limit is None else limit
+
+
+async def _says_names(
+    hass: HomeAssistant, pack: str, language: str, engine: str | None
+) -> bool | None:
+    """Whether the speakers say the names of the players: the pack gets them or came with
+    one of them, or somebody says what it lacks. None without such a pack."""
+    mark = await async_mark(hass, pack)
+    if not (sounds := await async_voice_pack(hass, pack, mark)):
+        return None
+    gets = mark is not None and mark.speaks_names
+    # A name may be there in some tone only, which the page takes for every other.
+    named = {whose(key) for key in sounds}
+    has = any(name.strip().lower() in named for name in players(hass)[0])
+    return gets or has or await sounds_of(hass).async_speaks(language, engine, pack)
 
 
 async def _ends(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
@@ -298,8 +316,9 @@ async def _ends(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
 
 
 async def _settings(
-    hass: HomeAssistant, entry: ConfigEntry, language: str
+    hass: HomeAssistant, entry: ConfigEntry, msg: dict[str, Any]
 ) -> dict[str, Any]:
+    language, pack = msg["language"], msg.get("pack")
     speakers = speakers_of(hass)
     settings = speakers.board(entry).settings
     can = MediaPlayerEntityFeature.PLAY_MEDIA
@@ -310,7 +329,7 @@ async def _settings(
     }
     # One that is chosen and gone stays in the list, so that somebody can take it out.
     named = {**dict.fromkeys(settings.speakers), **there}
-    players = [
+    rows = [
         {
             "entity_id": entity_id,
             "name": name or entity_id,
@@ -330,7 +349,7 @@ async def _settings(
     }
     return {
         "settings": settings.kept(),
-        "players": sorted(players, key=lambda one: str(one["name"]).casefold()),
+        "players": sorted(rows, key=lambda one: str(one["name"]).casefold()),
         "engines": [
             {
                 **{key: engine[key] for key in ("engine", "name", "at_home", "costs")},
@@ -344,6 +363,9 @@ async def _settings(
         "twice": sorted(
             state.name if (state := hass.states.get(one)) else one for one in twice
         ),
+        "names": await _says_names(hass, pack, language, settings.engine)
+        if pack
+        else None,
     }
 
 
@@ -352,6 +374,7 @@ async def _settings(
         vol.Required("type"): f"{DOMAIN}/set_speaker",
         vol.Required("device_id"): str,
         vol.Required("language"): LANGUAGE,
+        vol.Optional("pack"): PACK,
         # What isn't named stays as it is.
         vol.Optional("speakers"): vol.All(
             [cv.entity_domain("media_player")], vol.Length(max=20)
@@ -392,7 +415,7 @@ async def ws_set(
             entity_id: delay for entity_id, delay in delays.items() if delay is not None
         }
     speaker.set(**changes)
-    connection.send_result(msg["id"], await _settings(hass, entry, msg["language"]))
+    connection.send_result(msg["id"], await _settings(hass, entry, msg))
 
 
 @websocket_api.websocket_command(

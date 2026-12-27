@@ -118,26 +118,36 @@ export function speakerElements(Base) {
       return this._board ?? this._context?.device ?? boardsAtHome(this._hass)[0]?.id ?? null;
     }
 
+    // The voice pack that somebody chose for the caller, null for the browser's voice.
+    get _pack() {
+      return voicePackName(this._context?.pack);
+    }
+
     get _spoken() {
-      return { language: voiceLanguage(this._hass) };
+      const pack = this._pack;
+      return { language: voiceLanguage(this._hass), ...(pack && { pack }) };
     }
 
     _load() {
       if (!this._hass || !this.isConnected) return;
       const device = this._device;
-      if (!device || this._asked === device) {
+      const asked = [device, this._pack];
+      if (!device || asked.every((one, index) => one === this._asked?.[index])) {
         this._draw();
         return;
       }
-      this._asked = device;
-      this._told = null;
+      if (this._asked?.[0] !== device) this._told = null;
+      this._asked = asked;
       this._ask({ type: "homedarts/speaker_settings", ...this._spoken });
     }
 
     // Asks Home Assistant, and shows its answer, or its error in its own words.
     async _ask(message) {
       try {
-        this._told = await this._hass.callWS({ ...message, device_id: this._device });
+        const told = await this._hass.callWS({ ...message, device_id: this._device });
+        // Another voice was chosen meanwhile, and its answer is on its way.
+        if ((message.pack ?? null) !== this._pack) return;
+        this._told = told;
         this._error = "";
       } catch (error) {
         this._error = error?.message ?? "";
@@ -272,7 +282,7 @@ export function speakerElements(Base) {
       return `<div class="box" role="note">${words}<a href="${REPAIR}" target="_blank" rel="noreferrer">${t("speaker_voice_options")}</a></div>`;
     }
 
-    _settingsHtml({ settings, players, engines, twice }, t) {
+    _settingsHtml({ settings, players, engines, twice, names }, t) {
       const { speakers } = settings;
       const rows = players.map((player) => this._row(player, settings)).join("");
       const list = rows || `<p>${t("speaker_none")}</p>`;
@@ -298,7 +308,8 @@ export function speakerElements(Base) {
       const voices = this._item("", this._t("speaker_engine_none"), !engine) + known.map((one) => this._item(one.engine, named(one), one.engine === engine)).join("");
       const limit = known.find((one) => one.engine === engine)?.limit;
       const costs = Number.isInteger(limit) ? `<p>${t("speaker_engine_limit", { limit: new Intl.NumberFormat(language(this._hass)).format(limit) })}</p>` : "";
-      const mute = !engine && !voicePackName(this._context?.pack) ? `<p class="error">${t("speaker_no_voice")}</p>` : "";
+      const mute = !engine && !this._pack ? `<p class="error">${t("speaker_no_voice")}</p>` : "";
+      const nameless = names === false ? `<p class="box">${t("speaker_no_names")}</p>` : "";
       const clock = (name, value, label) => `<input type="time" name="${name}" data-key="${name}" value="${value}" aria-label="${label}">`;
       const [from, to] = quiet ?? [];
       const hours = quiet
@@ -309,7 +320,7 @@ export function speakerElements(Base) {
         `${list}${result}<p>${t(speed)}</p>` +
         part(t("speaker_what"), what) +
         part(t("speaker_volume"), louder + alone) +
-        part(t("speaker_engine"), `<select name="engine" data-key="engine" aria-label="${t("speaker_engine")}">${voices}</select>${costs}${mute}${this._endingHtml(t)}`) +
+        part(t("speaker_engine"), `<select name="engine" data-key="engine" aria-label="${t("speaker_engine")}">${voices}</select>${costs}${mute}${nameless}${this._endingHtml(t)}`) +
         part(t("speaker_quiet"), this._option("checkbox", "quiet", "on", quiet !== null, this._t("speaker_quiet_on")) + hours)
       );
     }

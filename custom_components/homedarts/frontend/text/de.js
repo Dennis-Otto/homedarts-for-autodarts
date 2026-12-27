@@ -424,6 +424,7 @@ export default {
   "speaker_engine_costs": "{name} (kann Geld kosten)",
   "speaker_engine_limit": "Jedes Wort zählt zum Monatslimit dieses Anbieters: {limit} Zeichen.",
   "speaker_no_voice": "Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Nimm unter „Stimme“ eine auf oder suche dir dort oder hier eine aus.",
+  "speaker_no_names": "Diese Stimme sagt keine Namen, deshalb fehlen sie in den Ansagen aus den Lautsprechern. Suche hier eine Stimme für sie aus oder unter „Stimme“ eine, die deine Spieler mit Namen kennt.",
   "speaker_voice_leaving": "Was keine Aufnahme hat, etwa ein neuer Name, kommt hier mit der Stimme {voice}. Die schaltet ElevenLabs am {date} ab, und dann fehlt es vielleicht oder kommt in einer fremden Stimme. Wähl vorher eine andere.",
   "speaker_voice_over": "Was keine Aufnahme hat, etwa ein neuer Name, kommt hier mit der Stimme {voice}. ElevenLabs hatte angekündigt, sie am {date} abzuschalten. HomeDarts fragt weiter danach, aber es fehlt vielleicht oder kommt in einer fremden Stimme. Wähl eine andere.",
   "speaker_voice_refused": "Was keine Aufnahme hat, etwa ein neuer Name, fehlt: ElevenLabs verweigert {voice}, die Stimme dafür. Wähl eine andere.",

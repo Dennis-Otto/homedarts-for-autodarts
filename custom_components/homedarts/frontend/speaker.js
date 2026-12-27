@@ -23,7 +23,7 @@
  */
 
 import { factsTold, fills, fresh, isOpening, passed, passes, queue, untrue } from "./caller-queue.js";
-import { callerAudio, callerVoice, CROWD, FULL_STOP, readyCrowd } from "./caller-voice.js";
+import { callerAudio, callerVoice, CROWD, FULL_STOP, inTime, ROAR } from "./caller-voice.js";
 import { CHEERS, isOver } from "./direction.js";
 import { COMMA } from "./joints.js";
 
@@ -46,6 +46,9 @@ const AFTER_CALL = FULL_STOP * 1000;
 const ON_THE_WAY = 150;
 // The rest of a sound that isn't worth being stopped, in milliseconds.
 const REMNANT = 500;
+// So long before a play has to begin, it stops waiting for a sound that this page brings, in milliseconds:
+// the words come in any case.
+const WITHOUT = 400;
 // When a page asks again that Home Assistant had no answer for, such as while it starts: at first
 // and at the latest, in milliseconds.
 const ASKS = { first: 2000, last: 60_000 };
@@ -309,31 +312,6 @@ export class SpeakerTurns {
   }
 }
 
-// A sound that the page made, as a file: one channel of 16 bits.
-export function wavOf(buffer) {
-  const { sampleRate: rate, length, numberOfChannels: count } = buffer;
-  const channels = Array.from({ length: count }, (_, index) => buffer.getChannelData(index));
-  const file = new DataView(new ArrayBuffer(44 + length * 2));
-  const words = (at, text) => [...text].forEach((letter, index) => file.setUint8(at + index, letter.charCodeAt(0)));
-  words(0, "RIFF");
-  file.setUint32(4, 36 + length * 2, true);
-  words(8, "WAVEfmt ");
-  file.setUint32(16, 16, true);
-  file.setUint16(20, 1, true);
-  file.setUint16(22, 1, true);
-  file.setUint32(24, rate, true);
-  file.setUint32(28, rate * 2, true);
-  file.setUint16(32, 2, true);
-  file.setUint16(34, 16, true);
-  words(36, "data");
-  file.setUint32(40, length * 2, true);
-  for (let index = 0; index < length; index += 1) {
-    const value = channels.reduce((sum, data) => sum + data[index], 0) / count;
-    file.setInt16(44 + index * 2, Math.max(-1, Math.min(1, value)) * 32767, true);
-  }
-  return file.buffer;
-}
-
 export const SILENT_SPEAKER = Object.freeze({
   chosen: false,
   names: [],
@@ -342,6 +320,7 @@ export const SILENT_SPEAKER = Object.freeze({
   on: false,
   everything: false,
   words: false,
+  engine: false,
   aloud: false,
   delay: 0,
   stops: false,
@@ -349,8 +328,7 @@ export const SILENT_SPEAKER = Object.freeze({
   leads: false,
 });
 const UNKNOWN = "unknown_sound";
-const crowdSound = async () => wavOf(await readyCrowd());
-const ROAR = { sounds: [{ sound: crowdSound, volume: CROWD }] };
+const CHEERED = { sounds: [{ file: ROAR, volume: CROWD }] };
 // What the scoreboards of a page can, each for itself.
 const CAN = ["caller", "words", "sayings"];
 
@@ -518,14 +496,15 @@ class PageSpeaker {
 
   async play(items, sounds, until, counts = () => true) {
     const calls = items.map(({ call }) => call);
-    const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? ROAR : cue(call, calls.slice(0, index)))));
+    const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? CHEERED : cue(call, calls.slice(0, index)))));
     const later = items.filter((_, index) => cues[index].later);
     const { voice, voice_at, sounds: behind, about, starts } = sheetOf(cues);
     const saying = items.findIndex((item) => fills(item) && !later.includes(item));
     // The sound of a film takes the place of the crowd and the band, as on the screen.
     const wanted = sounds.length ? sounds.map(({ sound }) => ({ sound })) : behind;
     const send = async () => {
-      const heard = await Promise.all(wanted.map(({ sound, ...how }) => this.source(sound ?? how).then((from) => from && { ...how, ...from })));
+      const found = ({ sound, ...how }) => inTime(this.source(sound ?? how), until - WITHOUT - Date.now()).then((from) => from && { ...how, ...from });
+      const heard = await Promise.all(wanted.map((one) => found(one).catch(() => null)));
       const there = heard.filter(Boolean);
       // An engine took its time for a sentence, and meanwhile somebody threw.
       if (!counts()) return { played: false, why: "late" };
@@ -569,11 +548,6 @@ class PageSpeaker {
     } catch {
       return null;
     }
-  }
-
-  // The crowd is there before the first 180 is.
-  ready() {
-    if (this.told.leads && this.told.on && this.told.everything) this.source(crowdSound);
   }
 
   // Somebody has heard enough of what it says.

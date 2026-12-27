@@ -427,6 +427,7 @@ export default {
   "speaker_engine_costs": "{name} (may cost money)",
   "speaker_engine_limit": "Each word counts towards the monthly limit of this provider: {limit} characters.",
   "speaker_no_voice": "The browser's voice can't come from a speaker. Record or choose one under “Voice”, or choose one here.",
+  "speaker_no_names": "This voice says no names, so what comes from the speakers leaves them out. Choose a voice for them here, or one under “Voice” that learns the names of your players.",
   "speaker_voice_leaving": "What has no recording, such as a new name, comes in the voice {voice} here. ElevenLabs switches that one off on {date}, and then it may be missing or come in another voice. Choose another one before that.",
   "speaker_voice_over": "What has no recording, such as a new name, comes in the voice {voice} here. ElevenLabs had announced that it would switch that one off on {date}. HomeDarts still asks for it, but it may be missing or come in another voice. Choose another one.",
   "speaker_voice_refused": "What has no recording, such as a new name, is missing: ElevenLabs refuses {voice}, the voice for it. Choose another one.",

@@ -41,7 +41,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
 | `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
-| `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
+| `card-caller.js`, `caller-queue.js`, `caller-voice.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `voice-picker.js`, `voice-names.js`, `shared-voices.js`, `new-voice.js`, `library-voices.js`, `invent-voice.js`, `free-voice.js` | The voice of the caller in the settings: the voices that are there and the recording of a better one, the names, the voices of others, and the ways to a new voice, each a layer on the one before |
 | `own-name.js` | What the players card says of a name that somebody has spoken, after a rename, with the microphone for the new one |
 | `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
@@ -112,7 +112,8 @@ The page decides what is said and when, as it does for its own sound, and Home A
 - **Whatever waits asks again.** A play or a sound beside it may be taken back while the page waits for an engine, for Home Assistant or for the speaker. `counts()` of `SpeakerTurns` says so, and nothing begins after a wait without it.
 - **A call waits for no engine.** A sentence that Home Assistant is still saying in one go gives `later` instead of its cue sheet: the calls before it are played without it, and it comes by itself after them. Only the first one of a play waits, by `TAKE_AFAR`.
 - **Mixing leaves room for the rest of Home Assistant.** Whatever goes through many samples does so with `_pieces()` of `mixing.py`, which lets everybody else have a turn after each of them.
-- **What a page alone has, it brings:** the crowd, which the browser computes, and the sounds of a skin. Home Assistant names them by their hash and keeps them, and a page that hears `unknown_sound` brings them again.
+- **What a page alone has, it brings:** the sounds of a skin. Home Assistant names them by their hash and keeps them, and a page that hears `unknown_sound` brings them again. Every other sound is a file that ships with the integration, `desk-*.mp3` and `crowd-*.mp3`, and goes by its name.
+- **The words come in any case.** A sound that isn't there 0.4 seconds before the play has to begin is left out (`WITHOUT` in `speaker.js`, `_WITHOUT` in `speakers.py`), and the page hears of it as `missing`.
 - **`DELAYS` in `speakers.py`** says how late a kind of player is until somebody measures it. A better number is a change of one line, with its source in [the table for users](speakers.md#how-late-is-it).
 
 ### How a trick is found and shown

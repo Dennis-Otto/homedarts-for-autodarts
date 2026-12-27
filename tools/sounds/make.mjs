@@ -38,6 +38,8 @@ export const SOUNDS = {
   button: { make: button, level: -16, rate: 80 },
   "button-high": { make: () => button(true), level: -16, rate: 80 },
   "cheer-big": { make: () => joy(4, { count: 170, clap: 420, whistles: 2, seed: 90 }), level: -18.5, rate: 80 },
+  // The crowd of a 180, as loud as the call before it: nobody says anything just then.
+  "cheer-180": { make: () => joy(3.8, { count: 200, clap: 420, whistles: 2, seed: 180 }), level: VOICE, rate: 80 },
 };
 
 // So much of a loop is there twice, at each end, in seconds: a window of its exact length then goes round without a seam, wherever in it

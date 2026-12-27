@@ -5,7 +5,6 @@
  */
 
 import { CallerQueue } from "./caller-queue.js";
-import { makeCrowd } from "./crowd.js";
 import { BEHIND, Desk } from "./desk.js";
 import { isBand } from "./direction.js";
 import { COMMA } from "./joints.js";
@@ -235,8 +234,9 @@ export const callerVoice = {
   playing: null,
   rest: 0,
   words: null,
-  crowd: null,
   cheering: null,
+  // The crowd of a 180, which nobody sees coming, so it stays.
+  roar: null,
   // The sounds of the show, decoded, and all of them that came once as they came.
   show: new Map(),
   showFiles: new Map(),
@@ -518,7 +518,7 @@ function runs(parts) {
   return found;
 }
 
-const inTime = (loading, wait) =>
+export const inTime = (loading, wait) =>
   new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("The sound is late")), wait);
     loading.finally(() => clearTimeout(timer)).then(resolve, reject);
@@ -554,13 +554,21 @@ export const CROWD = 0.9;
 // So many milliseconds before the words, it groans or hushes.
 export const CROWD_AHEAD = 500;
 
-// Makes the crowd before somebody needs it. A browser that can't gets along without one.
-export const readyCrowd = () => (callerVoice.crowd ??= makeCrowd().catch(() => null));
+// The crowd of a 180, a sound that ships as those of the show do: no page has to make it, and no speaker waits for that.
+export const ROAR = "desk-cheer-180.mp3";
+export function loadRoar() {
+  const { context } = callerAudio;
+  const roar = (callerVoice.roar ??= fetchSound(shippedUrl(ROAR), shipped).then((data) => context.decodeAudioData(data)));
+  roar.catch(() => (callerVoice.roar = null));
+  return roar;
+}
+// Who laughs or cheers after so many milliseconds has not been listening.
+const PROMPT = 1000;
 
-// The crowd cheers, and goes on behind the calls that follow.
+// The crowd cheers, and goes on behind the calls that follow, which don't wait for one that is late.
 export async function cheer(volume) {
   const { context } = callerAudio;
-  const buffer = context && (await readyCrowd());
+  const buffer = context && (await inTime(loadRoar(), PROMPT).catch(() => null));
   if (buffer && callerAudio.unlocked) crowdPlays(buffer, context, volume);
 }
 
@@ -577,8 +585,6 @@ export const reactionFile = (name) => `crowd-${name}.mp3`;
 const reaction = (name) => loadSound(shippedUrl(reactionFile(name)), shipped, callerAudio.context);
 
 const REACTIONS = ["laugh", "groan", "applause", "hush"];
-// Who laughs after so many milliseconds has not got the joke.
-const PROMPT = 1000;
 
 // They are small, so they are there before the first joke is.
 export const loadReactions = () => callerAudio.context && Promise.allSettled(REACTIONS.map(reaction));

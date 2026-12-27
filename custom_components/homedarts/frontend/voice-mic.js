@@ -8,7 +8,6 @@
 
 import { callerVoice, playCall, silenceCaller } from "./caller-voice.js";
 import { sign } from "./signs.js";
-import { wavOf } from "./speaker.js";
 import { escapeHtml } from "./texts.js";
 import { spokenWords } from "./voice-take.js";
 
@@ -30,6 +29,27 @@ const MIC_RATE = 24000;
 const MIC_SECONDS = 10;
 
 const asBase64 = (buffer) => btoa(Array.from(new Uint8Array(buffer), (byte) => String.fromCharCode(byte)).join(""));
+
+// What was said, as a file: one channel of 16 bits.
+function waveFile(said, rate) {
+  const bytes = said.length * 2;
+  const file = new DataView(new ArrayBuffer(44 + bytes));
+  const words = (at, text) => [...text].forEach((letter, index) => file.setUint8(at + index, letter.charCodeAt(0)));
+  words(0, "RIFF");
+  file.setUint32(4, 36 + bytes, true);
+  words(8, "WAVEfmt ");
+  file.setUint32(16, 16, true);
+  file.setUint16(20, 1, true);
+  file.setUint16(22, 1, true);
+  file.setUint32(24, rate, true);
+  file.setUint32(28, rate * 2, true);
+  file.setUint16(32, 2, true);
+  file.setUint16(34, 16, true);
+  words(36, "data");
+  file.setUint32(40, bytes, true);
+  said.forEach((value, index) => file.setInt16(44 + index * 2, Math.max(-1, Math.min(1, value)) * 32767, true));
+  return file.buffer;
+}
 
 export class VoiceMic {
   // `host` is the element of the settings, which has the words, Home Assistant and the packs.
@@ -145,7 +165,7 @@ export class VoiceMic {
     const words = spokenWords(samples, sampleRate);
     if (!words) return null;
     const { said, loud } = words;
-    return { loud, file: wavOf({ sampleRate, length: said.length, numberOfChannels: 1, getChannelData: () => said }) };
+    return { loud, file: waveFile(said, sampleRate) };
   }
 
   // What somebody has just spoken, before anybody keeps it.

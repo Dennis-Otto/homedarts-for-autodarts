@@ -9,7 +9,7 @@ import { Audio, browser, say, settled, visible } from "./show.mjs";
 import { film } from "../../custom_components/homedarts/frontend/show/film.js";
 import { Sounds } from "../../custom_components/homedarts/frontend/show/sound.js";
 import { FADE, LONGEST, rankOf, Stage, wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
-import { Tension } from "../../custom_components/homedarts/frontend/show/tension.js";
+import { heartbeat, Tension, TENSION_CSS } from "../../custom_components/homedarts/frontend/show/tension.js";
 import { words } from "../../custom_components/homedarts/frontend/show/words.js";
 import { greatOf, worthText } from "../../custom_components/homedarts/frontend/games.js";
 
@@ -825,10 +825,10 @@ test("the edge of the scoreboard beats while a dart can win, and one hears it wi
   tension.set("leg");
   assert.deepEqual([glow(), played.length], [["tension leg"], 1]);
   assert.deepEqual(played[0].options, { key: "tension", loop: true, volume: 0.35 });
-  // Two beats and a pause, never too loud for the speakers.
+  // A pause and two beats, never too loud for the speakers.
   const data = played[0].sound.getChannelData(0);
   const most = (from, to) => data.slice(from * 24000, to * 24000).reduce((sum, one) => Math.max(sum, Math.abs(one)), 0);
-  assert.ok(most(0, 0.25) > 0.4 && most(0.3, 0.52) > 0.3 && most(0.6, 1.2) === 0 && most(0, 1.2) <= 1);
+  assert.ok(most(0, 0.6) === 0 && most(0.6, 0.85) > 0.4 && most(0.9, 1.12) > 0.3 && most(0, 1.2) <= 1);
   tension.set("match");
   assert.deepEqual([glow(), played[0].stopped, played[1].options.volume], [["tension match"], true, 0.55]);
   on = false;
@@ -850,6 +850,37 @@ test("the edge of the scoreboard beats while a dart can win, and one hears it wi
   assert.equal(played[2].options.volume, 0.35);
   tension.set(null);
   assert.deepEqual(glow(), []);
+});
+
+test("one hears the heart on a phone, and on a large loudspeaker it is as soft and as deep as without its overtones", async (t) => {
+  process.env.SOUND_RATE = "24000";
+  const { filter, loudness } = await import("../../tools/sounds/dsp.mjs");
+  const context = new Audio();
+  const of = (...how) => heartbeat(context, ...how).getChannelData(0);
+  const loud = (data) => loudness({ left: data, right: data, length: data.length });
+  // A phone leaves out what is below its small speaker, and so does a tablet a little further down.
+  const above = (data, from) => loud(filter(data, "high", from));
+  t.after(() => delete window.matchMedia);
+  const asked = [];
+  const on = (touch) => {
+    window.matchMedia = (query) => (asked.push(query), { matches: touch });
+    return of();
+  };
+  const [deep, phone, large] = [of({ deep: 1, high: 0 }), on(true), on(false)];
+  assert.deepEqual(asked, ["(pointer: coarse)", "(pointer: coarse)"]);
+  for (const [from, more] of [[500, 18], [250, 12]]) assert.ok(above(phone, from) > above(deep, from) + more, `${from}: ${above(phone, from)} after ${above(deep, from)}`);
+  // A tablet may have a large loudspeaker beside it, which plays the deep tone as well.
+  assert.ok(loud(phone) <= loud(deep) + 2, `${loud(phone)} after ${loud(deep)}`);
+  assert.ok(Math.abs(loud(large) - loud(deep)) < 0.5, `${loud(large)} instead of ${loud(deep)}`);
+  assert.ok(above(large, 250) < above(phone, 250) - 8, "a knock instead of a heart");
+  // Loud enough there before a dart for the match, below the voice of the caller, which has -22 above
+  // 500 Hz and -16 in all, and nothing is cut off. The page plays it with this volume.
+  const last = phone.map((value) => value * 0.55);
+  assert.ok(above(last, 500) > -29 && above(last, 500) < -26, `${above(last, 500)}`);
+  assert.ok(loud(last) < -17.5 && Math.max(...last.map(Math.abs)) < 0.9, `${loud(last)}`);
+  // It begins with its pause, as the edge does: the first beat covers no word that comes with it.
+  for (const one of [phone, large]) assert.equal(Math.max(...one.subarray(0, 0.6 * 24000).map(Math.abs)), 0);
+  assert.match(TENSION_CSS({}), /animation: tension 1\.2s ease-in-out -0\.6s infinite/);
 });
 
 test("the second screen says in words what the confetti is for", () => {

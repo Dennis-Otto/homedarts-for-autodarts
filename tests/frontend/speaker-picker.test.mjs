@@ -17,7 +17,7 @@ const PIPER = { engine: "tts.piper", name: "Piper", at_home: true, costs: false,
 const CLOUD = { engine: "tts.cloud", name: "Cloud", at_home: false, costs: true, limit: 1500 };
 const BEEPS = [0, 1000, 2000, 3000];
 
-async function picker(t, { boards = [DEVICE], context, admin = true, settings = {}, players = [HOMEPOD, SONOS], engines = [PIPER, CLOUD], twice = [], refuse = null, beeps = { played: true, beeps: BEEPS } } = {}) {
+async function picker(t, { boards = [DEVICE], context, admin = true, settings = {}, players = [HOMEPOD, SONOS], engines = [PIPER, CLOUD], twice = [], names = () => null, refuse = null, beeps = { played: true, beeps: BEEPS } } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 9_000_000 });
   const asked = [];
   let kept = { ...SETTINGS, ...settings };
@@ -34,11 +34,11 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
         return beeps;
       }
       if (message.type === "homedarts/set_speaker") {
-        const { type: _, device_id: __, language: ___, delays = {}, ...change } = message;
+        const { type: _, device_id: __, language: ___, pack: ____, delays = {}, ...change } = message;
         const all = Object.entries({ ...kept.delays, ...delays }).filter(([, delay]) => delay !== null);
         kept = { ...kept, ...change, delays: Object.fromEntries(all) };
       }
-      return { settings: kept, players, engines: [...engines], twice };
+      return { settings: kept, players, engines: [...engines], twice, names: await names(message, kept) };
     },
   };
   const element = document.createElement(SPEAKER_FIELD_ELEMENT);
@@ -52,7 +52,7 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
     else field.value = value;
     field.dispatchEvent(new window.Event("change", { bubbles: true }));
     await settle();
-    const { type, device_id: _, language: __, ...change } = asked.at(-1);
+    const { type, device_id: _, language: __, pack: ___, ...change } = asked.at(-1);
     return type === "homedarts/set_speaker" ? change : type;
   };
   const press = async (name) => {
@@ -143,6 +143,37 @@ test("the list says what comes from there, by the slowest speaker", async (t) =>
   assert.deepEqual(await chosen([SONOS.entity_id]), ["Fast enough for everything"]);
   assert.deepEqual(await chosen([SONOS.entity_id, HOMEPOD.entity_id]), ["Single darts would come too late"]);
   assert.deepEqual(await chosen([SONOS.entity_id], { delays: { [SONOS.entity_id]: 4000 } }), ["Too slow to keep up"]);
+});
+
+test("the settings say when the voice knows no names, and who could say them", async (t) => {
+  const NAMELESS = "This voice says no names, so what comes from the speakers leaves them out. Choose a voice for them here, or one under “Voice” that learns the names of your players.";
+  // Home Assistant answers for a voice as it is asked, and the slow one is over by the time it does.
+  let slow;
+  const names = ({ pack = null }, { engine }) => (pack === "slow" ? new Promise((done) => (slow = done)) : pack && (pack === "mine" || engine !== null));
+  const { element, asked, says, changes } = await picker(t, { context: { device: DEVICE, pack: "bought" }, settings: { speakers: [SONOS.entity_id] }, names });
+  assert.deepEqual([asked[0].pack, says(".box"), says(".error")], ["bought", [NAMELESS], []]);
+  await changes("engine", "tts.piper");
+  assert.deepEqual([asked.at(-1).pack, says(".box")], ["bought", []]);
+  await changes("engine", "");
+  assert.deepEqual(says(".box"), [NAMELESS]);
+  // Another voice is another question, but the list stays there meanwhile.
+  element.context = { device: DEVICE, pack: "slow" };
+  await settle();
+  assert.deepEqual([asked.at(-1).pack, says(".voice").length], ["slow", 2]);
+  element.context = { device: DEVICE, pack: "mine" };
+  await settle();
+  slow(false);
+  await settle();
+  assert.deepEqual([asked.at(-1).pack, says(".box")], ["mine", []]);
+  // The form tells the same again with every change of something else.
+  const count = asked.length;
+  element.context = { device: DEVICE, pack: "mine" };
+  await settle();
+  assert.equal(asked.length, count);
+  // The browser's voice says why nothing at all comes from there.
+  element.context = { device: DEVICE, pack: "browser" };
+  await settle();
+  assert.deepEqual([asked.at(-1).pack, says(".box"), says(".error").length], [undefined, [], 1]);
 });
 
 test("the settings warn of what nobody would hear, or would hear twice", async (t) => {

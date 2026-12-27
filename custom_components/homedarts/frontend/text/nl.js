@@ -424,6 +424,7 @@ export default {
   "speaker_engine_costs": "{name} (kan geld kosten)",
   "speaker_engine_limit": "Elk woord telt mee voor de maandlimiet van deze aanbieder: {limit} tekens.",
   "speaker_no_voice": "De stem van de browser kan niet uit een luidspreker komen. Neem er bij ‘Stem’ een op of kies er een, of kies er hier een.",
+  "speaker_no_names": "Deze stem zegt geen namen, dus die ontbreken in wat uit de luidsprekers komt. Kies hier een stem voor de namen, of bij ‘Stem’ een stem die de namen van je spelers leert.",
   "speaker_voice_leaving": "Wat geen opname heeft, zoals een nieuwe naam, komt hier met de stem {voice}. ElevenLabs schakelt die op {date} uit, en dan ontbreekt het misschien of komt het met een andere stem. Kies vóór die dag een andere.",
   "speaker_voice_over": "Wat geen opname heeft, zoals een nieuwe naam, komt hier met de stem {voice}. ElevenLabs had aangekondigd die op {date} uit te schakelen. HomeDarts vraagt er nog steeds om, maar het ontbreekt misschien of komt met een andere stem. Kies een andere.",
   "speaker_voice_refused": "Wat geen opname heeft, zoals een nieuwe naam, ontbreekt: ElevenLabs weigert {voice}, de stem daarvoor. Kies een andere.",

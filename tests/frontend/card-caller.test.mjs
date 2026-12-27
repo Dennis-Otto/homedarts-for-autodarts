@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 import { $, loadCards, makeHass, mount, READY, settle, signed, text, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
+const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, nextSound, playSounds, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
   await loadCards();
 
 // A browser with a voice: what it is told to say, until somebody ends it.
@@ -84,7 +84,9 @@ function loaded(kept = {}, { state = "running", voices, speaks = true, sounds = 
   silenceCaller();
   heard.length = 0;
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  Object.assign(callerVoice, { crowd: null, sounded: 0 });
+  callerVoice.sounded = 0;
+  callerVoice.show.clear();
+  callerVoice.roar = null;
   callerVoice.ahead.clear();
   callerVoice.files.clear();
   callerVoice.sounds.clear();
@@ -567,7 +569,7 @@ test("a browser that never tells the end of its words doesn't stop the caller", 
 
 test("the crowd cheers after the call of a 180 and goes on behind the next one", async () => {
   const { card, shows, tap } = scoreboard({ caller_volume: 50 });
-  callerVoice.crowd = Promise.resolve({ duration: 3 });
+  callerVoice.roar = Promise.resolve({ duration: 3 });
   tap();
   await ends();
   await shows(T180);
@@ -592,11 +594,29 @@ test("the crowd cheers after the call of a 180 and goes on behind the next one",
   card.remove();
 });
 
+test("a crowd that doesn't arrive holds up no call", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { card, shows, tap } = scoreboard();
+  callerVoice.roar = new Promise(() => {});
+  tap();
+  await ends();
+  await shows(T180);
+  await ends();
+  await shows(x01(40, [], { player: 2, name: "Sam", checkout: "D20" }));
+  t.mock.timers.tick(999);
+  await settle();
+  assert.deepEqual(words(), ["Caller on", "180"]);
+  t.mock.timers.tick(1);
+  await settle();
+  assert.deepEqual([words(), callerAudio.context.started.length], [["Sam, you require 40"], 0]);
+  card.remove();
+});
+
 test("no crowd where a film or a skin has a sound of its own, where nobody wants it, or without an engine for it", async () => {
   const after = async (config, before = () => {}) => {
     loaded();
     const { card, shows, tap } = scoreboard(config);
-    callerVoice.crowd = Promise.resolve({ duration: 3 });
+    callerVoice.roar = Promise.resolve({ duration: 3 });
     tap();
     await ends();
     await shows(T180);
@@ -610,11 +630,11 @@ test("no crowd where a film or a skin has a sound of its own, where nobody wants
   assert.equal((await after({})).length, 1);
   assert.equal((await after({ call_sounds: false })).length, 0);
   assert.equal((await after({}, (card) => card._showtime.sound())).length, 0);
-  assert.equal((await after({}, () => (callerVoice.crowd = Promise.resolve(null)))).length, 0);
+  assert.equal((await after({}, () => (callerVoice.roar = Promise.resolve(null)))).length, 0);
   assert.equal((await after({}, () => (callerAudio.unlocked = false))).length, 0);
   // One that begins while the crowd cheers makes it stop.
   const { card, shows, tap } = scoreboard();
-  callerVoice.crowd = Promise.resolve({ duration: 3 });
+  callerVoice.roar = Promise.resolve({ duration: 3 });
   tap();
   await ends();
   await shows(T180);
@@ -1040,7 +1060,7 @@ test("a card that Home Assistant hasn't given its states yet doesn't mind the so
 test("the crowd gets quiet behind the sounds of a pack as well", async () => {
   const home = inHome(["180", "yr_40", "sam", "caller_on"]);
   const { shows, tap } = scoreboard({ caller_voice: "home" }, home);
-  callerVoice.crowd = Promise.resolve({ file: "/media/crowd.mp3" });
+  callerVoice.roar = Promise.resolve({ file: "/media/crowd.mp3" });
   const turns = async () => {
     for (let turn = 0; turn < 20; turn += 1) await settle();
     return started.splice(0);
@@ -1066,44 +1086,6 @@ test("a call that is cut off fades out, and doesn't click", async () => {
   callerAudio.context.currentTime = 3;
   tap();
   assert.deepEqual([source.gain.gain.levels, source.stopped], [[0], 3.12]);
-});
-
-test("the crowd is made of sixty voices, a roar, hands and a whistle, by the engine of the browser", async () => {
-  const made = {};
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {} });
-  const node = (kind) => {
-    made[kind] = (made[kind] ?? 0) + 1;
-    return {
-      ...{ gain: param(), frequency: param(), detune: param(), Q: param(), pan: param(), threshold: param(), ratio: param(), playbackRate: param() },
-      ...{ connect() {}, start() {}, stop() {}, setPeriodicWave: (wave) => assert.ok(wave.every((part) => part.every(Number.isFinite))) },
-    };
-  };
-  const kinds = ["Oscillator", "Gain", "BiquadFilter", "StereoPanner", "Convolver", "DynamicsCompressor", "BufferSource"];
-  class Offline {
-    constructor(channels, length, sampleRate) {
-      Object.assign(this, { channels, length, sampleRate, destination: {} });
-      for (const kind of kinds) this[`create${kind}`] = () => node(kind);
-    }
-
-    createPeriodicWave = (...parts) => parts;
-
-    createBuffer(channels, length) {
-      const sides = Array.from({ length: channels }, () => new Float32Array(length));
-      return { getChannelData: (side) => sides[side] };
-    }
-
-    startRendering = async () => ({ duration: this.length / this.sampleRate });
-  }
-  window.OfflineAudioContext = Offline;
-  assert.deepEqual(await makeCrowd(), { duration: 3.8 });
-  assert.equal(made.Oscillator, 60 + 12 + 2);
-  assert.equal(made.BufferSource, 70 + 1);
-  window.OfflineAudioContext = class extends Offline {
-    startRendering = () => Promise.reject(new Error("Out of memory"));
-  };
-  assert.equal(await readyCrowd(), null);
-  delete window.OfflineAudioContext;
-  assert.equal(await makeCrowd(), null);
 });
 
 test("a dart ends what the player had to know before it, in every voice, also with nothing new to say", async () => {

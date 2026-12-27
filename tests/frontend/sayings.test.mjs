@@ -75,7 +75,7 @@ function anew() {
   forgetBooks();
   heard.length = 0;
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  Object.assign(callerVoice, { crowd: Promise.resolve(null), cheering: null, sounded: 0 });
+  Object.assign(callerVoice, { cheering: null, sounded: 0 });
   callerVoice.sounds.clear();
   callerVoice.files.clear();
   window.localStorage.clear();
