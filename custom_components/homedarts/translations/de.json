@@ -1215,6 +1215,9 @@
     "voice_pack_limit": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst, nächsten Monat oder mit einem höheren Limit."
     },
+    "voice_pack_limit_sooner": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt. Für den Rest brauchst du ein höheres Limit, bevor ElevenLabs diese Stimme abschaltet: Nächsten Monat gibt es sie nicht mehr."
+    },
     "voice_pack_limit_later": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest kommt nächsten Monat von selbst."
     },

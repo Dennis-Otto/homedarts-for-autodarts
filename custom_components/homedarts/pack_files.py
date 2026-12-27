@@ -77,11 +77,14 @@ class Voice:
 class Sound:
     """What a sound says, in which mood it was asked for, None in a pack from before the
     moods, and the checksum and the size of its file, None where nobody kept them: a file
-    with others is somebody's own."""
+    with others is somebody's own. `by` is who has said it, see Recipe.who, of a dialogue
+    with the second voice alone: that one belongs to whoever has paid for it, whatever the
+    pack is asked for since."""
 
     say: str
     mood: Mood | None = None
     audio: str | None = None
+    by: str | None = None
 
 
 def checksum(audio: bytes) -> str:
@@ -128,12 +131,19 @@ class Recipe:
             other.feeling,
         )
 
+    def who(self, voice: Voice) -> str:
+        """Who says a dialogue in a pack of this voice: its engine with its model, and the
+        voice, or the language where it has only one."""
+        one = voice.voice or voice.language
+        return " ".join(filter(None, (self.platform, self.model, one)))
+
     def lacks(
         self, calls: Iterable[Call], files: Iterable[str], new: Recipe | None = None
     ) -> list[Call]:
         """The calls of which the pack has no file, or one with other words or another
-        mood than asked for now, or by a `new` recipe. A file that the recipe doesn't know
-        stays as it is."""
+        mood than asked for now, or by a `new` recipe. A dialogue is lacking only where it
+        has other words or somebody else has said it: in another mood it is as good, and
+        costs nothing again. A file that the recipe doesn't know stays as it is."""
         there = set(files)
         sounds = self.sounds or {}
         way = (new or self).way
@@ -142,17 +152,18 @@ class Recipe:
             self.platform,
             self.model,
         )
+
+        def differs(known: Sound, call: Call) -> bool:
+            if call.by is not None:
+                return (known.by, _plain(known.say)) != (call.by, _plain(call.text))
+            said = known.say, self.way(known.mood)
+            return other or said != (call.text, way(call.mood))
+
         return [
             call
             for call in calls
             if call.file not in there
-            or (
-                (known := sounds.get(call.file)) is not None
-                and (
-                    other
-                    or (known.say, self.way(known.mood)) != (call.text, way(call.mood))
-                )
-            )
+            or ((known := sounds.get(call.file)) is not None and differs(known, call))
         ]
 
     def version(self, file: str) -> str:
@@ -165,6 +176,11 @@ class Recipe:
             return f"?{sound.audio}"
         way = json.dumps(self.way(sound.mood).kept(), sort_keys=True)
         return f"?{crc32(f'{sound.say} {way}'.encode()):x}"
+
+
+def _plain(text: str) -> str:
+    """The words of a dialogue alone: how loud its mood is changes a mark behind them."""
+    return " ".join(re.findall(r"\w+", text)).casefold()
 
 
 # How many characters new names may use in a month at an engine that somebody may pay for,
@@ -436,12 +452,16 @@ def _word(saved: object) -> str | None:
 def read_recipe(saved: dict[str, Any]) -> Recipe:
     """A recipe from its file, without whatever of it can't be."""
     feeling = saved.get("feeling")
+    sounds = _read_sounds(saved.get("sounds"))
+    if sounds is not None:
+        talks = _read_sounds(saved.get("dialogues")) or {}
+        sounds |= {file: one for file, one in talks.items() if one.by is not None}
     return Recipe(
         _word(saved.get("platform")),
         _word(saved.get("name")),
         Feeling(str(feeling)) if feeling in Feeling else None,
         read_ways(saved.get("moods")),
-        _read_sounds(saved.get("sounds")),
+        sounds,
         model if (model := _word(saved.get("model"))) in EXPRESSIVE else None,
         read_numbers(saved.get("settings")),
         _read_day(saved.get("until")),
@@ -462,12 +482,13 @@ def _read_sounds(saved: object) -> dict[str, Sound] | None:
     found = {}
     for file, sound in saved.items():
         said = sound if isinstance(sound, dict) else {"say": sound}
-        say, mood, audio = (said.get(key) for key in ("say", "mood", "audio"))
+        say, mood, audio, by = (said.get(key) for key in ("say", "mood", "audio", "by"))
         if isinstance(say, str) and _whole(file) and _whole(say):
             found[file] = Sound(
                 say,
                 Mood(str(mood)) if mood in Mood else None,
                 audio if isinstance(audio, str) and CHECKSUM.fullmatch(audio) else None,
+                by if isinstance(by, str) and _whole(by) else None,
             )
     return found
 
@@ -517,7 +538,9 @@ def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
 
 def recipe_text(mark: Mark) -> str:
     """The recipe of a pack, for people to read as well. One that never knew its sounds
-    goes on saying nothing of them."""
+    goes on saying nothing of them. The dialogues have a place of their own: a release from
+    before them removes every sound of the recording that it doesn't say itself, and whoever
+    goes back to one would pay for them once more, if anybody still says them."""
     recipe = mark.recipe
     kept = {
         "version": 1,
@@ -532,7 +555,10 @@ def recipe_text(mark: Mark) -> str:
     if recipe.until is not None:
         kept["until"] = recipe.until.isoformat()
     if recipe.sounds is not None:
-        kept["sounds"] = _sounds(recipe.sounds)
+        both = recipe.sounds.items()
+        kept["sounds"] = _sounds({file: one for file, one in both if one.by is None})
+        if talks := {file: one for file, one in both if one.by is not None}:
+            kept["dialogues"] = _sounds(talks)
     return json.dumps(kept, ensure_ascii=False, indent=1)
 
 

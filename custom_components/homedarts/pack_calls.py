@@ -15,7 +15,7 @@ from .ago import WORDS
 from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
-from .sayings import UNFILTERED, recordings
+from .sayings import UNFILTERED, dialogue_recordings, recordings
 from .spelling import spelled, well_said
 from .takes import DRAWN, LEG, PARTY_TAKES, TAKEN_LEGS, TAKES, Take
 
@@ -106,6 +106,8 @@ class Call:
     mood: Mood = Mood.CALM
     # The words for an engine that acts, where they differ.
     drawn: str = ""
+    # Who says it, of a dialogue with the second voice, see Recipe.who.
+    by: str | None = None
 
 
 def _mood(key: str) -> Mood:
@@ -326,6 +328,26 @@ def pack_calls(
     return [_for_engine(call, language, voice, feeling, acts) for call in calls]
 
 
+def dialogue_calls(
+    language: str,
+    feeling: Feeling,
+    *,
+    acts: bool = False,
+    cheek: str | None = None,
+    voice: str | None = None,
+) -> list[Call]:
+    """What it says for the dialogues with the second voice, which come behind everything
+    else, as nobody hears them yet."""
+    if feeling is Feeling.SOBER or cheek is None:
+        return []
+    return [
+        _for_engine(
+            Call(one.key, one.text, Mood(one.mood)), language, voice, feeling, acts
+        )
+        for one in dialogue_recordings(language, cheek)
+    ]
+
+
 def _for_engine(
     call: Call, language: str, voice: str | None, feeling: Feeling, acts: bool
 ) -> Call:
@@ -337,9 +359,14 @@ def _for_engine(
     return replace(call, text=words, mood=mood, drawn="")
 
 
-# The files of all calls of a recorded pack, whatever its language.
-CALLS = frozenset(
+# The files of the dialogues, whatever their language, and of all calls of a recorded pack.
+DIALOGUES = frozenset(
+    call.file
+    for language in LANGUAGES
+    for call in dialogue_calls(language, Feeling.LIVELY, cheek=UNFILTERED)
+)
+CALLS = DIALOGUES | {
     call.file
     for language in LANGUAGES
     for call in pack_calls(defaultdict(str), language, Feeling.LIVELY, cheek=UNFILTERED)
-)
+}

@@ -19,7 +19,7 @@ from collections.abc import Collection, Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from .moods import Feeling, Mood, felt
-from .pack_calls import CALLS, Call
+from .pack_calls import CALLS, DIALOGUES, Call
 from .pack_files import UNSAID, Mark, Recipe, name_files, whose
 from .spelling import plain
 
@@ -175,14 +175,17 @@ class Names:
     def around(self, calls: list[Call]) -> list[Call]:
         """The names in their turn with the calls of a pack: every name once, then what a
         game needs most, and only then the other tones, without which a name is heard as
-        well. Those that wait come before the sayings, which nobody misses."""
+        well. Those that wait come before the sayings, which nobody misses, and the dialogues,
+        which nobody hears yet, behind everything."""
         first = self.first.says
         soon = [call for key, call in first.items() if key not in self.wait]
         later = [call for key, call in first.items() if key in self.wait]
         rest = [call for key, call in self.says.items() if key not in first]
         sayings = (at for at, call in enumerate(calls) if call.file.startswith("say_"))
         at = next(sayings, len(calls))
-        return [*soon, *calls[:at], *later, *calls[at:], *rest]
+        last = [call for call in calls if call.file in DIALOGUES]
+        said = calls[at : len(calls) - len(last)]
+        return [*soon, *calls[:at], *later, *said, *rest, *last]
 
     def only(self, keys: Container[str]) -> Names:
         says = {key: call for key, call in self.says.items() if key in keys}

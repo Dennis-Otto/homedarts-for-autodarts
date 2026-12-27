@@ -1215,6 +1215,9 @@
     "voice_pack_limit": {
       "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto espera a que vuelvas a grabar, el mes que viene o con un límite más alto."
     },
+    "voice_pack_limit_sooner": {
+      "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda. Para el resto hace falta un límite más alto antes de que ElevenLabs apague esta voz: el mes que viene ya no estará."
+    },
     "voice_pack_limit_later": {
       "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto llega solo el mes que viene."
     },

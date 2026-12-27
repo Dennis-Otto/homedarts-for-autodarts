@@ -80,6 +80,13 @@ PACK = "Alan low en-GB"
 LOOKED_FOR = {"180", "60", "45", "gameshot", "draw", "leg_draw"}
 
 
+@pytest.fixture(autouse=True)
+def no_dialogues():
+    """Those with the second voice, which come by themselves, are in test_second_voice.py."""
+    with patch.object(pack_recording, "dialogue_calls", return_value=[]):
+        yield
+
+
 @pytest.fixture
 def told():
     """What a pack says here: a third of the calls and the sayings, in their order. That is
@@ -338,6 +345,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     complete |= {
         "borrowed": False,
         "bots": None,
+        "second": None,
         "mine": [],
         "people": [],
         "ahead": None,

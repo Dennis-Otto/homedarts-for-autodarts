@@ -731,7 +731,9 @@ test("a saying that is taken back leaves the film of its visit alone", () => {
 // -- the words -----------------------------------------------------------------------------------
 
 const PYTHON = new URL("../../custom_components/homedarts/sayings/", import.meta.url);
-const sayings = ["de", "en", "es", "fr", "nl"].flatMap((lang) => JSON.parse(readFileSync(new URL(`${lang}.json`, PYTHON), "utf8")));
+const entries = ["de", "en", "es", "fr", "nl"].flatMap((lang) => JSON.parse(readFileSync(new URL(`${lang}.json`, PYTHON), "utf8")));
+// The dialogues have turns instead, which no screen says yet.
+const sayings = entries.filter(({ say }) => say);
 
 test("every mood of the sayings has a tone, and every crowd a sound", () => {
   assert.deepEqual(new Set(sayings.map(({ mood }) => mood)), new Set(Object.keys(TONES)));

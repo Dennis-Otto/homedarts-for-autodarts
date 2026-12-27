@@ -1215,6 +1215,9 @@
     "voice_pack_limit": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest waits until you record again, next month or with a higher limit."
     },
+    "voice_pack_limit_sooner": {
+      "message": "The limit of {limit} characters for this month is reached. What is recorded stays. The rest needs a higher limit before ElevenLabs switches this voice off: next month, it is gone."
+    },
     "voice_pack_limit_later": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest follows next month by itself."
     },

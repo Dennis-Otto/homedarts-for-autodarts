@@ -479,8 +479,13 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | auch mit den frechen | 38.500 |
 | ohne Filter | 42.500 |
 | **Party** statt **Lebendig**, dazu | 1.700 |
+| Die netten Gespräche von zwei Kommentatoren, dazu | 5.300 |
+| die netten und die frechen | 7.900 |
+| alle, auch die ohne Filter | 9.800 |
 
 Namen zählt die Tabelle nicht mit: Jeder eurer Spieler kommt einmal mit etwa 75 Zeichen dazu, mit **Party** mit etwa 90. Und ohne Sprüche sind es bei **Party** nur etwa 850 mehr.
+
+**Die Gespräche hörst du noch nicht.** Der zweite Kommentator, ein trockener Experte, kommt mit einer der nächsten Versionen. Aufnehmen kannst du sie schon jetzt, denn die *Default Voices* von ElevenLabs gehen nur noch bis zum 31. Dezember 2026: Tippe neben der Stimme auf **Gespräche aufnehmen**, dort steht auch, wie viele Zeichen es sind, bei **Party** etwa ein Zehntel mehr. Beide Kommentatoren sprechen dann mit dieser Stimme. Die Zahl richtet sich nach dem Preis, den Home Assistant kennt: Nennt dein Konto bei ElevenLabs für die Stimme oder das Modell einen anderen, zählt der, immer innerhalb deines monatlichen Limits. Mit einer anderen Stimmung fehlt keines von ihnen, und wenn du ein anderes Modell probierst und zurückkehrst, sind sie noch da, außer du hast sie damit neu aufgenommen. Bei einer Stimme, die etwas kosten kann, kommen die Gespräche nie von selbst, und keine andere Zahl enthält sie. Eine Stimme zu Hause nimmt sie nicht gleich beim Tippen auf, sondern danach von selbst, solange niemand spielt.
 
 Die Zeichen eines kostenlosen Kontos reichen also im ersten Monat für die Namen, alle Punkte und die ersten Sprüche, und in den Monaten danach für den Rest. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 

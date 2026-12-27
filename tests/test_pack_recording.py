@@ -78,6 +78,7 @@ def few():
 
     with (
         patch.object(pack_recording, "pack_calls", of_these),
+        patch.object(pack_recording, "dialogue_calls", return_value=[]),
         patch.object(pack_recording, "BREATH", 0),
     ):
         yield

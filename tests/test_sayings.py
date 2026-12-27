@@ -84,7 +84,7 @@ SWEARING = re.compile(
     r"schei(?:ß|ss)|verdammt|arsch|fresse|verkack|versaut|bekackt|geil\b|beschissen"
     r"|shit|fuck|bloody|damn|arse|bugger|\bsod\b|\bhell\b|bastard|piss|crap"
     r"|\bjod(?:er|ido|ida)|coño|mierda|puta|puto|hostia|cojon|cagado"
-    r"|putain|merde|bordel|merdé|conneries|\bchier|\bje me fous|\bcul\b"
+    r"|putain|merde|bordel|merdé|conneries|\bchi(?:er|ant)|\bje me fous|\bcul\b"
     r"|\bkut|klote|verdom|verkloot|\blul\b|\breet\b|opzouten",
     re.IGNORECASE,
 )
@@ -103,7 +103,8 @@ def test_the_words_of_a_language_can_be_said(language):
     """Each short enough to be heard once over a noisy room, with a mood and a crowd that
     everybody knows, and an identifier that a sound can be named after."""
     entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
-    assert len(entries) == len(WORDS[language])
+    # The others are the dialogues, see test_second_voice.py.
+    assert sum("say" in entry for entry in entries) == len(WORDS[language])
     said = [saying.say for saying in WORDS[language]]
     assert len(set(said)) == len(said)
     for saying in WORDS[language]:

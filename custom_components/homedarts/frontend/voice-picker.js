@@ -267,10 +267,19 @@ export function voiceElements(Base) {
     set hass(hass) {
       const engines = this._engineIds(hass);
       const changed = this._opened && engines !== this._engineIds(this._hass);
+      const bolder = this._packs && this._levels(hass) !== this._levels(this._hass);
       this._hass = hass;
       this._follow();
       // An engine that somebody has just set up in another tab.
       if (changed) this._loadEngines();
+      // What a voice lacks, and what that costs, goes by how far the caller may go.
+      if (bolder) this._loadPacks();
+    }
+
+    // How cheeky the caller may be on each board of the home, whichever screen says so.
+    _levels(hass) {
+      const boards = Object.values(hass.entities).filter(({ platform, translation_key: key }) => platform === "homedarts" && key === "practice_remaining");
+      return JSON.stringify(boards.map(({ entity_id: id }) => hass.states[id]?.attributes.household?.sayings));
     }
 
     _press(time) {
@@ -786,9 +795,10 @@ export function voiceElements(Base) {
     }
 
     // A pack of an engine that may cost needs a limit first, also one of an automation.
-    async _complete({ pack, bots }) {
+    async _complete({ pack, bots, second }) {
       const { budget } = this._packs.find((one) => one.pack === pack);
-      const what = bots ? { pack, bots: true } : { pack };
+      // Nobody pays more for the dialogues than what the button has said.
+      const what = { pack, ...(bots && { bots: true }), ...(second && { second: Number(second) }) };
       if (budget && budget.limit === null) {
         this._limitOf = pack;
         this._recordsThen = what;
@@ -816,6 +826,9 @@ export function voiceElements(Base) {
           this._former = former;
           this._chooseSoon(answer.pack);
         }
+      } else if (what.second !== undefined) {
+        // They cost more by now, and the button says so.
+        await this._loadPacks();
       }
       this._draw();
     }
@@ -935,7 +948,7 @@ export function voiceElements(Base) {
     }
 
     _packRow(one, own, recording) {
-      const { pack, size, sounds, recorded, missing, budget, bots, refused, voice_refused: silent, until, mine, own: files, origin } = one;
+      const { pack, size, sounds, recorded, missing, budget, bots, second, refused, voice_refused: silent, until, mine, own: files, origin } = one;
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
       const from = this._from(origin);
       if (from) words.push(from);
@@ -947,9 +960,15 @@ export function voiceElements(Base) {
         const fits = budget.limit === null ? null : this._fits(budget.missing, budget, this._accountOf(budget));
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
-      // The numbers are then what it counts at the least, also those of the names of the bot.
-      if (budget?.sure === false && (missing || bots?.names) && !gone) words.push(this._t("voice_lacks_unsure"));
+      // The numbers are then what it counts at the least, also those of the names of the bot and of the dialogues.
+      if (budget?.sure === false && (missing || bots?.names || second) && !gone) words.push(this._t("voice_lacks_unsure"));
       if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
+      if (second) {
+        words.push(this._t("voice_second_later"));
+        const fits = budget.limit === null ? null : this._fits(second.characters, budget, this._accountOf(budget));
+        if (fits !== null) words.push(this._t("voice_second_fits", this._numbers({ count: fits })));
+        if (until) words.push(this._t("voice_second_until", { date: this._day(until) }));
+      }
       if (files) words.push(this._t("voice_own", { count: files }));
       words.push(...this._whole.words(one));
       if (refused) words.push(this._t("voice_takes_refused"));
@@ -967,6 +986,12 @@ export function voiceElements(Base) {
         this._admin && bots?.names && !recording
           ? `<button type="button" data-do="_complete" data-bots="yes" data-pack="${escapeHtml(pack)}" data-focus="bots of ${escapeHtml(pack)}">` +
             `${escapeHtml(this._t("voice_bots", this._numbers({ count: bots.names, characters: bots.characters })))}</button>`
+          : "";
+      // Nor for the dialogues, which wait for the second voice.
+      const talks =
+        this._admin && second && !recording
+          ? `<button type="button" data-do="_complete" data-second="${second.characters}" data-pack="${escapeHtml(pack)}" data-focus="second of ${escapeHtml(pack)}">` +
+            `${escapeHtml(this._t("voice_second", this._numbers({ count: second.sounds, characters: second.characters })))}</button>`
           : "";
       const limit =
         this._admin && budget
@@ -993,7 +1018,7 @@ export function voiceElements(Base) {
       const follows = this._admin && budget ? this._follows(one.successor, budget.engine, `follows ${pack}`) : "";
       const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
       const along = this._asks === `own/${pack}` ? this._alongBox(one) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + goesOn + more, note) + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
+      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + talks + goesOn + more, note) + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.
@@ -1007,8 +1032,8 @@ export function voiceElements(Base) {
     }
 
     // Whoever pays for a month alone hears in time what their voice doesn't learn any more later.
-    _before({ borrowed, missing }) {
-      return borrowed ? this._t(missing ? "voice_before_missing" : "voice_before_full") : "";
+    _before({ borrowed, missing, second }) {
+      return borrowed ? this._t(missing || second ? "voice_before_missing" : "voice_before_full") : "";
     }
 
     _button(action, words, focus, data, more = "", values = {}, mark = "") {

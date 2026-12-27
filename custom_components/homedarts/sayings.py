@@ -22,7 +22,9 @@ What keeps it funny:
   nobody hears more than the nice ones.
 - Before a dart that can win the match, nobody says anything.
 
-As the host of the evening, he also speaks when nobody has thrown, see host.py.
+As the host of the evening, he also speaks when nobody has thrown, see host.py. And the
+files have what he talks about with an expert, `turns` in place of `say`: a second voice is
+still to come, so a voice pack records these dialogues and nobody chooses one.
 """
 
 from __future__ import annotations
@@ -120,6 +122,26 @@ class Saying(NamedTuple):
     # What has to be true besides the moment, see Scene.fits.
     when: str = ""
     crowd: str = ""
+
+
+class Turn(NamedTuple):
+    """What one of the two says in a dialogue, and how."""
+
+    # "host" or "expert".
+    who: str
+    mood: str
+    say: str
+
+
+class Dialogue(NamedTuple):
+    """The host and the expert in a few turns, who has the last word. Neither has a name,
+    and nobody else is called by one: each turn is one sound, recorded once."""
+
+    id: str
+    moment: str
+    cheek: str
+    turns: tuple[Turn, ...]
+    when: str = ""
 
 
 class Recording(NamedTuple):
@@ -237,15 +259,28 @@ HEARD = {
 }
 
 
-def _read(language: str) -> dict[str, tuple[Saying, ...]]:
+def _read(
+    language: str,
+) -> tuple[dict[str, tuple[Saying, ...]], dict[str, tuple[Dialogue, ...]]]:
     entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
     found: dict[str, list[Saying]] = {moment: [] for moment in MOMENTS}
+    talks: dict[str, list[Dialogue]] = {}
     for entry in entries:
-        found[entry["moment"]].append(Saying(**entry))
-    return {moment: tuple(sayings) for moment, sayings in found.items()}
+        if turns := entry.pop("turns", None):
+            talk = Dialogue(**entry, turns=tuple(Turn(*turn) for turn in turns))
+            talks.setdefault(talk.moment, []).append(talk)
+        else:
+            found[entry["moment"]].append(Saying(**entry))
+    return (
+        {moment: tuple(sayings) for moment, sayings in found.items()},
+        {moment: tuple(several) for moment, several in talks.items()},
+    )
 
 
-SAYINGS = {language: _read(language) for language in LANGUAGES}
+_WORDS = {language: _read(language) for language in LANGUAGES}
+SAYINGS = {language: sayings for language, (sayings, _) in _WORDS.items()}
+# Apart from the sayings, so that nobody chooses one, bans one or hears of one.
+DIALOGUES = {language: talks for language, (_, talks) in _WORDS.items()}
 EVERY = {
     saying.id: saying
     for moments in SAYINGS.values()
@@ -287,29 +322,47 @@ def said_in(told: Mapping[str, Any]) -> list[str]:
     return [saying for one in each for saying in one["say"].values()]
 
 
-def _by_use(sayings: Iterable[Saying]) -> list[Saying]:
+def _by_use[One: (Saying, Dialogue)](sayings: Iterable[One]) -> list[One]:
     """The sayings of a moment, those behind that few evenings hear."""
     return sorted(sayings, key=lambda one: not RARELY.isdisjoint(one.when.split()))
 
 
-def recordings(language: str, cheek: str = NICE) -> list[Recording]:
-    """What a voice pack records of a language up to a level, what is heard most first: a
-    moment that comes often has several sayings before a rare one has its first, and in
-    each moment what few evenings hear comes last. A saying with a name in it is made of
-    the parts around the name, which has a sound of its own, as has a room."""
+def _by_worth[One: (Saying, Dialogue)](
+    moments: Mapping[str, Iterable[One]], cheek: str
+) -> list[One]:
+    """The sayings up to a level, what is heard most first: a moment that comes often has
+    several before a rare one has its first, and in each moment what few evenings hear comes
+    last."""
     allowed = CHEEK[: CHEEK.index(cheek) + 1]
     ranked = [
         (HEARD.get(moment, 1) / place, saying)
-        for moment, sayings in SAYINGS[language].items()
+        for moment, sayings in moments.items()
         for place, saying in enumerate(
             (one for one in _by_use(sayings) if one.cheek in allowed), 1
         )
     ]
     ranked.sort(key=lambda one: one[0], reverse=True)
+    return [saying for _, saying in ranked]
+
+
+def recordings(language: str, cheek: str = NICE) -> list[Recording]:
+    """What a voice pack records of a language up to a level, what is heard most first. A
+    saying with a name in it is made of the parts around the name, which has a sound of its
+    own, as has a room."""
     return [
         Recording(key, text, saying.mood)
-        for _, saying in ranked
+        for saying in _by_worth(SAYINGS[language], cheek)
         for key, text in _parts(saying)
+    ]
+
+
+def dialogue_recordings(language: str, cheek: str = NICE) -> list[Recording]:
+    """What it records of the dialogues, each turn as a sound of its own: also those of the
+    expert, so a home with one voice alone has both halves."""
+    return [
+        Recording(f"say_{talk.id}_{number}", turn.say, turn.mood)
+        for talk in _by_worth(DIALOGUES[language], cheek)
+        for number, turn in enumerate(talk.turns, 1)
     ]
 
 

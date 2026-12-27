@@ -1215,6 +1215,9 @@
     "voice_pack_limit": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt, volgende maand of met een hogere limiet."
     },
+    "voice_pack_limit_sooner": {
+      "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft. Voor de rest is een hogere limiet nodig voordat ElevenLabs deze stem uitschakelt: volgende maand is die er niet meer."
+    },
     "voice_pack_limit_later": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest volgt volgende maand vanzelf."
     },

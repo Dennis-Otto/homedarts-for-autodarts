@@ -237,6 +237,12 @@ test("a voice without sayings says so", async () => {
   const pack = (key) => ({ recorded: true, sounds: { [key]: [`/media/v/mine/${key}.mp3`] } });
   const { element, hass } = await picker({ context, pack: pack("180") });
   assert.match($(element, ".box").textContent, /^This voice has no sayings yet/);
+  // The dialogues of two commentators are none that anybody hears.
+  hass.callWS = async ({ type }) => (type === "homedarts/voice_pack" ? pack("say_en_duo_next_01_1") : { language: "en", settings: SETTINGS, sayings: SAYINGS });
+  element.context = { ...context, pack: "talks" };
+  await settle();
+  await settle();
+  assert.match($(element, ".box").textContent, /^This voice has no sayings yet/);
   // Another voice is asked again, and one that nobody knows is that of the browser.
   hass.callWS = async ({ type }) => (type === "homedarts/voice_pack" ? pack("say_en_bust_01") : { language: "en", settings: SETTINGS, sayings: SAYINGS });
   element.context = { ...context, pack: "other" };

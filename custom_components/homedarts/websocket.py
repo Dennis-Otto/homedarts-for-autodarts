@@ -877,6 +877,9 @@ async def ws_keep_voice(
         vol.Optional("along"): PACK,
         # Every name that the bot can have: with a new voice as well, of a pack only them.
         vol.Optional("bots", default=False): bool,
+        # The dialogues with the second voice that a pack lacks, and nothing else, for no more
+        # than so many characters, which the page has shown.
+        vol.Optional("second"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.require_admin
@@ -902,7 +905,9 @@ async def ws_record_voice(
             )
         else:
             pack = msg.get("pack", "")
-            await async_complete_voice(hass, pack, language, bots=msg["bots"])
+            await async_complete_voice(
+                hass, pack, language, bots=msg["bots"], second=msg.get("second")
+            )
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, language)
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)

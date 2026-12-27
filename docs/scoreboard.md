@@ -479,8 +479,13 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with the cheeky ones as well | 34,500 |
 | with no filter | 38,500 |
 | **Party** instead of **Lively**, on top | 1,600 |
+| The nice dialogues of two commentators, on top | 5,000 |
+| the nice and the cheeky ones | 7,500 |
+| all of them, also those with no filter | 9,300 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
+
+**You don't hear the dialogues yet.** The second commentator, a dry expert, comes with one of the next versions. You can record them now, because the *Default Voices* of ElevenLabs only last until December 31, 2026: tap **Record the dialogues** beside the voice, which also says how many characters they are, with **Party** about a tenth more. Both commentators then speak with this voice. The number goes by the price that Home Assistant knows: if your account at ElevenLabs names another one for the voice or the model, that one counts, always within your monthly limit. Another mood doesn't make them count as missing, and if you try another model and go back, they are still there, unless you have recorded them with that one. For a voice that may cost something, the dialogues never come by themselves, and no other number includes them. A voice at home doesn't record them with your tap, but afterwards by itself, while nobody plays.
 
 So the characters of a free account last for the names, all scores and the first of the sayings in the first month, and for the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 

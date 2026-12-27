@@ -327,6 +327,8 @@ test("a pack from the library says in time what it won't learn any more without 
   const pack = { pack: "Jo en", sounds: 400, recorded: true, own: 0, borrowed: true, budget: { ...nothing("tts.eleven"), missing: 0 }, origin: { kind: "engine" } };
   for (const [more, says] of [
     [{ missing: 12 }, /Then record what is still missing first, and add everybody who may play one day/],
+    // The dialogues that wait for a tap are missing as well.
+    [{ missing: 0, second: { sounds: 208, characters: 5078 } }, /Then record what is still missing first/],
     [{ missing: 0 }, /Everything is recorded and stays\. Just add everybody who may play one day/],
     [{ missing: 0, until: "2027-03-01" }, /^ElevenLabs has this voice only until March 1, 2027/],
     [{ missing: 0, voice_refused: "denied" }, /^ElevenLabs doesn't let your account use this voice/],

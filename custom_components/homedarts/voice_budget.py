@@ -18,7 +18,7 @@ import asyncio
 import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field, replace
-from datetime import timedelta
+from datetime import date, timedelta
 from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Any
@@ -104,6 +104,10 @@ _LATER = {
 }
 
 
+# And where the voice is gone before the next month begins.
+_SOONER = {"voice_pack_limit": "voice_pack_limit_sooner"}
+
+
 class PausedError(HomeAssistantError):
     """A recording that is over for now, as its engine has said what it may: what is there
     stays, and the rest comes later, with a tap."""
@@ -120,6 +124,11 @@ class PausedError(HomeAssistantError):
         """The same where the rest comes without a tap."""
         key, values = self._told
         return PausedError(_LATER[key], **values)
+
+    def in_time(self) -> PausedError | None:
+        """The same where the next month is too late, None where that changes nothing."""
+        key, values = self._told
+        return PausedError(_SOONER[key], **values) if key in _SOONER else None
 
 
 class NoRoomError(PausedError):
@@ -232,6 +241,11 @@ class Allowance:
         """How many of them are left."""
         left = self.bound(why, cap) - self.spent
         return min(left, self.show - self.shown) if why is Why.SHOW else left
+
+
+def over_at(day: date) -> float:
+    """The moment at which a day is over, in seconds."""
+    return dt_util.start_of_local_day(day + timedelta(days=1)).timestamp()
 
 
 def _keys(voice: Voice, model: str | None) -> tuple[str, str]:

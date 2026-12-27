@@ -1215,6 +1215,9 @@
     "voice_pack_limit": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau, le mois prochain ou avec une limite plus haute."
     },
+    "voice_pack_limit_sooner": {
+      "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste. Pour le reste, il faut une limite plus haute avant qu'ElevenLabs désactive cette voix\u00a0: le mois prochain, elle n'existera plus."
+    },
     "voice_pack_limit_later": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste suit de lui-même le mois prochain."
     },

@@ -137,7 +137,8 @@ export function sayingsElements(Base) {
     // Whether the card speaks with a pack that has recorded none of them: nobody hears them then.
     async _lacks() {
       const voice = await this._pack();
-      return voice !== null && ![...voice.sounds.keys()].some((sound) => sound.startsWith("say_"));
+      // The dialogues of two commentators are none of them: nobody hears one yet.
+      return voice !== null && ![...voice.sounds.keys()].some((sound) => /^say_(?!\w+_duo_)/.test(sound));
     }
 
     // Asks Home Assistant, and shows its answer, or its error in its own words.

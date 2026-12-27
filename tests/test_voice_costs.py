@@ -1,6 +1,7 @@
 """What a voice of ElevenLabs costs, as the docs say it: money has to be right."""
 
 import re
+from functools import partial
 from math import ceil
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import pytest
 
 from custom_components.homedarts.engines import acts
 from custom_components.homedarts.moods import ELEVENLABS, EXPRESSIVE, Feeling, ways
-from custom_components.homedarts.pack_calls import pack_calls
+from custom_components.homedarts.pack_calls import dialogue_calls, pack_calls
 from custom_components.homedarts.pack_files import Recipe
 from custom_components.homedarts.pack_names import Names
 from custom_components.homedarts.pack_recording import price
@@ -26,17 +27,17 @@ def recipe_of(feeling: Feeling) -> Recipe:
     return Recipe(ELEVENLABS, None, feeling, how)
 
 
-def counted(language: str, feeling: Feeling, cheek: str | None) -> int:
-    """What an engine counts for a whole pack, as the settings say it before a tap."""
+def counted(
+    language: str, feeling: Feeling, cheek: str | None, second: bool = False
+) -> int:
+    """What an engine counts for a whole pack, as the settings say it before a tap, or for
+    the dialogues with the `second` voice, which are no part of that."""
     recipe = recipe_of(feeling)
-    says = pack_calls(
-        messages(language),
-        language,
-        feeling,
-        acts=acts(ELEVENLABS, recipe.ways),
-        cheek=cheek,
+    says = dialogue_calls if second else partial(pack_calls, messages(language))
+    return price(
+        recipe,
+        says(language, feeling, acts=acts(ELEVENLABS, recipe.ways), cheek=cheek),
     )
-    return price(recipe, says)
 
 
 def of_a_name(feeling: Feeling) -> int:
@@ -68,11 +69,13 @@ def test_the_docs_say_what_a_voice_costs(page, language, head):
     levels = (None, *LEVELS)
     calm, *lively = [counted(language, Feeling.LIVELY, cheek) for cheek in levels]
     loud, *party = [counted(language, Feeling.PARTY, cheek) for cheek in levels]
+    both = [counted(language, Feeling.LIVELY, cheek, second=True) for cheek in LEVELS]
     really = [
         counted(language, Feeling.SOBER, None),
         calm,
         *lively,
         max(more - less for more, less in zip(party, lively, strict=True)),
+        *both,
         of_a_name(Feeling.LIVELY),
         of_a_name(Feeling.PARTY),
         loud - calm,
@@ -82,6 +85,12 @@ def test_the_docs_say_what_a_voice_costs(page, language, head):
         for says, costs in zip(said, really, strict=True)
         if not costs <= says <= costs * 1.1
     ] == [], f"the docs say {said}, and it is {really}"
+    # For the dialogues, they say that a party costs a tenth more.
+    dearer = [counted(language, Feeling.PARTY, cheek, second=True) for cheek in LEVELS]
+    assert all(
+        less < more <= says * 1.1
+        for less, more, says in zip(both, dearer, said[6:9], strict=True)
+    )
 
 
 # What a free account of ElevenLabs has each month, and what of it goes to the proposals, to
