@@ -35,7 +35,11 @@ THROWN = {
     *("doubles", "leads", "low", "good", "again", "first", "melts", "finish"),
 }
 # What the clock, and not the dart, brings; and the bot, whose mood is its own.
-UNCHECKED = ("wait", "wait_more", "at_last", "slow", "fast", "bot_up", "bot_down")
+UNCHECKED = (
+    *("wait", "wait_more", "at_last", "slow", "fast", "bot_up", "bot_down"),
+    # Whether a dart at the bull is one more is for tests/bulls.py.
+    "one_dart",
+)
 # These come at their own time: tests/test_random_ceremonies.py has the ceremony, and
 # tests/test_ceremony.py the break of a tournament. Whoever walks on, see WALKS.
 SHOWS = ("host_break", "host_ceremony", "host_walkon")

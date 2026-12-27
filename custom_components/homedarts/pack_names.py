@@ -10,7 +10,7 @@ The first tone has the plain file of the name, alex.mp3, the only one of a voice
 moods, of the packs of darts-caller and of those that were recorded before there were tones.
 The others stand beside it, such as alex_calm_on.mp3 and alex_loud_end.mp3, and somebody who
 makes a pack by hand can add them as well
-(docs/decisions/1150-a-name-in-the-tone-of-what-stands-beside-it.md).
+(docs/decisions/1148-a-name-in-the-tone-of-what-stands-beside-it.md).
 """
 
 from __future__ import annotations
