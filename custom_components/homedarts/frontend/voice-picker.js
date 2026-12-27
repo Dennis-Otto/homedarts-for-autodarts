@@ -72,8 +72,8 @@ export const VOICE_CSS = `
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   button, a { box-sizing: border-box; min-height: 40px; padding: 8px 14px; border-radius: 20px; font: inherit; cursor: pointer;
     color: var(--primary-text-color); background: none; border: 1px solid var(--divider-color); text-decoration: none; }
-  button.main { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
-  button.danger { background: var(--error-color); border-color: var(--error-color); color: #fff; }
+  button.main { background: var(--ad-accent-fill, var(--primary-color)); border-color: var(--ad-accent-fill, var(--primary-color)); color: var(--text-primary-color, #fff); }
+  button.danger { background: var(--error-color); border-color: var(--error-color); color: var(--ad-ground, #fff); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .engine > .wide { flex-basis: 100%; min-width: 0; }

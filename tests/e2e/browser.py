@@ -27,6 +27,7 @@ from typing import Any, cast
 from pages import (
     ADD_SPEAKER,
     ADD_VOICE,
+    ANIMATIONS,
     CARDS_DRAWN,
     FRAMES,
     MAKE_FILM,
@@ -5437,6 +5438,78 @@ SMALL_OR_WIDE = """
 """
 
 
+# A dark skin and a light one, the latter with a pattern below its tiles.
+SHADED_SKINS = """
+() => {
+  const made = { version: '1.0', api: 1, issues: 'https://example.com', settings: [
+    { id: 'led', type: 'select', label: 'LEDs', values: [{ value: 'green', label: 'Green' }], default: 'green' },
+    { id: 'words', type: 'text', label: 'Greeting', default: 'Hello' },
+  ] };
+  (window.homedartsSkins ??= []).push(
+    { ...made, id: 'night', name: 'Night', colors: { background: '#101820', text: '#ffffff', muted: '#b8c4ce', accent: '#ffcc00' } },
+    { ...made, id: 'paper', name: 'Paper', colors: { background: 'linear-gradient(#000, #fff)', text: '#ffffff', tile: '#fff8e7', tileText: '#2b1d0e', accent: '#b3261e' } },
+  );
+}
+"""
+# The texts below an element, also in the shadow roots, that somebody can hardly read: those with
+# a contrast of less than 4.5 to what they lie on, and the pictures of buttons with less than 3.
+# axe-core leaves out what lies on a gradient, here each of its colors counts.
+HARD_TO_READ = """
+(root) => {
+  const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const read = (color) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = color;
+    pen.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = pen.getImageData(0, 0, 1, 1).data;
+    return [red, green, blue, alpha / 255];
+  };
+  const over = ([red, green, blue, alpha], below) => [red, green, blue].map((one, index) => one * alpha + below[index] * (1 - alpha));
+  // The layers of an element, the lowest first, each with the colors that it can have at a place.
+  const layers = ({ backgroundColor, backgroundImage }) => [
+    [read(backgroundColor)],
+    ...(backgroundImage.match(/gradient\\((?:[^()]|\\([^()]*\\))*\\)/g) ?? []).reverse().map((layer) => layer.match(/(?:rgba?|color|oklab|oklch)\\([^()]*\\)/g).map(read)),
+  ];
+  const grounds = (one) => {
+    if (!one) return [[255, 255, 255]];
+    const own = layers(getComputedStyle(one));
+    const solid = own.some((layer) => layer.every(([, , , alpha]) => alpha === 1));
+    const below = solid ? [[0, 0, 0]] : grounds(one.assignedSlot ?? one.parentElement ?? one.getRootNode().host);
+    return own.reduce((under, layer) => layer.flatMap((color) => under.map((lower) => over(color, lower))), below);
+  };
+  const light = (color) => {
+    const [red, green, blue] = color.map((one) => (one / 255 <= 0.04045 ? one / 255 / 12.92 : ((one / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const contrast = (one, other) => {
+    const [more, less] = [light(one), light(other)].sort((first, second) => second - first);
+    return (more + 0.05) / (less + 0.05);
+  };
+  const found = [];
+  const measure = (one, words, least, ink = 'color') => {
+    if (!one.checkVisibility({ visibilityProperty: true }) || one.closest(':disabled, .visually-hidden')) return;
+    const color = read(getComputedStyle(one)[ink]);
+    const worst = Math.min(...grounds(one).map((ground) => contrast(over(color, ground), ground)));
+    if (worst < least) found.push(`${words.trim().slice(0, 40)} (${worst.toFixed(1)})`);
+  };
+  const walk = (node) => {
+    const { localName, parentElement } = node;
+    if (node.nodeType === Node.TEXT_NODE) {
+      // An emoji has colors of its own.
+      if (/[^\\s\\p{Extended_Pictographic}\\uFE0F]/u.test(node.data)) measure(parentElement, node.data, 4.5, parentElement instanceof SVGElement ? 'fill' : 'color');
+      return;
+    }
+    if (['style', 'option'].includes(localName)) return;
+    if (localName === 'select' || node.type === 'text') measure(node, node.value, 4.5);
+    if (localName === 'svg' && node.outerHTML.includes('currentColor')) measure(node, 'a picture', 3);
+    for (const one of [...(node.shadowRoot?.childNodes ?? []), ...node.childNodes]) walk(one);
+  };
+  walk(root);
+  return found;
+}
+"""
+
+
 # What the button that ends the trial of a look lies on: words and buttons of the scoreboard.
 COVERED = """
 (host) => {
@@ -5589,6 +5662,116 @@ def leaves_the_hand(page: Page, host: Locator) -> None:
     page.wait_for_function(f"() => {card}._household.options.skin_neon.glow === 90")
     holds("glow", 90)
     expect(slider).to_have_value("90")
+
+
+def skins_in_every_theme(browser: Browser) -> None:
+    """The colors of a skin hold for the whole scoreboard and for the page "Sound & show" beside
+    it: a dark one stays readable in a light theme, and a light one in a dark theme."""
+    page = browser.new_page(
+        locale="en-US", viewport={"width": 390, "height": 844}, color_scheme="light"
+    )
+    page.add_init_script(CAPTURE_ERRORS)
+    card = page.locator("homedarts-scoreboard-card")
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card.locator(".scoreboard").wait_for(timeout=30000)
+    # The page of the speakers has most to show with one, and with a voice for it. Home
+    # Assistant builds an automatic dashboard anew after new entities, so it opens again.
+    entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
+    page.reload()
+    card.locator(".scoreboard").wait_for(timeout=30000)
+    page.evaluate(SHADED_SKINS)
+    host = card.locator(".sound-host")
+    kitchen = host.get_by_label("Kitchen speaker", exact=False).first
+    pulled([page])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "501"}]
+    )
+    expect_state([page], {"practice_game": "501"})
+    thrown([page], [T20])
+    expect(card.locator("[data-dart='1']")).to_contain_text("T20", timeout=15000)
+
+    hard: list[str] = []
+
+    def reads(place: Locator, name: str) -> None:
+        # What fades in is there once nothing moves any more. The websocket goes on, as the
+        # speaker tells what it plays, so settle() would wait in vain.
+        page.evaluate(FRAMES)
+        still = f"() => ({ANIMATIONS})('cards').length === 0"
+        wait_for([page], still, what="every animation at its end")
+        hard.extend(f"{name}: {words}" for words in place.evaluate(HARD_TO_READ))
+
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_function(
+            "(dark) => document.querySelector('home-assistant').hass.themes.darkMode === dark",
+            arg=scheme == "dark",
+        )
+        for skin in ("standard", "night", "paper"):
+            page.evaluate(WEAR, skin)
+            name = f"{skin} in a {scheme} theme"
+            page.wait_for_function(
+                f"(worn) => Boolean(({SCOREBOARD_CARDS})()[0].style"
+                ".getPropertyValue('--ad-own-text')) === worn",
+                arg=skin != "standard",
+            )
+            board = card.locator("ha-card")
+            reads(board, f"A game, {name}")
+            card.locator("[data-dart='1']").click()
+            card.locator(".pad").wait_for()
+            reads(board, f"Correcting a dart, {name}")
+            card.locator("[data-pad='cancel']").click()
+            card.locator(".lobby-toggle").click()
+            card.locator(".lobby").wait_for()
+            reads(board, f"A new game, {name}")
+            card.locator("[data-lobby='close']").click()
+            card.locator(".sound-open").click()
+            for part in (
+                "home",
+                "voice",
+                "sayings",
+                "calls",
+                "look",
+                "effects",
+                "speakers",
+            ):
+                if part != "home":
+                    host.locator(f"[data-key='open {part}']").click()
+                    expect(host.locator("[data-key='back']")).to_be_visible()
+                if part in ("voice", "sayings", "speakers"):
+                    host.locator(".own label").first.wait_for()
+                if part == "speakers":
+                    kitchen.check()
+                    host.locator("select[name=engine]").wait_for()
+                reads(host, f"Sound & show, {part}, {name}")
+                if ARTIFACTS:
+                    page.screenshot(
+                        path=str(Path(ARTIFACTS) / f"skin-{skin}-{scheme}-{part}.png")
+                    )
+                if part == "voice":
+                    host.locator("[data-act='toggle']").click()
+                    host.locator("[data-act='ask']").first.click()
+                    host.locator("button.danger").wait_for()
+                    reads(host, f"Deleting a player, {name}")
+                    host.locator("[data-act='toggle']").click()
+                if part != "home":
+                    host.locator("[data-key='back']").click()
+            host.locator("[data-do='close']").click()
+            expect(host).to_have_count(0)
+    card.locator(".sound-open").click()
+    host.locator("[data-key='open speakers']").click()
+    kitchen.uncheck()
+    expect(host.locator("select[name=engine]")).to_have_count(0)
+    for entry in entries:
+        page.evaluate(REMOVE_VOICE, entry)
+    pulled([page])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    listed = "\n  ".join(hard)
+    check(hard == [], f"{len(hard)} texts are hard to read (contrast):\n  {listed}")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
 
 
 def sound_and_show(browser: Browser) -> None:
@@ -7329,6 +7512,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("sound and show", 1, lambda: sound_and_show(browser)),
+        Step("skins in every theme", 1, lambda: skins_in_every_theme(browser)),
         Step("training plan", 1, lambda: training_plan(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(

@@ -4,7 +4,7 @@ export const SHEET_CSS = `
   :host { font-size: 16px; line-height: 1.35; }
   dialog {
     position: fixed; inset: 0 0 0 auto; width: 470px; max-width: 100%; height: 100%; max-height: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0;
-    color: var(--ad-text); background: var(--ad-own-background, var(--ad-card-fill, var(--card-background-color, #fff))); box-shadow: -8px 0 32px rgba(0, 0, 0, 0.35); overflow-y: auto; overscroll-behavior: contain; outline: none;
+    color: var(--ad-text); background: linear-gradient(var(--ad-own-tile, transparent), var(--ad-own-tile, transparent)), var(--ad-own-background, var(--card-background-color, #fff)); box-shadow: -8px 0 32px rgba(0, 0, 0, 0.35); overflow-y: auto; overscroll-behavior: contain; outline: none;
   }
   dialog.wide { width: 980px; }
   dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
@@ -67,13 +67,13 @@ export const SHEET_CSS = `
   .setting > span { display: flex; justify-content: space-between; gap: 12px; }
   .setting output { flex: none; font-variant-numeric: tabular-nums; }
   .setting :is(select, input) { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; margin: 0; font: inherit; color: inherit; accent-color: var(--ad-accent); }
-  .setting :is(select, input[type="text"]) { padding: 0 10px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; background: var(--ad-card-fill, var(--card-background-color, #fff)); }
+  .setting :is(select, input[type="text"]) { padding: 0 10px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; background: var(--ad-ground); }
   .setting input[type="color"] { padding: 4px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; background: none; }
   .run::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--run); }
   .error { padding: 10px 14px; border-radius: 12px; border: 2px solid var(--error-color, #db4437); }
   .note { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ad-accent) 14%, transparent); }
   /* The standard look, in the colors that this Home Assistant has right now. */
-  .drawn { display: block; width: 100%; box-sizing: border-box; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 10px; font-weight: 700; text-anchor: middle; background: var(--ad-card-fill); }
+  .drawn { display: block; width: 100%; box-sizing: border-box; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 10px; font-weight: 700; text-anchor: middle; background: var(--card-background-color, #fff); }
   .drawn text { fill: var(--ad-text); }
   .drawn .at { fill: color-mix(in srgb, var(--ad-accent) 14%, transparent); stroke: var(--ad-accent); stroke-width: 3; }
   .drawn .tile { fill: var(--ad-hover); }

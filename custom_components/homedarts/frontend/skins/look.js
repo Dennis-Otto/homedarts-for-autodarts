@@ -49,13 +49,14 @@ const PLACE_CSS = (tileWords) => `
   .main > .scene { flex: none; min-height: 0; pointer-events: none; aspect-ratio: var(--ad-shape-wide, 16 / 9); }
   @container (max-width: 499.98px) { .main > .scene { aspect-ratio: var(--ad-shape-narrow, 4 / 5); } }
   .scoreboard.full .main > .scene { flex: 1 1 0; min-height: 96px; aspect-ratio: auto; }
-  .scoreboard.patterned :is(.heading, .main:not(.staged)) {
+  .scoreboard.patterned :is(.heading, .main:not(.staged), .pad-head > .section-label) {
     border-radius: 6px; background: var(--ad-own-tile); box-shadow: 0 0 0 6px var(--ad-own-tile);
   }
   /* The ground reaches into the gap: what wraps below the title keeps clear of it. */
   .scoreboard.patterned > header { row-gap: 12px; }
+  .scoreboard.patterned :is(.heading, .main:not(.staged)) { color: var(--ad-text); }
   .scoreboard.patterned .lobby-actions { background: var(--ad-own-tile); }
-  ${tileWords(".scoreboard.patterned :is(.heading, .main:not(.staged))")}
+  ${tileWords(".scoreboard.patterned :is(.heading, .main:not(.staged), .pad-head > .section-label)")}
 `;
 
 const element = (kind) => Object.assign(document.createElement("div"), { className: kind });
@@ -362,8 +363,9 @@ export class Look {
     const { themes } = this.host._hass;
     const worn = JSON.stringify([read, dark]);
     if (worn === this.worn && themes === this.themes) return;
-    Object.assign(this, { worn, themes, scheme: schemeOf(read, dark, (value) => this.card.brightness(this.host, value)) });
-    paint(this.host, read, this.scheme);
+    const bright = (value) => this.card.brightness(this.host, value);
+    Object.assign(this, { worn, themes, scheme: schemeOf(read, dark, bright) });
+    paint(this.host, read, this.scheme, schemeOf(read, dark, bright, true));
   }
 
   color = (value) => this.card.cssColor(value, null);

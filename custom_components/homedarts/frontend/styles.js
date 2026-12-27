@@ -295,7 +295,7 @@ export const BASE_CSS = `
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
-  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .page-button, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
+  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .page-button, .sound-open, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {
@@ -326,6 +326,36 @@ export const OWN_COLOURS_CSS = `
   .scoreboard:not(.overlay) .pill {
     color: var(--ad-own-words, color-mix(in srgb, var(--ad-status) 45%, var(--ad-text, #212121)));
   }
+`;
+
+// Building block, the own colours of a page beside the scoreboard: "Sound & show" lies in a shadow
+// root of its own, so it is one tile more, on the background of a skin that has no tile. Its text
+// and the fields on it go by --ad-ground, on which it reads whatever the theme is.
+export const PAGE_COLOURS_CSS = `
+  :host {
+    --ad-accent: var(--ad-own-accent, var(--ad-card-accent));
+    /* The edges of its buttons: a skin that names no line has one of its words, not that of the theme. */
+    --ad-words-line: color-mix(in srgb, var(--ad-own-words) 30%, transparent);
+    --ad-line: var(--ad-own-line, var(--ad-words-line, var(--divider-color)));
+    --ad-own-fill: color-mix(in srgb, var(--ad-own-accent) 50%, #000);
+    --ad-ground: var(--ad-own-tile, var(--ad-own-background, var(--card-background-color, #fff)));
+    color-scheme: var(--ad-own-scheme, inherit);
+  }
+  /* Without color-mix(), a mix is one of its two colours: this one would be transparent, also without a skin. */
+  @supports not (color: color-mix(in srgb, red, blue)) { :host { --ad-words-line: var(--ad-own-words); } }
+  ${tileWords(":host")}
+  /* The fields of the editors know the names of the theme alone. */
+  .own {
+    --primary-text-color: var(--ad-text); --secondary-text-color: var(--ad-secondary); --divider-color: var(--ad-line);
+    --card-background-color: var(--ad-ground); --error-color: var(--ad-error-text);
+    --primary-color: var(--ad-accent); --text-primary-color: #fff;
+  }
+  /* The picture of the standard look stays in the colours that this Home Assistant has. */
+  .drawn {
+    --ad-text: var(--primary-text-color); --ad-secondary: var(--secondary-text-color); --ad-line: var(--divider-color);
+    --ad-accent: var(--ad-card-accent);${mixedColours()}
+  }
+  ${plainOf(".drawn")}
 `;
 
 // Building block, balanced grid: tiles in as many columns as fit, in rows as even as they

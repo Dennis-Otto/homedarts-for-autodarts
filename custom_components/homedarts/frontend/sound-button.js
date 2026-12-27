@@ -13,6 +13,7 @@ import { styles } from "./older-browsers.js";
 import { keepHere, keptHere, onCast, readColor } from "./page.js";
 import { showConfig, showLoader } from "./showtime.js";
 import { sign } from "./signs.js";
+import { PAGE_COLOURS_CSS } from "./styles.js";
 import { cssColor, documentation, escapeHtml, fill, language, learn, translate } from "./texts.js";
 
 const SOUND_TOOLS = {
@@ -30,6 +31,7 @@ const SOUND_TOOLS = {
   language,
   layered,
   loadLooks,
+  pageColours: PAGE_COLOURS_CSS,
   readColor,
   screenChoices,
   showConfig,

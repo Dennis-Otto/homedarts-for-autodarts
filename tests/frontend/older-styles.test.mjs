@@ -12,6 +12,7 @@ const { celebrationHtml, doublesHtml, doublesView } = await loadCards();
 const { LegacyContainers, legacyCss, markedSelectors, plainColours, queryHolds, styles } = await import(
   "../../custom_components/homedarts/frontend/older-browsers.js"
 );
+const { PAGE_COLOURS_CSS } = await import("../../custom_components/homedarts/frontend/styles.js");
 
 // A browser that answers no when asked for what is newer than it. happy-dom makes its CSS
 // anew at every look, so the browser gets one of its own until the test ends.
@@ -360,4 +361,11 @@ test("in an older browser a double hit but never aimed at has the accent itself"
   assert.doesNotMatch(`${list}${ring}`, /color-mix/);
   assert.match(list, /<i style="width:50%;background:var\(--ad-accent\)">/);
   assert.match(ring, /style="fill:var\(--ad-accent\)"/);
+});
+
+test("without mixed colours, Sound & show keeps the lines of the theme without a skin", () => {
+  const plain = plainColours(PAGE_COLOURS_CSS);
+  assert.doesNotMatch(plain, /color-mix/);
+  // The last rule for the page counts: void without a skin, so that the theme's own value holds.
+  assert.equal([...plain.matchAll(/--ad-words-line: ([^;]+);/g)].at(-1)[1], "var(--ad-own-words)");
 });

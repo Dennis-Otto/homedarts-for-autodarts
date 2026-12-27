@@ -593,7 +593,8 @@ test("colors hold for the whole card, and only what a color is", async () => {
   const board = $(card, ".scoreboard");
   assert.equal(board.classList.contains("patterned"), true);
   assert.equal(board.style.colorScheme, "dark");
-  assert.match(card.shadowRoot.querySelectorAll("style")[1].textContent, /\.patterned :is\(\.heading, \.main:not\(\.staged\)\)/);
+  assert.equal(own("scheme"), "dark");
+  assert.match(card.shadowRoot.querySelectorAll("style")[1].textContent, /\.patterned :is\(\.heading, \.main:not\(\.staged\), \.pad-head > \.section-label\)/);
   // They hold between games as well.
   next(card, NOTHING);
   assert.equal(own("text"), "rgb(250, 250, 240)");
@@ -696,6 +697,17 @@ test("a scene knows whether it lies on light or dark, however a color is written
   assert.equal(await schemeOf({ text: "oklch(0.9 0.1 100)" }), "dark");
   assert.equal(await schemeOf({ text: "lab(20 1 1)" }), "light");
   assert.equal(await schemeOf({ text: "canvastext" }), "light");
+  // The page beside the board is a tile: its fields follow what is written there, where that is another color.
+  const beside = async (colors) => {
+    read.color = null;
+    const card = play(register({ colors }));
+    await settle();
+    return [$(card, ".scoreboard").style.colorScheme, card.style.getPropertyValue("--ad-own-scheme")];
+  };
+  const [black, white] = ["rgb(10, 10, 10)", "rgb(250, 250, 250)"];
+  assert.deepEqual(await beside({ background: black, text: white, tile: white, tileText: black }), ["dark", "light"]);
+  assert.deepEqual(await beside({ background: black, text: white, tile: "rgb(40, 40, 40)" }), ["dark", "dark"]);
+  assert.deepEqual(await beside({ background: white, text: black }), ["light", "light"]);
   // A text that is no bright one, on a ground that is darker still; on a pattern, the tile is its ground.
   assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "rgb(0, 0, 0)" }), "dark");
   assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "rgb(255, 255, 255)" }), "light");
@@ -941,6 +953,7 @@ test("?homedarts_skin=standard starts a page without skins", async () => {
   registry.off = false;
   assert.equal(standard(card), true);
   assert.equal(card.style.getPropertyValue("--ad-own-text"), "");
+  assert.equal(card.style.getPropertyValue("--ad-own-scheme"), "");
 });
 
 test("in a browser without container queries, a scene is marked again after each drawing", async () => {
