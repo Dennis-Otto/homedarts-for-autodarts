@@ -148,7 +148,7 @@ test("the new game screen lies over the game while somebody wants to see it", as
   const { stage: made, told } = stage();
   await made.run({ files: { "x.js": push('pictures: { 501: "501.svg", cricket: "data:image/svg+xml,<svg/>" }, scenes: { game: (_, ui) => ui.html`<i>game</i>` }') }, main: "x.js" });
   const at = { ...VIEW, skin: "mine" };
-  const sources = () => [...made.cards[0].shadowRoot.querySelectorAll(".game > .game-picture")].map((one) => one.getAttribute("src"));
+  const sources = () => [...made.cards[0].shadowRoot.querySelectorAll(".game > .game-picture")].map((one) => one.shadowRoot.querySelector("img").getAttribute("src"));
   made.show({ ...at, choosing: true });
   await covered();
   // A picture that is written into the code needs no file.

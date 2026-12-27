@@ -26,16 +26,9 @@ const SHOW_CSS = `
   .show-hint { position: absolute; inset: 0; margin: 0; pointer-events: none; display: grid; place-content: center; text-align: center; padding: 10%; color: #8b93a1; font-size: clamp(16px, 2.6cqi, 40px); }
 `;
 
-// What the page says about the network, where the browser knows it: a phone away from home
-// loads no films.
-const sparing = () => {
-  const { connection } = window.navigator;
-  return connection?.saveData === true || connection?.type === "cellular";
-};
-// An iPhone and Firefox don't say it. Where the page came by another address than one of the home
-// network, they get a film with its moment, and none ahead of time.
+// An iPhone and Firefox don't say what network it is. Where the page came by another address than
+// one of the home network, they get a film with its moment, and none ahead of time.
 const unknown = ({ url }) => window.navigator.connection === undefined && !atHome(url);
-const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 const iconButton = (icon, label) => {
   const button = document.createElement("button");
@@ -123,7 +116,7 @@ export class Show {
 
   // Whether only the light form will do: without films, whatever the reason.
   get light() {
-    return this.time.level !== "full" || calm() || sparing();
+    return this.time.plain;
   }
 
   // Whether this device is too slow for what draws by itself. A film costs it much less.
@@ -184,7 +177,7 @@ export class Show {
       styles: this.card.styles,
       context: () => (this.sounds.ready && this.time.sounds ? this.card.callerAudio.context : null),
       wears: this.time.dartOf(fact.seat),
-      still: this.stage.slow || calm(),
+      still: this.stage.slow || this.time.calm,
       // Who wants no big moments gets a small picture, and nothing goes dark over a video.
       small: light,
       dims: !this.time.overlay,

@@ -894,7 +894,7 @@ In detail:
 - **`game`:** The keys are `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`, `treble_20`. A name as the game list shows it, in any language of the integration, works too, without regard to case, spaces and punctuation: `Around the Clock`, `Bobs 27`, `Doppeltraining`. The beginning of a name is enough where it fits one game alone, such as `Cut Throat`.
 - **`players`:** A name a player's profile already has keeps the profile's spelling, so `alex` plays as Alex.
 - **`spoken_players`:** "and", "und", "y", "et", "en" and commas only join the names. A player who has a profile is found by a name of several words, also when the assistant writes it as one; every other word is a name of its own.
-- **`start_scores`:** Teams play from the start scores of players 1 and 2, so give at most two. `0` or a missing score plays the game's start score. With double or master in and double or master out, unless both are master, a start score of 3 cannot be won and is refused.
+- **`start_scores`:** Teams play from the start scores of players 1 and 2. Give two, and both partners have them; give one for each player, and everybody keeps their own for the next game. `0` or a missing score plays the game's start score. With double or master in and double or master out, unless both are master, a start score of 3 cannot be won and is refused.
 - **`bot`** and **`bot_level`:** Without either, the bot that is set on the board plays along in X01 and the Cricket games, and a party game starts without it, unless `bot_name` calls it; `off` or `0` sends it home. Where the players take every seat, four in X01 and Cricket and eight in a party game, it sits the game out and stays set for the next one.
 
 ```yaml
@@ -1434,7 +1434,7 @@ The action fails with a clear message when no tournament is being played, when t
 
 ### Play a rematch: `homedarts.rematch`
 
-Plays the match that has just ended once more, with the same players and rules, as *Rematch* on the scoreboard does: the next player in the order begins, and the [bot](#bot) keeps its seat after the players. It fails with a clear message while a match is being played and when there is none that has ended; the last match of a tournament has no rematch.
+Plays the match that has just ended once more, with the same players and rules, as *Rematch* on the scoreboard does: the next player in the order begins, and the [bot](#bot) keeps its seat after the players. Partners stay partners, and both teams keep their start scores. With the bot in a team, its two opponents take turns to begin; where their start scores differ, the same one begins again, as their team plays from the start score of its first player. It fails with a clear message while a match is being played and when there is none that has ended; the last match of a tournament has no rematch.
 
 ```yaml
 action: homedarts.rematch

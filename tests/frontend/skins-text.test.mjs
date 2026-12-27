@@ -49,8 +49,8 @@ If you write a skin for somebody:
 `;
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
-// The evening, the board and the room stand with the first game alone, as they are the same in all.
-function shown({ game, evening, board, room, ...rest }, first) {
+// The evening, the board and the room stand with the first game alone where they are the same.
+function shown({ game, evening, ...rest }, first) {
   const at = (key, value) => {
     const place = game.players.indexOf(value);
     if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
@@ -65,14 +65,16 @@ function shown({ game, evening, board, room, ...rest }, first) {
     }
     return value;
   };
-  return laidOut(JSON.parse(JSON.stringify({ ...rest, ...(first ? { board, room } : {}), game, ...(first ? { evening } : {}) }, at)));
+  const own = Object.entries(rest).filter(([key, value]) => !["board", "room"].includes(key) || !first || JSON.stringify(value) !== JSON.stringify(first[key]));
+  return laidOut(JSON.parse(JSON.stringify({ ...Object.fromEntries(own), game, ...(first ? {} : { evening }) }, at)));
 }
 
-// JSON with one line for everything that has nothing in it but words, numbers and lists of them.
+// JSON with one line for everything that has nothing in it but words, numbers and lists of them,
+// such as a player: the indent of twenty lines would say nothing.
 function laidOut(value, indent = "") {
-  const deep = (item) => item !== null && typeof item === "object";
+  const deep = (item) => item !== null && typeof item === "object" && Object.keys(item).length > 0;
   const items = deep(value) ? Object.values(value) : [];
-  if (!items.some((item) => deep(item) && Object.values(item).some(deep)) && JSON.stringify(value).length < 260) {
+  if (!items.some((item) => deep(item) && Object.values(item).some(deep)) && JSON.stringify(value).length < 420) {
     return JSON.stringify(value).replace(/([,:])(?=["[{\d-]|null|true|false)/g, "$1 ");
   }
   const inner = `${indent}  `;
@@ -97,7 +99,7 @@ function text() {
     if (state && weight(kinds.get(state.game.kind)?.state) < weight(state)) kinds.set(state.game.kind, { ...item, state });
   }
   const games = [...kinds.values()].map(
-    ({ moment, state }, place) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state, !place)}\n`
+    ({ moment, state }, place, all) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state, place ? all[0].state : null)}\n`
   );
   const [before, after] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }));
   const change = changeOf(before.state, after.state, { told: after.told, seen: 0, settings: false, still: false });
@@ -112,7 +114,7 @@ function text() {
     "# An example that draws every game: homedarts-chalk.js",
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
-    'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening, the board and the room (state.evening, state.board, state.room) stand with the first game alone.',
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening, and the board and the room where they are the same, stand with the first game alone.',
     ...games,
     "# What a training plan brought, for scenes.planResult",
     laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),

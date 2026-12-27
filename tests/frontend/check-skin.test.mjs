@@ -117,6 +117,10 @@ test("the report says the worst first, with the place of each finding", () => {
     "Arcade 1.0\nREPAIR  Broken. (501 and 1 more, move 5, tv, 9 times)\nLOOK AT  Folder.\nLOOK AT  Stuck. (501, move 5, tv, page rules)\nCONSIDER  Standard. (golf, move 1)\n1 to repair, 2 to look at, 1 to consider"
   );
   assert.equal(report({ about: { name: "Arcade", version: "1.0" }, found: [] }), "Arcade 1.0\nNothing to complain about: every game, on every screen.");
+  // What is only good to know complains about nothing.
+  const note = { level: "note", words: "Two pictures.", names: [], times: 1 };
+  assert.equal(report({ about: null, found: [note] }), "NOTE  Two pictures.\nNothing to complain about: every game, on every screen.");
+  assert.match(summaryOf({ about: null, found: [note] }), /every screen\.\n\n\*\*Good to know\*\*\n\n- Two pictures\.\n$/);
   // Without a graphics card, it says as what it has seen the skin.
   const plain = "Checked without a graphics card, so as the skin looks where ui.effects is \"light\".";
   assert.equal(report({ about: null, found: [], graphics: true }).includes(plain), false);

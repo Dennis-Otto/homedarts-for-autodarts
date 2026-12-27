@@ -839,7 +839,7 @@ test("idle mode shows the tournament first", (context) => {
 const lobbyTap = (card, action, value) =>
   $(card, `[data-lobby="${action}"]${value === undefined ? "" : `[data-value="${value}"]`}`).click();
 const lobbyPlayers = (card) => $$(card, ".lobby-player .who").map((name) => name.textContent);
-const options = (card) => $$(card, ".option").map((button) => [button.dataset.value, button.getAttribute("aria-pressed")]);
+const options = (card) => $$(card, ".option, .toggle").map((button) => [button.dataset.value, button.getAttribute("aria-pressed")]);
 const started = (hass) => hass.calls.filter(([domain]) => domain === "homedarts");
 
 test("the new game screen starts a round robin of up to eight players, a knockout of more", async () => {
@@ -885,14 +885,20 @@ test("the new game screen starts a round robin of up to eight players, a knockou
     ]
   );
   // A tournament plays straight or double in and out, with no bull mode or round limit.
-  assert.deepEqual(options(card).slice(4), [
-    ["straight", "true"],
-    ["double", "false"],
+  $(card, ".more-options").click();
+  assert.deepEqual(options(card), [
     ["straight", "false"],
     ["double", "true"],
-    ["bull_off", "false"],
-    ["fair_start", "false"],
+    ["round_robin", "true"],
+    ["knockout", "false"],
+    ["double_knockout", "false"],
+    ["groups_knockout", "false"],
     ["random_draw", "false"],
+    ["straight", "true"],
+    ["double", "false"],
+    ["bull_off", "false"],
+    ["own_starts", "false"],
+    ["fair_start", "false"],
   ]);
   assert.equal($(card, '[data-lobby="max_rounds"]'), null);
   lobbyTap(card, "format", "knockout");
@@ -901,9 +907,9 @@ test("the new game screen starts a round robin of up to eight players, a knockou
   lobbyTap(card, "toggle", "random_draw");
   lobbyTap(card, "game", "cricket");
   assert.deepEqual(options(card).slice(4), [
-    ["bull_off", "false"],
     ["third_place", "true"],
     ["random_draw", "true"],
+    ["bull_off", "false"],
   ]);
   lobbyTap(card, "start");
   assert.deepEqual(started(hass), [

@@ -112,8 +112,9 @@ When an X01 or Cricket match of several players ends, the scoreboard and the liv
 
 <img src="images/en/scoreboard-teams.png" alt="Scoreboard of a 501 team match: Alex and Kim with 45 left against Sam and Lea with 216, Sam at the board in bold with his average" width="760">
 
-- **Two teams of two:** turn on *Practice teams* (on the new game screen: *Teams*) and play X01 or a Cricket game with four players. Players 1 and 3 play against players 2 and 4. The throwing order is the seat order, so the teams alternate: A1, B1, A2, B2. With fewer or more than four players, and in party and training games, everybody plays alone.
-- **One score per team:** partners share the remaining score, the opening double with double in, and in the Cricket games the marks and points. A team plays from the start score of its first player.
+- **Two teams of two:** turn on *Practice teams* (on the new game screen: *Two teams*) and play X01 or a Cricket game with four players. Players 1 and 3 play against players 2 and 4. The throwing order is the seat order, so the teams alternate: A1, B1, A2, B2. With fewer or more than four players, and in party and training games, everybody plays alone.
+- **Who plays with whom:** below the players, the new game screen says who plays against whom, and what both teams score with three darts on average. *Shuffle* draws the teams, and *New partners* changes them, so that after three games everybody has played with everybody; a rematch keeps them. With new partners, whoever has waited longest for it begins, so that after four games each of you with a name has begun once; an order that you set by hand and a bull-off go before that. *Even teams* puts the strongest player with the weakest, by the [averages](#fair-start) of their last legs and the level of the bot. Somebody without an average counts as much as the others do, and the screen says who that is; where nobody has one, there is no *Even teams* yet.
+- **One score per team:** partners share the remaining score, the opening double with double in, and in the Cricket games the marks and points. A team plays from the start score of its first player; everybody keeps their own for the next teams, until − or + sets one for the team, which is then that of both.
 - **Throwing first** passes to the next seat every leg, as in any match of four, so the teams take turns.
 - **Winning:** both partners win the leg and the match. The scoreboard names the winning team, and `leg_won` and `match_won` add `team` and `team_name`, for example *Alex & Kim*. A team without a name for both players, and a team with the bot, has no `team_name`.
 - **Statistics per person:** the first nine, the checkout rate, the averages and the marks per round stay with the player who threw the darts. The player profiles count the leg and the match for both partners, and each of them beats both opponents in the head-to-head records; partners play no head-to-head. A team leg sets no fewest-darts and no marks-per-round personal best; a checkout still counts for the player who threw it.
@@ -122,7 +123,7 @@ When an X01 or Cricket match of several players ends, the scoreboard and the liv
 
 <img src="images/en/scoreboard-handicap.png" alt="Scoreboard of a 501 match with start scores: Alex from 501 with 361 left, Sam from 301 with 241 left and at the board" width="760">
 
-- For a fair match between players of different strength, every player can start X01 from a score of their own, from 2 to 1001: set *Practice start score player N*, use − and + beside the player on the new game screen, or pass `start_scores` to [`homedarts.start_game`](entities.md#start-a-practice-game-homedartsstart_game).
+- For a fair match between players of different strength, every player can start X01 from a score of their own, from 2 to 1001: set *Practice start score player N*, switch *Different start scores* on among the options of the new game screen and use − and + below the player, or pass `start_scores` to [`homedarts.start_game`](entities.md#start-a-practice-game-homedartsstart_game).
 - `0` plays the game's start score. All other rules stay the same; the average counts from the player's own start, and `leg_won` names it in `start`.
 - The scoreboard and the live card show every start score of its own beside the name.
 - A leg counts for the fewest-darts personal best of the score it really started from: a leg from 301 for `fewest_darts_301`, a leg from 401 for none, because 401 is no X01 game.
@@ -564,7 +565,7 @@ Killer, Round the World and Gotcha go on until somebody has done it, which can t
 - **You know it from the start:** the cards show the round and how many there are. For the last rounds, the scoreboard counts them down in a banner, *3 rounds to go*, *2 rounds to go* and *Last round: whoever is ahead then wins*, or *whoever has reached the most targets then wins* in Round the World.
 - **Everybody throws as often:** the leg ends when the last player of the round has thrown. Then whoever is ahead wins, by the lives in Killer, the targets in Round the World or the points in Gotcha.
 - **A tie goes on:** the players at the top play extra rounds of three darts each, wherever they like, and the highest visit wins. As long as that is a tie as well, there is one more.
-- **Among people, too, if you want:** switch on *With a last round* on the new game screen or *Practice last round*, or start a game with `last_round: true`. Off by default, so your games keep their rules. A change starts one of these games anew; with the bot, there always is a last round.
+- **Among people, too, if you want:** switch on *With a last round* under *Options* on the new game screen or *Practice last round*, or start a game with `last_round: true`. Off by default, so your games keep their rules. A change starts one of these games anew; with the bot, there always is a last round.
 
 ## Training games
 

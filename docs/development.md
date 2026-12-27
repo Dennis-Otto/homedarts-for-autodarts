@@ -39,6 +39,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
+| `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-the-end-of-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
@@ -181,6 +182,7 @@ The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that
 | `look.js` | The look of one scoreboard: the scene in its middle, or the standard look in its place |
 | `moment.js` | What a skin answers to a big moment, as something for the [stage of the card](#how-a-big-moment-reaches-the-scoreboard) |
 | `pages.js` | The pages of a skin over the scoreboard, also in the place of the new game screen, with their buttons and the games that they start |
+| `picture.js` | The element `homedarts-picture`, the picture of a game on the new game screen and on a page: the still one, and when the moving one takes its place |
 | `fields.js` | *Look* and the settings of a skin in the editors |
 
 - **A module of its own.** The files of `skins/` become `homedarts-skins.js`, which `looks.js` loads for the first card that has a look chosen, and for the editor. They import nothing of the cards, as that would bring a second copy of them: what they need is in `LOOK_TOOLS`, which `looks.js` hands over.
@@ -188,6 +190,7 @@ The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that
 - **A new field, event or text** goes into `homedarts-skin.d.ts` with a comment that says what it means, and into `tests/fixtures/skin_api_1.json` and `docs/skins/homedarts-skins.txt`, which `SKIN_API=write node --test tests/frontend/skins-*.test.mjs` writes. A field that goes or changes its type fails `tests/frontend/skins-types.test.mjs`. A list marked `@open` can get longer.
 - **A new game** gets its values in `VALUES` and `GAMES` of `state.js` and its type. The tests then hold its state against the types, its words against those of the card, and the example *Chalk* draws it.
 - **A new surface for skins,** such as the new game screen, gets a state of its own, a name in `Scenes` and its place in `_draw()`: nothing else of the interface changes.
+- **Six pictures of games move at once** (`MOST` in `picture.js`), as measured on 2026-12-27 with thirty of 320 pixels and 20 pictures a second. On a processor with half a core, 16 GIFs left 53 pictures a second for the rest of the page and 16 animated WebP 44, with gaps of 87 ms; with 8 it was 59. Each takes a sixth to a quarter of a core that is six times slower than that of a PC, and a GIF 11 to 25 MB of memory, a film 4 to 9 MB. The thirty had 24 MB as GIF, 3 MB as WebM and 2.2 MB as MP4.
 - **To try a skin in real browsers,** open the card with the skin on a dashboard: the tests of the cards run in happy-dom, which has no layout.
 
 ## UI building blocks

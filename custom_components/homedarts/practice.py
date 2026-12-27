@@ -1226,16 +1226,34 @@ class PracticeGame:
         self._first_visit = self.visit_id
 
     def rematch(self) -> None:
-        """A new match of the same players, who all move up one seat: the second one
-        throws first, and partners stay partners. The bot keeps its name."""
-        humans = self.humans
-        seats = min(humans, MAX_PLAYERS)
-        teamed = self._teamed()
-        starts = [self.starts[seat % 2 if teamed else seat] for seat in range(seats)]
-        self.names[:humans] = [*self.names[1:humans], self.names[0]]
-        self.evening.move({seat: (seat - 1) % humans for seat in range(humans)})
-        self.starts[:seats] = [*starts[1:], starts[0]]
+        """A new match of the same players: the next one in the order throws first, and
+        partners stay partners. The bot keeps its seat and its name."""
+        order = self._next_order()
+        self.names[: len(order)] = [self.names[seat] for seat in order]
+        self.evening.move({seat: place for place, seat in enumerate(order)})
+        starts = dict(enumerate(self.starts))
+        self.starts = [
+            starts.get(seat, 0) for seat in order[:MAX_PLAYERS]
+        ] + self.starts[len(order) :]
         self.new_match(same_bot=True)
+
+    def _next_order(self) -> list[int]:
+        """The seats in the order of a rematch, in which everybody moves up by one.
+        Beside a bot, which has the last seat, its two opponents change places. Where
+        partners have different start scores, whoever's their team plays from stays its
+        first player, so that both teams keep theirs."""
+        order = list(range(self.humans))
+        if not self._teamed():
+            return [*order[1:], order[0]]
+        same = self.starts[0] == self.starts[2]
+        if self.bot_seat is not None:
+            return [2, 1, 0] if same else order
+        return [1, 2, 3, 0] if same else [1, 0, 3, 2]
+
+    def share_starts(self, given: int) -> None:
+        """Start scores for two teams, one each, are those of both partners."""
+        if self._teamed() and given <= TEAM_PLAYERS // 2:
+            self.starts[2:] = self.starts[:2]
 
     def new_leg(self) -> None:
         """Start the leg again from the full score: what it added to the

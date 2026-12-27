@@ -238,6 +238,13 @@ export async function loadForm() {
   }
 }
 
+// Markup as the content of a part, apart from the page: nothing of it shows yet.
+export function madeApart(element, html) {
+  const apart = element.cloneNode(false);
+  apart.innerHTML = html;
+  return apart;
+}
+
 // The control in a part that takes the focus and its place by this key.
 export function withFocus(element, key) {
   return [...element.querySelectorAll("[data-focus]")].find((item) => item.dataset.focus === key);

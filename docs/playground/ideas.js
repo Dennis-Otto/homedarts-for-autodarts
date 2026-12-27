@@ -54,6 +54,17 @@ export const IDEAS = [
     choosing: true,
   },
   {
+    // The still one beside it is there at once, and stays where somebody wants less motion.
+    id: "moving",
+    find: /501: "data:image\/svg\+xml," \+ encodeURIComponent\(`<svg [\s\S]*?<\/svg>`\),/,
+    put: (code) => {
+      const [still] = /"data:image\/svg\+xml," \+ encodeURIComponent\(`<svg [\s\S]*?<\/svg>`\)/.exec(code);
+      const swings = '<animateTransform attributeName="transform" type="rotate" values="0 24 24; 14 24 24; -14 24 24; 0 24 24" dur="1.6s" repeatCount="indefinite"/></text>';
+      return `501: {\n      still: ${still},\n      moving: ${still.replace("</text>", swings)},\n    },`;
+    },
+    choosing: true,
+  },
+  {
     id: "page",
     find: /issues",\n {2}colors/,
     put: `issues",
@@ -64,11 +75,12 @@ export const IDEAS = [
       mount(root, state, ui) {
         ui.render(root, ui.html\`
           <div class="games">
-            \${ui.games().map(({ id, name }) => ui.html\`<button data-game="\${id}">\${name}</button>\`)}
+            \${ui.games().map(({ id, name }) => ui.html\`<button data-game="\${id}">\${ui.picture(id)} \${name}</button>\`)}
             <button>More …</button>
+            <button data-close>Close</button>
           </div>\`);
         root.addEventListener("click", async ({ target }) => {
-          const button = target.closest("button");
+          const button = target.closest("button:not([data-close])");
           if (!button) return;
           const { game } = button.dataset;
           // With the players and the rules of the last game. While one is being played, and for
@@ -82,8 +94,57 @@ export const IDEAS = [
     also: {
       find: / {4}small \{/,
       put: `    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 16px; }
+    .games homedarts-picture { height: 72px; margin: auto; }
     .games button { min-height: 72px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; color: #101820; background: #ffcc00; }
     small {`,
+    },
+    choosing: true,
+  },
+  {
+    // What starts can be set first: the rules of the game and who begins.
+    id: "rules",
+    find: / {8}ui\.render\(root, ui\.html`\n {10}<div class="games">[\s\S]*?\n {8}\}, \{ signal: ui\.signal \}\);/,
+    put: `        // The last game with its players and its rules, until a tap changes them.
+        let next = ui.lastGame();
+        const rules = () => ui.games().find(({ id }) => id === next.game)?.options ?? [];
+        const draw = () => ui.render(root, ui.html\`
+          <div class="games">
+            \${ui.games().map(({ id, name }) => ui.html\`<button data-game="\${id}" aria-pressed="\${id === next.game}">\${ui.picture(id)} \${name}</button>\`)}
+          </div>
+          <div class="games">
+            \${rules().map(({ key, name, values }) => {
+              const now = values.find(({ value }) => value === next[key]);
+              return ui.html\`<button data-rule="\${key}">\${name}: \${now.name}<br><small>\${now.about}</small></button>\`;
+            })}
+            <button data-shuffle>Shuffle<br><small>\${next.players.join(" · ")}</small></button>
+            <button data-start>Start</button>
+            <button>More …</button>
+            <button data-close>Close</button>
+          </div>\`);
+        draw();
+        root.addEventListener("click", async ({ target }) => {
+          const button = target.closest("button:not([data-close])");
+          if (!button) return;
+          const { game, rule, shuffle, start } = button.dataset;
+          if (game) next.game = game;
+          else if (rule) {
+            // On to the next value, and from the last one to the first.
+            const values = rules().find(({ key }) => key === rule).values.map(({ value }) => value);
+            next[rule] = values[(values.indexOf(next[rule]) + 1) % values.length];
+          } else if (shuffle !== undefined) {
+            // A start score of their own goes along with its player.
+            const { players, starts } = ui.arrange("shuffle", next);
+            next = { ...next, players, starts };
+          }
+          // While a game is being played, and for everything else, the new game screen of HomeDarts opens.
+          else if (start === undefined || !(await ui.start(next))) return ui.newGame();
+          draw();
+        }, { signal: ui.signal });`,
+    also: {
+      find: / {4}\.games homedarts-picture/,
+      put: `    .games small { font-size: 14px; }
+    .games [aria-pressed="true"] { outline: 4px solid #ffffff; }
+    .games homedarts-picture`,
     },
     choosing: true,
   },

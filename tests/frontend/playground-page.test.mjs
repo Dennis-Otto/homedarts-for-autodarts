@@ -353,6 +353,11 @@ test("ideas change the code, one after the other, and show what they are about",
   await pass(250);
   assert.match(last(stage, "run").files["homedarts-first.js"], /pictures: \{\n {4}501: "data:image/);
   assert.equal(last(stage).choosing, true);
+  // The next idea is about this picture.
+  assert.equal($("idealist").children.length, 6);
+  await press(named(TEXT.en.idea_moving));
+  await pass(250);
+  assert.match(last(stage, "run").files["homedarts-first.js"], /501: \{\n {6}still: "data:image[\s\S]*?\n {6}moving: "data:image[\s\S]*?<animateTransform/);
   assert.equal($("idealist").children.length, 5);
   // The one for the end of a training plan shows it.
   await press(named(TEXT.en.idea_plan));
@@ -740,9 +745,11 @@ test("the file can be loaded down, and copied with the rules for an AI", async (
   assert.equal($("notice").hidden, true);
   stage.says({ level: "error", text: "odd" });
   await flush();
-  page.findings = { list: [{ level: "hint", code: "slow", ms: 140, names: ["golf"], times: 1 }], stopped: false };
+  const note = { level: "note", code: "moving_size", count: 2, all: 3.4, value: "501", megabytes: 2.1, names: [], times: 1 };
+  page.findings = { list: [{ level: "hint", code: "slow", ms: 140, names: ["golf"], times: 1 }, note], stopped: false };
   await press($("copyai"));
   assert.match(copied.at(-1), /This is wrong with it:\n\n- odd\n- A drawing took 140 ms\. [^]*\(in Golf\)/);
+  assert.doesNotMatch(copied.at(-1), /Moving pictures/);
   page.files = { ...page.files, "parts.js": "export {};" };
   await press($("copyai"));
   assert.match(copied.at(-1), /This is homedarts-first\.js:[^]*This is parts\.js:/);
@@ -947,6 +954,11 @@ test("a skin without a fault passes, and the check can be stopped", async () => 
   const { stage } = await open();
   await page.check();
   assert.deepEqual([$("verdict").textContent, $("verdict").className, $("copytext").hidden], [TEXT.en.passed, "good", true]);
+  // What is only good to know complains about nothing.
+  stage.given.check = ({ part }) => (part === "pictures" ? [{ level: "note", code: "moving_size", count: 2, all: 3.4, value: "501", megabytes: 2.1 }] : []);
+  await page.check();
+  assert.deepEqual([$("verdict").textContent, $("verdict").className, $("copytext").hidden], [TEXT.en.passed, "good", false]);
+  assert.match($("findings").textContent, /^Good to know: Moving pictures: 2, with 3\.4 MB together\. The largest one is that of 501, with 2\.1 MB\./);
   // The third part never answers.
   let asked = 0;
   stage.given.check = () => ((asked += 1) === 3 ? undefined : [{ level: "warning", code: "nothing" }]);

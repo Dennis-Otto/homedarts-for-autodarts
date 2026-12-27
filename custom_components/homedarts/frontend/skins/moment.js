@@ -5,11 +5,11 @@
 
 import { livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
+import { pictureKind } from "./picture.js";
 
 // How long a moment that lives may take where it doesn't say it, in milliseconds.
 const LIVING = 8000;
 const PLACES = ["scene", "card", "screen"];
-const PICTURES = /\.(?:gif|webp|avif|png|jpe?g)$/i;
 
 // Whoever asks for less motion gets the picture without its way there.
 export const CALM_CSS = `
@@ -115,7 +115,7 @@ function live(living, { state, ui, guarded, change, place, play }) {
 // `kept(name)` the addresses of a file, the second one only once it is in memory.
 export function filmOf(film, { file, kept, read, sound: named }) {
   return (name, { sound, ...options } = {}) => {
-    const picture = PICTURES.test(name);
+    const picture = ["picture", "gif"].includes(pictureKind(name));
     const own = picture || sound === false ? null : () => read(name);
     const made = film({
       ...options,

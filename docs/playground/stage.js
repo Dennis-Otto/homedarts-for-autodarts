@@ -314,8 +314,9 @@ export class Stage {
     if (part !== "files") this.heard = [];
     for (const skin of this.registry.known.values()) skin.failures.clear();
     const found = await CHECKS[part](this, rest);
-    // The registry says of each slow drawing how long it took; the check says it once a game.
-    const heard = this.heard.filter(({ text }) => !/^a drawing of /.test(text));
+    // The registry says of each slow drawing how long it took; the check says it once a game. And of a
+    // picture that doesn't load, the check says what to do.
+    const heard = this.heard.filter(({ text }) => !/^(?:a drawing of |didn't load the (?:moving )?picture of )/.test(text));
     this.heard = [];
     this.show(before);
     this.checking = false;

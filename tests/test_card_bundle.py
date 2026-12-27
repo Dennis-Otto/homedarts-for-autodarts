@@ -203,13 +203,17 @@ def test_the_skins_run_as_one_module(tmp_path):
     """The page of a look that somebody chose would stay empty for a slip in it."""
     (tmp_path / "skins.mjs").write_text(JOINED[SKINS], "utf-8")
     script = (
+        "globalThis.HTMLElement = class {};\n"
+        "const elements = new Map();\n"
         "globalThis.window = { location: { search: '' }, addEventListener() {},\n"
-        "  matchMedia: () => ({}), homedartsSkins: [] };\n"
+        "  matchMedia: () => ({}), homedartsSkins: [],\n"
+        "  customElements: { get: (name) => elements.get(name),\n"
+        "    define: (name, one) => elements.set(name, one) } };\n"
         "const { looks } = await import(process.argv[1]);\n"
         "const { registry } = looks({ cardsVersion: () => '2.24.1' });\n"
         "window.homedartsSkins.push({ id: 'chalk', name: 'Chalk', version: '1', api: 1,\n"
         "  issues: 'https://example.com' });\n"
-        "process.stdout.write([...registry.known.keys()].join());"
+        "process.stdout.write([...registry.known.keys(), ...elements.keys()].join());"
     )
     result = subprocess.run(
         [
@@ -222,7 +226,11 @@ def test_the_skins_run_as_one_module(tmp_path):
         capture_output=True,
         encoding="utf-8",
     )
-    assert (result.stdout, result.stderr, result.returncode) == ("chalk", "", 0)
+    assert (result.stdout, result.stderr, result.returncode) == (
+        "chalk,homedarts-picture",
+        "",
+        0,
+    )
 
 
 @pytest.mark.skipif(NODE is None, reason="the cards run in Node")

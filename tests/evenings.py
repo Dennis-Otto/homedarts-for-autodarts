@@ -1176,9 +1176,13 @@ class Evening:
         self.table = self.again(table)
         seats, starts = self.table.seats, self.table.starts
         people = sum(not seat.bot for seat in seats)
-        for order in (seats, starts):
-            order[:people] = [*order[1:people], *order[:1]]
-        if table.teams and starts:
+        if table.teams and people == 3:
+            # The bot keeps the last seat and its partner: the other two change places.
+            seats[0], seats[2] = seats[2], seats[0]
+        else:
+            for order in (seats, starts):
+                order[:people] = [*order[1:people], *order[:1]]
+        if table.teams and starts and people == 4:
             # Whoever begins brings along where the team starts from.
             starts[:] = [*starts[:2], *starts[:2]]
         self.table.leg = self.table.deal()

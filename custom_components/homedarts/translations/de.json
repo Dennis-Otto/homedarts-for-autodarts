@@ -1275,9 +1275,6 @@
     "too_many_start_scores": {
       "message": "Die Startpunkte nennen {scores} Werte, es spielen aber nur {players} Spieler. Gib höchstens einen Wert pro Spieler an, in Wurfreihenfolge."
     },
-    "team_start_scores": {
-      "message": "Teams spielen von den Startpunkten der Spieler 1 und 2, ein Wert pro Team. Gib höchstens zwei Werte an."
-    },
     "unwinnable_start": {
       "message": "Startpunkte von 3 lassen sich mit Double- oder Master-In und Double- oder Master-Out nicht auschecken, außer beide sind Master: Die einzigen Darts, die eröffnen, D1 und T1, lassen 1 übrig oder enden auf einem Triple. Wähle andere Startpunkte oder andere In- und Out-Modi."
     },

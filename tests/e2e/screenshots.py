@@ -1698,6 +1698,7 @@ def lobby_fair(page: Page) -> None:
     card = board.locator(SCOREBOARD)
     card.locator(".lobby-cta").click()
     wait_card(board, "!!r.querySelector('.lobby')", SCOREBOARD)
+    card.locator(".more-options").click()
     card.locator("[data-lobby='toggle'][data-value='fair_start']").click()
     wait_card(board, "!!r.querySelector('.lobby-start.own')", SCOREBOARD)
     board.wait_for_timeout(1000)
@@ -1744,6 +1745,9 @@ def lobby_screen(page: Page) -> None:
     card = board.locator(SCOREBOARD)
     card.locator(".lobby-cta").click()
     wait_card(board, "!!r.querySelector('.lobby')", SCOREBOARD)
+    card.locator(".more-options").click()
+    card.locator("[data-lobby='toggle'][data-value='own_starts']").click()
+    card.locator(".more-options").click()
     for _ in range(2):
         card.locator("[data-lobby='legs'][data-value='1']").click()
         card.locator("[data-lobby='lower'][data-value='1']").click()

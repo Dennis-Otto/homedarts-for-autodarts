@@ -29,6 +29,7 @@ import { parseArgs } from "node:util";
 
 const SITE = "https://dennis-otto.github.io/homedarts-for-autodarts/";
 const TYPES = {
+  avif: "image/avif",
   css: "text/css",
   gif: "image/gif",
   html: "text/html; charset=utf-8",
@@ -338,7 +339,7 @@ const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
 const titleOf = (about) => (about ? oneLine(`${typeof about.name === "string" ? about.name : about.name?.en} ${about.version}`) : "");
 const sumOf = (found) => {
   const count = (level) => found.filter((one) => one.level === level).length;
-  return found.length
+  return count("note") < found.length
     ? `${count("error")} to repair, ${count("warning")} to look at, ${count("hint")} to consider`
     : "Nothing to complain about: every game, on every screen.";
 };
@@ -352,7 +353,7 @@ const PLAIN = "Checked without a graphics card, so as the skin looks where ui.ef
 
 // The findings as text.
 export function report({ about, found, graphics }) {
-  const levels = { error: "REPAIR", warning: "LOOK AT", hint: "CONSIDER" };
+  const levels = { error: "REPAIR", warning: "LOOK AT", hint: "CONSIDER", note: "NOTE" };
   const lines = found.map((one) => `${levels[one.level]}  ${oneLine(one.words)}${placeOf(one) ? ` (${placeOf(one)})` : ""}`);
   return [...(about ? [titleOf(about)] : []), ...lines, sumOf(found), ...(graphics === false ? [PLAIN] : [])].join("\n");
 }
@@ -361,7 +362,7 @@ export function report({ about, found, graphics }) {
 // everybody can see the skin.
 export function summaryOf({ about, found, graphics }, tried = null) {
   const safe = (text) => oneLine(text).replace(/[\\`*_{}[\]<>()#|~!@&]/g, (char) => `&#${char.charCodeAt(0)};`);
-  const parts = [["error", "Repair"], ["warning", "Look at"], ["hint", "Consider"]].flatMap(([level, title]) => {
+  const parts = [["error", "Repair"], ["warning", "Look at"], ["hint", "Consider"], ["note", "Good to know"]].flatMap(([level, title]) => {
     const list = found.filter((one) => one.level === level);
     return list.length ? ["", `**${title}**`, "", ...list.map((one) => `- ${safe(one.words)}${placeOf(one) ? ` <sub>${safe(placeOf(one))}</sub>` : ""}`)] : [];
   });

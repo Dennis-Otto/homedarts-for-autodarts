@@ -4,6 +4,7 @@
  */
 
 import { Live } from "./live.js";
+import { readPicture } from "./picture.js";
 import { nameIn, rowsOf, settingFault, wordsOf } from "./settings.js";
 
 const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "pictures", "pages"];
@@ -298,8 +299,11 @@ export class Registry {
       this.hint(skin, "moment has to be a function: moment(event, state, ui)");
       skin.parts = { ...parts, moment: undefined };
     }
-    for (const [game, file] of Object.entries(parts.pictures ?? {})) {
-      if (typeof file !== "string") this.hint(skin, `pictures.${game} has to be the name of a file`);
+    skin.pictures = new Map();
+    for (const [game, said] of Object.entries(parts.pictures ?? {})) {
+      const files = readPicture(said);
+      if (typeof files === "string") this.hint(skin, `pictures.${game} ${files}`);
+      else skin.pictures.set(game, files);
       if (!this.games.includes(game)) this.hint(skin, `pictures.${game} is no game of this HomeDarts${meant(game, this.games)}`);
     }
     if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");

@@ -646,14 +646,12 @@ def _check_starts(
     unwinnable: bool = False,
     current: list[int] | None = None,
 ) -> None:
-    """Start scores of 0 or 2 to 1001, one per seat or, for teams, one per team;
+    """Start scores of 0 or 2 to 1001, one per seat or, for teams, also one per team;
     with unwinnable In and Out modes, such as double in and double out, a start
     score of 3 cannot be won."""
     for start in starts or []:
         if not valid_start(start):
             raise _invalid("invalid_start_score")
-    if starts is not None and teams and len(starts) > TEAM_PLAYERS // 2:
-        raise _invalid("team_start_scores")
     if starts is not None and len(starts) > seats:
         raise _invalid(
             "too_many_start_scores", scores=str(len(starts)), players=str(seats)

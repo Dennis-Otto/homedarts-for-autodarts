@@ -785,14 +785,23 @@ test("every card has its views from the recording, and the scoreboard one of eac
   }
 });
 
-// A test for each card, as all of them together take half a minute, and twice as long on a
-// busy machine, which is the limit of one test.
-for (const card of new Set(SCENARIOS.map(({ type }) => type))) {
-  test(`every text of the ${card} is hostile at once, in every view and behind every control`, async () => {
-    const explored = new Set();
-    const named = new Set();
+// A test for each card, and more for one with many views, as all of them together take a minute,
+// and twice as long on a busy machine, which is the limit of one test.
+const VIEWS_OF_A_TEST = 6;
+const scenariosOf = (card) => SCENARIOS.filter(({ type }) => type === card);
+const PARTS = [...new Set(SCENARIOS.map(({ type }) => type))].flatMap((card) => {
+  const all = scenariosOf(card);
+  // The controls that a test of the card has tried are done for those after it.
+  const [explored, named] = [new Set(), new Set()];
+  return Array.from({ length: Math.ceil(all.length / VIEWS_OF_A_TEST) }, (_, part) => {
+    const views = all.slice(part * VIEWS_OF_A_TEST, (part + 1) * VIEWS_OF_A_TEST);
+    return { views, explored, named, name: all.length > VIEWS_OF_A_TEST ? `${card} from ${views[0].name} on` : card };
+  });
+});
+for (const { name, views, explored, named } of PARTS) {
+  test(`every text of the ${name} is hostile at once, in every view and behind every control`, async () => {
     let rotation = 0;
-    for (const scenario of SCENARIOS.filter(({ type }) => type === card)) {
+    for (const scenario of views) {
       const positions = await textsOf(scenario);
       // The payload for every place instead of the texts, and after them with every control:
       // so the names of the players stay apart, and the menus of their profiles open.

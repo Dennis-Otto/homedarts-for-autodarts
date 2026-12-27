@@ -1275,9 +1275,6 @@
     "too_many_start_scores": {
       "message": "Les scores de départ comptent {scores} valeurs, mais seuls {players} joueurs jouent. Indiquez au plus un score de départ par joueur, dans l'ordre de lancer."
     },
-    "team_start_scores": {
-      "message": "Les équipes partent des scores de départ des joueurs 1 et 2, un par équipe. Indiquez au plus deux scores de départ."
-    },
     "unwinnable_start": {
       "message": "Un score de départ de 3 ne peut pas être fini avec une entrée et une sortie double ou master, sauf si les deux sont master\u00a0: les seules fléchettes qui l'ouvrent, D1 et T1, laissent 1 ou finissent sur un triple. Choisissez un autre score de départ, ou d'autres modes d'entrée et de sortie."
     },

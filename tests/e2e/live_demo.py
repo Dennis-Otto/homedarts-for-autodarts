@@ -186,15 +186,18 @@ def play(page: Page, address: str, checked: tuple[str, ...]) -> None:
         name, _, ideas = skin.partition(" with ")
         page.locator("#start").select_option(name)
         if ideas:
-            # Whoever takes every idea still has a skin without a fault.
-            for left in range(page.locator("#idealist button").count(), 0, -1):
-                expect(page.locator("#idealist button")).to_have_count(left)
-                page.locator("#idealist button").first.click()
+            # Whoever takes every idea still has a skin without a fault. One can lead to the next.
+            listed = page.locator("#idealist button")
+            expect(listed.first).to_be_visible()
+            while words := listed.all_inner_texts():
+                listed.first.click()
+                expect(listed.filter(has_text=words[0])).to_have_count(0)
             expect(page.locator("#ideas")).to_be_hidden()
             expect(status).to_have_text("My first skin 0.1.0 runs")
         page.locator("#run").click()
         expect(page.locator("#result")).to_be_visible(timeout=150_000)
-        found = page.locator("#findings").inner_text()
+        # A note, such as how large the moving pictures are, is no fault.
+        found = page.locator("#findings li:not(.note)").all_inner_texts()
         assert not found, f"the check of {skin} found: {found}"
 
 

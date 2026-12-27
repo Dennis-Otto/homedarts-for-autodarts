@@ -309,6 +309,12 @@ export const SCOREBOARD_KEYS = {
   bullOffDistance: "switch.practice_bull_off_distance",
   teams: "switch.practice_teams",
   threeInABed: "switch.practice_three_in_a_bed",
+  // The rules of single party games.
+  golfHoles: "select.practice_golf_holes",
+  countUpRounds: "number.practice_count_up_rounds",
+  gotchaTarget: "number.practice_gotcha_target",
+  worldOrder: "select.practice_round_the_world_order",
+  bermudaHalves: "switch.practice_bermuda_halve_on_miss",
   lastRound: "switch.practice_last_round",
   // The bot for the new game screen, and whether darts can be entered by hand.
   botLevel: "number.practice_bot_level",

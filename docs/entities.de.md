@@ -894,7 +894,7 @@ Im Einzelnen:
 - **`game`:** Die Schlüssel sind `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`, `treble_20`. Auch ein Name, wie ihn die Spielauswahl zeigt, in jeder Sprache der Integration, unabhängig von Groß- und Kleinschreibung, Leer- und Satzzeichen: `Around the Clock`, `Bobs 27`, `Doppeltraining`. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa `Cut Throat`.
 - **`players`:** Ein Name, den ein Spielerprofil schon hat, behält dessen Schreibweise, `alex` spielt also als Alex.
 - **`spoken_players`:** „und“, „and“, „y“, „et“, „en“ und Kommas verbinden die Namen nur. Ein Spieler mit Profil wird auch an einem Namen aus mehreren Wörtern erkannt, selbst wenn der Assistent ihn zusammenschreibt; jedes andere Wort ist ein eigener Name.
-- **`start_scores`:** Teams spielen von den Startpunkten der Spieler 1 und 2, gib also höchstens zwei an. `0` oder ein fehlender Wert spielt die Startpunkte des Spiels. Mit Double- oder Master-In und Double- oder Master-Out, außer beide sind Master, lassen sich Startpunkte von 3 nicht gewinnen und werden abgelehnt.
+- **`start_scores`:** Teams spielen von den Startpunkten der Spieler 1 und 2. Gib zwei an, dann haben beide Partner sie; gib einen pro Spieler an, dann behält jeder seine eigenen für das nächste Spiel. `0` oder ein fehlender Wert spielt die Startpunkte des Spiels. Mit Double- oder Master-In und Double- oder Master-Out, außer beide sind Master, lassen sich Startpunkte von 3 nicht gewinnen und werden abgelehnt.
 - **`bot`** und **`bot_level`:** Ohne beide spielt der Bot, der am Board eingestellt ist, in X01 und den Cricket-Spielen mit, und ein Partyspiel beginnt ohne ihn, außer `bot_name` ruft ihn dazu; `off` oder `0` schickt ihn nach Hause. Besetzen die Spieler jeden Platz, vier in X01 und Cricket und acht bei einem Partyspiel, setzt er das Spiel aus und bleibt für das nächste eingestellt.
 
 ```yaml
@@ -1434,7 +1434,7 @@ Die Aktion bricht mit einer klaren Meldung ab, wenn kein Turnier läuft, wenn de
 
 ### Eine Revanche spielen: `homedarts.rematch`
 
-Spielt das gerade beendete Match noch einmal, mit denselben Spielern und Regeln, wie *Revanche* auf der Anzeigetafel: Der nächste Spieler in der Reihenfolge beginnt, und der [Bot](#bot) behält seinen Platz nach den Spielern. Sie bricht mit einer klaren Meldung ab, während ein Match läuft und wenn keins beendet ist; das letzte Match eines Turniers hat keine Revanche.
+Spielt das gerade beendete Match noch einmal, mit denselben Spielern und Regeln, wie *Revanche* auf der Anzeigetafel: Der nächste Spieler in der Reihenfolge beginnt, und der [Bot](#bot) behält seinen Platz nach den Spielern. Partner bleiben Partner, und beide Teams behalten ihre Startpunkte. Spielt der Bot in einem Team, beginnen seine beiden Gegner abwechselnd; haben sie verschiedene Startpunkte, beginnt derselbe noch einmal, weil ihr Team mit denen seines ersten Spielers beginnt. Sie bricht mit einer klaren Meldung ab, während ein Match läuft und wenn keins beendet ist; das letzte Match eines Turniers hat keine Revanche.
 
 ```yaml
 action: homedarts.rematch

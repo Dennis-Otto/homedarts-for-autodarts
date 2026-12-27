@@ -35,6 +35,7 @@ from custom_components.homedarts.media_source import (
 )
 from custom_components.homedarts.moods import Feeling, Mood
 from custom_components.homedarts.pack_calls import NUMBERED_LEGS
+from custom_components.homedarts.party import GOLF_HOLES, WORLD_ORDERS
 from custom_components.homedarts.practice import (
     GAME_OPTIONS,
     MAX_LEGS,
@@ -43,6 +44,7 @@ from custom_components.homedarts.practice import (
 )
 from custom_components.homedarts.rival import DOWN, MOODS, UP
 from custom_components.homedarts.sayings import MOMENTS
+from custom_components.homedarts.scoring import BULL_MODES, MODES
 from custom_components.homedarts.sensor import LOCAL_STATES
 from custom_components.homedarts.services import (
     DELETE_PLAYER_SCHEMA,
@@ -387,6 +389,8 @@ def test_card_texts_exist_in_every_language(language):
 # or `${key}_long`: the start and the end of the key around the value. The
 # choices of the editor's dropdowns are `${prefix}_${value}` of dropdown(…).
 CARD_TEXT_FAMILIES = (
+    ("about_", ""),
+    ("about_", "_none"),
     ("achievement_", ""),
     ("achievement_", "_goal"),
     ("bot_", ""),
@@ -487,7 +491,21 @@ def test_every_family_of_card_texts_is_still_built():
 # Families whose values come from one list of the integration: a key of such a
 # family counts only for a value of that list, not for any word of the code.
 BOTS = frozenset(("adaptive", "adaptive_many", *FIGURES))
+# The rules of the new game screen that say what they mean, each with what it can be.
+RULES = frozenset(
+    (
+        *("bull_off", "bull_off_distance", "fair_start", "own_starts", "last_round"),
+        *("halve_on_miss", "three_in_a_bed", "third_place", "random_draw"),
+        *("max_rounds", "rounds", "target_score"),
+        *(f"{key}_{mode}" for key in ("in_mode", "out_mode") for mode in MODES),
+        *(f"bull_mode_{mode}" for mode in BULL_MODES),
+        *(f"order_{order}" for order in WORLD_ORDERS),
+        *(f"holes_{holes}" for holes in GOLF_HOLES),
+    )
+)
 CARD_TEXT_SOURCES = {
+    ("about_", ""): RULES,
+    ("about_", "_none"): frozenset({"max_rounds"}),
     ("bot_", ""): BOTS | {UP, DOWN},
     ("bot_about_", ""): BOTS,
     ("bot_mood_", ""): frozenset(MOODS),

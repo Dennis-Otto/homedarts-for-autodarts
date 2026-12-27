@@ -1275,9 +1275,6 @@
     "too_many_start_scores": {
       "message": "De startscores bevatten {scores} waarden, maar er spelen maar {players} spelers. Geef hoogstens één startscore per speler op, in gooivolgorde."
     },
-    "team_start_scores": {
-      "message": "Teams spelen vanaf de startscores van speler 1 en 2, één per team. Geef hoogstens twee startscores op."
-    },
     "unwinnable_start": {
       "message": "Een startscore van 3 is met double- of master-in en double- of master-out niet uit te gooien, tenzij beide master zijn: de enige darts die openen, D1 en T1, laten 1 over of eindigen op een triple. Kies een andere startscore, of andere in- en out-modi."
     },

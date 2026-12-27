@@ -90,7 +90,6 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 - *Teams spielen X01 und die Cricket-Spiele.*: Schalte *Teams* für Party- und Trainingsspiele aus.
 - *Startpunkte sind 0 (die des Spiels) oder 2 bis 1001.*: Korrigiere `start_scores` in der Aktion oder die Einstellung *Übungsspiel Startpunkte Spieler N*.
 - *Die Startpunkte nennen … Werte, es spielen aber nur … Spieler.*: `start_scores` hat höchstens einen Wert pro Spieler, in Wurfreihenfolge; mit dem Bot zählt auch sein Platz. Lass die überzähligen Werte weg.
-- *Teams spielen von den Startpunkten der Spieler 1 und 2, ein Wert pro Team.*: Im Team-Match gilt der erste Wert für Team 1 und der zweite für Team 2. Gib höchstens zwei an.
 - *Startpunkte von 3 lassen sich mit Double- oder Master-In und Double- oder Master-Out nicht auschecken, …*: Die einzigen Darts, die eröffnen, D1 und T1, lassen 1 übrig oder enden auf einem Triple. Wähle andere Startpunkte oder andere In- und Out-Modi: Nur Master-In mit Master-Out kann sie gewinnen.
 - *… ist kein Feld des Boards.*: `segment` von `homedarts.correct_dart` und `homedarts.throw_dart` nimmt S1 bis S20, D1 bis D20, T1 bis T20, 25 für das äußere Bull, BULL für das Bullseye oder MISS.
 - *Nenne das Feld mit segment oder die Stelle des Darts mit x und y.*: `homedarts.correct_dart` und `homedarts.throw_dart` brauchen das Feld, die Position oder beides.

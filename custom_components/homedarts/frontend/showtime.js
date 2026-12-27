@@ -142,6 +142,13 @@ function listFilms(hass, anew) {
 // The scoreboards that are on the page.
 const onPage = new Set();
 
+// What the page says about the network, where the browser knows it: a phone away from home loads no
+// films.
+const sparing = () => {
+  const { connection } = window.navigator;
+  return connection?.saveData === true || connection?.type === "cellular";
+};
+
 // The show of one card.
 export class Showtime {
   constructor(card) {
@@ -191,6 +198,16 @@ export class Showtime {
     const level = momentsOf(this.card._config);
     const small = this.card._overlay && this.card._overlay.layout !== "full";
     return level === "full" && small ? "light" : level;
+  }
+
+  // Whether whoever sits here asks for less motion.
+  get calm() {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  }
+
+  // Whether nothing large may come: the settings, whoever sits here or the network asks for less.
+  get plain() {
+    return this.level !== "full" || this.calm || sparing();
   }
 
   // The level of what happened, by the rules of the user.

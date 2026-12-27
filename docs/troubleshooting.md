@@ -90,7 +90,6 @@ Home Assistant shows these notices under **Settings → Repairs**:
 - *Teams play X01 and the Cricket games*: Switch *Teams* off for party and training games.
 - *A start score is 0, for the game's start score, or 2 to 1001*: Correct `start_scores` in the action or the *Practice start score player N* setting.
 - *The start scores name … values, but only … players play*: `start_scores` has at most one value per player, in throwing order; with the bot, its seat counts, too. Leave out the extra values.
-- *Teams play from the start scores of players 1 and 2*: In a team match, the first start score is team 1's and the second team 2's. Give at most two.
 - *A start score of 3 cannot be checked out with double or master in and double or master out, …*: The only darts that open it, D1 and T1, leave 1 or end on a triple. Choose another start score, or other in and out modes: only master in with master out can win it.
 - *… is not a bed of the board*: `segment` of `homedarts.correct_dart` or `homedarts.throw_dart` takes S1 to S20, D1 to D20, T1 to T20, 25 for the outer bull, BULL for the bullseye or MISS.
 - *Name the bed with segment, or where the dart is with x and y*: `homedarts.correct_dart` and `homedarts.throw_dart` need the bed, the position, or both.

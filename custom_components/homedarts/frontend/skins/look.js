@@ -13,6 +13,7 @@ import { Pages } from "./pages.js";
 import { helpers, helpersWith, livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
 import { CALM_CSS, filmOf, momentOf } from "./moment.js";
+import { movesAlone, pictureHtml, pictureKind, picturesIn } from "./picture.js";
 import { settingsOf } from "./settings.js";
 import { planState, skinState } from "./state.js";
 
@@ -250,6 +251,8 @@ export class Look {
     this.pages.end();
     this.end();
     this.host._update();
+    // What the card had no reason to draw anew.
+    for (const one of picturesIn(this.host.shadowRoot)) one.draw();
   }
 
   // One drawing for all that changes until the next frame. A page that nobody sees has none.
@@ -361,23 +364,51 @@ export class Look {
 
   color = (value) => this.card.cssColor(value, null);
 
-  // The address of the picture that the skin has for a game of the new game screen; null where ours shows.
+  // The place of the picture that the skin has for a game of the new game screen; null where ours shows.
+  pictureHtml(game) {
+    return this.skin?.pictures?.has(game) && !this.unseen.has(game) ? pictureHtml(game, "game-picture").html : null;
+  }
+
+  // The addresses of it, see picture.js; null without one. `loose` says that the still one may move by itself.
   picture(game) {
     const { registry, skin } = this;
-    const file = Object.entries(skin?.parts?.pictures ?? {}).find(([own]) => own === game)?.[1];
-    if (typeof file !== "string" || this.unseen.has(game)) return null;
+    const files = skin?.pictures?.get(game);
+    if (!files || this.unseen.has(game)) return null;
+    const { still, moving, film } = files;
     try {
-      return registry.address(skin, file);
+      return { still: registry.address(skin, still), moving: moving && registry.address(skin, moving), film, loose: pictureKind(still) !== "svg" };
     } catch (error) {
       registry.hint(skin, `the picture of ${game} can't be used: ${error.message}`);
       return null;
     }
   }
 
+  // Whether the still one moves by itself, for the check of a skin: null where nobody can say.
+  movesAlone(address) {
+    return movesAlone(address);
+  }
+
   // It didn't load, so ours shows in its place until the skin or the card comes back.
   lost(game) {
     this.unseen.add(game);
     this.registry.complain(this.skin, `didn't load the picture of ${game}`);
+  }
+
+  // The moving one didn't, so the still one stays.
+  stays(game) {
+    this.registry.complain(this.skin, `didn't load the moving picture of ${game}`);
+  }
+
+  // Whether the pictures of the games may move: not where the show is light or was too slow for the
+  // device, and not below a big moment.
+  get moves() {
+    const { plain, show } = this.showtime;
+    return !plain && !show?.slow && !show?.stage.playing;
+  }
+
+  // Whether our pictures take the accent of the skin.
+  get tinted() {
+    return this.host._el.board.classList.contains("tinted");
   }
 
   // The place of the scene, with the words of the card beside it for a screen reader, as a

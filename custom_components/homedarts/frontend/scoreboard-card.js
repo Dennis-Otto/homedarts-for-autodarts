@@ -80,24 +80,31 @@ import {
   tournamentView,
 } from "./tournament.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
+import { optionSaid } from "./lobby-options.js";
 import {
   lastChoice,
   lobbyAverages,
+  lobbyBegan,
   lobbyChange,
   lobbyChoice,
   lobbyGames,
   lobbyHas,
+  LINEUP_DRAWS,
   lobbyHints,
   lobbyHtml,
   lobbySuggestions,
+  teamsText,
   LONGEST_TIMER,
   rematchChoice,
   rematchHtml,
   pageGame,
+  pageLineup,
   pageMatch,
   pageStart,
+  playedStarts,
   seatsFor,
   startGameData,
+  whoBegins,
 } from "./lobby.js";
 import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 import { botAtBoard, padHtml } from "./keypad.js";
@@ -358,6 +365,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   @media (max-height: 500px) and (orientation: landscape) {
     .scoreboard > header:not(.keypad-switch) > .heading { flex: 1 1 0; min-width: 10em; }
     .scoreboard > header:not(.keypad-switch) > .header-actions { flex: 0 1 auto; }
+  }
+  /* The new game screen has a short title, so its buttons stay beside it on the narrowest of them, too. */
+  @media (max-height: 500px) and (max-width: 600px) and (orientation: landscape) {
+    .scoreboard:has(.lobby) > header:not(.keypad-switch) > .heading { min-width: 7em; }
+    .scoreboard:has(.lobby) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
   }
   /* On a phone, the button for full screen stays in the title's row as well, at the height of its
      first line: so the game, the sound and the status have the row below for themselves. */
@@ -744,17 +756,27 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby [aria-pressed="true"] { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
   .lobby-players { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
   .lobby-player {
-    display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 16px;
-    font-size: clamp(16px, 2cqi, 24px); font-weight: 700; background: color-mix(in srgb, var(--ad-accent) 12%, transparent);
+    padding: 4px 4px 4px 12px; border-radius: 16px; font-weight: 700; background: color-mix(in srgb, var(--ad-accent) 12%, transparent);
   }
+  /* One row for each player, by the room that the list has. */
+  .lobby-players { container-type: inline-size; }
+  .lobby-row { display: flex; align-items: center; gap: 6px; min-height: 48px; font-size: clamp(16px, 4.6cqi, 24px); }
   .lobby-player.resting { color: var(--ad-muted-text); background: none; outline: 1px dashed var(--ad-line, rgba(127,127,127,.4)); }
   /* In a narrow column the moves go below the name and the start score. */
-  .lobby-player { flex-wrap: wrap; row-gap: 4px; }
   .lobby-player .dress { width: 48px; margin: -6px 0; background: none; border: 0; }
   .lobby-player .who { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
-  .lobby-moves { display: inline-flex; gap: 6px; margin-left: auto; }
+  .lobby-moves { flex: none; display: inline-flex; gap: 4px; margin-inline-start: auto; }
   .lobby-player button { min-width: 48px; padding: 0; }
-  .lobby-start { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .lobby .lobby-moves button { min-width: 44px; min-height: 44px; font-size: 16px; }
+  .lobby .lobby-moves .move { border-color: transparent; background: none; }
+  .lobby-moves .handle { display: none; }
+  @container (max-width: 335px) {
+    .lobby-player:not(.moving) .move { display: none; }
+    .lobby-player:not(.moving) .handle { display: inline-block; }
+  }
+  @container (max-width: 285px) { .lobby-row .avatar { display: none; } }
+  .lobby-start { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-block: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .lobby-start .lobby-from { margin-inline-end: 8px; font-size: 14px; }
   .lobby-start b { min-width: 3.2ch; text-align: center; font-size: .85em; color: var(--ad-muted-text); }
   .lobby-start.own b { color: var(--ad-accent-text); }
   .lobby-player .lobby-start button { min-width: 40px; }
@@ -785,10 +807,27 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .bot-by-number { justify-self: start; }
   .bot-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(16px, 2cqi, 24px); }
   .bot-number .muted { flex: 1 1 12em; font-size: .75em; }
-  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  :is(.suggestions, .lineup) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
+  .lobby .draw { border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
+  .lobby-teams { margin: 4px 0 10px; overflow-wrap: anywhere; }
+  /* Partners have the same edge: seats 1 and 3, and 2 and 4. */
+  .paired > .lobby-player { border-inline-start: 5px solid var(--ad-accent); }
+  .paired > .lobby-player:nth-child(even) { border-inline-start-color: var(--ad-warning, #ffa600); }
+  .lobby-teams .against { margin: 0 0 2px; font-size: clamp(16px, 1.8cqi, 22px); font-weight: 700; line-height: 1.3; }
+  /* What an option means, in half a sentence below it. */
+  .lobby .about { margin: 0; font-size: clamp(13px, 1.25cqi, 17px); font-weight: 400; line-height: 1.4; color: var(--ad-muted-text); }
+  .lobby-block > .about { margin-top: 8px; }
+  /* A draw shows that something happened, also where everybody keeps their place. */
+  @media (prefers-reduced-motion: no-preference) {
+    .drawn > .lobby-player { animation: drawn .4s ease-out both; }
+    .drawn > .lobby-player:nth-child(2) { animation-delay: .06s; }
+    .drawn > .lobby-player:nth-child(3) { animation-delay: .12s; }
+    .drawn > .lobby-player:nth-child(n + 4) { animation-delay: .18s; }
+    @keyframes drawn { from { opacity: 0; transform: translateY(-14px); } }
+  }
   .name-entry { display: flex; gap: 8px; }
   .lobby-name, .lobby-late {
     flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px;
@@ -802,13 +841,34 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby .stepper button { min-width: 52px; font-size: 22px; }
   .stepper-value { min-width: 2ch; text-align: center; font-size: clamp(20px, 2.6cqi, 32px); font-variant-numeric: tabular-nums; }
   .lobby-nobody { margin: 0 0 10px; font-size: clamp(12px, 1.5cqi, 16px); }
-  .options { display: flex; flex-wrap: wrap; gap: 8px; }
-  .options .section-label { flex-basis: 100%; margin-bottom: 0; }
-  .options .choice { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .choice .stepper-label { min-width: 4.5em; }
+  /* A rule: its name and what it can be, and below what that means. That of the game itself
+     stands below it, the others behind one line. */
+  .rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .rule .stepper-label { min-width: 3.4em; }
+  .rule .about { flex: 1 0 100%; }
+  .lobby-group > :is(.rule, .toggle) { margin-top: 14px; }
+  .more-rules { display: grid; gap: 16px; margin-top: 14px; }
+  .format > .toggle { margin-top: 10px; }
+  .lobby .more-options {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; font-weight: 400; text-align: start;
+  }
+  .more-set { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ad-muted-text); }
+  .more-options[aria-expanded="true"] .cue { transform: rotate(90deg); }
+  .lobby .toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 9px 14px;
+    text-align: start; line-height: 1.3;
+  }
+  .toggle-name { display: block; }
+  .lobby .toggle[aria-pressed="true"] {
+    color: var(--ad-text); background: color-mix(in srgb, var(--ad-accent) 14%, transparent); border-color: var(--ad-accent);
+  }
+  .switch { flex: none; box-sizing: border-box; width: 44px; height: 26px; padding: 3px; border-radius: 13px; background: var(--ad-line, rgba(127,127,127,.45)); }
+  .switch::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  [aria-pressed="true"] > .switch { background: var(--ad-accent-fill); }
+  [aria-pressed="true"] > .switch::before { margin-inline-start: 18px; }
+  @media (forced-colors: active) { .switch { border: 1px solid; } .switch::before { background: CanvasText; } }
   .choice-options { display: flex; flex-wrap: wrap; gap: 8px; }
-  .options .stepper.rounds { flex-basis: 100%; margin-bottom: 4px; }
-  .stepper.rounds .stepper-value { min-width: 4ch; font-size: clamp(16px, 2cqi, 24px); }
+  .rule .stepper-value { min-width: 4ch; font-size: clamp(16px, 2cqi, 24px); }
   /* The start stays in reach at the bottom of the screen while the page scrolls, below
      both columns and above a phone's home indicator, across the whole card. The card's
      background lies on the page's, so the games scrolling beneath stay hidden with a
@@ -2259,6 +2319,11 @@ export function scoreboardCard(PadCard) {
         bull_off_distance: on("bullOffDistance"),
         teams: on("teams"),
         three_in_a_bed: !this._state("threeInABed") || on("threeInABed"),
+        holes: this._number("golfHoles"),
+        rounds: this._number("countUpRounds"),
+        target_score: this._number("gotchaTarget"),
+        order: this._state("worldOrder")?.state,
+        halve_on_miss: !this._state("bermudaHalves") || on("bermudaHalves"),
         last_round: on("lastRound"),
         starts: this._startIds().map((id) => {
           const start = Number(this._hass.states[id]?.state);
@@ -2277,6 +2342,20 @@ export function scoreboardCard(PadCard) {
         bot_kind: this._state("botKind")?.state,
         bot_mood: this._state("botMood")?.state,
         bot_name: this._state("practice")?.attributes?.bot?.name,
+      };
+    }
+
+    // The rules that the board has besides those of every game.
+    _boardRules() {
+      const ids = this._ids;
+      const party = {
+        ...{ holes: ids.golfHoles, rounds: ids.countUpRounds, target_score: ids.gotchaTarget },
+        ...{ order: ids.worldOrder, halve_on_miss: ids.bermudaHalves, last_round: ids.lastRound },
+      };
+      return {
+        distance: Boolean(ids.bullOffDistance),
+        bed: Boolean(ids.threeInABed),
+        party: Object.keys(party).filter((key) => party[key]),
       };
     }
 
@@ -2442,6 +2521,14 @@ export function scoreboardCard(PadCard) {
         this._say(this._lobbyValue(action, value));
       }
       this._update();
+      // The arrows take the place of the handle that opens them, and the focus goes along with the
+      // player whom they move. At an end of the list, it is at the arrow that still leads somewhere.
+      const by = { handle: 0, up: -1, down: 1 }[action];
+      if (by === undefined) return;
+      const place = Number(value) + by;
+      const last = this._lobby.players.length - 1;
+      const arrow = place <= 0 ? "down" : by <= 0 || place >= last ? "up" : "down";
+      this._lobbyFocus(`${arrow}:${place}`);
     }
 
     // A keyboard goes along with the new game screen: into it when it opens, or to the button of
@@ -2462,14 +2549,15 @@ export function scoreboardCard(PadCard) {
         const { shown, advance } = groupSetup(choice);
         return `${this._t(`tournament_${action}`)} ${action === "groups" ? shown : advance}`;
       }
-      if (action === "max_rounds") return `${this._t("lobby_max_rounds")} ${choice.max_rounds || this._t("lobby_no_limit")}`;
       if (action === "best_of") return `${this._t("tournament_best_of")} ${choice.best_of || this._t("tournament_best_of_off")}`;
       if (TABLE_POINTS.includes(action)) return `${this._t(`tournament_${action}`)} ${choice[action]}`;
       if (action === "lower" || action === "raise") {
         const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
-        return `${name} ${choice.starts[index] || choice.game}`;
+        return `${name} ${playedStarts(choice)[index] || choice.game}`;
       }
-      return action === "bot" && choice.bot ? botShown(choice, (key) => this._t(key)) : "";
+      const t = (key) => this._t(key);
+      if (LINEUP_DRAWS.includes(action)) return [teamsText(choice, { t }), whoBegins(choice, { t })].filter(Boolean).join(". ");
+      return action === "bot" && choice.bot ? botShown(choice, t) : optionSaid(choice, action, t);
     }
 
     _say(text) {
@@ -2498,7 +2586,7 @@ export function scoreboardCard(PadCard) {
         this._scheduleIdle(this._followed.state);
         return;
       }
-      this._lobby = { ...lobbyChoice(this._board(), games), auto, averages: lobbyAverages(this._state("profiles")) };
+      this._lobby = { ...lobbyChoice(this._board(), games), auto, ...this._playersKnown() };
       this._lobbyError = "";
       this._update();
     }
@@ -2508,12 +2596,7 @@ export function scoreboardCard(PadCard) {
     // Darts count only while the board detects them: a start switches detection on, which
     // the new game screen says beforehand.
     async _startGame(choice) {
-      const options = {
-        entry: this._entry(),
-        distance: Boolean(this._ids.bullOffDistance),
-        bed: Boolean(this._ids.threeInABed),
-        lastRound: Boolean(this._ids.lastRound),
-      };
+      const options = { entry: this._entry(), ...this._boardRules() };
       this._starting = true;
       try {
         if (choice.tournament) await this._startTournament(tournamentStartData(choice, options));
@@ -2524,7 +2607,7 @@ export function scoreboardCard(PadCard) {
       } catch (failure) {
         this._lobbyError = await this._refusal(failure);
         // A rematch that is refused opens the screen with its players, which says why.
-        this._lobby ??= { ...choice, auto: false, averages: lobbyAverages(this._state("profiles")) };
+        this._lobby ??= { ...choice, auto: false, ...this._playersKnown() };
       } finally {
         this._starting = false;
       }
@@ -2537,7 +2620,20 @@ export function scoreboardCard(PadCard) {
     // What a page of a skin gets of the new game screen: the games that the board offers, the
     // people with their averages, and what the screen would begin with.
     _pageGames() {
-      return this._lobbyGames().flatMap(({ games }) => games.map((id) => pageGame(id, this._gameName(id))));
+      const games = this._lobbyGames().flatMap((group) => group.games);
+      const choice = lobbyChoice(this._board(), games);
+      const own = { board: this._boardRules(), t: (key) => this._t(key) };
+      return games.map((id) => pageGame(id, this._gameName(id), choice, own));
+    }
+
+    // What the board knows of the players: their averages, and who began the last games.
+    _playersKnown() {
+      return { averages: lobbyAverages(this._state("profiles")), began: lobbyBegan(this._board(), this._state("lastMatch")) };
+    }
+
+    // The players of a page drawn anew, by what the board knows of them.
+    _pageLineup(draw, lineup) {
+      return pageLineup(draw, lineup, this._playersKnown());
     }
 
     _pageLast() {
@@ -2566,7 +2662,7 @@ export function scoreboardCard(PadCard) {
       const choice = pageMatch(start, this._board(), games);
       this._lobbyError = "";
       if (choice.players.length > seatsFor(choice)) {
-        this._lobby = { ...choice, averages: lobbyAverages(this._state("profiles")) };
+        this._lobby = { ...choice, ...this._playersKnown() };
         this._update();
         this._lobbyFocus();
         return false;
@@ -3098,14 +3194,12 @@ export function scoreboardCard(PadCard) {
           tournamentRunning: this._tournamentRunning(),
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
-          picture: (game) => gamePicture(game, this._look?.picture(game)),
+          picture: (game) => this._look?.pictureHtml(game) ?? gamePicture(game),
           dart: (index, shown) =>
             dressButton(choice.darts?.[index]?.dart, fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
-          distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),
-          bed: Boolean(this._ids.threeInABed),
-          lastRound: Boolean(this._ids.lastRound),
+          ...this._boardRules(),
           detectionOff: this._detectionOff(),
           boardError: ERROR_STATUSES.includes(statusText),
           starting: Boolean(this._starting),
@@ -3156,8 +3250,11 @@ export function scoreboardCard(PadCard) {
         };
       } else {
         this._look?.end();
-        this._setHtml(el.main, main + taps);
-        if (surface === "lobby") drawPictures(el.main, this._look);
+        // Most taps on the new game screen change one or two of its parts, and the others keep
+        // their pictures, which may move.
+        if (surface === "lobby") this._setParts(el.main, main);
+        else this._setHtml(el.main, main + taps);
+        if (surface === "lobby") drawPictures(el.main);
       }
       return null;
     }

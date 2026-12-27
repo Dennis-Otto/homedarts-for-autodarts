@@ -1275,9 +1275,6 @@
     "too_many_start_scores": {
       "message": "Las puntuaciones iniciales tienen {scores} valores, pero solo juegan {players} jugadores. Indica como máximo una puntuación inicial por jugador, en orden de lanzamiento."
     },
-    "team_start_scores": {
-      "message": "Los equipos juegan con las puntuaciones iniciales de los jugadores 1 y 2, una por equipo. Indica como máximo dos puntuaciones iniciales."
-    },
     "unwinnable_start": {
       "message": "Una puntuación inicial de 3 no se puede cerrar con entrada y salida double o master, salvo que ambas sean master: los únicos dardos que abren, D1 y T1, dejan 1 o terminan en un triple. Elige otra puntuación inicial u otros modos de entrada y salida."
     },

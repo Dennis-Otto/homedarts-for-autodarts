@@ -1275,9 +1275,6 @@
     "too_many_start_scores": {
       "message": "The start scores name {scores} values, but only {players} players play. Give at most one start score per player, in throwing order."
     },
-    "team_start_scores": {
-      "message": "Teams play from the start scores of players 1 and 2, one per team. Give at most two start scores."
-    },
     "unwinnable_start": {
       "message": "A start score of 3 cannot be checked out with double or master in and double or master out, unless both are master: the only darts that open it, D1 and T1, leave 1 or end on a treble. Choose another start score, or other in and out modes."
     },

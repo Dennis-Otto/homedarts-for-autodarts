@@ -687,6 +687,50 @@ def test_partners_stay_partners_in_a_rematch():
     assert scores(games) == {"Sam": 60, "Kim": 101, "Lea": 60, "Alex": 101}
 
 
+def test_a_team_with_the_bot_stays_together_in_a_rematch():
+    """The bot has the last seat, so its two opponents change places."""
+    games = games_of(101, FRIENDS[:3], teams=True, bot_level=60, start_scores=[0, 60])
+    visit(games, T20, ("S1", 1, 1), D20)
+    games.rematch()
+    assert names(games) == ["Kim", "Sam", "Alex", None]
+    assert [score["remaining"] for score in games.practice.snapshot()["scores"]] == [
+        101,
+        60,
+        101,
+        60,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("players", "bot", "starts", "again", "left"),
+    [
+        # Sam's team plays from his 60, so he stays before Lea; then nobody differs.
+        (4, 0, [0, 60, 40, 0], "Sam Alex Lea Kim", [60, 101, 60, 101]),
+        # Beside a bot, nobody but Alex can be the first of the team that plays from 101.
+        (3, 60, [0, 60, 40], "Alex Sam Kim", [101, 60, 101, 60]),
+        (3, 60, [40, 60, 40, 20], "Kim Sam Alex", [40, 60, 40, 60]),
+    ],
+)
+def test_a_rematch_keeps_the_start_scores_of_teams_and_of_everybody_in_them(
+    players, bot, starts, again, left
+):
+    own = dict(zip(FRIENDS, starts, strict=False))
+    games = games_of(
+        101, FRIENDS[:players], teams=True, bot_level=bot, start_scores=starts
+    )
+    practice = games.practice
+    before = [score["remaining"] for score in practice.snapshot()["scores"]]
+    assert before[:2] == before[2:]
+    visit(games, *([T20, ("S1", 1, 1)] if before[0] == 101 else []), D20)
+    games.rematch()
+    assert " ".join(name for name in names(games) if name) == again
+    assert [score["remaining"] for score in practice.snapshot()["scores"]] == left
+    assert {
+        name: practice.starts[seat]
+        for seat, name in enumerate(practice.names[:players])
+    } == {name: own[name] for name in FRIENDS[:players]}
+
+
 def test_the_bot_keeps_its_seat_in_a_rematch():
     games = games_of(101, FRIENDS[:2], bot_level=60)
     visit(games, T20, ("S1", 1, 1), D20)

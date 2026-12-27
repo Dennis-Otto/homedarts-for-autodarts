@@ -337,8 +337,7 @@ const pages = {
   rules: {
     name: { en: "Rules", de: "Regeln" },
     mount(root, state, ui) {
-      ui.render(root, ui.html`<h1>${state?.game.name ?? "HomeDarts"}</h1><button>OK</button>`);
-      root.querySelector("button").addEventListener("click", () => ui.close(), { signal: ui.signal });
+      ui.render(root, ui.html`<h1>${state?.game.name ?? "HomeDarts"}</h1><button data-close>OK</button>`);
     },
   },
 };
@@ -349,24 +348,51 @@ const pages = {
 - **`outro: true`** öffnet die Seite, sobald ein Spiel vorbei ist, etwa für das nächste Spiel einer Party. Sie geht, wenn das beginnt. Ohne eigenen Hintergrund scheint das Ergebnis durch.
 - **`newGame: true`** öffnet die Seite anstelle der Spielauswahl: nach einem Tipp auf *Neues Spiel*, hier oder auf der Karte *Live*, und von selbst einige Zeit nach einem Spiel. Hat sie sich von selbst geöffnet, geht sie mit dem nächsten Dart. Startet woanders ein Spiel, geht sie immer, auch wenn sie zu einer anderen deiner Seiten geführt hat. Nur die Spielauswahl von HomeDarts hat Turniere und beendet ein Spiel, also gib deiner Seite eine Schaltfläche mit `ui.newGame()`, die sie öffnet. Sie öffnet sich auch, wenn deine Seite scheitert.
 - **`mount`** kann `{ update(state, ui), destroy() }` zurückgeben. `state` ist `null`, solange kein Spiel läuft. Es darf `async` sein, aber zeichne sofort etwas: Eine Seite, die nach drei Sekunden noch leer ist, gilt als gescheitert und geht.
-- **`ui.close()`** schließt die Seite, und Escape auch. Ein Touchscreen hat kein Escape, also braucht jede Seite eine Schaltfläche.
-- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** startet ein Spiel, nach einem Tippen oder nach einem Countdown, den alle sehen und anhalten können. `starts: [501, 301]` gibt bei X01 jedem Spieler einen eigenen Startwert, `bot: "adaptive"` setzt den Bot dazu, der sich seinen Gegnern anpasst, und eine Zahl einen mit dieser Stärke, der seinen Namen behält, wenn dieselben Spieler dasselbe Spiel noch einmal spielen, und `in`, `out`, `outerBull`, `rounds`, `bullOff` und `threeInABed` sind die Regeln des Spiels; was du weglässt, bleibt wie im letzten Spiel. Ein laufendes Spiel beendet es nur mit `replace: true`; frag vorher. Lehnt das Board ab, sagt die Spielauswahl, warum. Sie öffnet sich auch, wenn es mehr Spieler sind, als das Spiel Plätze hat, und zeigt, wer aussetzen würde.
-- **`ui.games()`** sind die Spiele, die das Board anbietet, ohne die, die der Nutzer weggelassen hat, jedes mit seinem `name`, seiner `group` und wie viele es spielen können. **`ui.people()`** sind die Spieler mit ihren Averages, zuerst die, die zu Hause sind. **`ui.lastGame()`** ist das letzte Spiel mit seinen Spielern und Regeln, so, wie `ui.start()` es nimmt: `ui.start({ ...ui.lastGame(), game: "cricket" })` spielt ein anderes mit denselben Leuten.
+- **Eine Schaltfläche mit `data-close`** schließt die Seite, wie `ui.close()` und Escape. Ein Touchscreen hat kein Escape, und niemand soll vor einer Seite festsitzen: Eine ohne sichtbares `data-close` bekommt nach drei Sekunden ein ✕ der Karte in einer freien Ecke, eine Einleitung nach zehn.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** startet ein Spiel, nach einem Tippen oder nach einem Countdown, den alle sehen und anhalten können. `starts: [501, 301]` gibt bei X01 jedem Spieler einen eigenen Startwert, und die Regeln des Spiels, etwa `out: "double"`, sind die aus seinen `options`; was du weglässt, bleibt wie im letzten Spiel. `bot: 55` setzt den Bot mit diesem Average dazu, und `bot: "adaptive"` den, der sich den Spielern anpasst; er behält seinen Namen, wenn dieselben Spieler dasselbe Spiel noch einmal spielen. Ein laufendes Spiel beendet es nur mit `replace: true`; frag vorher. Lehnt das Board ab, sagt die Spielauswahl, warum. Sie öffnet sich auch, wenn es mehr Spieler sind, als das Spiel Plätze hat, und zeigt, wer aussetzen würde.
+- **`ui.games()`** sind die Spiele, die das Board anbietet, ohne die, die der Nutzer weggelassen hat, jedes mit seinem `name`, seiner `group`, wie viele es spielen können, und seinen `options`: den Regeln, die zu ihm passen, als `{ key, name, value, usual, values }`, und zu jedem Wert in `about` ein halber Satz für jemanden, der Darts nicht kennt. `ui.start({ game, players, [key]: value })` spielt nach einer davon. **`ui.people()`** sind die Spieler mit ihren Averages, zuerst die, die zu Hause sind. **`ui.lastGame()`** ist das letzte Spiel mit seinen Spielern und Regeln, so, wie `ui.start()` es nimmt: `ui.start({ ...ui.lastGame(), game: "cricket" })` spielt ein anderes mit denselben Leuten.
+- **`ui.arrange("shuffle", { players })`** lost die Reihenfolge aus. Zu viert, der Bot eingeschlossen, wechselt `"partners"`, wer mit wem spielt, sodass nach drei Spielen jeder einmal mit jedem gespielt hat, und wer am längsten darauf wartet, ein Spiel zu beginnen, ist dran; `"even"` macht die Teams so ausgeglichen wie möglich. Zurück kommen die `players` für `ui.start()`, mit `teams: true` für zwei Teams. Hat jemand eigene Startpunkte, gib ihm auch die `starts` und nimm beides von ihm, dann bleiben sie bei ihrem Spieler: `const { players, starts } = ui.arrange("shuffle", ui.lastGame())`. Außerdem sagen `pairs`, `averages` und `unknown`, wer mit wem spielt, wie ausgeglichen das ist und wer noch keinen Average hat.
 
 ## Einstellungen, Schriften und Dateien
 
 - **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und auf der Anzeigetafel auch [Ton & Show](scoreboard.de.md#ton-und-show). `ui.settings` hat ihre Werte. Eine `id` hat bis zu 64 Kleinbuchstaben, Ziffern und `_`, und ein Text als Wert bis zu 200 Zeichen. Eine kaputte Einstellung fehlt dort, und die anderen bleiben.
 - **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat, wie bei *Kreide*. Eine Schrift hat eine Lizenz: Leg ihren Text daneben. `@font-face` in `styles` bewirkt nichts.
-- **`pictures`** hat deine Bilder der Spiele für die Spielauswahl, unter den Namen der Spiele: `{ 501: "501.svg", killer: "killer.png" }`. Jedes ist ein Quadrat von 200 mal 200 Pixeln oder eine Zeichnung, ohne Worte, denn der Name steht daneben. Mach eines oder alle: Ein Spiel ohne eigenes behält das der Karte, das einen Hauch von deinem `accent` annimmt.
+- **`pictures`** hat deine Bilder der Spiele für die Spielauswahl, unter den Namen der Spiele: `{ 501: "501.svg", killer: "killer.png" }`. Jedes ist ein Quadrat von 200 mal 200 Pixeln oder eine Zeichnung, ohne Worte, denn der Name steht daneben. Mach eines oder alle: Ein Spiel ohne eigenes behält das der Karte, das einen Hauch von deinem `accent` annimmt. Ein Bild [darf sich bewegen](#ein-bild-das-sich-bewegt).
 - **`shape`** ist die Breite einer Szene geteilt durch ihre Höhe, wo die Karte keine eigene Höhe hat.
 - **Ein großer Skin** meldet sich mit ein paar Zeilen an und nennt die Datei mit dem Rest: `from: import.meta.url, file: "arcade-parts.js"`. Die Karte lädt sie, sobald jemand den Skin gewählt hat. Diese Datei exportiert ihre Teile mit deren Namen, etwa `export const scenes = { … }`.
 - **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
 - **Alle Dateien liegen nebeneinander,** ohne Ordner: Der Marketplace bringt nur die Dateien direkt in `dist/`.
 - **Du schreibst in vielen Modulen?** Füge sie mit einem Bundler wie esbuild oder Rollup zu der einen Datei zusammen, die `file` nennt. So bringt ein Update alle auf einmal.
 
+### Ein Bild, das sich bewegt
+
+Das Bild eines Spiels darf sich bewegen, in der Spielauswahl und auf deiner eigenen Wand aus Spielen:
+
+```js
+const pictures = {
+  501: "501.svg",
+  killer: { still: "killer.webp", moving: "killer.mp4" },
+};
+```
+
+- **`still`** ist sofort da, und `moving` nimmt seinen Platz ein, sobald es geladen ist. Das stehende bleibt, wo jemand weniger Bewegung oder die leichten Effekte möchte, auf einem Gerät, das für einen großen Moment zu langsam war, und auf einem Handy, das Strom spart. Gib also beiden dieselbe Form, und mach das stehende so, dass es allein genügt. Kommt es nicht innerhalb von fünf Sekunden, zeigt sich so lange das der Karte.
+- **`moving`** ist ein Film ohne Ton, der in einer Schleife läuft, als MP4 oder WebM, oder ein GIF, ein animiertes WebP oder AVIF. Ein Film hat oft ein Zehntel der Größe eines GIF. MP4 läuft überall, auch auf einem alten iPad. Ein paar Sekunden und 400 mal 400 Pixel genügen.
+- **Halte die Dateien klein:** bis 100 KB für ein stehendes Bild, bis 1 MB für ein bewegtes und bis 10 MB für alle bewegten zusammen. In einem schwachen WLAN braucht 1 MB zehn Sekunden und mehr, und sie kommen nacheinander. *Prüfe meinen Skin* nennt die zu großen.
+- **Höchstens dreimal in der Sekunde darf etwas blitzen,** in einem Bild wie in einem Moment: Schnelleres kann bei Menschen mit Epilepsie einen Anfall auslösen.
+- **Sechs bewegen sich zugleich,** so viele, wie ein altes Tablet schafft. Das gewählte und das berührte Spiel kommen zuerst, die anderen wechseln sich ab, und was niemand sieht, steht still.
+- **Eine Datei allein geht auch,** ein GIF, oder ein WebP, AVIF oder PNG, das sich bewegt: `killer: "killer.gif"`. Es zeigt sich, sobald es ganz geladen ist, wechselt sich mit den anderen ab, und wer weniger Bewegung möchte, sieht sein erstes Bild. Ein SVG, das sich bewegt, hält nichts an, außer du nennst es als beides: `killer: { still: "killer.svg", moving: "killer.svg" }`.
+- **Auf einer eigenen Seite** gibt `ui.picture("killer")` das Bild mit all dem, oder das der Karte, wo du keines hast: `` ui.html`<button data-game="killer">${ui.picture("killer")} Killer</button>` ``. Es ist so breit wie sein Platz, und deine `styles` geben ihm eine Größe: `homedarts-picture { width: 160px; border-radius: 16px; }`.
+
+[ffmpeg](https://ffmpeg.org) macht beide aus einem GIF:
+
+```sh
+ffmpeg -i killer.gif -an -vf "scale=400:400,format=yuv420p" -movflags +faststart killer.mp4
+ffmpeg -i killer.gif -frames:v 1 -vf "scale=400:400" killer.webp
+```
+
 ## Prüfen
 
-**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt, eine Seite, die auf einem Touchscreen niemand schließen kann, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
+**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt oder viel zu groß ist, eine Seite, die auf einem Touchscreen niemand schließen kann, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
 
 Dieselbe Prüfung läuft im Terminal, für dich und für deine KI. Sie braucht Node.js 22 und ein installiertes Chrome, Edge oder Chromium, und deine Dateien bleiben auf deinem Rechner:
 

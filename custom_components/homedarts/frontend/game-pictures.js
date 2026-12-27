@@ -18,7 +18,7 @@ export const GAME_PICTURES_CSS = `
     background: var(--picture-ground); forced-color-adjust: none; overflow: hidden; pointer-events: none;
   }
   /* One of a skin has a ground of its own, or none. */
-  img.game-picture { background: none; object-fit: cover; }
+  homedarts-picture.game-picture { background: none; }
   .tinted .game-picture {
     --picture-gold: color-mix(in srgb, var(--ad-own-accent, #f7b733) 60%, #fff);
     --picture-ground: color-mix(in srgb, var(--ad-own-accent, #f7b733) 8%, #10161d);
@@ -48,40 +48,31 @@ let pictureOf = null;
 const shownIn = new WeakMap();
 
 // The place of the picture of a game. The name of the game stands beside it, so a screen reader
-// has nothing to say about it. `file` is the address of the one that a skin has for it.
-export const gamePicture = (game, file) =>
-  file
-    ? `<img class="game-picture" alt="" draggable="false" data-picture="${escapeHtml(game)}" src="${escapeHtml(file)}">`
-    : `<svg class="game-picture" aria-hidden="true" viewBox="0 0 48 48" data-picture="${escapeHtml(game)}"></svg>`;
+// has nothing to say about it.
+export const gamePicture = (game) =>
+  `<svg class="game-picture" aria-hidden="true" viewBox="0 0 48 48" data-picture="${escapeHtml(game)}"></svg>`;
 
-// Draws ours in their places in `root`, now or once the file with them is there. One of `look`,
-// the skin, that doesn't load leaves its place to ours.
-export function drawPictures(root, look, load = loadPictures) {
-  for (const image of root.querySelectorAll("img.game-picture")) {
-    const game = image.dataset.picture;
-    image.onerror = () => {
-      look.lost(game);
-      image.outerHTML = gamePicture(game);
-      drawPictures(root, look);
-    };
-  }
-  const places = root.querySelectorAll(".game-picture:empty:not(img)");
-  if (pictureOf) {
-    const shown = shownIn.get(root) ?? new Map();
-    shownIn.set(root, shown);
-    for (const place of places) {
-      const game = place.dataset.picture;
-      const before = shown.get(game);
-      if (before) place.replaceWith(before);
-      else {
-        place.innerHTML = pictureOf(game);
-        shown.set(game, place);
-      }
+// Draws ours in their places in `root`, now or once the file with them is there. One of a skin
+// draws itself (skins/picture.js) and only moves on, so that it neither loads nor begins anew.
+export function drawPictures(root, load = loadPictures) {
+  const shown = shownIn.get(root) ?? new Map();
+  shownIn.set(root, shown);
+  let waits = false;
+  for (const place of root.querySelectorAll(".game-picture:empty")) {
+    const game = place.dataset.picture;
+    const before = shown.get(game);
+    const ours = place.localName === "svg";
+    if (before?.localName === place.localName) {
+      if (before !== place) place.replaceWith(before);
+    } else if (ours && !pictureOf) waits = true;
+    else {
+      if (ours) place.innerHTML = pictureOf(game);
+      shown.set(game, place);
     }
-  } else if (places.length) {
-    load().then((made) => {
-      pictureOf = made;
-      if (made) drawPictures(root, look);
-    });
   }
+  if (!waits) return;
+  load().then((made) => {
+    pictureOf = made;
+    if (made) drawPictures(root);
+  });
 }

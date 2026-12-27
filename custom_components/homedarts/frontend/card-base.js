@@ -32,7 +32,7 @@ import {
   visitOver,
   visitThrows,
 } from "./entities.js";
-import { chooseKeypad, keypadChoice, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
+import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
@@ -527,19 +527,44 @@ export function cardBases(Base) {
     // empties a part that holds most of it, as the new game screen does.
     _setHtml(element, html) {
       if (!element || element._adHtml === html) return;
+      this._steady(element, () => {
+        element.textContent = "";
+        element.append(...madeApart(element, html).childNodes);
+      });
+      element._adHtml = html;
+    }
+
+    // The same for markup that is made of parts, each of which says so with data-part: those that
+    // are as they were stay, which spares a slow device most of the work after a tap.
+    _setParts(element, html) {
+      if (element._adHtml === html) return;
+      const next = madeApart(element, html);
+      const [before, after] = [element, next].map((root) => [...root.querySelectorAll("[data-part]")]);
+      this._parts ??= new WeakMap();
+      for (const part of after) this._parts.set(part, part.outerHTML);
+      const namesOf = (parts) => parts.map((part) => part.dataset.part).join();
+      this._steady(element, () => {
+        if (namesOf(before) !== namesOf(after)) {
+          element.textContent = "";
+          element.append(...next.childNodes);
+        } else before.forEach((part, index) => {
+          if (this._parts.get(part) !== this._parts.get(after[index])) part.replaceWith(after[index]);
+        });
+      });
+      element._adHtml = html;
+    }
+
+    // Keeps the focus, what is being typed and the place on the page through a change.
+    _steady(element, change) {
       const active = this.shadowRoot.activeElement;
       const focus = active && element.contains(active) ? active.dataset.focus : undefined;
       const typed = active?.tagName === "INPUT" ? [active.value, active.selectionStart, active.selectionEnd] : null;
       const near = focus && this._keyboard() ? neighbours(element, active) : [];
       const tapped = this._tapped && element.contains(this._tapped) ? this._tapped : null;
       const top = tapped?.getBoundingClientRect().top;
-      const parsed = element.cloneNode(false);
-      parsed.innerHTML = html;
-      element.textContent = "";
-      element.append(...parsed.childNodes);
-      element._adHtml = html;
+      change();
       if (top >= 0 && top < window.innerHeight) this._keepPlace(element, tapped.dataset.focus, top);
-      if (!focus) return;
+      if (!focus || active.isConnected) return;
       const target = withFocus(element, focus);
       if (!target || target.disabled) {
         near.map((key) => withFocus(element, key)).find((item) => item && !item.disabled)?.focus({ preventScroll: true });

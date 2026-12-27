@@ -1245,6 +1245,8 @@ class BoardGames:
         level = practice.bot_level if bot_level is None and bot.wanted else bot_level
         invited = bot_adapts or bool(level)
         practice.play(game, len(names) if names else None, bot=invited)
+        if start_scores is not None:
+            practice.share_starts(len(start_scores))
         if practice.bot_name == bot_before:
             practice.name_bot()
         bot.wanted = None

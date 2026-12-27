@@ -1,9 +1,12 @@
 // The pages of a skin over the whole scoreboard: how they open and close, what they get, and the
 // games that they start.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { beforeEach, mock, test } from "node:test";
 
-import { pageRules, pageStart } from "../../custom_components/homedarts/frontend/lobby.js";
+import { changesOf, IDEAS } from "../../docs/playground/ideas.js";
+import { pageRules } from "../../custom_components/homedarts/frontend/lobby-options.js";
+import { pageStart } from "../../custom_components/homedarts/frontend/lobby.js";
 import { $, $$, DEVICE, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 import { browser, frame, look, resize } from "./skins-browser.mjs";
 import { recorded, thrown, throwsOf } from "./skins.mjs";
@@ -219,6 +222,25 @@ test("a page gives the players start scores of their own", async () => {
   assert.equal(await started({}), undefined);
 });
 
+test("a page seats the bot with a level, or the one that adapts", async () => {
+  const { page: party, got } = kept();
+  const { card, hass } = await wear({ party }, NOTHING);
+  const started = async (game) => {
+    $(card, ".page-button").click();
+    await got.ui.start({ game: "501", players: ["Alex"], ...game });
+    const { bot, bot_mood, bot_level } = hass.calls.filter(([, service]) => service === "start_game").at(-1)[2];
+    return [bot, bot_mood, bot_level];
+  };
+  assert.deepEqual(await started({ bot: 55 }), [undefined, undefined, 55]);
+  assert.deepEqual(await started({ bot: "adaptive" }), ["adaptive", "even", undefined]);
+  assert.deepEqual(await started({ bot: "adaptive", botMood: "tough" }), ["adaptive", "tough", undefined]);
+  assert.deepEqual(await started({ bot: "adaptive", botMood: "angry" }), ["adaptive", "even", undefined]);
+  assert.deepEqual(await started({}), [undefined, undefined, 0]);
+  // What the last game had comes in the same words.
+  const choice = { game: "501", players: ["Alex"], starts: [0], botStart: 0, bot: 60, bot_mood: "kind" };
+  assert.deepEqual([{ ...choice, bot_adapts: true }, choice].map(pageStart).map(({ bot, botMood }) => [bot, botMood]), [["adaptive", "kind"], [60, undefined]]);
+});
+
 test("a page gives a game its rules", async () => {
   const { page: party, got } = kept();
   const { card, hass } = await wear({ party }, NOTHING);
@@ -426,6 +448,32 @@ test("a page knows how many play each game, and the last one with its players an
   assert.deepEqual([adaptive.starts, adaptive.bot], [[301, 401], "adaptive"]);
 });
 
+test("in the example of the playground, a start score goes along with its player when they are shuffled", async (t) => {
+  let code = readFileSync(new URL("../../docs/skins/homedarts-first.js", import.meta.url), "utf8");
+  for (const wanted of ["page", "rules"]) {
+    const idea = IDEAS.find(({ id }) => id === wanted);
+    for (const { from, to, text: put } of changesOf(idea, code)) code = code.slice(0, from) + put + code.slice(to);
+  }
+  const made = {};
+  new Function("window", code)(made);
+  const { card, hass } = await wear(made.homedartsSkins[0].pages, { ...NOTHING, "select.practice_game": { state: "501", attributes: OFFERED["select.practice_game"].attributes }, "number.practice_players": "2" });
+  [301, 0].forEach((state, index) => {
+    const id = `number.dartboard_practice_start_score_player_${index + 1}`;
+    hass.entities[id] = { entity_id: id, platform: "homedarts", device_id: DEVICE, translation_key: "practice_start" };
+    hass.states[id] = { entity_id: id, state: String(state), attributes: {} };
+  });
+  playedBy(card, hass, ["Kid", "Sam"]);
+  $(card, ".lobby-toggle").click();
+  t.mock.method(Math, "random", () => 0);
+  room(card).querySelector("[data-shuffle]").click();
+  await settle();
+  assert.equal(room(card).querySelector("[data-shuffle] small").textContent, "Sam · Kid");
+  room(card).querySelector("[data-start]").click();
+  await settle();
+  const { players, start_scores: starts } = hass.calls.find(([, service]) => service === "start_game")[2];
+  assert.deepEqual([players, starts], [["Sam", "Kid"], [0, 301]]);
+});
+
 test("a page seats the bot that adapts, or one with a level of its own", async () => {
   const { page: party, got } = kept();
   // The bot of the last game adapted, in a mood of its own.
@@ -591,6 +639,17 @@ test("a page that waits for a file lives once it is there, and one that fails me
   assert.equal(got.states.at(-1).game.kind, "x01");
   press(page(card), "Escape");
   assert.equal(got.destroyed, 1);
+  // A game that begins while it waits.
+  next(card, NOTHING);
+  button.click();
+  next(card, X01);
+  got.states.length = 0;
+  waiting.splice(1)[0].resolve();
+  await settle();
+  assert.deepEqual(got.states.map((state) => state?.game.kind), [undefined, "x01"]);
+  press(page(card), "Escape");
+  got.destroyed = 1;
+  next(card, NOTHING);
   // One that is closed before is done with what it brings later, and nobody hears of its faults.
   button.click();
   press(page(card), "Escape");
@@ -629,6 +688,128 @@ test("nobody stands before a page that draws nothing", async (t) => {
   $(card, ".page-button").click();
   t.mock.timers.tick(5000);
   assert.ok(page(card));
+  // One that draws in a room of its own has drawn as well.
+  const { card: other } = await wear({
+    own: { name: "Own", mount: (root) => void (root.attachShadow({ mode: "open" }).innerHTML = "<div></div>") },
+    bare: { name: "Bare", mount: (root) => void root.append(document.createElement("div")) },
+  });
+  for (const button of $$(other, ".page-button")) {
+    button.click();
+    t.mock.timers.tick(5000);
+    assert.ok(page(other));
+  }
+});
+
+// Our own button on it, in the root that keeps the styles of the skin away.
+const wayOf = (card) => page(card).shadowRoot.querySelector(".way-out")?.shadowRoot.querySelector("button") ?? null;
+
+test("nobody is caught before a page: one that nothing closes for sure gets a button of the card", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // The simulated page lays nothing out.
+  t.mock.method(window.Element.prototype, "getClientRects", function () {
+    return this.hidden ? [] : [{}];
+  });
+  let draw = null;
+  const inside = (html) => (root) => {
+    const inner = document.createElement("div");
+    inner.attachShadow({ mode: "open" }).innerHTML = html;
+    root.append(inner);
+  };
+  const pages = {
+    // It waits for a file that never comes.
+    loading: {
+      name: "Loading",
+      mount(root) {
+        root.innerHTML = "<p>Loading …</p>";
+        return { update: () => draw?.(root) };
+      },
+    },
+    // Its buttons only start games, which the board refuses while one is being played.
+    wall: { name: "Wall", mount: (root) => void (root.innerHTML = "<button>501</button>") },
+    fine: { name: "Fine", mount: inside("<button data-close><b>Back</b></button>") },
+  };
+  const { card } = await wear(pages, NOTHING);
+  const way = () => wayOf(card);
+  const [loading, wall, fine] = $$(card, ".page-button");
+  for (const button of [loading, wall]) {
+    button.click();
+    t.mock.timers.tick(2999);
+    assert.equal(way(), null);
+    t.mock.timers.tick(1);
+    assert.deepEqual([way().textContent, way().getAttribute("aria-label")], ["✕", "Close"]);
+    // The next state of the game leaves it where it is, below the finger.
+    const before = way();
+    next(card, X01);
+    assert.equal(way(), before);
+    next(card, NOTHING);
+    way().click();
+    assert.equal(page(card), null);
+  }
+  // Once the page has a button for it, ours goes, and comes back with the need for it.
+  loading.click();
+  t.mock.timers.tick(3000);
+  draw = (root) => (root.innerHTML = "<button data-close>Back</button>");
+  next(card, X01);
+  assert.equal(way(), null);
+  // One that nobody sees helps nobody.
+  for (const hidden of ["hidden", 'style="visibility: hidden"']) {
+    draw = (root) => (root.innerHTML = `<button data-close ${hidden}>Back</button>`);
+    next(card, NOTHING);
+    assert.ok(way(), hidden);
+    draw = (root) => (root.innerHTML = "<button data-close>Back</button>");
+    next(card, X01);
+    assert.equal(way(), null);
+  }
+  draw = (root) => (root.innerHTML = "<p>Loading …</p>");
+  next(card, NOTHING);
+  assert.ok(way());
+  press(page(card), "Escape");
+  // That button closes the page without a line of the skin, wherever in it somebody taps.
+  fine.click();
+  t.mock.timers.tick(5000);
+  assert.equal(way(), null);
+  room(card).firstElementChild.shadowRoot.querySelector("b").dispatchEvent(new window.MouseEvent("click", { bubbles: true, composed: true }));
+  assert.equal(page(card), null);
+  assert.deepEqual(said, []);
+});
+
+test("an introduction has longer, and a page that goes on to another one isn't closed twice", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { card } = await wear({
+    hello: { intro: true, mount: (root) => void root.append("Hello") },
+    first: { name: "First", mount: (root, _, ui) => void (ui.render(root, ui.html`<button data-close>Next</button>`), root.addEventListener("click", () => ui.open("second"))) },
+    second: { mount: (root) => void (root.innerHTML = "<button data-close>Done</button>") },
+  });
+  next(card, CRICKET);
+  t.mock.timers.tick(3000);
+  t.mock.timers.tick(6999);
+  assert.equal(wayOf(card), null);
+  t.mock.timers.tick(1);
+  wayOf(card).click();
+  assert.equal(page(card), null);
+  $(card, ".page-button").click();
+  room(card).querySelector("button").click();
+  assert.equal(room(card).textContent, "Done");
+});
+
+test("the button of the card takes a corner in which the page has nothing to tap", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
+  let own = [];
+  t.mock.method(window.Element.prototype, "getBoundingClientRect", function () {
+    if (!this.getRootNode().host?.classList.contains("way-out")) return own[Number(this.textContent)] ?? box(0, 0, 0, 0);
+    return box(this.style.left ? 8 : 744, this.style.top ? 8 : 544, 48, 48);
+  });
+  const { card } = await wear({ wall: { name: "Wall", mount: (root) => void (root.innerHTML = [0, 1, 2, 3].map((at) => `<button>${at}</button>`).join("")) } }, NOTHING);
+  const corners = [box(700, 0, 100, 50), box(0, 0, 60, 60), box(700, 500, 100, 100), box(0, 550, 100, 50)];
+  for (const [taken, wanted] of [[[], "top right"], [corners.slice(0, 1), "top left"], [corners.slice(0, 2), "bottom right"], [corners.slice(0, 3), "bottom left"], [corners, "top right"]]) {
+    own = taken;
+    $(card, ".page-button").click();
+    t.mock.timers.tick(3000);
+    const { style } = wayOf(card);
+    assert.equal(["top", "bottom", "left", "right"].filter((side) => style[side] === "8px").join(" "), wanted);
+    press(page(card), "Escape");
+  }
 });
 
 test("the page for a new game is one as well where its own button opens it", async () => {
@@ -732,6 +913,26 @@ test("a page that opened by itself stays as long as the new game screen would", 
   assert.ok(page(card));
   t.mock.timers.tick(1_000);
   assert.equal(page(card), null);
+});
+
+test("a page draws the order and the teams, and shows and starts the rules of a game", async () => {
+  const { page: wall, got } = kept({ newGame: true });
+  const settings = {
+    "select.practice_game": { state: "501", attributes: { options: ["off", "501", "golf"] } },
+    "select.practice_golf_holes": "9",
+    "sensor.player_profiles": { state: "2", attributes: { players: [["Alex", 60], ["Sam", 40], ["Kim", 50]].map(([name, recent_average]) => ({ name, recent_average })) } },
+  };
+  const { card, hass } = await wear({ wall }, { ...NOTHING, ...settings });
+  $(card, ".lobby-toggle").click();
+  const four = { players: ["Alex", "Sam", "Kim", "Lea"] };
+  assert.deepEqual(got.ui.arrange("shuffle", four).players.sort(), ["Alex", "Kim", "Lea", "Sam"]);
+  const { players, pairs, averages, unknown } = got.ui.arrange("even", four);
+  assert.deepEqual([players, pairs, averages, unknown], [["Alex", "Kim", "Sam", "Lea"], [["Alex", "Sam"], ["Kim", "Lea"]], [50, 50], ["Lea"]]);
+  const [holes] = got.ui.games().find(({ id }) => id === "golf").options;
+  assert.deepEqual([holes.key, holes.name, holes.value, holes.usual, holes.values.map(({ value }) => value)], ["holes", "Holes", 9, 9, [9, 18]]);
+  await got.ui.start({ ...got.ui.lastGame(), game: "golf", players, [holes.key]: 18 });
+  const { holes: played, players: seats, rounds } = hass.calls.find(([, service]) => service === "start_game")[2];
+  assert.deepEqual([played, seats, rounds], ["18", ["Alex", "Kim", "Sam", "Lea"], undefined]);
 });
 
 test("two who played without names play again as two", async () => {

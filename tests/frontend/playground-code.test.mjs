@@ -98,8 +98,10 @@ test("each color of the code has a field, with its name", () => {
 test("every idea finds its place in the first skin, alone and after the others", () => {
   let all = FIRST;
   for (const idea of IDEAS) {
-    assert.ok(fits(idea, FIRST), idea.id);
-    for (const [code, set] of [[FIRST, () => {}], [all, (text) => (all = text)]]) {
+    // A picture can move once there is one, and a page can set the rules.
+    const alone = !["moving", "rules"].includes(idea.id);
+    assert.equal(fits(idea, FIRST), alone, idea.id);
+    for (const [code, set] of [...(alone ? [[FIRST, () => {}]] : []), [all, (text) => (all = text)]]) {
       let text = code;
       for (const { from, to, text: put } of changesOf(idea, code)) text = text.slice(0, from) + put + text.slice(to);
       assert.doesNotThrow(() => new Function(text), idea.id);

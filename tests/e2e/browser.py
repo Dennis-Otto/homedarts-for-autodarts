@@ -1063,12 +1063,19 @@ WALL_SKIN = """
 (window.homedartsSkins ??= []).push({
   id: "wall", name: "Wall", version: "1.0", api: 1, issues: "https://example.com/issues",
   scenes: { game: () => null },
+  pictures: {
+    501: {
+      still: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>",
+      moving: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+    },
+  },
+  styles: "homedarts-picture { width: 48px; }",
   pages: {
     wall: {
       newGame: true,
       mount(root, state, ui) {
         ui.render(root, ui.html`${ui.games().map(({ id, name }) =>
-          ui.html`<button data-game="${id}">${name}</button>`)}<button>More</button>`);
+          ui.html`<button data-game="${id}">${ui.picture(id)} ${name}</button>`)}<button>More</button>`);
         root.addEventListener("click", ({ target }) => {
           const { game } = target.dataset;
           if (game) ui.start({ ...ui.lastGame(), game });
@@ -1487,12 +1494,31 @@ def lobby(browser: Browser) -> None:
         suggested[:3] == ["Alex⌂", "Sam⌂", "Kim"],
         f"Suggestions {suggested}",
     )
-    # In X01, a fair start is an option that goes on and off.
+    # Golf says below it what its holes are, and the board knows the last ones.
+    page.locator(f"{card} .game[data-value='golf']").click()
+    holes = page.locator(f"{card} .rule [data-lobby='holes'][aria-pressed='true']")
+    about = page.locator(f"{card} .rule .about")
+    check(
+        (holes.text_content(), about.text_content())
+        == ("9", "A short round: the numbers 1 to 9."),
+        f"The holes of Golf: {holes.text_content()} {about.text_content()}",
+    )
+    # In X01, a fair start is an option behind one line, which goes on and off, and gives
+    # every player a start score to see.
     page.locator(f"{card} .game[data-value='501']").click()
+    page.locator(f"{card} .suggestion", has_text="Alex").click()
+    starts = page.locator(f"{card} .lobby-start")
+    more = page.locator(f"{card} .more-options")
+    check(more.text_content() == "Options as usual", f"{more.text_content()!r}")
+    more.click()
     fair = page.locator(f"{card} [data-lobby='toggle'][data-value='fair_start']")
     fair.click()
     check(fair.get_attribute("aria-pressed") == "true", "A fair start stays off")
+    check(starts.count() == 1, f"{starts.count()} start scores")
     fair.click()
+    check(starts.count() == 0, "The start score stays without a fair start")
+    more.click()
+    page.locator(f"{card} .lobby-player [data-lobby='remove']").click()
     # A bot that joins adapts to the players, and a tap makes it somebody else.
     page.locator(f"{card} .suggestion.bot").click()
     pressed = page.locator(f"{card} .bot-picker [aria-pressed='true']")
@@ -1582,6 +1608,11 @@ def lobby(browser: Browser) -> None:
     open_wall(".lobby-cta")
     offered = wall.locator("[data-game]").count()
     check(offered == games, f"A page has {offered} of {games} games")
+    # Its own picture of a game moves once it is there, and the others are those of the card.
+    wall.locator("[data-game='501'] .moves > .moving").wait_for(timeout=15000)
+    others = wall.locator("homedarts-picture svg.game-picture > :first-child")
+    others.first.wait_for(state="attached", timeout=15000)
+    check(others.count() == games - 1, f"{others.count()} pictures of the card")
     wall.locator("[data-game='301']").click()
     page.wait_for_function(
         f"() => ({SCOREBOARD_STATE})().title.endsWith('301')", timeout=15000
@@ -2321,8 +2352,16 @@ def comes_back(browser: Browser) -> None:
             f"() => ({SCOREBOARD_CARDS})().some((card) => !card.former)",
             timeout=30000,
         )
-        # Home Assistant may put more than one there, one for each thing that changed.
-        passes(page, 5)
+        # Home Assistant may put more than one there, one for each thing that changed, and on a
+        # slow computer the next one comes late: a tap on the one before would then be lost.
+        for _ in range(10):
+            card.evaluate("(card) => { card.stays = true; }")
+            # Six answers of Home Assistant: more than it takes to make the dashboard.
+            passes(page, 30)
+            if card.evaluate("(card) => card.stays === true"):
+                break
+        else:
+            raise BrowserFailure(f"The scoreboard is made anew again and again {what}")
         try:
             expect(card).to_have_attribute("data-filled", "", timeout=5000)
         except AssertionError:
@@ -4751,8 +4790,9 @@ def caller(browser: Browser) -> None:
 TRIED_ON_CARD = f"""() => {{
   const [card] = ({find("homedarts-scoreboard-card")})();
   const root = card.shadowRoot;
-  const {{ x, y, width, height }} = root.querySelector('.films-panel').getBoundingClientRect();
-  const top = root.elementFromPoint(x + width / 2, y + height / 2);
+  const {{ x, y, width, bottom }} = root.querySelector('.films-panel').getBoundingClientRect();
+  // The middle of what the screen shows of the list, which can be longer than the screen.
+  const top = root.elementFromPoint(x + width / 2, (Math.max(y, 0) + Math.min(bottom, innerHeight)) / 2);
   return top?.closest('.show-layer.over-card') !== null && top !== null;
 }}"""
 FILMS_ON_CARD = f"""(on) => {{

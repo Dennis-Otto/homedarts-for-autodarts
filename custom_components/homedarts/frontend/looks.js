@@ -35,6 +35,7 @@ import {
   worthView,
 } from "./games.js";
 import { planName, planOfferWords, planResultWords } from "./plans.js";
+import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 
 const LOOK_TOOLS = {
   aimBeds,
@@ -51,10 +52,13 @@ const LOOK_TOOLS = {
   dartWorths,
   deadDarts,
   documentation,
+  drawPictures,
   fill,
   formatNumber,
   formatPercent,
+  GAME_PICTURES_CSS,
   gameName,
+  gamePicture,
   greatOf,
   highestCheckout,
   hitLabel,
@@ -143,7 +147,7 @@ export function lookAhead(card, until) {
     end: stop,
     off: stop,
     away() {},
-    picture: () => null,
+    pictureHtml: () => null,
     // How many milliseconds the card still waits for it.
     get coming() {
       return Math.max(until - Date.now(), 0);
