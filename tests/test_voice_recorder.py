@@ -31,7 +31,14 @@ from custom_components.homedarts.pack_files import (
     name_files,
     read_mark,
 )
-from custom_components.homedarts.sayings import CHEEKY, NICE, OFF, OFTEN, recordings
+from custom_components.homedarts.sayings import (
+    CHEEKY,
+    NICE,
+    OFF,
+    OFTEN,
+    UNFILTERED,
+    recordings,
+)
 
 from .local_helpers import setup_local, until
 from .test_voices import (
@@ -66,12 +73,15 @@ def told():
     calls, told = pack_recording.pack_calls, []
 
     def of_these(*args, **how):
-        told[:] = [
+        these = [
             call
             for call in calls(*args, **how)
             if call.file in LOOKED_FOR or crc32(call.file.encode()) % 3 == 0
         ]
-        return list(told)
+        # With all sayings, it is what a pack keeps, and no more than that.
+        if how["cheek"] != UNFILTERED:
+            told[:] = these
+        return these
 
     with patch.object(pack_recording, "pack_calls", of_these):
         yield told
@@ -647,12 +657,18 @@ async def test_the_sayings_follow_what_somebody_wants_to_hear(
         said = {file for file in words(board.folder / PACK) if file.startswith("say_")}
         assert said == {one.key for one in recordings("en", more)}
         assert len(engine.rendered) == len(said)
-    # Nothing goes with a milder level: somebody may want it back.
-    await board.local.async_set_sayings(children=True)
-    await spoken(hass)
-    assert (
-        len(engine.rendered) == len(said) and len(words(board.folder / PACK)) > SOUNDS
-    )
+    # Nothing goes with a milder level, or while nobody wants to hear any: somebody may
+    # want it back.
+    there = words(board.folder / PACK)
+    for change in (
+        {"children": True},
+        {"often": OFF},
+        {"often": OFTEN, "children": False},
+    ):
+        await board.local.async_set_sayings(**change)
+        await spoken(hass)
+        assert words(board.folder / PACK) == there
+    assert len(engine.rendered) == len(said)
 
 
 GERMAN = {"engine": ENGINE, "language": "de-DE", "name": "Thorsten"}
