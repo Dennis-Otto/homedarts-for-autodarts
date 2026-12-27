@@ -437,7 +437,8 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `call_checkouts` | Wahrheitswert | `true` | Ansagen, was der nächste Spieler braucht, wenn ein Checkout möglich ist |
 | `call_results` | Wahrheitswert | `true` | Überwerfen und Game shot ansagen |
 | `call_match` | Wahrheitswert | `true` | Ansagen, wer beginnt, das wievielte Leg es war und wie es in Legs steht |
-| `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen |
+| `call_sayings` | Wahrheitswert | `true` | Auch etwas anderes sagen als Zahlen, wie es in den [Einstellungen](scoreboard.de.md#mehr-als-zahlen-sprüche) des Boards steht |
+| `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen, und zu den Sprüchen des Callers lachen, raunen oder klatschen |
 | `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 |
 | `call_route` | Wahrheitswert | `false` | Den Weg eines Checkouts ansagen, und nach jedem Dart, der einen anderen lässt, das Feld, das als Nächstes kommt |
 | `call_target` | Wahrheitswert | `false` | Das nächste Ziel eines Trainings- oder Partyspiels ansagen, etwa Doppel 16 |

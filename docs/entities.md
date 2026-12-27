@@ -387,6 +387,7 @@ moments:
 | `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
 | `bot_pace` | The [bot](#bot) that adapts has sped up or slackened with the visit; `seat` is that of the bot | `trend` (`up` or `down`), `before` and `level`, the level when it last did so and the one it plays now |
 | `bot_closer` | A weak bot takes the first step closer to the board, as it has got nowhere for some visits; `seat` is that of the bot | |
+| `saying` | The caller has [something to say](scoreboard.md#more-than-numbers-sayings) besides the numbers; `seat` is whom he says it to, and `dart` is none but for a player who throws at last | `moment` (such as `twenty_six`), `teases`, and `say`, the saying for each language by its identifier |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
 - **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.

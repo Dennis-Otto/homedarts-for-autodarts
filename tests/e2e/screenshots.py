@@ -2644,26 +2644,13 @@ def editor(page: Page) -> None:
     page.keyboard.press("Escape")
 
 
-def caller_voice(page: Page) -> None:
-    """The voice of the caller in the settings of the automatic dashboard, with an engine
-    at home that can record a better one."""
-    size = page.viewport_size
-    # As on a phone, where most people set it up.
-    page.set_viewport_size({"width": 480, "height": 1300})
-    page.goto(f"{HA}/homedarts-auto/live")
-    page.wait_for_function(
-        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
-        timeout=60000,
-    )
-    entry = page.evaluate(ADD_VOICE)
-    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
-    voice = open_voices(page)
+def setting_shot(page: Page, element: Locator, name: str) -> None:
+    """A part of the settings alone, without the edge of the section around it."""
     rest_pointer(page)
-    voice.evaluate("(element) => element.scrollIntoView({ block: 'center' })")
+    element.evaluate("(element) => element.scrollIntoView({ block: 'center' })")
     settle(page)
-    box = voice.bounding_box()
-    path = OUTPUT / "caller-voice.png"
-    # Without the edge of the section around it.
+    box = element.bounding_box()
+    path = OUTPUT / f"{name}.png"
     around = 8
     clip = whole_pixels(
         {
@@ -2675,6 +2662,25 @@ def caller_voice(page: Page) -> None:
     )
     page.screenshot(path=str(path), clip=clip)
     saved(path)
+
+
+def caller_voice(page: Page) -> None:
+    """The caller in the settings of the automatic dashboard: his voice, with an engine at
+    home that can record a better one, and what he has to say besides the numbers."""
+    size = page.viewport_size
+    # As on a phone, where most people set it up.
+    page.set_viewport_size({"width": 480, "height": 1300})
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
+        timeout=60000,
+    )
+    entry = page.evaluate(ADD_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    setting_shot(page, open_voices(page), "caller-voice")
+    sayings = page.locator("ha-form-homedarts_sayings")
+    sayings.locator("[name=often]").first.wait_for(timeout=15000)
+    setting_shot(page, sayings, "caller-sayings")
     page.evaluate(REMOVE_VOICE, entry)
     page.keyboard.press("Escape")
     page.set_viewport_size(size)

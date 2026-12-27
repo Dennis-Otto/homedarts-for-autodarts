@@ -437,7 +437,8 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `call_checkouts` | boolean | `true` | Call what the next player requires when a checkout is possible |
 | `call_results` | boolean | `true` | Call busts and game shots |
 | `call_match` | boolean | `true` | Call who throws first, the number of a leg and the score in legs |
-| `call_sounds` | boolean | `true` | Let a crowd cheer after a 180 |
+| `call_sayings` | boolean | `true` | Say something besides the numbers, as the board has it in its [settings](scoreboard.md#more-than-numbers-sayings) |
+| `call_sounds` | boolean | `true` | Let a crowd cheer after a 180, and laugh, groan or clap with what the caller says |
 | `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 |
 | `call_route` | boolean | `false` | Call the route of a checkout, and after each dart that leaves another one the bed that comes next |
 | `call_target` | boolean | `false` | Call the next target of a training or party game, such as Double 16 |

@@ -165,13 +165,14 @@ async function findVoice() {
 }
 
 // Words in the browser's voice, in the language of the card; nothing without a voice.
-export function utter(text, lang, volume = 1) {
+export function utter(text, lang, volume = 1, { rate, pitch } = {}) {
   const speech = window.speechSynthesis;
   if (!text || !speech || typeof SpeechSynthesisUtterance === "undefined") return null;
   const utterance = new SpeechSynthesisUtterance(text);
   // The words are those of the card's language, so the voice must be too.
   utterance.lang = lang;
   utterance.volume = volume;
+  if (rate) Object.assign(utterance, { rate, pitch });
   const voice = bestVoice(lang);
   if (voice) utterance.voice = voice;
   // A browser that speaks has a voice, also one that lists none.
@@ -192,9 +193,9 @@ const SPEECH_GRACE = 3000;
 const SPEECH_PER_CHARACTER = 120;
 const LISTEN = 200;
 
-export function sayWords(text, lang, volume) {
+export function sayWords(text, lang, volume, tone) {
   callerVoice.cheering?.quiet();
-  const utterance = utter(text, lang, volume);
+  const utterance = utter(text, lang, volume, tone);
   if (!utterance) return null;
   const speech = window.speechSynthesis;
   return new Promise((resolve) => {
@@ -233,6 +234,8 @@ export const callerVoice = {
   words: null,
   crowd: null,
   cheering: null,
+  // How often a dart silenced it.
+  hushed: 0,
   sounded: 0,
 };
 // The decoded sounds kept, the most recent last.
@@ -471,7 +474,42 @@ export const readyCrowd = () => (callerVoice.crowd ??= makeCrowd().catch(() => n
 export async function cheer(volume) {
   const { context } = callerAudio;
   const buffer = context && (await readyCrowd());
-  if (!buffer || !callerAudio.unlocked) return;
+  if (buffer && callerAudio.unlocked) crowdPlays(buffer, context, volume);
+}
+
+// What it does besides: small sounds, made by the code of the skin Big Show as well (MIT), which
+// the integration serves beside the cards.
+function reactionUrl(name, base = import.meta.url) {
+  const url = new URL(`crowd-${name}.mp3`, base);
+  url.search = new URL(base).search;
+  return url.href;
+}
+const reaction = (name) => loadSound(reactionUrl(name), (url) => window.fetch(url), callerAudio.context);
+
+const REACTIONS = ["laugh", "groan", "applause", "hush"];
+// Who laughs after so many milliseconds has not got the joke.
+const PROMPT = 1000;
+
+// They are small, so they are there before the first joke is.
+export const loadReactions = () => callerAudio.context && Promise.allSettled(REACTIONS.map(reaction));
+
+// The crowd laughs, groans, claps or hushes. The next dart ends it, see `aside` in hushCrowd: it is
+// not about that one. A sound that comes late, or after that dart, is not heard at all.
+export async function react(name, volume) {
+  const { round, hushed } = callerVoice;
+  const asked = Date.now();
+  const sound = callerAudio.context && (await reaction(name).catch(() => null));
+  const late = Date.now() - asked > PROMPT || round !== callerVoice.round || hushed !== callerVoice.hushed;
+  if (!sound || late || !callerAudio.unlocked || callerVoice.cheering) return;
+  crowdPlays(sound.buffer, callerAudio.context, volume).aside = true;
+}
+
+export function hushCrowd() {
+  callerVoice.hushed += 1;
+  if (callerVoice.cheering?.aside) callerVoice.cheering.stop();
+}
+
+function crowdPlays(buffer, context, volume) {
   const [source, gain] = [context.createBufferSource(), context.createGain()];
   source.buffer = buffer;
   // Never quite the same crowd.
@@ -492,6 +530,7 @@ export async function cheer(volume) {
   };
   callerVoice.cheering = cheering;
   source.start();
+  return cheering;
 }
 
 // Whose turn it is ---------------------------------------------------------------

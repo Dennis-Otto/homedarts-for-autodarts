@@ -343,7 +343,9 @@ const worthOf = (worth, card, ui) =>
 // their seats. One that names somebody who is gone is history.
 export function eventsOf(facts, players, card, ui) {
   const at = (seat) => players.find((player) => player.seat === seat);
-  return list(facts).flatMap(({ seat, corrected, previous_name: held, times_all: timesAll, ...fact }) => {
+  // What the caller says is between him and the players.
+  const events = list(facts).filter(({ type }) => type !== "saying");
+  return events.flatMap(({ seat, corrected, previous_name: held, times_all: timesAll, ...fact }) => {
     const named = { player: at(seat) };
     for (const key of ["by", "owner"]) if (key in fact) named[key] = at(fact[key]);
     if (fact.winners) named.winners = fact.winners.map(at);

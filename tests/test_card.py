@@ -208,16 +208,20 @@ async def test_visit_without_darts_and_positions_stay_out_of_history(
 # those that the card module is made of, with the texts.
 FILES = {
     path.relative_to(FRONTEND).as_posix(): path.read_bytes()
-    for path in sorted(FRONTEND.rglob("*.js"))
+    for path in sorted(FRONTEND.rglob("*"))
+    if path.is_file()
 }
-# What a browser gets of them: five files, of which three only where they are needed: with
-# something to show at the big moments, with the first trick, or with a look of somebody else.
+SOUNDS = {name: content for name, content in FILES.items() if name.endswith(".mp3")}
+# What a browser gets of them: five modules, of which three only where they are needed: with
+# something to show at the big moments, with the first trick, or with a look of somebody
+# else; and the sounds of the crowd, each when it is heard.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
     SHOW: bundle(FILES, SHOW),
     TRICKS: bundle(FILES, TRICKS),
     SKINS: bundle(FILES, SKINS),
     "homedarts-strategy.js": FILES["homedarts-strategy.js"],
+    **SOUNDS,
 }
 # The texts of one language.
 TEXT = "text/de.js"
@@ -277,6 +281,21 @@ async def test_card_is_served_and_only_the_small_module_is_on_every_page(
     sent = await response.read()
     assert gzip.decompress(sent) == SERVED["homedarts-card.js"]
     assert len(sent) < len(SERVED["homedarts-card.js"]) * 0.3
+
+
+@pytest.mark.parametrize("encoding", ["gzip", "identity"])
+async def test_the_sounds_of_the_crowd_are_sounds(hass, hass_client_no_auth, encoding):
+    client, _ = await serve_card(hass, hass_client_no_auth)
+    assert len(SOUNDS) == 4
+    for name, content in SOUNDS.items():
+        response = await client.get(
+            address(name), headers={"Accept-Encoding": encoding}
+        )
+        assert response.status == 200
+        assert response.headers["Content-Type"] == "audio/mpeg"
+        assert await response.read() == content
+        # Small enough for the first laugh to come in time.
+        assert len(content) < 25_000
 
 
 async def test_only_the_modules_of_the_cards_are_served(hass, hass_client_no_auth):

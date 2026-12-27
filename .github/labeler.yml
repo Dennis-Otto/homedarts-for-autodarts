@@ -104,6 +104,9 @@
           - custom_components/homedarts/report.py
           - custom_components/homedarts/summary.py
           - custom_components/homedarts/evening.py
+          - custom_components/homedarts/clock.py
+          - custom_components/homedarts/sayings.py
+          - custom_components/homedarts/sayings/*.json
           - custom_components/homedarts/standing.py
           - custom_components/homedarts/tricks.py
           - custom_components/homedarts/darts.py
