@@ -11,6 +11,7 @@ that stays open."""
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Awaitable
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
@@ -98,10 +99,13 @@ from .voice_names import (
 )
 from .voice_recorder import (
     RECORDING_CHANGED,
+    async_bring_own_sounds,
     async_complete_voice,
     async_learns,
     async_learns_names,
     async_names_changed,
+    async_no_own_sound,
+    async_own_sound,
     async_pack_samples,
     async_reason,
     async_record_voice,
@@ -155,6 +159,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_save_voice_names)
     websocket_api.async_register_command(hass, ws_greet_room)
     websocket_api.async_register_command(hass, ws_voice_budget)
+    websocket_api.async_register_command(hass, ws_own_sound)
+    websocket_api.async_register_command(hass, ws_bring_own_sounds)
     websocket_api.async_register_command(hass, ws_stop_recording)
     websocket_api.async_register_command(hass, ws_films)
     websocket_api.async_register_command(hass, ws_clips)
@@ -852,6 +858,8 @@ async def ws_keep_voice(
         # What somebody allows an engine that may cost, for everything that it says from then
         # on. Without a limit, now or from before, it is refused.
         vol.Optional("budget"): ALLOWS,
+        # The pack from which what somebody has spoken themselves comes along into a new one.
+        vol.Optional("along"): PACK,
         # Every name that the bot can have: with a new voice as well, of a pack only them.
         vol.Optional("bots", default=False): bool,
     }
@@ -874,6 +882,7 @@ async def ws_record_voice(
                 msg["feeling"],
                 voice.get("model"),
                 msg.get("budget"),
+                along=msg.get("along"),
                 bots=msg["bots"],
             )
         else:
@@ -1468,6 +1477,70 @@ async def ws_voice_budget(
     of it goes without a tap."""
     try:
         await async_set_budget(hass, msg["pack"], **msg["budget"])
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/own_sound",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        # A call by its key, or the name of a player as it is written.
+        vol.Exclusive("call", "what"): vol.All(str, vol.Length(min=1, max=40)),
+        vol.Exclusive("name", "what"): vol.All(str, vol.Length(min=1, max=NAME_LENGTH)),
+        # A WAV file in base64, null to let the engine say it again.
+        vol.Required("audio"): vol.Any(None, vol.All(str, vol.Length(max=4_000_000))),
+        # Beside those that somebody has spoken already, not in their place.
+        vol.Optional("more", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_own_sound(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep a call that somebody has spoken with a microphone, in the place of the
+    engine's, or remove it."""
+    name = msg.get("name")
+    key = msg.get("call", "") if name is None else name.strip().lower()
+    try:
+        if msg["audio"] is None:
+            await async_no_own_sound(hass, msg["pack"], key)
+        else:
+            try:
+                audio = base64.b64decode(msg["audio"], validate=True)
+            except ValueError:
+                audio = b""
+            await async_own_sound(hass, msg["pack"], key, audio, name, msg["more"])
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/bring_own_sounds",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("source"): PACK,
+        vol.Required("pack"): PACK,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_bring_own_sounds(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Bring what somebody has spoken in one voice along into another one."""
+    try:
+        await async_bring_own_sounds(hass, msg["source"], msg["pack"])
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)

@@ -52,6 +52,8 @@ CARD = "voice.json"
 # Where a pack of before 2.21 puts the sounds that a recording replaces: it didn't keep what
 # it had recorded, so one of them may be somebody's own all the same.
 BEFORE = ".before"
+# Where it puts, in there, the names that somebody has said themselves of players who are gone.
+AWAY = "own names"
 # The size of the two files that say how a pack was recorded, at most.
 MAX_KEPT = 4_000_000
 # A name of a player that is the name of its file, as in darts-caller's packs.
@@ -184,9 +186,11 @@ class Mark:
     that lost it, the file of each name of a player by the key of its sound, None in
     a pack without names, such as one that the action recorded, the home that
     recorded it, None in a pack of an earlier release, its recipe, what it may
-    cost, and what was recorded for each name, by its file. One that is `adopted` came from
-    elsewhere with its sounds: a recording adds what has no sound at all, and changes and
-    removes none."""
+    cost, what was recorded for each name, by its file, and the calls and names that
+    somebody has spoken themselves, with their file by the key of the sound: the engine
+    says none of those. `people` are the names among them: a later release may drop a call,
+    which is no player who is gone. One that is `adopted` came from elsewhere with its sounds: a
+    recording adds what has no sound at all, and changes and removes none."""
 
     voice: Voice | None
     names: dict[str, str] | None
@@ -194,6 +198,8 @@ class Mark:
     recipe: Recipe = field(default_factory=Recipe)
     budget: Budget = field(default_factory=Budget)
     spoken: Mapping[str, Sound] = field(default_factory=dict)
+    mine: Mapping[str, str] = field(default_factory=dict)
+    people: frozenset[str] = frozenset()
     adopted: bool = False
 
     @property
@@ -227,7 +233,8 @@ def pack_sounds(folder: Path, home: str) -> dict[str, list[str]] | None:
     root = folder.resolve()
     mark = read_mark(root, home)
     # The names whose files are called otherwise, such as J. R. or AC/DC.
-    named = {file: key for key, file in ((mark and mark.names) or {}).items()}
+    known = {**(mark.names or {}), **mark.mine} if mark else {}
+    named = {file: key for key, file in known.items()}
     sounds: dict[str, list[str]] = {}
     seen = 0
     for top, folders, files in os.walk(root):
@@ -245,6 +252,19 @@ def pack_sounds(folder: Path, home: str) -> dict[str, list[str]] | None:
             if seen >= MAX_SOUNDS:
                 return sounds
     return sounds
+
+
+def versions(folder: Path, files: Iterable[str]) -> dict[str, str]:
+    """What tells one file from the next one of its name in its address, see Recipe.version,
+    for those that no recording knows: somebody has said it once more, or replaced it by
+    hand. Runs in the executor."""
+    found = {}
+    for file in files:
+        # One that somebody removes meanwhile is gone.
+        with suppress(OSError):
+            stat = (folder / file).stat()
+            found[file] = f"?{stat.st_mtime_ns:x}-{stat.st_size}"
+    return found
 
 
 def pack_size(folder: Path) -> int | None:
@@ -274,14 +294,15 @@ def recorded_files(sounds: Mapping[str, list[str]]) -> set[str]:
 
 def others_files(folder: Path, ours: Container[str]) -> tuple[int, int]:
     """How many files of a recorded pack aren't of HomeDarts, whatever they are and also in
-    its folders, besides `ours`, the sounds of the recording without their type. And how many
+    its folders, besides `ours`, the sounds of the recording without their type; among them
+    are the names that somebody has said of players who are gone. And how many
     sounds a recording has put aside, of which nobody knows whether they were somebody's own.
     Hidden files are those of a program. Runs in the executor."""
     own = aside = 0
     for top, _, files in os.walk(folder):
         seen = [name for name in files if not name.startswith(".")]
         inside = Path(top).relative_to(folder).parts
-        if inside[:1] == (BEFORE,):
+        if inside[:1] == (BEFORE,) and inside[1:] != (AWAY,):
             aside += len(seen)
         elif inside:
             own += len(seen)
@@ -338,6 +359,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
     if made is not None and made != home:
         return None
     recipe = read_json(pack / RECIPE)
+    mine, people = _read_mine(saved.get("mine")), saved.get("people")
     return Mark(
         _read_voice(saved),
         # The files of names are removed with their players, so a name is never a file
@@ -356,8 +378,20 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         else read_recipe(recipe),
         _read_budget(saved.get("budget")),
         _read_sounds(saved.get("spoken")) or {},
+        mine,
+        frozenset(mine.keys() & set(map(str, people)))
+        if isinstance(people, list)
+        else frozenset(),
         saved.get("adopted") is True,
     )
+
+
+def _read_mine(saved: object) -> dict[str, str]:
+    return {
+        key: file
+        for key, file in (saved.items() if isinstance(saved, dict) else ())
+        if file in CALLS or is_name_file(file)
+    }
 
 
 def _read_budget(saved: object) -> Budget:
@@ -435,6 +469,9 @@ def mark_text(mark: Mark) -> str:
         kept["names"] = mark.names
         kept["budget"] = asdict(mark.budget)
         kept["spoken"] = _sounds(mark.spoken)
+    if mark.mine:
+        kept["mine"] = dict(mark.mine)
+        kept["people"] = sorted(mark.people)
     if mark.adopted:
         kept["adopted"] = True
     return json.dumps(kept, ensure_ascii=False)
@@ -523,6 +560,16 @@ def write(folder: Path, name: str, content: bytes, lasting: bool = False) -> Non
     an earlier try goes first, and is never written through: a pack may come from anywhere,
     also with a link that leads elsewhere. One that is `lasting` is there even if the power
     fails right after it."""
+    unfinished = _unfinished(folder, name, content, lasting)
+    try:
+        unfinished.replace(folder / name)
+    except OSError:
+        unfinished.unlink(missing_ok=True)
+        raise
+
+
+def _unfinished(folder: Path, name: str, content: bytes, lasting: bool) -> Path:
+    """What a file of a pack will be, beside it: only this needs room on the disk."""
     unfinished = folder / f".{name}"
     unfinished.unlink(missing_ok=True)
     try:
@@ -531,10 +578,10 @@ def write(folder: Path, name: str, content: bytes, lasting: bool = False) -> Non
             if lasting:
                 file.flush()
                 os.fsync(file.fileno())
-        unfinished.replace(folder / name)
     except OSError:
         unfinished.unlink(missing_ok=True)
         raise
+    return unfinished
 
 
 def files_of(folder: Path, file: str) -> list[Path]:
@@ -542,6 +589,23 @@ def files_of(folder: Path, file: str) -> list[Path]:
     return [
         path for suffix in AUDIO_TYPES if (path := folder / f"{file}{suffix}").is_file()
     ]
+
+
+def aside_of(folder: Path, file: str) -> list[Path]:
+    """What a pack has put aside of a sound, see put_aside()."""
+    before = folder / BEFORE
+    paths = before.iterdir() if before.is_dir() else ()
+    return [
+        path
+        for path in paths
+        if path.stem.partition(" (")[0] == file and path.suffix in AUDIO_TYPES
+    ]
+
+
+def takes_of(folder: Path, file: str) -> list[Path]:
+    """Every take of a sound in the pack itself, not in a folder of it."""
+    paths = folder.iterdir() if folder.is_dir() else ()
+    return [path for path in paths if sound_key(path.name) == file and path.is_file()]
 
 
 def own_files(
@@ -620,11 +684,17 @@ def keep_sound(
 
 
 def put_aside(folder: Path, path: Path) -> None:
-    """Keep a copy of a sound in the hidden folder of the pack, unless there is one."""
+    """Keep a copy of a sound in the hidden folder of the pack, unless there is one: another
+    sound of the same name stays there as well."""
     before = folder / BEFORE
     before.mkdir(exist_ok=True)
-    if not (before / path.name).exists():
-        write(before, path.name, path.read_bytes())
+    audio, name, number = path.read_bytes(), path.name, 1
+    while (there := before / name).exists():
+        if there.is_file() and there.read_bytes() == audio:
+            return
+        number += 1
+        name = f"{path.stem} ({number}){path.suffix}"
+    write(before, name, audio)
 
 
 def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
@@ -632,13 +702,23 @@ def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
     recording has put aside of them; runs in the executor. The recipe first: the hidden
     file of 2.20 has the words of the sounds until the recipe has them."""
     for file in gone:
-        for path in (*files_of(folder, file), *files_of(folder / BEFORE, file)):
+        for path in (*files_of(folder, file), *aside_of(folder, file)):
             path.unlink()
-    for name, text in ((RECIPE, recipe_text(mark)), (MARK, mark_text(mark))):
-        content = text.encode()
-        # A pack that is paid for is kept after each sound, and most of it stays the same.
-        if not _holds(folder / name, content):
-            write(folder, name, content, lasting=True)
+    written: list[tuple[Path, Path]] = []
+    try:
+        for name, text in ((RECIPE, recipe_text(mark)), (MARK, mark_text(mark))):
+            content = text.encode()
+            # A pack that is paid for is kept after each sound, and most of it stays the same.
+            if not _holds(folder / name, content):
+                unfinished = _unfinished(folder, name, content, lasting=True)
+                written.append((unfinished, folder / name))
+        # Both of them, or none where the disk is full.
+        for unfinished, place in written:
+            unfinished.replace(place)
+    except OSError:
+        for unfinished, _ in written:
+            unfinished.unlink(missing_ok=True)
+        raise
 
 
 def _holds(path: Path, content: bytes) -> bool:

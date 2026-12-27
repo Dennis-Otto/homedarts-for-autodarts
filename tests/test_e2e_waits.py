@@ -47,6 +47,9 @@ FIXED_WAITS = {
     # Safari's requests of the cards are held back for longer than Home Assistant
     # waits for the element of its dashboard strategy, as on a slow network.
     ("safari", "CARD_MODULE_DELAY * 1000"): 1,
+    # Somebody speaks into the microphone for a while: the file that Chromium hears instead
+    # has a word in every second and a half. The page shows nothing of what it hears.
+    ("own_voice", "2500"): 1,
 }
 
 

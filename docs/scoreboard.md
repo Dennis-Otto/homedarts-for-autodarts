@@ -324,7 +324,7 @@ The first match of an evening begins as on television. Once the host has said wh
 - **In a [tournament](#tournaments)** everybody is called once as well, before their first match. When several boards begin at the same moment, only one of them has the march, as two would be nothing but noise; at the others, the names come with the hit of the band alone, without nicknames. The final gets another walk-on, once the host has announced it.
 - **Too long today?** Throw. The first dart ends it at once, and the game counts it like any other. A bot that begins waits until everybody has walked on, but only while somebody hears it, from a screen with the caller on or from a [speaker](speakers.md).
 
-It takes about half a minute. It belongs to the sayings: whoever has chosen *Never*, or switched off `call_sayings` or `call_show`, begins with "Game on!".
+It takes about half a minute. It belongs to the sayings: whoever has chosen *Never*, or switched off `call_sayings` or `call_show`, begins with "Game on!". So does a board whose host speaks from the [speakers in the room](#speakers-in-the-room).
 
 ### The end of a match: silence and victory
 
@@ -454,7 +454,7 @@ So the characters of a free account last for the names, all scores and the first
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players and of the bot. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
 - **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and of the bot and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
 - **A recorded voice goes on speaking without the account.** Its sounds are for your home alone; what you can share is [its recipe](#share-a-voice).
-- **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing.
+- **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing. A voice that nobody named, but that stands in the options of ElevenLabs in Home Assistant, is different: HomeDarts [goes on asking for it](speakers.md#voice-volume-and-quiet-hours) until ElevenLabs refuses it.
 - **A voice is gone,** or ElevenLabs no longer lets your account use it? The caller goes on with everything that is recorded. HomeDarts notices it once, says so below the voice and, where the voice speaks, in the [repairs](troubleshooting.md#repairs) of Home Assistant, and asks for nothing more by itself, so nothing counts in vain. New names and sentences need another voice then: record one, and the old one stays. **Try again** asks once more, for a single character, such as after you have changed your plan.
 
 #### A new voice, right in the settings
@@ -503,6 +503,17 @@ A recorded voice has a sound for every name and for the words around it, so it c
 - **No sentence is paid twice.** Each is kept in the folder `homedarts/takes` of the media folder and is there at once the next time. It goes after 30 days in which nobody has heard it, and with the profile of a player whose name is in it, also with the nickname behind it; one with the name of a guest who never finished a leg stays for this evening. It never becomes part of the voice pack, so a pack that you share has nothing of your evenings in it.
 - **Is the engine off or slow?** After three sentences in a row that didn't come in time, nobody waits for it any more, and the recorded parts speak at once. Every ten minutes, it says one sentence to show whether it is quicker by now. What came too late is kept for the next time.
 - **Is the media folder full?** Then no engine is asked, as nobody should pay for what can't be kept, and the line of the voice in the settings says so.
+
+### Your own voice
+
+Whoever wants to shout the 180 themselves does: **Say it yourself**, beside a voice that HomeDarts recorded, takes a call or a name with the microphone of your phone.
+
+- **Choose the call, record, listen and keep it.** What the room does around your words is cut off: the silence, the hum of a fridge, the tap on **Done**. Voices and music in the background stay in it, so ask for five seconds of quiet first. However softly you speak, your call is as loud as the others, also on [speakers](speakers.md). Where the room is loud next to your voice, a soft ending may be missing: the settings say so, and you decide once you have listened. It takes the place of the engine's, and nothing that is recorded later says it over. **Keep as another take** puts a second one beside the first, and the caller changes between them.
+- **Remove your recording** gives the call back to the voice, which says it itself again. Where the voice may cost something, that waits for a tap on the button beside the voice.
+- **It needs https.** Browsers give the microphone only to a secure address, such as that of Home Assistant Cloud; the settings say so where they can't have it. In the app, the phone has to allow it as well: on an iPhone under **Settings › Apps › Home Assistant**, on Android in the permissions of the app.
+- **It comes along into another voice.** Whoever turns to another recorded voice, or records a new one, is asked **Take your own recordings along?** Both voices have them then, and the engine says none of it.
+- **A name goes along with its player.** It stays when you rename them, which is just right for a nickname. For a new name, the dialog of the [players card](cards.md#players-card) says so and takes the new one with the microphone right there. Once a player is gone, because you deleted the profile or removed their board, nobody hears the name any more: it lies in the hidden folder `.before/own names` of the voice and is there again with the next player of that name. The bot, which may be called the same, never gets your voice. The card says that before it deletes a player, or merges one into another. To delete the name for good, use **Remove your recording** while the player is still there, or delete that folder.
+- **It stays at home.** Your recording goes to Home Assistant and nowhere else. It is a file of the voice, so whoever gets the folder from you hears you.
 
 ### Voice packs
 

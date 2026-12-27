@@ -43,7 +43,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .calls import Caller
-from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
+from .const import (
+    CONF_PLANS,
+    DOMAIN,
+    PLAYER_DELETED,
+    PLAYER_RENAMED,
+    event_signal,
+)
 from .errors import ActionRefused
 from .evening import Seat, key_of
 from .games import Announcement, BoardGames, Event
@@ -56,7 +62,7 @@ from .quality import RECALIBRATE_RATE, RECOVERED_RATE
 from .report import BoardReports
 from .storage import BoardStore
 from .tournament import TournamentDirector
-from .voice_names import greets
+from .voice_names import OWN_NAMES, greets
 
 _LOGGER = logging.getLogger(__name__)
 # A tournament match that is due waits this long before it looks again whether
@@ -235,13 +241,25 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ]
 
     def _names_elsewhere(self) -> list[str]:
-        """The players and the bots of the other boards, for a name of the bot here."""
+        """The players and the bots of the other boards, for a name of the bot here, and
+        whoever has said their own name for a voice."""
         return [
-            name
-            for practice in self._practices_elsewhere()
-            for name in (*practice.known_names, practice.bot_name)
-            if name
+            *self.hass.data.get(OWN_NAMES, ()),
+            *(
+                name
+                for practice in self._practices_elsewhere()
+                for name in (*practice.known_names, practice.bot_name)
+                if name
+            ),
         ]
+
+    async def async_bot_makes_room(self) -> None:
+        """The bot takes another name where somebody has said it for a voice by now."""
+        practice = self.games.practice
+        before = practice.bot_name
+        practice.bot_makes_room()
+        if practice.bot_name != before:
+            await self._async_changed()
 
     def _nickname_elsewhere(self, name: str) -> dict[str, Any] | None:
         """What a player who is new here chose on another board: nothing for one who has no
@@ -741,6 +759,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             renamed = self.games.rename_player(name, new_name, dt_util.now())
         if renamed["old"] == renamed["new"]:
             return
+        if not renamed["merged"]:
+            async_dispatcher_send(
+                self.hass, PLAYER_RENAMED, renamed["old"], renamed["new"]
+            )
         await self._async_changed()
         self._schedule_aim()
         self._emit("player_renamed", renamed, "training")

@@ -25,6 +25,8 @@ from custom_components.homedarts.github_release import Release
 from custom_components.homedarts.moods import Mood
 from custom_components.homedarts.pack_calls import Call
 from custom_components.homedarts.pack_files import (
+    AWAY,
+    BEFORE,
     CARD,
     MARK,
     RECIPE,
@@ -56,6 +58,8 @@ from .test_elevenlabs import (
     seconds,  # noqa: F401
 )
 from .test_elevenlabs import client as eleven  # noqa: F401
+from .test_own_sounds import files, own
+from .test_own_sounds import said as shouted
 from .test_voice_recorder import (  # noqa: F401
     ENGINE,
     PACK,
@@ -71,7 +75,7 @@ from .test_voice_recorder import (  # noqa: F401
     spoken,
     told,
 )
-from .test_voices import MP3, OWN, content_of, folders, listed_in, recorded
+from .test_voices import MP3, OWN, content_of, folders, listed_in, recipe_of, recorded
 
 THORSTEN = "de_DE-thorsten_emotional-medium"
 ADDRESS = "kim/voice"
@@ -1100,6 +1104,70 @@ async def test_a_free_voice_of_piper_goes_with_its_sounds(
     assert (
         "alex" not in sounds[RECIPE].decode() and ENGINE not in sounds[RECIPE].decode()
     )
+
+
+async def test_what_somebody_has_spoken_themselves_stays_at_home(
+    hass,
+    hass_ws_client,
+    hass_client,
+    board,  # noqa: F811
+    thorsten,
+):
+    """A call, a name, and the name of somebody who is gone: no voice of a person goes along
+    with that of an engine."""
+    client = await hass_ws_client(hass)
+    voice = {"engine": ENGINE, "language": "de-DE", "name": "Kim", "voice": THORSTEN}
+    await record(hass, client, voice=voice)
+    pack = board.folder / LOADED
+    for what in ({"call": "180"}, {"name": "Alex"}, {"name": "J. R."}):
+        kept = await own(hass, client, shouted(), pack=LOADED, **what)
+        assert kept["success"] is True
+    await board.local.async_delete_player("Alex")
+    await spoken(hass)
+    assert files(pack / BEFORE / AWAY) == ["alex.wav"]
+    # The stand-in of the engine makes no real MP3.
+    takes_of_it = files(pack, "busted")
+    assert len(takes_of_it) == 3
+    known = {}
+    for file in takes_of_it:
+        (pack / file).write_bytes(mp3(file))
+        known[file.removesuffix(".mp3")] = Sound("Busted!", audio=checksum(mp3(file)))
+    mark = await async_mark(hass, LOADED)
+    remember(pack, replace(mark, recipe=Recipe("wyoming", "Kim", sounds=known)))
+    answer = await share(client, LOADED)
+    _, sounds = await packed(hass_client, answer)
+    assert sounds.keys() == {*takes_of_it, RECIPE}
+    assert not any(shouted()[44:] in audio for audio in sounds.values())
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert listed["mine"] == ["180", "j. r."]
+
+
+async def test_a_newer_release_leaves_what_somebody_has_said(
+    hass,
+    hass_ws_client,
+    tmp_path,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    thorsten,
+    aioclient_mock,
+):
+    """No take of the newer one speaks beside it."""
+    card = replace(KIM, engine="wyoming", voice=THORSTEN, licence="CC0-1.0")
+    card = release(aioclient_mock, tmp_path, card, _180="180")
+    client = await hass_ws_client(hass)
+    await install(client, card)
+    await ask(client, "go_on_with_voice", language="en", pack=LOADED)
+    await spoken(hass)
+    await own(hass, client, shouted(), pack=LOADED, call="180")
+    calls = {"_180": "new", "_180+2": "new", "_170": "new"}
+    new = release(aioclient_mock, tmp_path, replace(card, version="2"), **calls)
+    assert (await install(client, new))["success"] is True
+    await spoken(hass)
+    pack = board.folder / LOADED
+    assert files(pack, "180") == ["180.wav"]
+    assert (pack / "170.mp3").read_bytes() == mp3("new")
+    assert not {"180", "180+2"} & recipe_of(pack)["sounds"].keys()
+    assert (await async_mark(hass, LOADED)).mine == {"180": "180"}
 
 
 async def test_elevenlabs_goes_as_its_recipe_alone(

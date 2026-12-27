@@ -390,6 +390,8 @@ const DOWNLOAD = `/api/homedarts/export/${NAME}`;
 function connection(response) {
   const requests = [];
   const callWS = (message) => {
+    // No voice has a name that somebody has spoken, see own-name.test.mjs.
+    if (message.type === "homedarts/voice_packs") return Promise.resolve({ packs: [] });
     requests.push(message);
     if (message.type === "auth/sign_path") return Promise.resolve({ path: `${message.path}?authSig=signed` });
     return Promise.resolve({ context: {}, response });
@@ -766,6 +768,7 @@ test("merging offers the other players and calls the action with the one that ke
   const confirm = dialog.querySelector(".manage-confirm");
   assert.equal(confirm.textContent, "Merge");
   assert.equal(confirm.classList.contains("confirm"), true);
+  await settle();
   select.value = "Sam";
   select.dispatchEvent(new window.Event("input", { bubbles: true }));
   submit(card);
@@ -785,6 +788,7 @@ test("deleting asks first, starts on Cancel and calls the action", async () => {
   assert.match(dialog.querySelector(".manage-body").textContent, /This cannot be undone\.$/);
   assert.equal(focused(card), dialog.querySelector(".manage-cancel"));
   assert.equal(dialog.querySelector(".manage-confirm").textContent, "Delete");
+  await settle();
   submit(card);
   await settle();
   assert.deepEqual(
@@ -813,12 +817,13 @@ test("a refused action keeps the dialog open with the reason", async () => {
     () => Promise.reject({}),
     () => Promise.reject(),
   ];
-  const callWS = () => answers.shift()();
+  const callWS = ({ type }) => (type === "call_service" ? answers.shift()() : Promise.resolve({ packs: [] }));
   const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { callWS, user: ADMIN });
   const dialog = manage(card, "Lea", "merge");
   const error = dialog.querySelector(".manage-error");
   assert.equal(error.getAttribute("role"), "alert");
   assert.equal(error.hidden, true);
+  await settle();
   const reasons = [];
   for (let attempt = 0; attempt < 3; attempt += 1) {
     submit(card);
@@ -840,10 +845,12 @@ test("a refused action keeps the dialog open with the reason", async () => {
 
 test("an answer counts for the dialog that asked for it, not for the next one", async () => {
   const asked = [];
-  const callWS = () => new Promise((resolve, reject) => asked.push({ resolve, reject }));
+  const callWS = ({ type }) =>
+    type === "call_service" ? new Promise((resolve, reject) => asked.push({ resolve, reject })) : Promise.resolve({ packs: [] });
   const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({}) }, {}, { callWS, user: ADMIN });
   const dialog = manage(card, "Alex", "delete");
   const error = dialog.querySelector(".manage-error");
+  await settle();
   submit(card);
   // Closed before the answer came, and another one open: it can be confirmed at once.
   dialog.close();

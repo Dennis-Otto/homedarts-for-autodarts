@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
 from .const import CONF_BOARD_ID, DOMAIN
+from .engines import async_ending
 from .listeners import Listener
 from .speaker_sounds import LARGEST, SoundError, UnknownSound, sounds_of
 from .speakers import (
@@ -288,6 +289,14 @@ def _limit(budget: dict[str, Any] | None) -> int | None:
     return STANDARD if limit is None else limit
 
 
+async def _ends(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
+    ending = await async_ending(hass, engine)
+    if ending is None:
+        return None
+    until = ending.until.isoformat() if ending.until else None
+    return {**ending._asdict(), "until": until}
+
+
 async def _settings(
     hass: HomeAssistant, entry: ConfigEntry, language: str
 ) -> dict[str, Any]:
@@ -326,6 +335,8 @@ async def _settings(
             {
                 **{key: engine[key] for key in ("engine", "name", "at_home", "costs")},
                 "limit": _limit(engine["budget"]),
+                # What becomes of the voice with which it says words, where that ends.
+                "ends": await _ends(hass, engine["engine"]),
             }
             for engine in await async_voice_engines(hass, language)
         ],

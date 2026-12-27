@@ -45,6 +45,7 @@ import { chosenElements } from "./chosen-note.js";
 import { sayingsElements } from "./sayings-picker.js";
 import { speakerElements } from "./speaker-picker.js";
 import { voiceElements } from "./voice-picker.js";
+import { ownNameElements } from "./own-name.js";
 
 // Every file of the cards, the ones that others need first; none of them imports this one. The
 // tests read the functions of the cards from here.
@@ -83,12 +84,15 @@ export * from "./direction.js";
 export * from "./victories.js";
 export * from "./card-caller.js";
 export * from "./aim-map.js";
+export * from "./voice-mic.js";
 export * from "./voice-names.js";
 export * from "./voice-picker.js";
 export * from "./free-voice.js";
 export * from "./invent-voice.js";
 export * from "./library-voices.js";
 export * from "./new-voice.js";
+export * from "./own-name.js";
+export * from "./voice-take.js";
 export * from "./shared-voices.js";
 export * from "./sayings-picker.js";
 export * from "./speaker-picker.js";
@@ -115,6 +119,7 @@ export function createElements(Base) {
   return {
     ...strategyElements(Base),
     ...voiceElements(Base),
+    ...ownNameElements(Base),
     ...sayingsElements(Base),
     ...chosenElements(Base),
     ...speakerElements(Base),

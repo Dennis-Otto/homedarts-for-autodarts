@@ -466,12 +466,13 @@ async def test_after_a_full_disk_it_goes_on_in_the_same_pack(
     assert [path.name for path in board.folder.iterdir()] == ["Brian en"]
 
 
-def test_a_file_that_cant_be_written_leaves_nothing(tmp_path):
+@pytest.mark.parametrize("fails", ["pathlib.Path.replace", "os.fsync"])
+def test_a_file_that_cant_be_written_leaves_nothing(tmp_path, fails):
     with (
-        patch.object(Path, "replace", side_effect=OSError("full")),
+        patch(fails, side_effect=OSError("full")),
         pytest.raises(OSError, match="full"),
     ):
-        write(tmp_path, "180.mp3", b"ID3")
+        write(tmp_path, "180.mp3", b"ID3", lasting=True)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -551,21 +552,27 @@ async def test_after_a_power_failure_nothing_half_done_counts_as_somebodys_own(
     assert (pack / BEFORE / "45.mp3").read_bytes() == b"ID3 45!"
 
 
-def test_the_recipe_is_there_before_the_words_leave_the_hidden_file(tmp_path):
-    """Else a pack of 2.20 would lose them when the disk is full in between."""
+@pytest.mark.parametrize("fails", [RECIPE, MARK])
+def test_the_recipe_is_there_before_the_words_leave_the_hidden_file(tmp_path, fails):
+    """Else a pack of 2.20 would lose them when the disk is full in between: either both
+    files change, or none does."""
     old = {"engine": "tts.a", "language": "en", "said": {"180": "180"}}
     (tmp_path / MARK).write_text(json.dumps(old), "utf-8")
     mark = read_mark(tmp_path, "here")
-    real = pack_files.write
+    real = pack_files._unfinished
 
-    def full(folder, name, content, **how):
-        if name == RECIPE:
+    def full(folder, name, content, lasting):
+        if name == fails:
             raise OSError("full")
-        real(folder, name, content, **how)
+        return real(folder, name, content, lasting)
 
-    with patch.object(pack_files, "write", full), pytest.raises(OSError, match="full"):
+    with (
+        patch.object(pack_files, "_unfinished", full),
+        pytest.raises(OSError, match="full"),
+    ):
         remember(tmp_path, mark)
     assert read_mark(tmp_path, "here").recipe.sounds == {"180": Sound("180")}
+    assert [path.name for path in tmp_path.iterdir()] == [MARK]
 
 
 # -- a pack from before 2.20 -----------------------------------------------------------

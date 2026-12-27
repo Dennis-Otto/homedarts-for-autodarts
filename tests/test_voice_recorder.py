@@ -327,12 +327,10 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     answer = await ask(client, "voice_pack", pack=PACK)
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
-    assert (
-        answer["result"]["sounds"]["j. r."][0].partition("?")[0].endswith(f"/{odd}.mp3")
-    )
+    assert f"/{odd}.mp3?" in answer["result"]["sounds"]["j. r."][0]
     complete = {"missing": 0, "own": 0, "aside": 0, "budget": None, "refused": False}
     complete |= {"voice_refused": None, "until": None, "successor": None}
-    complete |= {"borrowed": False, "bots": None}
+    complete |= {"borrowed": False, "bots": None, "mine": [], "people": []}
     listed = (await ask(client, "voice_packs"))["result"]
     assert all(one.pop("size") for one in listed["packs"])
     kinds = [one.pop("origin")["kind"] for one in listed["packs"]]

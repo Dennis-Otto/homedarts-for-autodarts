@@ -1212,6 +1212,12 @@
     "voice_pack_no_credits_later": {
       "message": "ElevenLabs no tiene créditos para la siguiente frase. Lo grabado se queda, y el resto llega solo en cuanto tu cuenta vuelva a tener créditos."
     },
+    "own_sound_refused": {
+      "message": "Esta grabación no se puede guardar: tiene que ser un archivo WAV de 15 segundos como máximo, para una frase o un nombre que tenga la voz."
+    },
+    "own_name_is_call": {
+      "message": "La voz dice el nombre {name} con la frase que se llama igual. Di tú esa frase en su lugar."
+    },
     "voice_pack_stopped": {
       "message": "Has parado la grabación. Lo grabado se queda, y el resto espera a que vuelvas a grabar."
     },
@@ -1893,6 +1899,18 @@
     "voice_withdrawn": {
       "title": "ElevenLabs tiene la voz {voice} solo hasta el {date}",
       "description": "Quien comparte la voz con la que se grabó {voice} la retira, y ElevenLabs la tiene solo hasta el {date}. Lo grabado hasta entonces se queda y sigue hablando.\n\nPor eso, graba hasta ese día lo que falta, en los ajustes del locutor: añade en **Nombres y palabras** a todos los que puedan jugar algún día y toca junto a {voice} el botón que graba frases nuevas. Para lo que llegue después, graba otra voz y elígela donde ahora habla {voice}:\n\n{places}\n\nEste aviso desaparece solo en cuanto hable allí otra voz. Después de ese día, en su lugar aparece que la voz está apagada."
+    },
+    "speaker_voice_leaving": {
+      "title": "ElevenLabs apaga {voice}, la voz de tus altavoces, el 31 de diciembre de 2026",
+      "description": "Lo que no tiene grabación, como un nombre nuevo, sale por los altavoces de estas dianas con la voz {voice}. Es la que está en las opciones de ElevenLabs en Home Assistant:\n\n{places}\n\nElevenLabs la apaga el 31 de diciembre de 2026 junto con sus otras voces predeterminadas. Después, esos nombres y frases pueden faltar o llegar con otra voz. Por eso, elige otra antes de ese día en las [opciones de ElevenLabs]({options}).\n\nElevenLabs propone en su lugar {successor}, de su biblioteca, que necesita un plan de pago. Con una cuenta gratuita, crea allí una voz propia.\n\nHomeDarts no cambia nada en esas opciones. Este aviso desaparece solo en cuanto se elija allí otra voz."
+    },
+    "speaker_voice_withdrawn": {
+      "title": "ElevenLabs tiene {voice}, la voz de tus altavoces, solo hasta el {date}",
+      "description": "Lo que no tiene grabación, como un nombre nuevo, sale por los altavoces de estas dianas con la voz {voice}. Es la que está en las opciones de ElevenLabs en Home Assistant:\n\n{places}\n\nQuien comparte esta voz en la biblioteca de ElevenLabs la retira, y ElevenLabs la tiene solo hasta el {date}. Después faltan esos nombres y frases. Por eso, elige otra antes de ese día en las [opciones de ElevenLabs]({options}).\n\nHomeDarts no cambia nada en esas opciones. Este aviso desaparece solo en cuanto se elija allí otra voz."
+    },
+    "speaker_voice_refused": {
+      "title": "ElevenLabs rechaza {voice}, la voz de tus altavoces",
+      "description": "Lo que no tiene grabación, como un nombre nuevo, sale por los altavoces de estas dianas con la voz {voice}. Es la que está en las opciones de ElevenLabs en Home Assistant:\n\n{places}\n\nElevenLabs ya no tiene esta voz o no deja que tu cuenta la use, así que esos nombres y frases faltan. Elige otra en las [opciones de ElevenLabs]({options}).\n\nLas voces de su biblioteca necesitan un plan de pago; una que crees allí tú mismo, no. En lugar de sus voces predeterminadas, ElevenLabs propone [estas]({page}).\n\nHomeDarts no cambia nada en esas opciones. Este aviso desaparece solo en cuanto se elija allí otra voz."
     }
   },
   "services": {

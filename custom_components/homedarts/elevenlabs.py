@@ -23,7 +23,7 @@ import inspect
 import logging
 import re
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import partial
 from typing import Any, NamedTuple
@@ -67,8 +67,11 @@ _DENIED = {
 # (https://elevenlabs.io/docs/overview/capabilities/voices).
 _PREMADE = "premade"
 DEFAULTS_END = date(2026, 12, 31)
-# Those that it names itself, as of December 27, 2026
-# (https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
+DEFAULTS_PAGE = (
+    "https://elevenlabs.io/docs/help-center/product/voices/my-voices/"
+    "what-are-default-voices"
+)
+# Those that it names itself, as of December 27, 2026, see DEFAULTS_PAGE.
 # Once they are gone, no account tells of them any more, and whoever updates HomeDarts only
 # then has a pack that knows of no last day. Its legacy voices were default ones before, but
 # their identifiers go on, in another voice, so they are none of these
@@ -94,6 +97,34 @@ DEFAULTS = {
     "pFZP5JQG7iQjIQuC4Bku": "Lily",
     "pqHfZKP75CvOlQylNhV4": "Bill",
 }
+# The voice of its library that it names for each of them there. It says itself that they are
+# alike and not the same.
+SUCCESSORS = {
+    # Roger, Sarah, Laura, Charlie
+    "CwhRBWXzGAHq8TQ4Fs17": ("gOupLcAkjEnguROwi4oS", "Darian - Warm Grounded Storyteller"),
+    "EXAVITQu4vr4xnSDxMaL": ("OZ0L6eISlOejga3XjDFt", "Talia - Warm Soft Guide"),
+    "FGY2WhTYpPnrIDTdsKH5": ("WQP7cQUF5aAS6Axh5yaa", "Elara - Crisp Pro Narrator"),
+    "IKne3meq5aSn9XLyUdCD": ("jSuBIjxMKhqIfb0wCK1F", "Baxter - Dry Calm Aussie"),
+    # George, Callum, River, Harry
+    "JBFqnCBsd6RMkjVDRZzb": ("6WwXjDDEMyNmFG95zycZ", "Eldrin - Crisp British Baritone"),
+    "N2lVS1w4EtoT3dr4eOWO": ("fs2OqxduwXgp9foh2xjK", "Callum - Husky Trickster"),
+    "SAz9YHcvj6GT2YYXdXww": ("dvbL7qkNGZY1IqPGZAjM", "Elowen - Upbeat Modern Narrator"),
+    "SOYHLrjzK2X1ezoPC6cr": ("10NkTYmU7tSz3Kkl3Lex", "Kaelen - Amateur Warrior"),
+    # Liam, Alice, Matilda, Will
+    "TX3LPaxmHKxFdv7VOQHJ": ("ktkP7Nsj67dw2zcplQYt", "Lawrence - Bright and Informative"),
+    "Xb7hH8MSUJpSbSDYk0k2": ("BFd5oBc2DDna33pSi4Gf", "Alicia - Polished Global Anchor"),
+    "XrExE9yKIg1WjnnlVkGX": ("QtY3JBOUKEB5xzrRfOKc", "Maisie - Friendly Casual Neighbor"),
+    "bIHbv24MWmeRgasZH58o": ("7QN34D2r3hCNwbOYIeK0", "Warren - Effortless and Cool"),
+    # Jessica, Eric, Chris, Brian
+    "cgSgspJ2msm6clMCkdW9": ("g7LVvkPWALzPxOQbF6OE", "Jade - Upbeat and Natural"),
+    "cjVigY5qzO86Huf0OWal": ("l7kNoIfnJKPg7779LI2t", "Eddie - Natural and Helpful"),
+    "iP95p4xoKVk53GoZ742B": ("AaOhDHYJ1XLZk74lXhdE", "Caleb - Trusted Guide"),
+    "nPczCjzI2devNBz1zQrb": ("8dEUmyPMdDdK91vboYih", "Sawyer - Midnight Storyteller"),
+    # Daniel, Lily, Bill
+    "onwK4e9ZLuTAKqWW03F9": ("fnYMz3F5gMEDGMWcH1ex", "Finley - Articulate Anchor"),
+    "pFZP5JQG7iQjIQuC4Bku": ("22N9cF8z0o7y23njdyaY", "Florence - Atmospheric Storyteller"),
+    "pqHfZKP75CvOlQylNhV4": ("FrS6cKLB1wg4WYgPa9GW", "Wyatt - Seasoned Mentor"),
+}  # fmt: skip
 # The voices of an account by its engine, where Home Assistant doesn't keep them, with what its
 # integration kept when they were asked for.
 LISTS: HassKey[dict[str, tuple[Any, list[Any]]]] = HassKey(
@@ -190,20 +221,18 @@ class Account:
 
 @callback
 def _entry(hass: HomeAssistant, engine: str) -> ConfigEntry | None:
-    """The integration of an engine while it is loaded."""
+    """The integration of an engine, loaded or not, as its options stay."""
     entity = er.async_get(hass).async_get(engine)
-    entry = (
-        hass.config_entries.async_get_entry(entity.config_entry_id)
-        if entity and entity.config_entry_id
-        else None
-    )
-    return entry if entry and entry.state is ConfigEntryState.LOADED else None
+    known = entity.config_entry_id if entity else None
+    return hass.config_entries.async_get_entry(known) if known else None
 
 
 @callback
 def _runtime(hass: HomeAssistant, engine: str) -> Any:
     """What the integration of an engine keeps while it is loaded, or None."""
-    return getattr(_entry(hass, engine), "runtime_data", None)
+    entry = _entry(hass, engine)
+    loaded = entry is not None and entry.state is ConfigEntryState.LOADED
+    return getattr(entry, "runtime_data", None) if loaded else None
 
 
 @callback
@@ -404,6 +433,32 @@ def last_day(hass: HomeAssistant, voice: Voice, known: date | None) -> date | No
 
 
 @callback
+def heard(hass: HomeAssistant, voice: Voice) -> Voice:
+    """The voice that is heard: the one that somebody has chosen in the options of the
+    integration where nobody names any."""
+    return replace(voice, voice=_speaks(hass, voice.engine, voice.voice))
+
+
+@callback
+def day_to_tell(hass: HomeAssistant, voice: Voice, known: date | None) -> date | None:
+    """The last day of a voice for whoever wants to hear of it. A voice that nobody names
+    has one only until it comes: HomeDarts goes on asking then, as nobody knows what
+    ElevenLabs will answer, and only a refusal of its own ends that."""
+    if voice.voice is not None:
+        return last_day(hass, voice, known)
+    day = last_day(hass, heard(hass, voice), None)
+    return None if is_over(day) else day
+
+
+@callback
+def called(hass: HomeAssistant, engine: str, voice: str) -> tuple[str, str | None]:
+    """What a voice is called, and what ElevenLabs suggests in the place of a default one."""
+    name = getattr(_known(hass, engine, voice), "name", None)
+    _, successor = SUCCESSORS.get(voice, (None, None))
+    return DEFAULTS.get(voice) or name or voice, successor
+
+
+@callback
 def is_over(until: date | None) -> bool:
     """Whether the last day of a voice is over."""
     return until is not None and dt_util.now().date() > until
@@ -557,8 +612,7 @@ async def async_rate(hass: HomeAssistant, engine: str, voice: str | None) -> flo
 
 @callback
 def _speaks(hass: HomeAssistant, engine: str, voice: str | None) -> str | None:
-    """The voice that is heard: the one that somebody has chosen in the integration where
-    nobody names any."""
+    """The identifier of the voice that is heard, see `heard`."""
     entry = _entry(hass, engine)
     return voice or (entry.options.get(CONF_VOICE) if entry else None)
 

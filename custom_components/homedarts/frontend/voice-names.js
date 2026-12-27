@@ -180,6 +180,12 @@ export class VoiceNames {
     return this.names.filter(({ ahead }) => ahead).map(({ name }) => name);
   }
 
+  // Whoever the voices know, for a name that somebody wants to say themselves.
+  everybody() {
+    const names = [...(this.names ?? []).filter(({ ahead }) => ahead).map(({ name }) => name), ...profileNames(this.host._hass)];
+    return [...new Map(names.map((name) => [keyOf(name), name])).values()];
+  }
+
   // Persons of Home Assistant and players without a finished leg, to add with a tap.
   _chips() {
     const { _hass: hass } = this.host;

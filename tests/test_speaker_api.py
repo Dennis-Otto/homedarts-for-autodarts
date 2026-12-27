@@ -6,10 +6,12 @@ from unittest.mock import patch
 import pytest
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts import speaker_api, speakers
+from custom_components.homedarts.pack_files import Voice
 from custom_components.homedarts.speakers import speakers_of
-from custom_components.homedarts.voice_budget import STANDARD
+from custom_components.homedarts.voice_budget import STANDARD, Refusal, books
 
 from .local_helpers import setup_local, until
 from .speaker_helpers import (
@@ -21,6 +23,8 @@ from .speaker_helpers import (
     stand_in_ffmpeg,
     tone_file,
 )
+from .test_elevenlabs import ELEVEN, seconds  # noqa: F401
+from .test_voice_gone import AFTER, BEFORE, ROGER
 
 SEES = {"caller": True, "words": True, "sound": True, "visible": True}
 
@@ -301,9 +305,50 @@ async def test_the_settings_name_the_voices_and_what_would_speak_twice(
     # And how much a voice that costs may say in a month, also where nobody has set that.
     limits = [None, STANDARD, 0]
     assert result["engines"] == [
-        {**engine, "limit": limit}
+        {**engine, "limit": limit, "ends": None}
         for (engine, _), limit in zip(budgets, limits, strict=True)
     ]
+
+
+async def test_the_settings_tell_what_becomes_of_the_voice_for_words(
+    hass, page, freezer
+):
+    """That of the options of ElevenLabs, as nobody names one for a speaker."""
+    entry = MockConfigEntry(domain="elevenlabs", options={"voice": ROGER})
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        *("tts", "elevenlabs", "1"),
+        suggested_object_id="elevenlabs",
+        config_entry=entry,
+    )
+    engine = {"engine": ELEVEN, "name": "ElevenLabs", "at_home": False, "costs": True}
+
+    async def engines(hass, language):
+        return [{**engine, "budget": {"limit": 900}}]
+
+    async def ends() -> dict | None:
+        with patch.object(speaker_api, "async_voice_engines", engines):
+            [told] = (await page.result("speaker_settings", language="de"))["engines"]
+        return told["ends"]
+
+    freezer.move_to(BEFORE)
+    leaves = {
+        "state": "leaving",
+        "voice": "Roger",
+        "successor": "Darian - Warm Grounded Storyteller",
+        "until": "2026-12-31",
+    }
+    assert await ends() == leaves
+    freezer.move_to(AFTER)
+    assert await ends() == leaves | {"state": "over"}
+    await books(hass).async_note(Voice(ELEVEN, "de", ROGER), None, Refusal.GONE)
+    assert await ends() == leaves | {"state": "refused"}
+    # Another one goes on, until ElevenLabs refuses it, such as without a paid plan.
+    hass.config_entries.async_update_entry(entry, options={"voice": "x9"})
+    assert await ends() is None
+    await books(hass).async_note(Voice(ELEVEN, "de", "x9"), None, Refusal.DENIED)
+    refused = {"state": "refused", "voice": "x9", "successor": None, "until": None}
+    assert await ends() == refused
 
 
 async def test_the_test_of_a_speaker_tells_when_it_beeps(hass, world, page):

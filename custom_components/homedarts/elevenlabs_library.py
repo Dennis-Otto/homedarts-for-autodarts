@@ -35,6 +35,7 @@ from yarl import URL
 
 from .const import DOMAIN
 from .elevenlabs import (
+    SUCCESSORS,
     add_voice,
     async_look_up,
     client_of,
@@ -73,36 +74,6 @@ _REFUSED = {
     "voice_not_found": "voice_library_gone",
 }
 _WORDS = {"slow": "voice_library_slow", "unable": "voice_library_unable"}
-
-
-# The voice that ElevenLabs names for each of its default voices, which it switches off. ElevenLabs says itself that they are alike and not the same
-# (https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
-_SUCCESSORS = {
-    # Roger, Sarah, Laura, Charlie
-    "CwhRBWXzGAHq8TQ4Fs17": ("gOupLcAkjEnguROwi4oS", "Darian - Warm Grounded Storyteller"),
-    "EXAVITQu4vr4xnSDxMaL": ("OZ0L6eISlOejga3XjDFt", "Talia - Warm Soft Guide"),
-    "FGY2WhTYpPnrIDTdsKH5": ("WQP7cQUF5aAS6Axh5yaa", "Elara - Crisp Pro Narrator"),
-    "IKne3meq5aSn9XLyUdCD": ("jSuBIjxMKhqIfb0wCK1F", "Baxter - Dry Calm Aussie"),
-    # George, Callum, River, Harry
-    "JBFqnCBsd6RMkjVDRZzb": ("6WwXjDDEMyNmFG95zycZ", "Eldrin - Crisp British Baritone"),
-    "N2lVS1w4EtoT3dr4eOWO": ("fs2OqxduwXgp9foh2xjK", "Callum - Husky Trickster"),
-    "SAz9YHcvj6GT2YYXdXww": ("dvbL7qkNGZY1IqPGZAjM", "Elowen - Upbeat Modern Narrator"),
-    "SOYHLrjzK2X1ezoPC6cr": ("10NkTYmU7tSz3Kkl3Lex", "Kaelen - Amateur Warrior"),
-    # Liam, Alice, Matilda, Will
-    "TX3LPaxmHKxFdv7VOQHJ": ("ktkP7Nsj67dw2zcplQYt", "Lawrence - Bright and Informative"),
-    "Xb7hH8MSUJpSbSDYk0k2": ("BFd5oBc2DDna33pSi4Gf", "Alicia - Polished Global Anchor"),
-    "XrExE9yKIg1WjnnlVkGX": ("QtY3JBOUKEB5xzrRfOKc", "Maisie - Friendly Casual Neighbor"),
-    "bIHbv24MWmeRgasZH58o": ("7QN34D2r3hCNwbOYIeK0", "Warren - Effortless and Cool"),
-    # Jessica, Eric, Chris, Brian
-    "cgSgspJ2msm6clMCkdW9": ("g7LVvkPWALzPxOQbF6OE", "Jade - Upbeat and Natural"),
-    "cjVigY5qzO86Huf0OWal": ("l7kNoIfnJKPg7779LI2t", "Eddie - Natural and Helpful"),
-    "iP95p4xoKVk53GoZ742B": ("AaOhDHYJ1XLZk74lXhdE", "Caleb - Trusted Guide"),
-    "nPczCjzI2devNBz1zQrb": ("8dEUmyPMdDdK91vboYih", "Sawyer - Midnight Storyteller"),
-    # Daniel, Lily, Bill
-    "onwK4e9ZLuTAKqWW03F9": ("fnYMz3F5gMEDGMWcH1ex", "Finley - Articulate Anchor"),
-    "pFZP5JQG7iQjIQuC4Bku": ("22N9cF8z0o7y23njdyaY", "Florence - Atmospheric Storyteller"),
-    "pqHfZKP75CvOlQylNhV4": ("FrS6cKLB1wg4WYgPa9GW", "Wyatt - Seasoned Mentor"),
-}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -186,7 +157,7 @@ def successor(
 ) -> dict[str, Any] | None:
     """The voice that ElevenLabs names for a default voice, with what the account calls it that
     has it already, None for any other voice."""
-    if (following := _SUCCESSORS.get(voice or "")) is None:
+    if (following := SUCCESSORS.get(voice or "")) is None:
         return None
     new, name = following
     return {"voice": new, "name": name, "own": origins(hass, engine).get(new)}
@@ -292,7 +263,7 @@ async def _found(
     library, shelf = await _library(hass, engine), _shelf(hass, engine)
     if library is None:
         raise refused("voice_library_unable")
-    names = [name for new, name in _SUCCESSORS.values() if new == voice]
+    names = [name for new, name in SUCCESSORS.values() if new == voice]
     if voice not in shelf.voices and names:
         # By its identifier, as the library finds it, or by its name.
         for words in (voice, *names):

@@ -19,6 +19,7 @@ def event_signal(entry_id: str) -> str:
 
 # The signal that a player was deleted on a board, with the name.
 PLAYER_DELETED: Final = f"{DOMAIN}_player_deleted"
+PLAYER_RENAMED: Final = f"{DOMAIN}_player_renamed"
 
 # Config entry keys
 CONF_BOARD_ID: Final = "board_id"

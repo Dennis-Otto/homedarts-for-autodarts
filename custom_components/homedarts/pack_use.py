@@ -1,10 +1,11 @@
 """Where a voice pack is used: the dashboards, automations and scripts that name one, and the
-boards on whose page "Sound & show" somebody chose one for all screens."""
+boards on whose page "Sound & show" somebody chose one for all screens. And where an engine
+says what has no recording: on the speakers of a board."""
 
 from __future__ import annotations
 
-from collections.abc import Container, Iterator
-from typing import Any
+from collections.abc import Container, Iterator, Mapping
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.automation import DATA_COMPONENT as AUTOMATIONS
 from homeassistant.components.lovelace.const import LOVELACE_DATA
@@ -14,6 +15,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.template import is_template_string
 
 from .const import DOMAIN
+from .speaker_sounds import async_own_voice
+from .speakers import Settings
+
+if TYPE_CHECKING:
+    from .games_coordinator import AutodartsGamesCoordinator
 
 # The action that records a pack, by which an automation makes a deleted one anew.
 RECORDS = f"{DOMAIN}.generate_voice_pack"
@@ -24,15 +30,39 @@ FIELDS = {CALLER, "voice_pack", "song_pack", "pack"}
 
 
 @callback
+def _boards(
+    hass: HomeAssistant,
+) -> Iterator[tuple[Mapping[str, Any], AutodartsGamesCoordinator]]:
+    """Every board that is there, with the options of its entry."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED and entry.runtime_data.local:
+            yield entry.options, entry.runtime_data.local
+
+
+@callback
 def _chosen(hass: HomeAssistant) -> list[tuple[str, str]]:
     """Every board, with the voice that somebody chose for all its screens, empty where its
     dashboards say which one, see household.py."""
-    return [
-        (board.board_name(), board.games.household.options.get(CALLER, "").strip())
-        for entry in hass.config_entries.async_entries(DOMAIN)
-        if entry.state is ConfigEntryState.LOADED
-        and (board := entry.runtime_data.local)
+    return [(board.board_name(), _voice(board)) for _, board in _boards(hass)]
+
+
+@callback
+def _voice(board: AutodartsGamesCoordinator) -> str:
+    voice: str = board.games.household.options.get(CALLER, "")
+    return voice.strip()
+
+
+async def async_on_speakers(hass: HomeAssistant, engine: str) -> list[str]:
+    """The boards whose speakers say with an engine what has no recording. A voice for all
+    screens that was recorded at home says that itself."""
+    found = [
+        (board.board_name(), _voice(board))
+        for options, board in _boards(hass)
+        if (kept := Settings.read(options)).speakers and kept.engine == engine
     ]
+    return sorted(
+        [name for name, pack in found if not await async_own_voice(hass, pack)]
+    )
 
 
 @callback

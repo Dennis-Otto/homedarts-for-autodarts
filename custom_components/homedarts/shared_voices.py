@@ -57,7 +57,9 @@ from .pack_files import (
     files_of,
     own_paths,
     pack_sounds,
+    read_mark,
     remember,
+    takes_of,
 )
 from .pack_recording import (
     PACK_CHANGED,
@@ -632,7 +634,10 @@ async def async_install(
                 )
                 pack = await hass.async_add_executor_job(_folder, voices, card, release)
                 async with at_rest(hass, pack):
-                    await hass.async_add_executor_job(_place, staging, voices / pack)
+                    home = await async_home(hass)
+                    await hass.async_add_executor_job(
+                        _place, staging, voices / pack, home
+                    )
             finally:
                 await hass.async_add_executor_job(shutil.rmtree, staging, True)
         except ExportFolderError as err:
@@ -683,7 +688,7 @@ def _folder(voices: Path, card: Card, release: Release) -> str:
     return folder_for(voices, f"{name} {card.language}", lambda _: False)
 
 
-def _place(staging: Path, target: Path) -> None:
+def _place(staging: Path, target: Path, home: str) -> None:
     """Put a loaded voice in place of its earlier release, with whatever that one has got
     since: files of somebody's own, names of players, and calls that were recorded here."""
     new = staging / "pack"
@@ -692,6 +697,12 @@ def _place(staging: Path, target: Path) -> None:
         # own is what the recipe of the earlier release doesn't know.
         before, now = read_origin(target, None).recipe, read_origin(new, None)
         old, sounds = dict(before.sounds or {}), dict(now.recipe.sounds or {})
+        # What somebody has spoken themselves stands for every take, also for new ones.
+        mark = read_mark(target, home)
+        for file in mark.mine.values() if mark else ():
+            for path in takes_of(new, file):
+                sounds.pop(path.stem, None)
+                path.unlink()
         own = own_paths(target, old, old)
         again = old.keys() & sounds.keys()
         ours = {path for file in again for path in files_of(target, file)} - own

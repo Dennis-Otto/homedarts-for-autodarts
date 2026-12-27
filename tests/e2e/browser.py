@@ -5,6 +5,7 @@ Runs in the Playwright container on the demo's Compose network (see browser.sh).
 
 from __future__ import annotations
 
+import array
 import asyncio
 import base64
 import json
@@ -16,6 +17,7 @@ import time
 import tomllib
 import urllib.parse
 import urllib.request
+import wave
 import zipfile
 from collections.abc import Callable
 from contextlib import suppress
@@ -4810,7 +4812,16 @@ SECONDS_OF = """async (part) => {
   const { hass } = document.querySelector('home-assistant');
   const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
   const urls = [...new Set(__sounds)].filter((url) => url.includes(part));
-  const seconds = async (url) => (await context.decodeAudioData(await (await hass.fetchWithAuth(url.replace(location.origin, ""))).arrayBuffer())).duration;
+  // What can't be decoded says what came in its place.
+  const seconds = async (url) => {
+    const answer = await hass.fetchWithAuth(url.replace(location.origin, ""));
+    const sound = await answer.arrayBuffer();
+    const { byteLength: size } = sound;
+    return context.decodeAudioData(sound).then(
+      ({ duration }) => duration,
+      (error) => Promise.reject(new Error(`${url}: ${answer.status}, ${size} bytes, ${error}`))
+    );
+  };
   return Promise.all(urls.map(seconds));
 }"""
 
@@ -6262,7 +6273,7 @@ DRAWS_WITH_ANSWER = f"""() => {{
 }}"""
 
 
-def better_voice(browser: Browser) -> None:
+def better_voice(browser: Browser, playwright: Playwright) -> None:
     """The settings of the automatic dashboard record a voice with one tap: the engine is a
     stand-in whose sentences are tones between silences, loud and soft in turn. The pack is
     chosen, has the names of the players, and a call of it sounds like one sentence."""
@@ -6325,6 +6336,7 @@ def better_voice(browser: Browser) -> None:
     # Every call, and the names of the players of the demo.
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     names_ahead(page, voice, pack)
+    own_voice(playwright, page, voice, pack)
     grows(page, voice)
     # The stand-in has voices of which nobody knows whose they are.
     voice.locator(".voice", has_text=pack).locator("[data-do=_toggleMore]").click()
@@ -6347,6 +6359,93 @@ async ([pack, name]) => {
   return name in sounds;
 }
 """
+
+
+# The files of a call in a pack.
+FILES_OF_CALL = """
+async ([pack, call]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { sounds } = await hass.callWS({ type: 'homedarts/voice_pack', pack });
+  return (sounds[call] ?? []).map((url) => url.split('?')[0].split('.').at(-1));
+}
+"""
+# A microphone that hears a file again and again, which nobody has to allow, and Home Assistant
+# at the one address that browsers trust without https. Its own beep is as short as a tap on the
+# screen, which is none of the words of a recording.
+TRUSTED = "http://localhost:8123"
+WORDS = Path("/tmp/words.wav")
+MICROPHONE = (
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    f"--use-file-for-fake-audio-capture={WORDS}",
+    "--host-resolver-rules=MAP localhost homeassistant",
+)
+# On an address that a browser trusts, the page of Home Assistant may load once more as soon as
+# its service worker is there, and the settings are closed then. Here it never is.
+NO_SERVICE_WORKER = """
+if (window.ServiceWorkerContainer) {
+  ServiceWorkerContainer.prototype.register = () => new Promise(() => {});
+}
+"""
+
+
+def write_words(rate: int = 48000) -> None:
+    """Something like a word of half a second in a second and a half: a tone that falls and has
+    overtones, as a browser holds down an even one, such as that of a fan."""
+    samples = array.array("h", bytes(2 * rate * 3 // 2))
+    turn = 0.0
+    for at in range(rate // 2):
+        said = at / (rate // 2)
+        turn += 2 * math.pi * (260 - 120 * said) / rate
+        tone = sum(math.sin(turn * overtone) / overtone for overtone in range(1, 9))
+        samples[rate // 2 + at] = round(9000 * math.sin(math.pi * said) * tone)
+    with wave.open(str(WORDS), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(rate)
+        file.writeframes(samples.tobytes())
+
+
+def own_voice(playwright: Playwright, page: Page, voice: Locator, pack: str) -> None:
+    """Without https, the settings say what the microphone needs. With it, a call that
+    somebody speaks takes the place of all takes of the engine."""
+    voice.locator('[data-do=_mic][data-act="open"]').click()
+    expect(voice.locator(".box")).to_contain_text("begins with https")
+    voice.locator('[data-do=_mic][data-act="open"]').click()
+    check(len(page.evaluate(FILES_OF_CALL, [pack, "180"])) > 1, "A 180 has one take")
+    write_words()
+    speaking = playwright.chromium.launch(args=MICROPHONE)
+    try:
+        phone = speaking.new_page(locale="en-US")
+        phone.add_init_script(CAPTURE_ERRORS)
+        phone.add_init_script(NO_SERVICE_WORKER)
+        phone.goto(f"{TRUSTED}/homedarts-auto/live")
+        phone.wait_for_function(
+            f"() => ({CARDS})().some((card) => card.shadowRoot?.querySelector('svg'))",
+            timeout=30000,
+        )
+        phone.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+        settings = open_voices(phone)
+        settings.locator('[data-do=_mic][data-act="open"]').click()
+        settings.locator("[data-act=start]").click()
+        # The microphone is open once this button is there, and hears a word in every second and
+        # a half.
+        done = settings.locator("[data-act=stop]")
+        done.wait_for()
+        phone.wait_for_timeout(2500)
+        done.click()
+        settings.locator("[data-act=keep]").click()
+        expect(settings.locator(".mic [role=status]")).to_contain_text("Kept.")
+        check(settings.locator(".error").count() == 0, "The microphone shows an error")
+        files = phone.evaluate(FILES_OF_CALL, [pack, "180"])
+        check(files == ["wav"], f"The own call is {files}")
+        errors = page_errors(phone, [])
+        check(not errors, f"Console problems: {errors}")
+    except (Exception, asyncio.CancelledError):
+        keep_screenshots(speaking, "own voice")
+        raise
+    finally:
+        speaking.close()
 
 
 # Whether the field of a name begins at the same place without the last button of its row.
@@ -7259,7 +7358,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),
-        Step("better voice", 1, lambda: better_voice(browser), budget=270),
+        Step("better voice", 1, lambda: better_voice(browser, playwright), budget=270),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),
         Step("a hung step", 3, lambda: hung_step(browser), budget=20, drill=True),

@@ -26,6 +26,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .card import FRONTEND
 from .const import DOMAIN
+from .elevenlabs import heard
 from .engines import async_at_home, async_purse, async_say, engine_entity
 from .films import FILM_TYPES
 from .highlights import media_folder
@@ -65,6 +66,20 @@ def sounds_of(hass: HomeAssistant) -> Sounds:
     if _SOUNDS not in hass.data:
         hass.data[_SOUNDS] = Sounds(hass)
     return hass.data[_SOUNDS]
+
+
+async def async_own_voice(hass: HomeAssistant, pack: str | None) -> Voice | None:
+    """The voice of a pack that was recorded with an engine at home, which says as well what
+    the pack has no recording of."""
+    mark = await async_mark(hass, pack) if pack else None
+    own = mark.voice if mark else None
+    if (
+        own
+        and engine_entity(hass, own.engine)
+        and await async_at_home(hass, own.engine)
+    ):
+        return own
+    return None
 
 
 class Sounds:
@@ -153,7 +168,8 @@ class Sounds:
         voice = await self._voice(language, engine, pack)
         if voice is None:
             raise SoundError("Nobody chose a voice for words")
-        key = f"{voice} {text}"
+        # Where nobody names a voice, that of the options of ElevenLabs, which may change.
+        key = f"{heard(self.hass, voice)} {text}"
 
         async def make() -> Samples:
             words = well_said(spelled(text, voice.language[:2].lower()), voice.voice)
@@ -183,13 +199,7 @@ class Sounds:
     async def _voice(
         self, language: str, engine: str | None, pack: str | None
     ) -> Voice | None:
-        mark = await async_mark(self.hass, pack) if pack else None
-        own = mark.voice if mark else None
-        if (
-            own
-            and engine_entity(self.hass, own.engine)
-            and await async_at_home(self.hass, own.engine)
-        ):
+        if own := await async_own_voice(self.hass, pack):
             return own
         entity = engine_entity(self.hass, engine) if engine else None
         if entity is None or engine is None:

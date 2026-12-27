@@ -1212,6 +1212,12 @@
     "voice_pack_no_credits_later": {
       "message": "ElevenLabs has no credits left for the next call. What is recorded stays, and the rest follows by itself once your account has credits again."
     },
+    "own_sound_refused": {
+      "message": "This recording can't be kept: it has to be a WAV file of at most 15 seconds, for a call or a name that the voice has."
+    },
+    "own_name_is_call": {
+      "message": "The voice says the name {name} with the call of the same name. Say that call yourself instead."
+    },
     "voice_pack_stopped": {
       "message": "You stopped the recording. What is recorded stays, and the rest waits until you record again."
     },
@@ -1893,6 +1899,18 @@
     "voice_withdrawn": {
       "title": "ElevenLabs has the voice {voice} only until {date}",
       "description": "Whoever shares the voice with which {voice} was recorded takes it back, and ElevenLabs has it only until {date}. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself once another voice speaks there. After that day, one that the voice is switched off takes its place."
+    },
+    "speaker_voice_leaving": {
+      "title": "ElevenLabs switches {voice}, the voice of your speakers, off on December 31, 2026",
+      "description": "What has no recording, such as a new name, comes from the speakers of these boards in the voice {voice}. It is the one in the options of ElevenLabs in Home Assistant:\n\n{places}\n\nElevenLabs switches it off on December 31, 2026, with its other default voices. After that, such names and sentences may be missing or come in another voice. So choose another one before that day, in the [options of ElevenLabs]({options}).\n\nElevenLabs suggests {successor} in its place, from its library, which needs a paid plan. With a free account, create a voice of your own there.\n\nHomeDarts changes nothing in these options. This notice goes by itself once another voice is chosen there."
+    },
+    "speaker_voice_withdrawn": {
+      "title": "ElevenLabs has {voice}, the voice of your speakers, only until {date}",
+      "description": "What has no recording, such as a new name, comes from the speakers of these boards in the voice {voice}. It is the one in the options of ElevenLabs in Home Assistant:\n\n{places}\n\nWhoever shares this voice in the library of ElevenLabs takes it back, and ElevenLabs has it only until {date}. After that, such names and sentences are missing. So choose another one before that day, in the [options of ElevenLabs]({options}).\n\nHomeDarts changes nothing in these options. This notice goes by itself once another voice is chosen there."
+    },
+    "speaker_voice_refused": {
+      "title": "ElevenLabs refuses {voice}, the voice of your speakers",
+      "description": "What has no recording, such as a new name, comes from the speakers of these boards in the voice {voice}. It is the one in the options of ElevenLabs in Home Assistant:\n\n{places}\n\nElevenLabs no longer has this voice, or doesn't let your account use it, so such names and sentences are missing. Choose another one in the [options of ElevenLabs]({options}).\n\nThe voices of its library need a paid plan, one that you create there yourself doesn't. In the place of its default voices, ElevenLabs suggests [these]({page}).\n\nHomeDarts changes nothing in these options. This notice goes by itself once another voice is chosen there."
     }
   },
   "services": {

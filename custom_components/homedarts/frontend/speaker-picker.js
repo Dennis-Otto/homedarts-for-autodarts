@@ -9,12 +9,14 @@
 import { voicePackName } from "./caller.js";
 import { Hand } from "./hand.js";
 import { FAST, USUAL } from "./speaker.js";
-import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
-import { VOICE_CSS } from "./voice-picker.js";
+import { escapeHtml, fill, formatter, language, translate, voiceLanguage } from "./texts.js";
+import { REPAIR, VOICE_CSS } from "./voice-picker.js";
 
 export const SPEAKER_FIELD_TYPE = "homedarts_speaker";
 export const SPEAKER_FIELD_ELEMENT = `ha-form-${SPEAKER_FIELD_TYPE}`;
 
+// What is said of the voice of ElevenLabs that ends, see async_ending() in engines.py.
+const ENDINGS = { leaving: "speaker_voice_leaving", over: "speaker_voice_over", refused: "speaker_voice_refused" };
 const NIGHT = ["22:00", "08:00"];
 const VOLUMES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 // How far apart two taps may be from the beeps, and how long nobody has to tap at all, in
@@ -82,6 +84,8 @@ export function speakerElements(Base) {
         this._tap();
       });
       this.shadowRoot.addEventListener("change", ({ target }) => this._changed(target));
+      // Whoever comes back from the options of ElevenLabs has chosen another voice there.
+      this._back = () => !document.hidden && this._told && this._ending() && this._ask({ type: "homedarts/speaker_settings", ...this._spoken });
     }
 
     set hass(hass) {
@@ -97,10 +101,12 @@ export function speakerElements(Base) {
     }
 
     connectedCallback() {
+      document.addEventListener("visibilitychange", this._back);
       this._load();
     }
 
     disconnectedCallback() {
+      document.removeEventListener("visibilitychange", this._back);
       this._ends();
     }
 
@@ -248,6 +254,24 @@ export function speakerElements(Base) {
       return this._told.settings.delays[id] ?? expected;
     }
 
+    // What becomes of the voice of the chosen engine, where that ends.
+    _ending() {
+      const { settings, engines } = this._told;
+      return engines.find(({ engine }) => settings.speakers.length && engine === settings.engine)?.ends;
+    }
+
+    // Before the last day of that voice, after it, and once its provider refuses it. HomeDarts
+    // chooses none in its place: the voice stands in the options of the integration.
+    _endingHtml(t) {
+      const ends = this._ending();
+      if (!ends) return "";
+      const { state, voice, successor, until } = ends;
+      const date = until && formatter("date", language(this._hass), { dateStyle: "long", timeZone: "UTC" }).format(new Date(until));
+      const says = [t(ENDINGS[state], { voice, date }), successor && t("speaker_voice_successor", { successor }), t("speaker_voice_where")];
+      const words = says.filter(Boolean).map((one) => `<p>${one}</p>`).join("");
+      return `<div class="box" role="note">${words}<a href="${REPAIR}" target="_blank" rel="noreferrer">${t("speaker_voice_options")}</a></div>`;
+    }
+
     _settingsHtml({ settings, players, engines, twice }, t) {
       const { speakers } = settings;
       const rows = players.map((player) => this._row(player, settings)).join("");
@@ -285,7 +309,7 @@ export function speakerElements(Base) {
         `${list}${result}<p>${t(speed)}</p>` +
         part(t("speaker_what"), what) +
         part(t("speaker_volume"), louder + alone) +
-        part(t("speaker_engine"), `<select name="engine" data-key="engine" aria-label="${t("speaker_engine")}">${voices}</select>${costs}${mute}`) +
+        part(t("speaker_engine"), `<select name="engine" data-key="engine" aria-label="${t("speaker_engine")}">${voices}</select>${costs}${mute}${this._endingHtml(t)}`) +
         part(t("speaker_quiet"), this._option("checkbox", "quiet", "on", quiet !== null, this._t("speaker_quiet_on")) + hours)
       );
     }

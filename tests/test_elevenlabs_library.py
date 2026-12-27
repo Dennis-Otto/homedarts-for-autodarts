@@ -578,7 +578,7 @@ async def test_only_whoever_may_record_takes_a_voice(
 def test_each_default_voice_has_a_successor_of_its_own():
     """The identifiers of ElevenLabs have twenty letters and digits: a slip would lead to
     nobody."""
-    known = elevenlabs_library._SUCCESSORS
+    known = elevenlabs.SUCCESSORS
     assert known.keys() == elevenlabs.DEFAULTS.keys()
     new = [voice for voice, _ in known.values()]
     assert (len(known), len(set(new))) == (19, 19)

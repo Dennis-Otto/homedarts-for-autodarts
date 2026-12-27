@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { $, $$, settle, signed, timers, window } from "./dom.mjs";
-import { allow, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, NO_BOTS, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
+import { look, microphone, noMicrophone } from "./microphone.mjs";
+import { allow, callerAudio, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, NO_BOTS, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
 
 const { document } = window;
 
@@ -1301,6 +1302,346 @@ test("whoever changes their mind changes the limit of a voice", async () => {
   await press("Save limit");
   assert.equal($(element, ".error").textContent, "Busy");
   assert.equal(allow(element, "limit").value, "5000");
+});
+
+const MINE = { pack: "Alan", sounds: 9, recorded: true, missing: 0, own: 0, budget: null, mine: ["busted", "toni"] };
+
+test("somebody says a call themselves, hears it and keeps it", async () => {
+  const mic = microphone();
+  const { element, press, asked, hass } = await picker({ packs: [MINE, PACKS[1]] });
+  keeps(hass, [ahead("Toni")]);
+  await press("Names and words");
+  // Not in a voice that somebody copied there.
+  assert.equal($$(element, '[data-act="open"]').length, 1);
+  await press("Say calls of Alan yourself");
+  const box = () => $(element, ".mic");
+  assert.match(box().textContent, /takes the place of this call/);
+  const listed = [...$(element, "[data-mic]").options].map((option) => option.textContent);
+  assert.deepEqual(listed.slice(0, 7), ["One hundred and eighty!", "140", "100", "26", "No score", "✓ No score", "Game shot, and the first leg!"]);
+  assert.deepEqual(listed.slice(-3), ["✓ Toni", "Robin", "Sam"]);
+  await press("● Record");
+  assert.match(box().textContent, /Speak now, ten seconds at most/);
+  await press("■ Done");
+  assert.equal(mic.stopped, 1);
+  await press("play Listen");
+  assert.equal(heard.length, 1);
+  await press("Keep");
+  const sent = asked.find(({ type }) => type === "homedarts/own_sound");
+  const { audio, ...rest } = sent;
+  assert.deepEqual(rest, { type: "homedarts/own_sound", pack: "Alan", call: "180", more: false, language: "en" });
+  const file = atob(audio);
+  assert.deepEqual([file.slice(0, 4), file.slice(8, 16)], ["RIFF", "WAVEfmt "]);
+  // Only the words, half a second, without the silence around them.
+  const lasts = (file.length - 44) / 2 / 24000;
+  assert.ok(lasts > 0.5 && lasts < 0.65, `${lasts} s`);
+  assert.equal($(element, "[role=status]").textContent, "Kept. From now on, that is your call.");
+  noMicrophone();
+});
+
+test("a call of one's own gets another take, or goes", async () => {
+  microphone();
+  const { element, press, asked } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  const choose = (value) => change($(element, "[data-mic]"), value);
+  assert.equal($(element, "[data-act=drop]"), null);
+  choose("busted");
+  await press("● Record");
+  await press("■ Done");
+  await press("Keep as another take");
+  assert.equal(asked.at(-2).more, true);
+  await press("Remove your recording");
+  assert.deepEqual(asked.at(-2), { type: "homedarts/own_sound", pack: "Alan", call: "busted", audio: null, language: "en" });
+  assert.equal($(element, "[role=status]").textContent, "Removed. The voice says it itself again.");
+  choose("name Robin");
+  await press("● Record");
+  // Whoever closes the settings in the middle leaves no microphone open.
+  await press("Say calls of Alan yourself");
+  assert.equal($(element, ".mic"), null);
+  noMicrophone();
+});
+
+test("whoever turns to another call leaves nothing of the first one under it", async () => {
+  const mic = microphone();
+  const { element, press, button } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  const choose = async (value) => {
+    change($(element, "[data-mic]"), value);
+    await settle();
+  };
+  const nothing = () => assert.deepEqual([$(element, "[data-act=keep]"), $(element, "[data-act=stop]"), $(element, "[role=status]")], [null, null, null]);
+  await press("● Record");
+  await choose("140");
+  assert.equal(mic.stopped, 1);
+  nothing();
+  // While the browser still asks for leave, whether somebody gives it or not.
+  for (const refuse of [false, true]) {
+    const asking = microphone({ refuse });
+    let answer;
+    asking.asks = new Promise((resolve) => (answer = resolve));
+    button("● Record").click();
+    await settle();
+    await choose(refuse ? "100" : "26");
+    answer();
+    await settle();
+    assert.equal(asking.stopped, refuse ? 0 : 1);
+    nothing();
+  }
+  // And while the silence is cut off.
+  microphone();
+  let cut;
+  window.OfflineAudioContext.prototype.decodeAudioData = () => new Promise((resolve, reject) => (cut = reject));
+  await press("● Record");
+  await press("■ Done");
+  await choose("180");
+  cut(new Error("late"));
+  await settle();
+  nothing();
+  element.remove();
+  noMicrophone();
+});
+
+test("without a word, without leave and without https, the settings say why", async () => {
+  microphone({ loud: 0 });
+  const refuse = { "homedarts/own_sound": new Error("Full") };
+  const { element, press } = await picker({ packs: [MINE], refuse });
+  await press("Say calls of Alan yourself");
+  await press("● Record");
+  await press("■ Done");
+  assert.equal($(element, "[role=status]").textContent, "There was nothing to hear. Try again, a little louder.");
+  microphone({ refuse: true });
+  await press("● Record");
+  assert.match($(element, "[role=status]").textContent, /Allow it for this page in the browser, or for the Home Assistant app in the settings of the phone/);
+  const mic = microphone();
+  await press("● Record");
+  mic.recorder.onstop();
+  await settle();
+  // What no browser can read is nothing to hear.
+  window.OfflineAudioContext.prototype.decodeAudioData = async () => Promise.reject(new Error("odd"));
+  await press("● Record");
+  await press("■ Done");
+  assert.match($(element, "[role=status]").textContent, /nothing to hear/);
+  microphone();
+  await press("● Record");
+  await press("■ Done");
+  await press("Keep");
+  assert.equal($(element, ".error").textContent, "Full");
+  await press("Say calls of Alan yourself");
+  noMicrophone();
+  await press("Say calls of Alan yourself");
+  assert.match($(element, ".box").textContent, /only to a secure address, which begins with https/);
+});
+
+test("in a loud room, the settings say that something may be missing, and leave it to whoever listens", async () => {
+  microphone({ hiss: 0.05 });
+  const { element, press } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  await press("● Record");
+  await press("■ Done");
+  assert.match($(element, "[role=status]").textContent, /^The room is loud next to your voice, .* closer to the phone or to a quieter room/);
+  await press("play Listen");
+  await press("Keep");
+  assert.match($(element, "[role=status]").textContent, /^Kept\./);
+  microphone({ hiss: 0.001 });
+  await press("● Record");
+  await press("■ Done");
+  assert.equal($(element, "[role=status]"), null);
+  noMicrophone();
+});
+
+test("a sample that still plays is silent once somebody records", async () => {
+  microphone();
+  let stopped = 0;
+  window.AudioContext = class extends window.AudioContext {
+    createBufferSource() {
+      return Object.assign(super.createBufferSource(), { start() {}, stop: () => (stopped += 1) });
+    }
+  };
+  const { element, press } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  await press("● Record");
+  await press("■ Done");
+  await press("play Listen");
+  assert.equal(stopped, 0);
+  await press("● Record");
+  assert.equal(stopped, 1);
+  await press("■ Done");
+  assert.ok($(element, "[data-act=keep]"));
+  noMicrophone();
+});
+
+test("a browser that can't record says so, and lets go of the microphone", async () => {
+  const mic = microphone();
+  const { element, press } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  delete window.MediaRecorder;
+  navigator.mediaDevices.getUserMedia = () => assert.fail("asked for a microphone that it can't use");
+  const cant = "This browser can't record. Try another one, or update it.";
+  await press("● Record");
+  assert.equal($(element, "[role=status]").textContent, cant);
+  for (const fails of ["made", "started"]) {
+    const broken = microphone({ fails });
+    await press("● Record");
+    assert.deepEqual([$(element, "[role=status]").textContent, broken.stopped], [cant, 1], fails);
+    // It can be tried again.
+    assert.ok($(element, "[data-act=start]"));
+  }
+  assert.equal(mic.stopped, 0);
+  noMicrophone();
+});
+
+test("whoever turns to another page has ended the recording, and keeps what they have said", async () => {
+  const mic = microphone();
+  const { element, press } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  await press("● Record");
+  look("visible");
+  assert.equal(mic.stopped, 0);
+  look("hidden");
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.equal(mic.stopped, 1);
+  assert.ok($(element, "[data-act=keep]"));
+  // Nobody listens to that any more afterwards.
+  mic.recorder.stop = () => assert.fail("stopped once more");
+  look("visible");
+  look("hidden");
+  noMicrophone();
+});
+
+test("a recorder that ends by itself, as during a phone call, keeps what it has", async () => {
+  const mic = microphone();
+  const { element, press } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  await press("● Record");
+  const { recorder } = mic;
+  recorder.state = "inactive";
+  recorder.stop = () => assert.fail("it has ended already");
+  await press("■ Done");
+  recorder.ondataavailable({ data: new Blob(["webm"]) });
+  recorder.onstop();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.ok($(element, "[data-act=keep]"));
+  // With something else to record, there is nothing to stop either.
+  await press("Say calls of Alan yourself");
+  noMicrophone();
+});
+
+test("a recording ends by itself after ten seconds", async (t) => {
+  microphone();
+  const { element, press, button } = await picker({ packs: [MINE] });
+  await press("Say calls of Alan yourself");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  button("● Record").click();
+  await settle();
+  t.mock.timers.tick(10_000);
+  t.mock.timers.reset();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.equal($(element, "[data-act=keep]").textContent, "Keep");
+  delete window.AudioContext;
+  callerAudio.context = null;
+  await press("play Listen");
+  assert.deepEqual(heard, []);
+  noMicrophone();
+});
+
+// What somebody has spoken themselves, in one voice that HomeDarts recorded and in another.
+const SPOKEN = { ...MINE, mine: ["180", "busted", "gameshot", "toni", "kim"] };
+const OTHER = { pack: "Amy", sounds: 9, recorded: true, missing: 0, own: 0, budget: null, mine: [] };
+const ASKS = "Take your own recordings along?";
+
+test("whoever turns to another voice is asked about their own recordings", async () => {
+  const packs = [SPOKEN, { ...OTHER, mine: ["busted"] }, { ...OTHER, pack: "Bella" }, PACKS[1]];
+  const { element, press, asked, button } = await picker({ packs });
+  const asks = () => $$(element, ".box").find((box) => box.textContent.includes(ASKS));
+  const choose = async (pack) => {
+    change($$(element, "input[name=voice]").find(({ value }) => value === pack), pack);
+    await settle();
+  };
+  await choose("Alan");
+  assert.equal(asks(), undefined);
+  // Only what the other voice doesn't have, and with the question right there.
+  await choose("Amy");
+  assert.match(asks().textContent, /From Alan: calls 2, names 2\./);
+  await press("Leave them there");
+  assert.equal(asks(), undefined);
+  assert.equal(element.shadowRoot.activeElement.value, "Amy");
+  // Neither the voice of the device nor one that somebody copied there can have them.
+  for (const pack of ["russ-bray", ""]) {
+    await choose(pack);
+    assert.equal(asks(), undefined);
+  }
+  // From the last voice that had some: that is Amy now, with a single call.
+  await choose("Bella");
+  assert.match(asks().textContent, /From Amy: calls 1, names 0\./);
+  await choose("Alan");
+  assert.equal(asks(), undefined);
+  await choose("Bella");
+  packs[2].mine = SPOKEN.mine;
+  await press("Take them along");
+  const sent = asked.find(({ type }) => type === "homedarts/bring_own_sounds");
+  assert.deepEqual(sent, { type: "homedarts/bring_own_sounds", language: "en", source: "Alan", pack: "Bella" });
+  assert.equal(asks(), undefined);
+  assert.equal(element.shadowRoot.activeElement.value, "Bella");
+  // Nothing is left to ask.
+  await choose("Alan");
+  await choose("Bella");
+  assert.equal(asks(), undefined);
+  assert.equal(button("Take them along"), undefined);
+});
+
+test("the question goes with the recordings", async () => {
+  const { element, told } = await picker({ packs: [SPOKEN, OTHER], data: "Alan" });
+  change($$(element, "input[name=voice]").find(({ value }) => value === "Amy"), "Amy");
+  await settle();
+  assert.match(element.shadowRoot.textContent, /From Alan: calls 3, names 2\./);
+  told.packs = [{ ...SPOKEN, mine: [] }, OTHER];
+  await element._loadPacks();
+  assert.doesNotMatch(element.shadowRoot.textContent, /own recordings/);
+});
+
+test("own recordings that don't come along say why, and only administrators are asked", async () => {
+  const refuse = { "homedarts/bring_own_sounds": new Error("Full") };
+  const { element, press } = await picker({ packs: [SPOKEN, OTHER], refuse, data: "Alan" });
+  const choose = async (within, pack) => {
+    change($$(within, "input[name=voice]").find(({ value }) => value === pack), pack);
+    await settle();
+  };
+  await choose(element, "Amy");
+  await press("Take them along");
+  assert.equal($(element, ".error").textContent, "Full");
+  const guest = await picker({ packs: [SPOKEN, OTHER], admin: false, data: "Alan" });
+  await choose(guest.element, "Amy");
+  assert.doesNotMatch(guest.element.shadowRoot.textContent, /own recordings/);
+  // Nobody knows of any before Home Assistant has told of the voices.
+  const late = await picker({ more: { "homedarts/voice_packs": () => new Promise(() => {}) } });
+  await choose(late.element, "");
+  assert.deepEqual(late.values, [undefined]);
+});
+
+test("a new voice takes one's own recordings along, unless somebody says no", async () => {
+  // The chosen voice has none, as whoever has recorded it said no then: the one with the most counts.
+  const packs = [OTHER, { ...OTHER, pack: "Bella", mine: ["busted"] }, SPOKEN];
+  const { element, press, asked, told } = await picker({ packs, engines: [PIPER], data: "Amy" });
+  const along = () => $(element, "[data-along]");
+  const record = async (wanted) => {
+    await press("Record a better voice");
+    if (wanted !== undefined) change(along(), wanted);
+    await press("Record this voice");
+    const { along: source } = asked.filter(({ type }) => type === "homedarts/record_voice").at(-1);
+    return source;
+  };
+  await press("Record a better voice");
+  assert.match(along().closest("label").textContent, /Take your own recordings along\?\s*From Alan: calls 3, names 2\./);
+  assert.equal(along().checked, true);
+  await press("Record a better voice");
+  assert.equal(await record(), "Alan");
+  assert.equal(await record(false), undefined);
+  // Without anything of one's own, there is nothing to ask, nor while the voices are not there yet.
+  for (const none of [[OTHER], []]) {
+    told.packs = none;
+    await element._loadPacks();
+    assert.equal(await record(), undefined);
+    assert.equal(along(), null);
+  }
 });
 
 test("a pack without a limit gets one before its new calls", async () => {

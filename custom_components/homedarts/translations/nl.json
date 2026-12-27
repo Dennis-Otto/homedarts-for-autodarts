@@ -1212,6 +1212,12 @@
     "voice_pack_no_credits_later": {
       "message": "ElevenLabs heeft niet genoeg tegoed voor de volgende tekst. Wat opgenomen is blijft, en de rest volgt vanzelf zodra je account weer tegoed heeft."
     },
+    "own_sound_refused": {
+      "message": "Deze opname kan niet worden bewaard: het moet een WAV-bestand van hoogstens 15 seconden zijn, voor een tekst of een naam die de stem heeft."
+    },
+    "own_name_is_call": {
+      "message": "De stem zegt de naam {name} met de tekst die net zo heet. Spreek in plaats daarvan die tekst zelf in."
+    },
     "voice_pack_stopped": {
       "message": "Je hebt de opname gestopt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt."
     },
@@ -1893,6 +1899,18 @@
     "voice_withdrawn": {
       "title": "ElevenLabs heeft de stem {voice} maar tot en met {date}",
       "description": "Wie de stem deelt waarmee {voice} is opgenomen, trekt haar terug, en ElevenLabs heeft haar maar tot en met {date}. Wat tot dan opgenomen is, blijft en spreekt verder.\n\nNeem daarom tot die dag op wat nog ontbreekt, in de instellingen van de caller: voeg onder **Namen en woorden** iedereen toe die ooit mee kan spelen, en tik naast {voice} op de knop die nieuwe teksten opneemt. Neem voor wat later komt een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nDeze melding verdwijnt vanzelf zodra daar een andere stem spreekt. Na die dag staat op haar plaats dat de stem uitgeschakeld is."
+    },
+    "speaker_voice_leaving": {
+      "title": "ElevenLabs schakelt {voice}, de stem van je luidsprekers, op 31 december 2026 uit",
+      "description": "Wat geen opname heeft, zoals een nieuwe naam, komt uit de luidsprekers van deze borden met de stem {voice}. Dat is de stem in de opties van ElevenLabs in Home Assistant:\n\n{places}\n\nElevenLabs schakelt ze op 31 december 2026 uit, samen met de andere standaardstemmen. Daarna ontbreken zulke namen en zinnen misschien of komen ze met een andere stem. Kies daarom vóór die dag een andere in de [opties van ElevenLabs]({options}).\n\nElevenLabs stelt in de plaats {successor} voor, uit de bibliotheek, die een betaald abonnement nodig heeft. Met een gratis account maak je daar een eigen stem.\n\nHomeDarts verandert niets aan die opties. Deze melding verdwijnt vanzelf zodra daar een andere stem gekozen is."
+    },
+    "speaker_voice_withdrawn": {
+      "title": "ElevenLabs heeft {voice}, de stem van je luidsprekers, maar tot en met {date}",
+      "description": "Wat geen opname heeft, zoals een nieuwe naam, komt uit de luidsprekers van deze borden met de stem {voice}. Dat is de stem in de opties van ElevenLabs in Home Assistant:\n\n{places}\n\nWie deze stem deelt in de bibliotheek van ElevenLabs, trekt haar terug, en ElevenLabs heeft haar maar tot en met {date}. Daarna ontbreken zulke namen en zinnen. Kies daarom vóór die dag een andere in de [opties van ElevenLabs]({options}).\n\nHomeDarts verandert niets aan die opties. Deze melding verdwijnt vanzelf zodra daar een andere stem gekozen is."
+    },
+    "speaker_voice_refused": {
+      "title": "ElevenLabs weigert {voice}, de stem van je luidsprekers",
+      "description": "Wat geen opname heeft, zoals een nieuwe naam, komt uit de luidsprekers van deze borden met de stem {voice}. Dat is de stem in de opties van ElevenLabs in Home Assistant:\n\n{places}\n\nElevenLabs heeft deze stem niet meer of laat je account ze niet gebruiken, dus ontbreken zulke namen en zinnen. Kies een andere in de [opties van ElevenLabs]({options}).\n\nStemmen uit de bibliotheek hebben een betaald abonnement nodig, een stem die je daar zelf maakt niet. In de plaats van de standaardstemmen stelt ElevenLabs [deze]({page}) voor.\n\nHomeDarts verandert niets aan die opties. Deze melding verdwijnt vanzelf zodra daar een andere stem gekozen is."
     }
   },
   "services": {

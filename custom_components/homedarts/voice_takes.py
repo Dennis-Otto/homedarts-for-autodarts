@@ -235,6 +235,9 @@ class Takes:
         found = media_folder(self._hass, FOLDER)
         if not (mark.speaks_names and mark.voice and found):
             return None
+        if not mark.mine.keys().isdisjoint(line.names):
+            # Whoever has said a name themselves wants to hear that.
+            return None
         voice, recipe = mark.voice, mark.recipe
         if recipe.feeling is None:
             # Recorded before there were moods, it would sound like somebody else.

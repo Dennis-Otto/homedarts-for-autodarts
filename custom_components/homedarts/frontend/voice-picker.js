@@ -19,6 +19,7 @@ import { profileNames } from "./players.js";
 import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
 import { sign } from "./signs.js";
 import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
+import { VoiceMic } from "./voice-mic.js";
 import { VoiceNames } from "./voice-names.js";
 
 export const VOICE_FIELD_TYPE = "homedarts_voice";
@@ -31,7 +32,7 @@ const NATURAL = "tts.home_assistant_cloud";
 // Where Home Assistant sets up its integration for it, which asks for the key.
 const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
 // And where it says what is wrong with one that is there.
-const REPAIR = `/config/integrations/integration/${ELEVENLABS}`;
+export const REPAIR = `/config/integrations/integration/${ELEVENLABS}`;
 // What a pack says whose voice its provider refuses, or has switched off, by the reason.
 const REFUSALS = { gone: "voice_gone", denied: "voice_denied", over: "voice_over" };
 const PIPER_DOCS = "https://www.home-assistant.io/integrations/piper/";
@@ -147,6 +148,11 @@ export function voiceElements(Base) {
       // The language of the caller, null for that of the page.
       this._language = null;
       this._people = new VoiceNames(this);
+      this._own = new VoiceMic(this);
+      // The voice chosen before in which somebody has spoken themselves, and whether that comes
+      // along into a new one.
+      this._spokenIn = null;
+      this._along = true;
       // What somebody has filled in here for an engine that costs, by its engine: one limit holds
       // for all its voices. Then the engine whose questions are still open, the pack that shows its
       // limit, and what is recorded once that is kept.
@@ -189,7 +195,7 @@ export function voiceElements(Base) {
           const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : value;
           this._allow(dataset.of, { [dataset.allow]: given });
         }
-        if (name === "voice") this._choose(value);
+        if (name === "voice") this._turnTo(value);
         if (name === "feeling") this._feeling = value;
         if (name === "bots") this._withBots[checked ? "add" : "delete"](value);
         if (["kind", "sound"].includes(name)) this._narrow(name, value);
@@ -198,6 +204,8 @@ export function voiceElements(Base) {
           this._loadEngines();
           this._asksAnew();
         }
+        if (dataset.mic !== undefined) this._own.choose(value);
+        if (dataset.along !== undefined) this._along = checked;
         if (name === "spoken") this._people.spell(event.target.dataset.name, value);
         // The moods are those of the voice in the list, and the price that of the model. Whoever
         // leaves a field with the Tab key finds the next one in place, and gets there first.
@@ -267,6 +275,7 @@ export function voiceElements(Base) {
     disconnectedCallback() {
       this._following?.then((stop) => stop());
       this._following = null;
+      this._own.leave();
       clearTimeout(this._pressed);
       this._pressed = null;
       // Settings that are gone choose nothing any more.
@@ -297,7 +306,7 @@ export function voiceElements(Base) {
     async _loadPacks() {
       const { packs, deleted = [], checked = [] } = await this._ask({ type: "homedarts/voice_packs" }, { packs: [] });
       // After an update, the page may be newer than Home Assistant until that has started anew.
-      this._packs = packs.map((one) => ({ origin: {}, ...one }));
+      this._packs = packs.map((one) => ({ origin: {}, mine: [], ...one }));
       this._deleted = deleted;
       this._checked = checked;
       this._draw();
@@ -351,6 +360,65 @@ export function voiceElements(Base) {
       const value = voicePackName(voice) ?? undefined;
       this.data = value;
       this.dispatchEvent(new CustomEvent("value-changed", { bubbles: true, detail: { value } }));
+    }
+
+    // -- what somebody has spoken themselves ---------------------------------------
+
+    // The voices in which somebody has spoken, once Home Assistant has told of any.
+    _ownPacks() {
+      return (this._packs ?? []).filter(({ mine }) => mine.length);
+    }
+
+    // What would come along from one voice into another one, which may have some of it already.
+    _ownOf(source, voice) {
+      const mine = (name) => this._ownPacks().find(({ pack }) => pack === name)?.mine ?? [];
+      const there = mine(voice);
+      const keys = mine(source).filter((key) => !there.includes(key));
+      return this._admin && keys.length ? { source, ...this._own.count(keys) } : null;
+    }
+
+    // The voice in which somebody has spoken themselves: the chosen one, or the one before it.
+    _spoken() {
+      const chosen = voicePackName(this._data);
+      return this._ownPacks().some(({ pack }) => pack === chosen) ? chosen : this._spokenIn;
+    }
+
+    // Nobody loses their own calls without a word when they choose another voice.
+    _turnTo(voice) {
+      this._spokenIn = this._spoken();
+      this._asks = `own/${voice}`;
+      this._choose(voice);
+    }
+
+    async _bringAlong({ source, pack }) {
+      this._error = "";
+      this._askAbout(null);
+      await this._ask({ type: "homedarts/bring_own_sounds", language: language(this._hass), source, pack }, null);
+      await this._loadPacks();
+      this._focusOn(`voice ${pack}`);
+    }
+
+    _alongBox({ pack, recorded }) {
+      const own = recorded && this._ownOf(this._spokenIn, pack);
+      if (!own) return "";
+      const yes = this._button("_bringAlong", "voice_along_yes", "bring", { source: own.source, pack }, 'class="main"');
+      return this._sure(this._t("voice_along"), [this._t("voice_along_what", own)], yes, `voice ${pack}`, "voice_along_no");
+    }
+
+    // Into a new voice, also from another one than the chosen one: whoever has forgotten in which
+    // they have spoken finds it here.
+    _ownForNew() {
+      const [most] = this._ownPacks().sort((one, other) => other.mine.length - one.mine.length);
+      return this._ownOf(this._spoken() ?? most?.pack, null);
+    }
+
+    // The same question before a new voice is recorded, for which the engine then says none of it.
+    _alongChoice() {
+      const own = this._ownForNew();
+      return own
+        ? `<label><input type="checkbox" data-along data-focus="along"${this._along ? " checked" : ""}>
+          <span>${escapeHtml(this._t("voice_along"))}<small>${escapeHtml(this._t("voice_along_what", own))}</small></span></label>`
+        : "";
     }
 
     // -- samples -----------------------------------------------------------------
@@ -493,6 +561,20 @@ export function voiceElements(Base) {
       }
     }
 
+    // -- a voice of one's own ----------------------------------------------------
+
+    _mic({ act, pack }) {
+      this._own.act(act, pack, sampleContext);
+    }
+
+    // Whether Home Assistant kept, or removed, a call that somebody has spoken themselves.
+    async _keepOwn(message) {
+      this._error = "";
+      const answer = await this._ask({ ...message, language: language(this._hass) }, "refused");
+      await this._loadPacks();
+      return answer !== "refused";
+    }
+
     // -- recording ---------------------------------------------------------------
 
     async _open() {
@@ -616,7 +698,8 @@ export function voiceElements(Base) {
     async _record({ index }) {
       const { budget, engine: id, name: engine } = this._engines[index];
       const name = this._voiceOf(index).name ?? engine;
-      const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling };
+      const own = this._along && this._ownForNew();
+      const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling, ...(own ? { along: own.source } : {}) };
       if (this._withBots.has(id)) asked.bots = true;
       if (budget) {
         asked.budget = this._allowance(budget, this._enough(index));
@@ -779,7 +862,7 @@ export function voiceElements(Base) {
     }
 
     _packRow(one, own, recording) {
-      const { pack, size, sounds, recorded, missing, budget, bots, refused, voice_refused: silent, until, own: files, origin } = one;
+      const { pack, size, sounds, recorded, missing, budget, bots, refused, voice_refused: silent, until, mine, own: files, origin } = one;
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
       const from = this._from(origin);
       if (from) words.push(from);
@@ -815,7 +898,13 @@ export function voiceElements(Base) {
           ? `<button type="button" data-do="_limit" data-pack="${escapeHtml(pack)}" data-focus="limit of ${escapeHtml(pack)}" aria-expanded="${this._limitOf === pack}"
               aria-label="${escapeHtml(this._t("voice_budget_of", { name: pack }))}">${escapeHtml(this._t("voice_budget"))}</button>`
           : "";
+      const speak =
+        this._admin && recorded
+          ? `<button type="button" data-do="_mic" data-act="open" data-pack="${escapeHtml(pack)}" data-focus="mic of ${escapeHtml(pack)}" aria-expanded="${this._own.pack === pack}"
+              aria-label="${escapeHtml(this._t("voice_mic_of", { name: pack }))}">${escapeHtml(this._t("voice_mic"))}</button>`
+          : "";
       const shown = limit && this._limitOf === pack ? this._limitBox(pack, budget) : "";
+      const spoken = speak ? this._own.html({ pack, mine }, this._people.everybody()) : "";
       const goesOn = this._admin && origin.goes_on && !recording ? this._namesButton(one) : "";
       const goes = this._admin && size && recording?.pack !== pack;
       const offers = this._admin && (goes || this._offers(origin));
@@ -826,7 +915,8 @@ export function voiceElements(Base) {
       const names = goesOn && this._asks === `names/${pack}` ? this._namesBox(one) : "";
       const follows = this._admin && budget ? this._follows(one.successor, budget.engine, `follows ${pack}`) : "";
       const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete + named + goesOn + more, note) + follows + shown + names + box;
+      const along = this._asks === `own/${pack}` ? this._alongBox(one) : "";
+      return this._row(pack, pack, hint, pack === own, "_pack", speak + limit + complete + named + goesOn + more, note) + along + follows + shown + names + box + spoken;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.
@@ -969,7 +1059,7 @@ export function voiceElements(Base) {
         `aria-expanded="${this._opened === true}">${escapeHtml(this._t("voice_better"))}</button>`;
       if (!this._opened || !this._engines) return button;
       const rows = this._engines.map((engine, index) => this._engineRow(engine, index)).join("");
-      const hint = rows ? `<p>${escapeHtml(this._t("voice_better_hint"))}</p>${this._languages()}${this._feelings()}${rows}` : "";
+      const hint = rows ? `<p>${escapeHtml(this._t("voice_better_hint"))}</p>${this._languages()}${this._feelings()}${this._alongChoice()}${rows}` : "";
       // Home Assistant starts with an engine that sounds like a robot, too.
       const connected = this._engines.some(({ platform }) => platform === ELEVENLABS);
       const natural = connected || this._engines.some(({ engine, at_home: atHome }) => atHome || engine === NATURAL);

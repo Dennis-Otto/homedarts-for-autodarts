@@ -38,7 +38,7 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
         const all = Object.entries({ ...kept.delays, ...delays }).filter(([, delay]) => delay !== null);
         kept = { ...kept, ...change, delays: Object.fromEntries(all) };
       }
-      return { settings: kept, players, engines, twice };
+      return { settings: kept, players, engines: [...engines], twice };
     },
   };
   const element = document.createElement(SPEAKER_FIELD_ELEMENT);
@@ -183,6 +183,49 @@ test("a voice that costs says how much of it there is in a month", async (t) => 
   assert.deepEqual(words(), []);
 });
 
+test("a voice that ElevenLabs switches off says so in time, and who chooses another one", async (t) => {
+  const eleven = { engine: "tts.elevenlabs", name: "ElevenLabs", at_home: false, costs: true, limit: null };
+  const leaves = { state: "leaving", voice: "Roger <b>", successor: "Darian - Warm Grounded Storyteller", until: "2026-12-31" };
+  const engines = [PIPER, { ...eleven, ends: leaves }];
+  const { element, asked, changes, says } = await picker(t, { settings: { speakers: [SONOS.entity_id] }, engines });
+  const words = () => says("[role=note] p");
+  const where = "It is chosen in the options of ElevenLabs in Home Assistant. HomeDarts changes nothing there.";
+  assert.deepEqual(words(), []);
+  await changes("engine", eleven.engine);
+  assert.deepEqual(words(), [
+    "What has no recording, such as a new name, comes in the voice Roger <b> here. ElevenLabs switches that one off on December 31, 2026, and then it may be missing or come in another voice. Choose another one before that.",
+    "ElevenLabs suggests Darian - Warm Grounded Storyteller in its place, from its library, which needs a paid plan. With a free account, create a voice of your own there.",
+    where,
+  ]);
+  const link = $(element, "[role=note] a");
+  assert.deepEqual([link.textContent, link.getAttribute("href")], ["Open these options", "/config/integrations/integration/elevenlabs"]);
+  // Whoever comes back from there sees what is so now. A page that goes asks for nothing.
+  const comes = async (hidden, ends) => {
+    const count = asked.length;
+    engines[1] = { ...eleven, ends };
+    t.mock.getter(document, "hidden", () => hidden);
+    document.dispatchEvent(new window.Event("visibilitychange"));
+    await settle();
+    return asked.slice(count).map(({ type }) => type);
+  };
+  assert.deepEqual(await comes(true, null), []);
+  assert.deepEqual(await comes(false, { ...leaves, state: "over", successor: null }), ["homedarts/speaker_settings"]);
+  assert.deepEqual(words(), [
+    "What has no recording, such as a new name, comes in the voice Roger <b> here. ElevenLabs had announced that it would switch that one off on December 31, 2026. HomeDarts still asks for it, but it may be missing or come in another voice. Choose another one.",
+    where,
+  ]);
+  await comes(false, { state: "refused", voice: "x9", successor: null, until: null });
+  assert.deepEqual(words(), ["What has no recording, such as a new name, is missing: ElevenLabs refuses x9, the voice for it. Choose another one.", where]);
+  await comes(false, null);
+  assert.deepEqual(words(), []);
+  // Then there is nothing to wait for, and nobody asks for a page that is gone.
+  assert.deepEqual(await comes(false, leaves), []);
+  await changes("volume", "40");
+  assert.equal(words().length, 3);
+  element.remove();
+  assert.deepEqual(await comes(false, leaves), []);
+});
+
 test("an engine and a speaker that are gone stay where somebody can see it", async (t) => {
   const away = { ...HOMEPOD, here: false };
   const { element, says } = await picker(t, { settings: { speakers: [away.entity_id], engine: "tts.gone" }, players: [away] });
@@ -293,8 +336,10 @@ test("whoever is no administrator sees the choice and changes nothing", async (t
 });
 
 test("an error of Home Assistant stands below, in its own words", async (t) => {
-  const { says, element } = await picker(t, { refuse: { message: "No such <board>" } });
+  const { says, element, asked } = await picker(t, { refuse: { message: "No such <board>" } });
   assert.deepEqual(says(".error"), ["No such <board>"]);
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(asked.length, 1);
   element.remove();
   t.mock.timers.reset();
   assert.deepEqual((await picker(t, { refuse: {} })).says(".error"), []);

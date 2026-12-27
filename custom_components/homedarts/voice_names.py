@@ -31,6 +31,9 @@ from .profiles import NAME_LENGTH, clean_name
 NAMES: HassKey[list[KnownName]] = HassKey(f"{DOMAIN}_voice_known_names")
 # The rooms that the host doesn't greet, by the keys of their names.
 LEFT_OUT: HassKey[set[str]] = HassKey(f"{DOMAIN}_rooms_left_out")
+# Who has said their name for a voice themselves, or may do so, as they are there: no bot has
+# one of these names.
+OWN_NAMES: HassKey[frozenset[str]] = HassKey(f"{DOMAIN}_own_names")
 STORAGE_KEY = f"{DOMAIN}.voice_names"
 # As many names as anybody types in.
 MAX_NAMES = 200

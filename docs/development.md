@@ -43,6 +43,8 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `voice-picker.js`, `voice-names.js`, `shared-voices.js`, `new-voice.js`, `library-voices.js`, `invent-voice.js`, `free-voice.js` | The voice of the caller in the settings: the voices that are there and the recording of a better one, the names, the voices of others, and the ways to a new voice, each a layer on the one before |
+| `own-name.js` | What the players card says of a name that somebody has spoken, after a rename, with the microphone for the new one |
+| `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
 | `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |

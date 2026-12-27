@@ -2,7 +2,7 @@
 // plays what it hears into a list, and the element as the form of Home Assistant shows it.
 import assert from "node:assert/strict";
 
-import { $, $$, loadCards, makeHass, settle, window } from "./dom.mjs";
+import { $, $$, loadCards, makeHass, settle, signed, window } from "./dom.mjs";
 
 const { document } = window;
 export const { callerAudio, callerVoice, VOICE_FIELD_ELEMENT } = await loadCards();
@@ -107,6 +107,8 @@ export async function picker({ data, admin = true, packs = PACKS, engines = [PIP
     "homedarts/delete_voice_pack": () => null,
     "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off, elevenlabs_empty: empty }),
     "homedarts/voice_budget": () => null,
+    "homedarts/own_sound": () => null,
+    "homedarts/bring_own_sounds": () => null,
     "homedarts/stop_recording": () => null,
     "homedarts/record_voice": (message) => ({ pack: message.pack ?? "Alan en_GB" }),
     "homedarts/voice_pack": ({ pack }) => ({ pack, sounds, recorded: true }),
@@ -142,7 +144,7 @@ export async function picker({ data, admin = true, packs = PACKS, engines = [PIP
   element.hass = hass;
   document.body.append(element);
   await settle();
-  const button = (name) => $$(element, "button").find((item) => (item.getAttribute("aria-label") ?? item.textContent).includes(name));
+  const button = (name) => $$(element, "button").find((item) => (item.getAttribute("aria-label") ?? signed(item)).includes(name));
   const press = async (name) => {
     button(name).click();
     for (let turn = 0; turn < 12; turn += 1) await settle();
