@@ -423,8 +423,8 @@ export const TYPES = {
   },
   BullOffThrow: {
     ...seat,
-    bot: { ...bot, unseen: "The bot throws at the bull as a player does" },
-    botName: { ...botName, unseen: "The bot throws at the bull as a player does" },
+    bot,
+    botName,
     hit: { type: "string | null", about: "The bed of the dart; null before it is thrown" },
     distance: {
       type: "number | null",

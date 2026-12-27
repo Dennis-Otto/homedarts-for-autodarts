@@ -1412,6 +1412,7 @@ class Teller(Moments):
             scored=count.scored,
             marks=count.marks,
             bust=count.bust,
+            worth=count.worth,
             bot=match.bot_up,
             effects=count.effects,
             won=count.leg is not None,

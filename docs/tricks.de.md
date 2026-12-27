@@ -62,7 +62,7 @@ Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die D
 - **Kaum einmal zweimal hintereinander** mit *Normal* und *Selten*: nur wenn das zweite an diesem Abend zum ersten Mal kommt.
 - **Mehr Jubel als Necken:** Wer geneckt wurde, wird mit *Normal* und *Selten* erst bejubelt, bevor wieder etwas neckt, und das den ganzen Abend lang.
 - **Eine Party nimmt es nicht so genau:** Mit *Party* neckt eine Aufnahme, die nur zum Necken taugt. Passt auch etwas Nettes, kommt nach einem Necken zuerst das. Allein am Board necken zwei von fünf Überraschungen eines Anfängers; wen das stört, der nimmt *Normal* oder schaltet das Necken aus.
-- **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht.
+- **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht. Dasselbe gilt für Darts, die im Spiel nichts bringen, so gut sie auch geworfen sind: Für drei Bulls, wenn du eine 5 brauchst, gibt es keinen Jubel, denn er klänge, als hätten sie gezählt. Ein Scherz kann trotzdem kommen.
 - **Nach drei schwachen Aufnahmen in Folge** kommt etwas Nettes, und nichts neckt mehr, bis es besser läuft.
 - **Lieber gar nicht?** Schalte *Auch necken, wenn Darts danebengehen* aus (`teasing: false`), zum Beispiel für Kinder. Alles andere bleibt, nur bleibt eine Aufnahme, die geneckt hätte, dann ohne Überraschung, ab und zu auch dort, wo etwas Nettes gepasst hätte.
 
@@ -215,12 +215,12 @@ Was es war, mit *Normal* und mit *Party*; *Kopf hoch!* ist der Trost:
 | 50, im Verein | 39 % und 32 % | 45 % und 55 % | 15 % und 12 % | 0 % |
 | 85, ein starker Spieler | 50 % und 45 % | 43 % und 50 % | 7 % und 4 % | 0 % |
 
-Die anderen Spiele bringen etwa so viele. Mit *Normal* eins in so vielen Aufnahmen:
+Die anderen Spiele bringen etwa so viele, nur Killer und Cricket einem Anfänger weniger, dessen Darts dort oft nichts bringen. Mit *Normal* eins in so vielen Aufnahmen:
 
 | Average des Spielers | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, ein Anfänger | 3,5 | 4,1 | 4,2 | 3,9 | 3,5 | 3,6 | 3,5 |
-| 50, im Verein | 3,1 | 3,6 | 3,9 | 3,3 | 3,0 | 3,2 | 3,3 |
-| 85, ein starker Spieler | 3,4 | 3,4 | 5,0 | 3,1 | 2,7 | 2,8 | 3,0 |
+| 25, ein Anfänger | 3,6 | 4,5 | 5,9 | 3,9 | 3,5 | 3,8 | 3,7 |
+| 50, im Verein | 3,2 | 3,6 | 4,6 | 3,3 | 3,0 | 3,2 | 3,4 |
+| 85, ein starker Spieler | 3,3 | 3,4 | 4,1 | 3,0 | 2,6 | 2,8 | 2,9 |
 
 In jedem davon wird mit *Normal* jeder öfter bejubelt als geneckt, auch ein Anfänger.

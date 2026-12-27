@@ -332,6 +332,15 @@ def test_whoever_overtakes_hears_of_the_way_back():
     assert heard(evening.after("T19 S15 S5")) == ("comeback", 2)
 
 
+def test_three_darts_beside_the_board_are_no_way_back():
+    """Alex led by far and leaves, so Sam is in front, but not by these darts."""
+    for visit, moment in (("MISS MISS MISS", "miss"), ("T20 S1 MISS", "comeback")):
+        evening = quietly(Evening(players=3), "T20 T20 T20", FORTY, LOW)
+        quietly(evening, "T20 T20 T20")
+        evening.game.leave(0)
+        assert heard(evening.after(visit)) == (moment, 1)
+
+
 def test_a_bot_that_was_caught_hears_nothing():
     evening = Evening("501", players=1, bot_level=60)
     assert evening.game.bot_seat == 1

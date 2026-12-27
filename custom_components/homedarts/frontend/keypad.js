@@ -405,9 +405,11 @@ export function padHtml(pad, ui) {
   );
 }
 
-// While the bot is at the board, its darts count; nobody enters or corrects any.
+// While the bot is at the board, its darts count; nobody enters or corrects any. Once the match is over, it isn't:
+// whoever threw last stays marked, and the next dart begins the next match, which the bot never does.
 export function botAtBoard(view) {
   const game = view.practice ?? view.cricket ?? view.party ?? null;
+  if (game && over(game)) return false;
   const thrower = view.bullOff?.throws.find((item) => item.player === view.bullOff.player);
   return Boolean((game ? upScore(game) : thrower)?.bot);
 }

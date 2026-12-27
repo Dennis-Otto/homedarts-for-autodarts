@@ -226,6 +226,28 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         ),
     )
     yield one("101", "a match that ended level", level("101", "T17 BULL"))
+    # Against the bot: its last dart, a leg that it won, and the match that it won.
+    alone, starts = ["Alex"], (501, 40)
+    yield one(
+        "501",
+        "the winning dart of the bot, still in the board",
+        at("501", "MISS", on="D20", names=alone, before=rules(bot=60, starts=starts)),
+    )
+    yield one(
+        "501",
+        "the bot has won a leg and begins the next one",
+        at(
+            "501",
+            *("MISS", "D20"),
+            names=alone,
+            before=rules(legs=2, bot=60, starts=starts),
+        ),
+    )
+    yield one(
+        "501",
+        "the bot has won",
+        at("501", "MISS", "D20", names=alone, before=rules(bot=60, starts=starts)),
+    )
     # The bull-off before a match.
     yield one(
         "501",
@@ -252,6 +274,11 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "501",
         "bull-off, thrown again after a tie",
         at("501", "BULL", "BULL", before=rules(bull_off=True, bull_off_distance=True)),
+    )
+    yield one(
+        "501",
+        "bull-off, the dart of the bot is next",
+        at("501", "S20", names=alone, before=rules(bot=60, bull_off=True)),
     )
     # The Cricket games.
     yield one(
@@ -285,6 +312,11 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     )
     closed = ("T20 T19 T18", "MISS", "T17 T16 T15", "MISS", "BULL 25")
     yield one("cricket", "a match that ended level", level("cricket", *closed))
+    yield one(
+        "cricket",
+        "the bot has won",
+        at("cricket", "MISS", *closed, names=alone, before=rules(bot=60)),
+    )
     yield one(
         "cut_throat",
         "points for the others",
@@ -350,6 +382,16 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
             before=rules(bot=60),
         ),
     )
+    yield one(
+        "killer",
+        "the bot has won",
+        at(
+            "killer",
+            *("S7", "S9", "MISS", "D9", "MISS", "D7 D7 D7"),
+            names=alone,
+            before=rules(bot=60),
+        ),
+    )
     # A leg with a last round: Kim has lost a life, and the others are level.
     lives = ("S7", "S9", "S11", "D7", "D9", "S1", "D11", *["MISS"] * 71)
     yield one(
@@ -361,6 +403,13 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "killer",
         "an extra round after a tie",
         at("killer", *lives, "S20", names=FOUR[:3], before=rules(last_round=True)),
+    )
+    # In an extra round, the points of the visit decide, whatever the game counts else.
+    last = rules(last_round=True)
+    yield one(
+        "killer",
+        "a visit in an extra round",
+        at("killer", *lives, "S20", on="T20 S5 S1", names=FOUR[:3], before=last),
     )
     # As many as can play, with one who is out: the hardest picture of all.
     numbers = [f"S{number}" for number in (7, 9, 11, 13, 15, 17, 19, 1)]
@@ -434,6 +483,16 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         at("round_the_world", *["MISS"] * 39, on="S1", before=rules(last_round=True)),
     )
     yield one(
+        "round_the_world",
+        "a visit in an extra round",
+        at("round_the_world", *["MISS"] * 40, on="T20", before=last),
+    )
+    yield one(
+        "gotcha",
+        "a visit in an extra round",
+        at("gotcha", *["MISS"] * 40, on="T20", before=last),
+    )
+    yield one(
         "gotcha",
         "straight out",
         at("gotcha", "T20 T20 T20", "S20", on="S20", before=rules(out_mode="straight")),
@@ -459,7 +518,6 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         at("gotcha", "T20 S1 D20", before=rules(gotcha_target=101)),
     )
     # The training games, for player 1.
-    alone = ["Alex"]
     yield one(
         "around_the_clock",
         "two numbers hit",

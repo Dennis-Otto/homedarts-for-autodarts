@@ -1105,8 +1105,10 @@ export interface Visit {
   points: number;
   /**
    * What the game counts of it: the points that come off in X01 (0 for a bust), or the points, runs or
-   * strokes that come on; below 0 for a visit that halves the score. `null` where a visit has no such
-   * number: in Cricket (see `marks`), Killer, the bull-off and the training games, and once the match is over.
+   * strokes that come on; below 0 for a visit that halves the score. In a `playoff` of Killer, Round the
+   * World and Gotcha, the points of its beds, which decide there. `null` where a visit has no such number: in
+   * Cricket (see `marks`), Killer before a `playoff`, the bull-off and the training games, and once the match
+   * is over.
    */
   scored: number | null;
   /** The marks in Cricket; `null` elsewhere. */

@@ -62,7 +62,7 @@ Some tricks wink at darts that went wrong. The joke is on the darts, the wall an
 - **Hardly ever two in a row** with *Normal* and *Rare*: only where the second one comes for the first time in the evening.
 - **More cheers than teasing:** with *Normal* and *Rare*, whoever was teased is cheered before the next one that teases, over the whole evening.
 - **A party is less careful:** with *Party*, a visit that is only good for teasing teases. Where something kind fits as well, that comes first after a tease. Alone at the board, two in five surprises of a beginner tease; whoever minds that takes *Normal*, or switches the teasing off.
-- **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score.
+- **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score. The same goes for darts that bring nothing in the game, however well they were thrown: three bulls while you need a 5 get no cheer, as it would sound as if they had counted. A joke may still come.
 - **After three weak visits in a row** comes something kind, and nothing teases until it goes better.
 - **Don't want any?** Switch off *Also tease about darts that went wrong* (`teasing: false`), for children for example. Everything else stays, but a visit that would have teased then stays without a surprise, now and then also where something kind fits as well.
 
@@ -215,12 +215,12 @@ What they were, for *Normal* and *Party*; *Chin up!* is the comfort:
 | 50, in a club | 39 % and 32 % | 45 % and 55 % | 15 % and 12 % | 0 % |
 | 85, a strong player | 50 % and 45 % | 43 % and 50 % | 7 % and 4 % | 0 % |
 
-The other games bring about as many. With *Normal*, one in how many visits:
+The other games bring about as many, only Killer and Cricket fewer for a beginner, whose darts often bring nothing there. With *Normal*, one in how many visits:
 
 | Average of the player | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, a beginner | 3.5 | 4.1 | 4.2 | 3.9 | 3.5 | 3.6 | 3.5 |
-| 50, in a club | 3.1 | 3.6 | 3.9 | 3.3 | 3.0 | 3.2 | 3.3 |
-| 85, a strong player | 3.4 | 3.4 | 5.0 | 3.1 | 2.7 | 2.8 | 3.0 |
+| 25, a beginner | 3.6 | 4.5 | 5.9 | 3.9 | 3.5 | 3.8 | 3.7 |
+| 50, in a club | 3.2 | 3.6 | 4.6 | 3.3 | 3.0 | 3.2 | 3.4 |
+| 85, a strong player | 3.3 | 3.4 | 4.1 | 3.0 | 2.6 | 2.8 | 2.9 |
 
 In each of them, everybody is cheered more often than teased with *Normal*, a beginner as well.

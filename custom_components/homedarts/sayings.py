@@ -721,8 +721,11 @@ _BOT: dict[str, Callable[[Seen], bool]] = {
 _TRUE: dict[str, Callable[[Scene], bool]] = {
     "bust": lambda scene: scene.seen.bust,
     "great": lambda scene: scene.seen.fair and scene.seen.points >= GREAT,
+    # In front by the own darts, and not because whoever led has left.
     "comeback": lambda scene: (
-        scene.seen.own.worst >= BEHIND and (scene.seen.ahead or 0) > 0
+        scene.seen.own.worst >= BEHIND
+        and (scene.seen.ahead or 0) > 0
+        and not scene.seen.wrong
     ),
     "recover": lambda scene: scene.seen.own.weak >= SERIES and scene.seen.good,
     "hot": lambda scene: scene.seen.own.good == SERIES and scene.seen.beat,

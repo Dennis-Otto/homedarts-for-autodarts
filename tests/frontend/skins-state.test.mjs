@@ -338,6 +338,12 @@ test("the party games: what each has besides points", () => {
   assert.deepEqual(golf.game.players[0].scorecard, [1]);
   const extra = state("count_up", "an extra round after a tie").game;
   assert.deepEqual([extra.playoff, extra.sides.map((side) => side.out)], [true, [false, false, true]]);
+  // The points of the visit decide an extra round where the game itself knows no points, or stands still.
+  for (const [kind, points] of Object.entries({ killer: 66, round_the_world: 60, gotcha: 60 })) {
+    const { game, visit } = state(kind, "a visit in an extra round");
+    assert.deepEqual([game.playoff, visit.scored, visit.points, visit.worth.value], [true, points, points, points], kind);
+  }
+  assert.deepEqual([state("killer", "an extra round after a tie").visit.scored, state("killer", "a killer who took a life").visit.scored], [0, null]);
   assert.deepEqual([state("bermuda", "a miss halves").game.halves, state("bermuda", "played without halving").game.halves], [true, false]);
   const world = state("round_the_world", "three targets done").game;
   assert.deepEqual([world.targets, world.sides.map((side) => side.done)], [21, [4, 1]]);

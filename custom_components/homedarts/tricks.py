@@ -52,7 +52,7 @@ from .guard import nothing, only_talks
 from .scoring import BULL, VISIT_DARTS
 
 if TYPE_CHECKING:
-    from .facts import Fact
+    from .facts import Fact, Worth
 
 # How a trick is meant: a cheer, a wink at darts that went wrong, or just for fun. Who
 # doesn't want to be teased gets no fail.
@@ -206,6 +206,7 @@ class Seen:
     scored: int | None
     marks: int | None
     bust: bool
+    worth: Worth | None
     # The bot threw it.
     bot: bool = False
     effects: tuple[Fact, ...] = ()
@@ -315,11 +316,13 @@ class Seen:
 
     @cached_property
     def wrong(self) -> bool:
-        """What the darts hit went wrong in the game: nothing to cheer about."""
+        """What the darts hit went wrong in the game, or brought nothing there: nothing
+        to cheer about, however well they were thrown. A cheer would say that they
+        counted. In Golf, a visit is worth its strokes, and a missed hole the most."""
+        worth = 0 if self.worth is None else self.worth.value
         return (
             self.bust
-            or (self.sums and not self.scored)
-            or (self.kind == "golf" and self.scored == MISSED_HOLE)
+            or (worth == MISSED_HOLE if self.kind == "golf" else worth <= 0)
             or bool(self.effect("score_halved"))
             or self.lost_own_life
         )
@@ -708,6 +711,8 @@ TRICKS: dict[str, Trick] = {
 
 # The one that comes because it went wrong: neither a cheer nor teasing.
 COMFORT = "cheer_up"
+# These cheer about something else than what the darts of the visit brought.
+ANYWAY = (COMFORT, "nine_lives")
 # The one that everybody at a board waits for: the first of an evening gives way to no
 # other one that is as rare.
 CLASSIC = "breakfast"
@@ -727,7 +732,7 @@ def found(seen: Seen) -> list[str]:
     names = [
         name
         for name, trick in TRICKS.items()
-        if trick.when(seen) and (trick.mood not in unfit or name == COMFORT)
+        if trick.when(seen) and (trick.mood not in unfit or name in ANYWAY)
     ]
     return sorted(names, key=lambda name: -TRICKS[name].rarity)
 

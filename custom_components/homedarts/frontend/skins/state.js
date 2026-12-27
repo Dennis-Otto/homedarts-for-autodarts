@@ -507,7 +507,8 @@ export function skinState(card, input) {
   const darts = dartsOf(throws, events, card.deadDarts(view, throws), card.dartWorths(view, throws), card, ui);
   const more = GAMES[view.mode](view, { ...input, card });
   const bust = Boolean((game ?? drill)?.bust);
-  const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" ? null : game.scored) }[view.mode];
+  // A visit of Killer scores nothing, except in an extra round, which is about nothing but its points.
+  const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" && !game.playoff ? null : game.scored) }[view.mode];
   const leaders = bullOff ? card.bullOffLeaders(bullOff) : [];
   const note = over && !drill ? SILENCE : NOTES[view.mode](bullOff ?? drill ?? game, ui, card);
   const state = {
