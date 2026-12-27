@@ -3816,6 +3816,34 @@ def waits_for_the_takeout(screens: list[Screen]) -> None:
     check(after == scores, f"The restart changed the scores {scores} to {after}")
 
 
+# The triple rate of the training cards when every dart was a triple, in each language: the
+# longest figure of their tiles, which the darts of a run show only by chance.
+FULL_RATE = f"""() => ({TRAINING_CARDS})().flatMap((card) => {{
+  const value = card.shadowRoot.querySelector('[data-tile="triple_rate"] .value');
+  if (!value?.getClientRects().length) return [];
+  const before = value.textContent;
+  const text = document.createRange();
+  const wide = ['de', 'en', 'es', 'fr', 'nl'].flatMap((language) => {{
+    value.textContent = card._percent.call({{ _hass: {{ language, locale: {{ language }} }} }}, 100, 1);
+    text.selectNodeContents(value);
+    const [room, needs] = [value.parentElement, text].map((box) => box.getBoundingClientRect().width);
+    return needs > room ? [`${{value.textContent}} takes ${{Math.round(needs)}} px of a tile of ${{Math.round(room)}} px`] : [];
+  }});
+  value.textContent = before;
+  return wide;
+}})"""
+
+
+def full_rate(screens: list[Screen], view: str) -> None:
+    """A triple rate of a hundred percent stays in its tile, on every screen and in every
+    language."""
+    for screen in screens:
+        screen.problems.extend(
+            f"{screen.name} · {view}: {problem}"
+            for problem in screen.page.evaluate(FULL_RATE)
+        )
+
+
 # The head of the scoreboard on a phone on its side: whether the title and the buttons are in one
 # row, and how much of the card is empty below the keys.
 PHONE_ON_ITS_SIDE = f"""() => {{
@@ -3946,6 +3974,7 @@ def screen_views(screens: list[Screen]) -> None:
     for view in views:
         show(pages, f"{HA}/{view}")
         look(screens, view.replace("/", "-"))
+        full_rate(screens, view.replace("/", "-"))
 
     # The views show the scoreboard between games; during one, the new game button
     # and the caller stand beside the status.

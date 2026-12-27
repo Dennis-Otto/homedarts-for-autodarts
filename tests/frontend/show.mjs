@@ -72,7 +72,7 @@ export class Audio {
 
   async decodeAudioData(data) {
     if (this.long instanceof Error) throw this.long;
-    return { duration: this.long, data };
+    return { duration: this.long, length: this.long * 48000, numberOfChannels: 2, data };
   }
 
   createBuffer(channels, length, rate) {

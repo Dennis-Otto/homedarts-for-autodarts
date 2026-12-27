@@ -88,6 +88,8 @@ export class Look {
     // The games whose picture of the skin didn't load.
     this.unseen = new Set();
     this.pages = new Pages(this);
+    // What stands for this card where nothing may hold on to it.
+    this.mark = {};
     // The search for a skin that the page doesn't have, and the line about it that shows.
     this.search = null;
     this.line = null;
@@ -234,7 +236,7 @@ export class Look {
     this.hush();
     this.wear(null, null);
     this.showtime.from(null);
-    this.registry.looks.delete(this);
+    this.registry.leave(this);
   }
 
   // The card was away from the page or from Home Assistant: what comes next is no news.

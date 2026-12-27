@@ -112,6 +112,10 @@ export interface SkinParts {
    * page, after the first drawing of a game, when the browser has nothing else to do. Until its promise is
    * kept, `ui.effects` is `light`; then everything is drawn anew. It isn't called where the show stays
    * light, and is called again after a minute if it failed. Take breaks: a dart that lands meanwhile waits.
+   *
+   * It may give a function that gives everything back, such as a WebGL context: the card calls it a minute after
+   * the last scoreboard of the page has got another skin, or ten minutes after it left the page, and `prepare` again
+   * once somebody comes back to this one.
    * @preview
    */
   prepare(ui: Ui): unknown;
@@ -120,7 +124,7 @@ export interface SkinParts {
    * its sound track. A function makes one: it gives the bytes of a file that browsers can play, such as a WAV,
    * each time that it sounds. The card gets the files together with `prepare`. Play them with `sound` or `ui.play`.
    * A file of up to 64 KB is decoded ahead of time, once the user has switched the sound on, so that a hit comes with its
-   * picture also on a slow tablet.
+   * picture also on a slow tablet. Of the others, the last 20 seconds that sounded stay decoded.
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };

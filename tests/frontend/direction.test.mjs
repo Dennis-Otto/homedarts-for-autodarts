@@ -10,8 +10,8 @@ import { $, DEVICE, loadCards, makeHass, mount, READY, settle, update, window } 
 import { frame, look } from "./skins-browser.mjs";
 
 const {
-  BANDS, BED, bedOf, BEHIND, callerAudio, callerSounds, callerVoice, desk, directed, isModest, isOver, SILENT_SPEAKER, silenceCaller, soundsOfShow,
-  switchSound, Victories, victoriesOf, victorySheet,
+  BANDS, BED, bedOf, BEHIND, callerAudio, callerSounds, callerVoice, desk, directed, isModest, isOver, showSound, SILENT_SPEAKER, silenceCaller,
+  soundsOfShow, switchSound, Victories, victoriesOf, victorySheet, WALK_ON,
 } = await loadCards();
 // The piece that the band has for the match on the board.
 const band = () => BANDS[victoriesOf(DEVICE).piece].file;
@@ -83,7 +83,7 @@ beforeEach(() => {
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
   silenceCaller();
   Object.assign(callerVoice, { crowd: Promise.resolve(null), cheering: null, sounded: 0 });
-  for (const kept of ["sounds", "files", "show"]) callerVoice[kept].clear();
+  for (const kept of ["sounds", "files", "show", "showFiles"]) callerVoice[kept].clear();
   // A timer of the test before is none any more: this clock would take another one for it.
   Object.assign(desk, { out: null, until: 0, volume: 1, rests: null });
   desk.others.clear();
@@ -518,6 +518,68 @@ test("who wins gets a blow, the call, the name, the crowd and the band", async (
   assert.deepEqual(only().slice(0, 3), ["stop desk-boom.mp3 in 1000", "stop desk-cheer.mp3 in 1000", `stop ${plays} in 1000`]);
 });
 
+test("the sounds of the show are there for the end of a match, and take no memory once it is over", async (t) => {
+  const { shows, pass, says } = await scoreboard(t);
+  const kept = () => [...callerVoice.show.keys()];
+  const asked = [];
+  window.fetch = async (url) => (asked.push((await file(url).arrayBuffer()).file), file(url));
+  assert.deepEqual(kept(), []);
+  await shows(game({ left: 261, tension: 1, progress: 0.48 }));
+  assert.deepEqual(kept(), ["desk-tight.mp3", "desk-boom.mp3", "desk-cheer.mp3", band()]);
+  // The music comes once in a leg: what lies there is all that this one needs.
+  await shows(game({ ...NEAR, visit_id: 2 }));
+  assert.deepEqual(kept(), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+  // Another scoreboard of the page is through with its match: with the next dart, they are there again.
+  callerVoice.show.clear();
+  await shows(game({ ...LAST, visit_id: 3 }));
+  assert.deepEqual(kept(), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+  await pass(1000);
+  await says();
+  listen();
+  await shows(won());
+  await pass(800);
+  await says();
+  await pass(930);
+  assert.equal(callerVoice.show.size, 3, "the band has yet to play");
+  await says();
+  assert.deepEqual(kept(), []);
+  assert.deepEqual(only().filter((what) => what.startsWith("desk")).map((what) => what.split(" ")[0]), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+  // The next match ends without a victory in the show: they go with the first dart of the one after it.
+  match += 1;
+  await shows(game({ ...LAST, visit_id: 4 }));
+  assert.equal(callerVoice.show.size, 4);
+  match += 1;
+  await shows(game());
+  assert.deepEqual(kept(), []);
+  // As they came they stay, so a match that ends all of a sudden waits for no network: each came once.
+  await shows(game({ ...LAST, visit_id: 5 }));
+  assert.equal(callerVoice.show.size, 4);
+  const shown = asked.filter((name) => name.startsWith("desk"));
+  assert.deepEqual([shown.length, new Set(shown)], [callerVoice.showFiles.size, new Set(callerVoice.showFiles.keys())]);
+});
+
+test("a sound of the show that can't be decoded is asked for again, as it may be the page of a hotel's Wi-Fi", async () => {
+  let asked = 0;
+  window.fetch = async (url) => (asked += 1, file(url));
+  callerAudio.context = new Context();
+  callerAudio.context.decodeAudioData = async () => {
+    throw new Error("no sound");
+  };
+  await assert.rejects(showSound("desk-boom.mp3"), /no sound/);
+  assert.deepEqual([callerVoice.show.size, callerVoice.showFiles.size], [0, 0]);
+  delete callerAudio.context.decodeAudioData;
+  assert.equal((await showSound("desk-boom.mp3")).file, "desk-boom.mp3");
+  callerVoice.show.clear();
+  await showSound("desk-boom.mp3");
+  assert.equal(asked, 2);
+});
+
+test("all that a victory needs comes with its first moment, also where nothing led up to it", async (t) => {
+  const { shows } = await scoreboard(t);
+  await shows(won());
+  assert.deepEqual([...callerVoice.show.keys()], ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+});
+
 for (const [when, waits] of [["in the middle of the call", false], ["before the name", true]]) {
   test(`a victory that was none after all ends at once, ${when}`, async (t) => {
     const { shows, pass, says } = await scoreboard(t);
@@ -730,6 +792,8 @@ test("a speaker that only calls says who has won, and the screen plays the rest 
   await pass(1500);
   const piece = band();
   assert.deepEqual(only().map((what) => what.split(" ")[0]), [piece]);
+  // What plays, plays on, and nothing else of it stays in memory.
+  assert.deepEqual([callerVoice.show.size, callerVoice.showFiles.size], [0, 3]);
   // And it ends with the match.
   match += 1;
   await shows(game({ moments: [] }));
@@ -762,6 +826,18 @@ test("a victory that was none is not heard from the screen beside a slow speaker
     card.remove();
     t.mock.timers.reset();
   }
+});
+
+test("a victory that was none leaves the sounds to the one that is still to come", async (t) => {
+  const { shows, pass } = await scoreboard(t, {}, { speaker: SLOW });
+  await shows(won(1, { wins: [1, 0] }));
+  await pass(3000);
+  assert.deepEqual(blows(), ["desk-boom.mp3"]);
+  await shows(game({ ...LAST, moments: [] }));
+  // Its words end by the clock of the speaker, long after the board has taken the last dart back.
+  await pass(7000);
+  assert.deepEqual(blows(), []);
+  for (const name of ["desk-boom.mp3", "desk-cheer.mp3", band()]) assert.ok(callerVoice.show.has(name), name);
 });
 
 test("whoever wins again at once is celebrated once", async (t) => {
@@ -1241,6 +1317,23 @@ test("everybody walks on to the march, with a line, a roll and the name, and the
   assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
 });
 
+test("the sounds of the walk-on take no memory once nobody walks on any more", async (t) => {
+  const { shows, pass } = await walksOn(t);
+  await pass(6000);
+  assert.equal(callerVoice.show.size, WALK_ON.length, "Sam has yet to come");
+  await pass(8000);
+  assert.deepEqual([callerVoice.show.size, callerVoice.showFiles.size], [0, WALK_ON.length]);
+  // The next one comes without the network, and a dart ends it.
+  match += 1;
+  const next = opens(BOTH);
+  next["sensor.practice_remaining"].attributes.moments[0].id = 90;
+  await shows(next);
+  await pass(2000);
+  assert.equal(callerVoice.show.size, WALK_ON.length);
+  await shows(game({ left: 481, visit: ["S20"], moments: [{ id: 91, type: "dart", visit: 1, seat: 1, dart: 1, bed: "S20", points: 20 }] }));
+  assert.deepEqual([callerVoice.show.size, callerVoice.showFiles.size], [0, WALK_ON.length]);
+});
+
 test("everybody walks on to the music of a skin where it has some, and the march stays away", async (t) => {
   skinPlays();
   const { pass } = await walksOn(t, { walks: [walk(1, "a")] });
@@ -1614,6 +1707,26 @@ test("a throw ends the band of the screen beside the speaker, before it begins a
       one.mock.timers.reset();
     });
   }
+});
+
+test("beside a speaker that only calls, the sounds of the walk-on take no memory once nobody walks on any more", async (t) => {
+  const speaker = { delay: 1000, everything: false, aloud: true };
+  const { shows, pass } = await walksOn(t, { speaker, say: {} });
+  await pass(5500);
+  assert.ok(callerVoice.show.size > 2, "Sam has yet to come");
+  await pass(8000);
+  assert.ok(only().filter((what) => what.startsWith("desk-roll")).length === 2, "both have walked on");
+  assert.deepEqual([callerVoice.show.size, callerVoice.showFiles.size > 2], [0, true]);
+  // Somebody throws before the second one has walked on.
+  match += 1;
+  const next = opens(BOTH, {});
+  next["sensor.practice_remaining"].attributes.moments[0].id = 90;
+  await shows(next);
+  await pass(3000);
+  assert.ok(callerVoice.show.size > 2);
+  await shows(game({ left: 481, visit: ["S20"], moments: [{ id: 91, type: "dart", visit: 1, seat: 1, dart: 1, bed: "S20", points: 20 }] }));
+  await pass(9000);
+  assert.equal(callerVoice.show.size, 0);
 });
 
 test("a pack says the names on the speaker, whoever lacks one is left out, and whoever is there comes last", async (t) => {

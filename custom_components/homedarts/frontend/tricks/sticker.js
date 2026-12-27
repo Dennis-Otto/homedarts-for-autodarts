@@ -41,7 +41,7 @@ export const STICKER_CSS = `
   @keyframes dims { 0%, 100% { opacity: 0; } 10%, 82% { opacity: .5; } }
   .dims.home { opacity: 0; animation: none; transition: opacity ${FLIES}ms; }
   .sticker > svg { width: 100%; height: 100%; overflow: visible; font-family: system-ui, "Segoe UI", Roboto, sans-serif; font-weight: 900; }
-  .sticker .jump { animation: jump .45s cubic-bezier(.3,1.5,.6,1) both; }
+  .sticker > .jump { animation: jump .45s cubic-bezier(.3,1.5,.6,1) both; }
   .sticker .rays { animation: turn 24s linear infinite; }
   @keyframes jump { from { transform: scale(.2) rotate(-14deg); opacity: 0; } }
   .sticker .sweep { animation: sweep 1.5s ease-in-out .5s both; }
@@ -98,14 +98,15 @@ export function draw(fact, title, { still = false, place = { x: 0, y: 0, width: 
   }).map(([key, value]) => `${key}:${value.toFixed(1)}px`);
   if (flies) lies.push(`--s:${(flies.width / (place.width || 1)).toFixed(4)}`);
   const kind = MOODS[mood] && mood !== "gold" ? mood : "funny";
-  return `<div class="sticker${still ? " still" : ""}${flies ? " flies" : ""}" style="${lies.join(";")}"><svg viewBox="0 0 ${sizeOf(fact).join(" ")}" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-    <g transform="translate(170 ${golden ? 124 : 112})${golden ? " scale(1.1)" : ""}"><g class="jump">
+  const middle = golden ? 124 : 112;
+  return `<div class="sticker${still ? " still" : ""}${flies ? " flies" : ""}" style="${lies.join(";")}"><svg class="jump" style="transform-origin:50% ${((100 * middle) / sizeOf(fact)[1]).toFixed(1)}%" viewBox="0 0 ${sizeOf(fact).join(" ")}" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(170 ${middle})${golden ? " scale(1.1)" : ""}">
       <circle r="104" fill="${badge}" ${PLAIN}/>${rays(ray)}${golden ? `<circle r="107" fill="none" stroke-width="17"/><circle r="107" fill="none" stroke="#ffe27a" stroke-width="9"/>` : '<circle r="106" fill="none" stroke="#fff" stroke-width="7"/>'}
       ${golden ? times(8, (index) => at(0, 0, at(0, -108, swing(star(0, 0, 17), { s: 0.6, r: 40, takes: 0.8, after: index * 0.1 })), index * 45 + 22)) : ""}
       ${bits(golden ? "cheer" : kind)}${scene}
       ${golden ? '<clipPath id="badge"><circle r="103"/></clipPath><g clip-path="url(#badge)"><path class="sweep" d="M-30 -120H10L-10 120H-50Z" fill="#fff8" stroke="none"/></g>' : ""}
       ${at(0, 110, ribbon(title, golden))}
-    </g></g></svg></div>`;
+    </g></svg></div>`;
 }
 
 // Sends the sticker from where it is, also out of its flight, to another place of the card.

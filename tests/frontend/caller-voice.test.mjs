@@ -279,6 +279,29 @@ test("a sound is loaded once, again after it failed, and the oldest are let go",
   assert.deepEqual(fetched, ["/media/a.mp3"]);
 });
 
+test("long sentences don't pile up: the sounds that stay take twelve megabytes at most", async () => {
+  // The size of a sentence of five seconds, once it is decoded: a tablet has nothing of it but its place.
+  const long = { sampleRate: 48_000, length: 240_000, numberOfChannels: 1, getChannelData: () => [0] };
+  const [fetch, context] = [async (address) => ({ ok: true, arrayBuffer: async () => address }), { decodeAudioData: async () => long }];
+  callerVoice.sounds.clear();
+  for (let index = 0; index < 40; index += 1) await loadSound(`/media/long/${index}.mp3`, fetch, context);
+  assert.deepEqual([...callerVoice.sounds.keys()], Array.from({ length: 12 }, (_, index) => `/media/long/${index + 28}.mp3`));
+  callerVoice.sounds.clear();
+});
+
+test("each sample of a sound is looked at twice at most, however long it is", () => {
+  // Not a clock: how often the page reads it says as much, and never fails by chance.
+  let reads = 0;
+  const data = new Proxy(new Float32Array(24_000).fill(0.4), {
+    get(samples, key) {
+      if (typeof key === "string" && /^\d+$/.test(key)) reads += 1;
+      return Reflect.get(samples, key, samples);
+    },
+  });
+  soundShape({ sampleRate: 24_000, length: data.length, numberOfChannels: 1, getChannelData: () => data });
+  assert.ok(reads <= 2.01 * data.length, `${reads} reads of ${data.length} samples`);
+});
+
 test("without an audio context, the browser's voice calls, also with a pack", async () => {
   assert.equal(window.AudioContext ?? window.webkitAudioContext, undefined);
   const wiring = homeAssistant();

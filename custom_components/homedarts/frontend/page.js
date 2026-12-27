@@ -261,6 +261,49 @@ export function neighbours(element, control) {
   return [...controls.slice(place + 1), ...controls.slice(0, place).reverse()].map((item) => item.dataset.focus);
 }
 
+const PART = "[data-part]";
+// The markup of each part as it came: a picture is drawn in it later.
+const cameAs = new WeakMap();
+
+// Puts `next`, markup made of parts, in the place of what `element` shows. A part that is as it was stays
+// where it is, whatever comes and goes around it: a browser gives all that comes in its styles and its
+// place anew, and for the thirty pictures of the new game screen that takes an old tablet longer than all
+// the rest of a tap.
+export function setParts(element, next) {
+  for (const part of next.querySelectorAll(PART)) cameAs.set(part, part.outerHTML);
+  if (element.querySelector(PART)) return renew(element, next);
+  element.textContent = "";
+  element.append(...next.childNodes);
+}
+
+// What makes a child the same as one before: the name of a part, the frame around some, or all of it.
+const nameOf = (child) => child.dataset.part ?? (child.querySelector(PART) ? child.cloneNode(false) : child).outerHTML;
+
+function renew(old, next) {
+  let place = old.firstElementChild;
+  const leave = (end) => {
+    while (place !== end) {
+      const gone = place;
+      place = gone.nextElementSibling;
+      gone.remove();
+    }
+  };
+  for (const child of [...next.children]) {
+    const name = nameOf(child);
+    let found = place;
+    while (found && nameOf(found) !== name) found = found.nextElementSibling;
+    if (!found) {
+      old.insertBefore(child, place);
+      continue;
+    }
+    leave(found);
+    place = found.nextElementSibling;
+    if (!child.matches(PART)) renew(found, child);
+    else if (cameAs.get(found) !== cameAs.get(child)) found.replaceWith(child);
+  }
+  leave(null);
+}
+
 // What scrolls a node: the nearest part around it, across shadow roots, whose content
 // runs over and may scroll, else the page.
 export function scrollerOf(node) {

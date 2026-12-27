@@ -16,6 +16,8 @@ export const GAME_PICTURES_CSS = `
     --picture-gold: #f7b733; --picture-ground: #17202b;
     display: block; flex: none; box-sizing: border-box; width: var(--picture-size); height: var(--picture-size); border-radius: 22%;
     background: var(--picture-ground); forced-color-adjust: none; overflow: hidden; pointer-events: none;
+    /* What is drawn in it moves nothing around it, so the browser needn't look. */
+    contain: strict;
   }
   /* One of a skin has a ground of its own, or none. */
   homedarts-picture.game-picture { background: none; }

@@ -25,6 +25,12 @@ const complete = (address) => /^(?:blob|data):/.test(address) || /[?&]authSig=/.
 const HIT = 64000;
 // What the full show needs is asked for again after so long, once it didn't come.
 const PREPARE_AGAIN = 60000;
+// A skin that no card of the page wears any more keeps it for so long: whoever tries the skins comes back to
+// one, and a dashboard makes its cards anew while somebody edits it.
+const KEPT_UNWORN = 60000;
+// And for so long after a card left the page with it: somebody looks at another view of the dashboard, and a 3D
+// world takes seconds to come back.
+const KEPT_AWAY = 600000;
 // A scene that failed so often stays off until the page loads again.
 const MOST_FAILURES = 3;
 // Where a page keeps what it draws, and which skins ended a page while it drew them.
@@ -127,6 +133,10 @@ class Skin {
     this.kept = new Map();
     this.ready = null;
     this.again = 0;
+    // What gives back what `prepare` got, when it does, and until when the cards count that left the page with it.
+    this.back = null;
+    this.resting = null;
+    this.away = new Map();
     this.hinted = new Set();
   }
 
@@ -209,6 +219,7 @@ export class Registry {
   add(said) {
     let id = null;
     let skin = null;
+    let before = null;
     try {
       id = said?.id;
       if (typeof id !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(id) || id === "standard") {
@@ -216,7 +227,8 @@ export class Registry {
         return;
       }
       skin = new Skin(said);
-      this.take(skin, said);
+      before = this.known.get(id);
+      this.take(skin, said, before);
     } catch (error) {
       const text = `can't be read (${wordsOfError(error)})`;
       if (skin) {
@@ -229,6 +241,8 @@ export class Registry {
       }
     }
     this.changed(id);
+    // No card shows the one before any more.
+    if (before?.back) this.giveBack(before);
   }
 
   // A skin has come, or its parts have.
@@ -237,9 +251,8 @@ export class Registry {
     for (const tell of this.watchers) tell();
   }
 
-  take(skin, said) {
+  take(skin, said, before) {
     const { id } = skin;
-    const before = this.known.get(id);
     if (before) {
       console.info(`HomeDarts: the skin ${skin.title} takes the place of ${before.title}`);
       before.fonts.forEach((font) => document.fonts.delete(font));
@@ -390,8 +403,11 @@ export class Registry {
           : this.keep(skin, file).then(({ blob }) => blob.size <= HIT && ahead(this.sound(skin, name))).catch(({ message }) => this.hint(skin, `the sound ${name} didn't load: ${message}`))
       );
       try {
-        await Promise.all([typeof prepare === "function" ? prepare(ui) : null, ...heard]);
-        skin.ready = true;
+        const [back] = await Promise.all([typeof prepare === "function" ? prepare(ui) : null, ...heard]);
+        Object.assign(skin, { ready: true, back: typeof back === "function" ? back : null });
+        // Whoever chose it may have another one by now, and so may the page: a newer version of it.
+        if (this.known.get(skin.id) === skin) this.rest(skin);
+        else if (skin.back) this.giveBack(skin);
       } catch (error) {
         skin.ready = null;
         skin.again = Date.now() + PREPARE_AGAIN;
@@ -401,6 +417,40 @@ export class Registry {
     };
     if (window.requestIdleCallback) window.requestIdleCallback(get, { timeout: 5000 });
     else setTimeout(get, 300);
+  }
+
+  // A card gets another look, or it leaves the page and may come back with this one.
+  leave(look) {
+    const { host, mark, skin } = look;
+    this.looks.delete(look);
+    if (typeof skin?.parts?.prepare !== "function") return;
+    if (host.isConnected) skin.away.delete(mark);
+    else skin.away.set(mark, Date.now() + KEPT_AWAY);
+    this.rest(skin);
+  }
+
+  // Once no card has a skin any more, everything goes that its full show got: a 3D world takes more of a tablet than
+  // all the rest of the page. The next one who chooses it asks for `prepare` again.
+  rest(skin) {
+    clearTimeout(skin.resting);
+    const worn = () => [...this.looks].some(({ id }) => id === skin.id);
+    if (!skin.back || worn()) return;
+    const now = Date.now();
+    const until = Math.max(now + KEPT_UNWORN, ...skin.away.values());
+    skin.resting = setTimeout(() => skin.back && !worn() && this.giveBack(skin), until - now);
+  }
+
+  giveBack(skin) {
+    const { back } = skin;
+    skin.away.clear();
+    // What is decoded of its sounds goes with the functions that bring them.
+    skin.heard.clear();
+    Object.assign(skin, { ready: null, back: null });
+    try {
+      this.guarded(skin, back);
+    } catch (error) {
+      this.complain(skin, `failed to give back what prepare() got (${error?.message ?? error})`, error);
+    }
   }
 
   // Loads the parts of a skin, once somebody has chosen it.

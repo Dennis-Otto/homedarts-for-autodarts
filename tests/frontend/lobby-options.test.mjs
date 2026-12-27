@@ -367,8 +367,8 @@ test("a tap draws only the parts of the screen that it changes", () => {
   assert.deepEqual(changed("game", "golf"), ["x01", "party", "actions"]);
   assert.deepEqual(changed("holes", 18), ["party"]);
   assert.deepEqual(changed("holes", 18), []);
-  // Another set of parts draws them all.
-  assert.equal(changed("game", "doubles").length, 7);
+  // Others come or go, and the rest still stays.
+  assert.deepEqual(changed("game", "doubles"), ["party", "training", "players-block", "actions"]);
   // So does the screen when it comes back.
   tap(card, "close");
   card.hass = update(hass, { "number.practice_legs": "2" });

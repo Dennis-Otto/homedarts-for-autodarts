@@ -131,6 +131,8 @@ export class Desk {
   // returns the promise of its end: false where nobody wants to hear the rest.
   async play({ voice, voice_at: begins = 0, sounds }, say, volume = 1) {
     const { round } = this;
+    // All of it comes at once, also what is for later.
+    for (const { file } of sounds) if (this.context()) this.load(file).catch(() => null);
     const start = (after) => {
       const due = round === this.round ? sounds.filter((one) => (one.after ?? 0) === after) : [];
       for (const one of due) this.begin(one, volume);

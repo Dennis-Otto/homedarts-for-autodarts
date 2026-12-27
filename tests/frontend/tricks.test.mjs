@@ -110,6 +110,24 @@ test("a sticker stands still for whoever asks for less motion, and gold is large
   assert.equal(gold.querySelector("svg").getAttribute("viewBox"), "0 0 340 296");
 });
 
+test("a sticker jumps in as one picture, which the graphics card moves", () => {
+  // Below a part of the drawing that changes its size, the browser fits every text to each size anew: on an old
+  // tablet half a second without a picture.
+  assert.match(STICKER_CSS, /\.sticker > \.jump \{[^}]*animation: jump /);
+  for (const trick of Object.keys(PICTURES)) {
+    for (const golden of [false, true]) {
+      const sticker = drawn(told(trick, { golden }));
+      assert.deepEqual([...sticker.querySelectorAll(".jump")], [sticker.firstElementChild], trick);
+      assert.equal(sticker.firstElementChild.localName, "svg");
+      // Around the middle of the badge.
+      const [, , , high] = sticker.firstElementChild.getAttribute("viewBox").split(" ").map(Number);
+      const [, middle] = sticker.querySelector("svg > g").getAttribute("transform").match(/translate\(170 (\d+)\)/).map(Number);
+      const [, down] = sticker.firstElementChild.getAttribute("style").match(/transform-origin:\s*50% ([\d.]+)%/).map(Number);
+      assert.ok(Math.abs((down * high) / 100 - middle) < 0.2, `${trick}: ${down} %`);
+    }
+  }
+});
+
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 
 test("a sticker bursts in over most of the card, and gold up to its edge", () => {
@@ -229,7 +247,7 @@ async function scoreboard(t, { config = {}, films = [], ...more } = {}) {
       card.hass = hass;
     },
     parts: () => [...($(card, ".show-layer:not(.going)")?.shadowRoot.querySelectorAll(".dims, .sticker") ?? [])].map((part) => part.className),
-    title: () => $(card, ".show-layer:not(.going)")?.shadowRoot.querySelector(".sticker > svg > g > g > g:last-child text")?.textContent ?? null,
+    title: () => $(card, ".show-layer:not(.going)")?.shadowRoot.querySelector(".sticker > svg > g > g:last-child text")?.textContent ?? null,
   };
 }
 
@@ -533,9 +551,10 @@ function gallery(names, titles) {
     const sticker = draw(told(name, { value: EXAMPLES[name] ?? VALUES[name] ?? null }), titles[`trick_${name}`]);
     const [x, y] = [(index % COLUMNS) * WIDE, Math.floor(index / COLUMNS) * HIGH];
     const picture = sticker.slice(sticker.indexOf("<svg"), sticker.lastIndexOf("</svg>") + 6);
-    return picture.replace("<svg", `<svg x="${x}" y="${y}" width="${WIDE}" height="${HIGH}"`);
+    // Here nobody jumps in: they are parts of one drawing.
+    return picture.replace(/^<svg class="jump" style="[^"]*"/, `<svg x="${x}" y="${y}" width="${WIDE}" height="${HIGH}"`);
   });
-  const styles = STICKER_CSS.replaceAll(/\.sticker > svg \{[^}]*\}/g, "").replaceAll(/\.sticker \{[^}]*\}/g, "");
+  const styles = STICKER_CSS.replaceAll(/\.sticker > (?:svg|\.jump) \{[^}]*\}/g, "").replaceAll(/\.sticker \{[^}]*\}/g, "");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${COLUMNS * WIDE} ${rows * HIGH}" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-weight="900">` +
     `<style>${styles.replaceAll(/\s+/g, " ")}</style><g class="sticker"><rect width="100%" height="100%" rx="24" fill="#1c2230"/>${cells.join("")}</g></svg>\n`

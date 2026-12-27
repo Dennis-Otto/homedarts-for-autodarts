@@ -487,6 +487,13 @@ test("the history size keeps between five and sixty visits, with labels up to th
   assert.match($(full, "style").textContent, /@container \(max-width: 560px\) \{ \.visit-bar\.far \{ display: none; \} \}/);
 });
 
+test("beside the board, the figures of the statistics have the room of two tiles in a card as narrow as on a tablet", () => {
+  const card = mount("homedarts-training-card", makeHass({ states: SESSION }), {});
+  const rules = [...$(card, "style").textContent.matchAll(/@container \(max-width: (\d+)px\) \{([^@]*?\.tiles \{[^}]*repeat\((\d)[^@]*?)\}\s*\}/g)];
+  const beside = (width) => rules.filter(([, most, names]) => width <= Number(most) && names.includes(".body:not(.single) .tiles")).at(-1)?.[3] ?? "4";
+  assert.deepEqual([350, 377, 480, 600, 700, 900].map(beside), ["2", "2", "4", "2", "2", "4"]);
+});
+
 test("past sessions list when they ended, how long they took and how they went", () => {
   const sessions = [
     { ended: "2026-09-25T20:00:00+00:00", duration_minutes: 42, darts: 150, average: 48.2, highest_visit: 100 },

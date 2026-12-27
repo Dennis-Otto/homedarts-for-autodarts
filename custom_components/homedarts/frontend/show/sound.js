@@ -15,6 +15,11 @@ const HOLD = 400;
 const LEAD = 0.02;
 // The sounds that a page remembers to have played.
 const KEPT_PLAYED = 50;
+// How many bytes stay decoded of the sounds that nobody decoded ahead, such as the fanfare of a won match. A
+// minute of sound takes 23 megabytes.
+const KEPT_BYTES = 8_000_000;
+// A film that is gone takes its sound with it, in every browser that can say so.
+const weakly = (one) => (globalThis.WeakRef ? new globalThis.WeakRef(one) : { deref: () => one });
 
 export class Sounds {
   // `card` is what the cards have of the caller: callerAudio and callerVoice.
@@ -26,6 +31,9 @@ export class Sounds {
     this.played = new Map();
     // What is decoded already, by the function that brings it: a hit has to come with its picture.
     this.decoded = new WeakMap();
+    // Those that were decoded ahead, and of the others what is still there, the one that sounded last at the end.
+    this.hits = new WeakSet();
+    this.others = [];
     // What is to be decoded once somebody wants to hear something.
     this.wanted = new Set();
     this.listening = null;
@@ -67,6 +75,7 @@ export class Sounds {
     if (this.played.size > KEPT_PLAYED) this.played.delete([...this.played.keys()][0]);
     const { context } = this.card.callerAudio;
     const buffer = typeof sound === "function" ? await this.decode(sound, context) : sound;
+    if (typeof sound === "function" && !this.hits.has(sound)) this.spare(sound, buffer, played.loop);
     if (played.ended) return null;
     if (!this.ready) return this.hold(played);
     let at = from();
@@ -108,6 +117,7 @@ export class Sounds {
   // comes late. Decoded, the sounds of a skin take twenty times the room of their files, so where the
   // sound is off, they wait until it is on.
   ahead(sound) {
+    this.hits.add(sound);
     this.wanted.add(sound);
     this.awake();
   }
@@ -132,6 +142,22 @@ export class Sounds {
       coming.catch(() => this.decoded.delete(sound));
     }
     return this.decoded.get(sound);
+  }
+
+  // Lets those go that are too much, the one that sounded last stays the longest. What plays has its sound anyway, so
+  // a loop goes at once: the next leg decodes it again.
+  spare(sound, { length, numberOfChannels }, loop) {
+    const others = this.others.filter(({ one }) => ![sound, undefined].includes(one.deref()));
+    others.push({ one: weakly(sound), bytes: loop ? Infinity : length * numberOfChannels * 4 });
+    let room = KEPT_BYTES;
+    this.others = others.reduceRight((stay, other) => {
+      if (other.bytes <= room) {
+        room -= other.bytes;
+        return [other, ...stay];
+      }
+      this.decoded.delete(other.one.deref());
+      return stay;
+    }, []);
   }
 
   // Keeps what goes round and round for later; anything else has missed its moment.

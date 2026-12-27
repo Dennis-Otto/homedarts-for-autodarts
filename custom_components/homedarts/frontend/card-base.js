@@ -32,7 +32,7 @@ import {
   visitOver,
   visitThrows,
 } from "./entities.js";
-import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
+import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, setParts, withFocus } from "./page.js";
 import { Hand } from "./hand.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
@@ -559,19 +559,7 @@ export function cardBases(Base) {
     // are as they were stay, which spares a slow device most of the work after a tap.
     _setParts(element, html) {
       if (element._adHtml === html) return;
-      const next = madeApart(element, html);
-      const [before, after] = [element, next].map((root) => [...root.querySelectorAll("[data-part]")]);
-      this._parts ??= new WeakMap();
-      for (const part of after) this._parts.set(part, part.outerHTML);
-      const namesOf = (parts) => parts.map((part) => part.dataset.part).join();
-      this._steady(element, () => {
-        if (namesOf(before) !== namesOf(after)) {
-          element.textContent = "";
-          element.append(...next.childNodes);
-        } else before.forEach((part, index) => {
-          if (this._parts.get(part) !== this._parts.get(after[index])) part.replaceWith(after[index]);
-        });
-      });
+      this._steady(element, () => setParts(element, madeApart(element, html)));
       element._adHtml = html;
     }
 

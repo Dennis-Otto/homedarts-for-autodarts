@@ -237,14 +237,19 @@ export const callerVoice = {
   words: null,
   crowd: null,
   cheering: null,
-  // The sounds of the show.
+  // The sounds of the show, decoded, and all of them that came once as they came.
   show: new Map(),
+  showFiles: new Map(),
   // How often a dart silenced it.
   hushed: 0,
   sounded: 0,
 };
-// The decoded sounds kept, the most recent last.
+// The decoded sounds kept, the most recent last: so many, and no more bytes than this, as a sentence of the host is
+// as large as ten numbers.
 const KEPT_SOUNDS = 64;
+const KEPT_BYTES = 12_000_000;
+// How many bytes each of them takes.
+const heavy = new WeakMap();
 // How much longer than its sound a part of a call may take before the next one comes anyway, as
 // when a suspended audio context never ends a sound.
 const SOUND_GRACE = 1000;
@@ -282,13 +287,39 @@ const LOUDEST = 0.98;
 // that fades sounds like somebody who falls silent.
 const CUT = 0.12;
 
+// The steps of soundShape() in one channel. A sentence has a quarter of a million samples, and an old tablet draws
+// nothing while it looks at them: each step is a function of its own, and goes by the index, as browsers make
+// those fast from the first sound on. In one function, or with `for (… of …)`, they take ten times as long.
+function peakOf(data) {
+  let peak = 0;
+  for (let index = 0; index < data.length; index += 1) peak = Math.max(peak, Math.abs(data[index]));
+  return peak;
+}
+
+function firstAbove(data, quiet, start, first) {
+  let index = start;
+  while (index < first && Math.abs(data[index]) <= quiet) index += 1;
+  return index;
+}
+
+function lastAbove(data, quiet, end, last) {
+  let index = end;
+  while (index > last && Math.abs(data[index]) <= quiet) index -= 1;
+  return index;
+}
+
+function powerOf(data, first, end) {
+  let sum = 0;
+  for (let index = first; index < end; index += 1) sum += data[index] ** 2;
+  return sum;
+}
+
 // How loud each moment of a sound is, as its mean square.
 function moments(channels, size) {
   const found = [];
   for (let at = 0; at < channels[0].length; at += size) {
     const end = Math.min(channels[0].length, at + size);
-    let sum = 0;
-    for (const data of channels) for (let index = at; index < end; index += 1) sum += data[index] ** 2;
+    const sum = channels.reduce((all, data) => all + powerOf(data, at, end), 0);
     found.push(sum / channels.length / (end - at));
   }
   return found;
@@ -299,19 +330,18 @@ function moments(channels, size) {
 export function soundShape(buffer) {
   const { sampleRate, length } = buffer;
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
-  let peak = 0;
-  for (const data of channels) for (const value of data) peak = Math.max(peak, Math.abs(value));
+  const peak = Math.max(...channels.map(peakOf));
   if (!peak) return { from: 0, length: length / sampleRate, loud: 0, gain: 1 };
   const size = Math.max(1, Math.round(MOMENT * sampleRate));
   const each = moments(channels, size);
   const most = each.reduce((one, other) => Math.max(one, other));
   const atLeast = (share) => each.flatMap((mean, index) => (mean >= most * share ** 2 ? [index] : []));
   const [loud, spoken] = [atLeast(SOFT), atLeast(SPOKEN)];
-  const sounds = (index) => channels.some((data) => Math.abs(data[index]) > peak * SILENCE);
-  let first = Math.max(0, Math.round(spoken[0] * size - CONSONANT * sampleRate));
-  while (!sounds(first)) first += 1;
-  let last = Math.min(length, Math.round((spoken[spoken.length - 1] + 1) * size + TAIL * sampleRate)) - 1;
-  while (!sounds(last)) last -= 1;
+  // From both ends to the first tone in any of the channels.
+  const start = Math.max(0, Math.round(spoken[0] * size - CONSONANT * sampleRate));
+  const first = channels.reduce((found, data) => firstAbove(data, peak * SILENCE, start, found), length - 1);
+  const stop = Math.min(length, Math.round((spoken[spoken.length - 1] + 1) * size + TAIL * sampleRate)) - 1;
+  const last = channels.reduce((found, data) => lastAbove(data, peak * SILENCE, stop, found), 0);
   const mean = Math.sqrt(loud.reduce((sum, index) => sum + each[index], 0) / loud.length);
   const from = Math.max(0, first / sampleRate - KEEP_BEFORE);
   const end = Math.min(length / sampleRate, (last + 1) / sampleRate + KEEP_AFTER);
@@ -346,9 +376,24 @@ export function loadSound(url, fetch, context) {
       .then((buffer) => ({ buffer, ...soundShape(buffer) }));
   kept.delete(url);
   kept.set(url, sound);
-  sound.catch(() => kept.delete(url));
-  for (const old of [...kept.keys()].slice(0, -KEPT_SOUNDS)) kept.delete(old);
+  sound.then(
+    ({ buffer }) => {
+      heavy.set(sound, buffer.length * buffer.numberOfChannels * 4);
+      letGo(kept);
+    },
+    () => kept.delete(url)
+  );
   return sound;
+}
+
+// Lets those go that nobody has asked for the longest.
+function letGo(kept) {
+  let [count, bytes] = [0, 0];
+  for (const url of [...kept.keys()].reverse()) {
+    count += 1;
+    bytes += heavy.get(kept.get(url)) ?? 0;
+    if (count > KEPT_SOUNDS || bytes > KEPT_BYTES) kept.delete(url);
+  }
 }
 
 // How much comes ahead of the calls, in bytes, and how much for somebody who pays for each of them.
@@ -580,17 +625,23 @@ function crowdPlays(buffer, context, volume) {
 
 // The desk -----------------------------------------------------------------------
 
-// The sounds of the show, decoded once: they are long, and each has the loudness that it needs, see
-// tools/sounds/make.mjs. One that failed is asked for again next time.
+// The sounds of the show, decoded once for a match: they are long, and each has the loudness that it needs, see
+// tools/sounds/make.mjs. As they came, all six of them take 0.6 MB, so they stay: no later match waits for the
+// network. One that failed is asked for again next time.
 export function showSound(file) {
   const { context } = callerAudio;
-  const kept = callerVoice.show;
-  if (!kept.has(file)) {
-    const sound = fetchSound(shippedUrl(file), shipped).then((data) => context.decodeAudioData(data));
-    kept.set(file, sound);
-    sound.catch(() => kept.delete(file));
+  const { show, showFiles } = callerVoice;
+  if (!show.has(file)) {
+    if (!showFiles.has(file)) showFiles.set(file, fetchSound(shippedUrl(file), shipped));
+    // Decoding takes the data away, so it gets a copy.
+    const sound = showFiles.get(file).then((data) => context.decodeAudioData(data.slice(0)));
+    show.set(file, sound);
+    sound.catch(() => {
+      show.delete(file);
+      showFiles.delete(file);
+    });
   }
-  return kept.get(file);
+  return show.get(file);
 }
 
 // What sounds behind the caller of the page.

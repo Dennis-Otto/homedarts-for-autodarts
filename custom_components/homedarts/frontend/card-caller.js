@@ -153,8 +153,9 @@ export class CardCaller {
     this.tip = new CallerTip(card);
     // Whether the pack has the words of the host.
     this.hosts = false;
-    // The legs whose sounds are on their way and that have had their music, as it comes once in a leg, whether
-    // this card has some playing, and the match that is celebrated.
+    // The match and the leg whose sounds are on their way, the leg that has had its music, as it comes once in
+    // each, whether this card has some playing, and the match that is celebrated.
+    this.needs = null;
     this.fetched = null;
     this.had = null;
     this.lies = null;
@@ -532,14 +533,20 @@ export class CardCaller {
     if (place) this.order(saying, place);
     if (here) callerTurns.follow(board, current, { news, calls: aloud, say: (call) => this.say(call) });
     // Whoever throws while somebody walks on sends the band home.
-    if (this.walking !== null && this.walking !== callerVoice.round) this.walked();
+    if (this.walking !== null && this.walking !== callerVoice.round) this.breakWalkOn();
     if (told.leads) this.speaker.turns.follow(current, { news, calls: afar.flatMap((call) => this.shared(call)), cue: this.cue });
     if (afar.includes(saying)) this.expect(saying);
   }
 
+  breakWalkOn() {
+    this.walked();
+    desk.clear();
+  }
+
+  // Nobody walks on any more, and the sounds for it go, as those of the end do, see forget().
   walked() {
     this.walking = null;
-    desk.clear();
+    callerVoice.show.clear();
   }
 
   // A call as the speaker gets it: whoever walks on after it is one of their own there, see speaker.js.
@@ -645,12 +652,14 @@ export class CardCaller {
     if (this.lies || this.celebrated !== null || this.walking !== null) desk.loud(volume);
     // The music never comes from a speaker, see speaker.js.
     const music = callerAudio.unlocked && this.music;
-    const files = shows && callerAudio.unlocked ? soundsOfShow(current, story.piece) : [];
-    if (files.length && this.fetched !== leg) {
-      this.fetched = leg;
+    if (this.needs !== current.match) this.forget();
+    const files = shows && callerAudio.unlocked && !isOver(current) ? soundsOfShow(current, story.piece) : [];
+    // Another scoreboard of the page may have let them go meanwhile.
+    if (files.length && (this.fetched !== leg || !callerVoice.show.size)) {
+      Object.assign(this, { needs: current.match, fetched: leg });
       // One piece of the band at a time: each of them takes five megabytes once it is decoded.
       for (const { file } of BANDS) if (!files.includes(file)) callerVoice.show.delete(file);
-      const wanted = (file) => file !== BED.file || music;
+      const wanted = (file) => file !== BED.file || (music && this.had !== leg);
       for (const file of files.filter(wanted)) showSound(file).catch(() => {});
     }
     const bed = shows && music ? bedOf(current) : "goes";
@@ -659,8 +668,11 @@ export class CardCaller {
       const asked = (this.lies = {});
       desk.bed(BED, volume).then((sounds) => {
         if (this.lies !== asked) return;
-        if (sounds || desk.taken) this.had = leg;
         if (!sounds) this.lies = null;
+        if (!sounds && !desk.taken) return;
+        this.had = leg;
+        // What plays is there until it ends, and this leg has no other.
+        callerVoice.show.delete(BED.file);
       });
     }
     // Over the music of a skin it has no place in the rest of the leg either: once that ends, nothing begins in the
@@ -668,6 +680,13 @@ export class CardCaller {
     if (bed === "breaks" || (desk.taken && bedOf(current) !== "goes")) this.had = leg;
     if (bed === "breaks") this.lift();
     if (bed === "goes") this.lift(isOver(current) ? undefined : 1);
+  }
+
+  // The sounds of the show go once their match is over, as they take more of an old tablet than all the calls of an
+  // evening. They come again with the end of the next one, and what still plays, plays on.
+  forget() {
+    if (this.needs !== null) callerVoice.show.clear();
+    this.needs = this.fetched = null;
   }
 
   // Whether HomeDarts may have music under what the caller says: not on an old tablet, nor for somebody who goes by
@@ -696,7 +715,9 @@ export class CardCaller {
   quiet(seconds) {
     this.lift(seconds);
     if (this.celebrated !== null || this.walking !== null) desk.clear(seconds);
-    this.celebrated = this.walking = null;
+    if (this.walking !== null) this.walked();
+    this.celebrated = null;
+    this.forget();
   }
 
   // What the integration lets the caller say besides, for a card that wants to hear it.
@@ -907,10 +928,10 @@ export class CardCaller {
     }
     if (!here()) {
       // A film came in between, or somebody switched the caller off.
-      if (this.walking === round) this.walked();
+      if (this.walking === round) this.breakWalkOn();
       return;
     }
-    this.walking = null;
+    this.walked();
     if (!anybody) return;
     if (crowd) react("hush", volume);
     await new Promise((done) => setTimeout(done, HUSH));
@@ -940,12 +961,13 @@ export class CardCaller {
     if (walk.here) return { ...how, voice: said };
     const sheet = walkOnSheet(said, { last, crowd, brief: walk.brief, afar: true });
     const line = parts.find(({ saying }) => saying)?.saying;
-    const beside = (...when) => this.walkBeside(line, sheet, ...when);
+    const beside = (...when) => this.walkBeside({ line, sheet, last }, ...when);
     return { ...how, voice: sheet.voice, voice_at: sheet.voice_at, sounds: everything ? sheet.sounds : [], beside };
   }
 
-  // The thumb for the line comes here, and the band and the crowd as well where the speaker only calls.
-  async walkBeside(line, sheet, delay, begins, said, counts) {
+  // The thumb for the line comes here, and the band and the crowd as well where the speaker only calls. Their
+  // sounds go behind the last one, and with the next state of the game where somebody has thrown before that.
+  async walkBeside({ line, sheet, last }, delay, begins, said, counts) {
     const since = Date.now() + delay;
     await moment(delay + begins);
     if (!counts()) return;
@@ -956,7 +978,9 @@ export class CardCaller {
       if (counts() && index === said.length - 1) desk.hit();
       return counts();
     };
-    desk.play(sheet, say, this.volume);
+    this.needs ??= "walk";
+    await desk.play(sheet, say, this.volume);
+    if (last && this.needs === "walk") this.forget();
   }
 
   // Whether this voice has said the name of whoever walked on, which a bot goes by as well.
@@ -1108,25 +1132,29 @@ export class CardCaller {
     const since = Date.now() + delay;
     await moment(delay + begins);
     if (!this.plays || !counts() || !this.celebrates(call)) return;
-    this.celebrated = call.victory;
     const say = async (part, index) => {
       await this.aloud(() => moment(since + said[index] - Date.now()));
       return round === callerVoice.round && this.celebrated === call.victory && counts();
     };
-    desk.play(sheet, say, this.volume);
+    this.celebrate(call, sheet, say);
+  }
+
+  // Plays the sheet of a victory. Once its voice is through, all of its sounds have begun, and none is needed again.
+  celebrate({ victory }, sheet, say) {
+    this.celebrated = this.needs = victory;
+    return desk.play(sheet, say, this.volume).then(() => this.celebrated === victory && this.forget());
   }
 
   // Somebody has won the match, and this screen says so.
   win(call, sounds) {
     const { round } = callerVoice;
     const words = this.wordsOfVictory(call);
-    this.celebrated = call.victory;
     const say = async (part, index) => {
       if (round !== callerVoice.round) return false;
       await this.aloud(() => this.speak([part], words[index], call));
       return round === callerVoice.round;
     };
-    return desk.play(this.victory(call, sounds), say, this.volume);
+    return this.celebrate(call, this.victory(call, sounds), say);
   }
 
   // Whether a sound of these names may come in a moment, which nobody has waited for before.

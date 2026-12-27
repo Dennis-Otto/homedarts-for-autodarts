@@ -217,6 +217,7 @@ Nothing may move while a game goes on. A line that comes and goes, such as a rou
 | Status | `.pill` | A glowing dot and its words, never the shape of a button. It keeps the width of the longest words it takes during a game. |
 | Hint | `CardBase._initHints`, `.hint-bubble` | A `title` is the tooltip for a mouse, and a tap with a finger or a pen shows it in a bubble. Give information a `title` and nothing else. |
 | Steady place | `CardBase._setHtml`, `_keepPlace`, `data-focus` | A control drawn anew keeps the focus and, after a tap, its place under the finger. Give each one that a render draws anew a `data-focus` key. |
+| Parts that stay | `CardBase._setParts`, `setParts`, `data-part` | The parts of a surface that say so with a `data-part` and that a render doesn't change stay in the page, with what was drawn in them. Use it where a surface is large and a tap changes little of it, as on the new game screen: a browser gives whatever comes in its styles and its place anew. |
 | Tag | `.bed` | A framed label such as a bed of a route, never filled like a button; the one that comes next is tinted and bold. |
 | Link | `.link` | A control that looks like text, with a cue after it, for the details of what stands above it or for more below it. |
 | Segmented control | `SEGMENTED_CSS`, in `BASE_CSS` | One of a few views at a time: the heatmap's mode, whose darts, the period, the pad's keys or board. |

@@ -535,6 +535,55 @@ test("a sound that comes again is there at once, and one that failed is asked fo
   for (const played of [...made.playing]) made.stop(played);
 });
 
+test("eight megabytes of sounds stay decoded besides the hits, the ones that sounded last", async (t) => {
+  const { made, context } = soundsOf(t);
+  const asked = [];
+  const sounds = Object.fromEntries(["hit", "win", "leg", "max", "walk", "film", "layer"].map((name) => [name, async () => (asked.push(name), name)]));
+  // How often each was decoded while these played, one after the other.
+  const plays = async (...names) => {
+    asked.length = 0;
+    for (const name of names) {
+      const played = made.play(sounds[name], { board: "b", key: `${name} ${context.played.length}`, owner: made, loop: name === "layer" });
+      assert.equal(await played.heard, true);
+      played.stop();
+    }
+    return asked.join(" ");
+  };
+  context.long = 5;
+  made.ahead(sounds.hit);
+  await settled();
+  // Each takes 1.92 megabytes, so four of them stay.
+  assert.equal(await plays("win", "leg", "max", "walk", "win", "walk", "hit"), "win leg max walk");
+  assert.equal(await plays("film", "win", "hit", "leg"), "film leg");
+  assert.equal(made.others.length, 4);
+  // A loop goes as soon as it ends, and pushes none of the others out.
+  assert.equal(await plays("layer", "leg", "layer", "win", "hit"), "layer layer");
+  // One that is larger than all of the room has it as long as it plays.
+  context.long = 60;
+  assert.equal(await plays("max", "max", "leg"), "max max");
+});
+
+test("a film that is gone takes its sound along, where a browser can say that it is", async (t) => {
+  const { made, context } = soundsOf(t);
+  const play = async (name) => {
+    const played = made.play(async () => name, { board: "b", key: name, owner: made });
+    await played.heard;
+    played.stop();
+    return made.others.map(({ one }) => Boolean(one.deref()));
+  };
+  const { WeakRef } = globalThis;
+  t.after(() => (globalThis.WeakRef = WeakRef));
+  // All that nobody holds is gone at once here.
+  globalThis.WeakRef = class {
+    deref() {}
+  };
+  assert.deepEqual([await play("one"), await play("two")], [[false], [false]]);
+  // An old tablet can't say it: there, each waits for its turn.
+  delete globalThis.WeakRef;
+  context.long = 10;
+  assert.deepEqual([await play("three"), await play("four"), await play("five")], [[true], [true, true], [true, true]]);
+});
+
 test("a hit is decoded ahead of time where the sound is on, and with the tap that switches it on", async (t) => {
   const { made, voice, context } = soundsOf(t);
   const asked = [];
