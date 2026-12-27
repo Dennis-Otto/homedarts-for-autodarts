@@ -9,5 +9,5 @@
 ### Bug fixes
 
 - **A rematch of three players and the bot as two teams keeps the partners.** Until now, everybody moved up by one, and somebody else played with the bot.
-- **Everybody keeps a start score of their own in teams.** `start_scores` of `homedarts.start_game` takes one for each of the four, too, and two players without a name keep theirs in a rematch.
+- **Everybody keeps a start score of their own in teams.** `start_scores` of `homedarts.start_game` takes one for each of the four, too. Two are still those of the two teams, so your automations start the same match as before; only when the next match has no teams and names no start scores, both partners go on with theirs, and no longer the first one alone. Two players without a name keep theirs in a rematch.
 - **A player without a name who plays the bot** sees the legs, the sets and the bull-off that the match starts with.
