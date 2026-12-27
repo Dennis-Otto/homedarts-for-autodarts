@@ -1834,7 +1834,7 @@
     },
     "voice_leaving": {
       "title": "ElevenLabs schakelt de stem {voice} op 31 december 2026 uit",
-      "description": "{voice} is opgenomen met een van de standaardstemmen van ElevenLabs, en die zijn er na 31 december 2026 niet meer. Wat tot dan opgenomen is, blijft en spreekt verder.\n\nNeem daarom tot die dag op wat nog ontbreekt, in de instellingen van de caller: voeg onder **Namen en woorden** iedereen toe die ooit mee kan spelen, en tik naast {voice} op de knop die nieuwe teksten opneemt. Neem voor wat later komt een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nDeze melding verdwijnt vanzelf na die dag, of zodra daar een andere stem spreekt."
+      "description": "{voice} is opgenomen met een van de standaardstemmen van ElevenLabs, en die zijn er na 31 december 2026 niet meer. Wat tot dan opgenomen is, blijft en spreekt verder.\n\nNeem daarom tot die dag op wat nog ontbreekt, in de instellingen van de caller: voeg onder **Namen en woorden** iedereen toe die ooit mee kan spelen, en tik naast {voice} op de knop die nieuwe teksten opneemt. Neem voor wat later komt een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nDeze melding verdwijnt vanzelf zodra daar een andere stem spreekt. Na die dag staat op haar plaats dat de stem uitgeschakeld is."
     }
   },
   "services": {

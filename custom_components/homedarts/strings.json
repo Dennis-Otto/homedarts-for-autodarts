@@ -1834,7 +1834,7 @@
     },
     "voice_leaving": {
       "title": "ElevenLabs switches the voice {voice} off on December 31, 2026",
-      "description": "{voice} was recorded with one of the default voices of ElevenLabs, and those are gone after December 31, 2026. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself after that day, or once another voice speaks there."
+      "description": "{voice} was recorded with one of the default voices of ElevenLabs, and those are gone after December 31, 2026. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself once another voice speaks there. After that day, one that the voice is switched off takes its place."
     }
   },
   "services": {

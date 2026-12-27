@@ -1834,7 +1834,7 @@
     },
     "voice_leaving": {
       "title": "ElevenLabs schaltet die Stimme {voice} am 31. Dezember 2026 ab",
-      "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die gibt es nach dem 31. Dezember 2026 nicht mehr. Was bis dahin aufgenommen ist, bleibt und spricht weiter.\n\nNimm deshalb bis dahin auf, was noch fehlt, in den Einstellungen des Callers: Trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten, und tippe neben {voice} auf den Knopf, der neue Ansagen aufnimmt. Für alles, was später kommt, nimm eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nDieser Hinweis verschwindet von selbst nach diesem Tag oder sobald dort eine andere Stimme spricht."
+      "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die gibt es nach dem 31. Dezember 2026 nicht mehr. Was bis dahin aufgenommen ist, bleibt und spricht weiter.\n\nNimm deshalb bis dahin auf, was noch fehlt, in den Einstellungen des Callers: Trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten, und tippe neben {voice} auf den Knopf, der neue Ansagen aufnimmt. Für alles, was später kommt, nimm eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nDieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht. Nach diesem Tag steht an seiner Stelle, dass die Stimme abgeschaltet ist."
     }
   },
   "services": {

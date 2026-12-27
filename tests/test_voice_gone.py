@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.homedarts import elevenlabs, pack_recording, voice_recorder
 from custom_components.homedarts.elevenlabs import explained, refusal_of
@@ -19,6 +20,7 @@ from custom_components.homedarts.moods import Mood
 from custom_components.homedarts.pack_files import MARK, Recipe, Voice
 from custom_components.homedarts.voice_budget import (
     BOOKS,
+    PausedError,
     Refusal,
     VoiceRefusedError,
     books,
@@ -47,6 +49,8 @@ BEFORE, AFTER = "2026-12-28 12:00:00", "2027-01-01 12:00:00"
 # What a voice may do for the rest of the year, without a tap as well.
 ALLOWS = {"limit": 50_000, "grows": True, "names": True, "show": 2_000}
 OTHER = VOICE | {"voice": "a1", "name": "Zoe"}
+# A default voice that ElevenLabs names itself.
+ROGER = "CwhRBWXzGAHq8TQ4Fs17"
 NOT_FOUND = {"code": "voice_not_found", "status": "voice_not_found"}
 GONE = (404, NOT_FOUND | {"message": "A voice with the voice_id b1 was not found."})
 PLAN = {"type": "payment_required", "code": "paid_plan_required"}
@@ -480,7 +484,8 @@ async def test_another_voice_deletes_nothing_before_it_speaks(
     # With its first sound, the names in the voice of before go, but for one that somebody has
     # spoken, and whatever comes next, it is the other voice.
     (pack / "alex.mp3").write_bytes(b"ID3 It's me")
-    engine.fail_at = len(engine.rendered) + 1
+    # A voice that was refused is asked for one character before it.
+    engine.fail_at = len(engine.rendered) + (2 if wrong is GONE else 1)
     with pytest.raises(HomeAssistantError):
         await generate(hass, **asks)
     assert recipe_of(pack)["voice"] == "a1"
@@ -512,15 +517,57 @@ async def test_an_automation_hears_it_too(
     engine,  # noqa: F811
 ):
     """The action, whose words go through Home Assistant's own engine, asks each time that it
-    is called, once, and says why it has failed."""
+    is called, once, and says why it has failed: from the second time on for one character, as
+    an automation may call every day."""
+    says = engine.module.async_get_media_source_audio
     asked = fails(engine, HomeAssistantError(ApiError(GONE[0], **GONE[1])))
     asks = {"tts_entity": ELEVEN, "language": "de", "voice": "b1", "pack": "Auto"}
-    for times in (1, 2):
+    spent = []
+    for times in range(1, 6):
         with pytest.raises(HomeAssistantError) as failed:
             await generate(hass, **asks)
         assert isinstance(failed.value.__cause__, VoiceRefusedError)
         assert len(asked) == times
+        spent.append((await books(hass).async_of(ELEVEN)).spent)
+    assert [more - spent[0] for more in spent] == [0, 1, 2, 3, 4]
     assert not (board.folder / "Auto").exists()
+    # The limit of the call holds for the question as well.
+    with pytest.raises(PausedError):
+        await generate(hass, **asks, limit=int(spent[-1]))
+    assert len(asked) == 5
+    # Once the voice is back, the same call goes on to the pack, and counts the question.
+    engine.module.async_get_media_source_audio = says
+    await books(hass).async_allow(ELEVEN, limit=ALLOWS["limit"])
+    answer = await generate(hass, **asks)
+    pack = words(board.folder / "Auto")
+    assert (engine.rendered[0], len(pack)) == ("1", answer["sounds"])
+    before = (await books(hass).async_of(ELEVEN)).spent
+    assert answer["characters"] == before - spent[-1]
+    # A call that has nothing to record asks for nothing, whatever is known of the voice.
+    await books(hass).async_note(KNOWN, None, Refusal.GONE)
+    engine.rendered.clear()
+    assert (await generate(hass, **asks))["characters"] == 0
+    assert engine.rendered == []
+
+
+@pytest.mark.usefixtures("client", "told")
+async def test_an_action_without_a_model_silences_no_pack_that_has_one(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Nobody knows which model Home Assistant has taken there. A voice that is gone is so
+    with each."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget=ALLOWS)
+    asks = {"tts_entity": ELEVEN, "language": "de", "voice": "b1", "pack": "Auto"}
+    for answer, refusal in ((DENIED, None), (GONE, "gone")):
+        asked = fails(engine, HomeAssistantError(ApiError(answer[0], **answer[1])))
+        with pytest.raises(HomeAssistantError):
+            await generate(hass, **asks)
+        assert len(asked) == 1
+        assert (await listed(socket))["voice_refused"] == refusal
 
 
 async def test_what_is_refused_stays_with_what_an_engine_may_say(hass, hass_storage):
@@ -535,19 +582,21 @@ async def test_what_is_refused_stays_with_what_an_engine_may_say(hass, hass_stor
     def kept() -> dict:
         return hass_storage["homedarts.voice_budget"]["data"][ELEVEN]
 
-    assert kept()["refused"] == {"b1": "gone", " eleven_v4": "denied"}
+    unnamed = {"b1": "gone", " ": "denied"}
+    assert kept()["refused"] == unnamed | {" eleven_v4": "denied"}
     assert kept()["limit"] == 700
     restart(hass)
     allowed = await books(hass).async_of(ELEVEN)
     for model in (MODEL, "eleven_v4_turbo", None):
         assert allowed.refusal(KNOWN, model) is Refusal.GONE
     assert allowed.refusal(plain, MODEL) is Refusal.DENIED
-    assert allowed.refusal(plain, None) is None
+    assert allowed.refusal(plain, None) is Refusal.DENIED
+    assert allowed.refusal(plain, "eleven_v4_turbo") is None
     assert allowed.refusal(Voice(ELEVEN, "de", "a1"), MODEL) is None
     # Another limit leaves it, and so does a success with another voice.
     await books(hass).async_allow(ELEVEN, limit=900)
     await books(hass).async_note(plain, MODEL, None)
-    assert kept()["refused"] == {"b1": "gone"} and kept()["limit"] == 900
+    assert kept()["refused"] == unnamed and kept()["limit"] == 900
     for odd in ("many", {"b1": "asleep", "a1": 5, "c1": ["gone"]}):
         kept()["refused"] = odd
         restart(hass)
@@ -606,7 +655,8 @@ async def test_a_default_voice_stands_last_and_says_until_when(
     freezer.move_to(BEFORE)
     engine.voices["de"] = ["b1", "a1", "c1"]
     client.entry.runtime_data.voices = voices_of(client)
-    assert elevenlabs.leaving(hass, ELEVEN) == {"b1"}
+    named = set(elevenlabs.DEFAULTS)
+    assert elevenlabs.leaving(hass, ELEVEN) == {"b1"} | named
     assert await offered(socket) == [
         ("a1", None, False),
         ("c1", None, False),
@@ -618,11 +668,12 @@ async def test_a_default_voice_stands_last_and_says_until_when(
     await record(hass, socket, voice=OTHER)
     assert (await listed(socket))["until"] == "2026-12-31"
     assert (await listed(socket, "Zoe de"))["until"] is None
-    # Where Home Assistant keeps no more than before, nobody knows.
+    # Where Home Assistant keeps no more than before, nobody knows of any other than those
+    # that ElevenLabs names.
     client.entry.runtime_data.voices = [SimpleNamespace(voice_id="b1", name="Brian")]
-    assert elevenlabs.leaving(hass, ELEVEN) == set()
+    assert elevenlabs.leaving(hass, ELEVEN) == named
     client.entry.runtime_data = None
-    assert elevenlabs.leaving(hass, ELEVEN) == set()
+    assert elevenlabs.leaving(hass, ELEVEN) == named
 
 
 async def test_after_its_last_day_nobody_can_choose_it(
@@ -701,6 +752,67 @@ async def test_after_its_last_day_only_a_tap_asks_for_a_default_voice(
     refuse(client, {"b1"})
     await record(hass, socket, pack=PACK)
     assert (await listed(socket))["voice_refused"] == "gone"
+
+
+@pytest.fixture
+async def earlier(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    told,  # noqa: F811
+    freezer,
+):
+    """A pack that 2.25.0 has recorded with a default voice, and nobody looks into it before
+    January, once the account no longer tells of that voice."""
+    socket = await hass_ws_client(hass)
+    freezer.move_to(BEFORE)
+    with patch.object(elevenlabs, "DEFAULTS", {}):
+        await record(hass, socket, voice=VOICE | {"voice": ROGER}, budget=ALLOWS)
+        await record(hass, socket, voice=OTHER, budget=ALLOWS)
+    assert "until" not in recipe_of(board.folder / PACK)
+    freezer.move_to("2027-01-04 12:00:00")
+    client.entry.runtime_data.voices = voices_of(client)[1:]
+    restart(hass)
+    client.asked.clear()
+    return socket
+
+
+async def test_whoever_updates_after_new_year_hears_it_as_well(
+    hass,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    earlier,
+):
+    """ElevenLabs has a list of these voices, so nobody has to ask what became of them."""
+    (board.folder / PACK / "draw.mp3").unlink()
+    await comes(hass, board, "Kim", 300)
+    asks = {"tts_entity": ELEVEN, "language": "de", "voice": ROGER}
+    for pack in (PACK, "Auto"):
+        with pytest.raises(HomeAssistantError) as failed:
+            await generate(hass, **asks, pack=pack)
+        assert failed.value.__cause__.refusal is Refusal.OVER
+    assert [one["voice_id"] for one in client.asked] == ["a1"]
+    shown = await listed(earlier)
+    assert (shown["voice_refused"], shown["until"]) == ("over", "2026-12-31")
+    assert recipe_of(board.folder / PACK)["until"] == "2026-12-31"
+    # What the account says counts first, such as of a voice of its library.
+    shared = SimpleNamespace(voice_id=ROGER, category="premade", sharing=object())
+    client.entry.runtime_data.voices = [shared]
+    await comes(hass, board, "Lee", 301)
+    shown = await listed(earlier)
+    assert (shown["voice_refused"], shown["until"]) == (None, None)
+    assert {"kim", "lee", "draw"} <= words(board.folder / PACK).keys()
+
+
+async def test_the_list_of_elevenlabs_is_about_no_other_engine(hass):
+    """One may have a voice of that name, or be gone."""
+    er.async_get(hass).async_get_or_create(
+        "tts", "openai", "1", suggested_object_id="other"
+    )
+    for engine in ("tts.other", "tts.nobody"):  # noqa: F402
+        assert elevenlabs.leaving(hass, engine) == set()
+        assert elevenlabs.last_day(hass, Voice(engine, "de", ROGER), None) is None
 
 
 @pytest.mark.usefixtures("told")
@@ -783,7 +895,7 @@ async def test_an_earlier_home_assistant_keeps_no_voices(
         assert (await offered(socket))[-1] == ("b1", "2026-12-31", True)
     assert asked == ["voices"] * 2
     starts()
-    assert elevenlabs.leaving(hass, ELEVEN) == set()
+    assert "b1" not in elevenlabs.leaving(hass, ELEVEN)
     answers.append(SimpleNamespace(voices=voices_of(client)))
     assert (await offered(socket))[-1] == ("b1", "2026-12-31", True)
     assert asked == ["voices"] * 3

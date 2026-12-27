@@ -42,6 +42,7 @@ from .engines import (
     acts,
     async_may_cost,
     async_purse,
+    async_refusal,
     async_say,
     gives_up,
     platform_of,
@@ -953,17 +954,25 @@ async def async_remember_day(
 async def async_ask_voice(
     hass: HomeAssistant, pack: str, voice: Voice, recipe: Recipe
 ) -> None:
-    """Hear from the provider of a pack whether it still refuses the voice, for the shortest
-    word there is, which nobody hears: a question that fails counts as well."""
+    """Hear from the provider of a pack whether it still refuses the voice, for somebody who
+    taps."""
     require_engine(hass, voice.engine)
     _require_same(hass, voice.engine, recipe)
     purse = await async_purse(hass, voice, recipe.model)
     try:
-        await async_say(hass, purse, voice, recipe, Way(), "1", Why.TAP)
+        await _ask_once(hass, purse, voice, recipe, Why.TAP)
     except (ServiceValidationError, PausedError):
         raise
     except HomeAssistantError as err:
         raise failed(pack, err) from err
+
+
+async def _ask_once(
+    hass: HomeAssistant, purse: Purse | None, voice: Voice, recipe: Recipe, why: Why
+) -> None:
+    """Have a refused voice say the shortest word there is, which nobody hears: a question
+    that fails counts as well."""
+    await async_say(hass, purse, voice, recipe, Way(), "1", why)
 
 
 def _outdated(sound: Sound | None) -> Sound:
@@ -1063,6 +1072,9 @@ async def _complete(
         async_dispatcher_send(hass, PACK_CHANGED, folder.name)
 
     try:
+        if new and why is Why.ACTION and await async_refusal(hass, voice, recipe):
+            # An automation may call every day, so it asks for no whole sentence in vain.
+            await _ask_once(hass, purse, voice, recipe, why)
         async for call, sound in _record(hass, folder, performer, new, unsure):
             recorded += 1
             if step is not None:

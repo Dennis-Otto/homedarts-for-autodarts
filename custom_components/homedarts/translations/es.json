@@ -1834,7 +1834,7 @@
     },
     "voice_leaving": {
       "title": "ElevenLabs apaga la voz {voice} el 31 de diciembre de 2026",
-      "description": "{voice} se grabó con una de las voces predeterminadas de ElevenLabs, que dejan de existir después del 31 de diciembre de 2026. Lo grabado hasta entonces se queda y sigue hablando.\n\nPor eso, graba hasta ese día lo que falta, en los ajustes del locutor: añade en **Nombres y palabras** a todos los que puedan jugar algún día y toca junto a {voice} el botón que graba frases nuevas. Para lo que llegue después, graba otra voz y elígela donde ahora habla {voice}:\n\n{places}\n\nEste aviso desaparece solo después de ese día o en cuanto hable allí otra voz."
+      "description": "{voice} se grabó con una de las voces predeterminadas de ElevenLabs, que dejan de existir después del 31 de diciembre de 2026. Lo grabado hasta entonces se queda y sigue hablando.\n\nPor eso, graba hasta ese día lo que falta, en los ajustes del locutor: añade en **Nombres y palabras** a todos los que puedan jugar algún día y toca junto a {voice} el botón que graba frases nuevas. Para lo que llegue después, graba otra voz y elígela donde ahora habla {voice}:\n\n{places}\n\nEste aviso desaparece solo en cuanto hable allí otra voz. Después de ese día, en su lugar aparece que la voz está apagada."
     }
   },
   "services": {

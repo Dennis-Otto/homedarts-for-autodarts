@@ -66,6 +66,33 @@ _DENIED = {
 # (https://elevenlabs.io/docs/overview/capabilities/voices).
 _PREMADE = "premade"
 DEFAULTS_END = date(2026, 12, 31)
+# Those that it names itself, as of December 27, 2026
+# (https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
+# Once they are gone, no account tells of them any more, and whoever updates HomeDarts only
+# then has a pack that knows of no last day. Its legacy voices were default ones before, but
+# their identifiers go on, in another voice, so they are none of these
+# (https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-legacy-voices).
+DEFAULTS = {
+    "CwhRBWXzGAHq8TQ4Fs17": "Roger",
+    "EXAVITQu4vr4xnSDxMaL": "Sarah",
+    "FGY2WhTYpPnrIDTdsKH5": "Laura",
+    "IKne3meq5aSn9XLyUdCD": "Charlie",
+    "JBFqnCBsd6RMkjVDRZzb": "George",
+    "N2lVS1w4EtoT3dr4eOWO": "Callum",
+    "SAz9YHcvj6GT2YYXdXww": "River",
+    "SOYHLrjzK2X1ezoPC6cr": "Harry",
+    "TX3LPaxmHKxFdv7VOQHJ": "Liam",
+    "Xb7hH8MSUJpSbSDYk0k2": "Alice",
+    "XrExE9yKIg1WjnnlVkGX": "Matilda",
+    "bIHbv24MWmeRgasZH58o": "Will",
+    "cgSgspJ2msm6clMCkdW9": "Jessica",
+    "cjVigY5qzO86Huf0OWal": "Eric",
+    "iP95p4xoKVk53GoZ742B": "Chris",
+    "nPczCjzI2devNBz1zQrb": "Brian",
+    "onwK4e9ZLuTAKqWW03F9": "Daniel",
+    "pFZP5JQG7iQjIQuC4Bku": "Lily",
+    "pqHfZKP75CvOlQylNhV4": "Bill",
+}
 # The voices of an account by its engine, where Home Assistant doesn't keep them, with what its
 # integration kept when they were asked for.
 LISTS: HassKey[dict[str, tuple[Any, list[Any]]]] = HassKey(
@@ -199,8 +226,11 @@ async def async_ask_voices(hass: HomeAssistant, engine: str) -> None:
 @callback
 def _leave(hass: HomeAssistant, engine: str) -> dict[Any, bool]:
     """Whether ElevenLabs switches each voice off, of those of which anybody knows what they
-    are. One that somebody has taken from its library stays, whatever it is called."""
-    return {
+    are: by its own list, and by what the account says, which counts first. One that somebody
+    has taken from its library stays, whatever it is called."""
+    entity = er.async_get(hass).async_get(engine)
+    ours = entity is not None and entity.platform == ELEVENLABS
+    return dict.fromkeys(DEFAULTS if ours else (), True) | {
         getattr(voice, "voice_id", None): voice.category == _PREMADE
         and getattr(voice, "sharing", None) is None
         for voice in _told(hass, engine)
@@ -222,8 +252,9 @@ def switched_off(hass: HomeAssistant, engine: str) -> set[Any]:
 
 @callback
 def last_day(hass: HomeAssistant, voice: Voice, known: date | None) -> date | None:
-    """The last day of a voice that ElevenLabs switches off, None for any other. Once it is
-    gone, or while ElevenLabs doesn't answer, nobody tells, and what was `known` holds."""
+    """The last day of a voice that ElevenLabs switches off, None for any other. Of one that
+    its list doesn't name, nobody tells once it is gone, or while ElevenLabs doesn't answer,
+    and what was `known` holds."""
     leaves = _leave(hass, voice.engine).get(voice.voice)
     if leaves is None:
         return known

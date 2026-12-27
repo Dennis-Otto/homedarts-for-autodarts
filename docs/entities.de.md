@@ -1268,7 +1268,7 @@ Im Einzelnen:
 
 - **`language`:** Die Ansagen sind in ihrer Sprache, Deutsch, Englisch, Niederländisch, Französisch oder Spanisch, und Englisch für jede andere.
 - **`limit`:** Das [Limit der Engine](scoreboard.de.md#elevenlabs), das gesetzt bleibt, und eines aus den Einstellungen gilt ebenso. Ganz ohne Limit nimmt die Aktion trotzdem auf, so weit das Guthaben des Kontos reicht, wo ElevenLabs es nennt, und ein Reparaturhinweis schlägt eines vor.
-- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ein Pack aus den Einstellungen geht mit dem Modell und dem `feeling` weiter, die dort gewählt sind. Ist das Limit oder das Guthaben des Kontos aufgebraucht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf.
+- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ein Pack aus den Einstellungen geht mit dem Modell und dem `feeling` weiter, die dort gewählt sind. Ist das Limit oder das Guthaben des Kontos aufgebraucht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf. Sie schlägt auch bei einer Stimme fehl, die ElevenLabs nicht mehr hat oder dein Konto nicht benutzen lässt, und fragt bei den nächsten Aufrufen erst mit einem Zeichen nach; mehr kostet also auch eine Automation nicht, die jeden Tag läuft.
 
 ```yaml
 action: homedarts.generate_voice_pack

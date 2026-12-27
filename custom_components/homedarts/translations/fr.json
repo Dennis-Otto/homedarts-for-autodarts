@@ -1834,7 +1834,7 @@
     },
     "voice_leaving": {
       "title": "ElevenLabs désactive la voix {voice} le 31 décembre 2026",
-      "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui n'existent plus après le 31 décembre 2026. Ce qui est enregistré d'ici là reste et continue de parler.\n\nEnregistrez donc d'ici là ce qui manque, dans les réglages de l'annonceur\u00a0: ajoutez sous **Noms et mots** tous ceux qui joueront peut-être un jour, et touchez à côté de {voice} le bouton qui enregistre de nouvelles annonces. Pour ce qui vient plus tard, enregistrez une autre voix et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCet avis disparaît de lui-même après ce jour, ou dès qu'une autre voix y parle."
+      "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui n'existent plus après le 31 décembre 2026. Ce qui est enregistré d'ici là reste et continue de parler.\n\nEnregistrez donc d'ici là ce qui manque, dans les réglages de l'annonceur\u00a0: ajoutez sous **Noms et mots** tous ceux qui joueront peut-être un jour, et touchez à côté de {voice} le bouton qui enregistre de nouvelles annonces. Pour ce qui vient plus tard, enregistrez une autre voix et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCet avis disparaît de lui-même dès qu'une autre voix y parle. Après ce jour, un autre le remplace et dit que la voix est désactivée."
     }
   },
   "services": {

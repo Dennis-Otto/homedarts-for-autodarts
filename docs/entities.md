@@ -1268,7 +1268,7 @@ In detail:
 
 - **`language`:** The calls are in its language, English, German, Dutch, French or Spanish, and English for any other.
 - **`limit`:** The [limit of the engine](scoreboard.md#elevenlabs), which stays set, and one from the settings holds as well. Without any, the action records all the same, as far as the credits of the account reach where ElevenLabs tells them, and a repair notice suggests a limit.
-- **An engine that may cost** says only what the pack lacks or what has got other words or another voice since, so a second call of the same action costs nothing. A pack from the settings goes on with the model and the `feeling` that are chosen there. When the limit or the credits of the account are used up, what is recorded stays in the pack, and the action fails with the reason; call it again in the next month.
+- **An engine that may cost** says only what the pack lacks or what has got other words or another voice since, so a second call of the same action costs nothing. A pack from the settings goes on with the model and the `feeling` that are chosen there. When the limit or the credits of the account are used up, what is recorded stays in the pack, and the action fails with the reason; call it again in the next month. It also fails for a voice that ElevenLabs no longer has or doesn't let your account use, and the next calls then ask for one character first, so an automation that runs every day costs no more than that.
 
 ```yaml
 action: homedarts.generate_voice_pack

@@ -29,6 +29,7 @@ from .test_voice_gone import (
     MODEL,
     OTHER,
     comes,
+    earlier,  # noqa: F401
     refuse,
     restart,
     voices_of,
@@ -154,8 +155,9 @@ async def test_another_voice_ends_it(hass):
     hass.bus.async_fire("automation_reloaded")
     assert await notices(hass) == {}
     says = SAYS | {"data": {"pack": PACK, "sounds": ["180"]}}
-    script = {"hall": {"alias": "Announcer", "sequence": [says]}}
-    assert await async_setup_component(hass, "script", {"script": script})
+    # One that says something with it as well does.
+    both = {"alias": "Announcer", "sequence": [records, says]}
+    assert await async_setup_component(hass, "script", {"script": {"hall": both}})
     hass.bus.async_fire("automation_reloaded")
     [one] = (await notices(hass)).values()
     assert one.translation_placeholders["places"] == "- Announcer"
@@ -291,6 +293,50 @@ async def test_who_ignores_that_it_leaves_hears_nothing_once_it_has(
     [after] = (await notices(hass)).values()
     assert (after.translation_key, after.issue_id) == ("voice_over", one.issue_id)
     assert after.dismissed_version is not None
+
+
+@pytest.mark.usefixtures("client", "socket")
+async def test_what_somebody_ignored_stays_so_while_the_folder_is_away(
+    hass,
+    board,  # noqa: F811
+    freezer,
+):
+    """As on a share of the network that comes later than Home Assistant, or breaks off."""
+    await books(hass).async_note(KNOWN, MODEL, Refusal.GONE)
+    [one] = (await notices(hass)).values()
+    away, media = board.folder.with_name("away"), hass.config.media_dirs
+
+    async def back() -> bool:
+        await later(hass, freezer, hours=1)
+        await spoken(hass)
+        away.rename(board.folder)
+        hass.config.media_dirs = media
+        await later(hass, freezer, hours=1)
+        [now] = (await notices(hass)).values()
+        assert now.issue_id == one.issue_id
+        return now.dismissed_version is not None
+
+    # One that nobody has ignored stays in sight.
+    board.folder.rename(away)
+    await later(hass, freezer, hours=1)
+    assert (await notices(hass)).keys() == {("voice_gone", PACK)}
+    assert not await back()
+    ir.async_get(hass).async_ignore(DOMAIN, one.issue_id, ignore=True)
+    board.folder.rename(away)
+    assert await back()
+    board.folder.rename(away)
+    hass.config.media_dirs = {}
+    await starts_anew(hass)
+    assert await back()
+
+
+async def test_whoever_updates_after_new_year_hears_it_at_once(
+    hass,
+    earlier,  # noqa: F811
+):
+    assert await async_setup_component(hass, "lovelace", {})
+    await put_dashboard(hass, "darts", speaks_with(PACK), "Darts")
+    assert (await notices(hass)).keys() == {("voice_over", PACK)}
 
 
 @pytest.mark.usefixtures("client", "socket")

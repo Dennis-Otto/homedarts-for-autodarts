@@ -10,6 +10,7 @@ from custom_components.homedarts.pack_use import (
     automations,
     boards,
     names,
+    speakers,
 )
 
 CARD = {"type": "custom:homedarts-scoreboard-card", "caller": True}
@@ -85,25 +86,41 @@ RECORDS = {"action": "homedarts.generate_voice_pack"}
 CHOSEN = {"data": {"pack": "{{ repeat.item }}"}}
 
 
+RECORDS_ZOE = RECORDS | {"data": {"pack": "Zoe"}}
+
+
 @pytest.mark.parametrize(
-    ("step", "records"),
+    ("step", "records", "speaks"),
     [
-        (SAYS, False),
-        ({"if": [], "then": [SAYS]}, False),
-        (SAYS | {"data": {"pack": "Zoe 2"}}, None),
-        (RECORDS | {"data": {"pack": "Zoe"}}, True),
+        (SAYS, False, True),
+        ({"if": [], "then": [SAYS]}, False, True),
+        (SAYS | {"data": {"pack": "Zoe 2"}}, None, False),
+        # It tells another one what to say.
+        ({"event": "say_it", "event_data": {"pack": "Zoe"}}, False, True),
+        (RECORDS_ZOE, True, False),
+        # What one records, it may say as well, here or in another branch.
+        ({"sequence": [RECORDS_ZOE, SAYS]}, True, True),
+        ({"if": [], "then": [RECORDS_ZOE], "else": [SAYS]}, True, True),
+        ({"sequence": [RECORDS_ZOE, SAYS | CHOSEN]}, True, True),
+        ({"sequence": [RECORDS_ZOE, SAYS | {"data": {"pack": "Kim"}}]}, True, False),
+        ({"variables": {"pack": "Zoe"}, "sequence": [RECORDS | CHOSEN]}, True, False),
         # A template chooses, so whatever stands there counts.
         (
             {"repeat": {"for_each": ["Zoe", "Kim"], "sequence": [RECORDS | CHOSEN]}},
             True,
+            False,
         ),
-        (SAYS | {"data": {"pack": "{{ 'Zoe' if now().hour > 20 else 'Kim' }}"}}, False),
-        (SAYS | {"data": {"pack": "{{ 'Kim' }}"}}, None),
+        (
+            SAYS | {"data": {"pack": "{{ 'Zoe' if now().hour > 20 else 'Kim' }}"}},
+            False,
+            True,
+        ),
+        (SAYS | {"data": {"pack": "{{ 'Kim' }}"}}, None, False),
         # The name of something else.
-        ({"action": "notify.notify", "data": {"message": "Zoe"}}, None),
+        ({"action": "notify.notify", "data": {"message": "Zoe"}}, None, False),
     ],
 )
-async def test_the_automations_and_scripts_with_a_voice(hass, step, records):
+async def test_the_automations_and_scripts_with_a_voice(hass, step, records, speaks):
     assert automations(hass, "Zoe") == []
     one = {"alias": "Caller", "triggers": [], "actions": [step]}
     script = {"evening": {"alias": "Evening", "sequence": [step]}}
@@ -111,12 +128,22 @@ async def test_the_automations_and_scripts_with_a_voice(hass, step, records):
     assert await async_setup_component(hass, "script", {"script": script})
     named = [] if records is None else [("Caller", records), ("Evening", records)]
     assert automations(hass, "Zoe") == named
+    assert speakers(hass, "Zoe") == (["Caller", "Evening"] if speaks else [])
     # One that has no state, such as while Home Assistant reads it anew.
     for entity in ("automation.caller", "script.evening"):
         hass.states.async_remove(entity)
     assert [name for name, _ in automations(hass, "Zoe")] == (
         ["automation.caller", "script.evening"] if named else []
     )
+
+
+async def test_what_only_lists_its_steps_as_action_says_nothing_with_it(hass):
+    """An automation may be written in the words of before."""
+    old = {"service": RECORDS["action"], "data": {"pack": "Zoe"}}
+    one = {"alias": "Recorder", "trigger": [], "action": [old]}
+    assert await async_setup_component(hass, "automation", {"automation": [one]})
+    assert automations(hass, "Zoe") == [("Recorder", True)]
+    assert speakers(hass, "Zoe") == []
 
 
 def test_a_name_inside_a_text_is_no_voice():

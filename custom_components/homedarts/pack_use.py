@@ -65,14 +65,29 @@ async def async_dashboards(hass: HomeAssistant, pack: str) -> list[str]:
 @callback
 def automations(hass: HomeAssistant, pack: str) -> list[tuple[str, bool]]:
     """The automations and scripts that name a pack, and whether they record it."""
+    return [(name, _records(config, pack)) for name, config in _naming(hass, pack)]
+
+
+@callback
+def speakers(hass: HomeAssistant, pack: str) -> list[str]:
+    """Those that speak with it: one may record a pack and say something with it as well."""
+    return [
+        name
+        for name, config in _naming(hass, pack)
+        if _speaks(config, pack) or not _records(config, pack)
+    ]
+
+
+@callback
+def _naming(hass: HomeAssistant, pack: str) -> list[tuple[str, Any]]:
+    """The automations and scripts that name a pack, each with what it does."""
     found = []
     for component in (hass.data.get(AUTOMATIONS), hass.data.get("script")):
         for entity in component.entities if component else ():
             config = getattr(entity, "raw_config", None)
             if names(config, pack) or _may_mean(config, pack):
                 state = hass.states.get(entity.entity_id)
-                name = state.name if state else entity.entity_id
-                found.append((name, _records(config, pack)))
+                found.append((state.name if state else entity.entity_id, config))
     return found
 
 
@@ -120,11 +135,25 @@ def _may_mean(config: Any, pack: str) -> bool:
 
 
 def _records(config: Any, pack: str) -> bool:
-    """Whether one of the steps, however deep, records a pack that the automation or the
-    script names: this one, or one that a template chooses."""
+    """Whether one of the steps records a pack that the automation or the script names."""
+    return RECORDS in _with(config, pack)
+
+
+def _speaks(config: Any, pack: str) -> bool:
+    """Whether one of them does something else with it."""
+    return any(action != RECORDS for action in _with(config, pack))
+
+
+def _with(config: Any, pack: str) -> Iterator[str]:
+    """The actions of the steps, however deep, that name a pack: this one, or one that a
+    template chooses."""
     if isinstance(config, dict):
-        step = config.get("action", config.get("service"))
-        return (step == RECORDS and (names(config, pack) or _open(config))) or any(
-            _records(value, pack) for value in config.values()
-        )
-    return isinstance(config, list) and any(_records(one, pack) for one in config)
+        action = config.get("action", config.get("service"))
+        # The list of the steps of an automation may have that name as well.
+        if isinstance(action, str) and (names(config, pack) or _open(config)):
+            yield action
+        for value in config.values():
+            yield from _with(value, pack)
+    elif isinstance(config, list):
+        for one in config:
+            yield from _with(one, pack)

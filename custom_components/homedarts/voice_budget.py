@@ -166,7 +166,7 @@ class Allowance:
     `show` is how much of the limit whole sentences may use in one evening, 0 for none, and
     `shown` what they have used in the one that ends at `dawn`. `refused` are the voices that
     the provider has refused, by their identifier, or by that and the model where another one
-    may do: nobody asks for one again without a tap."""
+    may do, see _keys: nobody asks for one again without a tap."""
 
     limit: int | None = None
     names: bool = False
@@ -203,9 +203,11 @@ class Allowance:
 
 def _keys(voice: Voice, model: str | None) -> tuple[str, str]:
     """What the refusal of a voice is kept under: that of the voice, which it has no more
-    with any model, and that of the voice with a model, which a plan may lack."""
+    with any model, and that of the voice with a model, which a plan may lack. An automation
+    names no model, and nobody knows which one its engine has taken, so that is one of its
+    own."""
     one = voice.voice or ""
-    return one, f"{one} {model}" if model else one
+    return one, f"{one} {model or ''}"
 
 
 @dataclass(frozen=True)

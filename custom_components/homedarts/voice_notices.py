@@ -34,7 +34,7 @@ from .engines import async_refusal
 from .household import VOICE_CHOSEN
 from .pack_files import Recipe, Voice, read_mark
 from .pack_recording import PACK_CHANGED, async_remember_day
-from .pack_use import async_dashboards, automations, boards
+from .pack_use import async_dashboards, boards, speakers
 from .voice_budget import VOICE_NOTED, Refusal
 from .voices import async_home, valid_pack, voice_folder
 
@@ -120,8 +120,10 @@ def _delete_others(hass: HomeAssistant, stay: Container[str]) -> None:
 
 async def _async_tell(hass: HomeAssistant) -> None:
     """Have the notice of every pack say what is so right now."""
+    if (voices := await _voices(hass)) is None:
+        return
     wanted = {}
-    for pack, voice, recipe in await _voices(hass):
+    for pack, voice, recipe in voices:
         await async_remember_day(hass, pack, voice, recipe)
         if refusal := await async_refusal(hass, voice, recipe):
             wanted[pack] = TEXTS[refusal]
@@ -138,22 +140,24 @@ async def _async_tell(hass: HomeAssistant) -> None:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
-async def _voices(hass: HomeAssistant) -> list[tuple[str, Voice, Recipe]]:
+async def _voices(hass: HomeAssistant) -> list[tuple[str, Voice, Recipe]] | None:
     """The packs that the integration recorded, each with its voice and how it is asked;
-    none without a board."""
+    none without a board, and None while their folder is away, as nobody knows then."""
     boards = hass.config_entries.async_entries(
         DOMAIN, include_ignore=False, include_disabled=False
     )
-    if not boards or (found := voice_folder(hass)) is None:
+    if not boards:
         return []
+    if (found := voice_folder(hass)) is None:
+        return None
     home = await async_home(hass)
     return await hass.async_add_executor_job(_recorded, found[1], home)
 
 
-def _recorded(voices: Path, home: str) -> list[tuple[str, Voice, Recipe]]:
-    """Runs in the executor."""
+def _recorded(voices: Path, home: str) -> list[tuple[str, Voice, Recipe]] | None:
+    """Runs in the executor. A share of the network may come later than Home Assistant."""
     if not voices.is_dir():
-        return []
+        return None
     marks = [
         (folder.name, read_mark(folder, home))
         for folder in sorted(voices.iterdir())
@@ -166,10 +170,10 @@ def _recorded(voices: Path, home: str) -> list[tuple[str, Voice, Recipe]]:
 
 async def _async_places(hass: HomeAssistant, pack: str) -> list[str]:
     """Where a pack speaks. An automation that only records it says nothing with it."""
-    spoken = [name for name, records in automations(hass, pack) if not records]
     page = CHOICES.get(hass.config.language.partition("-")[0], CHOICES["en"])
     chosen = [f"{board}: {page}" for board in boards(hass, pack)]
-    return [*await async_dashboards(hass, pack), *chosen, *sorted(spoken)]
+    spoken = sorted(speakers(hass, pack))
+    return [*await async_dashboards(hass, pack), *chosen, *spoken]
 
 
 @callback
