@@ -4,7 +4,7 @@
     'manual_0123456789abcdef0123456789abcdef_achievements': 'sensor.garage_achievements | - | enabled | - | badges | - | achievements | named',
     'manual_0123456789abcdef0123456789abcdef_achievements_enabled': 'switch.garage_unlock_achievements | config | enabled | - | - | - | achievements_enabled | named',
     'manual_0123456789abcdef0123456789abcdef_board_events': 'event.garage_events | - | enabled | - | - | - | board_events | named',
-    'manual_0123456789abcdef0123456789abcdef_darts_today': 'sensor.garage_darts_today | - | enabled | - | darts | total_increasing | darts_today | named',
+    'manual_0123456789abcdef0123456789abcdef_darts_today': 'sensor.garage_darts_today | - | enabled | - | darts | total | darts_today | named',
     'manual_0123456789abcdef0123456789abcdef_favourite_double': 'sensor.garage_favorite_double | - | enabled | - | - | - | favourite_double | named',
     'manual_0123456789abcdef0123456789abcdef_last_match': 'sensor.garage_last_match | - | enabled | timestamp | - | - | last_match | named',
     'manual_0123456789abcdef0123456789abcdef_last_throw': 'sensor.garage_last_dart | - | enabled | - | - | - | last_throw | named',

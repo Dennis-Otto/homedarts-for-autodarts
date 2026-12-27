@@ -311,6 +311,19 @@ def test_killer_goes_on_at_once_while_the_darts_of_who_left_are_in_the_board():
     assert up(games) == "Kim"
 
 
+def test_no_dart_counts_on_top_of_three_of_who_left():
+    """So there is no visit to undo either, and the next player still throws."""
+    games = games_of(501, FRIENDS[:3])
+    play(games, board(T20), board(T20, S20), board(T20, S20, S20))
+    leave(games, "Alex")
+    play(games, board(T20, S20, S20, S5), takeout(), board())
+    assert up(games) == "Sam" and not games.practice_snapshot()["undo"]
+    visit(games, S20)
+    assert up(games) == "Kim" and games.practice_snapshot()["undo"]
+    games.undo_visit(NOW)
+    assert up(games) == "Sam" and not games.practice_snapshot()["undo"]
+
+
 @pytest.mark.parametrize("second", ["Sam", "Kim"])
 def test_killer_ends_with_the_darts_of_the_first_of_two_who_left(second):
     """Whether the second one was up next or not: nobody has to throw once more."""

@@ -113,6 +113,8 @@ class Reports(Protocol):
         booked: list[Event] | None = None,
     ) -> None: ...
 
+    def take_back(self) -> None: ...
+
     def checkpoint(self) -> dict[str, Any]: ...
 
     def rewind(self, checkpoint: dict[str, Any]) -> None: ...
@@ -375,6 +377,10 @@ class BoardGames:
         self.training.bull_mode = self.bull_mode
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
+        for _ in range(self.training.withdrawn()):
+            changed = True
+            self.records.take_back(now.date())
+            self._reports.take_back()
         # The weekly report and the personal bests before they count a
         # completed visit, to undo it.
         reports = self._reports.checkpoint() if completed else {}
@@ -1361,6 +1367,7 @@ class BoardGames:
         except VisitRefused as err:
             raise ActionRefused(err.key, **err.placeholders) from err
         self.manual.extras = []
+        self.training.make_room(len(visit))
         for dart in visit:
             self.manual.add(dart, None, "manual")
 

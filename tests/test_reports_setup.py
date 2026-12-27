@@ -386,6 +386,24 @@ async def test_the_week_and_the_calendar_are_saved_while_the_board_plays(
     assert session["darts"] == 3
 
 
+async def test_a_dart_that_falls_out_leaves_the_stored_week(
+    hass, aioclient_mock, freezer, hass_storage
+):
+    """Nothing else happens with it that would save the week."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    for states, darts in (((board(T20), board(T20, S20)), 2), ((board(T20),), 1)):
+        for seen in states:
+            coordinator.async_receive("state", seen)
+        # The board says the same when Home Assistant asks for it.
+        aioclient_mock.clear_requests()
+        mock_board(aioclient_mock, state=states[-1])
+        freezer.tick(timedelta(seconds=SAVE_DELAY))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert stored(hass_storage, entry, "report")["counts"]["darts"] == darts
+
+
 async def test_x01_legs_bring_the_checkout_rate_of_the_week(hass, aioclient_mock):
     entry = await setup_local(hass, aioclient_mock, state=board())
     coordinator = entry.runtime_data.local

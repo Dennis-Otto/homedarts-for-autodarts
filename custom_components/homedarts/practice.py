@@ -1374,8 +1374,9 @@ class PracticeGame:
     @property
     def set_aside(self) -> bool:
         """Whether the darts on the board count for no visit of the game: the
-        leg, the match or the game began after them."""
-        return bool(self._visit) and self._skip >= len(self._visit)
+        leg, the match or the game began after them, or they are those of who left,
+        and one more that landed on three of them."""
+        return bool(self._visit) and not self._thrown()
 
     @property
     def kind(self) -> int | str | None:
@@ -1404,9 +1405,12 @@ class PracticeGame:
     def throws(self, dart: int | None = None) -> dict[str, str | None]:
         """Who throws the darts of an event: the name, if they have one, and that of
         the bot at the board. A `dart` of the visit, from 1, can be of a player who has
-        left the match since then."""
-        if self._gone is not None and dart is not None and dart <= self._skip:
+        left the match since then, and of who begins the next one with it. Between two
+        matches of a tournament, it is nobody's."""
+        if dart is not None and self._gone is not None and dart <= self._skip:
             return {"name": self._gone or None}
+        if dart is not None and self.mode.playing and self.over:
+            return {"name": None if self.hold else self._name(0)}
         bot = self.mode.playing and self.up == self.bot_seat
         return {"name": self.thrower, **({"bot_name": self.bot_name} if bot else {})}
 

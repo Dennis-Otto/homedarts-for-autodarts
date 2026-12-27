@@ -71,6 +71,9 @@ class Reports:
     def rewind(self, checkpoint):
         pass
 
+    def take_back(self, goal):
+        pass
+
     def forget(self, name):
         pass
 

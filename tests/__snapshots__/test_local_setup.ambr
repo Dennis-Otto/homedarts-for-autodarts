@@ -26,7 +26,7 @@
     'board-1_cameras_active': 'binary_sensor.autodarts_board_cameras_active | - | enabled | running | - | - | cameras_active | named',
     'board-1_connect': 'button.autodarts_board_connect_cloud_link | config | disabled | - | - | - | connect | named',
     'board-1_correction_rate': 'sensor.autodarts_board_detection_correction_rate | diagnostic | enabled | - | % | measurement | correction_rate | named',
-    'board-1_darts_today': 'sensor.autodarts_board_darts_today | - | enabled | - | darts | total_increasing | darts_today | named',
+    'board-1_darts_today': 'sensor.autodarts_board_darts_today | - | enabled | - | darts | total | darts_today | named',
     'board-1_detection': 'switch.autodarts_board_detection | - | enabled | - | - | - | detection | named',
     'board-1_detection_fps': 'sensor.autodarts_board_detection_frame_rate | diagnostic | disabled | - | fps | measurement | detection_fps | named',
     'board-1_disconnect': 'button.autodarts_board_disconnect_cloud_link | config | disabled | - | - | - | disconnect | named',

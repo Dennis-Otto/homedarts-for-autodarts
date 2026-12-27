@@ -1,13 +1,12 @@
 """Tournaments: the draw, the schedule, the table, the bracket and the flow of matches."""
 
 import json
+import random
 from datetime import UTC, datetime, timedelta
-from itertools import combinations, pairwise
+from itertools import combinations, pairwise, product
 from unittest.mock import patch
 
 import pytest
-from hypothesis import given
-from hypothesis import strategies as st
 
 from custom_components.homedarts.errors import ActionRefused
 from custom_components.homedarts.practice import PracticeGame, valid_settings
@@ -795,26 +794,31 @@ def test_the_sensor_states_cover_every_stage():
     assert len(STATES) == len(set(STATES))
 
 
-@given(
-    data=st.data(),
-    fmt=st.sampled_from([ROUND_ROBIN, KNOCKOUT]),
-    third_place=st.booleans(),
-    outcomes=st.lists(st.booleans(), min_size=32, max_size=32),
-)
+# Every tournament that there is: its format, its players and whether two of them play for
+# the third place, which needs four. The small ones run with several results.
+SHAPES = [
+    *product(
+        [ROUND_ROBIN], range(MIN_ENTRANTS, MAX_ROUND_ROBIN + 1), [False], range(4)
+    ),
+    *product([KNOCKOUT], range(MIN_ENTRANTS, MAX_ENTRANTS + 1), [False], [0]),
+    *product([KNOCKOUT], range(4, MAX_ENTRANTS + 1), [True], [1]),
+]
+
+
+@pytest.mark.parametrize(("fmt", "count", "third_place", "seed"), SHAPES)
 def test_every_tournament_ends_with_every_match_played(
-    data, fmt, third_place, outcomes
+    monkeypatch, fmt, count, third_place, seed
 ):
-    count = data.draw(
-        st.integers(
-            MIN_ENTRANTS, MAX_ROUND_ROBIN if fmt == ROUND_ROBIN else MAX_ENTRANTS
-        )
-    )
     tournament, practice = director(count, fmt=fmt, third_place=third_place)
-    choices = iter(outcomes)
-    events = play_out(tournament, practice, winner=lambda names: int(next(choices)))
+    # With the dart that wins a match, the game books it in a copy of itself to tell the
+    # numbers of the players: most of the time of a match, and test_match_summary.py
+    # looks at them.
+    monkeypatch.setattr(practice, "_settled", lambda now: [])
+    chance = random.Random(f"{fmt} {count} {seed}")
+    events = play_out(tournament, practice, winner=lambda names: chance.randrange(2))
     finished = [kind for kind, _ in events].count("tournament_match_finished")
     expected = count * (count - 1) // 2 if fmt == ROUND_ROBIN else count - 1
-    expected += int(fmt == KNOCKOUT and third_place and count >= 4)
+    expected += int(third_place)
     assert finished == expected == tournament.snapshot()["matches_total"]
     assert all(match.winner is not None for match in tournament.tournament.matches)
     podium = tournament.tournament.podium()

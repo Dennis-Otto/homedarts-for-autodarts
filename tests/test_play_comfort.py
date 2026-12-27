@@ -315,6 +315,123 @@ async def test_undo_the_last_visit_to_correct_it(hass, aioclient_mock):
     assert training["visits"] == 1
 
 
+def attributes(hass, key: str) -> dict:
+    return hass.states.get(entity_id(hass, "sensor", key)).attributes
+
+
+def counted(hass, coordinator) -> set[int]:
+    """The darts of the day, of the week and of the session, which all count each
+    dart once."""
+    return {
+        int(state(hass, "sensor", "darts_today")),
+        int(state(hass, "sensor", "weekly_report")),
+        int(state(hass, "sensor", "training_darts")),
+    }
+
+
+async def test_every_dart_counts_once(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await start(hass, "501", players=["Alex", "Lea"])
+    receive(coordinator, board(T20), board(), board(S20), board())
+    await hass.async_block_till_done()
+    assert counted(hass, coordinator) == {2}
+    # Lea's dart comes back, then makes way for Alex's, and Lea throws again.
+    await act(hass, "undo_visit")
+    assert counted(hass, coordinator) == {2}
+    await act(hass, "undo_visit")
+    assert counted(hass, coordinator) == {1}
+    await act(hass, "next_player")
+    receive(coordinator, board(S20), board())
+    await hass.async_block_till_done()
+    assert counted(hass, coordinator) == {2}
+    # A dart falls out of the board, and the player enters it by hand.
+    receive(coordinator, board(T20), board(T20, S20), board(T20))
+    await hass.async_block_till_done()
+    assert counted(hass, coordinator) == {3}
+    await switch(hass, "practice_manual_entry", True)
+    await act(hass, "throw_dart", segment="S20")
+    assert counted(hass, coordinator) == {4}
+
+
+async def test_the_daily_goal_is_announced_once(hass, aioclient_mock):
+    """The light show runs once, also when the dart that reached the goal falls out and
+    lands again, or comes back after an undo; and the week counts the day once."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await set_number(hass, "training_daily_goal", 2)
+    await start(hass, "501", players=["Alex", "Lea"])
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20), board(), board(S20), board(), board(S20))
+    receive(coordinator, board(), board(S20), board())
+    await hass.async_block_till_done()
+    for _ in range(3):
+        await act(hass, "undo_visit")
+    goal = attributes(hass, "darts_today")
+    assert (counted(hass, coordinator), goal["goal_reached"]) == ({2}, True)
+    await act(hass, "undo_visit")
+    goal = attributes(hass, "darts_today")
+    assert (counted(hass, coordinator), goal["goal_reached"]) == ({1}, False)
+    await act(hass, "next_player")
+    receive(coordinator, board(S20), board(), board(S20), board(S20, T20), board(S20))
+    receive(coordinator, board(S20, T20), board())
+    await hass.async_block_till_done()
+    assert kinds(events).count("daily_goal_reached") == 1
+    assert counted(hass, coordinator) == {4}
+    week = attributes(hass, "weekly_report")
+    assert week["daily_goals"] == 1
+
+
+async def test_the_darts_of_the_day_count_from_midnight(hass, aioclient_mock, freezer):
+    """For the long-term statistics, which start over with every day."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-10-14T23:30:00+00:00")
+    await setup_local(hass, aioclient_mock, state=board())
+    darts = attributes(hass, "darts_today")
+    assert darts["state_class"] == "total"
+    assert darts["last_reset"] == "2026-10-15T00:00:00+02:00"
+
+
+async def test_a_score_takes_the_place_of_the_darts_entered_one_by_one(
+    hass, aioclient_mock
+):
+    """Also with fewer darts than those: they are no visit of their own, and the score
+    is not the next player's."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await start(hass, "101", players=["Alex", "Lea"], start_scores=[40, 101], legs=3)
+    await switch(hass, "practice_manual_entry", True)
+    for _ in range(2):
+        await act(hass, "throw_dart", segment="MISS")
+    await act(hass, "enter_visit", score=0, darts=3)
+    await act(hass, "enter_visit", score=60)
+    # Alex takes both back: it was the double 20 with the first dart.
+    await act(hass, "undo_visit")
+    await act(hass, "undo_visit")
+    assert counted(hass, coordinator) == {3}
+    events = record(hass, coordinator)
+    await act(hass, "enter_visit", score=40, darts=1)
+    assert kinds(events).count("visit_completed") == 1
+    assert dict(events)["leg_won"]["name"] == "Alex"
+    assert [one.match_legs for one in coordinator.games.practice.players] == [1, 0]
+    assert counted(hass, coordinator) == {1}
+
+
+async def test_a_score_after_three_darts_is_a_visit_of_its_own(hass, aioclient_mock):
+    """`visit_thrown` told of those darts, not of the score, so a caller still has to
+    say it."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await start(hass, "101", players=["Alex", "Lea"], start_scores=[40, 101])
+    await switch(hass, "practice_manual_entry", True)
+    events = record(hass, coordinator)
+    for _ in range(3):
+        await act(hass, "throw_dart", segment="MISS")
+    await act(hass, "enter_visit", score=40, darts=1)
+    (visit,) = [details for kind, details in events if kind == "visit_completed"]
+    assert (visit["score"], visit["thrown"]) == (40, False)
+
+
 async def test_nothing_to_undo(hass, aioclient_mock):
     entry = await setup_local(hass, aioclient_mock, state=board())
     coordinator = entry.runtime_data.local

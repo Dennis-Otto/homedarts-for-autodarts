@@ -180,7 +180,7 @@ Totals use the state class *total*, with the start of the session as `last_reset
 
 ## Personal bests, streak and daily goal
 
-Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts still count for the day, the streak and the daily goal.
+Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts are the current visit again and still count for the day, the streak and the daily goal. Darts that a further undo takes away, and one that the board takes back, count for none of them any more.
 
 | Record | Best value | From |
 | --- | --- | --- |
@@ -197,7 +197,7 @@ Home Assistant keeps your best values, the days you trained and your darts per d
 | Entity | Type | Description |
 | --- | --- | --- |
 | Last personal best | Sensor, timestamp | When the last personal best fell; *unknown* before the first. Attributes: its `record`, `value`, `previous` and `name`, and every record's best value under its key, such as `highest_checkout`. |
-| Darts today | Sensor, darts, total | Darts detected today; starts from 0 at midnight. |
+| Darts today | Sensor, darts, total | Darts detected today; starts from 0 at midnight, with midnight as `last_reset`. |
 | Training streak | Sensor, duration in days | Days in a row with at least one dart. It stays until a whole day passes without darts. |
 | Daily goal | Number, darts, *Configuration* | Darts to throw every day, 0–2000 in steps of 10; `0`, the default, sets no goal. When today's darts reach it, `daily_goal_reached` fires once. |
 

@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -202,17 +203,117 @@ def test_a_renamed_player_takes_the_records_along():
     assert records.stored()["latest"] is None
 
 
+def day_of(records: PersonalRecords) -> tuple:
+    return records.darts_today, records.streak, records.best_streak, records.last_day
+
+
+def test_a_dart_that_was_none_leaves_the_day():
+    records, day = PersonalRecords(), MONDAY.date()
+    darts(records, 1)
+    tuesday = MONDAY + timedelta(days=1)
+    records.set_goal(2, tuesday.date())
+    darts(records, 2, tuesday)
+    assert day_of(records) == (2, 2, 2, tuesday.date())
+    # Without its second dart, the day has not reached its goal, and without its first
+    # one, it was no training day.
+    records.take_back(tuesday.date())
+    assert records.snapshot(tuesday.date())["goal_reached"] is False
+    for _ in range(2):
+        records.take_back(tuesday.date())
+        assert day_of(records) == (0, 1, 1, day)
+    # The next dart begins it again.
+    darts(records, 2, tuesday)
+    assert records.snapshot(tuesday.date())["goal_reached"] is True
+    assert day_of(records) == (2, 2, 2, tuesday.date())
+
+
+def test_the_goal_is_announced_once_a_day_whatever_happens_to_its_darts():
+    records, day = PersonalRecords(), MONDAY.date()
+    records.set_goal(3, day)
+    darts(records, 2)
+    checkpoint = records.checkpoint()
+    assert [kind for kind, _ in darts(records, 1)] == ["daily_goal_reached"]
+    # It falls out of the board and lands again, or an undo takes it away.
+    records.take_back(day)
+    assert (darts(records, 1), records.goal_day) == ([], day)
+    records.rewind(checkpoint)
+    assert (records.darts_today, records.goal_day) == (2, None)
+    again = PersonalRecords()
+    again.restore(records.stored())
+    # The same goal once more is nothing new, and neither is a lower one.
+    for goal in (3, 2, 3):
+        again.set_goal(goal, day)
+    assert darts(again, 1) == []
+    assert again.snapshot(day)["goal_reached"] is True
+    # A higher one is, and so is the next day.
+    again.set_goal(4, day)
+    assert [kind for kind, _ in darts(again, 1)] == ["daily_goal_reached"]
+    tuesday = MONDAY + timedelta(days=1)
+    assert [kind for kind, _ in darts(again, 4, tuesday)] == ["daily_goal_reached"]
+
+
+@pytest.mark.parametrize("told", [None, [], ["2026-13-01", "x"], "soon"])
+def test_a_store_that_does_not_say_which_goal_was_announced(told):
+    """One of an earlier version: the day that has reached its goal has heard of it."""
+    records, day = PersonalRecords(), MONDAY.date()
+    records.set_goal(2, day)
+    darts(records, 2)
+    old = {key: one for key, one in records.stored().items() if key != "told"}
+    again = PersonalRecords()
+    again.restore(old if told is None else {**old, "told": told})
+    again.take_back(day)
+    assert len(darts(again, 1)) == (0 if told is None else 1)
+
+
+def test_the_day_before_survives_a_restart_and_a_merge():
+    records = PersonalRecords()
+    darts(records, 1)
+    tuesday = MONDAY + timedelta(days=1)
+    darts(records, 1, tuesday)
+    # The longest streak of another board is longer, also without today.
+    other = PersonalRecords()
+    other.best_streak = 7
+    records.merge(other)
+    again = PersonalRecords()
+    again.restore(records.stored())
+    again.take_back(tuesday.date())
+    assert day_of(again) == (0, 1, 7, MONDAY.date())
+    # A store of an earlier version doesn't know the day before: a streak tells it.
+    old = {key: one for key, one in records.stored().items() if key != "before"}
+    again.restore(old)
+    again.take_back(tuesday.date())
+    assert day_of(again) == (0, 1, 7, MONDAY.date())
+    again.restore({**old, "streak": 1})
+    again.take_back(tuesday.date())
+    assert day_of(again) == (0, 0, 7, None)
+
+
+def test_an_undo_brings_the_day_back_as_the_visit_left_it():
+    """Its darts are on the board again; those of the visits after it are gone."""
+    records, day = PersonalRecords(), MONDAY.date()
+    records.set_goal(5, day)
+    darts(records, 3)
+    checkpoint = records.checkpoint()
+    assert darts(records, 3)[0][0] == "daily_goal_reached"
+    records.rewind(checkpoint)
+    assert (records.darts_today, records.goal_day) == (3, None)
+    # The goal is another one since: the day has reached it already.
+    records.set_goal(2, day)
+    records.rewind(checkpoint)
+    assert (records.darts_today, records.goal_day) == (3, day)
+
+
 def test_an_undone_visit_takes_back_its_bests_but_not_its_darts():
     records, day = PersonalRecords(), MONDAY.date()
     records.set_goal(3, day)
     leg = {"game": 501, "name": "Alex", "darts": 24, "checkout": 40, "double_out": True}
     records.observe("visit_completed", {"darts": 3, "score": 100}, MONDAY)
     records.observe("leg_won", leg, MONDAY)
+    darts(records, 3)
     checkpoint = records.checkpoint()
     # The checkpoint is a copy, which a change of the records leaves alone.
     records.forget("Alex")
     # A misread visit and a winning visit that the players undo.
-    darts(records, 3)
     records.observe("visit_completed", {"darts": 3, "score": 180}, MONDAY)
     records.observe("leg_won", {**leg, "darts": 9, "checkout": 121}, MONDAY)
     assert records.latest["record"] == "fewest_darts_501"
