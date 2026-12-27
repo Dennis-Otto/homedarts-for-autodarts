@@ -9,6 +9,10 @@ export const media = [];
 export const fonts = new Set();
 export const observers = new Set();
 
+// A drawing takes no time, unless a test says how long: on a busy computer it takes longer than
+// HomeDarts lets a skin draw, and the console then says so in the middle of any test.
+performance.now = () => 0;
+
 // Frames come when a test asks for them.
 let frames = [];
 let time = 0;

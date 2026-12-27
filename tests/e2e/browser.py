@@ -5294,7 +5294,13 @@ def leaves_the_hand(page: Page, host: Locator) -> None:
     # The answer to the first drag of a slider comes in the middle of the second one.
     host.locator("[data-key='where true']").click()
     slider = host.locator("[data-key='setting glow']")
-    slider.scroll_into_view_if_needed()
+    expect(slider).to_be_visible()
+    # An answer of the board may draw the page anew at any moment, so one look at it finds the
+    # slider and scrolls to it.
+    host.evaluate(
+        """(host) => host.shadowRoot.querySelector("[data-key='setting glow']")
+          .scrollIntoView({ block: "center" })"""
+    )
     box = slider.bounding_box()
     assert box
     y = box["y"] + box["height"] / 2
@@ -5845,7 +5851,10 @@ def strategy_editor(browser: Browser) -> None:
     settings.scroll_into_view_if_needed()
     often = settings.locator("input[name=often]:checked")
     before = often.get_attribute("value")
+    # The answer of the board draws all of it anew, which would take the next choice away.
+    drawn = settings.locator("fieldset").element_handle()
     settings.locator("input[name=often][value=always]").check(force=True)
+    drawn.wait_for_element_state("hidden")
     expect(often).to_have_attribute("value", "always")
     settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
     settings.locator("[data-sure=no]").click()
