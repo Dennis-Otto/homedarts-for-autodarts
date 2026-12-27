@@ -9,8 +9,15 @@
           "takeover": "Boards der Integration Autodarts übernehmen",
           "discover": "Boards im Netzwerk suchen",
           "local": "Board-Adresse eingeben",
-          "manual": "Dartscheibe ohne Autodarts: jeden Dart selbst eingeben",
-          "bluetooth_board": "Dartscheibe über Bluetooth (experimentell)"
+          "manual": "Dartscheibe ohne Autodarts",
+          "bluetooth_board": "Dartscheibe über Bluetooth"
+        },
+        "menu_option_descriptions": {
+          "takeover": "Verlauf, Statistiken und Dashboards bleiben erhalten.",
+          "discover": "Fragt den Suchdienst von Autodarts, welche Boards es bei dir gibt.",
+          "local": "Die IP-Adresse des PCs, auf dem der Board Manager läuft.",
+          "manual": "Du gibst jeden Dart selbst ein.",
+          "bluetooth_board": "Experimentell: Die Scheibe meldet ihre Darts selbst, ohne Autodarts."
         }
       },
       "reconfigure": {
@@ -93,8 +100,8 @@
       }
     },
     "error": {
-      "invalid_host": "Gib nur eine IP-Adresse oder einen Hostnamen ein.",
-      "cannot_connect_local": "Der lokale Board Manager ist nicht erreichbar oder liefert keine gültigen Daten.",
+      "invalid_host": "Gib nur eine IP-Adresse oder einen Hostnamen ein, zum Beispiel 192.168.1.50.",
+      "cannot_connect_local": "Unter dieser Adresse antwortet kein Board Manager. Ist der Board-PC an, und läuft der Board Manager? Die Adresse stimmt, wenn dein Browser sie mit dem Port am Ende öffnet, zum Beispiel 192.168.1.50:3180.",
       "board_not_configured": "Im Board Manager ist noch keine Board-ID eingerichtet. Schließe dort zuerst die Einrichtung des Boards ab.",
       "no_boards_found": "Es wurden keine neuen Boards automatisch gefunden. Gib stattdessen die Board-Adresse ein.",
       "discovery_failed": "Die Board-Suche ist gerade nicht erreichbar. Gib stattdessen die Board-Adresse ein.",
@@ -115,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Das Board ist eingerichtet. Für ein fertiges Dashboard mit Anzeigetafel, Training und Statistik öffne [Einstellungen → Dashboards](/config/lovelace/dashboards), wähle **Dashboard hinzufügen** und dann **HomeDarts**."
+      "default": "Das Board ist eingerichtet. Als Nächstes kommt das Dashboard mit Anzeigetafel, Training und Statistik: Öffne [Einstellungen → Dashboards](/config/lovelace/dashboards), wähle **Dashboard hinzufügen** und ganz unten **HomeDarts**. Danach findest du es in der Seitenleiste."
     }
   },
   "options": {
@@ -571,6 +578,27 @@
           "friday": "Freitag",
           "saturday": "Samstag",
           "sunday": "Sonntag"
+        }
+      },
+      "practice_bot": {
+        "name": "Übungsspiel Bot",
+        "state": {
+          "off": "Kein Bot",
+          "adaptive": "Passt sich dir an",
+          "first_time": "Zum allerersten Mal",
+          "beginner": "Anfänger",
+          "pub": "Kneipe",
+          "club": "Verein",
+          "pro": "Profi",
+          "level": "Eigene Stärke"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Übungsspiel Bot-Laune",
+        "state": {
+          "kind": "Lass mich öfter gewinnen",
+          "even": "Auf Augenhöhe",
+          "tough": "Fordere mich heraus"
         }
       },
       "practice_golf_holes": {
@@ -1070,6 +1098,36 @@
     "voice_pack_failed": {
       "message": "Das Voice-Pack {pack} konnte nicht erzeugt werden: {error}"
     },
+    "voice_pack_limit": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst, nächsten Monat oder mit einem höheren Limit."
+    },
+    "voice_pack_limit_later": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest kommt nächsten Monat von selbst."
+    },
+    "voice_sample_limit": {
+      "message": "Diese Engine darf in diesem Monat {limit} Zeichen sprechen, und eine neue Hörprobe passt nicht mehr hinein. Was du schon gehört hast, kostet beim nächsten Mal nichts."
+    },
+    "voice_pack_no_limit": {
+      "message": "Diese Stimme kann Geld kosten. Setz zuerst ein Limit für den Monat, damit HomeDarts nie mehr aufnimmt, als du willst."
+    },
+    "voice_pack_no_credits": {
+      "message": "Bei ElevenLabs reicht das Guthaben nicht für die nächste Ansage. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "Bei ElevenLabs reicht das Guthaben nicht für die nächste Ansage. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, sobald dein Konto wieder Guthaben hat."
+    },
+    "voice_pack_stopped": {
+      "message": "Du hast die Aufnahme angehalten. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst."
+    },
+    "voice_pack_stopped_later": {
+      "message": "Du hast die Aufnahme angehalten. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, während niemand spielt."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs nimmt den Schlüssel nicht mehr an, den Home Assistant hat. Gib unter Einstellungen, Geräte & Dienste, ElevenLabs einen neuen ein."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
+    },
     "unknown_person": {
       "message": "Es gibt keine Person {person} in Home Assistant."
     },
@@ -1194,7 +1252,7 @@
       "message": "Es gibt keine Aufnahme zum Zurücknehmen. Zurücknehmen geht für die letzte abgeschlossene Aufnahme, solange kein Dart im Board steckt und sich weder das Spiel noch die Trainingssession seitdem geändert haben."
     },
     "invalid_bot_level": {
-      "message": "Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 20 bis 120."
+      "message": "Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 5 bis 120."
     },
     "bot_seat": {
       "message": "Mit dem Bot spielen bis zu drei Spieler: Der Bot nimmt den vierten Platz ein."
@@ -1658,6 +1716,10 @@
           }
         }
       }
+    },
+    "voice_unlimited": {
+      "title": "Eine Stimme von {engine} wird ohne Limit aufgenommen",
+      "description": "Eine Automation oder ein Skript nimmt mit {engine} ein Voice-Pack auf. Diese Stimme kann Geld kosten, und niemand hat gesagt, wie viel es sein darf. Setz ein Limit für den Monat: im Feld **Limit** der Aktion *Voice-Pack erzeugen* oder neben dem Pack in den Einstellungen des Callers. HomeDarts nimmt dann in einem Monat nie mehr Zeichen auf."
     }
   },
   "services": {
@@ -1757,9 +1819,17 @@
           "name": "Gotcha-Zielpunktzahl",
           "description": "Die Punktzahl, bis zu der Gotcha zählt, 101 bis 1001; der Out-Modus entscheidet, wie es endet."
         },
+        "bot": {
+          "name": "Bot",
+          "description": "Gegen wen du in X01 und den Cricket-Spielen spielst: gegen einen, der sich dir anpasst und nach jeder Aufnahme etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi. Nicht zusammen mit der Bot-Stärke."
+        },
+        "bot_mood": {
+          "name": "Bot-Laune",
+          "description": "Wie der Bot, der sich anpasst, gegen dich spielt: Er lässt dich öfter gewinnen, spielt auf Augenhöhe oder fordert dich heraus. Das gilt auch für die nächsten Spiele."
+        },
         "bot_level": {
           "name": "Bot-Stärke",
-          "description": "Gegen den Bot spielen, in X01 und den Cricket-Spielen: der 3-Dart-Average, den er spielt, 20 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern."
+          "description": "Gegen den Bot spielen, in X01 und den Cricket-Spielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."
         }
       }
     },
@@ -1937,7 +2007,7 @@
     },
     "generate_voice_pack": {
       "name": "Voice-Pack erzeugen",
-      "description": "Nimmt ein Voice-Pack für den Caller mit einer Text-to-Speech-Engine auf, etwa Piper für eine Stimme, die zu Hause bleibt: jede Punktzahl von 0 bis 180, keine Punkte, das Game shot und das Match, was ein Spieler braucht, und jeden Dart, unter den Dateinamen der Voice-Packs von darts-caller in homedarts/voices des Medienordners. Das dauert einige Minuten, ein Pack nach dem anderen, und ersetzt ein Pack, das die Aktion vorher erzeugt hat, nie eines, das du dorthin kopiert hast. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
+      "description": "Nimmt ein Voice-Pack für den Caller mit einer Text-to-Speech-Engine auf, etwa Piper für eine Stimme, die zu Hause bleibt: jede Punktzahl von 0 bis 180, keine Punkte, das Game shot und das Match, was ein Spieler braucht, und jeden Dart, unter den Dateinamen der Voice-Packs von darts-caller in homedarts/voices des Medienordners. Das dauert einige Minuten, ein Pack nach dem anderen, und ersetzt ein Pack, das die Aktion vorher erzeugt hat, nie eines, das du dorthin kopiert hast. Nur für Administratoren; Automationen können sie ebenfalls nutzen. Mit einer Engine, die Geld kosten kann, etwa ElevenLabs, nimmt sie nur auf, was dem Pack fehlt, innerhalb des Limits für den Monat, und nennt in der Antwort die gezählten Zeichen.",
       "fields": {
         "tts_entity": {
           "name": "Text-to-Speech-Engine",
@@ -1958,6 +2028,10 @@
         "feeling": {
           "name": "Gefühl",
           "description": "Optional. Wie die Ansagen klingen: sachlich wie früher, lebendig mit den Stimmungen der großen Momente und mehreren Fassungen davon, oder wie auf einer Party, wo jede Ansage noch etwas mehr hat."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Optional, für eine Engine, die Geld kosten kann, etwa ElevenLabs. Wie viele Zeichen sie in einem Monat sprechen darf, mit allen ihren Stimmen. Ein Limit, das es schon gibt, gilt ebenfalls, und bei 0 wird nichts aufgenommen."
         }
       }
     },
@@ -2303,6 +2377,24 @@
         "jdc_challenge": "JDC Challenge",
         "singles": "Singles-Training",
         "treble_20": "99 auf Triple 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "Kein Bot",
+        "adaptive": "Passt sich dir an",
+        "first_time": "Zum allerersten Mal",
+        "beginner": "Anfänger",
+        "pub": "Kneipe",
+        "club": "Verein",
+        "pro": "Profi"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Lass mich öfter gewinnen",
+        "even": "Auf Augenhöhe",
+        "tough": "Fordere mich heraus"
       }
     },
     "world_order": {

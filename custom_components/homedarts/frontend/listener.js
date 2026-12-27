@@ -5,10 +5,10 @@
 
 // When a page asks again that Home Assistant had no answer for, such as while it starts: at first
 // and at the latest, in milliseconds.
-const AGAIN = { first: 2000, last: 60_000 };
+const ASKS_AGAIN = { first: 2000, last: 60_000 };
 
 // Nothing waits for the end of it, and Home Assistant may be gone by then.
-async function over(end) {
+async function endQuietly(end) {
   try {
     await end?.();
   } catch {
@@ -24,7 +24,7 @@ export class Listener {
     this.stop = null;
     this.asked = null;
     this.timer = null;
-    this.wait = AGAIN.first;
+    this.wait = ASKS_AGAIN.first;
   }
 
   // The board that is heard here from now on, by its device; null for none.
@@ -33,8 +33,8 @@ export class Listener {
     if (own === this.connection && (!own || device === this.device)) return;
     this.connection?.removeEventListener?.("ready", this.again);
     clearTimeout(this.timer);
-    over(this.stop);
-    Object.assign(this, { connection: own, device, stop: null, asked: null, wait: AGAIN.first });
+    endQuietly(this.stop);
+    Object.assign(this, { connection: own, device, stop: null, asked: null, wait: ASKS_AGAIN.first });
     own?.addEventListener?.("ready", this.again);
     if (own) this.ask();
   }
@@ -57,14 +57,14 @@ export class Listener {
     } catch {
       if (this.asked !== asked) return;
       this.timer = setTimeout(() => this.ask(), this.wait);
-      this.wait = Math.min(2 * this.wait, AGAIN.last);
+      this.wait = Math.min(2 * this.wait, ASKS_AGAIN.last);
       return;
     }
     if (this.asked !== asked) {
-      over(end);
+      endQuietly(end);
       return;
     }
     this.stop = end;
-    this.wait = AGAIN.first;
+    this.wait = ASKS_AGAIN.first;
   }
 }

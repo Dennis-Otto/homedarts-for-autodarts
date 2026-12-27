@@ -27,6 +27,7 @@ from custom_components.homedarts.board import (
     aim_point,
     bed_name,
     distance_mm,
+    measured_mm,
     segment_at,
     top_bed,
 )
@@ -64,7 +65,7 @@ def test_every_module_uses_the_one_board():
     assert bot.bed_name is aim.bed_name is services.bed_name is bed_name
     assert scoring.bed_name is training.bed_name is bed_name
     assert bot.top_bed is cricket.top_bed is top_bed
-    assert party.distance_mm is practice.distance_mm is distance_mm
+    assert party.measured_mm is practice.measured_mm is measured_mm
     assert aim.SECTORS is SECTORS and party.TREBLE_MM is TREBLE_MM
 
 

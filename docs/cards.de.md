@@ -252,7 +252,7 @@ show_system: false
 
 <img src="images/de/scoreboard.webp" alt="Animation: die Anzeigetafel in einem 501-Match. Nach jeder Aufnahme wechselt der Wurf zwischen Alex und Sam, und Alex checkt 141 mit T20 T19 D12 zum Matchgewinn" width="760">
 
-- **Trainingspläne:** Ohne Spiel auf dem Board ist der [Plan des Tages](games.de.md#trainingspläne) nur einen Tipp entfernt, oder zuerst das Training für deine schwächste Fähigkeit, sobald sie bekannt ist. Während eines Plans nennt die Kopfzeile den Schritt, etwa *Schritt 2 von 4: Bob's 27*, mit *Überspringen* und *Stoppen*. Die Live-Karte zeigt denselben Schritt und dieselben Tasten.
+- **Trainingspläne:** Ohne Spiel auf dem Board ist der [Plan des Tages](games.de.md#trainingspläne) nur einen Tipp entfernt, oder zuerst das Training für deine schwächste Fähigkeit, sobald sie bekannt ist. Während eines Plans nennt die Kopfzeile den Schritt, etwa *Schritt 2 von 4: Bob's 27*, mit *Überspringen* und *Stoppen*, und danach zeigt die Anzeigetafel, [was der Plan gebracht hat](games.de.md#trainingspläne): jeden Schritt mit seiner Zahl, deinem Bestwert davor und jedem neuen Bestwert. Die Live-Karte zeigt denselben Schritt und dieselben Tasten.
 - **X01:** eine Kachel pro Spieler mit Restpunkten, Legs, Sätzen und Average. Der Spieler am Board ist hervorgehoben und bekommt den Checkout-Weg, das Überwerfen oder das Game shot; wo kein Checkout möglich ist, den [Stellwurf](entities.de.md#stellwürfe) mit dem Rest, den er stellt, etwa *T20 T20 S17 Rest 32*. Spieler mit eigenen [Startpunkten](entities.de.md#teams-und-startpunkte) zeigen sie neben dem Namen, der [Bot](entities.de.md#bot) seine Stärke.
 - **Teams:** im Team-Match zwei Team-Kacheln wie *Alex & Kim* gegen *Sam & Lea*, mit dem gemeinsamen Rest, dem Average jedes Partners und dem Partner am Board in Fettschrift. Das Banner nennt das Siegerteam.
 - **Cricket:** eine große Kreidetafel mit den Marks aller Spieler, den Punkten und den Marks pro Runde; die nächste offene Zahl steht in der Ecke oben links, über den Zahlen, und in einem Match rahmt die Spalte des Spielers am Board grün, wo ein Dart punktet, und gelb, was er schließen sollte. Tactics füllt sie von 20 bis 10 in kleinerer Schrift, Wild Mouse ergänzt Zeilen für Doubles, Triples und 3 in a Bed, Cut-Throat Cricket erinnert daran, dass die wenigsten Punkte gewinnen, Random Cricket zeigt die Zahlen, die das Leg gezogen hat, Hidden Cricket ein Fragezeichen für jede Zahl, die noch kein Dart gefunden hat, und ein Team-Match hat eine Spalte pro Team.
@@ -305,7 +305,7 @@ Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spiele
     - **Auswählen:** Tippe auf einen Namen, um den Spieler hinzuzufügen, auf ▲ und ▼, um ihn zu verschieben, und auf ✕, um ihn zu entfernen. Die Namen kommen aus den Spielerprofilen und den Namensfeldern der Spieler; Spieler, die [mit einer Person verknüpft](entities.de.md#spieler-mit-einer-person-verknüpfen-homedartslink_player) sind, die zu Hause ist, stehen vorn, mit ihrem Bild und ⌂.
     - **Ein neuer Name oder ein Gast:** Tippe einen neuen Namen ein oder füge einen Gast ohne Namen hinzu; ein getippter Name kommt so hinein, wie die Integration ihn behält, ohne geschweifte Klammern, Prozentzeichen und Rauten (*Tom #2* spielt als *Tom 2*), und nur einmal, gleich in welcher Groß- und Kleinschreibung (*WEISS* ist *Weiß*). Ein Name, der schon in der Liste steht, bleibt im Feld, mit dem Grund über der Starttaste. Ist niemand gewählt, wirft ein Spieler ohne Namen.
     - **Ein eigener Dart:** Ein Tipp auf den kleinen Dart neben einem Namen oder einem Gast [zieht ihn an](tricks.de.md#dein-eigener-dart).
-    - **Der Bot:** Bei X01 und den Cricket-Spielen setzt *+ Bot* den [Bot](entities.de.md#bot) nach den Spielern dazu, mit Stärke 60; − und + ändern seine Stärke in Zehnerschritten von 20 bis 120, und ✕ schickt ihn nach Hause. Mit dem Bot spielen bis zu drei Spieler.
+    - **Der Bot:** Bei X01 und den Cricket-Spielen setzt *+ Bot* den [Bot](entities.de.md#bot) nach den Spielern dazu, und ✕ schickt ihn nach Hause. Unter den Spielern wählst du, wer er ist: einer, der [sich dir anpasst](games.de.md#gegen-den-bot-spielen), mit seiner Laune, oder ein Spieler von *Zum allerersten Mal* bis *Profi*. *Average selbst einstellen* öffnet seine Stärke als Zahl, mit − und + in Zehnerschritten, unter 20 in Fünferschritten. Mit dem Bot spielen bis zu drei Spieler.
     - **Je nach Spiel:** Killer braucht zwei Spieler; Trainingsspiele nehmen nur den ersten Spieler. Bei X01 stellen − und + neben einem Spieler eigene [Startpunkte](games.de.md#startpunkte-handicap) in Schritten von 100 ein, von 101 bis 1001.
 - **Format:** Legs zum Satzgewinn und Sätze zum Sieg, für ein Match mehrerer Spieler. Bei einem Turnier sagt ein Satz, wie das gewählte Format gespielt wird und wie viele Matches es mit diesen Spielern hat.
 - **Optionen:** bei X01 der In- und Out-Modus, *Straight*, *Double* oder *Master*, der Bull-Modus *25/50* oder *50/50* und *Maximale Runden* in Stufen bis 50, bei einem Turnier nur Straight oder Double In und Out; und das Ausbullen für ein Match, mit Ausbullen nach Abstand, wo das Board es anbietet. Mit vier Spielern bei X01 oder einem Cricket-Spiel spielt *Teams* Spieler 1 und 3 gegen 2 und 4. Bei X01 rechnet *Fairer Start* die [Startpunkte](games.de.md#fairer-start) aus den Averages aus.
@@ -313,7 +313,7 @@ Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spiele
 
 In der Vorschau des Karteneditors öffnet sich die Auswahl nie.
 
-<img src="images/de/lobby-bot.png" alt="Die Spielauswahl mit 501: Alex und der Bot mit Stärke 70 und − und + zum Ändern" width="760">
+<img src="images/de/lobby-bot.png" alt="Die Spielauswahl mit 501: Alex und der Bot, und darunter, wer der Bot ist: einer, der sich anpasst, gewählt und mit seinen drei Launen, und die Spieler von Zum allerersten Mal bis Profi, jeder mit einem Bild und einer Zeile" width="760">
 
 <img src="images/de/scoreboard-lobby.png" alt="Die Spielauswahl auf einem Tablet im Querformat: die Spiele nach Gruppen mit 501 gewählt, Alex und Sam mit ihren Bildern, Sam ab 301 Startpunkten, drei Legs zum Satzgewinn, Double-Out und die Starttaste" width="760">
 
@@ -446,7 +446,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `caller_volume` | Zahl, 0–100 | `100` | Wie laut Caller und Jubel sind, in Prozent, neben der Lautstärke des Geräts |
 | `lobby` | Wahrheitswert | `true` | Die [Spielauswahl](#spielauswahl) und den [Plan des Tages](games.de.md#trainingspläne) anbieten |
 | `lobby_games` | Liste von Spielen | jedes Spiel | Die Spiele, die die Spielauswahl anbietet, etwa `["501", cricket, killer]`; den Plan des Tages gibt es nur, wenn alle seine Spiele dazugehören |
-| `lobby_after` | Sekunden, 0–600 | `8` | Wie lange das Ergebnis eines Spiels bleibt, bevor sich die Spielauswahl von selbst öffnet; `0` zeigt es, bis du auf **Neues Spiel** tippst |
+| `lobby_after` | Sekunden, 0–600 | `8` | Wie lange das Ergebnis eines Spiels bleibt, bevor sich die Spielauswahl von selbst öffnet, das eines Trainingsplans mindestens eine Minute; `0` zeigt es, bis du auf **Neues Spiel** tippst |
 | `idle` | Wahrheitswert | `true` | Den [Ruhemodus](#ruhemodus) einschalten |
 | `idle_after` | Sekunden, 10–3600 | `180` | Zeit ohne Darts und Tippen, bis der Ruhemodus beginnt |
 | `idle_interval` | Sekunden, 3–120 | `10` | Zeit, die jede Seite zu sehen ist |
@@ -649,13 +649,14 @@ Die Ansicht **Board**:
 
 Die Spieleinstellungen haben außerdem *Ausbullen nach Abstand* bei den Regeln des Übungsspiels und *Turnier Dauer der Zusammenfassung* bei den Turniereinstellungen. Die meisten Spiele brauchen nichts davon: Die [Spielauswahl](#spielauswahl) der Anzeigetafel stellt Spiel, Spieler und Regeln ein.
 
-In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `scoreboard` und `overlay_view` sind optional. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
+In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `theme`, `scoreboard` und `overlay_view` sind optional. `theme` nennt ein Theme von Home Assistant nur für die Ansichten dieses Dashboards; die Leiste mit den Tabs, das Stream-Overlay und alles andere behalten ihr Aussehen. Ein Theme mit zwei Modi ist hell oder dunkel wie dein Home Assistant, darum bewirkt eines, das nur einen dunklen Modus hat, nichts, solange Home Assistant hell ist. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig.
 
 ```yaml
 strategy:
   type: custom:homedarts
   device_id: 0123456789abcdef   # nur dieses Board
   title: Darts
+  theme: Midnight   # eines deiner Themes
   scoreboard:
     caller: true
     keypad: true
@@ -665,7 +666,7 @@ strategy:
     overlay_layout: corner
 ```
 
-Um später Board, Titel oder die Optionen der Anzeigetafel zu wählen, wählst du oben rechts im Dashboard den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Home Assistant zeigt dann den eigenen Editor des Dashboards, die Optionen der Anzeigetafel im Abschnitt *Ansicht Anzeigetafel* und die des Stream-Overlays in *Ansicht Stream-Overlay*:
+Um später Board, Titel, Theme oder die Optionen der Anzeigetafel zu wählen, wählst du oben rechts im Dashboard den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Home Assistant zeigt dann den eigenen Editor des Dashboards, die Optionen der Anzeigetafel im Abschnitt *Ansicht Anzeigetafel* und die des Stream-Overlays in *Ansicht Stream-Overlay*:
 
 <img src="images/de/strategy-editor.png" alt="Der Editor des automatischen Dashboards mit Board und Titel" width="608">
 

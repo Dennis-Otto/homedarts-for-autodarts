@@ -84,7 +84,7 @@ def flat(name, number, multiplier, bed, x, y):
 
 
 def nested(name, number, multiplier, bed, x, y):
-    """The same dart as Board Manager 2.0 sends it."""
+    """The same dart as Board Manager 2.0 sends it, and how many cameras agreed on it."""
     return {
         "segment": {
             "name": name,
@@ -92,6 +92,7 @@ def nested(name, number, multiplier, bed, x, y):
             "bed": bed,
             "multiplier": multiplier,
         },
+        "method": "UnanimousCam",
         "coords": {"x": x, "y": y},
     }
 
@@ -273,7 +274,8 @@ def bouncer_visit() -> dict:
 def test_a_dart_board_manager_2_1_could_not_place_has_no_position():
     darts = board_state(bouncer_visit())["throws"]
     assert darts[2] == {
-        "segment": {"name": "Miss", "number": 0, "bed": "Outside", "multiplier": 0}
+        "segment": {"name": "Miss", "number": 0, "bed": "Outside", "multiplier": 0},
+        "method": "Failed",
     }
     seven, bull = (dart["coords"] for dart in darts[:2])
     assert _throw_positions(board_state(bouncer_visit())) == [

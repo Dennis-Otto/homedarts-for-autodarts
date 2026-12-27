@@ -18,11 +18,17 @@ def against_the_bot(game: int | str = 301, level: int = 60, humans: int = 1):
     return practice
 
 
+def plain_bot(player: int, level: int, **more: object) -> dict[str, object]:
+    """The bot of a snapshot that plays a level and doesn't adapt."""
+    still = {"adapts": False, "mood": None, "trend": None, "closer": False}
+    return {"player": player, "level": level, "figure": None, **still, **more}
+
+
 def test_the_bot_takes_the_seat_after_the_players():
     game = against_the_bot()
     assert len(game.players) == 2 and game.humans == 1 and game.bot_seat == 1
     snapshot = game.snapshot()
-    assert snapshot["bot"] == {"player": 2, "level": 60}
+    assert snapshot["bot"] == plain_bot(2, 60)
     # The bot's seat has no name, even when the seat had one before.
     assert [score["name"] for score in snapshot["scores"]] == ["Alex", None]
     assert [score.get("bot") for score in snapshot["scores"]] == [None, True]
@@ -50,7 +56,7 @@ def test_the_bot_plays_x01_and_the_cricket_games_only():
     # Level 0 sends the bot home; an impossible level changes nothing.
     game.set_bot(0)
     assert game.bot_seat is None and len(game.players) == 1
-    game.set_bot(19)
+    game.set_bot(4)
     assert game.bot_level == 0
     game.play(0)
     assert game.snapshot()["bot"] is None
@@ -117,7 +123,7 @@ def test_the_bot_survives_a_restart():
     assert restored.manual_entry is True and restored.bot_seat == 1
     assert restored.stored() == saved
     # Values of another kind fall back to the defaults.
-    restored.restore({**saved, "bot_level": 19, "bot_delay": "slow"})
+    restored.restore({**saved, "bot_level": 4, "bot_delay": "slow"})
     assert (restored.bot_level, restored.bot_delay) == (0, DEFAULT_DELAY)
     restored.restore({**saved, "bot_level": True, "bot_delay": 11})
     assert (restored.bot_level, restored.bot_delay) == (0, DEFAULT_DELAY)

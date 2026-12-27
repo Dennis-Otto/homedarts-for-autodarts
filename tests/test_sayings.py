@@ -25,6 +25,7 @@ from custom_components.homedarts.sayings import (
     CHEEK,
     CHEEKY,
     FOLDER,
+    HEARD,
     HOST,
     IDS,
     MOMENTS,
@@ -163,14 +164,16 @@ def test_some_things_are_never_a_joke(language):
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_a_voice_pack_records_the_most_useful_first(language):
+def test_a_voice_pack_records_what_is_heard_most_first(language):
     nice, everything = recordings(language), recordings(language, UNFILTERED)
     assert len({one.key for one in everything}) == len(everything)
     assert {one.key for one in nice} < {one.key for one in everything}
     assert len(recordings(language, CHEEKY)) < len(everything)
-    # With as many sounds as there are moments, each of them has one.
-    first = {re.sub(r"_\d\d(_\d)?$", "", one.key) for one in nice[: len(MOMENTS) + 3]}
-    assert first == {f"say_{language}_{moment}" for moment in MOMENTS}
+    # The moments that come most often have several before a rare one has its first.
+    of = [re.sub(r"^say_.._|_\d\d(_\d)?$", "", one.key) for one in nice]
+    before = of[: of.index("rematch")]
+    assert before.count("good") > 2 and set(HEARD) <= set(before)
+    assert set(of) == set(MOMENTS)
     assert {one.mood for one in everything} <= MOODS
     # Within a moment, what few evenings hear comes last.
     order = list(dict.fromkeys(re.sub(r"(_\d\d)_\d$", r"\1", one.key) for one in nice))
@@ -180,6 +183,20 @@ def test_a_voice_pack_records_the_most_useful_first(language):
         ]
         rare = [not RARELY.isdisjoint(line.when.split()) for line in asks]
         assert rare == sorted(rare) and {True, False} == set(rare), moment
+
+
+def test_a_third_of_the_sounds_says_most_of_an_evening():
+    """So a voice that is recorded over some months has soon most of what is heard."""
+    sounds = [one.key for one in recordings("de", CHEEKY)]
+    first = {re.sub(r"(_\d\d)_\d$", r"\1", key) for key in sounds[: len(sounds) // 3]}
+    said = []
+    for levels in ([30, 45], [55, 50]):
+        evening = Evening(legs_to_win=2)
+        evening.settings.often, evening.settings.cheek = OFTEN, CHEEKY
+        evening.game.tricks.seed = sum(levels) / 1000
+        told = throw_like_the_bot(evening, levels, 120)
+        said += [f"say_{one['say']['de']}" for one in told if one]
+    assert sum(key in first for key in said) > 0.6 * len(said)
 
 
 def test_a_name_is_said_between_recorded_parts():
@@ -435,6 +452,14 @@ def test_a_bot_that_goes_along_with_the_players_is_noticed(fact, moment):
     facts._keep(list(facts.told), [{**told, **fact}])
     evening.game._first_visit = evening.game.visit_id
     assert evening.after("S20 S15 S7") is None
+
+
+def test_the_bot_that_adapts_is_noticed_in_a_game():
+    """The same from the bot itself: it speeds up after a good visit of a stranger."""
+    evening = Evening("501", players=1, bot_level=30)
+    evening.game.adapt_bot()
+    quietly(evening, FORTY, FORTY)
+    assert heard(evening.after(TON, FORTY)) == ("bot_up", 2)
 
 
 def test_a_match_that_the_last_round_decides():

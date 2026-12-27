@@ -85,13 +85,13 @@ The integration reads the board ID from the Board Manager. It rejects addresses 
 
 ### 4. A dartboard without Autodarts
 
-Choose **Dartboard without Autodarts: enter every dart yourself** and give the board a name, such as *Garage*. You enter its darts on the keypad of the live card and the scoreboard, and the games, the training and the statistics work as with Autodarts; [Play without Autodarts](without-autodarts.md) explains it all. A home may have several of them, beside Autodarts boards, and each can [get its Autodarts board later](without-autodarts.md#autodarts-later).
+Choose **Dartboard without Autodarts** and give the board a name, such as *Garage*. You enter its darts on the keypad of the live card and the scoreboard, and the games, the training and the statistics work as with Autodarts; [Play without Autodarts](without-autodarts.md) explains it all. A home may have several of them, beside Autodarts boards, and each can [get its Autodarts board later](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="The setup form for a dartboard without Autodarts, with the name Dartboard filled in" width="580">
 
 ### 5. A dartboard over Bluetooth
 
-Switch the board on. Home Assistant finds it by itself and offers it under **Settings → Devices & services → Discovered**: select **Add**. Otherwise choose **Dartboard over Bluetooth (experimental)** and then the board. Home Assistant needs a Bluetooth adapter or an ESPHome Bluetooth proxy within reach of it, and the app of the maker must not be connected to the board. [Dartboards over Bluetooth](bluetooth.md) names the boards and shows the rest.
+Switch the board on. Home Assistant finds it by itself and offers it under **Settings → Devices & services → Discovered**: select **Add**. Otherwise choose **Dartboard over Bluetooth** and then the board. Home Assistant needs a Bluetooth adapter or an ESPHome Bluetooth proxy within reach of it, and the app of the maker must not be connected to the board. [Dartboards over Bluetooth](bluetooth.md) names the boards and shows the rest.
 
 ### After setup
 

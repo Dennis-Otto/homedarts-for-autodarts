@@ -2,6 +2,50 @@
 # name: test_diagnostics_of_a_named_match_with_a_bull_off
   dict({
     'board_manager_generation': 1,
+    'bull_offs': list([
+      dict({
+        'by_distance': False,
+        'states': list([
+          dict({
+            'darts': list([
+              dict({
+                'bed': '25',
+                'cameras': None,
+                'distance': None,
+                'position': None,
+              }),
+            ]),
+            'event': 'Throw',
+            'player': 1,
+          }),
+          dict({
+            'darts': list([
+            ]),
+            'event': 'Throw',
+            'player': 2,
+          }),
+          dict({
+            'darts': list([
+              dict({
+                'bed': 'BULL',
+                'cameras': None,
+                'distance': None,
+                'position': None,
+              }),
+            ]),
+            'event': 'Throw',
+            'player': 2,
+          }),
+          dict({
+            'darts': list([
+            ]),
+            'event': 'Throw',
+            'player': None,
+          }),
+        ]),
+        'winner': 2,
+      }),
+    ]),
     'connection': dict({
       'access_denied': False,
       'board_manager_version': '1.0.7',
@@ -230,6 +274,7 @@
         'out_mode': 'double',
         'plan': None,
         'plan_of_the_day': '**REDACTED**',
+        'plan_result': None,
         'player': 1,
         'players': 2,
         'remaining': 501,
@@ -354,6 +399,7 @@
     'poll_interval_seconds': 2.0,
     'practice_game': dict({
       'bermuda_halve_on_miss': True,
+      'bot_adapts': False,
       'bot_delay': 2.0,
       'bot_level': 0,
       'bull_mode': '25_50',
@@ -423,6 +469,8 @@
 # name: test_diagnostics_of_board_manager_2
   dict({
     'board_manager_generation': 2,
+    'bull_offs': list([
+    ]),
     'connection': dict({
       'access_denied': False,
       'board_manager_version': '2.0.0',
@@ -538,6 +586,7 @@
         'out_mode': 'double',
         'plan': None,
         'plan_of_the_day': '**REDACTED**',
+        'plan_result': None,
         'players': 1,
         'result': None,
         'sets_to_win': 1,
@@ -632,6 +681,7 @@
     'poll_interval_seconds': 2.0,
     'practice_game': dict({
       'bermuda_halve_on_miss': True,
+      'bot_adapts': False,
       'bot_delay': 2.0,
       'bot_level': 0,
       'bull_mode': '25_50',

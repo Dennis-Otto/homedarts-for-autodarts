@@ -202,6 +202,30 @@ def test_a_withdrawn_detection_keeps_the_visit_and_a_missed_takeout_ends_it():
     assert not manual.extras and not manual.hidden
 
 
+def test_a_dart_that_falls_out_leaves_the_corrections_of_the_others():
+    manual = ManualDarts()
+    manual.apply(board(MISS, S20))
+    manual.add(parse_bed("S5"), None, "manual")
+    manual.apply(board(MISS, S20, S1))
+    manual.correct(1, parse_bed("T20"))
+    manual.correct(3, parse_bed("D1"))
+    assert names(manual.apply(board(MISS, S20, S1))) == ["M", "T20", "S5", "D1"]
+    # The first dart falls out, and the others move up with what was put right.
+    assert names(manual.apply(board(S20, S1))) == ["T20", "S5", "D1"]
+    assert manual.sources == [("board", 0), ("extra", 0), ("board", 1)]
+    # So does the last one, and the next dart follows.
+    assert names(manual.apply(board(S20))) == ["T20", "S5"]
+    assert names(manual.apply(board(S20, D16))) == ["T20", "S5", "D16"]
+
+
+def test_a_board_that_changes_the_order_of_its_darts_keeps_its_readings():
+    manual = ManualDarts()
+    manual.apply(board(MISS, S20, S1))
+    manual.correct(1, parse_bed("T20"))
+    assert names(manual.apply(board(S1, S20))) == ["S1", "T20"]
+    assert names(manual.apply(board(S20))) == ["T20"]
+
+
 def test_a_visit_ended_in_home_assistant_hides_its_darts_until_they_are_pulled():
     manual = ManualDarts()
     manual.apply(board(T20, S20))

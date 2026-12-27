@@ -264,3 +264,10 @@ def test_what_a_recipe_says_of_the_moods_is_read_with_care():
         Mood.CALM: Way(),
     }
     assert read_ways(None) == read_ways([1]) == {}
+    spoken = {"tag": "[shouts]", "settings": {"stability": 0.5, "speed": "fast"}}
+    assert read_ways({"shout": spoken}) == {
+        Mood.SHOUT: Way({}, "[shouts]", {"stability": 0.5})
+    }
+    # Whatever stands in a tag is paid for with every call.
+    for tag in ("[" + "a" * 50 + "]", "no tag", "[a] and more", 5):
+        assert read_ways({"shout": {"tag": tag}}) == {Mood.SHOUT: Way()}

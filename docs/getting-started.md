@@ -48,13 +48,13 @@ Otherwise, select the button above and choose **Search for boards on this networ
 
 <img src="images/en/setup-menu.png" alt="The setup menu of HomeDarts: search for boards on this network, enter a board address, a dartboard over Bluetooth, or a dartboard without Autodarts" width="580">
 
-The [installation guide](installation.md#add-your-board) explains the ways in detail. Without Autodarts, choose **Dartboard without Autodarts: enter every dart yourself** and give the board a name; [Play without Autodarts](without-autodarts.md) shows the rest.
+The [installation guide](installation.md#add-your-board) explains the ways in detail. Without Autodarts, choose **Dartboard without Autodarts** and give the board a name; [Play without Autodarts](without-autodarts.md) shows the rest.
 
 ## 5. Create the dashboard
 
 [![Open your Home Assistant instance and show your dashboards.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-The button opens **Settings → Dashboards**. There, select **Add dashboard → HomeDarts**, give it a title and select **Create**: that makes a complete dashboard for your board, with views for the live game, the scoreboard, training, the players and the board. It updates itself when you add a board or a later version brings new views.
+The button opens **Settings → Dashboards**. There, select **Add dashboard** and, at the very bottom, **HomeDarts**, give it a title and select **Create**; you then find it in the sidebar. It is a complete dashboard for your board, with views for the live game, the scoreboard, training, the players and the board. It updates itself when you add a board or a later version brings new views.
 
 <img src="images/en/dashboard-strategy.png" alt="The training view of the automatic dashboard" width="760">
 

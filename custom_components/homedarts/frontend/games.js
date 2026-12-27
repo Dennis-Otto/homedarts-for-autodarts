@@ -3,7 +3,7 @@
  * training games, the bull-off and the training plan, and the beds to aim at next.
  */
 
-import { finite, named, usable } from "./entities.js";
+import { finite, keyScore, named, usable } from "./entities.js";
 import { fill } from "./texts.js";
 import { hitBeds } from "./training.js";
 
@@ -22,6 +22,22 @@ const teamOf = (score) => (Number.isInteger(score.team) ? score.team : null);
 
 // Whether a seat among the scores is the bot's.
 export const botOf = (score) => ({ bot: score.bot === true });
+
+// The bot of a game: the level it plays now, and the player that this is, if it is one of
+// them; whether it adapts, and has just sped up or slackened with its players; and whether it
+// stands closer to the board, as nobody gets anywhere. Null without one.
+export function botView(bot) {
+  if (!Number.isInteger(bot?.player)) return null;
+  return {
+    player: bot.player,
+    level: bot.level,
+    figure: named(bot.figure),
+    adapts: bot.adapts === true,
+    mood: named(bot.mood),
+    trend: ["up", "down"].includes(bot.trend) ? bot.trend : null,
+    closer: bot.closer === true,
+  };
+}
 
 // Who wins the leg with the darts on the board, and what the leg decides: not always the player
 // at the board, as in Killer and in Cut-Throat a dart can make somebody else win. Null while the
@@ -105,9 +121,10 @@ export function practiceView(state) {
     teams: teamsView(attributes.teams),
     route: route.filter((bed) => hitBeds(bed).length),
     setup: setupView(attributes.setup),
-    botLevel: finite(attributes.bot?.level),
+    bot: botView(attributes.bot),
     bust: attributes.bust === true,
     won: attributes.won === true,
+    result: resultView(attributes.result),
     darts: finite(attributes.darts) ?? 0,
     average: finite(attributes.average),
     player: finite(attributes.player) ?? 1,
@@ -133,6 +150,45 @@ export function practiceView(state) {
 // The highest score that ends a leg: two trebles 20 and the bull with double out, or
 // three trebles 20.
 export const highestCheckout = (practice) => (practice.outMode === "double" ? 170 : 180);
+
+// Why an X01 visit went bust, the key of its words first: too many points, 1 left that no double
+// finishes, or 0 left without the double, or the double or treble, that has to come last. With
+// Double or Master In, the darts before the one that opens the leg count nothing. Null where the
+// darts don't tell.
+function bustReason({ visitFrom, visit, outMode, bullMode, inMode, opened }) {
+  let left = visitFrom;
+  if (left === null) return null;
+  // A bust takes the opening dart back: the leg is only open where it was before the visit.
+  const opens = inMode === "master" ? /^[DT]|^BULL$/ : /^D|^BULL$/;
+  const from = opened === false ? visit.findIndex((bed) => opens.test(bed)) : 0;
+  for (const bed of from < 0 ? [] : visit.slice(from)) {
+    left -= bed === "25" && bullMode === "50_50" ? 50 : keyScore(bed);
+    if (left < 0) return { key: "bust_over", points: -left };
+    if (outMode === "straight") continue;
+    if (left === 1) return { key: "bust_one" };
+    if (left === 0) return { key: outMode === "master" ? "bust_master" : "bust_double" };
+  }
+  return null;
+}
+
+// Why the visit counts nothing, in words that a player who is new to the game understands.
+export function bustText(game, ui) {
+  // A training visit starts from the score that a bust leaves, and ends with a double.
+  const reason = bustReason(game.thrown ? { visitFrom: game.remaining, visit: game.thrown, outMode: "double" } : game);
+  return reason ? fill(ui.t(reason.key), { points: reason.points ?? "" }) : ui.t("bust");
+}
+
+// What a dart won that ends the leg: the match, where others play along and it isn't drawn with
+// this leg, or the leg.
+export const shotKey = (game) =>
+  game.scores.length > 1 && game.result?.decides === "match" && !game.result.draw ? "game_shot_match" : "game_shot";
+
+// The dart on the board picked a number in Killer, or found it taken: how the turn goes on. It
+// takes the pulled dart, or on a dartboard that sees no hand the button for the next player.
+export function killerStep({ taken }, { t, byHand }) {
+  if (taken) return t(byHand ? "killer_again_by_hand" : "killer_again");
+  return t(byHand ? "killer_pull_by_hand" : "killer_pull");
+}
 
 export const DRILLS = [
   "around_the_clock",
@@ -245,6 +301,7 @@ export function cricketView(state) {
   const aim = (target) => hitBeds(target).length || (wild && ["D", "T"].includes(target));
   return {
     kind: attributes.game,
+    bot: botView(attributes.bot),
     numbers,
     targets,
     // The row to aim at, as a triple can also count for triples in Wild Mouse.
@@ -431,6 +488,12 @@ function takenNumber({ phase, visit, player }, scores) {
   return scores.some((score) => score.player !== player && score.number === number) ? number : null;
 }
 
+// The number that the dart on the board picks in Killer, until it is pulled.
+export function pickedNumber({ phase, visit, taken }) {
+  const number = Number(/^[SDT](\d+)$/.exec(visit[0] ?? "")?.[1]);
+  return phase === "choose" && !taken && number ? number : null;
+}
+
 // The bull-off before a match, while it runs: the bed and distance of every
 // dart so far, and whether a tie throws again.
 export function bullOffView(state) {
@@ -453,21 +516,24 @@ export function bullOffView(state) {
   };
 }
 
-// The bullseye beats the outer bull, which beats every other bed.
-const BULL_RANKS = { BULL: 2, 25: 1 };
+// The bullseye beats the outer bull, which beats every other bed, and a dart beside
+// the board comes last.
+const BULL_RANKS = { BULL: 2, 25: 1, MISS: -1 };
 
 // The players whose dart no other beats so far, as the integration decides:
 // the better bull bed first; outside the bull, or by distance if the players
-// want, the closer dart. Darts the board did not measure stay tied.
+// want, the closer dart. A dart the board did not measure stays tied inside the bull and
+// loses outside it, and darts beside the board always throw again.
 export function bullOffLeaders(bullOff) {
   const thrown = bullOff.throws.filter((item) => item.hit);
   const rank = (item) => BULL_RANKS[item.hit] ?? 0;
-  const best = Math.max(0, ...thrown.map(rank));
+  const best = Math.max(-1, ...thrown.map(rank));
   const leaders = thrown.filter((item) => rank(item) === best);
-  const measured = leaders.every((item) => item.distance !== null);
-  if (leaders.length < 2 || (best && !bullOff.byDistance) || !measured) return leaders.map((item) => item.player);
-  const nearest = Math.min(...leaders.map((item) => item.distance));
-  return leaders.filter((item) => item.distance === nearest).map((item) => item.player);
+  const measured = leaders.filter((item) => item.distance !== null);
+  const enough = best > 0 ? bullOff.byDistance && measured.length === leaders.length : best === 0 && measured.length > 0;
+  if (!enough) return leaders.map((item) => item.player);
+  const nearest = Math.min(...measured.map((item) => item.distance));
+  return measured.filter((item) => item.distance === nearest).map((item) => item.player);
 }
 
 // Beds of a target: a number, any double (with the bull) or treble, the
@@ -524,6 +590,50 @@ export function planView(state) {
     visits: finite(plan.visits) ?? 0,
     dartsLimit: finite(plan.darts_limit),
     roundsLimit: finite(plan.rounds_limit),
+  };
+}
+
+// What tells how good a step was: the darts to the end of its game, the fewer the better, or its
+// hits, checkouts or points.
+const STEP_UNITS = ["darts", "hits", "successes", "score"];
+
+// What the last training plan brought, until the next game, plan or dart: each step with the best
+// before it, which it has none of the first time.
+export function planResultView(state) {
+  const result = state?.attributes?.plan_result;
+  const steps = (Array.isArray(result?.results) ? result.results : []).filter(
+    (step) => DRILLS.includes(step?.drill) && STEP_UNITS.includes(step.unit)
+  );
+  if (!named(result?.plan) || !steps.length) return null;
+  const minutes = finite(result.minutes) ?? 0;
+  return {
+    key: result.plan,
+    name: String(result.name),
+    player: named(result.player),
+    completed: result.completed === true,
+    count: finite(result.steps) ?? steps.length,
+    darts: finite(result.darts) ?? 0,
+    minutes: minutes > 0 ? minutes : null,
+    streak: finite(result.streak) ?? 0,
+    ended: String(result.ended),
+    steps: steps.map((step) => {
+      const [value, best] = [finite(step.value) ?? 0, finite(step.best)];
+      const [skipped, stopped] = [step.skipped === true, step.stopped === true];
+      return {
+        drill: step.drill,
+        unit: step.unit,
+        value,
+        attempts: finite(step.attempts),
+        best,
+        boardBest: step.board_best === true,
+        newBest: step.new_best === true,
+        first: step.first === true,
+        darts: finite(step.darts) ?? 0,
+        hitRate: finite(step.hit_rate),
+        skipped,
+        stopped,
+      };
+    }),
   };
 }
 

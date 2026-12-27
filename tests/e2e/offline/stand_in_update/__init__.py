@@ -22,9 +22,11 @@ from custom_components.homedarts.card import (
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def install(call: ServiceCall) -> None:
         folder = f"{call.data['version']}-0123abcd"
-        url = versioned(folder, STRATEGY)
+        # What the pages load, for the next update to take out.
+        url = hass.data[CARD_RESOURCES].url
         if not call.data["cached"]:
-            remove_extra_js_url(hass, hass.data[CARD_RESOURCES].url)
+            remove_extra_js_url(hass, url)
+            url = versioned(folder, STRATEGY)
             add_extra_js_url(hass, url)
         hass.data[CARD_RESOURCES] = CardResources(url, folder)
 

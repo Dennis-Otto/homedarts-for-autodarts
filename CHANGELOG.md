@@ -4,6 +4,32 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.24.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.24.0...v2.24.1) (2026-12-27)
+
+### Bug fixes
+
+- **The bull-off measures the right dart.** If you leave your dart in the board, as the official rules want for one beside the bull, the next player's dart now counts for the next player, with its own distance. It used to count for nobody: the scoreboard kept showing the distance of the first dart, and the next player had to throw again. So throw one dart each, a second one counts for whoever comes after you, and pull the darts when three are in the board. The practice caller calls nobody to the bull who has thrown already.
+- **A dart that nobody threw no longer decides the bull-off.** Newer versions of Autodarts sometimes see a dart right after the takeout and take it back two seconds later. That one counted, in the bull-off with its distance and in every other game as a whole visit. Now it is forgotten, and you stay at the board.
+- **A dart that bounces off is thrown again in the bull-off,** as the official rules want. It counted as a miss.
+- **The bed and the distance of a bull-off no longer contradict each other.** If you put the bed of a dart right and the board keeps the spot it had misread, the bed counts and no distance shows.
+- **The scoreboard marks the same leader as the game** when darts land beside the board: a dart in any bed leads, and two misses throw again.
+- **The diagnostics keep the last five bull-offs,** with every dart as the board reported it and without names. If a distance still looks wrong, download them right after the bull-off.
+- **Your highest visit in the bull-off shows with its last dart,** also when you go on throwing after the one that counted. It waited for the takeout.
+
+## [2.24.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.23.0...v2.24.0) (2026-12-27)
+
+### Features
+
+- **The caller has something to say.** He teases three darts in the wall, serves breakfast with a 26, praises whoever recovers, wonders where you are when it is your turn, and yawns late at night. More than 300 sayings in German, 270 in English and over 140 each in Spanish, French and Dutch, none of them translated, with a crowd that groans, laughs and claps. The bot gets its share, too: after all, he is a machine himself. Your next dart ends each of them at once, every call goes first, and before a match dart he keeps quiet.
+- **You choose how often and how cheeky.** In the settings of the caller, under *Sayings*: from *Never* to *Whenever he can*, and *Nice*, *Cheeky* or *No filter*, which swears and is for adults. It starts with nice ones now and then. Players can be left out of the cheek, and nobody swears then while they play. When children are playing, everybody hears only the nice ones, and neither a tap nor a restored backup changes that.
+- **Heard enough of one?** Tap 👎 beside the button of the caller: he falls silent at once and never says it again. The list in the settings has them all, each with a switch and a sample.
+- **A voice that you record says them, too.** A voice of an engine at home gets the sayings by itself while nobody plays, one that may cost something with a tap in the settings of the caller, and only those that you allow.
+
+### Bug fixes
+
+- **New names really cost no more than 500 characters a month for each voice.** In 2.21 and 2.22, a recorded voice of a provider that may charge for it, such as ElevenLabs, OpenAI or Google Gemini, could pass this limit: when recording the name of a new player failed, HomeDarts asked for it again whenever the players changed, without counting it, and a provider may bill that too. A power failure forgot what was counted, and so did a clock that went back to an earlier month. Now each attempt counts before it is made and is stored at once, and after a failure such a voice waits half a day. If you have recorded a voice with such a provider and *Record the names of new players* is on, update soon. Piper and every other voice at home, Home Assistant Cloud and Google Translate were never concerned.
+- **A provider that is busy no longer takes a mood from your voice.** Two answers such as "too many requests" in a row counted as if the voice couldn't shout or tease at all, and the next recording said those calls a second time. So did a connection that was lost. HomeDarts now waits a moment and asks again, and if that doesn't help, the recording goes on later from where it was.
+
 ## [2.23.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.22.0...v2.23.0) (2026-12-26)
 
 ### Features

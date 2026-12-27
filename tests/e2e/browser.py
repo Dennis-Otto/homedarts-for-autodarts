@@ -44,6 +44,7 @@ from playwright.sync_api import (
     Browser,
     BrowserContext,
     Frame,
+    Locator,
     Page,
     Playwright,
     Request,
@@ -643,7 +644,7 @@ def practice(browser: Browser) -> None:
     )
     state = page.evaluate(PRACTICE_STATE)
     check(
-        state["aim"] == 4 and " · 1 darts · " in state["meta"],
+        state["aim"] == 4 and " · 1 dart · " in state["meta"],
         f"Around the Clock state {state}",
     )
     control({"status": "Throw", "event": "Takeout finished", "throws": []})
@@ -821,7 +822,10 @@ def next_session(page: Page) -> dict:
     a second tap, starting does not. Returns what the card showed for the ended one."""
     toggle = page.locator("homedarts-training-card button[data-action='session']")
     toggle.click()
-    check(toggle.text_content() == "Confirm?", "Ending did not ask for confirmation")
+    check(
+        toggle.text_content() == "Really end the session?",
+        "Ending did not ask for confirmation",
+    )
     toggle.click()
     page.wait_for_function(
         f"() => ({TRAINING_STATE})().session === 'Start session'", timeout=30000
@@ -1447,6 +1451,20 @@ def lobby(browser: Browser) -> None:
     fair.click()
     check(fair.get_attribute("aria-pressed") == "true", "A fair start stays off")
     fair.click()
+    # A bot that joins adapts to the players, and a tap makes it somebody else.
+    page.locator(f"{card} .suggestion.bot").click()
+    pressed = page.locator(f"{card} .bot-picker [aria-pressed='true']")
+    chosen = pressed.evaluate_all("(all) => all.map((one) => one.dataset.value)")
+    check(chosen == ["adaptive", "even"], f"The bot that joins is {chosen}")
+    page.locator(f"{card} .bot-figure.first_time").click()
+    page.locator(f"{card} .lobby .start").click()
+    page.wait_for_function(
+        f"() => ({SCOREBOARD_STATE})().players.length === 2", timeout=15000
+    )
+    bot = page.locator(f"{card} .player .name .badge").text_content()
+    check(bot == "First time ever", f"The bot of the game is {bot!r}")
+    page.locator(f"{card} .lobby-toggle").click()
+    page.locator(f"{card} .lobby-player.bot [data-lobby='bot']").click()
     page.locator(f"{card} .game[data-value='cricket']").click()
     page.locator(f"{card} .suggestion", has_text="Sam").click()
     name = page.locator(f"{card} .lobby-name")
@@ -1484,7 +1502,7 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby-toggle").click()
     end = page.locator(f"{card} [data-lobby='end']")
     end.click()
-    check(end.text_content() == "Confirm?", "Ending did not ask for confirmation")
+    check(end.text_content() == "Really end the game?", "Ending did not ask first")
     end.click()
     page.wait_for_function(
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
@@ -1497,8 +1515,64 @@ def lobby(browser: Browser) -> None:
     page.close()
 
 
+# What the scoreboard tells somebody who sees a game for the first time: the line below the title,
+# the note and the line below it in the tile of the player at the board, and whether the buttons
+# stay beside the title.
+FOR_A_NEWCOMER = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const said = (part) => root.querySelector(part)?.textContent.trim() ?? '';
+  const box = (part) => root.querySelector(part).getBoundingClientRect();
+  return {{
+    meta: said('.meta'),
+    note: said('.player.active .route'),
+    step: said('.player.active .details'),
+    beside: box('.header-actions').top < box('.heading').bottom,
+  }};
+}}"""
+
+
+def for_a_newcomer(page: Page, takeout: Callable[[], None]) -> None:
+    """Killer and Halve-It say what to do, also on a phone that lies down."""
+
+    def wait(condition: str) -> dict:
+        page.wait_for_function(
+            f"() => {{ const said = ({FOR_A_NEWCOMER})(); return {condition}; }}",
+            timeout=15000,
+        )
+        return page.evaluate(FOR_A_NEWCOMER)
+
+    def start(game: str) -> None:
+        page.evaluate(
+            CALL_ACTION, ["start_game", {"game": game, "players": ["Alex", "Sam"]}]
+        )
+
+    before = page.viewport_size
+    page.set_viewport_size({"width": 852, "height": 393})
+    start("killer")
+    said = wait("said.note === 'Throw for your number'")
+    check(said["meta"] == "The last player with a life wins", f"Killer {said}")
+    control({"event": "Throw detected", "throws": [aimed("S7")]})
+    said = wait("said.note === '7 is yours!'")
+    check(said["step"] == "Now pull your dart", f"A number in Killer {said}")
+    takeout()
+    control({"event": "Throw detected", "throws": [aimed("S9")]})
+    wait("said.note === '9 is yours!'")
+    takeout()
+    said = wait("said.note === 'D7'")
+    check(said["step"] == "makes you a killer", f"The own double {said}")
+    start("halve_it")
+    said = wait("said.meta.startsWith('Round 1/9')")
+    check(
+        said["meta"].endswith("Hit the target, or your points are halved")
+        and said["beside"],
+        f"Halve-It on a phone that lies down {said}",
+    )
+    page.set_viewport_size(before)
+
+
 def more_games(browser: Browser) -> None:
-    """A team match, Tactics and Golf on the scoreboard."""
+    """A team match, Tactics, Golf and a bull-off on the scoreboard, and what games say to
+    newcomers."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
     page.add_init_script(CAPTURE_ERRORS)
     page.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -1560,6 +1634,31 @@ def more_games(browser: Browser) -> None:
         state["scorecard"][0][0] == "Alex" and state["scorecard"][0][-1] == "2",
         f"Scorecard of Golf {state}",
     )
+
+    # The first dart stays in the board, and the one beside it is Sam's.
+    call("switch", "turn_on", "practice_bull_off")
+    call("select", "select_option", "practice_game", option="301")
+    wait("state.title === 'Bull-off'")
+    near = {**aimed("S6"), "coords": {"x": 0.135, "y": 0}}
+    tiles = page.locator("homedarts-scoreboard-card .player")
+    for darts, shown in (
+        ([near], ["S6", "23.0", "–"]),
+        ([near, aimed("25")], ["S6", "23.0", "25", "15.7"]),
+    ):
+        control({"event": "Throw detected", "throws": darts})
+        try:
+            tiles.filter(has_text=shown[-1]).last.wait_for(timeout=15000)
+        finally:
+            texts = " | ".join(tiles.all_text_contents())
+            check(
+                all(text in texts for text in shown),
+                f"Bull-off with {len(darts)} dart(s) in the board: {texts}",
+            )
+    takeout()
+    state = wait("state.players[1][1] === '301' && state.players[1][2]")
+    check(state["players"][1][0] == "Sam", f"The match after the bull-off {state}")
+    call("switch", "turn_off", "practice_bull_off")
+    for_a_newcomer(page, takeout)
     call("number", "set_value", "practice_players", value=1)
     call("select", "select_option", "practice_game", option="off")
     errors = page_errors(page, [])
@@ -1936,6 +2035,17 @@ UPDATE = """async ([version, cached]) => {
   hass.connection.reconnect(true);
   await new Promise((resolve) => hass.connection.addEventListener('ready', resolve));
 }"""
+# Its answer comes after those to everything that the page asked before.
+PING = "() => document.querySelector('home-assistant').hass.connection.ping()"
+
+
+def passes(page: Page, seconds: int) -> None:
+    """Runs the clock of the page, no faster than Home Assistant answers: its frontend asks
+    every half a minute whether the connection still lives, and ends one without an answer
+    within 15 seconds of that clock, although the answer is on its way."""
+    for _ in range(0, seconds, 5):
+        page.clock.run_for(5000)
+        page.evaluate(PING)
 
 
 def new_cards(browser: Browser) -> None:
@@ -1968,6 +2078,7 @@ def new_cards(browser: Browser) -> None:
                 if page.evaluate("() => window.__before === undefined"):
                     break
                 page.clock.run_for(1000)
+                page.evaluate(PING)
             except PlaywrightError as error:
                 # The page left in the middle of it.
                 if "context" not in str(error).lower():
@@ -1981,7 +2092,7 @@ def new_cards(browser: Browser) -> None:
     page.evaluate(UPDATE, ["98.0.0", False])
     # Home Assistant builds the dashboard anew, and the scoreboard still fills the page.
     expect(card).to_have_attribute("data-filled", "", timeout=15000)
-    page.clock.run_for(60_000)
+    passes(page, 60)
     before = page.evaluate("() => window.__before")
     check(before == "98.0.0", "The page was loaded again during a game")
     game("off")
@@ -1997,7 +2108,7 @@ def new_cards(browser: Browser) -> None:
     # A proxy that keeps the page of the version before: it comes again, once.
     page.evaluate(UPDATE, ["99.0.0", True])
     comes_again()
-    page.clock.run_for(60_000)
+    passes(page, 60)
     check(
         folders == [old, "98.0.0-0123abcd", "98.0.0-0123abcd"],
         f"The proxy didn't keep the cards, or the page came again: {folders}",
@@ -2007,8 +2118,90 @@ def new_cards(browser: Browser) -> None:
     page.get_by_text(words).first.wait_for(timeout=15000)
     # What comes after this step gets the cards of today again.
     page.evaluate(UPDATE, [old.rpartition("-")[0], False])
-    # With the connection, also where the clock ran past an answer to its ping, the frontend
-    # of Home Assistant 2026.8 loses a subscription, and ends it all the same.
+    # With the connection, the frontend of Home Assistant 2026.8 loses a subscription, and
+    # ends it all the same.
+    lost = "Subscription not found"
+    errors = [error for error in page_errors(page, []) if lost not in error]
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# The connection comes back at once, and the dashboard 12 seconds of the page's clock later, as
+# from a server that is still busy with its start.
+SLOW_SERVER = """async () => {
+  const { connection } = document.querySelector('home-assistant').hass;
+  const send = connection.sendMessagePromise;
+  connection.sendMessagePromise = async (message) => {
+    if (message.type === 'lovelace/config') {
+      connection.sendMessagePromise = send;
+      await new Promise((resolve) => setTimeout(resolve, 12000));
+    }
+    return send.call(connection, message);
+  };
+  connection.reconnect(true);
+  await new Promise((resolve) => connection.addEventListener('ready', resolve));
+}"""
+# A new area, which the automatic dashboard is built anew for, and gone again.
+NEW_AREA = """async () => {
+  const { hass } = document.querySelector('home-assistant');
+  const { area_id } = await hass.callWS({ type: 'config/area_registry/create', name: 'Oche' });
+  await hass.callWS({ type: 'config/area_registry/delete', area_id });
+}"""
+
+
+def comes_back(browser: Browser) -> None:
+    """The scoreboard of a screen on the wall fills it again whenever Home Assistant puts
+    another one in its place: after a gap in the connection, also where the dashboard comes
+    late, for a change that the automatic dashboard follows, and after a reload that nobody
+    asked the cards about, as Home Assistant does after its own updates."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    page.add_init_script(CAPTURE_ERRORS)
+    page.clock.install()
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card = page.locator("homedarts-scoreboard-card")
+    toggle = card.locator(".fullscreen-toggle")
+    toggle.wait_for(timeout=30000)
+    toggle.click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+
+    def another(what: str, happens: Callable[[], object]) -> None:
+        card.evaluate("(card) => { card.former = true; }")
+        happens()
+        page.wait_for_function(
+            f"() => ({SCOREBOARD_CARDS})().some((card) => !card.former)",
+            timeout=30000,
+        )
+        # Home Assistant may put more than one there, one for each thing that changed.
+        passes(page, 5)
+        try:
+            expect(card).to_have_attribute("data-filled", "", timeout=5000)
+        except AssertionError:
+            raise BrowserFailure(
+                f"The scoreboard no longer fills the page {what}"
+            ) from None
+
+    def slow() -> None:
+        page.evaluate(SLOW_SERVER)
+        passes(page, 15)
+
+    def reload() -> None:
+        page.reload()
+        toggle.wait_for(timeout=30000)
+
+    another("after a slow server", slow)
+    # The first tap has the whole screen again.
+    card.locator(".main").click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+    another("after a new area", lambda: page.evaluate(NEW_AREA))
+    card.locator(".main").click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+    another("after a reload", reload)
+    another("after two reloads in a row", reload)
+    # Once somebody has left full screen, it stays so.
+    toggle.click()
+    expect(card).not_to_have_attribute("data-filled", "")
+    reload()
+    expect(card).not_to_have_attribute("data-filled", "")
     lost = "Subscription not found"
     errors = [error for error in page_errors(page, []) if lost not in error]
     check(not errors, f"Console problems: {errors}")
@@ -2512,6 +2705,10 @@ def touch_screen(
     page.locator(f"{card} .lobby-hint").first.wait_for(timeout=15000)
     fits("the new game screen", high=False)
     start_bar("the new game screen", ["who", "close", "start"])
+    page.locator(f"{card} .suggestion.bot").tap()
+    page.locator(f"{card} .bot-picker").wait_for(timeout=15000)
+    fits("who the bot is", high=False)
+    page.locator(f"{card} .lobby-player.bot [data-lobby='bot']").tap()
     steady_games(page, device, card)
     players = page.locator(f"{card} .lobby-player [data-lobby='remove']")
     while players.count():
@@ -3229,6 +3426,39 @@ ROWS_IN_SIGHT = f"""() => {{
 }}"""
 
 
+# The head of the keypad, whether S, D, T and the views share one row, and what the scoreboard
+# says of a bust there, where it is in sight.
+KEYPAD_AND_BUST = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const middles = [...root.querySelectorAll('.pad-head :is(.multiplier, .view)')]
+    .map((part) => part.getBoundingClientRect())
+    .map((box) => box.top + box.height / 2);
+  const note = root.querySelector('.player.active .note.bust');
+  const box = note?.getBoundingClientRect();
+  const main = root.querySelector('.main').getBoundingClientRect();
+  const inside = Boolean(box?.height) && box.top >= main.top - 1 && box.bottom <= main.bottom + 1;
+  return {{ row: Math.max(...middles) - Math.min(...middles) < 6, bust: inside ? note.textContent : '' }};
+}}"""
+# Phones held upright that people have, from the smallest one.
+UPRIGHT_PHONES = ((320, 568), (360, 640), (375, 667), (375, 812), (384, 832))
+
+
+def bust_beside_the_keypad(screens: list[Screen]) -> None:
+    """On phones of every size with the keypad, S, D, T and the views share one row, and the
+    scoreboard says why a visit counts nothing."""
+    for screen in screens:
+        if screen.name != "small phone":
+            continue
+        before = screen.page.viewport_size
+        for width, height in UPRIGHT_PHONES:
+            screen.page.set_viewport_size({"width": width, "height": height})
+            settle(screen.page)
+            shown = screen.page.evaluate(KEYPAD_AND_BUST)
+            if shown != {"row": True, "bust": "Überworfen: 19 zu viel"}:
+                screen.problems.append(f"The keypad at {width}x{height}: {shown}")
+        screen.page.set_viewport_size(before)
+
+
 def whole_board(screens: list[Screen]) -> None:
     """The board to tap keeps the height of a phone on its side from top to bottom, as its
     trebles are small enough."""
@@ -3306,6 +3536,13 @@ def screen_views(screens: list[Screen]) -> None:
     thrown(pages, [T20, SINGLE_20])
     look(screens, "scoreboard-keypad-four-players")
     one_row(screens)
+    # A visit that goes too far, whose reason a phone has little room for.
+    first.evaluate(CALL_ACTION, ["start_game", {"game": "101", "players": LONG_NAMES}])
+    pulled(pages)
+    thrown(pages, [T20, T20])
+    wait_for(pages, f"() => {root}.querySelector('.note.bust')")
+    look(screens, "scoreboard-keypad-bust")
+    bust_beside_the_keypad(screens)
     click("[data-pad='board']")
     wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     look(screens, "scoreboard-board-to-tap")
@@ -3564,6 +3801,10 @@ def accessibility_views(browser: Browser) -> list[tuple[str, str, list[dict]]]:
     click(".lobby-cta")
     wait_for(pages, f"() => {root}.querySelector('.lobby')")
     scan("homedarts-auto/scoreboard · new game screen")
+    click("[data-lobby='bot'][data-value='add']")
+    wait_for(pages, f"() => {root}.querySelector('.bot-picker')")
+    click("[data-lobby='bot'][data-value='number']")
+    scan("homedarts-auto/scoreboard · who the bot is")
     click("[data-lobby='close']")
     show(pages, f"{HA}/homedarts-demo/keypad")
     first.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
@@ -4012,6 +4253,11 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
     )
     expect_state([page], {"practice_game": "501"})
+    # A visit without a word first: whoever was missed in the game before would hear of it with
+    # their first dart, and the next dart ends that.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    thrown([page], [aimed("S20")] * 3)
+    pulled([page])
     page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     # He greets in the voice of the pack as soon as the page knows its sounds; until then the
@@ -4387,6 +4633,89 @@ def party_fun(browser: Browser) -> None:
         page.close()
 
 
+# The rows of the result of a training plan, whether all of it stands in its card, whether its
+# buttons are in sight, and whether no game has a smaller name than the line below it.
+PLAN_RESULT = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const table = root.querySelector('.plan-result');
+  if (!table) return null;
+  const words = (element) => [...element.childNodes].map((node) => node.textContent.trim());
+  const box = table.getBoundingClientRect();
+  const card = root.querySelector('.scoreboard').getBoundingClientRect();
+  const size = (element) => parseFloat(getComputedStyle(element).fontSize);
+  return {{
+    said: root.querySelector('.banner').textContent.trim(),
+    rows: [...table.rows].map((row) => [...row.cells].map((cell) => words(cell).filter(Boolean))),
+    fits: box.left >= card.left && box.right <= card.right && table.scrollWidth <= table.clientWidth,
+    taps: [...root.querySelectorAll('.idle-actions button')].every((button) => button.getBoundingClientRect().bottom <= innerHeight),
+    names: [...table.querySelectorAll('th')].every((name) => size(name) > size(name.querySelector('small'))),
+  }};
+}}
+"""
+
+
+def training_plan(browser: Browser) -> None:
+    """A training plan of two steps, twice: the scoreboard says how each went and which was
+    better than ever, until somebody closes it or the next dart lands."""
+    tablet = browser.new_page(locale="de-DE", viewport={"width": 1280, "height": 800})
+    phone = browser.new_page(locale="de-DE", viewport={"width": 390, "height": 844})
+    lying = browser.new_page(locale="de-DE", viewport={"width": 640, "height": 320})
+    pages = [tablet, phone, lying]
+    for page in pages:
+        page.add_init_script(CAPTURE_ERRORS)
+        page.goto(f"{HA}/homedarts-auto/scoreboard")
+        page.locator("homedarts-scoreboard-card .scoreboard").wait_for(timeout=30000)
+    steps = [{"drill": "singles", "rounds": 1}, {"drill": "treble_20", "rounds": 1}]
+    plan = {"name": "Feierabend", "player": "Alex", "steps": steps}
+
+    def played(*visits: list[dict]) -> list[dict]:
+        tablet.evaluate(CALL_ACTION, ["start_plan", plan])
+        for page in pages:
+            page.locator("homedarts-scoreboard-card .plan-buttons").wait_for()
+        for darts in visits:
+            for count in range(1, 4):
+                control({"event": "Throw detected", "throws": darts[:count]})
+            control({"status": "Takeout in progress", "event": "Takeout started"})
+            control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        found = []
+        for page in pages:
+            page.locator("homedarts-scoreboard-card .plan-result").wait_for()
+            found.append(page.evaluate(PLAN_RESULT))
+        check(all(one["fits"] for one in found), f"It stands over the edge: {found}")
+        check(all(one["taps"] for one in found), f"A button is out of sight: {found}")
+        check(all(one["names"] for one in found), f"A name is too small: {found}")
+        said = {one["said"] for one in found}
+        check(said == {"Alex hat das Training geschafft!"}, f"What it says: {said}")
+        same = all(one["rows"] == found[0]["rows"] for one in found)
+        check(same, f"Several results: {found}")
+        return found[0]["rows"]
+
+    rows = played([SINGLE_1] * 3, [T20, T1, T1])
+    # Alex may have played the two games before, but never these steps.
+    check(
+        all(row[2] in ([], ["Zum ersten Mal"]) for row in rows),
+        f"The first result of a plan: {rows}",
+    )
+    rows = played([SINGLE_1, T20, T20], [T20] * 3)
+    check(
+        [row[2] for row in rows] == [["Bestwert 3"], ["Neuer Rekord", "vorher 66"]],
+        f"The second result of a plan: {rows}",
+    )
+    # Closed on one screen, it stays on the other until the next dart.
+    tablet.locator("homedarts-scoreboard-card .plan-close").click()
+    tablet.wait_for_function(f"() => ({PLAN_RESULT})() === null", timeout=2000)
+    check(phone.evaluate(PLAN_RESULT) is not None, "It closed on the other screen")
+    control({"event": "Throw detected", "throws": [T20]})
+    phone.wait_for_function(f"() => ({PLAN_RESULT})() === null", timeout=5000)
+    control({"status": "Takeout in progress", "event": "Takeout started"})
+    control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    errors = [error for page in pages for error in page_errors(page, [])]
+    check(not errors, f"Console problems: {errors}")
+    for page in pages:
+        page.close()
+
+
 def strategy(browser: Browser) -> None:
     """The generated dashboard shows each card in its view."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
@@ -4604,7 +4933,7 @@ def strategy_editor(browser: Browser) -> None:
     form.wait_for(timeout=15000)
     fields = form.evaluate("(element) => element.schema.map((field) => field.name)")
     check(
-        fields == ["device_id", "title", "scoreboard", "overlay_view"],
+        fields == ["device_id", "title", "theme", "scoreboard", "overlay_view"],
         f"Strategy editor fields {fields}",
     )
     # What the caller has to say besides the numbers is kept by the board at once.
@@ -4628,7 +4957,11 @@ def strategy_editor(browser: Browser) -> None:
     expect(often).to_have_attribute("value", str(before))
     # On a phone, nothing is wider than the screen, and a thumb hits each switch.
     page.set_viewport_size({"width": 375, "height": 812})
-    settings.locator("summary").scroll_into_view_if_needed()
+    # The answer of the board draws the settings anew at any moment, so one look at the page finds
+    # the list and scrolls to it.
+    settings.evaluate(
+        "(element) => element.shadowRoot.querySelector('summary').scrollIntoView()"
+    )
     small = settings.evaluate(
         """(element) => [...element.shadowRoot.querySelectorAll('label, button, summary')]
           .map((one) => [one.textContent.trim().slice(0, 40), one.getBoundingClientRect()])
@@ -4640,6 +4973,89 @@ def strategy_editor(browser: Browser) -> None:
         page.screenshot(path=str(Path(ARTIFACTS) / "sayings-on-a-phone.png"))
     page.set_viewport_size({"width": 1280, "height": 900})
     page.keyboard.press("Escape")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# The automatic dashboard with settings of its own, at an address of its own: a step beside this
+# one may measure the other.
+THEMED_DASHBOARD = "homedarts-themed"
+CREATE_DASHBOARD = """
+async (url_path) => {
+  const { hass } = document.querySelector('home-assistant');
+  await hass.callWS({
+    type: 'lovelace/dashboards/create', url_path, title: 'Themed', mode: 'storage',
+    show_in_sidebar: false, require_admin: false,
+  });
+}
+"""
+SAVE_STRATEGY = """
+async ([url_path, options]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const strategy = { type: 'custom:homedarts', ...options };
+  await hass.callWS({ type: 'lovelace/config/save', url_path, config: { strategy } });
+}
+"""
+# The color of the texts of the first card, that of the page around the dashboard, and whether
+# what the browser draws in the card itself, such as an open list, is light or dark.
+TEXT_COLORS = """
+(cards) => {
+  const read = (element) => getComputedStyle(element).getPropertyValue('--primary-text-color').trim();
+  const page = read(document.documentElement);
+  return { card: read(cards[0]), page, lists: getComputedStyle(cards[0]).colorScheme };
+}
+"""
+# That of the theme in demo.configuration.yaml.
+MIDNIGHT_TEXT = "#eef1ff"
+
+
+def dashboard_theme(browser: Browser) -> None:
+    """A dashboard with a dark theme of its own in a light Home Assistant: each view with a
+    tab wears it, down to what the browser draws in a card, such as an open list. The page
+    around them and the stream overlay don't. A theme that is gone leaves the views as they
+    were."""
+    page = browser.new_page(
+        locale="en-US",
+        viewport={"width": 1280, "height": 900},
+        color_scheme="light",
+    )
+    page.add_init_script(CAPTURE_ERRORS)
+
+    def wears(theme: str, color: str | None, *views: tuple[str, str]) -> None:
+        options = {"theme": theme} if theme else {}
+        page.evaluate(SAVE_STRATEGY, [THEMED_DASHBOARD, options])
+        for view, cards in views:
+            page.goto(f"{HA}/{THEMED_DASHBOARD}/{view}")
+            page.wait_for_function(
+                f"() => ({cards})()[0]?.style.colorScheme", timeout=30000
+            )
+            shown = page.evaluate(f"() => ({TEXT_COLORS})(({cards})())")
+            lists = "dark" if color else "light"
+            check(
+                shown == {"card": color or light, "page": light, "lists": lists},
+                f"The view {view} with the theme {theme or 'of the page'}: {shown}",
+            )
+
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(f"() => ({CARDS})().length", timeout=30000)
+    light = page.evaluate(f"() => ({TEXT_COLORS})(({CARDS})())")["page"]
+    page.evaluate(CREATE_DASHBOARD, THEMED_DASHBOARD)
+    try:
+        wears("", None, ("live", CARDS))
+        wears(
+            "Midnight",
+            MIDNIGHT_TEXT,
+            ("live", CARDS),
+            ("scoreboard", SCOREBOARD_CARDS),
+            ("training", TRAINING_CARDS),
+            ("players", PLAYERS_CARDS),
+            ("board", STATUS_CARDS),
+        )
+        wears("Midnight", None, ("overlay", SCOREBOARD_CARDS))
+        wears("Taken away", None, ("live", CARDS))
+    finally:
+        page.evaluate(REMOVE_PLAIN_DASHBOARD, THEMED_DASHBOARD)
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
@@ -4765,11 +5181,51 @@ def better_voice(browser: Browser) -> None:
     # Every call, and the names of the players of the demo.
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     page.evaluate(REMOVE_VOICE, entry)
+    grows(page, voice)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
     sayings_of_a_voice(browser, pack)
+
+
+def grows(page: Page, voice: Locator) -> None:
+    """ElevenLabs stands in the list to connect with, its voices come by themselves, and a
+    recording ends at the limit that somebody set, with what a game needs most. Its client
+    is the one that Home Assistant installs, and what it sends goes nowhere."""
+    voice.locator("[data-do=_open]").click()
+    eleven = voice.locator(".engine", has_text="ElevenLabs")
+    link = eleven.locator("a").get_attribute("href")
+    check(
+        link == "/config/integrations/dashboard/add?domain=elevenlabs",
+        f"ElevenLabs is set up at {link}",
+    )
+    entry = page.evaluate(ADD_VOICE, "elevenlabs")
+    voices = eleven.locator("select[data-index] option")
+    expect(voices.first).to_have_text("Announcer: Brian - Deep, Resonant (en)")
+    expect(eleven).to_contain_text("8,200 of 10,000 left")
+    eleven.locator("[data-mood=whisper]").click()
+    eleven.locator("select[data-model]").select_option(index=1)
+    limit = eleven.locator("[data-allow=limit]")
+    # The tap that leaves the field counts, on the button and on an answer.
+    limit.fill("200")
+    eleven.locator("[data-do=_record]").click()
+    # Whether it goes on each month, nobody but the user says.
+    expect(eleven.locator(".open")).to_contain_text("at most 200 characters?")
+    limit.fill("300")
+    eleven.locator("[data-allow=grows][value=yes]").check()
+    eleven.locator("[data-do=_record]").click()
+    said = voice.locator("p[role=status]")
+    expect(said).to_contain_text("The limit of 300 characters", timeout=60000)
+    chosen = voice.locator(".voice", has=page.locator("input:checked"))
+    expect(chosen).to_contain_text("Still growing")
+    counted = re.search(r"growing: (\d+) of 300", chosen.inner_text())
+    check(
+        counted is not None and 200 < int(counted[1]) <= 300,
+        f"The voice has said: {chosen.inner_text()}",
+    )
+    check(voice.locator(".error").count() == 0, "The settings show an error")
+    page.evaluate(REMOVE_VOICE, entry)
 
 
 def light_theme(browser: Browser) -> None:
@@ -5447,6 +5903,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("sayings of the caller", 1, lambda: sayings(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
+        Step("training plan", 1, lambda: training_plan(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(
             "correcting with the keypad and the bot", 1, lambda: play_comfort(browser)
@@ -5460,6 +5917,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("Safari on an iPhone", 4, lambda: safari(playwright)),
         # 41 s at most in CI.
         Step("new cards on an open page", 3, lambda: new_cards(browser)),
+        Step("the scoreboard comes back", 3, lambda: comes_back(browser)),
         Step("every screen size", 3, lambda: screens(browser), budget=150),
         Step("accessibility", 4, lambda: accessibility(browser)),
         # 126 s at most in CI.
@@ -5501,6 +5959,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
             lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
+        Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),
         Step("better voice", 1, lambda: better_voice(browser), budget=270),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),

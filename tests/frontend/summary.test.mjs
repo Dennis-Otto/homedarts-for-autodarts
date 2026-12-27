@@ -190,7 +190,7 @@ test("the bull-off leader: the better bull bed, then the closer dart", () => {
   assert.deepEqual(bullOffLeaders(off([dart(1, "25", 9), dart(2, "25", 12)], true)), [1]);
   // Outside the bull the closer dart leads; without a position there is no telling.
   assert.deepEqual(bullOffLeaders(off([dart(1, "S20", 40), dart(2, "S5", 31.2)])), [2]);
-  assert.deepEqual(bullOffLeaders(off([dart(1, "S20", 40), dart(2, "MISS")])), [1, 2]);
+  assert.deepEqual(bullOffLeaders(off([dart(1, "S20", 40), dart(2, "MISS")])), [1]);
 });
 
 test("targets read as players call them", () => {

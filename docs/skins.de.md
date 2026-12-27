@@ -12,7 +12,7 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 **Du willst einen eigenen?** Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) läuft schon einer in deinem Browser: Ändere etwas, und du siehst es sofort. [Dein erster Skin in zehn Minuten](first-skin.de.md) führt dich von dort bis zu deiner Anzeigetafel, allein oder mit einer KI.
 
-**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Das Ergebnis eines Trainingsplans](#das-ergebnis-eines-trainingsplans) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Zwei für den Anfang
 
@@ -163,7 +163,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **`evening`** merkt sich, was vorher war, über alle Spiele des Abends: wer wie viele Legs und Matches gewonnen hat (`players`), wer führt (`leaders`) und die Überraschungen (`tricks`) und großen Momente, die diese Anzeigetafel gesehen hat, jede mit wem und wie oft, die neueste zuletzt. Für ein Finale nimm `evening.tricks`: Das sind die Figuren, die alle kennen. `key` findet einen Spieler den ganzen Abend wieder, auch einen Gast auf einem anderen Platz, und `lastVisit` sagt, ob der Abend noch läuft. Zu speichern gibt es nichts: Es übersteht Neuladen und Neustart und ist auf jedem Bildschirm gleich. Dieser Teil ist neu und kann sich noch ändern.
 
 - **`game.next`** ist, wer nach dieser Aufnahme wirft, und **`game.maxPlayers`**, wie viele mitspielen können: 4 bei X01 und Cricket, 8 bei den Partyspielen. Eine Aufteilung für so viele passt immer.
-- **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen – der Rest bleibt`.
+- **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen: Double fehlt`.
 
 **Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen, und eine Szene erreicht sie nicht. Das können nur die [`colors`](#farben), auch als Funktion des Spiels: Nach dem Überwerfen werden die Kacheln zum Beispiel rot. Ein Tastenfeld steht neben der Szene oder darunter.
 
@@ -189,6 +189,17 @@ Das sind echte Räume, in Pixeln, allein und mit den *Tasten* oder der *Scheibe*
 | Fernseher, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
 
 Ein Ergebnis darüber, etwa *Alex gewinnt das Match*, nimmt noch einmal rund 50: Ein Handy quer lässt dann 810 × 140. Weniger als 96 in der Höhe bekommt eine Szene nie.
+
+## Das Ergebnis eines Trainingsplans
+
+`scenes.planResult` ist eine zweite Szene, für das, was ein [Trainingsplan](games.de.md#trainingspläne) gebracht hat. Sie bekommt einen eigenen Stand: `name` und `note` sagen in Worten, welcher Plan es war und wie er ausging, `steps` hat eine Zeile für jeden Schritt mit seinem `value`, dem Bestwert davor in `best` und `newBest`, und `next` sagt, was als Nächstes dran ist. Eine Szene für bis zu zwölf Schritte passt immer:
+
+```js
+planResult: ({ steps }, ui) =>
+  ui.html`<div>${steps.map((step) => ui.html`<p class=${step.newBest ? "best" : ""}>${step.name} <b>${ui.number(step.value)}</b></p>`)}</div>`,
+```
+
+Die Karte behält über der Szene ihren Titel und diesen Satz und darunter die Knöpfe für das nächste Training und ein neues Spiel. Ohne diese Szene, oder wo sie `null` zurückgibt, sieht das Ergebnis aus wie im Standard, in deinen Farben. Dieser Teil ist neu und kann sich noch ändern.
 
 ## Farben
 
@@ -291,6 +302,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. Es hat den `player` und die `points` oder den `checkout`. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
 - **`ui.alone`** ist `true` auf einem [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm), wo keine Szene zu sehen ist. Was deine Szene von selbst zeigt, braucht dort einen Moment.
 - **`trick`** ist eine kleine Überraschung für jeden, etwa drei Doppel oder wieder einmal 26: `event.trick` ist ihr [Name](tricks.de.md#die-kunststücke), `event.mood` sagt, ob sie jubelt, scherzt oder neckt, `event.timesAll`, wie oft sie an diesem Abend schon kam, damit ein Gag wachsen kann, und `` ui.t(`trick_${event.trick}`) `` ist ihr Titel in der Sprache des Benutzers. Zufall und [Einstellungen](tricks.de.md#wie-oft) haben schon entschieden: Was bei dir ankommt, ist erwünscht. Wo du `undefined` zurückgibst, zeigt sich der Sticker der Karte; fang also mit den wenigen an, die in deine Welt passen.
+- **Der Bot geht mit seinen Spielern mit.** `player.rival` sagt, wer der Bot ist, ob er sich anpasst und in welcher Laune, ob er gerade zugelegt oder nachgelassen hat und ob er einen Schritt näher an der Scheibe steht; `player.bot` ist die Stärke, die er gerade spielt. Die Ereignisse `bot_pace` und `bot_closer` sagen, wann sich das ändert: kleine, für ein Zwinkern deiner Szene und nicht für einen eigenen Moment.
 - **Eine Bestleistung des Boards gehört zu der Aufnahme oder dem Leg, das sie bringt.** `state.visit.events` hat neben der 180 ein `personal_best`: Sag beides in einer Zeile und antworte mit `best: true`. Ohne das zeigt die Karte hinter deinem Moment eine kleine Zeile. Sobald der nächste Spieler am Board ist, wird niemand mehr nach einer Bestleistung gefragt.
 - **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
 
@@ -367,5 +379,5 @@ Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 - **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
 - **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
 - **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
-- `scenes.game`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- `scenes`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
 - **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

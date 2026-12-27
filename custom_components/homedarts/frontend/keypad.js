@@ -321,8 +321,8 @@ export function padHtml(pad, ui) {
       button(
         "multiplier",
         multiplier,
-        "SDT"[multiplier - 1],
-        ` class="multiplier" aria-pressed="${pad.multiplier === multiplier}" aria-label="${escapeHtml(t(name))}"`
+        `<span aria-hidden="true">${"SDT"[multiplier - 1]}</span><small>${escapeHtml(t(name))}</small>`,
+        ` class="multiplier" aria-pressed="${pad.multiplier === multiplier}"`
       )
     )
     .join("");

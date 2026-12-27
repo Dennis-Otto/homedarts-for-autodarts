@@ -32,7 +32,7 @@ import {
   visitOver,
   visitThrows,
 } from "./entities.js";
-import { chooseKeypad, keypadChoice, neighbours, onCast, scrollerOf, withFocus } from "./page.js";
+import { chooseKeypad, keypadChoice, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
@@ -157,7 +157,22 @@ export function cardBases(Base) {
       this._hass = hass;
       keepPageHass(hass);
       askForCards(hass);
+      if (hass.themes !== this._themes) this._followTheme();
       this._render();
+    }
+
+    // What the browser draws itself, an open list, a date or a scroll bar, is light or dark as
+    // the card is. Home Assistant puts a theme on the dashboard only after the cards have heard
+    // of it, so this waits for the next frame.
+    _followTheme() {
+      this._themes = this._hass?.themes;
+      if (this._themeFrame || !this.isConnected) return;
+      this._themeFrame = window.requestAnimationFrame(() => {
+        this._themeFrame = null;
+        const dark = onDark(this);
+        const scheme = dark === null ? "" : dark ? "dark" : "light";
+        if (this.style.colorScheme !== scheme) this.style.colorScheme = scheme;
+      });
     }
 
     // Home Assistant sets this in the card editor and picker and in the edit mode of a
@@ -191,6 +206,7 @@ export function cardBases(Base) {
     // the keypad shows as another card of the board chose it meanwhile.
     connectedCallback() {
       cardComes(this);
+      this._followTheme();
       if (this._built && (this._summarySeen || this._el.keypadToggle)) this._update();
     }
 
@@ -323,6 +339,7 @@ export function cardBases(Base) {
         time: (moment) => formatClock(this._hass, moment).time,
         avatar: (name) => links.get(nameKey(name))?.picture ?? null,
         links,
+        byHand: this._byHand(),
       };
     }
 
@@ -344,6 +361,13 @@ export function cardBases(Base) {
     // A dartboard without Autodarts, whose darts are all entered by hand.
     _manualBoard() {
       return this._state("status")?.state === "manual";
+    }
+
+    // Whether no board sees the darts pulled, so that only a button passes the turn: on a
+    // dartboard without Autodarts, and while the board is away or its detection is off.
+    _byHand() {
+      const [status] = this._status();
+      return this._manualBoard() || status === "offline" || !detectionRunning((name) => this._state(name), status);
     }
 
     // A dartboard with Bluetooth, which enters its own darts: its connection tells it apart.

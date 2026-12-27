@@ -43,6 +43,21 @@ def test_an_engine_that_speaks_is_a_stand_in_as_well():
     assert manifest["iot_class"].startswith("local")
 
 
+def test_elevenlabs_is_a_stand_in_without_the_internet():
+    """In the place of the integration of Home Assistant, whose client it uses."""
+    compose = yaml.safe_load((E2E / "compose.yaml").read_text(encoding="utf-8"))
+    folder = "offline/elevenlabs"
+    assert (
+        f"./{folder}:/config/custom_components/elevenlabs:ro"
+        in compose["services"]["homeassistant"]["volumes"]
+    )
+    manifest = json.loads((E2E / folder / "manifest.json").read_text(encoding="utf-8"))
+    assert (manifest["domain"], manifest["requirements"]) == ("elevenlabs", [])
+    assert "httpx.MockTransport(answer)" in (E2E / folder / "__init__.py").read_text(
+        encoding="utf-8"
+    )
+
+
 async def test_an_update_of_the_cards_is_a_stand_in_as_well(hass):
     """The browser test can't restart Home Assistant with other files, so the action of
     the stand-in gives the cards another folder."""

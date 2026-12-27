@@ -41,6 +41,7 @@ TO_REDACT = {
     "plan_of_the_day",
     # The name of a player and how well they play.
     "weak_spot",
+    "plan_result",
 }
 
 
@@ -72,6 +73,8 @@ async def async_get_config_entry_diagnostics(
             "stored_sessions": len(local.games.training.history),
         },
         "practice_game": _practice(local),
+        # What the board said of every dart, with the seats of the players.
+        "bull_offs": local.games.bull_log.view(),
         "tournament": _tournament(local),
         # Counts only: the bests, profiles and matches carry the names of players.
         "records": {
@@ -180,6 +183,7 @@ def _practice(local: AutodartsGamesCoordinator) -> dict[str, Any]:
         "bull_off_running": practice.bulling is not None,
         "players": len(practice.players),
         "bot_level": practice.bot_level,
+        "bot_adapts": practice.bot_adapts,
         "bot_delay": practice.bot_delay,
         "legs_to_win": practice.legs_to_win,
         "sets_to_win": practice.sets_to_win,

@@ -129,7 +129,7 @@ test("a game on the board takes a second tap", (t) => {
   const { hass, card } = setup({ ...form(), "select.practice_game": "501" });
   const button = () => $(card, "[data-form-start]");
   button().click();
-  assert.equal(button().textContent, "Confirm?");
+  assert.equal(button().textContent, "End the running game?");
   assert.deepEqual(started(hass), []);
   // The question goes away by itself.
   t.mock.timers.tick(4000);

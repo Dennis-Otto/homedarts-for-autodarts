@@ -51,13 +51,13 @@ Once HomeDarts is installed, the rest takes under a minute:
 
    [![Open your Home Assistant instance and start setting up HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-   Choose **Search for boards on this network** or **Enter board address** and confirm. A dartboard with Bluetooth that is switched on shows up under **Discovered** as well, or choose **Dartboard over Bluetooth (experimental)**. For any other one, choose **Dartboard without Autodarts: enter every dart yourself**.
+   Choose **Search for boards on this network** or **Enter board address** and confirm. A dartboard with Bluetooth that is switched on shows up under **Discovered** as well, or choose **Dartboard over Bluetooth**. For any other one, choose **Dartboard without Autodarts**.
 
 3. **Add the cards.** Create a complete dashboard in one step:
 
    [![Open your Home Assistant instance and show your dashboards.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-   The button opens **Settings → Dashboards**. There, select **Add dashboard → HomeDarts**, give it a title and select **Create**. Or edit a dashboard, choose **Add card** and search for *HomeDarts*.
+   The button opens **Settings → Dashboards**. There, select **Add dashboard** and, at the very bottom, **HomeDarts**, give it a title and select **Create**; you then find it in the sidebar. Or edit a dashboard, choose **Add card** and search for *HomeDarts*.
 
 New to Home Assistant? [From zero to the scoreboard](https://dennis-otto.github.io/homedarts-for-autodarts/getting-started.html) takes you from nothing to the scoreboard next to your board. The [installation guide](https://dennis-otto.github.io/homedarts-for-autodarts/installation.html) covers manual installation, reconfiguration, updates and removal.
 
@@ -93,7 +93,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 <summary>Matches, the bot, corrections and more</summary>
 
 - Matches of up to four players with legs and sets, two teams of two, handicap start scores and a bull-off, and a summary of every match
-- A bot from level 20 to 120 to play X01 and Cricket against
+- A bot to play X01 and Cricket against: one that adapts to you, or a player from *First time ever* to *Pro*
 - A tap corrects a dart the board read wrong; a keypad enters darts by hand, also on an Autodarts board [without cameras yet](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#my-autodarts-board-has-no-cameras-yet-can-i-score-by-hand), and the last visit can be undone
 - No Autodarts? Any dartboard plays along, with every dart entered on the keypad, or sent over [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html) by a Unicorn Smartboard, a Granboard or another board with Bluetooth *(most of them experimental)*
 - Setup hints where no checkout is possible, such as T20 T20 S17 to leave 32

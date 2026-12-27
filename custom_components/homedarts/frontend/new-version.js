@@ -21,22 +21,20 @@ const versionIn = (folder) => folder.replace(/-[^-]*$/, "");
 // `own` are the cards of this page, or those that Home Assistant had when it asked first where
 // their address doesn't say it, and `now` those that Home Assistant has; `stuck` says that loading
 // the page again brings no others. `asks` is false where no Home Assistant serves the cards, as on
-// the website. `touched` is when somebody used the page last, and `back` when its connection last
-// came back.
+// the website. `touched` is when somebody used the page last.
 export const openCards = {
   asks: /^https?:/.test(import.meta.url),
   own: cardsFolder(import.meta.url),
   now: null,
   stuck: false,
   touched: 0,
-  back: -Infinity,
   cards: new Set(),
   connection: null,
   load: () => window.location.reload(),
 };
 
-// What the page leaves for itself: which version it loaded itself again for, and how the
-// scoreboard was shown. A tab keeps both to itself, until it is closed.
+// What the page leaves for itself: which version it loaded itself again for, and how its
+// scoreboards are shown. A tab keeps both to itself, until it is closed.
 const TRIED = "homedarts-loaded-for";
 const SHOWN = "homedarts-shown-as";
 
@@ -57,28 +55,51 @@ function keep(key, value) {
   }
 }
 
-const shownAs = (cards) => ({ full: cards.some((card) => card._fullscreen === true), idle: cards.some((card) => Boolean(card._idle || card._rests)) });
-
-// Home Assistant builds a dashboard anew each time its connection comes back, and now and then as a
-// page loads, within so many milliseconds, and another scoreboard takes the place of the one before. A scoreboard that leaves
-// the page at another time has nobody to follow it: somebody went elsewhere.
-const ANEW = 10_000;
-let left = null;
-export function scoreboardLeaves(card) {
-  left = Date.now() - openCards.back < ANEW ? shownAs([card]) : null;
+function forget(key) {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Nothing is kept there.
+  }
 }
 
-// How the scoreboard was shown before the page loaded itself or Home Assistant built it again, once:
-// `full` on the whole screen, `idle` in idle mode.
-export function shownBefore() {
-  const shown = kept(SHOWN);
-  if (shown !== null) {
-    window.sessionStorage.removeItem(SHOWN);
-    openCards.back = Date.now();
-  }
-  const before = (Date.now() - openCards.back < ANEW && left) || JSON.parse(shown ?? "{}");
-  left = null;
-  return before;
+// How a scoreboard is shown: `full` on the whole screen, `idle` in idle mode. The page keeps it for
+// the scoreboard that takes its place, whenever that comes. Home Assistant builds a dashboard anew
+// after each gap in its connection, however long that takes on a slow server, and the automatic one
+// also when a device or an area changes; and after its own updates it loads the page again itself,
+// without asking the cards. A place is a board on a page of a dashboard.
+const placeOf = (card) => [SHOWN, window.location.pathname, card._config.device_id ?? ""].join(" ");
+
+export function keepShown(card) {
+  // Neither one that has left the page nor one that hasn't asked yet how to show.
+  if (!openCards.cards.has(card) || !card._place) return;
+  const [full, idle] = [Boolean(card._fullscreen || card._asksScreen), Boolean(card._idle || card._rests)];
+  const shown = full || idle ? JSON.stringify({ full, idle }) : null;
+  if (card._shown === shown) return;
+  card._shown = shown;
+  card._place = placeOf(card);
+  if (shown) keep(card._place, shown);
+  else forget(card._place);
+}
+
+// How the scoreboard before this one was shown in its place. Whoever edits the dashboard is at the
+// screen, and one scoreboard alone fills it. Up to 2.24, a page kept one for all places right before
+// it loaded itself again, also for the update that brings this.
+export function shownBefore(card) {
+  if (!openCards.asks) return {};
+  const place = placeOf(card);
+  if (card.preview) forget(place);
+  const { full, idle } = JSON.parse(kept(place) ?? kept(SHOWN) ?? "{}");
+  forget(SHOWN);
+  card._shown = undefined;
+  card._place = place;
+  return { full: full === true && ![...openCards.cards].some((other) => other !== card && other._fullscreen), idle: idle === true };
+}
+
+// A scoreboard that leaves the page while another page is open has nobody to follow it: somebody
+// went elsewhere.
+export function scoreboardLeaves(card) {
+  if (card._place && card._place !== placeOf(card)) forget(card._place);
 }
 
 // When nobody misses the page --------------------------------------------------------------------
@@ -127,23 +148,26 @@ function free(hass) {
 }
 
 // Loads the page again where that is due and nobody misses it. Idle mode asks as it begins.
-export function loadNewCards() {
-  const { cards, now } = openCards;
-  if (!waits() || !free(pageHass)) return;
-  const shown = shownAs([...cards]);
+export async function loadNewCards() {
+  if (!due()) return;
+  // Home Assistant may be going down at this moment, as for another restart. The browser would show
+  // its own error in place of the page then, and nobody is there to load it again.
+  const answer = await cardsOf(pageHass);
+  if (!answer?.running || !due()) return;
   // Once, also where the browser asks before it leaves the page. One that keeps nothing would load
   // the page again and again.
   openCards.stuck = true;
   look();
-  if (!keep(TRIED, now)) return;
-  if (shown.full || shown.idle) keep(SHOWN, JSON.stringify(shown));
-  openCards.load();
+  if (keep(TRIED, openCards.now)) openCards.load();
 }
 
 // Whether other cards are there, and the page can still get them by itself.
 const waits = () => openCards.now !== null && openCards.now !== openCards.own && !openCards.stuck;
+const due = () => waits() && free(pageHass);
 
 // What Home Assistant has -------------------------------------------------------------------------
+
+const cardsOf = (hass) => hass.callWS({ type: "homedarts/cards" }).catch(() => null);
 
 const USES = ["pointerdown", "keydown", "wheel"];
 // While Home Assistant starts, it doesn't know the question yet: how often and how long to ask.
@@ -173,16 +197,15 @@ function used(event) {
 
 // The page looks for its moment only while it shows a card and other cards are there.
 function look() {
-  const due = waits() && openCards.cards.size > 0;
-  if (due === Boolean(looking)) return;
+  const looks = waits() && openCards.cards.size > 0;
+  if (looks === Boolean(looking)) return;
   clearInterval(looking);
-  looking = due ? setInterval(loadNewCards, LOOKS_EVERY) : null;
+  looking = looks ? setInterval(loadNewCards, LOOKS_EVERY) : null;
 }
 
 async function ask(times = TIMES) {
   clearTimeout(asking);
-  const hass = pageHass;
-  const answer = await hass.callWS({ type: "homedarts/cards" }).catch(() => null);
+  const answer = await cardsOf(pageHass);
   if (!answer?.running || !answer.folder) {
     if (times > 1) asking = setTimeout(ask, AGAIN, times - 1);
     return;
@@ -201,10 +224,7 @@ async function ask(times = TIMES) {
   loadNewCards();
 }
 
-function again() {
-  openCards.back = Date.now();
-  ask();
-}
+const again = () => ask();
 
 // A card is on the page, and one has left it.
 export function cardComes(card) {

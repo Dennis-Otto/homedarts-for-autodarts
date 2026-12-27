@@ -295,7 +295,7 @@ Leave the calibration button empty when the board's *Calibrate on start* setting
 | Leg tied | `{{ call }}` | Said when a leg of [Shanghai](games.md#shanghai), [Halve-It](games.md#halve-it) or [Bermuda](games.md#bermuda) ends with several players level at the top, so that it is played again. |
 | Leg won on the round limit | `{{ call }}` | Said when the lowest score wins an X01 leg at its [round limit](games.md#x01), unless the leg decides the match: "Round limit, and the leg, Sam!". |
 | Match won on the round limit | `{{ call }}` | Said when the round limit decides the match: "Round limit, and the match, Sam!". |
-| Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called. |
+| Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called, and nobody who has thrown already, beside the dart of the player before. |
 | Bull-off won | empty | Said when the bull-off decides who starts, in one call with the first call of the match; `{{ bull_off_call }}` says "Sam to throw first. Game on!". Empty stays silent. |
 | Word for a player without a name | `Player` | Makes "Player 2" in `who` of your own messages, in a match without names. |
 | Word for the bot | `Bot` | The name of the practice game's [bot](entities.md#bot) in `who` of your own messages, as the scoreboard shows it, for example "Bot, you require 40". |
@@ -467,7 +467,8 @@ An empty message stays silent. The score can use `remaining`, `checkout` (the ro
 | Rematch | In five languages | Sentences that play the match that has just ended once more. |
 | A player leaves | In five languages | Sentences that take a player, `{player}`, out of the match or the tournament. |
 | A player joins the tournament | In five languages | Sentences that bring a player, `{player}`, into the tournament being played. |
-| Bot level | 60 | The 3-dart average the bot plays when a sentence ends in "bot". |
+| Bot | The bot level below | Who the [bot](games.md#playing-against-the-bot) is when a sentence ends in "bot": one that adapts to you, or a player from *First time ever* to *Pro*. |
+| Bot level | 60 | The 3-dart average the bot plays when a sentence ends in "bot", with *The bot level below* as the bot. |
 | Board | | The board to play on. Needed only with more than one board. |
 
 Say for example:
@@ -642,7 +643,7 @@ For example, in words of your own:
 | Leg tied | `A tie! Once more from the start.` |
 | Leg won on the round limit | `After {{ rounds }} rounds, the leg goes to {{ team or who }} on {{ remaining }}!` |
 | Bull-off throw | `{{ who }}, throw for the bull` |
-| Bull-off won | `{{ who }} to throw first. Game on!`, or `{{ who }} wins the bull{{ ' by ' ~ distance ~ ' millimeters' if distance is number }}` |
+| Bull-off won | `{{ who }} to throw first. Game on!`, or `{{ who }} wins the bull{{ ', ' ~ distance ~ ' millimeters from the center' if distance is number }}` |
 | Word for a player without a name | `Player` |
 
 ### Calls in the language of Home Assistant

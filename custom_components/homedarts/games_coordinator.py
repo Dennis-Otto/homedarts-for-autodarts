@@ -170,6 +170,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.event_signal = event_signal(entry.entry_id)
         self.reports = BoardReports(hass, entry.entry_id, self)
         self.games = BoardGames(self.reports, dt_util.now())
+        self.games.practice.clock = dt_util.now
         self.games.key = entry.entry_id
         self.games.practice.room = self._room
         # The options flow checked them; a hand-edited store may hold anything.
@@ -188,6 +189,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._midnight_unsub: CALLBACK_TYPE | None = None
         self._language_unsub: CALLBACK_TYPE | None = None
         self._idle_unsub: CALLBACK_TYPE | None = None
+        self._result_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
         self._silence_unsub: CALLBACK_TYPE | None = None
         # What the games announce before the entities of the board and the
@@ -224,6 +226,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._announce_held()
         self._join_boards()
         self._schedule_idle_end()
+        self._schedule_result_end()
         self._schedule_fixture()
         self.reports.async_start()
         if self._midnight_unsub is None:
@@ -253,6 +256,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await super().async_shutdown()
         for unsub in (
             self._idle_unsub,
+            self._result_unsub,
             self._fixture_unsub,
             self._midnight_unsub,
             self._language_unsub,
@@ -261,7 +265,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if unsub:
                 unsub()
         self._idle_unsub = self._fixture_unsub = self._midnight_unsub = None
-        self._language_unsub = self._held_unsub = None
+        self._language_unsub = self._held_unsub = self._result_unsub = None
         self._cancel_bot()
         self._cancel_silence()
         await self._async_settle()
@@ -336,6 +340,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if games.revision != revision:
                 self.store.save_later()
                 self._schedule_idle_end()
+                self._schedule_result_end()
                 self._schedule_aim()
             if games.fixtures != fixtures:
                 self._schedule_fixture()
@@ -401,6 +406,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._emit(kind, attributes, "training")
         self.data = {**(self.data or {}), **self.games.snapshots()}
         self._schedule_idle_end()
+        self._schedule_result_end()
         self.async_update_listeners()
         self._after_change(
             ends_visit or any(kind in SESSION_EVENTS for kind, _ in announced)
@@ -409,12 +415,12 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def _after_change(self, ends_visit: bool = False) -> None:
         """A change of the game or the session ends a visit with darts of Home
-        Assistant's, entered by hand, undone or the bot's. A setting that leaves
-        both as they are, such as the daily goal or the pause of the bot, leaves
-        the visit too. The bot's next dart waits anew."""
+        Assistant's, entered by hand, undone or the bot's, and one whose darts are
+        left over. A setting that leaves both as they are, such as the daily goal or
+        the pause of the bot, leaves the visit too. The bot's next dart waits anew."""
         self._cancel_bot()
         games = self.games
-        if games.manual.extras and (ends_visit or games.practice.set_aside):
+        if (games.manual.extras and ends_visit) or games.left_over:
             games.manual.end_visit()
             self._refresh("manual")
         self._schedule_bot()
@@ -555,6 +561,22 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ended = training.end("idle", dt_util.now(), at=training.last_activity)
         await self._async_changed([ended] if ended else [])
 
+    @callback
+    def _schedule_result_end(self) -> None:
+        """What a training plan brought goes with its evening, see plans.py."""
+        if self._result_unsub:
+            self._result_unsub()
+            self._result_unsub = None
+        if (due := self.games.plans.result_ends()) is not None:
+            self._result_unsub = async_track_point_in_utc_time(
+                self.hass, self._async_end_result, max(due, dt_util.utcnow())
+            )
+
+    async def _async_end_result(self, _now: datetime) -> None:
+        self._result_unsub = None
+        self.games.plans.result = None
+        await self._async_changed()
+
     # -- the practice game and the players ---------------------------------------
 
     async def async_play(self, game: int | str) -> None:
@@ -607,6 +629,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         on the board: the next one begins another evening. The game being played and
         the statistics stay."""
         self.games.new_evening(dt_util.now())
+        self.games.plans.result = None
         await self._async_changed()
 
     async def async_rename_player(self, name: str, new_name: str) -> None:
@@ -715,11 +738,20 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_changed()
 
     async def async_set_bot(
-        self, level: int | None = None, delay: float | None = None
+        self,
+        level: int | None = None,
+        delay: float | None = None,
+        adapts: bool = False,
+        mood: str | None = None,
     ) -> None:
-        """The bot's level, 0 without the bot, and the seconds between its darts."""
+        """The bot's level, 0 without the bot, or one that adapts to the players, its
+        mood, and the seconds between its darts."""
         practice = self.games.practice
-        if level is not None:
+        if mood is not None:
+            practice.set_mood(mood)
+        if adapts:
+            practice.adapt_bot()
+        elif level is not None:
             practice.set_bot(level)
         if delay is not None:
             practice.bot_delay = delay
@@ -866,8 +898,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             self._play(lambda: games.leave_match(name, dt_util.now()))
         self._cancel_bot()
-        if games.manual.extras and games.practice.set_aside:
-            # Darts entered by hand for the player who left.
+        if games.left_over:
             games.manual.end_visit()
         self._refresh("manual")
 
@@ -1070,7 +1101,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._cancel_bot()
         elif self._bot_unsub is None:
             practice = self.games.practice
-            delay = practice.bot_delay
+            delay = practice.bot_pause
             if heard(self.hass, self.board_id):
                 delay = max(delay, practice.facts.speaks(dt_util.now()))
             self._bot_unsub = async_call_later(self.hass, delay, self._bot_step)

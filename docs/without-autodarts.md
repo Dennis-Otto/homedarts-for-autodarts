@@ -27,7 +27,7 @@ Install the integration first: steps 1 to 3 of [From zero to the scoreboard](get
 [![Open your Home Assistant instance and start setting up HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
 1. Select the button above, or open **Settings → Devices & services → Add integration → HomeDarts for Autodarts**.
-2. Choose **Dartboard without Autodarts: enter every dart yourself**.
+2. Choose **Dartboard without Autodarts**.
 3. Give the board a name, such as *Garage*, and select **Submit**. The integration creates a device with this name and the entities of the games, the training and the statistics.
 4. Create the dashboard: **Settings → Dashboards → Add dashboard → HomeDarts**. Its *Live* and *Scoreboard* views have the keypad.
 

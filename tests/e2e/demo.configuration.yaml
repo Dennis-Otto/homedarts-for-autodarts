@@ -29,6 +29,23 @@ automation: !include_dir_merge_list automations
 config:
 diagnostics:
 frontend:
+  # For a dashboard with a theme of its own: dark, also where Home Assistant is light.
+  themes:
+    Midnight:
+      primary-background-color: "#0b1026"
+      secondary-background-color: "#151c3d"
+      lovelace-background: "#0b1026"
+      card-background-color: "#131a38"
+      ha-card-background: "#131a38"
+      ha-card-border-color: "#2c3766"
+      divider-color: "#2c3766"
+      primary-text-color: "#eef1ff"
+      secondary-text-color: "#b4bde0"
+      disabled-text-color: "#8089b0"
+      text-primary-color: "#0b1026"
+      primary-color: "#7aa2ff"
+      accent-color: "#ffd166"
+      state-icon-color: "#7aa2ff"
 # Every real installation records history; the frontend expects it.
 history:
 logbook:

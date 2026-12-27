@@ -35,7 +35,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `texts.js` | The words, numbers and dates in the language and the formats of the user, and `escapeHtml` |
 | `board.js` | The dartboard: its geometry, its beds as shapes, its styles and the colours that every card shares |
 | `entities.js` | The options of every card with their defaults, the entities that a card reads, and what those say of the darts, the status of the board and the people behind the players |
-| `page.js` | The page around the cards: the overlay of a stream, full screen, the focus and what scrolls |
+| `page.js` | The page around the cards: light or dark, the overlay of a stream, full screen, the focus and what scrolls |
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
@@ -194,6 +194,8 @@ A new game is a new mode, or for a party or training game a new `PartyGame` in `
 
 What a visit does is told once, for the cards and everybody else: `facts.py` makes the [facts of `moments`](entities.md#what-the-last-visits-did) from the start of the visit and its darts, never from two states ([decision 1010](decisions/1010-the-integration-tells-what-happened.md)). A game says in `count` what it makes of the darts, in `effects` what they do besides scoring, such as a lost life, in `aimed` what each of them was to hit, and in `decisive` whether the next one can win the leg. `tests/test_facts.py` plays every game by chance and works its facts out a second way. It also keeps the states that the tests of the cards read (`tests/fixtures/moments.json`); after a change on purpose, `MOMENTS=write pytest tests/test_facts.py` writes them anew.
 
+How well a player throws right now is worked out once, too: `form.py` makes the form of a player of every X01 and Cricket visit, also in games without the bot, and the evening keeps it (`Share.form` in `evening.py`), so it is there from the first dart of the next match. `rival.py` is the bot that adapts: it takes the middle of the forms as its level, with its mood and its spells. A number that decides how it follows is a constant with its reason at the top of these two modules. `tests/duels.py` plays thousands of legs against it in seconds; after a change of such a number, look at the shares of the legs that `tests/test_rival.py` asks for, and at [how the bot plays](how-it-works.md#bot), which names them.
+
 What a player or a look wants to know of the games before is in `evening.py`: the evening of a board, once for everybody ([decision 1040](decisions/1040-the-integration-remembers-the-evening.md)). It is a part of the practice game, so a correction, an undo and a restart treat it as they treat the score, and it is fed with the facts of a visit alone, once the visit is over; `with_visit` adds what the darts on the board have brought. A new big moment needs a line in it, in `EveningMoment` of `docs/skins/homedarts-skin.d.ts` and in the [entities](entities.md#the-evening-so-far). `darts.py` has the [darts of the players](tricks.md#your-own-dart) ([decision 1048](decisions/1048-the-name-decides-the-dart.md)): which one a name has, that two of a game never share a color without choosing it, and what there is to wear, which `tricks/hero.js` draws. The cards have no rule of their own: `dresser.js` asks with the command `homedarts/darts`, also for a game that has not started. `standing.py` says [how a game stands](how-it-works.md#how-a-game-stands), worked out from the state that the cards have: a new game needs a line in `WAYS`, and `tests/test_standing.py` then holds it to the same promises as every other game.
 
 ## Shared modules of the integration
@@ -202,7 +204,7 @@ The integration has building blocks of its own, which every module uses instead 
 
 | Module | What it holds | Use it for |
 | --- | --- | --- |
-| `board.py` | The rings of the board (`BULL_MM`, `OUTER_BULL_MM`, `TREBLE_MM` and `DOUBLE_MM` as their inner and outer edge, `RADIUS_MM`), the numbers in `SECTORS`, and `bed_name`, `top_bed`, `segment_at`, `aim_point` and `distance_mm` | Every name of a bed and every point on the board: the bot, the dart log, the aim map, the party games and the actions that enter a dart by its position. The cards draw the same board (`R` in `frontend/board.js`), and `tests/test_board.py` fails when the two differ or a module brings its own geometry. |
+| `board.py` | The rings of the board (`BULL_MM`, `OUTER_BULL_MM`, `TREBLE_MM` and `DOUBLE_MM` as their inner and outer edge, `RADIUS_MM`), the numbers in `SECTORS`, and `bed_name`, `top_bed`, `segment_at`, `aim_point`, `distance_mm` and `measured_mm` | Every name of a bed and every point on the board: the bot, the dart log, the aim map, the party games and the actions that enter a dart by its position. The cards draw the same board (`R` in `frontend/board.js`), and `tests/test_board.py` fails when the two differ or a module brings its own geometry. |
 | `entity.py` | `AutodartsLocalEntity`, `AutodartsStoredEntity`, `camera_count` and `async_track_cameras` | An entity of a board; an entity of what Home Assistant keeps itself, such as a setting, a game, a session or a statistic, which stays available while the board is away; the entities of each camera, added as soon as the board reports the camera. |
 | `scoring.py` | `score`, `fits`, `average`, `rate` and `bounded_count` | The points of a dart, the In and Out modes, averages and hit rates, and a count or setting read back from a stored file. |
 
@@ -956,7 +958,10 @@ down; the scenario checks that no entry of Radio Browser exists. A second stand-
 `tests/e2e/offline/stand_in_voice`, is an engine that speaks: every sentence is a tone
 between two silences, so the browser test records a voice pack and measures the pauses
 and the loudness of a call. It has the names of Piper's voices with moods, and takes a
-speaker as Piper does. Only the demo of the
+speaker as Piper does. A third one, `tests/e2e/offline/elevenlabs`, takes the place of
+Home Assistant's integration for ElevenLabs. Its client is the real one, which Home Assistant
+installs, so a change of it fails the browser test, but what it sends never leaves the
+container. Only the demo of the
 images loads the icons of the built-in integrations that the integrations page shows,
 through Home Assistant's own proxy from its CDN.
 

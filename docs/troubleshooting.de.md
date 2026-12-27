@@ -19,7 +19,7 @@ Fang mit der schnellen Prüfung an. Darunter stehen die Meldungen der Einrichtun
 ## Einrichtung
 
 - *Gib nur eine IP-Adresse oder einen Hostnamen ein.*: Der Text ist keine Adresse eines Boards, etwa wegen eines Leerzeichens darin oder `https://` davor. Trage die IP-Adresse oder den Hostnamen ein, oder füge die Adresse ein, die der Browser für den Board Manager zeigt und die mit `http://` beginnt.
-- *Der lokale Board Manager ist nicht erreichbar oder liefert keine gültigen Daten.*: Falsche Adresse oder falscher Port, der Board Manager läuft nicht, oder auf dem Port antwortet etwas anderes. Öffne die Adresse wie in Schritt 1 oben im Browser und berichtige sie im Formular, das deine Eingabe behält.
+- *Unter dieser Adresse antwortet kein Board Manager.*: Falsche Adresse oder falscher Port, der Board Manager läuft nicht, oder auf dem Port antwortet etwas anderes. Öffne die Adresse wie in Schritt 1 oben im Browser und berichtige sie im Formular, das deine Eingabe behält.
 - *Das Board verweigert den Zugriff (HTTP 401 oder 403).*: Der Board Manager selbst braucht keine Anmeldung. Etwas vor Port 3180 blockiert Home Assistant, zum Beispiel ein Reverse Proxy, eine Firewall oder eine Anmeldeseite. Lass Home Assistant direkt auf das Board zugreifen oder trage die Adresse des Boards selbst ein.
 - *Im Board Manager ist noch keine Board-ID eingerichtet.*: Das Board ist noch nicht bei Autodarts eingerichtet. Schließe die Einrichtung im Board Manager ab und versuche es erneut.
 - *Es wurden keine neuen Boards automatisch gefunden.*: Die Suche findet nur Boards, die von deinem Internetanschluss aus registriert und noch nicht eingerichtet sind. Gib stattdessen die Adresse ein.
@@ -47,6 +47,7 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 - **Blueprint nicht aktualisiert: …:** Du hast einen Blueprint von HomeDarts geändert oder aus einem neueren Stand des Repositorys importiert, deshalb hat das Update der Integration deine Datei so gelassen. Der Hinweis fragt zuerst: **Meine Datei ersetzen** übernimmt nach deiner Bestätigung die Version der Integration, und die Automationen aus dem Blueprint behalten ihre Einstellungen und werden neu geladen; **Meine Datei behalten** ändert nichts. Ändert ein späteres Release den Blueprint, fragt er erneut. Siehe [Updates der Blueprints](automations.de.md#updates-der-blueprints).
 - **Das HomeDarts-Board … blockiert die Übernahme des Autodarts-Boards …:** Ein Board wurde neu eingerichtet, während die Integration unter ihrem alten Namen es noch hält, deshalb kann der Wechsel zu HomeDarts das alte Board nicht übernehmen. Der Hinweis fragt zuerst: **Board übernehmen** löscht nach deiner Bestätigung das neue Board, dessen Aufzeichnungen als Sicherung erhalten bleiben, und übernimmt das alte mit seinen Entitäten, Statistiken und seinem Training; **Beide lassen** ändert nichts. Siehe [den neuen Namen](new-name.de.md#fragen).
 - **Einige Automationen, Skripte oder Dashboards nutzen noch den alten Namen:** HomeDarts hat deine Boards übernommen, aber die aufgeführten Automationen, Skripte und YAML-Dashboards rufen noch Aktionen wie `autodarts.start_game` auf oder nutzen Karten wie `custom:autodarts-card`. Ersetze in ihren Aktionen `autodarts.` durch `homedarts.` und in den Typen ihrer Karten `custom:autodarts` durch `custom:homedarts`. Bei jedem Start von Home Assistant sieht die Reparatur erneut nach und verschwindet, sobald nichts mehr übrig ist. Siehe [Automationen laufen nach dem Wechsel nicht mehr](#automationen-laufen-nach-dem-wechsel-zu-homedarts-nicht-mehr).
+- **Eine Stimme von … wird ohne Limit aufgenommen:** Eine Automation oder ein Skript nimmt ein Voice-Pack mit einer Engine auf, deren Anbieter etwas verlangen kann, und niemand hat gesagt, wie viel es sein darf. Setz das Feld `limit` von [`homedarts.generate_voice_pack`](entities.de.md#ein-voice-pack-aufnehmen-homedartsgenerate_voice_pack) oder ein Limit neben der Stimme in den [Einstellungen des Callers](scoreboard.de.md#elevenlabs). Der Hinweis verschwindet von selbst.
 - **Home Assistant neu starten, um den Wechsel zu HomeDarts abzuschließen:** Die Übernahme hat die Dateien der Integration unter ihrem früheren Namen entfernt; geladen bleibt sie bis zum Neustart von Home Assistant. Öffne den Hinweis und bestätige den Neustart.
 
 **Neuanfang behalten**, **Meine Datei behalten** und **Beide lassen** legen ihren Hinweis zu den ignorierten Reparaturen, die das Menü ⋮ unter **Einstellungen → Reparaturen** zeigt. Für einen Hinweis, der einen eigenen Dialog öffnet, bietet Home Assistant kein **Ignorieren**, deshalb räumen diese Optionen ihn weg. Öffnest du ihn bei den ignorierten Reparaturen, fragt er erneut, sodass du später noch wiederherstellen, ersetzen oder übernehmen kannst.
@@ -102,7 +103,7 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 - *Die Aufnahme hat schon drei Darts.*: Gib mit `homedarts.next_player` weiter oder zieh die Darts, bevor du den nächsten Dart eingibst.
 - *Die Aufnahme hat keine Darts zum Beenden.*: Ohne Darts gibt `homedarts.next_player` nur weiter, wo ein Spieler aussetzen darf: in X01, den Cricket- und den Partyspielen, nicht aber in Trainingsspielen, beim Ausbullen und während bei Killer die Zahlen gewählt werden.
 - *Es gibt keine Aufnahme zum Zurücknehmen.*: `homedarts.undo_visit` nimmt die letzte abgeschlossene Aufnahme zurück, solange kein Dart im Board steckt und sich weder das Spiel noch die Trainingssession seitdem geändert haben. Zieh zuerst die Darts; die Darts der aktuellen Aufnahme korrigierst du mit `homedarts.correct_dart`.
-- *Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 20 bis 120.*: Korrigiere `bot_level` in der Aktion oder die Einstellung *Übungsspiel Bot-Stärke*.
+- *Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 5 bis 120.*: Korrigiere `bot_level` in der Aktion oder die Einstellung *Übungsspiel Bot-Stärke*.
 - *Mit dem Bot spielen bis zu drei Spieler: …*: Der Bot bekommt in X01 und den Cricket-Spielen einen eigenen Platz. Spiel mit höchstens drei Spielern oder stell die Bot-Stärke auf 0.
 - *Der Exportordner … darf nicht versteckt sein, und Home Assistant muss dort Schreiben erlauben: …*: Lass den Ordner leer für `homedarts/exports` im Medienordner, oder wähle einen Ordner, der nicht mit einem Punkt beginnt, in `www`, in einem Medienordner oder in einem Ordner aus `allowlist_external_dirs`.
 - *Der Export konnte nicht geschrieben werden: …*: Der Ordner ist nicht beschreibbar oder der Speicher voll; die Meldung nennt den Grund.
@@ -161,6 +162,15 @@ Die Details stehen unter [Was du selbst änderst](new-name.de.md#was-du-selbst-�
 - Das Training zählt, was das Board erkennt. Korrigierst du ein falsch erkanntes Feld in Autodarts, übernimmt das Training die Korrektur nur, wenn das Board sie meldet.
 
 Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskarte. Soll nichts mehr gezählt werden, schalte **Trainingssession** und *Sessions automatisch starten* aus.
+
+### Der Abstand beim Ausbullen stimmt nicht
+
+Der Abstand kommt aus der Position, die das Board für den Dart meldet. [So wird ausgebullt](games.de.md#ausbullen).
+
+- **Es geht um etwa einen Millimeter:** Genauer sehen die Kameras einen Dart nicht. Kalibriere das Board, wenn auch Darts nah am Draht oft im falschen Feld landen.
+- **Der Abstand gehört zum falschen Dart:** Werft jeder nur einen Dart. Ein zweiter zählt für den nächsten Spieler.
+- **Ein Dart hat keinen Abstand:** Er wurde von Hand eingegeben oder korrigiert, oder seine Position passte nicht zu seinem Feld.
+- **Nichts davon:** Lade gleich nach dem Ausbullen die [Diagnosedaten](#diagnosedaten-herunterladen) herunter, bevor Home Assistant neu startet, und hänge sie an einen Fehlerbericht. Unter `bull_offs` steht jeder Dart, wie ihn das Board gemeldet hat.
 
 ### Nach einer Entnahme zählen keine Darts
 
@@ -239,6 +249,7 @@ Ein Spieler hat einen Board-PC mit Ubuntu 24.04 und drei Kameras von Autodarts 1
 - unter `local_readings` die Bewegung, ob die Kameras laufen, die Bildraten und die Last des Board-PCs;
 - die Board-Manager-Generation, die Verbindungen und das Leseintervall;
 - das Übungsspiel mit seinen Regeln und ob gerade ausgebullt wird;
+- unter `bull_offs`, was das Board bei den letzten fünf Malen Ausbullen seit dem Start von Home Assistant gemeldet hat, mit dem Feld und der Position jedes Darts;
 - die Zahl der gespeicherten Sessions, Bestleistungen, Spielerprofile, Matches und Darts aufs Double;
 - unter `connection` den Verlauf der Verbindung: verpasste Lesevorgänge in Folge, die Art des letzten Fehlers, das letzte erfolgreiche Lesen, wie lange das Board schon fehlt, die Dauer des letzten Lesens, Abfragen mit unbekanntem Format und für die Echtzeitverbindung Verbindungsaufbauten, fehlgeschlagene Versuche, den aktuellen Abstand bis zum nächsten Versuch, den Grund des letzten Abbruchs und die Zahl übersprungener Nachrichten, außerdem unter `stuck_takeout`, ob hängende Entnahmen gelöst werden, ob gerade eine abgewartet wird und wie viele Zurücksetzungen das Board angenommen oder abgelehnt hat, und unter `stuck_hand`, ob eine Hand als hängend gilt, ob gerade eine abgewartet wird und wie viele Neustarts das Board angenommen oder abgelehnt hat, mit dem letzten.
 

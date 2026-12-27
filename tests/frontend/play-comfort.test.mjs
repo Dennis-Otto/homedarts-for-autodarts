@@ -79,7 +79,7 @@ test("a setup takes the place of the checkout where none exists", () => {
   assert.equal(setupView(null), null);
   const view = practiceView(practice()["sensor.practice_remaining"]);
   assert.deepEqual(view.setup, { route: ["T20", "T20", "S17"], leave: 32 });
-  assert.equal(view.botLevel, 60);
+  assert.equal(view.bot.level, 60);
   assert.equal(view.scores[1].bot, true);
   assert.equal(view.scores[0].bot, false);
   // The board outlines the setup's first dart.
@@ -87,7 +87,7 @@ test("a setup takes the place of the checkout where none exists", () => {
   // Without a setup or a bot, the view says that there is none.
   const plain = practiceView(practice({ setup: null, bot: null })["sensor.practice_remaining"]);
   assert.equal(plain.setup, null);
-  assert.equal(plain.botLevel, null);
+  assert.equal(plain.bot, null);
   assert.deepEqual(aimBeds({ mode: "x01", practice: plain }), []);
 });
 
@@ -171,7 +171,7 @@ test("the pad corrects a dart or enters one, with the next player and the undo b
   const pad = document.createElement("div");
   pad.innerHTML = html;
   assert.equal(pad.querySelector(".section-label").textContent, "Correct dart 2");
-  assert.equal(pad.querySelector('[aria-pressed="true"]').textContent, "T");
+  assert.deepEqual([...pad.querySelector('[aria-pressed="true"]').children].map((part) => part.textContent), ["T", "pad_treble"]);
   assert.equal(pad.querySelectorAll(".pad-number").length, 20);
   assert.equal(pad.querySelector(".pad-number").dataset.value, "T1");
   assert.deepEqual(
@@ -226,6 +226,67 @@ test("the scoreboard shows the setup and the bot's level", () => {
   );
 });
 
+// The bot of a match as the integration tells of it, on the scoreboard and on the live card.
+const BOT = { player: 2, level: 43, figure: null, adapts: true, mood: "even", trend: null, closer: false };
+const withBot = (bot, more = {}) => practice({ bot: { ...BOT, ...bot }, ...more });
+const cards = (states) => {
+  const { hass, card } = setup(states);
+  return [card, mount("homedarts-card", hass)];
+};
+
+test("the bot shows who it is, and with an arrow that it speeds up or slackens", () => {
+  const names = (card) => text(card, ".player:last-child .name, .player-score:last-child .who");
+  const badge = (bot) => cards(withBot(bot)).map(names);
+  assert.deepEqual(badge({}), ["Bot Level 43", "Bot Level 43"]);
+  assert.deepEqual(badge({ adapts: false, figure: "pub", level: 35 }), ["Bot Pub player", "Bot Pub player"]);
+  for (const [trend, arrow, words] of [["up", "▲", "speeds up"], ["down", "▼", "slackens"]]) {
+    for (const card of cards(withBot({ trend }))) {
+      assert.equal(names(card), `Bot Level 43 ${arrow}`);
+      const shown = $(card, `.bot-trend.${trend}`);
+      assert.deepEqual([shown.getAttribute("role"), shown.getAttribute("aria-label")], ["img", words]);
+    }
+  }
+});
+
+test("both boards say that the bot stands closer, and that its players may, too", () => {
+  const words = "The bot stands closer: you may, too";
+  // On the scoreboard large enough to read from the oche, on the live card in its line.
+  const says = (states) => {
+    const [scoreboard, live] = cards(states);
+    const banner = $(scoreboard, ".banner");
+    return [!banner.hidden && banner.textContent === words && banner.className.includes("closer"), text(live, ".practice-meta").includes(words)];
+  };
+  assert.deepEqual(says(withBot({ closer: true })), [true, true]);
+  assert.deepEqual(says(withBot({ closer: false })), [false, false]);
+  assert.deepEqual(says(chalkboard({ closer: true })), [true, true]);
+  assert.deepEqual(says(chalkboard({})), [false, false]);
+  // Over is over.
+  assert.deepEqual(says(withBot({ closer: true }, { winner: 1 })), [false, false]);
+});
+
+const chalkboard = (bot, scores = [{ player: 1, name: "Alex" }, { player: 2, name: null, bot: true }], more = {}) =>
+  practice(
+    {
+      game: "cricket",
+      numbers: [20, 19, 18, 17, 16, 15, 25],
+      scores: scores.map((score) => ({ marks: [0, 0, 0, 0, 0, 0, 0], points: 0, ...score })),
+      bot: { ...BOT, player: scores.length, ...bot },
+      setup: null,
+      ...more,
+    },
+    "unknown",
+  );
+
+test("on the chalkboard, the arrow stands beside the bot, also as a partner", () => {
+  const heads = (states) => $$(setup(states).card, ".cricket thead th").map((head) => head.textContent.trim());
+  assert.deepEqual(heads(chalkboard({})).slice(1), ["Alex", "Bot"]);
+  assert.deepEqual(heads(chalkboard({ trend: "down" })).slice(1), ["Alex", "Bot ▼"]);
+  const names = ["Alex", "Sam", "Kim", null];
+  const scores = names.map((name, seat) => ({ player: seat + 1, name, team: (seat % 2) + 1, ...(name ? {} : { bot: true }) }));
+  const teams = [{ team: 1, players: [1, 3] }, { team: 2, players: [2, 4] }];
+  assert.deepEqual(heads(chalkboard({ trend: "up" }, scores, { teams })).slice(1), ["Alex & Kim", "Sam & Bot ▲"]);
+});
+
 test("a tap on a dart of the visit corrects it", () => {
   const throws = [
     dart(20, 3, { dart: 1 }),
@@ -248,7 +309,7 @@ test("a tap on a dart of the visit corrects it", () => {
   $(card, '[data-dart="2"]').click();
   assert.equal($(card, ".pad-area").hidden, false);
   assert.equal(text(card, ".pad .section-label"), "Correct dart 2");
-  assert.equal(text(card, '.pad [aria-pressed="true"]'), "S");
+  assert.equal(text(card, '.pad [aria-pressed="true"] small'), "Single");
   assert.equal($(card, '[data-dart="2"]').classList.contains("picked"), true);
   $(card, '[data-pad="multiplier"][data-value="3"]').click();
   assert.equal($(card, '.pad-number[data-value="T20"]') !== null, true);
@@ -257,7 +318,7 @@ test("a tap on a dart of the visit corrects it", () => {
   assert.equal($(card, ".pad-area").hidden, true);
   // A second tap on the dart closes the pad again, and so does cancel.
   $(card, '[data-dart="1"]').click();
-  assert.equal(text(card, '.pad [aria-pressed="true"]'), "T");
+  assert.equal(text(card, '.pad [aria-pressed="true"] small'), "Treble");
   $(card, '[data-dart="1"]').click();
   assert.equal($(card, ".pad-area").hidden, true);
   $(card, '[data-dart="3"]').click();
@@ -619,7 +680,7 @@ test("the keypad enters darts while manual entry is on", () => {
   $(card, '[data-pad="multiplier"][data-value="3"]').click();
   $(card, '.pad-number[data-value="T20"]').click();
   // Every dart starts from a single again.
-  assert.equal(text(card, '.pad [aria-pressed="true"]'), "S");
+  assert.equal(text(card, '.pad [aria-pressed="true"] small'), "Single");
   $(card, '[data-value="BULL"]').click();
   $(card, '[data-value="MISS"]').click();
   assert.deepEqual(actions(hass), [
@@ -746,7 +807,7 @@ test("the pad speaks German", () => {
     { language: "de" },
   );
   assert.equal(text(card, ".pad .section-label"), "Dart eingeben");
-  assert.equal($(card, '[data-pad="multiplier"][data-value="3"]').getAttribute("aria-label"), "Triple");
+  assert.equal(text(card, '[data-pad="multiplier"][data-value="3"] small'), "Triple");
   $(card, '[data-dart="1"]').click();
   assert.equal(text(card, ".pad .section-label"), "Dart 1 korrigieren");
   assert.equal(text(card, '[data-pad="cancel"]'), "Abbrechen");
@@ -788,7 +849,7 @@ test("the new game screen seats the bot at its level", () => {
   assert.equal(choice.bot, 80);
   assert.equal("bot" in lobbyChoice(BOARD, GAMES), false);
   assert.equal(lobbyChoice({ ...BOARD, bot: 200 }, GAMES).bot, 120);
-  assert.equal("bot" in lobbyChoice({ ...BOARD, bot: 10 }, GAMES), false);
+  assert.equal("bot" in lobbyChoice({ ...BOARD, bot: 4 }, GAMES), false);
   assert.deepEqual(startGameData(choice), {
     game: "501",
     players: ["Alex"],
@@ -813,7 +874,10 @@ test("the new game screen seats the bot at its level", () => {
   assert.equal(startGameData(choice).bot_level, 0);
   assert.equal(lobbyChange(choice, "bot", "lower").bot, 0);
   choice = lobbyChange(choice, "bot", "add");
-  assert.equal(choice.bot, 60);
+  // One that has just come adapts to its players.
+  assert.deepEqual([choice.bot, choice.bot_adapts], [60, true]);
+  assert.deepEqual([startGameData(choice).bot, startGameData(choice).bot_mood], ["adaptive", "even"]);
+  assert.equal("bot_level" in startGameData(choice), false);
   assert.equal(lobbyChange(choice, "bot", "add").bot, 60);
   assert.equal(
     lobbyChange(
@@ -830,7 +894,7 @@ test("the new game screen seats the bot at its level", () => {
   full = lobbyChange({ ...full, bot: 0 }, "add", "D");
   assert.equal(lobbyChange(full, "bot", "add").bot, 0);
   // Three players and the bot make two teams.
-  const teams = { ...choice, players: ["A", "B", "C"], starts: [0, 0, 0], teams: true };
+  const teams = { ...choice, bot_adapts: false, players: ["A", "B", "C"], starts: [0, 0, 0], teams: true };
   assert.deepEqual(startGameData(teams), {
     game: "501",
     players: ["A", "B", "C"],
@@ -845,7 +909,8 @@ test("the new game screen seats the bot at its level", () => {
     teams: true,
   });
   // The bot plays no party or training games, and no tournament.
-  assert.equal("bot_level" in startGameData({ ...choice, game: "shanghai" }), false);
+  const party = startGameData({ ...choice, game: "shanghai" });
+  assert.deepEqual(["bot" in party, "bot_level" in party], [false, false]);
   assert.equal(startGameData({ ...choice, game: "shanghai", players: [] }).legs, undefined);
   assert.equal(startGameData({ ...choice, game: "cricket", players: [] }).legs, 1);
 });
@@ -874,7 +939,7 @@ function withNames(hass, names) {
 test("the bot's seat on the new game screen", async () => {
   const hass = withNames(
     makeHass({
-      states: { ...READY, ...PEOPLE_BOARD, "number.practice_bot_level": "70" },
+      states: { ...READY, ...PEOPLE_BOARD, "number.practice_bot_level": "70", "select.practice_bot": "level", "select.practice_bot_mood": "even" },
       device: { primary_config_entry: ENTRY },
     }),
     ["Alex"],
@@ -883,17 +948,19 @@ test("the bot's seat on the new game screen", async () => {
   $(card, ".lobby-toggle").click();
   assert.deepEqual(
     $$(card, ".lobby-player .who").map((name) => name.textContent),
-    ["Alex", "Bot"],
+    ["Alex", "Bot Level 70"],
   );
-  assert.equal(text(card, ".lobby-player.bot .lobby-start b"), "70");
+  assert.equal(text(card, ".bot-number b"), "70");
   assert.equal($(card, '[data-lobby="bot"][data-value="lower"]').getAttribute("aria-label"), "Weaker bot");
   $(card, '[data-lobby="bot"][data-value="raise"]').click();
-  assert.equal(text(card, ".lobby-player.bot .lobby-start b"), "80");
+  assert.equal(text(card, ".bot-number b"), "80");
   $(card, '[data-lobby="bot"][data-value="remove"]').click();
   assert.equal($(card, ".lobby-player.bot"), null);
   assert.equal(text(card, ".suggestion.bot"), "+ Bot");
+  assert.equal($(card, ".bot-picker"), null);
   $(card, ".suggestion.bot").click();
-  assert.equal(text(card, ".lobby-player.bot .lobby-start b"), "60");
+  assert.equal(text(card, ".lobby-player.bot .who"), "Bot Adapts to you");
+  $(card, '[data-lobby="bot_mood"][data-value="tough"]').click();
   // A game of one player and the bot is a match: legs and sets, and the bull-off; X01
   // has its round limit besides.
   assert.equal($$(card, ".stepper").length, 3);
@@ -916,13 +983,20 @@ test("the bot's seat on the new game screen", async () => {
       out_mode: "double",
       bull_mode: "25_50",
       max_rounds: 0,
-      bot_level: 60,
+      bot: "adaptive",
+      bot_mood: "tough",
     },
   ]);
   await settle();
-  // In German.
-  card.hass = withLanguage(update(hass, { "number.practice_bot_level": "20" }), "de");
+  // In German, and with a bot that adapts already.
+  const adapts = { "number.practice_bot_level": "5", "select.practice_bot": "adaptive", "select.practice_bot_mood": "kind" };
+  card.hass = withLanguage(update(hass, adapts), "de");
   $(card, ".lobby-toggle").click();
+  assert.deepEqual(
+    $$(card, '.bot-picker [aria-pressed="true"]').map((button) => button.dataset.value),
+    ["adaptive", "kind"],
+  );
+  $(card, '[data-lobby="bot"][data-value="number"]').click();
   assert.equal($(card, '[data-lobby="bot"][data-value="lower"]').disabled, true);
   assert.equal($(card, '[data-lobby="bot"][data-value="raise"]').getAttribute("aria-label"), "Stärkerer Bot");
   assert.equal($(card, '[data-lobby="bot"][data-value="remove"]').getAttribute("aria-label"), "Bot entfernen");

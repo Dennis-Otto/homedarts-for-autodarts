@@ -483,8 +483,12 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.equal(loading.querySelector("ha-form"), null);
   loading.hass = hass;
   const form = loading.querySelector("ha-form");
-  const [device, title, scoreboard] = form.schema;
+  const [device, title, theme, scoreboard] = form.schema;
   assert.deepEqual([device, title], [DEVICE_FIELD, TITLE_FIELD]);
+  // Home Assistant's own picker of the installed themes.
+  assert.deepEqual(theme, { name: "theme", selector: { theme: {} } });
+  assert.equal(form.computeLabel(theme), "Theme");
+  assert.match(form.computeHelper(theme), /this dashboard alone/);
   // The scoreboard view's options sit in a section of their own, stored under "scoreboard".
   assert.equal(scoreboard.type, "expandable");
   assert.equal(scoreboard.name, "scoreboard");
@@ -558,12 +562,13 @@ test("the dashboard strategy has an editor with the board and the title", async 
     "Optional. Without a selection, the dashboard shows every board."
   );
   assert.equal(form.computeHelper({ name: "title" }), undefined);
-  assert.equal(form.computeLabel({ name: "theme" }), "theme");
+  assert.equal(form.computeLabel({ name: "lamp" }), "lamp");
   assert.equal(form.computeLabel({ name: "" }), undefined);
-  assert.equal(form.computeLabel(scoreboard), "Scoreboard view");
+  assert.equal(form.computeLabel(scoreboard), "Scoreboard view: look, caller, party fun");
   assert.match(form.computeHelper(scoreboard), /^Options of the scoreboard in its view/);
   assert.equal(form.computeLabel({ name: "keypad" }), "Keypad for darts entered by hand");
   assert.match(form.computeHelper({ name: "keypad" }), /manual entry/);
+  assert.match(form.computeHelper({ name: "caller" }), /^Calls scores, checkouts and winners/);
   assert.equal(form.computeLabel({ name: "caller_voice" }), "Voice");
   assert.match(form.computeHelper({ name: "caller_voice" }), /voice pack of darts-caller/);
 
@@ -600,7 +605,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
     assert.deepEqual(changes.at(-1), { type: "custom:homedarts", ...(expected ? { scoreboard: expected } : {}) });
   }
   // The overlay view's own section, stored under "overlay_view", with no choice to switch it off.
-  const overlay = form.schema[3];
+  const overlay = form.schema[4];
   assert.deepEqual([overlay.type, overlay.name, overlay.flatten], ["expandable", "overlay_view", undefined]);
   assert.equal(form.computeLabel(overlay), "Stream overlay view");
   assert.match(form.computeHelper(overlay), /with \/overlay at its end, for a browser source in OBS/);
@@ -616,6 +621,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
     form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { type: "custom:homedarts", overlay_view: view } } }));
     const stored = expected === undefined ? view : expected;
     assert.deepEqual(changes.at(-1), { type: "custom:homedarts", ...(stored ? { overlay_view: stored } : {}) });
+  }
+  // A theme that somebody clears leaves the settings.
+  for (const theme of ["Midnight", "", undefined]) {
+    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { type: "custom:homedarts", theme } } }));
+    assert.deepEqual(changes.at(-1), { type: "custom:homedarts", ...(theme ? { theme } : {}) });
   }
   // A new configuration keeps the form.
   loading.setConfig({ type: "custom:homedarts" });

@@ -145,10 +145,15 @@ Nobody has to guess what is fair: **Fair start** on the [new game screen](scoreb
 
 <img src="images/en/bull-off.webp" alt="Animation: the bull-off on the scoreboard. Alex hits the outer bull 15.7 millimeters from the center, Sam the bullseye 4 millimeters from it and leads, and the 501 match starts with Sam at the board" width="760">
 
-- With *Practice bull-off* (on the new game screen: *Bull-off*) and two or more players, a match starts with one dart per player at the bull, in seat order. Only the first dart of each visit counts. The scoreboard shows the bed of every dart and its distance from the center, marks the dart that leads, and says *Tie – throw again* when a tie throws again.
+- With *Practice bull-off* (on the new game screen: *Bull-off*) and two or more players, a match starts with one dart per player at the bull, in seat order. The scoreboard shows the bed of every dart and its distance from the center, marks the dart that leads, and says *Tie – throw again* when a tie throws again.
+- Pull your dart before the next player throws, or leave it in the board, as the WDF rules want for a dart beside the bull: the next dart belongs to the next player, also one entered by hand, and any dart after that of the last player counts for nobody. Only the [bot](#playing-against-the-bot) waits until the darts are pulled. So throw one dart each: a second one of your own would count for whoever comes after you.
+- Pull the darts at the latest when three are in the board, bounce-outs included. The Board Manager sees no fourth one, and whoever threw it would have to throw again after the takeout.
+- Correct a dart before the next player throws. After that, a correction, in Autodarts as well, no longer reaches it: pull the darts, take visits back with [*Undo*](#at-the-board) until the dart is there again, correct it and end the visit with *Next player*. Whoever threw after it throws again. A dart that you throw yourself after the undo would be the next player's.
+- A dart that bounces off does not count, and the same player throws again.
 - As the WDF and PDC rules want, the bullseye beats the outer bull, which beats every other bed. Two or more darts in the same bull bed tie: those players throw again, the last of them first.
 - Outside the bull, the dart closer to the center wins. The distance comes from the position the board reports, measured against the outer edge of the double ring (170 mm). Any bed of the board beats a dart off the board; when all darts miss the board, everybody throws again.
-- With *Practice bull-off by distance*, the measured distance also decides between two darts in the same bull bed; darts equally close to 0.1 mm throw again.
+- With *Practice bull-off by distance*, the measured distance also decides between two darts in the same bull bed; darts equally close to 0.1 mm throw again. The cameras see the tip of a dart to about a millimeter, the closer the better the board is calibrated, so two darts that look equally far away can come out either way.
+- The bed always counts before the distance: a bullseye is never farther away than an outer bull. Where the two contradict each other, because somebody put the bed right and the board kept the spot that it had misread, the bed counts and the dart has no distance.
 - A dart without a position, such as one entered by hand, cannot be measured. Outside the bull, a measured dart beats it, and two darts without a position throw again. In the same bull bed, a dart without a position ties, also by distance, and those players throw again.
 - The dart at the bull scores nothing in the game: the remaining score, the marks and the averages start with the first visit of the match.
 - The bull-off only decides who starts. With three or four players, the others follow in seat order. `bull_off_won` announces the winner, for example for the [practice caller](automations.md#practice-caller).
@@ -157,10 +162,28 @@ Nobody has to guess what is fair: **Fair start** on the [new game screen](scoreb
 
 <img src="images/en/bot-match.webp" alt="Animation: a 301 match against the bot on the scoreboard. Alex throws and pulls the darts, the bot's three darts land one by one, and Alex is at the board again" width="760">
 
-Nobody to play with? X01 and the Cricket games can be played against the bot, a computer player of the strength you choose.
+Nobody to play with? X01 and the Cricket games can be played against the bot: one that plays about as well as you do, or a player from somebody who throws for the first time to a pro.
 
-- **A bot at your level:** once a player has X01 legs, the bot's row on the new game screen offers *At my level*, which sets the bot to the player's average of the last 30 legs, in its steps of 10. With several players, it goes by what they average.
-- **Seat the bot:** tap **+ Bot** on the [new game screen](scoreboard.md#choose-the-next-game), set *Practice bot level*, or start a game with `bot_level`. The level is the 3-dart average the bot plays, from 20 for a beginner to 120, above any professional's season average. `0` plays without the bot. There is no level from 1 to 19: in *Practice bot level*, a step up from 0 seats the bot at 20, and a step down from 20 sends it home.
+- **Adapts to you** is the bot for most people, and the first one in the list. It plays about as well as you do right now, and goes along with you after every visit: throw better, and so does the bot; throw worse, and so does the bot.
+    - **It begins with what it knows.** Your statistics, or what you have thrown this evening, tell it from the first dart. For somebody whom nobody knows it begins carefully, and knows better within a few visits.
+    - **The last visits count most,** but a single 180 makes nobody a pro. It looks at the points, at the doubles on their own, and in the Cricket games at the marks.
+    - **Its mood is yours to choose:** *Let me win more often*, *Even* or *Challenge me*. Then you win about two legs of three, every second one, or one of three; real beginners win a few less with the first and a few more with the last. In matches of a single leg, you win more, as you always begin. It has good and bad spells of its own as well, so nobody knows how it ends.
+    - **A small arrow** beside its name says that it speeds up (▲) or slackens (▼).
+    - **It never misses on purpose** because you are behind: it doesn't look at the score at all. And darts that miss on purpose don't pay: it remembers what you have shown, and towards the end of a leg it slackens only half as fast as it speeds up.
+    - **Several players:** it plays like the middle of you all.
+- **Or one of these players:**
+
+    | Player | Points a visit | What to expect | Level |
+    | --- | --- | --- | --- |
+    | First time ever | about 10 | Many darts land beside the board | 8 |
+    | Beginner | about 30 | Hits the board, seldom the number | 18 |
+    | Pub player | about 45 | A few tries at every double | 35 |
+    | Club player | about 65 | Doesn't leave you much time | 55 |
+    | Pro | about 105 | Seldom misses | 95 |
+
+- **With real beginners, nobody may hit a double for a long time.** So that a leg ends all the same, a bot below level 20 takes a step closer to the board once it has got nowhere for some visits, and one more with each visit after that. A large line on the scoreboard says so, and you may step closer, too. One that adapts does it only while you get nowhere either, and it takes half a step and no more, or a whole one with *Challenge me*: so it stays as even if you throw from the line. With the out mode *Straight*, a leg ends much sooner. A leg of 501 with double out takes *First time ever* about 65 visits on its own, one of 301 with *Straight* about 35.
+- **Seat the bot:** tap **+ Bot** on the [new game screen](scoreboard.md#choose-the-next-game) and choose who it is, set *Practice bot*, or start a game with `bot`, such as `adaptive` or `beginner`. It joins as one that adapts.
+- **By number:** *Set the average yourself* on the new game screen, *Practice bot level* and `bot_level` set the 3-dart average that the bot plays, from 5 to 120, above any professional's season average. `0` plays without the bot. There is no level from 1 to 4: in *Practice bot level*, a step up from 0 seats the bot at 5, and a step down from 5 sends it home. While the bot adapts, *Practice bot level* shows the level it plays now, and a number set by hand is one that it keeps. Once a player has X01 legs, *At my level* sets the average of the last 30 of them.
 - **In the Cricket games,** the level plays the marks per round of a player with that average, about a 24th of it: 2.5 at level 60, 3.3 at 80, 4.2 at 100 and 5 at 120. In [Wild Mouse](#wild-mouse), a bot below level 40 throws at 3 in a bed as one of level 40 does, because three darts in one bed are next to impossible with a beginner's scatter; so 3 in a bed adds only a few visits to its leg, at every level.
 - **Its seat:** after the players. With the bot, up to three players play, also as the fourth player of two teams; such a team has no team name. Choosing X01 or a Cricket game for four players while a bot level is set asks you to make room first.
 - **Changing the level** during a match lets the bot play the new level from its next dart. Seating the bot, or sending it home with `0`, starts a new match; in party and training games, where it does not play, a new level changes nothing until the next X01 or Cricket game.
@@ -641,6 +664,14 @@ A plan has a name and up to 12 steps, and a board up to 20 own plans. A step nam
 With `options`, the checkout training stays among the finishes from `low` to `high`. The editor keeps them as they are while the step stays a checkout training; set them in YAML.
 
 When a list is not valid, the options of the board keep it in the form and say which plan and which step is at fault and why, such as *Plan 2 (Tuesday evening), step 3: darts_at_bull is not a training game*, followed by the games that are. The same text comes in the editor of the training card.
+
+**What a plan brought** stays on the scoreboard after its last step, until the next dart or game, or until you tap *Close*: how each step went, with its number, the darts and the hit rate, and what your best was before. A step that beats it says *New record*, and below it is one tap to what you can practise next. It has at least a minute before the [new game screen](scoreboard.md#choose-the-next-game) opens by itself, and it goes with the evening: six hours later it is gone. With the keypad on the scoreboard, the next dart is one tap away, also on a board without Autodarts.
+
+- **A step with a limit,** such as ten rounds of doubles, compares with your own best at the same step: the same training game with the same limit. Without a name, all guests of the board share one.
+- **A game played to its end** compares with your own best in that game, with a plan or without one. As long as there is none, or without a name, it is the [best of the board](statistics.md#personal-bests-streak-and-daily-goal), and it says *Board record*.
+- **A training game that is new to you** says *First time*. Whoever trained with an earlier version of HomeDarts may have played it before, so it says nothing there.
+- **A step that was skipped or broken off** counts for no best, and *2 of 4 steps done!* says so for the plan.
+- **The minutes** are those between your visits, and of a pause only the first three.
 
 A plan is for one player, like every training game, and goes on after a restart of Home Assistant in the middle of a step. A visit that ended a step cannot be [undone](#corrections-and-darts-entered-by-hand), as the next game is on the board by then. Another game that you start on the board ends the plan, and no plan starts during a tournament. [`plan_step_finished` and `plan_finished`](entities.md#board-events) announce the results, the [weekly report](entities.md#weekly-report) and the [training calendar](entities.md#training-calendar) count the finished plans, and the [achievement](entities.md#achievements) *Training plans* has its tiers at 1, 10 and 100.
 

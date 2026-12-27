@@ -118,6 +118,14 @@ export interface Scenes {
    * @preview
    */
   game?: Scene<GameState>;
+  /**
+   * What a training plan brought: from its last step until the next dart, game or plan, or until somebody
+   * closes it. The card keeps its title and `note` above the scene, and below it the buttons for what to
+   * practise next and for a new game.
+   * `colors` and `shape` get no state here, as no game is on the board.
+   * @preview
+   */
+  planResult?: Scene<PlanResult>;
 }
 
 /** One text for everybody, or one for each language, with `en` for all others. */
@@ -339,7 +347,7 @@ export interface Change {
   cause: "first" | "dart" | "visit" | "correction" | "undo" | "size" | "settings" | "other";
   /** What happened since the last call, in its order. Empty for `first`, `undo`, `size` and `settings`. A correction brings only a won or drawn leg or match. */
   events: GameEvent[];
-  /** The state of the last call; `null` for `first`. */
+  /** The state of the last call; `null` for `first`, and always in a scene of anything but the game. */
   before: GameState | null;
   /** Whether to move there. `false`: be there at once, for everything but a dart, a visit and `other`, and where the device asks for less motion or nobody sees the page. */
   animate: boolean;
@@ -530,7 +538,7 @@ interface GameBase {
    * @open Treat a value that you don't know as `info`.
    */
   noteKind: "aim" | "bust" | "won" | "info" | null;
-  /** The note in few letters, for little room: `Bust` for `Bust – the score stays`. The same as `note` where that is short already. A route stays whole. */
+  /** The note in few letters, for little room: `Bust` for `Bust: no final double`. The same as `note` where that is short already. A route stays whole. */
   shortNote: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];
@@ -585,14 +593,33 @@ export interface Player extends Standing {
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
   named: boolean;
-  /** The 3-dart average that the bot plays with; `null` for a person. */
+  /** The 3-dart average that the bot plays with now; `null` for a person. One that adapts to its players changes it with their visits. */
   bot: number | null;
+  /** The bot as an opponent; `null` for a person. */
+  rival: Rival | null;
   /** The address of the picture of the person whom the player is linked to. */
   avatar: string | null;
   /** The little dart of the player, for the figures of your scenes. */
   dart: HeroDart;
   /** 1 or 2 in a team match. */
   team: 1 | 2 | null;
+}
+
+/** Who the bot is, and how it goes along with its players. */
+export interface Rival {
+  /**
+   * The player that it is: somebody who throws for the first time, a beginner, one of the pub, of a club, or a pro.
+   * `null` for one that adapts, and for a level between them. @open Show the level of a figure that you don't know.
+   */
+  figure: "first_time" | "beginner" | "pub" | "club" | "pro" | null;
+  /** It plays about as well as its players do now, and goes along with them after every visit. */
+  adapts: boolean;
+  /** How it plays against them, where it adapts: it lets them win more often, plays even, or challenges them. */
+  mood: "kind" | "even" | "tough" | null;
+  /** It has sped up or slackened with the last visit of a player. Show it small: a skin of your own draws its own arrow. */
+  trend: "up" | "down" | null;
+  /** Nobody gets anywhere, so it has taken a step closer to the board. The card says that its players may, too. */
+  closer: boolean;
 }
 
 /**
@@ -856,6 +883,61 @@ export interface Room {
   screen: "card" | "full" | "cast";
   /** In the card editor and the card picker. */
   preview: boolean;
+}
+
+/* --- A training plan --------------------------------------------------------------------------- */
+
+/** What a training plan brought: everything that a scene of its result can know. */
+export interface PlanResult {
+  /** Which scene the state is for. @open */
+  scene: "planResult";
+  /** The name of the plan, in the language of the user where it comes with HomeDarts. */
+  name: string;
+  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done!`. */
+  note: string;
+  /** Who trained; `null` without a name. */
+  player: { name: string; avatar: string | null } | null;
+  /** Whether it was played to its end. */
+  completed: boolean;
+  /** Darts thrown in the whole plan. */
+  darts: number;
+  /** How long it took, without the pauses; `null` for less than half a minute. */
+  minutes: number | null;
+  /** On how many days in a row the player has trained, with today. */
+  streak: number;
+  /** The steps of the plan. `steps` has those that were played or skipped, 1 to 12. */
+  count: number;
+  steps: PlanStep[];
+  /** What to practise next, as the button of the card says it: the training and why. `null` where the card offers none. */
+  next: { name: string; note: string } | null;
+  room: Room;
+}
+
+export interface PlanStep {
+  /** The training game, such as `doubles`. */
+  kind: TrainingGame["kind"];
+  /** Its name, in the language of the user. */
+  name: string;
+  /** The number that tells how good the step was, and what it counts. With `darts`, fewer are better. */
+  value: number;
+  unit: "darts" | "hits" | "checkouts" | "points";
+  /** With `checkouts`, how many finishes were tried; else `null`. */
+  attempts: number | null;
+  /** The best before this step, in the same unit; `null` where there was none. */
+  best: number | null;
+  /** Whether that is the best of the board, as nothing is known of the player. */
+  boardBest: boolean;
+  /** Whether the value is better than that. */
+  newBest: boolean;
+  /** The player has never played this training game before. */
+  first: boolean;
+  /** Darts thrown in the step. */
+  darts: number;
+  /** How many of them hit, in percent; `null` in a game that doesn't count that. */
+  hitRate: number | null;
+  /** It was skipped, or the plan was stopped in the middle of it: neither compares with a best. */
+  skipped: boolean;
+  stopped: boolean;
 }
 
 /* --- X01 --------------------------------------------------------------------------------------- */
@@ -1282,7 +1364,9 @@ export type GameEvent =
   | CheckoutAttemptEvent
   | DrillFinishedEvent
   | PersonalBestEvent
-  | TrickEvent;
+  | TrickEvent
+  | BotPaceEvent
+  | BotCloserEvent;
 
 /**
  * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
@@ -1522,6 +1606,22 @@ export interface TrickEvent extends EventBase {
    * how many hundreds of darts it was. `null` where it is about nothing of the kind.
    */
   value: number | null;
+}
+
+/**
+ * The bot that adapts speeds up or slackens, as a player has just thrown better or worse than before. `player` is the
+ * bot, and `before` the level at which it last did so: it comes about every third visit, so no moment for the whole screen.
+ */
+export interface BotPaceEvent extends EventBase {
+  type: "bot_pace";
+  trend: "up" | "down";
+  before: number;
+  level: number;
+}
+
+/** A weak bot takes the first step closer to the board, as it has got nowhere for some visits. `player` is the bot. */
+export interface BotCloserEvent extends EventBase {
+  type: "bot_closer";
 }
 
 /**

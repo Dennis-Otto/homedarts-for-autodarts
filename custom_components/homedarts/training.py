@@ -20,6 +20,10 @@ IDLE_MINUTES_MAX = 240
 # How long after the last dart a restart still counts the darts that landed on an
 # empty board meanwhile; later, they can be of any game.
 RESTART_GAP = timedelta(minutes=10)
+# Board Manager 2.1.1 resets itself about two seconds after a takeout, 2.02 to 2.17 in
+# two recordings of 30 takeouts, and forgets a dart that it reported until then. There
+# it was one that nobody threw: no other dart came within 2.8 seconds of a takeout.
+RESET_AFTER_TAKEOUT = timedelta(seconds=3)
 
 # Totals that only grow during a session.
 COUNTERS = (
@@ -266,6 +270,9 @@ class TrainingSession:
         self.bull_mode = BULL_25_50
         self._initialized = False
         self._removing = False
+        # The last event of the board, and when a takeout left the board empty.
+        self._event = ""
+        self._cleared: datetime | None = None
         # The current visit has announced its third dart.
         self._full = False
         # The board was out of sight; the next state shows whether the visit went on.
@@ -579,6 +586,12 @@ class TrainingSession:
         self._removing = False
         self._resuming = False
 
+    @property
+    def resuming(self) -> bool:
+        """Whether the board was out of sight, so that its next state tells how the
+        visit went on, see suspend."""
+        return self._resuming
+
     def suspend(self) -> None:
         """The board is out of sight for a while; keep the visit in progress.
 
@@ -652,12 +665,29 @@ class TrainingSession:
         details = visit_details(darts, self.bull_mode)
         return [("visit_thrown", {**details, **dart_flags(darts)})]
 
+    def _taken_back(self, now: datetime) -> bool:
+        """Whether a reset that the board reports now takes back what it saw since the
+        last takeout. A dart of Home Assistant's, such as the bot's, one entered by hand
+        or one that somebody put right, was never the board's mistake."""
+        return (
+            self._cleared is not None
+            and now - self._cleared <= RESET_AFTER_TAKEOUT
+            and not any(dart.get(flag) for dart in self._active for flag in DART_FLAGS)
+        )
+
     def _observe(
         self, state: dict[str, Any], now: datetime
     ) -> list[tuple[str, dict[str, Any]]]:
         observed = segments(state)
         if observed is None:
             return []
+        # The event stays in every state until the next one: only its first state tells
+        # when it happened.
+        event = str(state.get("event", "")).lower()
+        happens = "" if event == self._event else event
+        self._event = event
+        if happens == "takeout finished" and not observed:
+            self._cleared = now
         status = str(state.get("status", "")).lower()
         if (
             not self._initialized
@@ -675,6 +705,9 @@ class TrainingSession:
                 self._removing = False
                 return []
         if len(observed) < len(self._active):
+            if not observed and happens == "manual reset" and self._taken_back(now):
+                self._withdraw([])
+                return []
             if not observed or is_takeout(state):
                 # Removing darts preserves their score, unlike a segment correction.
                 self._commit(now, announce=True)

@@ -60,7 +60,7 @@ def test_the_name_of_a_film_says_its_moment_and_its_player():
 
 def test_every_moment_that_the_games_tell_can_have_a_film():
     """The table of the documentation names them all, and the states of the tests have
-    no other."""
+    no other. What the bot tells of itself is no moment to show a film for."""
     page = (ROOT / "docs/entities.md").read_text("utf-8")
     table = page.split("| `type` | What happened | Besides |")[1].split("\n\n")[0]
     told = {
@@ -68,7 +68,8 @@ def test_every_moment_that_the_games_tell_can_have_a_film():
         for row in table.splitlines()[2:]
         for kind in re.findall(r"`(\w+)`", row.split("|")[1])
     }
-    assert told == {*MOMENTS.values(), "dart", "visit"} - set(TRICKS)
+    small = {"dart", "visit", "bot_pace", "bot_closer"}
+    assert told == {*MOMENTS.values(), *small} - set(TRICKS)
 
 
 async def test_the_films_of_the_media_folder_play_without_a_login(

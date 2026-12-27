@@ -28,7 +28,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .backup import RESTORE_MODES, async_backup, async_restore
 from .board import RADIUS_MM, bed_name, segment_at
-from .bot import valid_level
+from .bot import ADAPTIVE, FIGURES, OFF, valid_level
 from .calls import speaks
 from .const import DOMAIN, LANGUAGES
 from .cricket import CRICKET_GAMES
@@ -53,6 +53,7 @@ from .practice import (
     valid_start,
 )
 from .profiles import NAME_LENGTH, valid_name
+from .rival import MOODS
 from .scoring import (
     BULL_MODES,
     DOUBLE,
@@ -85,6 +86,7 @@ from .voice import dart as dart_said
 from .voice import name as voice_name
 from .voice import names as voice_names
 from .voice import visit as visit_said
+from .voice_budget import MOST
 from .voices import PACK_LENGTH, async_voice_sound
 
 if TYPE_CHECKING:
@@ -167,7 +169,9 @@ START_GAME_SCHEMA = vol.Schema(
         vol.Optional("target_score"): vol.All(
             vol.Coerce(int), vol.Range(min=GOTCHA_TARGETS[0], max=GOTCHA_TARGETS[1])
         ),
-        vol.Optional("bot_level"): vol.Coerce(int),
+        vol.Exclusive("bot_level", "bot"): vol.Coerce(int),
+        vol.Exclusive("bot", "bot"): vol.In((OFF, ADAPTIVE, *FIGURES)),
+        vol.Optional("bot_mood"): vol.In(MOODS),
     }
 )
 
@@ -392,6 +396,7 @@ GENERATE_VOICE_PACK_SCHEMA = vol.Schema(
         vol.Optional("feeling", default=Feeling.LIVELY): vol.All(
             cv.string, vol.Coerce(Feeling)
         ),
+        vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MOST)),
     }
 )
 
@@ -582,12 +587,14 @@ async def _check_turn(
     _check_length(player)
     if practice.kind is None or practice.bot_up:
         return
-    who = practice.thrower
-    if who is None or plain(who) != plain(player):
+    follower = practice.bull_follower
+    seat = practice.up if follower is None else follower
+    who = practice.names[seat]
+    if not who or plain(who) != plain(player):
         raise _invalid(
             "not_their_turn",
             player=player,
-            name=await voice_name(hass, practice, practice.current),
+            name=await voice_name(hass, practice, seat),
         )
 
 
@@ -721,6 +728,16 @@ def _modes(call: ServiceCall) -> dict[str, str]:
     }
 
 
+def _bot(call: ServiceCall) -> int | None:
+    """The level of the bot as the call sets it, by a number or by one of its figures, 0
+    without it; None where the call says nothing of it, or lets it adapt."""
+    bot = call.data.get("bot")
+    if bot is None:
+        level: int | None = call.data.get("bot_level")
+        return level
+    return 0 if bot == OFF else FIGURES.get(bot)
+
+
 def _unwinnable(call: ServiceCall, practice: PracticeGame) -> bool:
     """Whether the In and Out mode, as the call sets them or as they are,
     cannot win a start score of 3."""
@@ -763,14 +780,16 @@ def async_setup_services(hass: HomeAssistant) -> None:
         _check_names(said)
         # A name a player already has keeps its spelling, as a voice may lower it.
         names = [practice.profiles.spelled(name) for name in said] or None
-        level: int = call.data.get("bot_level", practice.bot_level)
-        _check_level(level)
+        level, adapts = _bot(call), call.data.get("bot") == ADAPTIVE
+        if level is not None:
+            _check_level(level)
+        with_bot = adapts or bool(practice.bot_level if level is None else level)
         _check_players(
-            game, names, practice.humans, call.data.get("teams") is True, level > 0
+            game, names, practice.humans, call.data.get("teams") is True, with_bot
         )
         paired = game.isdigit() or game in CRICKET_GAMES
         # The bot's seat, after the players, has a start score, too.
-        seats = (len(names) if names else practice.humans) + int(level > 0 and paired)
+        seats = (len(names) if names else practice.humans) + int(with_bot and paired)
         _check_starts(
             call.data.get("start_scores"),
             seats,
@@ -799,7 +818,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
             fair_start=call.data.get("fair_start", False),
             holes=call.data.get("holes"),
             rounds=call.data.get("rounds"),
-            bot_level=call.data.get("bot_level"),
+            bot_level=level,
+            bot_adapts=adapts,
+            bot_mood=call.data.get("bot_mood"),
             halve_on_miss=call.data.get("halve_on_miss"),
             order=call.data.get("order"),
             target_score=call.data.get("target_score"),
@@ -1149,6 +1170,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             call.data["pack"],
             call.data.get("voice") or None,
             call.data["feeling"],
+            call.data.get("limit"),
         )
         return generated if call.return_response else None
 

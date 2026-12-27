@@ -1,0 +1,13 @@
+[
+  { "about": "the bullseye beats the outer bull, whatever the distances say", "throws": [["BULL", null], ["25", 7.1]], "by_distance": true, "closest": [1] },
+  { "about": "the outer bull beats a single beside it", "throws": [["S20", 17.4], ["25", 16.8]], "by_distance": false, "closest": [2] },
+  { "about": "the same bull bed throws again", "throws": [["25", 12.0], ["25", 8.0]], "by_distance": false, "closest": [1, 2] },
+  { "about": "by distance, the closer dart in the same bull bed", "throws": [["25", 12.0], ["25", 8.0]], "by_distance": true, "closest": [2] },
+  { "about": "by distance, a dart in the bull without a distance ties", "throws": [["25", 12.0], ["25", null], ["25", 8.0]], "by_distance": true, "closest": [1, 2, 3] },
+  { "about": "by distance, the same distance throws again, without the third player", "throws": [["BULL", 3.1], ["BULL", 3.1], ["BULL", 4.0]], "by_distance": true, "closest": [1, 2] },
+  { "about": "outside the bull, the closer dart", "throws": [["T20", 99.0], ["D3", 163.5], ["S7", 41.2]], "by_distance": false, "closest": [3] },
+  { "about": "outside the bull, a measured dart beats one without a distance", "throws": [["S20", null], ["D3", 163.5]], "by_distance": false, "closest": [2] },
+  { "about": "outside the bull, two darts without a distance throw again", "throws": [["S20", null], ["D3", null]], "by_distance": true, "closest": [1, 2] },
+  { "about": "a bed of the board beats a dart beside it, measured or not", "throws": [["MISS", 171.0], ["D3", null]], "by_distance": true, "closest": [2] },
+  { "about": "darts beside the board throw again, however close they are", "throws": [["MISS", 240.0], ["MISS", 180.0]], "by_distance": true, "closest": [1, 2] }
+]

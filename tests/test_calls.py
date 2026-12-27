@@ -121,6 +121,9 @@ async def test_a_turn_calls_the_next_player_as_a_caller_does(hass):
     assert english.call("turn_changed", {**match, "bull_off": True}) == (
         "Sam, throw for the bull"
     )
+    # Sam has thrown already, beside the dart of the player before.
+    thrown = {**match, "bull_off": True, "thrown": True}
+    assert english.call("turn_changed", thrown) == ""
     assert english.call("bull_off_won", match) == "Sam to throw first. Game on!"
 
 

@@ -158,7 +158,11 @@ test("X01: its rules, teams, the bot and start scores of their own", () => {
   ]);
   assert.deepEqual([of(teams.scores, "team"), of(teams.scores, "remaining")], [[1, 2, 1, 2], [159, 241, 159, 241]]);
   const bot = seen("901", "against the bot");
-  assert.deepEqual([bot.botLevel, of(bot.scores, "bot"), bot.name], [60, [false, true], null]);
+  assert.deepEqual([bot.bot.level, of(bot.scores, "bot"), bot.name], [60, [false, true], null]);
+  const adapts = seen("501", "a bot that adapts speeds up").bot;
+  assert.deepEqual([adapts.adapts, adapts.mood, adapts.trend, adapts.figure], [true, "even", "up", null]);
+  const beginner = seen("301", "a beginner of a bot stands closer").bot;
+  assert.deepEqual([beginner.figure, beginner.closer, beginner.adapts, beginner.mood], ["first_time", true, false, null]);
   assert.deepEqual(of(seen("1001", "with start scores of their own").scores, "start"), [1001, 501]);
 });
 

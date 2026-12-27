@@ -246,6 +246,22 @@ async def test_every_dart_is_entered_by_hand(hass):
     assert coordinator.data["local"] == MANUAL_STATE
 
 
+async def test_everybody_enters_one_dart_at_the_bull(hass):
+    entry = await setup_manual(hass)
+    events = record(hass, entry.runtime_data.local)
+    await act(hass, "start_game", game="501", players=["Alex", "Sam"], bull_off=True)
+    with pytest.raises(ServiceValidationError, match="Alex"):
+        await act(hass, "throw_dart", segment="25", player="Sam")
+    await act(hass, "throw_dart", segment="S20", player="Alex")
+    # Alex has thrown, so the next dart is Sam's.
+    with pytest.raises(ServiceValidationError, match="Sam"):
+        await act(hass, "throw_dart", segment="BULL", player="Alex")
+    await act(hass, "throw_dart", segment="25", player="Sam")
+    await act(hass, "next_player")
+    won = dict(events)["bull_off_won"]
+    assert (won["name"], won["hit"]) == ("Sam", "25")
+
+
 async def test_manual_entry_stays_on_after_a_restart(hass, hass_storage):
     # The store of a board that had manual entry off, before it lost its Autodarts.
     hass_storage[storage_key("manual-entry")] = {
