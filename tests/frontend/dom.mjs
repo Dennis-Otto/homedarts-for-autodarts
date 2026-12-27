@@ -49,6 +49,12 @@ Object.defineProperty(window.ShadowRoot.prototype, "activeElement", {
   },
 });
 
+// For tests that draw hundreds of cards on a page without a theme: a card asks for the colors of
+// its theme, and happy-dom works out every style of the page for each answer, a fifth of the time.
+export function withoutTheme() {
+  Object.defineProperty(window, "getComputedStyle", { configurable: true, value: () => ({ getPropertyValue: () => "" }) });
+}
+
 // Node writes both values of a failed assertion out in full, 1,000 levels deep. An element
 // links to its page and so to every card on it: instead of a message, the failure took all
 // the memory of the machine. An element stands in the message as its tag, and an object of a
