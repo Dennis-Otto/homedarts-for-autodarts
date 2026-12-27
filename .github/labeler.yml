@@ -122,6 +122,7 @@
           - custom_components/homedarts/spelling.py
           - custom_components/homedarts/takes.py
           - custom_components/homedarts/voice_recorder.py
+          - custom_components/homedarts/voice_budget.py
           - custom_components/homedarts/voices.py
           - custom_components/homedarts/websocket.py
           - tests/frontend/**

@@ -73,6 +73,14 @@ class Why(Enum):
 _WITHOUT = {Why.SAMPLE: STANDARD, Why.NAME: STANDARD, Why.ACTION: math.inf}
 
 
+# Why a recording pauses, and the same where it goes on without a tap.
+_LATER = {
+    "voice_pack_limit": "voice_pack_limit_later",
+    "voice_pack_no_credits": "voice_pack_no_credits_later",
+    "voice_pack_stopped": "voice_pack_stopped_later",
+}
+
+
 class PausedError(HomeAssistantError):
     """A recording that is over for now, as its engine has said what it may: what is there
     stays, and the rest comes later, with a tap."""
@@ -88,7 +96,7 @@ class PausedError(HomeAssistantError):
     def by_itself(self) -> PausedError:
         """The same where the rest comes without a tap."""
         key, values = self._told
-        return PausedError(f"{key}_later", **values)
+        return PausedError(_LATER[key], **values)
 
 
 class NoRoomError(PausedError):

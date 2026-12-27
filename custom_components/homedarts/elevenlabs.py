@@ -22,7 +22,7 @@ import asyncio
 import inspect
 import logging
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any, NamedTuple
 
@@ -155,10 +155,12 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
     permission."""
     client = client_of(hass, engine)
 
-    async def ask(question: Any) -> Any:
+    async def ask(question: Callable[[], Any]) -> Any:
         try:
             async with asyncio.timeout(_LOOK):
-                return await question()
+                # The client reads each part of itself from the disk when it is first used.
+                method = await hass.async_add_executor_job(question)
+                return await method()
         except Exception as err:
             _LOGGER.debug("ElevenLabs told nothing: %s", type(err).__name__)
             return None
@@ -166,8 +168,8 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
     if client is None:
         return Account(_models(None))
     models, credits = await asyncio.gather(
-        ask(lambda: client.models.list()),
-        ask(lambda: client.user.subscription.get()),
+        ask(lambda: client.models.list),
+        ask(lambda: client.user.subscription.get),
     )
     limit = getattr(credits, "character_limit", None)
     used = getattr(credits, "character_count", None)

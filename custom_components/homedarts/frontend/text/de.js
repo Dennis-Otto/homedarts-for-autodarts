@@ -420,7 +420,7 @@ export default {
   "voice_model_price": "{model}, zum Preis von {percent}",
   "voice_costs": "Alles zusammen zählt {count} Zeichen.",
   "voice_costs_rest": "Was dieser Stimme noch fehlt, zählt {count} Zeichen.",
-  "voice_costs_nothing": "Diese Stimme hat schon alles. Sie noch einmal aufzunehmen zählt nichts.",
+  "voice_costs_nothing": "Diese Stimme hat schon alles. Eine neue Aufnahme zählt nichts.",
   "voice_costs_later": "Davon passen {count} Zeichen noch in diesen Monat: zuerst die Namen und die Punkte, dann, was am häufigsten vorkommt. Der Rest kommt später.",
   "voice_left": "In deinem Konto sind noch {left} von {limit}.",
   "voice_left_until": "Am {date} wird es wieder aufgefüllt.",

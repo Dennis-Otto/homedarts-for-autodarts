@@ -87,6 +87,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             for voice, name, use in VOICES
         ],
     )
+    # The real one looks for its model as well, before anything else uses the client.
+    await entry.runtime_data.client.models.list()
     await hass.config_entries.async_forward_entry_setups(entry, [Platform.TTS])
     return True
 
