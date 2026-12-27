@@ -59,4 +59,6 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1086](1086-a-dart-ends-what-only-prepares-it.md) | A dart ends what only prepares it | accepted |
 | [1087](1087-a-mood-is-a-word-of-our-own.md) | A mood is a word of our own, and a pack keeps its recipe | accepted |
 | [1092](1092-an-open-page-loads-itself-again.md) | An open page loads itself again for new cards | accepted |
+| [1095](1095-the-bot-goes-along-with-its-players.md) | The bot goes along with its players | accepted |
 | [1097](1097-the-board-decides-what-the-caller-says.md) | The board decides what the caller says besides the numbers | accepted |
+| [1102](1102-elevenlabs-through-home-assistants-client.md) | ElevenLabs through Home Assistant's client, within a limit | accepted |
