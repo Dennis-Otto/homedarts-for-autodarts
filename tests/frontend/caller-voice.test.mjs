@@ -608,6 +608,27 @@ test("the caller goes on after the tablet slept, as the page shows again or with
   await played();
 });
 
+test("the caller goes on after the tablet slept, also where another scoreboard left the page before", async (t) => {
+  for (const leaves of [0, 1]) {
+    const { hass, card } = setup(homeAssistant());
+    const both = [card, mount("homedarts-scoreboard-card", hass, card._config)];
+    tap(card);
+    await played();
+    const [stays] = both.filter((each, index) => index !== leaves);
+    both[leaves].remove();
+    const { context } = callerAudio;
+    const resumed = t.mock.method(context, "resume", () => Promise.resolve());
+    context.state = "suspended";
+    document.dispatchEvent(new window.Event("visibilitychange"));
+    assert.equal(resumed.mock.callCount(), 1, `The one at ${leaves} left`);
+    delete context.state;
+    resumed.mock.restore();
+    tap(stays);
+    stays.remove();
+    await played();
+  }
+});
+
 test("a sound the browser cannot play ends its call, and the next one still comes", async () => {
   const { hass, card } = setup(homeAssistant());
   tap(card);

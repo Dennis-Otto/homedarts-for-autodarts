@@ -108,7 +108,7 @@ import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.j
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
-import { cardComes, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
+import { cardComes, isSeen, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
 // the texts below the status there and on its button. What belongs to a normal game never gets
@@ -1572,6 +1572,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
 
 // So long a big moment waits at most for the picture of the score, in milliseconds.
 const SCORE_FIRST = 250;
+// So long after a scoreboard has come, a card with tabs shows which of them it opens, in milliseconds.
+const TABS_SHOW = 1000;
 
 // The class of the card, on the base with the pad.
 // What a dart is worth in its tile: in words, and as a sign, such as those of a chalkboard. It is
@@ -1667,7 +1669,7 @@ export function scoreboardCard(PadCard) {
       this._caller.come();
       if (!this._el) return;
       this._showAsBefore();
-      document.addEventListener("visibilitychange", wakeCaller);
+      document.addEventListener("visibilitychange", this._seenAgain);
       this._activity = Date.now();
       this._rejoin();
       this._update();
@@ -1682,7 +1684,7 @@ export function scoreboardCard(PadCard) {
     disconnectedCallback() {
       super.disconnectedCallback();
       scoreboardLeaves(this);
-      document.removeEventListener("visibilitychange", wakeCaller);
+      document.removeEventListener("visibilitychange", this._seenAgain);
       this._caller.leave();
       this._leave();
       this._look?.off();
@@ -1695,6 +1697,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._answerTimer);
       clearTimeout(this._idleTimer);
+      clearTimeout(this._seenTimer);
       clearTimeout(this._tournamentTimer);
       clearTimeout(this._waitsTimer);
       clearInterval(this._tournamentTick);
@@ -1706,6 +1709,10 @@ export function scoreboardCard(PadCard) {
       else if (this._fullscreen) this._fullscreenChanged();
     }
 
+    // Each scoreboard listens for itself: with a listener that all of them share, the first one that
+    // leaves the page would take it away from those that stay.
+    _seenAgain = () => wakeCaller();
+
     // After the page was loaded again, or Home Assistant built the dashboard anew, the scoreboard
     // shows as before: in idle mode at once, and over the whole page. The browser gives the whole
     // screen only for a tap, which any one on the scoreboard is, see _touch().
@@ -1715,6 +1722,10 @@ export function scoreboardCard(PadCard) {
       if (!full || typeof this.showPopover !== "function") return;
       this._fill(true);
       this._wantsScreen = fullscreenOfBrowser();
+      // A card with tabs may put it on the page first and then show another tab.
+      this._seenTimer = setTimeout(() => {
+        if (this._filled && !isSeen(this)) this._fill(false);
+      }, TABS_SHOW);
     }
 
     // Full screen shows the scoreboard alone on the screen, without the bars of the

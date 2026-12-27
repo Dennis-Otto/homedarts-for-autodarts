@@ -226,6 +226,43 @@ test("whoever touches, types, edits or has something open keeps the page", async
   field.getRootNode().host.remove();
 });
 
+test("whoever uses another card beside a scoreboard in idle mode keeps the page", async (t) => {
+  const has = home();
+  const { card, waits } = await page(t, has);
+  const hass = card._hass;
+  card.remove();
+  const idle = scoreboard(hass);
+  const used = scoreboard(hass, { config: { device_id: DEVICE, idle_after: 1200 } });
+  await waits(1.1);
+  assert.deepEqual([Boolean(idle._idle), Boolean(used._idle), loaded], [true, false, 0]);
+  // Somebody types at the other board, and thinks for a while.
+  const field = used.shadowRoot.appendChild(document.createElement("input"));
+  field.focus();
+  uses("keydown");
+  await waits(6);
+  assert.equal(loaded, 0);
+  field.remove();
+  uses("pointerdown");
+  await waits(4.8);
+  assert.equal(loaded, 0);
+  await waits(0.4);
+  assert.equal(loaded, 1);
+  [idle, used].forEach((each) => each.remove());
+});
+
+test("the page loads itself again as the last of its scoreboards goes to idle mode", async (t) => {
+  const { card, waits } = await page(t, home());
+  const hass = card._hass;
+  card.remove();
+  const both = [scoreboard(hass), scoreboard(hass, { config: { device_id: DEVICE, idle_after: 120 } })];
+  uses("pointerdown");
+  await waits(1.8);
+  assert.deepEqual([Boolean(both[0]._idle), loaded], [true, 0]);
+  await waits(0.4);
+  assert.deepEqual([Boolean(both[1]._idle), loaded], [true, 1]);
+  both.forEach((each) => each.remove());
+});
+
 // The place of a scoreboard on the page of the tests, and what is kept for it.
 const PLACE = "homedarts-shown-as /lovelace/0 ";
 const keptFor = (place = PLACE) => JSON.parse(window.sessionStorage.getItem(place));
@@ -411,6 +448,153 @@ test("a scoreboard comes back as it was in its own place alone", async (t) => {
   one.remove();
 });
 
+// Each has a note of its own. They shared one for a while, so that none of them took it from the
+// other, and then the wrong one had it: the first one filled the page for the second, and the one
+// that somebody had just tapped went to idle mode for the other.
+test("two scoreboards of a board on one page come back as each of them was", async (t) => {
+  const { card, waits } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  const second = `${PLACE}#1`;
+  let both = [scoreboard(hass), scoreboard(hass)];
+  const again = async () => {
+    for (const each of both) each.remove();
+    both = [scoreboard(hass), scoreboard(hass)];
+    await waits(0.2);
+  };
+  const show = () => both.map(({ _filled, _idle }) => [Boolean(_filled), Boolean(_idle)]);
+  $(both[1], ".fullscreen-toggle").click();
+  // The page is loaded again and again: the one that filled it does so each time.
+  for (let time = 0; time < 3; time += 1) {
+    await again();
+    assert.deepEqual([show(), keptFor(), keptFor(second)], [[[false, false], [true, false]], null, { full: true, idle: false }]);
+  }
+  await waits(1.1);
+  assert.deepEqual([show(), keptFor(), keptFor(second)], [[[false, true], [true, true]], { full: false, idle: true }, { full: true, idle: true }]);
+  // A tap ends idle mode on the one that it hits, also once Home Assistant builds the dashboard anew.
+  $(both[1], ".scoreboard").click();
+  await again();
+  assert.deepEqual(show(), [[false, true], [true, false]]);
+  $(both[1], ".fullscreen-toggle").click();
+  await again();
+  assert.deepEqual([show(), keptFor(), keptFor(second)], [[[false, true], [false, false]], { full: false, idle: true }, null]);
+  // The first one has the note that a page with one scoreboard has.
+  $(both[0], ".fullscreen-toggle").click();
+  await again();
+  assert.deepEqual([show(), keptFor(), keptFor(second)], [[[true, false], [false, false]], { full: true, idle: false }, null]);
+  // Somebody turned the tablet, and the same ones come in another order.
+  const [one, other] = both;
+  for (const each of [one, other]) each.remove();
+  document.body.append(other, one);
+  assert.deepEqual(show(), [[true, false], [false, false]]);
+  for (const each of [one, other]) each.remove();
+});
+
+test("a scoreboard that leaves the others alone leaves them nothing of itself", async (t) => {
+  const { card, waits } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  const notes = () => [0, 1, 2].map((nth) => keptFor(nth ? `${PLACE}#${nth}` : PLACE)?.full ?? null);
+  const boards = (many) => Array.from({ length: many }, () => scoreboard(hass));
+  // The first one fills the page and goes, as with the pop-up that it was in.
+  let [one, two] = boards(2);
+  $(one, ".fullscreen-toggle").click();
+  one.remove();
+  assert.deepEqual(notes(), [true, null, null]);
+  await waits(0.2);
+  assert.deepEqual(notes(), [null, null, null]);
+  two.remove();
+  // So does the second one.
+  [one, two] = boards(2);
+  $(two, ".fullscreen-toggle").click();
+  two.remove();
+  await waits(0.2);
+  assert.deepEqual(notes(), [null, null, null]);
+  one.remove();
+  // Those behind it move up with what they are: a page that is loaded again counts them alone.
+  let three;
+  [one, two, three] = boards(3);
+  $(three, ".fullscreen-toggle").click();
+  assert.deepEqual(notes(), [null, null, true]);
+  one.remove();
+  await waits(0.2);
+  assert.deepEqual(notes(), [null, true, null]);
+  two.remove();
+  await waits(0.2);
+  assert.deepEqual(notes(), [true, null, null]);
+  three.remove();
+  // Nobody is left alone where another one takes the place, or where all of them leave.
+  [one, two] = boards(2);
+  assert.deepEqual([one._filled, Boolean(two._filled)], [true, false]);
+  one.remove();
+  one = scoreboard(hass);
+  await waits(0.2);
+  assert.deepEqual([one._filled, notes()], [true, [true, null, null]]);
+  one.remove();
+  two.remove();
+  await waits(0.2);
+  assert.deepEqual(notes(), [true, null, null]);
+});
+
+test("a scoreboard that nobody sees never fills the page", async (t) => {
+  const { card, waits } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: true }));
+  // A card with tabs only hides those that it doesn't show, and an element in them has no box.
+  const { getClientRects } = window.Element.prototype;
+  t.after(() => (window.Element.prototype.getClientRects = getClientRects));
+  window.Element.prototype.getClientRects = () => [];
+  const fills = [];
+  const hidden = scoreboard(hass, { fills });
+  await waits(0.2);
+  assert.deepEqual([fills, Boolean(hidden._idle), keptFor()], [[], true, { full: false, idle: true }]);
+  hidden.remove();
+  // Such a card may put all of them on the page first, and then hide those.
+  let boxes = [{}];
+  window.Element.prototype.getClientRects = () => boxes;
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: false }));
+  const later = scoreboard(hass, { fills });
+  assert.deepEqual([fills.splice(0), later._filled], [["over the page"], true]);
+  boxes = [];
+  await waits(0.2);
+  assert.deepEqual([fills.splice(0), later._filled, keptFor()], [["away"], false, null]);
+  later.remove();
+  // Whoever has closed the full page by then has nothing more to close.
+  boxes = [{}];
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: false }));
+  const closed = scoreboard(hass, { fills });
+  $(closed, ".fullscreen-toggle").click();
+  boxes = [];
+  await waits(0.2);
+  assert.deepEqual([fills, closed._filled], [["over the page", "away"], false]);
+  closed.remove();
+});
+
+test("whoever edits the dashboard sees no full page, also with one kept for the place", async (t) => {
+  const { card } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: true }));
+  const fills = [];
+  const edited = scoreboard(hass, { fills, preview: true });
+  assert.deepEqual([fills, edited._rests, keptFor()], [[], false, null]);
+  edited.remove();
+});
+
+test("where no Home Assistant serves the cards, nothing is shown as before", async (t) => {
+  openCards.asks = false;
+  const { card } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: true }));
+  const fills = [];
+  const demo = scoreboard(hass, { fills });
+  assert.deepEqual([fills, demo._rests], [[], false]);
+  assert.deepEqual(keptFor(), { full: true, idle: true });
+  demo.remove();
+});
+
 test("a card that comes before its board shows as before once the board is there", async (t) => {
   window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: true }));
   const { card, waits } = await page(t, home(OLD));
@@ -453,6 +637,29 @@ test("the page never loads itself again while Home Assistant goes down", async (
   await waits(4.8);
   assert.equal(loaded, 0);
   await waits(0.4);
+  assert.equal(loaded, 1);
+});
+
+test("one question waits while Home Assistant doesn't answer, and another connection asks its own", async (t) => {
+  const has = home();
+  const { card, waits } = await page(t, has);
+  await waits(4.8);
+  let answers;
+  Object.assign(has, { asked: 0, until: new Promise((resolve) => (answers = resolve)) });
+  await waits(10);
+  assert.deepEqual([has.asked, loaded], [1, 0]);
+  // The answer comes at last, but Home Assistant is going down: the page asks again.
+  has.running = false;
+  answers();
+  await waits(0.2);
+  assert.deepEqual([has.asked, loaded], [2, 0]);
+  // The next question gets no answer at all, as its connection is gone.
+  has.until = new Promise(() => {});
+  await waits(1);
+  assert.equal(has.asked, 3);
+  const other = home();
+  card.hass = { ...card._hass, callWS: other.callWS, connection: other.connection };
+  await waits(5.2);
   assert.equal(loaded, 1);
 });
 

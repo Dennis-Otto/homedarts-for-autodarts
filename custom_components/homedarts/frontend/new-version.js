@@ -67,8 +67,23 @@ function forget(key) {
 // the scoreboard that takes its place, whenever that comes. Home Assistant builds a dashboard anew
 // after each gap in its connection, however long that takes on a slow server, and the automatic one
 // also when a device or an area changes; and after its own updates it loads the page again itself,
-// without asking the cards. A place is a board on a page of a dashboard.
+// without asking the cards. A place is a board on a page of a dashboard. Where a board has more than
+// one scoreboard there, they are numbered as they come, and each has a note of its own: the first
+// that of a scoreboard alone.
 const placeOf = (card) => [SHOWN, window.location.pathname, card._config.device_id ?? ""].join(" ");
+const noteOf = (place, nth) => (nth ? `${place}#${nth}` : place);
+const showingAt = (place) => [...openCards.cards].filter((card) => card._place === place);
+
+// One that comes again itself keeps its number, as when somebody turns the tablet.
+function takePlace(card) {
+  const place = placeOf(card);
+  const taken = showingAt(place).filter((other) => other !== card).map((other) => other._nth);
+  let nth = card._place === place ? card._nth : 0;
+  while (taken.includes(nth)) nth += 1;
+  card._place = place;
+  card._nth = nth;
+  return noteOf(place, nth);
+}
 
 export function keepShown(card) {
   // Neither one that has left the page nor one that hasn't asked yet how to show.
@@ -77,29 +92,60 @@ export function keepShown(card) {
   const shown = full || idle ? JSON.stringify({ full, idle }) : null;
   if (card._shown === shown) return;
   card._shown = shown;
-  card._place = placeOf(card);
-  if (shown) keep(card._place, shown);
-  else forget(card._place);
+  const note = takePlace(card);
+  if (shown) keep(note, shown);
+  else forget(note);
 }
+
+// Whether it has a box on the page: an element in something that isn't displayed has none.
+export const isSeen = (card) => card.getClientRects().length > 0;
 
 // How the scoreboard before this one was shown in its place. Whoever edits the dashboard is at the
-// screen, and one scoreboard alone fills it. Up to 2.24, a page kept one for all places right before
-// it loaded itself again, also for the update that brings this.
+// screen, one scoreboard alone fills it, and never one that nobody sees, such as in a tab of a card
+// that shows another one. Up to 2.24, a page kept one for all places right before it loaded itself
+// again, also for the update that brings this.
 export function shownBefore(card) {
   if (!openCards.asks) return {};
-  const place = placeOf(card);
-  if (card.preview) forget(place);
-  const { full, idle } = JSON.parse(kept(place) ?? kept(SHOWN) ?? "{}");
+  const note = takePlace(card);
+  if (card.preview) forget(note);
+  const { full, idle } = JSON.parse(kept(note) ?? kept(SHOWN) ?? "{}");
   forget(SHOWN);
   card._shown = undefined;
-  card._place = place;
-  return { full: full === true && ![...openCards.cards].some((other) => other !== card && other._fullscreen), idle: idle === true };
+  return { full: full === true && isSeen(card) && ![...openCards.cards].some((other) => other !== card && other._fullscreen), idle: idle === true };
 }
 
+// How long a scoreboard is away until it left the others alone, in milliseconds: where Home
+// Assistant puts another one in its place, that comes at once. And the timers of those that are
+// away, by their place.
+const ALONE = 5_000;
+const away = new Map();
+
 // A scoreboard that leaves the page while another page is open has nobody to follow it: somebody
-// went elsewhere.
+// went elsewhere. Where all of them leave, the ones that follow come in the same order.
 export function scoreboardLeaves(card) {
-  if (card._place && card._place !== placeOf(card)) forget(card._place);
+  const { _place: place, _nth: nth } = card;
+  if (!place) return;
+  const timers = away.get(place) ?? [];
+  if (place !== placeOf(card)) forget(noteOf(place, nth));
+  if (showingAt(place).length) away.set(place, [...timers, setTimeout(() => moveUp(place, nth), ALONE)]);
+  else {
+    timers.forEach(clearTimeout);
+    away.delete(place);
+  }
+}
+
+// The scoreboards that stay have the numbers that they get on a page that is loaded again, and none
+// of them the note of the one that left.
+function moveUp(place, left) {
+  const stay = showingAt(place).sort((one, other) => one._nth - other._nth);
+  for (const [nth, card] of stay.entries()) {
+    if (card._nth === nth) continue;
+    forget(noteOf(place, card._nth));
+    card._nth = nth;
+    card._shown = undefined;
+    keepShown(card);
+  }
+  if (left >= stay.length) forget(noteOf(place, left));
 }
 
 // When nobody misses the page --------------------------------------------------------------------
@@ -137,22 +183,30 @@ function typing() {
 // Whether the page can load itself again now. Home Assistant says what it has open: a dialog, such
 // as that of the settings, in which a voice is recorded, in the history of the page, what isn't
 // saved yet in isDirtyState, and the edit mode of a dashboard in the address. A tab behind others
-// waits until somebody has looked at it.
+// waits until somebody has looked at it. A card without idle mode, or with a later one, may be the
+// one that somebody uses beside a scoreboard in idle mode.
 function free(hass) {
   const cards = [...openCards.cards];
-  const idle = cards.some((card) => card._idle);
+  const idle = cards.every((card) => card._idle);
   if (document.visibilityState === "hidden" || onCast() || !cards.length || cards.some((card) => card.preview)) return false;
   if (window.isDirtyState || window.history.state?.dialog || /[?&]edit=1/.test(window.location.search)) return false;
   if (!idle && (typing() || Date.now() - openCards.touched < REST)) return false;
   return !plays(hass, idle ? 0 : REST);
 }
 
+// The connection on which the page asks right now whether it can load itself again.
+let checking = null;
+
 // Loads the page again where that is due and nobody misses it. Idle mode asks as it begins.
 export async function loadNewCards() {
-  if (!due()) return;
+  const { connection } = openCards;
+  if (checking === connection || !due()) return;
   // Home Assistant may be going down at this moment, as for another restart. The browser would show
-  // its own error in place of the page then, and nobody is there to load it again.
+  // its own error in place of the page then, and nobody is there to load it again. While it doesn't
+  // answer, one question waits; that of a connection before this one is nobody's any more.
+  checking = connection;
   const answer = await cardsOf(pageHass);
+  if (checking === connection) checking = null;
   if (!answer?.running || !due()) return;
   // Once, also where the browser asks before it leaves the page. One that keeps nothing would load
   // the page again and again.
