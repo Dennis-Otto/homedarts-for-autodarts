@@ -331,9 +331,8 @@ class Seen:
         leg scores little for a while."""
         if self.marks is not None:
             return self.marks == 0
-        at_double = any((aimed or "").startswith(DOUBLES) for aimed in self.aims)
         few = (self.scored or 0) < max(8, 0.4 * self.own.average)
-        return self.sums and few and not at_double
+        return self.sums and few and not self.tries
 
     @cached_property
     def beat(self) -> bool:
@@ -388,6 +387,12 @@ class Seen:
             if number not in (0, BULL) and _apart(number, wanted) == 1:
                 beside.append(wanted)
         return beside[0] if len(beside) >= 2 else None
+
+    @cached_property
+    def tries(self) -> int:
+        """How many darts were thrown at a double, also of a visit with fewer than
+        three."""
+        return sum((aimed or "").startswith(DOUBLES) for aimed in self.aims)
 
     @cached_property
     def at_doubles(self) -> list[int]:

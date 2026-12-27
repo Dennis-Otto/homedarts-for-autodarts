@@ -317,6 +317,7 @@
         'starter': 2,
         'summary': None,
         'teams': None,
+        'tension': 1,
         'undo': True,
         'visit': list([
         ]),
@@ -595,6 +596,7 @@
         'starter': None,
         'summary': None,
         'teams': None,
+        'tension': 0,
         'undo': False,
         'visit_id': 1,
         'weak_spot': None,

@@ -17,8 +17,8 @@ export const SAYINGS_FIELD_ELEMENT = `ha-form-${SAYINGS_FIELD_TYPE}`;
 
 export const SAYINGS_OFTEN = ["off", "sometimes", "often", "always"];
 export const SAYINGS_CHEEK = ["nice", "cheeky", "unfiltered"];
-// Said in a sample where nobody has a profile.
-const SOMEBODY = "Alex";
+// Said in a sample where nobody has a profile, or only one.
+const [SOMEBODY, SOMEBODY_ELSE] = ["Alex", "Sam"];
 
 const SAYINGS_CSS = `
   .part { padding: 8px 0; }
@@ -146,24 +146,32 @@ export function sayingsElements(Base) {
       else this._keep({ cheek: value });
     }
 
+    // The area of the board, whose name is recorded as well, or one that is made up.
+    _room() {
+      const { areas, devices } = this._hass;
+      return areas?.[devices?.[this._device]?.area_id]?.name ?? this._t("sayings_room");
+    }
+
     // One of them in the voice of the card, or in that of the browser.
     async _sample(id) {
       const hass = this._hass;
       const saying = this._told.sayings.find((one) => one.id === id);
-      const name = profileNames(hass)[0] ?? SOMEBODY;
+      // Two who play here, or two who are made up.
+      const [name = SOMEBODY, other = SOMEBODY_ELSE] = profileNames(hass);
+      const who = { name, other, room: this._room() };
       const context = voicePackName(this._context?.pack) && sampleContext();
       silenceCaller();
       const round = callerVoice.round;
       const voice = context && (await this._pack());
       if (round !== callerVoice.round) return;
-      const sounds = voice ? sayingSounds(saying, name) : [];
+      const sounds = voice ? sayingSounds(saying, who) : [];
       if (sounds.length && sounds.every((sound) => voice.sounds.has(sound))) {
         const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
         await playCall(plan, "", { round, context: callerAudio.context, fetch: (url) => hass.fetchWithAuth(url), even: voice.recorded });
         return;
       }
       const { volume, ...tone } = TONES[saying.mood];
-      utter(sayingWords(saying, name), voiceLanguage(hass), volume, tone);
+      utter(sayingWords(saying, who), voiceLanguage(hass), volume, tone);
     }
 
     // -- what it looks like ------------------------------------------------------
@@ -236,11 +244,12 @@ export function sayingsElements(Base) {
     _listHtml({ banned }, sayings) {
       const moments = [...new Set(sayings.map(({ moment }) => moment))];
       const row = ({ id, say, cheek }) => {
-        const [off, words] = [banned.includes(id), escapeHtml(say.replace("{name}", SOMEBODY))];
+        const [off, spoken] = [banned.includes(id), sayingWords({ say }, { name: SOMEBODY, other: SOMEBODY_ELSE, room: this._room() })];
+        const words = escapeHtml(spoken);
         const hint = cheek === "nice" ? "" : this._t(`sayings_${cheek}`);
         return (
           `<li>${this._option("checkbox", "saying", id, !off, off ? `<span class="off">${words}</span>` : words, { hint })}` +
-          `<button type="button" data-sample="${escapeHtml(id)}" data-key="${escapeHtml(`sample ${id}`)}" aria-label="${escapeHtml(this._t("sayings_listen", { words: say }))}">▶</button></li>`
+          `<button type="button" data-sample="${escapeHtml(id)}" data-key="${escapeHtml(`sample ${id}`)}" aria-label="${escapeHtml(this._t("sayings_listen", { words: spoken }))}">▶</button></li>`
         );
       };
       return moments

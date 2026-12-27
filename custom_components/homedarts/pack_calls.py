@@ -182,6 +182,11 @@ def _by_worth() -> list[str]:
     ]
 
 
+def _never() -> set[str]:
+    """The numbers that nobody can score or has left."""
+    return {*_numbers(NEVER_SCORED), *_numbers(NEVER_OUT, "yr_")}
+
+
 def _takes(say: dict[str, str], language: str) -> list[Call]:
     """The further takes of the great calls: all second ones, then the third ones."""
     ordinals = _ordinals(say)[:TAKEN_LEGS]
@@ -211,8 +216,7 @@ def _first_takes(say: dict[str, str], language: str) -> list[Call]:
     leg = drawn.pop(LEG)
     for number, ordinal in enumerate(_ordinals(say), start=1):
         drawn[_leg(number)] = leg.format(number=ordinal)
-    first = _by_worth()
-    never = {*_numbers(NEVER_SCORED), *_numbers(NEVER_OUT, "yr_")}
+    first, never = _by_worth(), _never()
     later = sorted(words.keys() - set(first), key=list(words).index)
     order = [*first, *sorted(later, key=lambda key: key in never)]
     return [Call(key, words[key], _mood(key), drawn.get(key, "")) for key in order]
@@ -239,10 +243,13 @@ def pack_calls(
     words are spelled for the engine."""
     calls = _first_takes(say, language)
     if feeling is not Feeling.SOBER:
-        useful = len(_by_worth())
+        useful, never = len(_by_worth()), len(calls) - len(_never())
         sayings = _sayings(language, cheek) if cheek else []
         takes = _takes(say, language)
-        calls = [*calls[:useful], *takes, *sayings, *calls[useful:]]
+        # An engine may stop at the limit of a month: without a call the caller falls
+        # silent in a game, and without a saying nobody misses anything.
+        said = [*calls[:useful], *takes, *calls[useful:never]]
+        calls = [*said, *sayings, *calls[never:]]
         # The numbers of the loud scores once more, for what is left.
         lefts = _numbers(range(LOUD_SCORES, HIGHEST_OUT + 1))
         calls += [Call(f"c_{left}", left) for left in lefts]

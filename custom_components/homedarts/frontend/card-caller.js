@@ -42,7 +42,8 @@ import {
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
-import { ASKING, CROWD_FIRST, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { Listener } from "./listener.js";
+import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
 const VOICE_AGAIN = 60_000;
@@ -55,6 +56,8 @@ const CROWD_AHEAD = 500;
 // Of three jokes, one gets a laugh: dry ones die when somebody laughs at each of them.
 const LAUGHS = 1 / 3;
 const THUMB = 10_000;
+// The sounds of what the host says, in any language.
+const HOSTED = /^say_[a-z]+_host_/;
 // How long "Tap for sound" stays large, in milliseconds; the button says it from then on.
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
@@ -108,6 +111,9 @@ export class CardCaller {
     // The saying that the thumb bans, and what hides it.
     this.said = null;
     this.thumb = null;
+    // Whether the pack has the words of the host, and what Home Assistant knows of this page.
+    this.hosts = false;
+    this.listener = new Listener();
   }
 
   get config() {
@@ -131,6 +137,14 @@ export class CardCaller {
   // Whether nothing can speak here: neither the browser nor a pack.
   get dumb() {
     return callerAudio.voice === false && !this.voice && !this.coming;
+  }
+
+  // Whether somebody hears here what the host says: not in the voice of a pack that lacks his words.
+  get hears() {
+    const { caller, call_sayings: sayings } = this.config;
+    const words = !this.voice || this.hosts;
+    const seen = !this.card.preview && document.visibilityState !== "hidden";
+    return Boolean(caller && sayings) && seen && callerAudio.unlocked && !this.dumb && words;
   }
 
   t = (key) => this.card._t(key);
@@ -194,6 +208,7 @@ export class CardCaller {
     if (this.parts) this.parts.tap.hidden = true;
     this.offer(null);
     this.listen(false);
+    this.listener.hears(null, null);
   }
 
   // Somebody looks at the page again, or for the first time.
@@ -250,6 +265,7 @@ export class CardCaller {
       this.tapping = setTimeout(() => (tap.hidden = true), TAP_HINT);
     }
     if (!waits) tap.hidden = true;
+    this.listener.hears(this.card._hass.connection, this.hears ? this.card._deviceId : null);
   }
 
   // Taps -----------------------------------------------------------------------------------------
@@ -338,6 +354,7 @@ export class CardCaller {
     }
     if (this.pack !== pack) return;
     this.voice = voice;
+    this.hosts = Boolean(voice) && [...voice.sounds.keys()].some((key) => HOSTED.test(key));
     this.lacks = !voice;
     this.coming = null;
     this.ahead();
@@ -368,7 +385,9 @@ export class CardCaller {
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     const saying = this.saying(news, current);
-    if (saying) calls.push(saying);
+    // The host speaks before the game begins, all others once everything is said.
+    const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
+    if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);
     if (saying || calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
       hushCrowd();
@@ -386,17 +405,21 @@ export class CardCaller {
   // What the integration lets the caller say besides, for a card that wants to hear it.
   saying(news, { seats }) {
     const { call_sayings: wanted, teasing } = this.config;
+    followConnection(this.card._hass.connection);
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     if (!told || (told.teases && teasing === false)) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
-    return { kind: "saying", say: told.say, name: seats.find(({ player }) => player === told.seat)?.name ?? "" };
+    const kind = OPENING.includes(told.moment) ? "opening" : "saying";
+    const nameOf = (seat) => seats.find(({ player }) => player === seat)?.name ?? "";
+    return { kind, say: told.say, who: { name: nameOf(told.seat), other: nameOf(told.other), ...told.places } };
   }
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
   // its own for the moment. A pack says it in its own voice or not at all: then the crowd may still
-  // clap, but nobody laughs or groans at a player without a joke.
-  async aside({ say, name }) {
+  // clap for a throw, but nobody laughs or groans at a player without a joke, and nothing that the
+  // host says is anything without his words.
+  async aside({ say, who }) {
     const { voice, volume } = this;
     const { context } = callerAudio;
     const { round } = callerVoice;
@@ -406,9 +429,10 @@ export class CardCaller {
     const saying = (await sayingBook(hass, device, speaks)).get(say[speaks]);
     if (!saying || round !== callerVoice.round || callerVoice.sounded >= this.landed) return;
     const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
-    const sounds = voice && context ? sayingSounds(saying, name) : [];
+    const sounds = voice && context ? sayingSounds(saying, who) : [];
     const spoken = sounds.every((sound) => voice?.sounds.has(sound));
-    const crowd = reacts && (spoken || saying.crowd === "applause") ? saying.crowd : null;
+    const claps = saying.crowd === "applause" && !saying.moment.startsWith("host_");
+    const crowd = reacts && (spoken || claps) ? saying.crowd : null;
     const first = CROWD_FIRST.includes(crowd);
     if (first) {
       react(crowd, volume);
@@ -417,7 +441,7 @@ export class CardCaller {
     }
     if (spoken) {
       this.offer(saying);
-      const words = sayingWords(saying, name);
+      const words = sayingWords(saying, who);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
       const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
       const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
@@ -436,7 +460,7 @@ export class CardCaller {
     ban.hidden = !shows;
     if (!shows) return;
     ban.textContent = "👎";
-    ban.title = fill(this.t("saying_ban"), { words: saying.say.replace("{name}", "…") });
+    ban.title = fill(this.t("saying_ban"), { words: sayingWords(saying, {}) });
     ban.setAttribute("aria-label", ban.title);
     this.thumb = setTimeout(() => this.offer(null), THUMB);
   }
@@ -463,7 +487,7 @@ export class CardCaller {
     this.greeting = null;
     const { lang, voice, volume } = this;
     if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
-    if (call.kind === "saying") return this.aside(call);
+    if (["saying", "opening"].includes(call.kind)) return this.aside(call);
     const words = callerText(call, this.t);
     const { context } = callerAudio;
     if (!voice || !context) return sayWords(words, lang, volume);

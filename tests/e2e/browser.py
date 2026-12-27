@@ -4170,7 +4170,7 @@ NEWEST_FACT = f"""() => {{
   return Math.max(0, ...moments.map(({{ id }}) => id));
 }}"""
 # The newest saying since the fact of another one, once the board tells it, within ten
-# seconds; null without one.
+# seconds, with the names of those whom it is about; null without one.
 SAYING = f"""async (before) => {{
   const {{ hass }} = document.querySelector('home-assistant');
   const [card] = ({SCOREBOARD_CARDS})();
@@ -4180,25 +4180,30 @@ SAYING = f"""async (before) => {{
   if (!said) return null;
   const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
   const {{ sayings }} = await hass.callWS(asked);
-  return {{ ...sayings.find(({{ id }}) => id === said.say.en), fact: said.id }};
+  const saying = sayings.find(({{ id }}) => id === said.say.en);
+  const names = card._state('practice').attributes.scores.map(({{ name }}) => name);
+  const say = saying.say.replace('{{name}}', names[said.seat - 1]).replace('{{other}}', names[said.other - 1]);
+  return {{ ...saying, say, fact: said.id }};
 }}"""
 
 
 def sayings(browser: Browser) -> None:
     """The caller says something besides the numbers, once the score is said; the next dart ends
-    it, and the thumb beside his button bans it for good."""
+    it, and the thumb beside his button bans it for good. He is the host of the evening, too."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
     )
     # Whoever was teased in a game of another step would hear nothing now.
     page.evaluate(CALL_ACTION, ["new_evening", {}])
-    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    page.evaluate(SET_SAYINGS, {"often": "off", "cheek": "nice"})
     page.evaluate(EVERY_CALL)
     page.evaluate(
         CALL_ACTION,
         ["start_game", {"game": "501", "players": ["Alex", "Sam"], "legs": 2}],
     )
     expect_state([page], {"practice_game": "501"})
+    # Without a welcome, which the first visit would have to leave its silence to.
+    page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
     # The crowd is served beside the cards, as a sound that the browser can play.
@@ -4220,7 +4225,7 @@ def sayings(browser: Browser) -> None:
         thrown([page], darts[:count])
     saying = page.evaluate(SAYING, before)
     check(saying is not None, "The caller has nothing to say to a 26")
-    words = saying["say"].replace("{name}", "Alex")
+    words = saying["say"]
     page.wait_for_function(said, arg=words, timeout=15000)
     heard = page.evaluate("() => __spoken.map(({ text }) => text)")
     check(heard.index("26") < heard.index(words), f"The caller said {heard}")
@@ -4243,8 +4248,24 @@ def sayings(browser: Browser) -> None:
         thrown([page], darts[:count])
     saying = page.evaluate(SAYING, saying["fact"])
     check(saying is not None, "The caller has nothing to say to the next one")
-    words = saying["say"].replace("{name}", "Sam")
+    words = saying["say"]
     page.wait_for_function(said, arg=words, timeout=15000)
+    # Another evening: the host welcomes everybody, and then the game begins.
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.wait_for_function("() => !speechSynthesis.speaking")
+    page.evaluate("() => { __spoken.length = 0; }")
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
+    )
+    expect_state([page], {"practice_game": "301"})
+    welcome = page.evaluate(SAYING, saying["fact"])
+    check(welcome and welcome["moment"] == "host_welcome", f"He says {welcome}")
+    page.wait_for_function(
+        "() => __spoken.some(({ text }) => /game on/i.test(text))", timeout=20000
+    )
+    heard = page.evaluate("() => __spoken.map(({ text }) => text)")
+    begins = next(place for place, one in enumerate(heard) if "ame on" in one)
+    check(heard.index(welcome["say"]) < begins, f"The host said {heard}")
     page.evaluate(
         SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
     )
@@ -4290,6 +4311,8 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
     )
     page.evaluate(CALL_ACTION, ["new_evening", {}])
+    # Without a welcome, which the first visit would have to leave its silence to.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
     page.evaluate(
         f"""(pack) => {{
           const [card] = ({SCOREBOARD_CARDS})();

@@ -11,7 +11,8 @@
  *   for a player who throws while the caller speaks, or as fast as if nobody spoke.
  * - What the player at the board needs to know before the next throw, such as the score they
  *   require and the bed to aim at, is over with that throw, even in the middle of a word.
- * - A saying only fills a silence: the next dart ends it, and so does any call that comes.
+ * - A saying only fills a silence: the next dart ends it, and so does any call that comes. What
+ *   the host says before a match or a leg belongs to its beginning: it goes with the first throw.
  *
  * Whatever waited for a quarter of a minute is no news any more, as after a tablet slept.
  *
@@ -31,7 +32,7 @@ const landed = ({ match, told }) => [match, Math.max(0, ...(told?.facts ?? []).f
 const LANDS = ["dart", "visit"];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
-const ADVICE = ["standing", "game_on", "numbers", "require", "setup", "route", "target"];
+const ADVICE = ["standing", "opening", "game_on", "numbers", "require", "setup", "route", "target"];
 // The calls for a moment of the game, and by what it is over as long as they wait. The numbers that
 // a leg drew are worth saying as long as it lasts.
 const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed };
@@ -51,12 +52,13 @@ const TOLD_BY = {
   draw: "match_drawn",
   tie: "leg_tied",
   saying: "saying",
+  opening: "saying",
 };
 // What only fills a silence.
 const fills = (item) => item?.call.kind === "saying";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
-const brought = ({ kind }) => !["dart", "saying"].includes(kind) && kind in TOLD_BY;
+const brought = ({ kind }) => !["dart", "saying", "opening"].includes(kind) && kind in TOLD_BY;
 
 // After a call that was cut off, a breath, in which it fades out, see CUT in caller-voice.js: a
 // browser that is told to stop and to speak in the same moment may do only the first.

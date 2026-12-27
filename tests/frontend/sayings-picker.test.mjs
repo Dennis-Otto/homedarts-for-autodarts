@@ -50,7 +50,7 @@ const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: [
 const GAME = { platform: "homedarts", translation_key: "practice_game" };
 const PROFILES = { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" };
 
-async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS } = {}) {
+async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, areas } = {}) {
   const asked = [];
   let kept = structuredClone(settings);
   const hass = {
@@ -59,14 +59,15 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
       ...Object.fromEntries(boards.map((id, index) => [`select.${index}`, { ...GAME, entity_id: `select.${index}`, device_id: id }])),
       ...(players.length ? { [PROFILES.entity_id]: PROFILES } : {}),
     },
-    devices: { one: { name: "Cellar" }, two: { name: "Board", name_by_user: "Children <b>" } },
+    areas,
+    devices: { [DEVICE]: { name: "Board", area_id: "den" }, one: { name: "Cellar" }, two: { name: "Board", name_by_user: "Children <b>" } },
     states: { "sensor.players": { state: "2", attributes: { players: players.map((name) => ({ name })) } } },
     fetchWithAuth: async (url) => ({ ok: true, arrayBuffer: async () => url }),
     callWS: async (message) => {
       asked.push(message);
       if (refuse && message.type in refuse) throw refuse[message.type];
       if (message.type === "homedarts/voice_pack") return pack;
-      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, sayings: SAYINGS };
+      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, sayings };
       const { type, device_id: _, spared = {}, banned = {}, ...rest } = message;
       kept = { ...kept, ...rest };
       kept.spared = [...new Set([...kept.spared, ...Object.keys(spared)])].filter((name) => spared[name] !== false);
@@ -223,6 +224,22 @@ test("a sample is said in the browser's voice, or in that of the card", async ()
   for (let turn = 0; turn < 5; turn += 1) await settle();
   assert.deepEqual(heard.at(-1), ["Alex! Phone down.", TONES.whisper.rate]);
   other.remove();
+});
+
+test("a line that greets the room names it, or one that is made up", async () => {
+  const sayings = [{ id: "en_host_welcome_07", moment: "host_welcome", cheek: "nice", mood: "happy", say: "Good evening, {room}!" }];
+  for (const [areas, words] of [
+    [undefined, "Good evening, darts room!"],
+    [{}, "Good evening, darts room!"],
+    [{ den: { name: "The <den>" } }, "Good evening, The <den>!"],
+  ]) {
+    const { element } = await picker({ sayings, areas });
+    assert.equal($(element, "li").textContent.replace("▶", ""), words);
+    $(element, "[data-sample]").click();
+    for (let turn = 0; turn < 3; turn += 1) await settle();
+    assert.equal(heard.at(-1)[0], words);
+    element.remove();
+  }
 });
 
 test("a sample that is late says nothing over the next one", async () => {

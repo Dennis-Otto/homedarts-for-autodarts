@@ -157,7 +157,7 @@ def players(hass: HomeAssistant) -> tuple[list[str], list[str] | None]:
     """Whose names a pack says, on any board: those who have finished a leg, and whoever
     takes part in a game or a tournament right now. And whose names stay in a pack besides:
     everybody with a profile, or None, all of them, while a board is away, whose players
-    nobody knows."""
+    nobody knows. The host greets the room as well, see host.py."""
     names: list[str] = []
     stay: list[str] = []
     boards = list(_boards(hass))
@@ -166,6 +166,9 @@ def players(hass: HomeAssistant) -> tuple[list[str], list[str] | None]:
         names += [profile.name for profile in profiles if profile.legs_played]
         names += [*games.practice.at_the_board(), *games.tournament.entrants()]
         stay += [profile.name for profile in profiles]
+        if room := games.practice.room():
+            names.append(room)
+            stay.append(room)
     return names, None if None in boards else stay
 
 
@@ -719,6 +722,7 @@ def async_follow_players(
         profiles = games.practice.profiles.players.values()
         legs = [(profile.name, profile.legs_played) for profile in profiles]
         now = [*games.practice.at_the_board(), *games.tournament.entrants()]
+        now.append(games.practice.room() or "")
         wanted = games.sayings
         sayings = wanted.often == OFF, wanted.cheek, wanted.children
         return legs, now, games.practice.goes_on, sayings

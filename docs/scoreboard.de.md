@@ -249,6 +249,15 @@ Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Da
 - **Er ist fair.** Niemand wird zweimal geneckt, ohne dass dazwischen etwas Nettes kommt, niemand hört mehr als zwei hintereinander, solange andere mitspielen, auch wer führt, bekommt etwas ab, und nach mehreren schwachen Aufnahmen kommt etwas Freundliches. Kein Spruch kommt an einem Abend zweimal, solange noch andere seiner Art da sind.
 - **Das Publikum macht mit:** Es raunt, klatscht oder macht „psst“, und ab und zu lacht es über einen Spruch. `call_sounds: false` lässt es weg, zusammen mit dem Jubel bei einer 180.
 
+**Er moderiert auch den Abend.** Er begrüßt alle zum ersten Spiel und sagt an, wer gegen wen spielt und was daran besonders ist: eine Revanche, jemand, der immer gewinnt, oder zwei, die an deinem Board noch nie gegeneinander gespielt haben. Zwischen zwei Legs weiß er, wie das Match steht, und wer sich von weit hinten zurückkämpft, wird willkommen geheißen. Ist ein Match vorbei und beginnt niemand ein neues, fragt er nach einer Weile danach. Eine Pause ist noch kein Ende: Wer danach weiterspielt, wird wieder begrüßt, und erst nach einer Viertelstunde ohne Dart endet ein langer Abend mit einem „Gute Nacht“, oder sobald du auf der Spielerkarte *Neuer Abend* antippst. Jeder dieser Sätze kommt an einem Abend nur einmal, und gegen Ende eines Matches ist er so angespannt wie ihr: Er sagt weniger, und das leiser.
+
+- **Jeder Abend hat eine Frage.** Am Anfang geht es um den Sieg vom letzten Mal: Wer hält Alex heute auf? Das Match, in dem es gelingt, oder das Ende des Abends gibt die Antwort. Wer zum ersten Mal an deinem Board spielt, wird eigens begrüßt.
+- **Witze wachsen.** Das erste Frühstück eines Abends wird erklärt, das nächste ist bei jemand anderem lustiger, und nach vielen 26ern hat die Küche wieder geöffnet. Wer am Ende damit gewinnt, bekommt auch den letzten Satz dazu.
+- **Ein Bot wartet auf ihn:** Wirft in einem Leg der Bot zuerst, nimmt er einen kurzen Satz, und der Bot lässt ihm dafür bis zu sechs Sekunden Zeit, solange eine Anzeige offen ist, auf der man ihn sieht und hört. Wer selbst am Board steht, wartet auf niemanden.
+- **Er kennt den Raum.** Gib dem Board auf der Seite seines Geräts in Home Assistant einen Bereich, etwa *Dartkeller*, und er begrüßt ihn beim Namen. Eine [aufgenommene Stimme](#eine-bessere-stimme) nimmt ihn mit den Namen der Spieler auf.
+
+> „Guten Abend zusammen! Ich bin die Stimme, ihr seid das Programm.“
+
 Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, steht in den Einstellungen des Callers unter **Sprüche**. Das Board merkt es sich für alle seine Bildschirme:
 
 | Einstellung | Auswahl |
@@ -256,7 +265,7 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 | Wie oft | *Nie*, *Ab und zu* (etwa bei jeder achten Aufnahme, die Vorgabe), *Oft* (etwa bei jeder fünften) oder *Bei jeder Gelegenheit* (bei jeder zweiten oder dritten) |
 | Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest |
 | Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus. Auch ein Backup, das du wiederherstellst, nimmt die Sperre nicht ab und macht den Caller nicht frecher, als er gerade ist |
-| Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot |
+| Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot. Was er allen sagt, etwa die gute Nacht, bleibt den ganzen Abend nett, sobald einer von ihnen gespielt hat |
 | Die Liste | Alle Sprüche, die bei deiner Einstellung vorkommen, nach Anlässen, jeder mit einem Schalter und einer Hörprobe. Von den frecheren steht nur da, wie viele es sind |
 
 <img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste der Sprüche" width="520">

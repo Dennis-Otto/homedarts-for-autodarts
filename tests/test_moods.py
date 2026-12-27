@@ -24,6 +24,7 @@ from custom_components.homedarts.moods import (
 )
 from custom_components.homedarts.pack_calls import (
     CALLS,
+    NEVER_OUT,
     NEVER_SCORED,
     Call,
     pack_calls,
@@ -46,6 +47,23 @@ def messages(language: str) -> dict[str, str]:
 def said(language: str, feeling: Feeling, **how) -> dict[str, Call]:
     calls = pack_calls(messages(language), language, feeling, **how)
     return {call.file: call for call in calls}
+
+
+def test_a_pack_that_stops_at_the_limit_of_a_month_has_every_call():
+    """Then the sayings that few evenings hear are missing, and not a score."""
+    how = {"cheek": NICE}
+    calls = pack_calls(messages("de"), "de", Feeling.LIVELY, **how)
+    files = [call.file for call in calls]
+    sayings = [index for index, file in enumerate(files) if file.startswith("say_")]
+    first, last = sayings[0], sayings[-1]
+    assert sayings == list(range(first, last + 1))
+    # Behind them comes what nobody can score or has left, and the numbers for what is
+    # left, which the loud ones stand in for.
+    behind = {file for file in files[last + 1 :] if not file.startswith("c_")}
+    never = {*map(str, NEVER_SCORED), *(f"yr_{left}" for left in NEVER_OUT)}
+    assert behind == never
+    # A free month of ElevenLabs has room for the calls and for what is heard most.
+    assert sum(len(call.text) for call in calls[:first]) < 6000
 
 
 # -- the voices ----------------------------------------------------------------------
@@ -166,7 +184,7 @@ def test_the_sayings_come_after_what_a_game_needs():
     assert sayings == [one.key for one in recordings("de", NICE)]
     order = list(calls)
     assert order.index("180") < order.index("busted+2") < order.index(sayings[0])
-    assert order.index(sayings[-1]) < order.index("t7")
+    assert order.index("t7") < order.index(sayings[0])
     assert calls["say_de_low_02"] == Call(
         "say_de_low_02", "Das bleibt unter uns.", Mood.WHISPER
     )

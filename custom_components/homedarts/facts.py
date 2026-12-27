@@ -19,11 +19,13 @@ to hit has words of its own, see aim.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from . import host
 from .clock import GONE, Clock
 from .evening import Evening, Share
 from .sayings import CALLS, CLOSE, OFF, Scene
@@ -67,6 +69,11 @@ TOLD_VISIT = 100
 
 # What the caller says to somebody who takes too long, told by the clock and not by a dart.
 CALLED = ("wait", "wait_more", "slow")
+# What no dart brings, and what the evening has heard before one: that, and what the host
+# says once a match is over.
+TIMED = (*CALLED, *host.AFTERWARDS)
+# What comes before the darts of a visit: that, and what begins a match.
+EARLY = (*TIMED, *host.OPENINGS)
 # What the fact of a saying says of it.
 OF_A_SAYING = ("seat", "moment", "teases", "say")
 
@@ -83,7 +90,7 @@ OF_A_BEST = ("record", "value", "previous", "previous_name")
 PLACE_OF_FACT = ("id", "visit", "seat", "type", "dart", "corrected")
 
 # The keys of a fact that name a seat, or a list of seats.
-SEATS = ("seat", "by", "owner", "winners")
+SEATS = ("seat", "other", "by", "owner", "winners")
 
 
 def aim(target: str | None) -> str | None:
@@ -283,8 +290,9 @@ class Moments:
                     same["corrected"] = True
             told.append(same)
         told += [entry for entry in before if entry["type"] == "personal_best"]
-        # Before the darts came what was said to whoever took too long.
-        told[:0] = [entry for entry in before if entry.get("moment") in CALLED]
+        # Before the darts came what was said to whoever took too long, and what began the
+        # match.
+        told[:0] = [entry for entry in before if entry.get("moment") in EARLY]
         earlier = [entry for entry in self.told if entry["visit"] != visit]
         self._keep(earlier, told)
 
@@ -409,6 +417,10 @@ class Teller(Moments):
         self.clock = Clock()
         # The visit whose saying nobody wanted to hear: it gets no other one.
         self._hushed = -1
+        # When the match was over, and how much the host has said since or left out, see
+        # host.AFTER.
+        self.closed: datetime | None = None
+        self.after = 0
 
     def follow(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
         """The darts of the visit on the board, as they are now; returns the trick that
@@ -505,6 +517,7 @@ class Teller(Moments):
             hushed = ended.visit == self._hushed or self._called()
             if scene.leg and not (said or hushed):
                 facts += self._new(match.sayings.of(scene), None)
+        facts += self._between(facts, ended, now)
         self.tell(ended.visit, ended.seat, facts, ended.darts, now, offset=ended.offset)
         # Complete before its darts were pulled, or the end of a leg.
         whole = any(
@@ -530,6 +543,8 @@ class Teller(Moments):
             self._take_back(lambda _: True)
         # A leg that begins with the takeout has the next number already.
         match.visit_id = max(match.visit_id, ended.visit + 1)
+        if match.over:
+            self.closed, self.after = now, 0
         return self._tricks(last)
 
     def _of_visit(self, visit: int) -> list[dict[str, Any]]:
@@ -540,7 +555,10 @@ class Teller(Moments):
         match, evening = self._match, self._match.evening
         if match.visit_id == evening.left_out:
             return evening
-        facts = self._of_visit(match.visit_id)
+        # What the caller says to whoever has not thrown begins no evening.
+        facts = [
+            fact for fact in self._of_visit(match.visit_id) if fact["type"] != "saying"
+        ]
         at = self.landed_at()
         return evening.with_visit(facts, match.seats_taken, match.played, at)
 
@@ -653,6 +671,11 @@ class Teller(Moments):
             left = [player.remaining for player in match.players]
             for seat in side:
                 left[seat] = seen.left
+        starts = match._starts() if left else []
+        played = max(
+            (1 - score / start for score, start in zip(left, starts, strict=True)),
+            default=0,
+        )
         return Scene(
             seen,
             match.seats_taken,
@@ -667,6 +690,7 @@ class Teller(Moments):
                 match.evening.share(match.seated(seen.seat - 1), seen.now),
             ),
             match_dart=self._match_dart(left),
+            tension=match.tension(played),
             bot_next=bot_next,
             boots=not match.tricks.story(match.serial, bot).visits,
             dawdles=match.bot_delay >= DAWDLES,
@@ -710,13 +734,16 @@ class Teller(Moments):
         return replace(scene, leg=None if drawn else leg, match=won, match_dart=False)
 
     def _say(self, scene: Scene, at: int | None) -> list[Fact]:
-        """What the caller says to a visit; one that began with a call has had enough.
-        It is chosen once: as long as the darts are the same, the visit keeps what was
-        said, and where that was taken back, there is nothing in its place."""
+        """What the caller says to a visit; one that began with a call or with the match
+        has had enough. It is chosen once: as long as the darts are the same, the visit
+        keeps what was said, and where that was taken back, there is nothing in its
+        place."""
         seen = scene.seen
-        if self._called() or seen.visit == self._hushed:
+        told = self._of_visit(seen.visit)
+        opened = any(fact.get("moment") in host.OPENINGS for fact in told)
+        if opened or self._called() or seen.visit == self._hushed:
             return []
-        for fact in self._of_visit(seen.visit):
+        for fact in told:
             if fact["type"] == "visit" and fact["beds"] == seen.beds:
                 return self._said(at, whole=True)
         return self._new(self._match.sayings.of(scene), at)
@@ -726,11 +753,11 @@ class Teller(Moments):
         return [Fact("saying", told, at, whole=True)] if told else []
 
     def _said(self, at: int | None, *, whole: bool) -> list[Fact]:
-        """What was said in the visit on the board, besides the calls for its player."""
+        """What was said in the visit on the board, besides what came before its darts."""
         return [
             Fact("saying", {key: fact[key] for key in OF_A_SAYING}, at, whole=whole)
             for fact in self._of_visit(self._match.visit_id)
-            if fact["type"] == "saying" and fact["moment"] not in CALLED
+            if fact["type"] == "saying" and fact["moment"] not in EARLY
         ]
 
     def _speak(
@@ -751,12 +778,12 @@ class Teller(Moments):
             return self._said(1, whole=False)
         return self._speak("at_last", seat, now, 1)
 
-    def settle(self) -> None:
+    def settle(self, now: datetime) -> None:
         """The people at the board chose what they want to hear: a saying that they don't
         want any more is taken back, so whoever says it falls silent."""
         match = self._match
         seats = match.seats_taken
-        self._take_back(lambda fact: not match.sayings.allows(fact, seats))
+        self._take_back(lambda fact: not match.sayings.allows(fact, seats, now))
 
     def _take_back(self, unwanted: Callable[[dict[str, Any]], bool]) -> None:
         """Takes sayings of this match back; no other one comes in their place."""
@@ -784,7 +811,7 @@ class Teller(Moments):
             [
                 fact
                 for fact in told
-                if fact["type"] == "saying" and fact["moment"] not in CALLED
+                if fact["type"] == "saying" and fact["moment"] not in TIMED
             ],
         )
         self.clock.book(visit, match.evening.of(scene.seats[scene.seen.seat - 1]))
@@ -793,10 +820,11 @@ class Teller(Moments):
         """When the player at the board has taken so long that the caller asks; None
         while nobody waits for a dart, and before one that can win the match."""
         match, evening = self._match, self._match.evening
+        if match.over:
+            return self._due_after(now)
         if (
             match.sayings.settings.often == OFF
             or not match.mode.playing
-            or match.over
             or match.bulling
             or match.bot_up
             or evening.last_at is None
@@ -813,8 +841,11 @@ class Teller(Moments):
 
     def call(self, now: datetime) -> bool:
         """The caller asks where the player at the board is, or about the dart in the
-        hand; whether anything was said."""
+        hand, or the host has something to say after a match; whether anything was
+        said."""
         match, clock = self._match, self.clock
+        if match.over:
+            return self._after(now)
         settings, seat = match.sayings.settings, match.current + 1
         moment = "slow" if clock.darts else "wait_more" if clock.called else "wait"
         clock.nudged = clock.nudged or bool(clock.darts)
@@ -825,20 +856,189 @@ class Teller(Moments):
             return False
         facts = self._speak(moment, seat, now, None)
         for fact in facts:
-            entry = {
-                "id": self._next(now),
-                "visit": match.visit_id,
-                "seat": seat,
-                "type": fact.kind,
-                "dart": None,
-                **fact.details,
-            }
-            self._keep(list(self.told), [entry])
+            self._add(fact.details, now)
             match.sayings.heard(fact.details, match.seats_taken)
             share = match.evening.of(match.seated(match.current))
-            share.moments[moment] = share.moments.get(moment, 0) + 1
+            share.came_to(moment)
             clock.rest(share)
         return bool(facts)
+
+    def _add(self, told: dict[str, Any], now: datetime) -> None:
+        """A saying that no dart brought, before the first one of the visit."""
+        entry = {
+            "id": self._next(now),
+            "visit": self._match.visit_id,
+            "seat": told["seat"],
+            "type": "saying",
+            "dart": None,
+            **told,
+        }
+        self._keep(list(self.told), [entry])
+
+    # -- the host, see host.py ---------------------------------------------------
+
+    def _host(
+        self,
+        moment: str,
+        true: dict[str, tuple[int, ...]],
+        visit: int,
+        now: datetime,
+        chances: dict[str, float] | None = None,
+    ) -> dict[str, Any] | None:
+        """What the host says of a moment of which this is true; not always, where there
+        are chances for it."""
+        match = self._match
+        sayings, seats = match.sayings, match.seats_taken
+        often = sayings.settings.often
+        if often == OFF:
+            return None
+        if chances and true.keys().isdisjoint(host.SURE):
+            luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.whether")
+            if luck.random() >= chances[often]:
+                return None
+        room = match.room()
+        true = {**true, **({"room": ()} if room else {})}
+        stage = host.Stage(seats, now, true, room, match.bot_up)
+        return host.speak(sayings, moment, stage, visit)
+
+    def speaks(self, now: datetime) -> float:
+        """For how many seconds more a bot waits before it throws the first dart of a leg:
+        what the host says there, nobody could hear to its end otherwise."""
+        told = next((fact for fact in self.told[::-1] if fact["type"] == "saying"), {})
+        if told.get("moment") not in (*host.OPENINGS, host.BREAK):
+            return 0
+        since: float = now.timestamp() - told["id"] / 1000
+        if since >= host.WAITS:
+            return 0
+        return max(0, host.takes(told["say"].values()) - since)
+
+    def open(self, now: datetime) -> bool:
+        """A match begins and nobody has thrown: the host welcomes everybody, or says who
+        plays. Where somebody still chooses the game, once is enough. The first visit
+        books it, see book. Whether anything was said."""
+        match, evening = self._match, self._match.evening
+        if (
+            not match.mode.playing
+            or match.over
+            or match._thrown()
+            or match.visit_id == self._hushed
+            or (self.told and self.told[-1].get("moment") in host.OPENINGS)
+        ):
+            return False
+        seats, teams = match.seats_taken, match._teamed()
+        true = host.opening(seats, match.sayings, match.profiles, now, teams)
+        first = evening.new(now)
+        moment = host.WELCOME if first else host.MATCH
+        chances = None if first else host.OPENS
+        told = self._host(moment, true, match.visit_id, now, chances)
+        if told:
+            self._add(told, now)
+            if "returned" in host.asked_for(told["say"].values()):
+                evening.welcomed = now
+        return told is not None
+
+    def _between(self, facts: list[Fact], ended: Ended, now: datetime) -> list[Fact]:
+        """What the host says of the match once a leg is over and the darts are pulled,
+        where nobody has just heard something about the dart that won it."""
+        match = self._match
+        leg = next((fact.details for fact in facts if fact.kind == "leg_won"), None)
+        players = len(match.players)
+        if leg is None or match.over or players < 2:
+            return []
+        behind = match.sayings.trail(match.serial, [one.legs for one in match.players])
+        true = host.room(match.seats_taken, match.evening, now)
+        if all(match.decision(seat) == ("match", False) for seat in range(players)):
+            true["decider"] = ()
+        if players == 2 and match.sets_to_win == 1:
+            legs = [one.legs for one in match.players]
+            winner = leg["seat"] - 1
+            true = host.between(true, legs, match.legs_to_win, behind, winner)
+        if isinstance(match.kind, int):
+            seat = match.legs[0]["player"]
+            if pace := host.pace(match.legs[0], match.mode.start(seat - 1)):
+                true[pace] = (seat,)
+        said = any(fact.kind == "saying" for fact in facts)
+        if ended.visit == self._hushed or (said and now - ended.at < host.APART):
+            return []
+        told = self._host(host.BREAK, true, ended.visit, now, host.BREAKS)
+        return [Fact("saying", told, whole=True)] if told else []
+
+    def _full(self) -> bool:
+        """Whether the evening is one that ends with a good night."""
+        evening = self._match.evening
+        began, last = evening.began, evening.last_at
+        if began is None or last is None or evening.matches < host.FULL:
+            return False
+        return last - began >= host.LONG
+
+    def end_evening(self, now: datetime) -> None:
+        """Somebody ends the evening after its last match: the host says good night, if
+        they are still there and he hasn't yet."""
+        match, evening = self._match, self._match.evening
+        last, night = evening.last_at, evening.good_night
+        if (
+            (match.over or not match.mode.playing)
+            and self._full()
+            and last is not None
+            and now - last < host.THERE
+            and (night is None or night < last)
+        ):
+            self._good_night(now)
+        self.closed = None
+
+    def _good_night(self, now: datetime) -> bool:
+        match = self._match
+        true = host.closing(match.seats_taken, match.evening, 0, False, now)
+        if said := self._tell_after(host.BYE, true, now):
+            match.evening.good_night = now
+        return said
+
+    def _due_after(self, now: datetime) -> datetime | None:
+        """When the host has something to say once a match is over and nobody has begun
+        another one: he asks for it, and much later he says good night to a long
+        evening."""
+        if (
+            self.closed is None
+            or self.after >= len(host.AFTER)
+            or self._match.sayings.settings.often == OFF
+        ):
+            return None
+        moment, wait = host.AFTER[self.after]
+        due = self.closed + wait
+        if (moment == host.BYE and not self._full()) or now - due > host.MISSED:
+            return None
+        return due
+
+    def _after(self, now: datetime) -> bool:
+        """What is due after a match; whether anything was said."""
+        match, (moment, _) = self._match, host.AFTER[self.after]
+        self.after += 1
+        if moment == host.BYE:
+            return self._good_night(now)
+        seats, near = match.seats_taken, False
+        winner = 0 if match.winner is None else match.winner + 1
+        if winner and len(seats) == 2 and match.sets_to_win == 1:
+            # The other one missed a double of the last leg, which was one for the match.
+            other = 2 - winner
+            needed = match.players[other].legs == match.legs_to_win - 1
+            near = needed and match.sayings.missed(match.serial, other + 1) > 0
+        true = host.closing(seats, match.evening, winner, near, now)
+        return self._tell_after(host.NEXT, true, now, host.ASKS)
+
+    def _tell_after(
+        self,
+        moment: str,
+        true: dict[str, tuple[int, ...]],
+        now: datetime,
+        chances: dict[str, float] | None = None,
+    ) -> bool:
+        """Says something once a match is over, which no visit books."""
+        match = self._match
+        told = self._host(moment, true, match.visit_id, now, chances)
+        if told:
+            self._add(told, now)
+            match.sayings.heard(told, match.seats_taken)
+        return told is not None
 
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen:
         """The visit as the tricks see it, see tricks.py."""

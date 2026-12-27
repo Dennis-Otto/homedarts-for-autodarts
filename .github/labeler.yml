@@ -108,6 +108,7 @@
           - custom_components/homedarts/summary.py
           - custom_components/homedarts/evening.py
           - custom_components/homedarts/clock.py
+          - custom_components/homedarts/host.py
           - custom_components/homedarts/sayings.py
           - custom_components/homedarts/sayings/*.json
           - custom_components/homedarts/standing.py
@@ -125,6 +126,7 @@
           - custom_components/homedarts/elevenlabs.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
+          - custom_components/homedarts/listeners.py
           - custom_components/homedarts/moods.py
           - custom_components/homedarts/pack_*.py
           - custom_components/homedarts/spelling.py
