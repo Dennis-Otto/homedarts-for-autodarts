@@ -250,6 +250,12 @@ export const BASE_CSS = `
   }
   .note { font-weight: 800; color: var(--ad-secondary); }
   .note.won { color: var(--ad-ok-text); }
+  /* "(Bot)" stays where a narrow place cuts a name. */
+  .bot-name { display: inline-flex; max-width: 100%; vertical-align: bottom; white-space: nowrap; }
+  .bot-name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bot-name > :last-child { flex: none; margin-inline-start: .28em; }
+  /* In a narrow column of Cricket, it stands below the name, as a long name has two lines too. */
+  .cricket .bot-name { flex-wrap: wrap; justify-content: center; }
   /* The bot that adapts speeds up or slackens. */
   .bot-trend { font-size: .7em; vertical-align: .12em; }
   .bot-trend.up { color: var(--ad-ok-text); }
@@ -287,7 +293,7 @@ export const BASE_CSS = `
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
-  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
+  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .page-button, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {

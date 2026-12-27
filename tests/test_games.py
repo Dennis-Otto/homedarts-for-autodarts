@@ -38,6 +38,7 @@ class Reports:
         self.rewound: list[dict] = []
         self.forgotten: list[str] = []
         self.renamed: list[tuple[str, str]] = []
+        self.taken_back = 0
 
     def observe(self, events, now, booked=None):
         assert now == self.now
@@ -49,6 +50,9 @@ class Reports:
 
     def rewind(self, checkpoint):
         self.rewound.append(checkpoint)
+
+    def take_back(self):
+        self.taken_back += 1
 
     def forget(self, name):
         self.forgotten.append(name)
@@ -537,6 +541,29 @@ def test_a_dart_thrown_early_never_counts_for_the_bot(bull_off):
     assert games.practice.snapshot()["visit"] == ["T20"]
 
 
+def test_a_dart_thrown_early_waits_until_the_bot_has_a_number_in_killer():
+    """A dart that picks no number is thrown again: the bot throws as often as it takes,
+    and the new dart is the player's."""
+    longest = 0
+    for seed in range(60):
+        games = BoardGames(Reports(), NOW, random.Random(seed))
+        games.start_game("killer", names=["Alex"], bot_level=5)
+        play(games, board())
+        visit(games, S20)
+        assert games.practice.bot_up
+        announced, _ = play(games, board(T20))
+        assert not games.practice.bot_up
+        kind, detected, source = announced[-1]
+        assert (kind, detected["name"], source) == (
+            "dart_detected",
+            "Alex",
+            "websocket",
+        )
+        thrown = [kind for kind, _, source in announced if source == "bot"]
+        longest = max(longest, thrown.count("visit_completed"))
+    assert longest > 2
+
+
 def test_the_bot_ends_its_visit_after_its_darts():
     games = match("Alex", bot_level=5)
     visit(games, T20, T20, T20)
@@ -746,3 +773,30 @@ def test_the_games_keep_the_time_of_a_step_in_utc():
     assert parse_moment(stamp(evening)) == evening
     assert parse_moment("soon") is None
     assert parse_moment(None) is None
+
+
+def thrown_by(announced):
+    """The names in the events of the darts and the visits."""
+    kinds = ("dart_detected", "visit_completed")
+    return [details["name"] for kind, details, _ in announced if kind in kinds]
+
+
+def test_the_first_dart_after_a_match_is_of_who_begins_the_next_one():
+    games = match("Alex", "Sam", start_scores=[501, 40])
+    visit(games, MISS)
+    # Sam wins with the only dart of the visit, and then Alex begins.
+    assert thrown_by(visit(games, D20)) == ["Sam", "Sam"]
+    assert games.practice.over
+    assert thrown_by(visit(games, S20, S20)) == ["Alex"] * 3
+    assert thrown_by(visit(games, S20)) == ["Sam"] * 2
+
+
+def test_a_dart_between_two_matches_of_a_tournament_is_nobodys():
+    games = BoardGames(Reports(), NOW, random.Random(1))
+    names = ["Alex", "Sam", "Kim"]
+    games.start_tournament(NOW, players=names, game="101", start_scores=[40, 40, 40])
+    play(games, board())
+    (winner, _) = thrown_by(visit(games, D20))
+    assert winner in names
+    assert games.practice.over
+    assert thrown_by(visit(games, S20, D20)) == [None] * 3

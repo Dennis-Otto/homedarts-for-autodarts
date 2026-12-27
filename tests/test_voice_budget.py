@@ -128,7 +128,11 @@ def engines_recipe(hass, voice: Voice):
         ),
         (Allowance(limit=0, names=True, grows=True), {}),
         (Allowance(limit=9), dict.fromkeys((Why.TAP, Why.SAMPLE, Why.ACTION), 9)),
-        (Allowance(limit=9, names=True, grows=True), dict.fromkeys(Why, 9)),
+        (
+            Allowance(limit=9, names=True, grows=True),
+            {why: 9 for why in Why if why is not Why.SHOW},
+        ),
+        (Allowance(limit=9, names=True, grows=True, show=5), dict.fromkeys(Why, 9)),
     ],
 )
 def test_what_an_engine_may_say(allowed, bounds):
@@ -369,7 +373,7 @@ async def test_the_packs_of_2_21_bring_what_they_allow(
     pack("of the action", budget=allowed)
     (board.folder / "copied").mkdir()
     now = await books(hass).async_of(ELEVEN)
-    assert now == Allowance(names=True, spent=42, until=now.until)
+    assert now == Allowance(names=True, spent=42, until=now.until, dawn=now.dawn)
     assert now.until == dt_util.parse_datetime("2027-01-01 00:00-08:00").timestamp()
     # Somebody said no to them for one of the voices, so nobody knows it of the engine.
     restart(hass)
@@ -518,7 +522,7 @@ async def test_no_account_gets_a_bill_for_more_than_it_has(
 @pytest.mark.freeze_time("2026-12-27 12:00:00+00:00")
 async def test_what_the_account_has_is_asked_again(hass, freezer):
     """Somebody may use it elsewhere meanwhile, and it may count a little later than we do:
-    the lower answer counts, and none at all leaves the last one."""
+    for some minutes, the lowest answer counts, and none at all leaves the last one."""
     told = [Terms(left=100), Terms(left=100), Terms(left=30), Terms(), Terms(left=90)]
 
     async def look() -> Terms:
@@ -536,6 +540,15 @@ async def test_what_the_account_has_is_asked_again(hass, freezer):
     for _ in range(2):
         freezer.tick(61)
         assert await purse.async_reach([("x" * 10, Why.TAP)] * 9) == 3
+    # Whoever buys more has it a few minutes later, also in another task.
+    freezer.tick(301)
+    other = Purse(hass, ELEVEN, look)
+    told[:] = [Terms(left=20), Terms(left=500), Terms(left=500), *told]
+    assert await other.async_reach([("x" * 10, Why.TAP)] * 9) == 2
+    other = Purse(hass, ELEVEN, look)
+    assert await other.async_reach([("x" * 10, Why.TAP)] * 9) == 2
+    freezer.tick(301)
+    assert await other.async_reach([("x" * 10, Why.TAP)] * 9) == 9
     # A month of its own has what it has.
     freezer.move_to("2027-01-02 12:00:00+00:00")
     assert await purse.async_reach([("x" * 10, Why.TAP)] * 20) == 9

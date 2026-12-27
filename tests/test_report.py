@@ -299,13 +299,48 @@ def test_an_undone_visit_leaves_the_week_as_it_was_before():
         [leg(501, 9), leg(501, 1)],
         [{"at_double": 2, "checkouts": 1}, {"at_double": 1, "checkouts": 0}],
     )
-    assert report.rewind(before) is True
+    report.rewind(before)
     assert report.stored() == before
-    # A week that ended since stays as it was reported.
-    report.observe("visit_completed", {"score": 60, "darts": 3}, local("2026-09-30"))
+
+
+def test_an_undo_over_the_end_of_the_week_leaves_the_new_one_empty():
+    """The visit that comes back is the last one of a week that has been reported, and
+    what the new one has counted was thrown after it."""
+    report = WeeklyReport()
+    report.begin(local("2026-09-30 12:00"))
+    sunday, monday = local("2026-10-04 23:59"), local("2026-10-05 00:01")
+    dart(report, sunday)
+    report.book_legs([leg(501, 1)], [{"at_double": 1, "checkouts": 0}])
+    before = report.stored()
+    report.observe("visit_completed", {"score": 60, "darts": 1}, sunday)
     report.rollover(local("2026-10-05 00:00"), 0)
-    assert report.rewind(before) is False
-    assert report.last["visits"] == 1
+    dart(report, monday)
+    report.observe("daily_goal_reached", {"goal": 1}, monday)
+    report.observe("personal_best", {"record": "highest_visit", "value": 180}, monday)
+    report.observe("visit_completed", {"score": 180, "darts": 3}, monday)
+    report.rewind(before)
+    # The day has heard of its goal, and hears of it no more.
+    assert {key: count for key, count in report.counts.items() if count} == {
+        "daily_goals": 1
+    }
+    assert (report.highest_visit, report.bests) == (0, [])
+    assert report.last_leg == before["last_leg"]
+    assert (report.last["darts"], report.last["visits"]) == (1, 1)
+
+
+def test_a_dart_that_was_none_leaves_the_week():
+    report = WeeklyReport()
+    report.begin(local("2026-09-30 12:00"))
+    dart(report, local("2026-09-30 18:00"))
+    dart(report, local("2026-09-30 18:01"))
+    report.observe("daily_goal_reached", {}, local("2026-09-30 18:01"))
+    report.take_back()
+    # The goal was announced, and counts once for its day.
+    assert (report.counts["darts"], report.counts["daily_goals"]) == (1, 1)
+    # The last one is a dart of the week before, which has been reported.
+    for _ in range(2):
+        report.take_back()
+    assert (report.counts["darts"], report.counts["daily_goals"]) == (0, 1)
 
 
 def test_a_deleted_player_leaves_the_bests_of_the_report():

@@ -284,10 +284,21 @@ test("the pad says why it waits while the bot throws", () => {
 });
 
 test("the new game screen says why a player sits out and why suggestions fade", () => {
-  const t = (key) => ({ lobby_resting: "{game} is for {count}: the others sit out.", lobby_full: "{count} players at most." })[key] ?? key;
+  const texts = {
+    lobby_resting: "{game} is for {count}: the others sit out.",
+    lobby_full: "{count} players at most.",
+    lobby_bot_rests: "All {count} seats are taken: the bot sits this game out.",
+  };
+  const t = (key) => texts[key] ?? key;
   const ui = { t, name: (game) => `Game ${game}`, suggestions: ["Kim"] };
-  // With the bot, a match seats three; a fourth player sits out.
-  assert.deepEqual(lobbyHints({ game: "501", players: ["A", "B", "C", "D"], bot: 60 }, ui), ["Game 501 is for 3: the others sit out."]);
+  // People come first: with four of them, the bot sits the match out, and with five the fifth does, too.
+  const rests = "All 4 seats are taken: the bot sits this game out.";
+  assert.deepEqual(lobbyHints({ game: "501", players: ["A", "B", "C"], bot: 60 }, ui), []);
+  assert.deepEqual(lobbyHints({ game: "501", players: ["A", "B", "C", "D"], bot: 60 }, ui), [rests]);
+  assert.deepEqual(lobbyHints({ game: "501", players: ["A", "B", "C", "D", "E"], bot: 60 }, ui), [
+    "Game 501 is for 4: the others sit out.",
+    rests,
+  ]);
   // Four players fill a match: the suggestions fade, and the screen says why.
   assert.deepEqual(lobbyHints({ game: "501", players: ["A", "B", "C", "D"] }, ui), ["4 players at most."]);
   assert.deepEqual(lobbyHints({ game: "501", players: ["A", "B", "C", "D"] }, { ...ui, suggestions: [] }), []);

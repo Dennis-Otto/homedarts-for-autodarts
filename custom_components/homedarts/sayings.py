@@ -21,13 +21,16 @@ What keeps it funny:
   left out of it, and nobody swears then at anybody else in the game either. With children,
   nobody hears more than the nice ones.
 - Before a dart that can win the match, nobody says anything.
+
+As the host of the evening, he also speaks when nobody has thrown, see host.py.
 """
 
 from __future__ import annotations
 
 import json
 import random
-from collections.abc import Callable, Iterable, Sequence
+import re
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from functools import partial
@@ -76,6 +79,28 @@ SERIES = 2
 WINS = 2
 # The hours of the evening, of the late one and of the morning that ends it.
 EVENING, LATE, MORNING = 17, 23, 5
+# What the caller comes back to once it happened so often in an evening.
+GAGS, GAG = ("twenty_six", "miss", "bust", "doubles"), 3
+# How tense a match is, see tension, and from which part of a leg on. The more tension, the
+# fewer words: where it is tense, few of them in one of these moods are best.
+CALM, CHAT, CURIOUS, TENSE, BREATHLESS = range(5)
+LATE_IN_A_LEG, NEAR_THE_END = 2 / 3, 0.88
+MOODS_OF_TENSION = ("whisper", "excited", "surprised", "shout")
+BRIEF = 4
+
+
+def tension(stakes: str | None, progress: float, *, decides: str, legs: bool) -> int:
+    """How tense a match is before the next dart, from CHAT to BREATHLESS: by what the dart
+    can decide, how much of the leg is played, whether the leg decides the match for "all",
+    for "some" or for "none", and whether the match has more than one."""
+    end = progress >= NEAR_THE_END and decides != "none"
+    if stakes == "match" or end:
+        return BREATHLESS
+    if stakes or (legs and decides == "all"):
+        return TENSE
+    if progress >= LATE_IN_A_LEG or (legs and decides == "some"):
+        return CURIOUS
+    return CHAT
 
 
 class Saying(NamedTuple):
@@ -102,19 +127,27 @@ class Recording(NamedTuple):
 
 class Moment(NamedTuple):
     """How much a moment is worth, mostly from 1 to 5, whether what is said then teases,
-    whether the clock brings it and no dart, see clock.py: it is no turn to hear one, and
-    whether it lasts, so that its sayings would come again and again: each is said once in
-    an evening, however often somebody wants to hear something."""
+    whether it is said apart from the visits, by the clock, see clock.py, or by the host:
+    it is no turn to hear one, and whether it lasts, so that its sayings would come again
+    and again: each is said once in an evening, however often somebody wants to hear
+    something."""
 
     worth: int
     teases: bool = False
-    clock: bool = False
+    apart: bool = False
     once: bool = False
 
 
 # Every moment. Of several, the one that is worth most is said, if it may be; chance decides
 # between equals, such as whoever won and whoever lost.
 MOMENTS = {
+    # The host leads through the evening, see host.py; to the crowd he speaks in a game.
+    "host_welcome": Moment(5, apart=True, once=True),
+    "host_match": Moment(5, apart=True, once=True),
+    "host_between": Moment(5, apart=True, once=True),
+    "host_next": Moment(5, apart=True, once=True),
+    "host_bye": Moment(5, apart=True, once=True),
+    "host_crowd": Moment(1, apart=True, once=True),
     "bot_won": Moment(4, teases=True),
     "bot_lost": Moment(5),
     "wins_again": Moment(5),
@@ -153,22 +186,26 @@ MOMENTS = {
     "good": Moment(1),
     "again": Moment(1, teases=True),
     "late": Moment(1, once=True),
-    "at_last": Moment(3, clock=True),
-    "wait": Moment(3, clock=True),
-    "wait_more": Moment(3, clock=True),
-    "slow": Moment(3, teases=True, clock=True),
+    "at_last": Moment(3, apart=True),
+    "wait": Moment(3, apart=True),
+    "wait_more": Moment(3, apart=True),
+    "slow": Moment(3, teases=True, apart=True),
 }
 
 # Of a hundred sayings, how many each moment brings: measured with players of tests/test_sayings.py
-# whose averages go from 25 to 70, over sixty evenings of 120 visits; what the clock, a bot and
-# the first visit bring is a guess. Every other moment brings one or two. A voice pack that is
-# recorded over some months begins with what is heard most.
+# whose averages go from 25 to 70, over sixty evenings of 120 visits, and what the host brings with
+# twelve evenings of twenty legs; what the clock, a bot and the first visit bring is a guess.
+# Every other moment brings one or two. A voice pack that is recorded over some months begins
+# with what is heard most.
 HEARD = {
     "good": 28,
+    "host_between": 16,
     "twenty_six": 15,
     "leg": 11,
     "close": 9,
+    "host_next": 8,
     "hot": 8,
+    "host_match": 7,
     "first": 5,
     "bust": 4,
     "doubles": 4,
@@ -177,6 +214,9 @@ HEARD = {
     "comeback": 3,
     "great": 3,
     "wait": 3,
+    "host_welcome": 2,
+    "host_bye": 2,
+    "host_crowd": 2,
     "bot_good": 3,
     "bot_next": 3,
     "low": 2,
@@ -199,19 +239,45 @@ EVERY = {
     for saying in sayings
 }
 IDS = frozenset(EVERY)
-NAME = "{name}"
+# Who a saying is about, and the room where the board hangs.
+NAME, OTHER, ROOM = "{name}", "{other}", "{room}"
+_PLACES = re.compile(f"{NAME}|{OTHER}|{ROOM}")
+# What is true in few evenings, matches or legs. An engine may stop at the limit of a month,
+# and then the pack lacks what asks for it before anything else.
+RARELY = frozenset(
+    {
+        *("still", "returned", "new", "never", "teams", "room"),
+        *("back", "far", "quick", "slow", "stopped", "near"),
+        *(
+            "beaten",
+            "defended",
+            "gag=twenty_six",
+            "gag=miss",
+            "gag=bust",
+            "gag=doubles",
+        ),
+    }
+)
+# How the moments of the host begin, who speaks to everybody, see host.py.
+HOST = "host_"
+
+
+def _by_use(sayings: Iterable[Saying]) -> list[Saying]:
+    """The sayings of a moment, those behind that few evenings hear."""
+    return sorted(sayings, key=lambda one: not RARELY.isdisjoint(one.when.split()))
 
 
 def recordings(language: str, cheek: str = NICE) -> list[Recording]:
     """What a voice pack records of a language up to a level, what is heard most first: a
-    moment that comes often has several sayings before a rare one has its first. A saying
-    with a name in it is made of the parts around the name, which has a sound of its own."""
+    moment that comes often has several sayings before a rare one has its first, and in
+    each moment what few evenings hear comes last. A saying with a name in it is made of
+    the parts around the name, which has a sound of its own, as has a room."""
     allowed = CHEEK[: CHEEK.index(cheek) + 1]
     ranked = [
         (HEARD.get(moment, 1) / place, saying)
         for moment, sayings in SAYINGS[language].items()
         for place, saying in enumerate(
-            (one for one in sayings if one.cheek in allowed), 1
+            (one for one in _by_use(sayings) if one.cheek in allowed), 1
         )
     ]
     ranked.sort(key=lambda one: one[0], reverse=True)
@@ -223,12 +289,12 @@ def recordings(language: str, cheek: str = NICE) -> list[Recording]:
 
 
 def _parts(saying: Saying) -> list[tuple[str, str]]:
-    key = f"say_{saying.id}"
-    if NAME not in saying.say:
+    key, around = f"say_{saying.id}", _PLACES.split(saying.say)
+    if len(around) == 1:
         return [(key, saying.say)]
     # The marks behind a name belong to it: a voice would stumble over them.
-    words = [part.lstrip(" ,.!?…").rstrip() for part in saying.say.split(NAME)]
-    spoken = [part for part in words if any(letter.isalpha() for letter in part)]
+    parts = [part.lstrip(" ,.:;!?…").rstrip() for part in around]
+    spoken = [part for part in parts if any(letter.isalpha() for letter in part)]
     return [(f"{key}_{number}", part) for number, part in enumerate(spoken, 1)]
 
 
@@ -255,6 +321,14 @@ class Settings:
         if self.children or spared[seat - 1] or (seats[seat - 1].bot and any(spared)):
             return NICE
         return _milder(self.cheek, CHEEKY) if any(spared) else self.cheek
+
+    def level_of_all(self, seats: Sequence[Seat], others: Iterable[str]) -> str:
+        """How far a saying to everybody may go: as far as the one who minds most wants, of
+        those who play and of the others who listen, by their names."""
+        if any(key_of(name) in self.spared for name in others):
+            return NICE
+        levels = [self.level(seats, seat) for seat in range(1, len(seats) + 1)]
+        return min(levels, key=CHEEK.index)
 
     def guard(self, other: Settings) -> None:
         """Takes over whatever others chose to be spared: the lock for children, the
@@ -339,8 +413,10 @@ class Scene:
     # The leg that is won with it, as its fact tells it; whether the match is.
     leg: dict[str, Any] | None = None
     match: bool = False
-    # The next dart can win the match for somebody who plays against others.
+    # The next dart can win the match for somebody who plays against others, and how tense
+    # it is, see tension.
     match_dart: bool = False
+    tension: int = CALM
     # The bot throws next, in this seat, and hasn't in this match yet, or takes its time;
     # and what has become of it since its visit before: up, down or closer.
     bot_next: int | None = None
@@ -368,13 +444,16 @@ class Scene:
         return min(near, default=CLOSE + 1) <= CLOSE
 
     def fits(self, when: str, moment: str, seat: int) -> bool:
-        """Whether what a saying asks for is true, for whom it is said to."""
-        if not when:
-            return True
-        what, _, value = when.partition("=")
-        if value:
-            return _VALUES[what](self, value, moment, seat)
-        return _STATES[what](self)
+        """Whether everything that a saying asks for is true, for whom it is said to."""
+        for part in when.split():
+            what, _, value = part.partition("=")
+            if value:
+                true = _VALUES[what](self, value, moment, seat)
+            else:
+                true = _STATES[what](self)
+            if not true:
+                return False
+        return True
 
 
 def _within(count: int, value: str) -> bool:
@@ -383,9 +462,38 @@ def _within(count: int, value: str) -> bool:
     return int(least) <= count and (not most or count <= int(most))
 
 
-def _evening(scene: Scene) -> bool:
-    hour = scene.seen.now.hour
-    return hour >= EVENING or hour < MORNING
+def is_evening(now: datetime) -> bool:
+    return now.hour >= EVENING or now.hour < MORNING
+
+
+def gag(moments: Mapping[str, int]) -> str | None:
+    """What happened in an evening again and again, and more often than all the rest, so
+    that it is worth another joke later; None before. By how often each moment came."""
+    most = max(GAGS, key=lambda moment: moments.get(moment, 0))
+    return most if moments.get(most, 0) >= GAG else None
+
+
+def _runs(scene: Scene, value: str, moment: str, seat: int) -> bool:
+    """Whether what the evening laughs about has to do with whoever hears it again."""
+    everybody = scene.evening.everybody(scene.seen.now).moments
+    own = scene.share(seat).moments
+    if MOMENTS[moment].apart:
+        return gag(everybody) == value
+    # This time counts as well.
+    now = {value: everybody.get(value, 0) + (moment == value)}
+    often = own.get(value, 0) + (moment == value) >= GAG
+    return often and gag({**everybody, **now}) == value
+
+
+def _all_had(scene: Scene, value: str, moment: str, seat: int) -> bool:
+    """Whether the moment comes to somebody for the first time, and everybody else at the
+    board knows it already."""
+    had = {
+        place: scene.share(place).moments.get(moment, 0) > 0
+        for place, one in enumerate(scene.seats, 1)
+        if not one.bot
+    }
+    return len(had) >= int(value) and not had.pop(seat) and all(had.values())
 
 
 # What a saying can ask for besides its moment.
@@ -405,10 +513,12 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
     # A bust with too many points, not one that lacks the double.
     "over": lambda scene: (scene.seen.start or 0) < scene.seen.points,
     "tight": lambda scene: scene.tight,
-    "evening": _evening,
+    "evening": lambda scene: is_evening(scene.seen.now),
     # The last round decided it, and no dart.
     "rounds": lambda scene: scene.leg is not None and scene.leg["how"] == "rounds",
     "x01": lambda scene: scene.seen.start is not None,
+    # The first dart at a double wins the leg.
+    "at_once": lambda scene: scene.tale.doubles == 0 and scene.seen.tries == 1,
     "dawdles": lambda scene: scene.dawdles,
 }
 _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
@@ -420,6 +530,23 @@ _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
     # How often the moment has come for the player in the evening, with this time.
     "times": lambda scene, value, moment, seat: _within(
         scene.share(seat).moments.get(moment, 0) + 1, value
+    ),
+    # And for anybody.
+    "ever": lambda scene, value, moment, seat: _within(
+        scene.evening.everybody(scene.seen.now).moments.get(moment, 0) + 1, value
+    ),
+    # Something else came to them before.
+    "had": lambda scene, value, moment, seat: (
+        scene.share(seat).moments.get(value, 0) > 0
+    ),
+    # With this one, a moment has come to everybody who plays.
+    "all": _all_had,
+    # X01: with so many points left, the visit began.
+    "from": lambda scene, value, moment, seat: _within(scene.seen.start or 0, value),
+    "gag": _runs,
+    # What the evening laughs about, whoever it is about.
+    "joke": lambda scene, value, moment, seat: (
+        gag(scene.evening.everybody(scene.seen.now).moments) == value
     ),
 }
 
@@ -541,11 +668,11 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
         and not _is_good(scene)
     ),
     "fast": lambda scene: scene.fast,
-    "first": lambda scene: (
-        scene.evening.began is None or scene.evening.over(scene.seen.now)
-    ),
+    "first": lambda scene: scene.evening.new(scene.seen.now),
     "rematch": lambda scene: scene.rematch and not scene.evening.over(scene.seen.now),
     "late": _is_late,
+    # Nobody talks to the crowd once somebody can finish.
+    "host_crowd": lambda scene: min(scene.left, default=SETUP) >= SETUP,
 }
 
 
@@ -559,8 +686,8 @@ class Sayings:
         self.luck = luck
         self.match = -1
         self.tales: list[Tale] = []
-        # Whose match was over last in the evening, by the keys of their shares.
-        self.last_players: list[str] = []
+        # How many legs each seat was behind in the match, at most.
+        self.behind: list[int] = []
 
     # -- which one -------------------------------------------------------------------
 
@@ -570,12 +697,29 @@ class Sayings:
         tale = self.tales[seat - 1] if known else Tale()
         return tale if tale.leg == leg else Tale(leg=leg)
 
+    def missed(self, match: int, seat: int) -> int:
+        """The darts at a double that the player of this seat missed in the last leg."""
+        newest = max((tale.leg for tale in self.tales), default=0)
+        return self.tale(match, seat, newest).doubles
+
     def again(self, seats: Iterable[Seat]) -> bool:
         """Whether those of the match before play again."""
         shares = [self.evening.known(seat) for seat in seats]
         # Whoever is new has no share yet, so they are others.
         keys = sorted(share.key if share else "" for share in shares)
-        return len(keys) > 1 and keys == self.last_players
+        return len(keys) > 1 and keys == self.evening.rivals
+
+    def trail(self, match: int, legs: Sequence[int]) -> list[int]:
+        """A leg is over, and everybody has won so many: how many each was behind in the
+        match, at most."""
+        if match != self.match or len(self.behind) != len(legs):
+            self.behind = [0] * len(legs)
+        most = max(legs)
+        self.behind = [
+            max(before, most - won)
+            for before, won in zip(self.behind, legs, strict=True)
+        ]
+        return self.behind
 
     def of(self, scene: Scene) -> dict[str, Any] | None:
         """The saying that a visit brings, as its fact tells it, or None."""
@@ -593,7 +737,15 @@ class Sayings:
             if chance >= worth * waited / PACE[settings.often]:
                 continue
             fits = partial(scene.fits, moment=moment, seat=seat)
-            told = self.told(moment, scene.seats, seat, seen.visit, seen.now, fits)
+            told = self.told(
+                moment,
+                scene.seats,
+                seat,
+                seen.visit,
+                seen.now,
+                fits,
+                tension=scene.tension,
+            )
             if told:
                 return told
         return None
@@ -606,24 +758,40 @@ class Sayings:
         visit: int,
         now: datetime,
         fits: Callable[[str], bool] = lambda when: not when,
+        *,
+        tension: int = CALM,
     ) -> dict[str, Any] | None:
         """One of the sayings of a moment for each language, to the player in a seat; None
         where the player has heard enough, or everything."""
-        if not MOMENTS[moment].clock and self._enough(moment, seats, seat, now):
+        if not MOMENTS[moment].apart and self._enough(moment, seats, seat, now):
             return None
+        level, tight = self.level(moment, seats, seat, now), tension >= TENSE
         say = {}
         for language in LANGUAGES:
-            if saying := self._pick(language, moment, seats, seat, visit, fits):
+            if saying := self._pick(
+                language, moment, seats, seat, visit, fits, level, tight=tight
+            ):
                 say[language] = saying.id
         teases = MOMENTS[moment].teases
         fact = {"seat": seat, "moment": moment, "teases": teases, "say": say}
         return fact if say else None
 
-    def allows(self, told: dict[str, Any], seats: Sequence[Seat]) -> bool:
+    def level(
+        self, moment: str, seats: Sequence[Seat], seat: int, now: datetime
+    ) -> str:
+        """How far a saying of this moment may go. What the host says is for everybody, so
+        whoever has played this evening counts as well: they are still in the room."""
+        if moment.startswith(HOST):
+            return self.settings.level_of_all(seats, self.evening.names(now))
+        return self.settings.level(seats, seat)
+
+    def allows(
+        self, told: dict[str, Any], seats: Sequence[Seat], now: datetime
+    ) -> bool:
         """Whether a saying that was told may still be said: in every language, as each
         screen speaks its own."""
         settings = self.settings
-        level = CHEEK.index(settings.level(seats, told["seat"]))
+        level = CHEEK.index(self.level(told["moment"], seats, told["seat"], now))
         return settings.often != OFF and all(
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
@@ -652,8 +820,10 @@ class Sayings:
         seat: int,
         visit: int,
         fits: Callable[[str], bool],
+        level: str,
+        *,
+        tight: bool,
     ) -> Saying | None:
-        level = self.settings.level(seats, seat)
         name = seats[seat - 1].name
         allowed = CHEEK[: CHEEK.index(level) + 1]
         fitting = [
@@ -672,10 +842,17 @@ class Sayings:
             fresh = [saying for saying in fitting if said[saying.id] == least]
         if not fresh:
             return None
-        # Whoever wants it cheeky hears more of those, and what fits this very moment is
-        # better than what always does.
+
+        # Whoever wants it cheeky hears more of those, what fits this very moment is better
+        # than what always does, and before the end he is as tense as everybody else.
+        def tense(saying: Saying) -> int:
+            brief = len(saying.say.split()) <= BRIEF
+            return (3 if saying.mood in MOODS_OF_TENSION else 1) * (3 if brief else 1)
+
         weights = [
-            (3 if saying.cheek == level else 1) * (3 if "=" in saying.when else 1)
+            (3 if saying.cheek == level else 1)
+            * (3 if "=" in saying.when else 1)
+            * (tense(saying) if tight else 1)
             for saying in fresh
         ]
         luck = random.Random(f"{self.luck(visit).random()}.{moment}.{language}")
@@ -690,13 +867,16 @@ class Sayings:
         if seen.match != self.match or len(self.tales) != len(scene.seats):
             self.match = seen.match
             self.tales = [Tale() for _ in scene.seats]
+            self.behind = []
         # Whoever threw came first, also to a leg that somebody else loses.
         self.evening.of(scene.seats[seen.seat - 1])
         for moment, seat in occasions(scene):
-            share = self.evening.of(scene.seats[seat - 1])
-            share.moments[moment] = share.moments.get(moment, 0) + 1
+            if not MOMENTS[moment].apart:
+                self.evening.of(scene.seats[seat - 1]).came_to(moment)
+                self.evening.together.came_to(moment)
         tale = self.tale(seen.match, seen.seat, seen.leg)
-        missed = len(seen.at_doubles) - seen.won
+        # A visit that ends the leg with fewer darts has none.
+        missed = max(0, len(seen.at_doubles) - seen.won)
         self.tales[seen.seat - 1] = Tale(
             seen.leg,
             tale.doubles + missed,
@@ -705,16 +885,20 @@ class Sayings:
         self.evening.waited += 1
         for fact in told:
             self.heard(fact, scene.seats)
-        if scene.match:
-            shares = [self.evening.known(seat) for seat in scene.seats]
-            self.last_players = sorted(share.key for share in shares if share)
+        if scene.match and scene.leg:
+            shares = [self.evening.of(seat) for seat in scene.seats]
+            self.evening.won(shares, shares[scene.leg["seat"] - 1])
 
     def heard(self, told: dict[str, Any], seats: Sequence[Seat]) -> None:
         """A saying was said: the evening remembers it, and so does who heard it."""
         evening = self.evening
         for saying in told["say"].values():
             evening.said[saying] = evening.said.get(saying, 0) + 1
-        if MOMENTS[told["moment"]].clock:
+        if told["moment"].startswith(HOST):
+            # Whoever led through the evening just now has said enough for a while.
+            evening.waited = 0
+            evening.together.came_to(told["moment"])
+        if MOMENTS[told["moment"]].apart:
             return
         share = evening.of(seats[told["seat"] - 1])
         share.mocked = MOMENTS[told["moment"]].teases
@@ -725,6 +909,7 @@ class Sayings:
     def leave(self, seat: int) -> None:
         """A player left the match: those behind move up."""
         del self.tales[seat - 1 : seat]
+        del self.behind[seat - 1 : seat]
 
     # -- stored data -------------------------------------------------------------------
 
@@ -733,7 +918,7 @@ class Sayings:
         return {
             "match": self.match,
             "tales": [asdict(tale) for tale in self.tales],
-            "last_players": self.last_players,
+            "behind": self.behind,
         }
 
     def restore(self, saved: object) -> None:
@@ -743,4 +928,9 @@ class Sayings:
         self.tales = [
             Tale.restored(tale) for tale in (tales if isinstance(tales, list) else [])
         ]
-        self.last_players = _texts(data.get("last_players"))
+        behind = data.get("behind")
+        self.behind = [
+            legs
+            for legs in (behind if isinstance(behind, list) else [])
+            if type(legs) is int
+        ]

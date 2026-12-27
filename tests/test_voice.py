@@ -101,11 +101,13 @@ async def test_asked_for_an_answer_the_action_tells_what_started(hass, aioclient
         "game": "501",
         "players": ["Alex", "Sam", "Kim"],
         "bot": False,
+        "bot_name": None,
         "message": "Game on: 501 with Alex, Sam and Kim.",
     }
-    answer = await start(hass, True, game="Cricket", players=["Alex"], bot_level=60)
-    assert answer["bot"] is True
-    assert answer["message"] == "Game on: Cricket with Alex and the bot."
+    against = {"players": ["Alex"], "bot_level": 60, "bot_name": "Nora"}
+    answer = await start(hass, True, game="Cricket", **against)
+    assert answer["bot"] is True and answer["bot_name"] == "Nora"
+    assert answer["message"] == "Game on: Cricket with Alex and Nora."
     answer = await start(hass, True, game="around the clock", players=["Alex"])
     assert answer["message"] == "Game on: Around the Clock with Alex."
     # Without a response asked for, the action answers nothing.
@@ -122,7 +124,7 @@ async def test_the_answer_speaks_the_language_of_home_assistant(
     answer = await start(hass, True, game="doubles", players=["Alex", "Sam"])
     assert answer["message"] == "Game on: Doppeltraining mit Alex und Sam."
     answer = await start(hass, True, game="501", players=["Alex"], bot_level=60)
-    assert answer["message"] == "Game on: 501 mit Alex und dem Bot."
+    assert answer["message"] == f"Game on: 501 mit Alex und {answer['bot_name']}."
     answer = await start(hass, True, game="Golfball")
     assert answer == {
         "started": False,

@@ -9,6 +9,7 @@ import type {
   LivingScene,
   Moment,
   PlanResult,
+  Page,
   Scene,
   Side,
   Skin,
@@ -43,6 +44,7 @@ export const night: Skin = {
   ...base,
   settings: [{ id: "speed", type: "number", label: "Speed", min: 0, max: 1, step: 0.1, default: 0.5 }],
   colors: (state, ui) => (state?.game.kind === "killer" ? { background: "red" } : { accent: String(ui.settings.speed) }),
+  pictures: { 501: "501.svg", killer: "killer.png" },
   shape: ({ game }) => (game.sides.length > 4 ? { narrow: 0.5 } : null),
   scenes: { game: (state, ui) => (state.game.mode === "x01" ? canvas : (scenes[state.game.kind]?.(state, ui) ?? null)) },
 };
@@ -95,6 +97,22 @@ export const show: Skin = {
   moment,
 };
 
+// A page in the place of the new game screen, with the players of the last game.
+const wall: Page = {
+  newGame: true,
+  mount(root, state, ui) {
+    const last = ui.lastGame();
+    const count = last?.players?.length ?? 1;
+    const fitting = ui.games().filter((one) => one.group !== "training" && one.minPlayers <= count && count <= one.maxPlayers);
+    ui.render(root, ui.html`${fitting.map(({ id, name }) => ui.html`<button data-game="${id}">${name}</button>`)}`);
+    root.addEventListener("click", async ({ target }) => {
+      const { game } = (target as HTMLElement).dataset;
+      if (!game || !(await ui.start({ ...last, game }))) ui.newGame();
+    }, { signal: ui.signal });
+  },
+};
+export const inside: Skin = { ...base, pages: { wall } };
+
 // A side of one game is a side of any, and an event says by its type what it has.
 export const left = (sides: X01Side[]): number => sides.reduce((sum, side) => sum + side.remaining, 0);
 export const any = (sides: X01Side[]): Side[] => sides;
@@ -127,5 +145,7 @@ export const later: Skin = { ...base, scenes: { game: async () => null } };
 export const silent: Skin = { id: "silent", name: "Silent", version: "1", api: 1 };
 // @ts-expect-error a select names its values
 export const bare: Skin = { ...base, settings: [{ id: "aim", type: "select", label: "Aim", default: "off" }] };
+// @ts-expect-error a picture is the name of a file
+export const drawn: Skin = { ...base, pictures: { 501: () => "501.svg" } };
 // @ts-expect-error a text of the card that isn't promised
 export const word: Scene<GameState> = (_, ui) => ui.html`${ui.t("lobby_title")}`;

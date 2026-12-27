@@ -79,21 +79,6 @@ async def async_setup_entry(
     )
 
 
-def check_seat(practice: PracticeGame, humans: int, level: int) -> None:
-    """Party games take eight players, the others four; the bot takes a seat of
-    its own in X01 and the Cricket games."""
-    if humans > practice.seats:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="too_many_players",
-            translation_placeholders={"count": str(practice.seats)},
-        )
-    if level and humans >= MAX_PLAYERS and (practice.game or practice.cricket):
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="bot_seat"
-        )
-
-
 def _unchanged(practice: PracticeGame, value: int, current: int) -> bool:
     """Whether a setting of the match has this value already. Setting it again,
     as an automation or a scene may, leaves the match being played alone; only
@@ -185,7 +170,13 @@ class AutodartsPracticeNumber(AutodartsStoredEntity, NumberEntity):
         if _unchanged(practice, int(value), self.native_value):
             return
         if self._key == "practice_players":
-            check_seat(practice, int(value), practice.bot_level)
+            if value > practice.seats:
+                # Party games take eight players, the others four.
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="too_many_players",
+                    translation_placeholders={"count": str(practice.seats)},
+                )
             await self.coordinator.async_set_players(int(value))
         elif self._key == "practice_legs":
             await self.coordinator.async_set_match_format(legs=int(value))
@@ -453,7 +444,6 @@ class AutodartsBotLevel(AutodartsStoredEntity, NumberEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="invalid_bot_level"
             )
-        check_seat(practice, practice.humans, level)
         await self.coordinator.async_set_bot(level=level)
 
 

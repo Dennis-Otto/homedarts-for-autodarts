@@ -28,6 +28,7 @@ from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.core import Event as CoreEvent
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
@@ -42,9 +43,10 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .calls import Caller
-from .const import CONF_PLANS, DOMAIN, event_signal
+from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
 from .errors import ActionRefused
 from .games import Announcement, BoardGames, Event
+from .listeners import heard
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
 from .quality import RECALIBRATE_RATE, RECOVERED_RATE
@@ -169,7 +171,9 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.reports = BoardReports(hass, entry.entry_id, self)
         self.games = BoardGames(self.reports, dt_util.now())
         self.games.practice.clock = dt_util.now
+        self.games.practice.names_elsewhere = self._names_elsewhere
         self.games.key = entry.entry_id
+        self.games.practice.room = self._room
         # The options flow checked them; a hand-edited store may hold anything.
         self.games.plans.custom = own_plans(entry.options.get(CONF_PLANS, [])) or ()
         # Set up and not shut down, for the other boards of a tournament.
@@ -203,8 +207,25 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_load(self) -> None:
         """Restore the stored training, games and reports; before the first
         poll. See BoardStore.async_load."""
-        await self.caller.async_load(self.hass)
+        await self._async_load_language()
         await self.store.async_load(self._restore)
+
+    async def _async_load_language(self) -> None:
+        """The words of the callers and the names of the bot in the language of Home
+        Assistant."""
+        await self.caller.async_load(self.hass)
+        self.games.practice.bot_names.language = self.hass.config.language
+
+    def _names_elsewhere(self) -> list[str]:
+        """The players and the bots of the other boards, for a name of the bot here."""
+        return [
+            name
+            for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
+            if (other := entry.runtime_data.local) and other is not self
+            for practice in (other.games.practice,)
+            for name in (*practice.known_names, practice.bot_name)
+            if name
+        ]
 
     def _restore(self, saved: object) -> None:
         self.games.restore(saved, dt_util.now())
@@ -280,7 +301,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_update_listeners()
 
     async def _async_config_changed(self, _event: CoreEvent) -> None:
-        await self.caller.async_load(self.hass)
+        await self._async_load_language()
         # The summary of the training report speaks the new language, too.
         self.async_update_listeners()
 
@@ -591,6 +612,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             deleted = self.games.delete_player(name)
         if deleted:
+            # The voices forget the name with the others, see voice_recorder.py.
+            async_dispatcher_send(self.hass, PLAYER_DELETED, name)
             await self._async_changed()
         return deleted
 
@@ -613,7 +636,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             settings.spare(name, spare)
         for saying, ban in (banned or {}).items():
             settings.ban(saying, ban)
-        self.games.practice.facts.settle()
+        self.games.practice.facts.settle(dt_util.now())
         # No visit changes with it, so an undo stays possible.
         self.games.revision += 1
         await self.store.async_save()
@@ -625,7 +648,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Forget what the evening has brought so far, see evening.py, with the visit
         on the board: the next one begins another evening. The game being played and
         the statistics stay."""
-        self.games.practice.new_evening()
+        self.games.new_evening(dt_util.now())
         self.games.plans.result = None
         await self._async_changed()
 
@@ -734,6 +757,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.games.rematch()
         await self._async_changed()
 
+    @callback
+    def offer_bot_name(self, players: list[str], another: bool) -> str | None:
+        """The name of the bot in the next match, or another one from now on."""
+        name = self.games.practice.offer_bot_name(players, another)
+        self.store.save_later()
+        return name
+
     async def async_set_bot(
         self,
         level: int | None = None,
@@ -802,18 +832,28 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # -- tournaments -------------------------------------------------------------
 
-    def board_name(self) -> str:
-        """The name of the board as Home Assistant shows it, for the cards and
-        events of a tournament on several boards."""
+    def _devices(self) -> list[dr.DeviceEntry]:
+        """The board among the devices of Home Assistant."""
         devices = dr.async_entries_for_config_entry(
             dr.async_get(self.hass), self._entry.entry_id
         )
-        names = [
-            device.name_by_user or device.name
-            for device in devices
-            if (DOMAIN, self.board_id) in device.identifiers
-        ]
+        return [one for one in devices if (DOMAIN, self.board_id) in one.identifiers]
+
+    def board_name(self) -> str:
+        """The name of the board as Home Assistant shows it, for the cards and
+        events of a tournament on several boards."""
+        names = [device.name_by_user or device.name for device in self._devices()]
         return next((name for name in names if name), self.device_name)
+
+    def _room(self) -> str | None:
+        """The area of the board, which the host greets, see host.py."""
+        areas = ar.async_get(self.hass)
+        found = [
+            area.name
+            for device in self._devices()
+            if device.area_id and (area := areas.async_get_area(device.area_id))
+        ]
+        return next(iter(found), None)
 
     async def async_start_tournament(
         self,
@@ -1080,15 +1120,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _schedule_bot(self) -> None:
-        """The bot's next dart, or the end of its visit, after its delay; for a player,
-        what the caller says once they take too long."""
+        """The bot's next dart, or the end of its visit, after its delay, and not before
+        the host has finished at the beginning of a leg, where somebody hears him; for a
+        player, what the caller says once they take too long."""
         self._schedule_silence()
         if not self.games.practice.bot_up:
             self._cancel_bot()
         elif self._bot_unsub is None:
-            self._bot_unsub = async_call_later(
-                self.hass, self.games.practice.bot_pause, self._bot_step
-            )
+            practice = self.games.practice
+            delay = practice.bot_pause
+            if heard(self.hass, self.board_id):
+                delay = max(delay, practice.facts.speaks(dt_util.now()))
+            self._bot_unsub = async_call_later(self.hass, delay, self._bot_step)
 
     @callback
     def _schedule_silence(self) -> None:

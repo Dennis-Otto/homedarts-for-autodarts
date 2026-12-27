@@ -104,7 +104,6 @@ Home Assistant shows these notices under **Settings → Repairs**:
 - *The visit has no darts to end*: Without darts, `homedarts.next_player` passes the turn only where a player may pass: in X01, the Cricket and the party games, but not in the training games, in a bull-off or while the Killer numbers are chosen.
 - *There is no visit to undo*: `homedarts.undo_visit` takes back the last completed visit, while no dart is in the board and neither the game nor the training session has changed since. Pull the darts first; the darts of the current visit are corrected with `homedarts.correct_dart`.
 - *The bot level is 0, for no bot, or a 3-dart average of 5 to 120*: Correct `bot_level` in the action or the *Practice bot level* setting.
-- *With the bot, up to three players play*: The bot takes a seat of its own in X01 and the Cricket games. Play with three players at most, or set the bot level to 0.
 - *The export folder … must not be hidden, and Home Assistant must allow writing to it*: Leave the folder empty for `homedarts/exports` of the media folder, or choose a folder that does not start with a dot in `www`, in a media folder or in a folder listed in `allowlist_external_dirs`.
 - *The export could not be written*: The folder is not writable or the disk is full; the message names the reason.
 - *… exports were written in the last hour*: The integration writes a limited number of exports per hour. Try again later.

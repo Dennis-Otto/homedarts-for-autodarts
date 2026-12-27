@@ -39,6 +39,54 @@ export const IDEAS = [
     },
     show: "bust",
   },
+  {
+    // A drawing right here needs no file beside the skin.
+    id: "picture",
+    find: /`,\n {2}scenes: \{/,
+    put: `\`,
+  pictures: {
+    501: "data:image/svg+xml," + encodeURIComponent(\`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+      <rect width="48" height="48" fill="#ffcc00"/>
+      <text x="24" y="34" font-size="28" text-anchor="middle">🎯</text>
+    </svg>\`),
+  },
+  scenes: {`,
+    choosing: true,
+  },
+  {
+    id: "page",
+    find: /issues",\n {2}colors/,
+    put: `issues",
+  pages: {
+    games: {
+      // It opens in the place of the new game screen.
+      newGame: true,
+      mount(root, state, ui) {
+        ui.render(root, ui.html\`
+          <div class="games">
+            \${ui.games().map(({ id, name }) => ui.html\`<button data-game="\${id}">\${name}</button>\`)}
+            <button>More …</button>
+          </div>\`);
+        root.addEventListener("click", async ({ target }) => {
+          const button = target.closest("button");
+          if (!button) return;
+          const { game } = button.dataset;
+          // With the players and the rules of the last game. While one is being played, and for
+          // everything else, the new game screen of HomeDarts opens.
+          if (!game || !(await ui.start({ ...ui.lastGame(), game }))) ui.newGame();
+        }, { signal: ui.signal });
+      },
+    },
+  },
+  colors`,
+    also: {
+      find: / {4}small \{/,
+      put: `    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 16px; }
+    .games button { min-height: 72px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; color: #101820; background: #ffcc00; }
+    small {`,
+    },
+    choosing: true,
+  },
 ];
 
 export const fits = ({ find, also }, code) => find.test(code) && (!also || also.find.test(code));

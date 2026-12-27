@@ -545,11 +545,11 @@ def test_players_who_get_no_seat_leave_the_teams_as_they_are():
     assert games.practice.lineup()["start_scores"] == [501, 380, 501, 380]
 
 
-def test_the_bot_takes_a_seat_from_players_who_rest():
+def test_the_bot_leaves_the_seats_to_the_players():
     games = games_of(Alex=40, Sam=30, Kim=30, Robin=80)
     six_players_of_a_party_game(games)
     games.start_game(501, bot_level=20, fair_start=True)
-    assert games.practice.lineup()["start_scores"] == [501, 380, 380, 250]
+    assert games.practice.lineup()["start_scores"] == [250, 190, 190, 501]
 
 
 def test_a_game_without_start_scores_ignores_a_fair_start():

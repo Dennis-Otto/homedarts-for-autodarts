@@ -496,6 +496,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Mitad sin acierto de la partida Bermuda"
+      },
+      "practice_last_round": {
+        "name": "Última ronda de la partida"
       }
     },
     "select": {
@@ -1254,9 +1257,6 @@
     "invalid_bot_level": {
       "message": "El nivel del bot es 0 (sin bot) o una media de 3 dardos de 5 a 120."
     },
-    "bot_seat": {
-      "message": "Con el bot juegan hasta tres jugadores: el bot ocupa el cuarto puesto."
-    },
     "too_many_players": {
       "message": "Este juego admite como máximo {count} jugadores; los juegos de fiesta, hasta ocho."
     },
@@ -1811,6 +1811,10 @@
           "name": "Mitad en Bermuda",
           "description": "Bermuda: una tirada sin acierto reduce los puntos a la mitad, como en play.autodarts.io. Desactivado, los puntos se mantienen."
         },
+        "last_round": {
+          "name": "Última ronda",
+          "description": "Killer, Round the World y Gotcha: quien va por delante tras una última ronda gana el leg, para que nunca dure demasiado. Contra el bot, un leg siempre tiene una."
+        },
         "order": {
           "name": "Orden de Round the World",
           "description": "El orden de los números en Round the World antes del bull: 1 a 20, 20 a 1 o aleatorio."
@@ -1821,15 +1825,19 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Contra quién juegas en X01 y los juegos de Cricket: contra uno que se adapta a ti y tras cada tirada juega más o menos tan bien como tú, o contra un jugador, desde alguien que lanza por primera vez hasta un profesional. No junto con el nivel del bot."
+          "description": "Contra quién juegas en X01, los juegos de Cricket y los juegos de fiesta: contra uno que se adapta a ti y tras cada tirada juega más o menos tan bien como tú, o contra un jugador, desde alguien que lanza por primera vez hasta un profesional. No junto con el nivel del bot."
         },
         "bot_mood": {
           "name": "Humor del bot",
           "description": "Cómo juega contra ti el bot que se adapta: te deja ganar más a menudo, juega de igual a igual o te reta. Se mantiene en las partidas siguientes."
         },
+        "bot_name": {
+          "name": "Nombre del bot",
+          "description": "El nombre de pila del bot en este juego, por ejemplo Alex. Las tarjetas lo muestran como «Alex (Bot)» y el locutor dice Alex. Sin nombre, o con el de un jugador, el bot recibe uno propio."
+        },
         "bot_level": {
           "name": "Nivel del bot",
-          "description": "Juega contra el bot en X01 y los juegos de Cricket: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."
+          "description": "Juega contra el bot en X01, los juegos de Cricket y los juegos de fiesta: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."
         }
       }
     },

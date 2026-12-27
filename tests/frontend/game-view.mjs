@@ -15,7 +15,19 @@ const CHECKOUTS = ["checkout", "checkout_121", "catch_40"];
 const ENDLESS = ["checkout", "checkout_121"];
 const AIMED = ["around_the_clock", "doubles", "bobs_27", "singles", "treble_20"];
 const COUNTED = [...AIMED, "catch_40", "jdc_challenge"];
-const ROUNDS = ["shanghai", "halve_it", "golf", "baseball", "count_up", "bermuda"];
+const PARTY = ["shanghai", "halve_it", "killer", "golf", "baseball", "count_up", "bermuda", "round_the_world", "gotcha"];
+const ROUNDS = [
+  "shanghai",
+  "halve_it",
+  "golf",
+  "baseball",
+  "count_up",
+  "bermuda",
+  // Where the leg has a last round.
+  "killer",
+  "round_the_world",
+  "gotcha",
+];
 
 const seat = {
   player: { type: "number", about: "The number of the seat, from 1; players throw in this order" },
@@ -50,6 +62,7 @@ const team = {
   about: "The team of the player, 1 or 2; null without teams. Partners share their score",
 };
 const bot = { type: "boolean", about: "Whether the bot has this seat" };
+const botName = { type: "string | null", about: "The first name of the bot, as the caller says it; null for a player" };
 const scoresOf = (type) => ({ type: `${type}[]`, about: "Every player, in the order of the seats" });
 const mode = '"straight" | "double" | "master"';
 
@@ -128,6 +141,7 @@ export const TYPES = {
   },
   Bot: {
     player: { type: "number", about: "The seat of the bot" },
+    name: { type: "string | null", about: "Its first name, as the caller says it; the cards write Nora (Bot)" },
     level: { type: "number", about: "The 3-dart average that it plays now" },
     figure: {
       type: '"first_time" | "beginner" | "pub" | "club" | "pro" | null',
@@ -137,10 +151,22 @@ export const TYPES = {
     mood: { type: '"kind" | "even" | "tough" | null', about: "How it plays against them; null for one that doesn't adapt" },
     trend: { type: '"up" | "down" | null', about: "Whether it has sped up or slackened with the last visit of a player" },
     closer: { type: "boolean", about: "Whether it stands a step closer to the board, as nobody gets anywhere" },
+    aim: {
+      type: "string | null",
+      about: "The bed that its next dart is for, while it is at the board in a party game",
+      only: PARTY,
+      seen: ["killer", "gotcha"],
+    },
+    after: {
+      type: "number | null",
+      about: "The seat of the player whose life or points that dart is to cost; null while it is after nobody",
+      only: ["killer", "gotcha"],
+    },
   },
   X01Score: {
     ...seat,
     bot,
+    botName,
     team,
     ...result,
     remaining: { type: "number", about: "What the player has left" },
@@ -151,6 +177,8 @@ export const TYPES = {
   Limit: {
     ended: { type: "string", about: "When the leg ended, as an ISO time, which tells it from others" },
     name: { type: "string | null", about: "Who won it" },
+    bot: { type: "boolean", about: "Whether the bot won it", unseen: "The one leg here that a limit ends has no bot" },
+    botName: { ...botName, unseen: "The one leg here that a limit ends has no bot" },
   },
   Setup: {
     route: { type: "string[]", about: "The beds to aim at" },
@@ -207,6 +235,7 @@ export const TYPES = {
   CricketScore: {
     ...seat,
     bot,
+    botName,
     team,
     ...result,
     marks: { type: "number[]", about: "The marks of each number and target, 0 to 3" },
@@ -236,8 +265,8 @@ export const TYPES = {
     playoff: {
       type: "number[] | null",
       about: "The players of the extra rounds after a tie, while they play them",
-      only: ["golf", "baseball", "count_up"],
-      seen: ["count_up"],
+      only: ["golf", "baseball", "count_up", "killer", "round_the_world", "gotcha"],
+      seen: ["count_up", "killer"],
     },
     target: {
       type: "string | null",
@@ -261,10 +290,13 @@ export const TYPES = {
       only: ["shanghai", "halve_it", "bermuda"],
       seen: ["shanghai"],
     },
+    bot: { type: "Bot | null", about: "Who the bot is and how it plays now; null without it" },
     scores: scoresOf("PartyScore"),
   },
   PartyScore: {
     ...seat,
+    bot,
+    botName,
     ...result,
     points: { type: "number", about: "The points, strokes or runs" },
     number: {
@@ -281,6 +313,12 @@ export const TYPES = {
     },
     progress: { type: "number | null", about: "How many of the 21 targets are done", only: ["round_the_world"] },
     left: { type: "number | null", about: "The points left to the target score", only: ["gotcha"] },
+    thrown: {
+      type: "number | null",
+      about: "The points thrown in the extra round after a tie, once the player has thrown",
+      only: ["killer", "round_the_world", "gotcha"],
+      seen: ["killer"],
+    },
   },
   Drill: {
     kind: {
@@ -382,6 +420,7 @@ export const TYPES = {
   BullOffThrow: {
     ...seat,
     bot: { ...bot, unseen: "The bot throws at the bull as a player does" },
+    botName: { ...botName, unseen: "The bot throws at the bull as a player does" },
     hit: { type: "string | null", about: "The bed of the dart; null before it is thrown" },
     distance: {
       type: "number | null",

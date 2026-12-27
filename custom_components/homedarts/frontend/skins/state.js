@@ -78,14 +78,14 @@ function seatsOf(view, attributes) {
   return list(attributes.scores).filter((score) => Number.isInteger(score?.player));
 }
 
-function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
+function playersOf({ view, game, attributes, bullOff, up, winners, ui, card }) {
   const values = game && valuesOf(view);
   const own = OWN[view.mode] ?? (() => ({}));
   const drill = view.drill;
   return seatsOf(view, attributes).map((seat) => {
     const { player } = seat;
     const name = seat.bot === true ? null : text(seat.name);
-    const shown = seat.bot === true ? ui.t("bot") : (name ?? `${ui.t("score_player")} ${player}`);
+    const shown = seat.bot === true ? card.botTitle(ui.t, text(seat.bot_name)) : (name ?? `${ui.t("score_player")} ${player}`);
     const score = game?.scores.find((item) => item.player === player);
     const playoff = view.party?.playoff;
     return {
@@ -94,7 +94,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       seat: player,
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,
-      rival: seat.bot === true ? rivalOf(attributes.bot) : null,
+      rival: seat.bot === true ? rivalOf(attributes.bot, text(seat.bot_name)) : null,
       avatar: ui.avatar(shown),
       dart: dartFor(attributes.darts_worn?.[player - 1]),
       team: whole(seat.team),
@@ -110,14 +110,16 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
   });
 }
 
-// The bot as an opponent: who it is, and how it goes along with its players.
-function rivalOf(bot) {
+// The bot as an opponent: its first name, who it is, and how it goes along with its players.
+function rivalOf(bot, name) {
   return {
+    name,
     figure: text(bot?.figure),
     adapts: bot?.adapts === true,
     mood: text(bot?.mood),
     trend: text(bot?.trend),
     closer: bot?.closer === true,
+    after: whole(bot?.after),
   };
 }
 
@@ -176,8 +178,8 @@ const NOTES = {
     return game.target === null ? SILENCE : say("aim", card.targetText(ui, game.target));
   },
   party(game, ui, card) {
-    const { kind, phase, taken, target } = game;
-    const { targetText } = card;
+    const { kind, phase, taken, target, bot } = game;
+    const { targetText, botHunts, pointsDecide } = card;
     if (game.won) return wonNote(game, ui, card);
     if (phase === "choose" && kind === "killer") {
       const words = (key, number) => ui.fill(ui.t(key), { number });
@@ -185,6 +187,11 @@ const NOTES = {
       const picked = card.pickedNumber(game);
       return picked ? say("aim", words("killer_yours", picked)) : say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
     }
+    if (bot?.aim) {
+      const bed = ui.label(bot.aim);
+      return say("aim", [bed, botHunts(game, ui)].filter(Boolean).join(" "), bed);
+    }
+    if (pointsDecide(game)) return say("aim", ui.t("playoff_points"), ui.t("playoff"));
     if (target) return say("aim", targetText(ui, target));
     const current = game.scores.find((score) => score.player === game.player);
     if (current?.left !== null && current?.left !== undefined) {
@@ -225,12 +232,16 @@ const X01_IN_OUT = (game) => ({ in: game.inMode, out: game.outMode, outerBull: g
 const PARTY = {
   halve_it: ({ halves }) => ({ halves }),
   bermuda: ({ halves }) => ({ halves }),
-  killer: ({ phase, taken }) => ({ phase, taken }),
+  killer: ({ phase, taken, playoff }) => ({ phase, taken, playoff: Boolean(playoff) }),
   golf: ({ playoff }) => ({ playoff: Boolean(playoff) }),
   baseball: ({ playoff }) => ({ playoff: Boolean(playoff) }),
   count_up: ({ playoff }) => ({ playoff: Boolean(playoff) }),
-  round_the_world: (_, { card }) => ({ targets: card.WORLD_TARGETS }),
-  gotcha: ({ outMode }, { attributes }) => ({ goal: whole(attributes.goal), out: outMode }),
+  round_the_world: ({ playoff }, { card }) => ({ targets: card.WORLD_TARGETS, playoff: Boolean(playoff) }),
+  gotcha: ({ outMode, playoff }, { attributes }) => ({
+    goal: whole(attributes.goal),
+    out: outMode,
+    playoff: Boolean(playoff),
+  }),
 };
 
 // The big number of a training game: what is left of the score to check out, the points, or
@@ -402,7 +413,8 @@ function eveningOf(evening, players, ui) {
     const seated = players.find(({ seat }) => seat === player) ?? null;
     // A guest without a name is called as in the game, and has a number once the seat is gone.
     const unnamed = player === null || player === undefined ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${player}`;
-    const shown = bot === true ? ui.t("bot") : (text(name) ?? unnamed);
+    // One share for all the bots of the evening, called as the one that plays now.
+    const shown = bot === true ? (seated?.name ?? ui.t("bot")) : (text(name) ?? unnamed);
     return {
       key,
       name: shown,
@@ -479,7 +491,7 @@ export function skinState(card, input) {
   const result = drill ? null : attributes.result;
   const winners = list(result?.winners);
   const seat = bullOff ? bullOff.player : drill ? 1 : game.player;
-  const players = playersOf({ view, game, attributes, bullOff, up: over ? null : seat, winners, ui });
+  const players = playersOf({ view, game, attributes, bullOff, up: over ? null : seat, winners, ui, card });
   if (!players.length) return null;
   const at = (number) => players.find((player) => player.seat === number) ?? null;
   const told = eventsOf(attributes.moments, players, card, ui);

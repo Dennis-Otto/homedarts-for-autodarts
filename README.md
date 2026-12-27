@@ -93,7 +93,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 <summary>Matches, the bot, corrections and more</summary>
 
 - Matches of up to four players with legs and sets, two teams of two, handicap start scores and a bull-off, and a summary of every match
-- A bot to play X01 and Cricket against: one that adapts to you, or a player from *First time ever* to *Pro*
+- A bot to play X01, Cricket and the party games with: one that adapts to you, or a player from *First time ever* to *Pro*
 - A tap corrects a dart the board read wrong; a keypad enters darts by hand, also on an Autodarts board [without cameras yet](https://dennis-otto.github.io/homedarts-for-autodarts/faq.html#my-autodarts-board-has-no-cameras-yet-can-i-score-by-hand), and the last visit can be undone
 - No Autodarts? Any dartboard plays along, with every dart entered on the keypad, or sent over [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/bluetooth.html) by a Unicorn Smartboard, a Granboard or another board with Bluetooth *(most of them experimental)*
 - Setup hints where no checkout is possible, such as T20 T20 S17 to leave 32
@@ -154,7 +154,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 
 - A scoreboard for a tablet or TV, also through Chromecast, readable from the oche, with a [full-screen button](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#full-screen) that keeps the screen on
 - A new game screen to choose the game, the players and the format at the board, or to start a tournament, and a rematch with one tap
-- A caller that calls the game through the screen's browser and has something to say besides the numbers, from nice to unfiltered, also with the recorded voice packs of darts-caller or a voice you record with Piper, and for blind and low-vision players every dart, the checkout route and the next target
+- A caller that calls the game through the screen's browser, stages the end of a match with silence, a crowd and a band, and has something to say besides the numbers, from nice to unfiltered, also with the recorded voice packs of darts-caller or a voice you record with Piper, and for blind and low-vision players every dart, the checkout route and the next target
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
 - [Films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot or the match, over the whole screen as at a bowling alley, and a second screen for them
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html) for everybody: a small moving picture for three doubles, for 26 once more or for the best visit so far, as often for a beginner as for a strong player

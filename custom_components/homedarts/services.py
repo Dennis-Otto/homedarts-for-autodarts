@@ -46,10 +46,10 @@ from .practice import (
     MAX_PLAYERS,
     MAX_SETS,
     MODE_ALIASES,
-    PARTY_PLAYERS,
     ROUND_LIMIT,
     TEAM_PLAYERS,
     PracticeGame,
+    seats_of,
     valid_start,
 )
 from .profiles import NAME_LENGTH, valid_name
@@ -165,6 +165,7 @@ START_GAME_SCHEMA = vol.Schema(
             vol.Coerce(int), vol.Range(min=1, max=MAX_ROUNDS)
         ),
         vol.Optional("halve_on_miss"): cv.boolean,
+        vol.Optional("last_round"): cv.boolean,
         vol.Optional("order"): vol.In(WORLD_ORDERS),
         vol.Optional("target_score"): vol.All(
             vol.Coerce(int), vol.Range(min=GOTCHA_TARGETS[0], max=GOTCHA_TARGETS[1])
@@ -172,6 +173,7 @@ START_GAME_SCHEMA = vol.Schema(
         vol.Exclusive("bot_level", "bot"): vol.Coerce(int),
         vol.Exclusive("bot", "bot"): vol.In((OFF, ADAPTIVE, *FIGURES)),
         vol.Optional("bot_mood"): vol.In(MOODS),
+        vol.Optional("bot_name"): vol.All(cv.string, vol.Strip, vol.Length(min=1)),
     }
 )
 
@@ -565,8 +567,8 @@ async def _game_on(hass: HomeAssistant, key: str, practice: PracticeGame) -> str
     texts = await async_get_translations(hass, language, "entity", {DOMAIN})
     game = texts.get(f"component.{DOMAIN}.entity.select.practice_game.state.{key}", key)
     players = [name for name in practice.names[: practice.humans] if name]
-    if practice.bot_seat is not None:
-        players.append(await spoken(hass, "voice_bot"))
+    if (seat := practice.bot_seat) is not None:
+        players.append(await voice_name(hass, practice, seat))
     if not players:
         return await spoken(hass, "voice_game_on_alone", game=game)
     conjunction = await spoken(hass, "voice_and")
@@ -672,7 +674,7 @@ def _check_players(
 ) -> None:
     """Every player needs a name of their own, party games take eight players
     and the others four, Killer needs two players and teams four players of X01
-    or a Cricket game; the bot takes a seat of its own."""
+    or a Cricket game; a bot that plays has a seat of its own."""
     seen: set[str] = set()
     for name in names or []:
         key = name.strip().casefold()
@@ -684,7 +686,7 @@ def _check_players(
             )
         if key:
             seen.add(key)
-    seats = PARTY_PLAYERS if game in PARTY_GAMES else MAX_PLAYERS
+    seats = seats_of(game) or MAX_PLAYERS
     if names and len(names) > seats:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -692,12 +694,7 @@ def _check_players(
             translation_placeholders={"count": str(seats)},
         )
     count = len(names) if names else min(players, seats)
-    if bot and (game.isdigit() or game in CRICKET_GAMES):
-        if count >= MAX_PLAYERS:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="bot_seat"
-            )
-        count += 1
+    count += bot
     if game == "killer" and count < 2:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="killer_players"
@@ -766,6 +763,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             "game": key,
             "players": [name for name in practice.names[: practice.humans] if name],
             "bot": practice.bot_seat is not None,
+            "bot_name": practice.bot_name,
             "message": await _game_on(hass, key, practice),
         }
 
@@ -778,18 +776,28 @@ def async_setup_services(hass: HomeAssistant) -> None:
             known = [player.name for player in practice.profiles.players.values()]
             said = voice_names(spoken_players, [*known, *practice.names])
         _check_names(said)
+        if bot_name := call.data.get("bot_name"):
+            _check_names([bot_name])
         # A name a player already has keeps its spelling, as a voice may lower it.
         names = [practice.profiles.spelled(name) for name in said] or None
         level, adapts = _bot(call), call.data.get("bot") == ADAPTIVE
         if level is not None:
             _check_level(level)
-        with_bot = adapts or bool(practice.bot_level if level is None else level)
+        people = len(names) if names else practice.humans
+        wanted = adapts or bool(level)
+        if level is None and (bot_name or game not in PARTY_GAMES):
+            # One that is set plays X01 and Cricket; in a party game, nobody gets it
+            # unasked, if only by its name.
+            wanted = wanted or practice.bot_level > 0
+        # Players come first: the bot sits a game out that they fill, and the training
+        # games.
+        with_bot = wanted and people < seats_of(game)
         _check_players(
             game, names, practice.humans, call.data.get("teams") is True, with_bot
         )
         paired = game.isdigit() or game in CRICKET_GAMES
         # The bot's seat, after the players, has a start score, too.
-        seats = (len(names) if names else practice.humans) + int(with_bot and paired)
+        seats = people + int(with_bot)
         _check_starts(
             call.data.get("start_scores"),
             seats,
@@ -821,7 +829,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
             bot_level=level,
             bot_adapts=adapts,
             bot_mood=call.data.get("bot_mood"),
+            bot_name=bot_name,
             halve_on_miss=call.data.get("halve_on_miss"),
+            last_round=call.data.get("last_round"),
             order=call.data.get("order"),
             target_score=call.data.get("target_score"),
         )

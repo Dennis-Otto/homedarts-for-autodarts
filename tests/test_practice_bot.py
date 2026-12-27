@@ -1,8 +1,13 @@
 """The practice game with the bot in the last seat, passes and undone visits."""
 
 import json
+from pathlib import Path
+from unittest.mock import ANY
+
+import pytest
 
 from custom_components.homedarts.bot import DEFAULT_DELAY
+from custom_components.homedarts.party import PARTY_GAMES
 from custom_components.homedarts.practice import PracticeGame, valid_delay
 
 from .local_helpers import NOW, dart, throw
@@ -14,14 +19,15 @@ def against_the_bot(game: int | str = 301, level: int = 60, humans: int = 1):
     practice.set_name(1, "Lea")
     practice.set_players(humans)
     practice.set_bot(level)
-    practice.play(game)
+    practice.play(game, bot=True)
     return practice
 
 
 def plain_bot(player: int, level: int, **more: object) -> dict[str, object]:
-    """The bot of a snapshot that plays a level and doesn't adapt."""
+    """The bot of a snapshot that plays a level and doesn't adapt, whatever its name."""
     still = {"adapts": False, "mood": None, "trend": None, "closer": False}
-    return {"player": player, "level": level, "figure": None, **still, **more}
+    bot = {"player": player, "name": ANY, "level": level, "figure": None}
+    return {**bot, **still, **more}
 
 
 def test_the_bot_takes_the_seat_after_the_players():
@@ -39,18 +45,74 @@ def test_the_bot_takes_the_seat_after_the_players():
     # Everybody else takes turns as before.
     game.set_players(2)
     assert len(game.players) == 3 and game.bot_seat == 2
-    # With the bot, three players at most.
+    # Players come first: with four of them, it sits the game out.
     game.set_players(4)
-    assert game.humans == 3 and len(game.players) == 4
+    assert game.humans == len(game.players) == 4 and game.bot_seat is None
+    game.set_players(3)
+    assert game.humans == 3 and game.bot_seat == 3
 
 
-def test_the_bot_plays_x01_and_the_cricket_games_only():
+# What versions 2.20 and 2.22 stored, written with their own code: party games of people
+# while the bot of an earlier X01 game was still set, one of them finished, and an X01 and
+# a Cricket game that it played.
+WITH_A_BOT_LEFT = json.loads(
+    (Path(__file__).parent / "fixtures" / "stores_with_a_bot_left.json").read_text(
+        encoding="utf-8"
+    )
+)
+
+
+@pytest.mark.parametrize("version", sorted(WITH_A_BOT_LEFT))
+def test_an_update_gives_nobodys_seat_to_the_bot(version):
+    """Nobody was the bot in a party game of these versions, also with its level set."""
+    names = ["Alex", "Sam", "Lea", "Kim", "Pat", "Jo", "Max", "Eva"]
+    games = {}
+    for kind, saved in WITH_A_BOT_LEFT[version].items():
+        games[kind] = PracticeGame()
+        games[kind].restore(json.loads(saved))
+        assert games[kind].bot_level == 40
+    for kind, players in (("killer", 2), ("count_up", 8), ("shanghai", 3)):
+        game = games[kind]
+        shown = game.snapshot()
+        assert [one["name"] for one in shown["scores"]] == names[:players]
+        assert not any(one.get("bot") for one in shown["scores"])
+        assert game.bot_seat is None and shown["bot"] is None
+        assert game.humans == players
+    # Whoever is up throws the darts, and whoever had won has still won.
+    killer = games["killer"]
+    assert killer.thrower == "Sam" and not killer.bot_up
+    throw(killer, "D1")
+    assert killer.snapshot()["scores"][1]["killer"] is True
+    assert games["shanghai"].victor() == {"winner": "Lea", "player": 3}
+    # Once more, they play among themselves; and in X01 the bot has its seat again.
+    killer.rematch()
+    assert killer.bot_seat is None and killer.humans == 2
+    killer.play(501)
+    assert killer.bot_seat == 2
+    # The games that it played go on with it.
+    for kind, seat in (("501", 2), ("cricket", 1)):
+        assert games[kind].bot_seat == seat
+        assert games[kind].snapshot()["scores"][seat]["bot"] is True
+
+
+def test_a_stored_party_game_keeps_the_bot_that_plays_it():
+    game = against_the_bot("golf", humans=2)
+    again = PracticeGame()
+    again.restore(json.loads(json.dumps(game.stored())))
+    assert again.bot_seat == 2 and again.snapshot() == game.snapshot()
+    # The next party game as well, as nobody has sent it home.
+    again.play("shanghai")
+    assert again.bot_seat == 2
+
+
+def test_the_bot_plays_every_game_but_the_training_games():
     game = against_the_bot("cricket")
     assert game.bot_seat == 1
-    game.play("shanghai")
-    assert game.bot_seat is None and len(game.players) == 1
+    for kind in PARTY_GAMES:
+        game.play(kind, bot=True)
+        assert game.bot_seat == 1 and len(game.players) == 2, kind
     game.play("around_the_clock")
-    assert game.bot_seat is None
+    assert game.bot_seat is None and game.bot_aim(0) is None
     game.play(501)
     assert game.bot_seat == 1 and game.snapshot()["bot"]["player"] == 2
     # Level 0 sends the bot home; an impossible level changes nothing.
@@ -95,6 +157,7 @@ def test_the_bots_darts_count_for_nobody():
         "sets": 1,
         "match_legs": 1,
         "bot": True,
+        "bot_name": game.bot_name,
         "average": 60.0,
     }
     assert game.profiles.head_to_head == {}

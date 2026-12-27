@@ -311,6 +311,19 @@ def test_killer_goes_on_at_once_while_the_darts_of_who_left_are_in_the_board():
     assert up(games) == "Kim"
 
 
+def test_no_dart_counts_on_top_of_three_of_who_left():
+    """So there is no visit to undo either, and the next player still throws."""
+    games = games_of(501, FRIENDS[:3])
+    play(games, board(T20), board(T20, S20), board(T20, S20, S20))
+    leave(games, "Alex")
+    play(games, board(T20, S20, S20, S5), takeout(), board())
+    assert up(games) == "Sam" and not games.practice_snapshot()["undo"]
+    visit(games, S20)
+    assert up(games) == "Kim" and games.practice_snapshot()["undo"]
+    games.undo_visit(NOW)
+    assert up(games) == "Sam" and not games.practice_snapshot()["undo"]
+
+
 @pytest.mark.parametrize("second", ["Sam", "Kim"])
 def test_killer_ends_with_the_darts_of_the_first_of_two_who_left(second):
     """Whether the second one was up next or not: nobody has to throw once more."""
@@ -359,6 +372,18 @@ def test_the_visit_of_who_left_is_theirs():
         details for kind, details, _ in visit(games, S5) if kind == "visit_completed"
     ]
     assert told["name"] == "Sam"
+
+
+def test_the_darts_of_who_left_are_not_the_bots():
+    games = games_of(501, FRIENDS[:2], bot_level=60)
+    visit(games, S5)
+    play(games, board(T20), board(T20, T20))
+    leave(games, "Sam")
+    assert games.practice.up == games.practice.bot_seat
+    announced, _ = play(games, takeout(), board())
+    (told,) = [details for kind, details, _ in announced if kind == "visit_completed"]
+    assert (told["name"], told["score"]) == ("Sam", 120)
+    assert "bot_name" not in told
 
 
 def test_killer_still_choosing_goes_on_without_the_seat():

@@ -53,7 +53,9 @@ from .sensor import SYSTEM_SENSORS
 from .services import async_setup_services
 from .shipped_blueprints import async_install_blueprints
 from .storage import TrainingStore
+from .voice_names import async_load_names, async_remove_names
 from .voice_recorder import async_follow_players
+from .voice_takes import takes
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,6 +75,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Provide the dashboard card, the actions, the positions for the cards and
     the blueprints once, independent of entries."""
     await async_register_card(hass)
+    await async_load_names(hass)
     async_setup_services(hass)
     async_setup_websocket(hass)
     await async_install_blueprints(hass)
@@ -249,8 +252,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -
 
 async def async_remove_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -> None:
     """Deleting a board deletes its stores once a backup of them is written,
-    and deleting its last board the dashboard resources of the cards. The other
-    boards of a tournament on several boards play on without it."""
+    and deleting its last board the dashboard resources of the cards and the names that
+    the voices know ahead of time. The other boards of a tournament on several boards
+    play on without it."""
     store = TrainingStore(hass, entry.entry_id)
     stored = None
     # A store of a newer version can't be read: its backup fails below, too, and
@@ -279,6 +283,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -
         for other in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
     ):
         await async_remove_card_resources(hass)
+        await async_remove_names(hass)
+        await takes(hass).async_remove()
 
 
 def _delete_issues(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { filesOf, repoIn } from "../../docs/playground/repo.js";
+import { FINDINGS } from "../../docs/playground/texts.js";
 import { findingsFrom, messageFrom, skinsFrom } from "../../docs/playground/trust.js";
 import { line } from "../../docs/playground/wire.js";
 
@@ -116,6 +117,11 @@ test("a message has a level and words, and nothing that no message has", () => {
   assert.deepEqual(messageFrom({ ...real, settings: "x" }).settings, {});
   assert.deepEqual(findingsFrom([real, null, { level: "hint" }]), [real]);
   assert.deepEqual(findingsFrom("x"), []);
+  // Everything that the words for a finding name comes through.
+  for (const [code, words] of Object.entries(FINDINGS.en)) {
+    const values = Object.fromEntries([...words.matchAll(/\{(\w+)\}/g)].map(([, key]) => [key, key === "side" ? "left" : /^(?:pixels|least|contrast|ms|width|height)$/.test(key) ? 1 : "x"]));
+    assert.deepEqual(messageFrom({ level: "hint", code, ...values }), { level: "hint", code, ...values }, code);
+  }
 });
 
 test("the line hears no word that is none, and no answer to a question that nobody asked", async () => {

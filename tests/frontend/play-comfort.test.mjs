@@ -888,10 +888,11 @@ test("the new game screen seats the bot at its level", () => {
     20,
   );
   assert.equal(lobbyChange(choice, "bot", "unknown").bot, 60);
-  // With the bot, three players at most; four players leave no seat for it.
-  let full = { ...choice, players: ["A", "B", "C"], starts: [0, 0, 0] };
-  assert.deepEqual(lobbyChange(full, "add", "D").players, ["A", "B", "C"]);
-  full = lobbyChange({ ...full, bot: 0 }, "add", "D");
+  // People come first: a fourth player takes the seat of the bot, which stays set for the
+  // next game, and four of them leave no seat for a new one.
+  let full = lobbyChange({ ...choice, players: ["A", "B", "C"], starts: [0, 0, 0] }, "add", "D");
+  assert.deepEqual([full.players, full.bot, startGameData(full).bot], [["A", "B", "C", "D"], 60, "adaptive"]);
+  full = { ...full, bot: 0 };
   assert.equal(lobbyChange(full, "bot", "add").bot, 0);
   // Three players and the bot make two teams.
   const teams = { ...choice, bot_adapts: false, players: ["A", "B", "C"], starts: [0, 0, 0], teams: true };
@@ -908,16 +909,16 @@ test("the new game screen seats the bot at its level", () => {
     bot_level: 60,
     teams: true,
   });
-  // The bot plays no party or training games, and no tournament.
-  const party = startGameData({ ...choice, game: "shanghai" });
-  assert.deepEqual(["bot" in party, "bot_level" in party], [false, false]);
-  assert.equal(startGameData({ ...choice, game: "shanghai", players: [] }).legs, undefined);
+  // The bot plays no training games, and no tournament.
+  const training = startGameData({ ...choice, game: "doubles" });
+  assert.deepEqual(["bot" in training, "bot_level" in training, training.legs], [false, false, undefined]);
+  assert.equal(startGameData({ ...choice, game: "shanghai", players: [] }).legs, 1);
   assert.equal(startGameData({ ...choice, game: "cricket", players: [] }).legs, 1);
 });
 
 const PEOPLE_BOARD = {
   "sensor.local_visit_score": { state: "0", attributes: { throws: [] } },
-  "select.practice_game": { state: "off", attributes: { options: ["off", "501", "shanghai"] } },
+  "select.practice_game": { state: "off", attributes: { options: ["off", "501", "shanghai", "doubles"] } },
   "number.practice_players": "1",
   "number.practice_legs": "1",
   "number.practice_sets": "1",
@@ -941,14 +942,16 @@ test("the bot's seat on the new game screen", async () => {
     makeHass({
       states: { ...READY, ...PEOPLE_BOARD, "number.practice_bot_level": "70", "select.practice_bot": "level", "select.practice_bot_mood": "even" },
       device: { primary_config_entry: ENTRY },
+      callWS: async () => ({ name: "Nora" }),
     }),
     ["Alex"],
   );
   const card = mount("homedarts-scoreboard-card", hass);
   $(card, ".lobby-toggle").click();
+  await settle();
   assert.deepEqual(
     $$(card, ".lobby-player .who").map((name) => name.textContent),
-    ["Alex", "Bot Level 70"],
+    ["Alex", "Nora (Bot) Level 70"],
   );
   assert.equal(text(card, ".bot-number b"), "70");
   assert.equal($(card, '[data-lobby="bot"][data-value="lower"]').getAttribute("aria-label"), "Weaker bot");
@@ -959,13 +962,15 @@ test("the bot's seat on the new game screen", async () => {
   assert.equal(text(card, ".suggestion.bot"), "+ Bot");
   assert.equal($(card, ".bot-picker"), null);
   $(card, ".suggestion.bot").click();
-  assert.equal(text(card, ".lobby-player.bot .who"), "Bot Adapts to you");
+  assert.equal(text(card, ".lobby-player.bot .who"), "Nora (Bot) Adapts to you");
   $(card, '[data-lobby="bot_mood"][data-value="tough"]').click();
   // A game of one player and the bot is a match: legs and sets, and the bull-off; X01
   // has its round limit besides.
   assert.equal($$(card, ".stepper").length, 3);
-  // Party games have no seat for the bot.
+  // It plays the party games, too, but the training games have no seat for it.
   $(card, '[data-lobby="game"][data-value="shanghai"]').click();
+  assert.equal(text(card, ".lobby-player.bot .who"), "Nora (Bot) Adapts to you");
+  $(card, '[data-lobby="game"][data-value="doubles"]').click();
   assert.equal($(card, ".lobby-player.bot"), null);
   assert.equal($(card, ".suggestion.bot"), null);
   $(card, '[data-lobby="game"][data-value="501"]').click();
@@ -985,6 +990,7 @@ test("the bot's seat on the new game screen", async () => {
       max_rounds: 0,
       bot: "adaptive",
       bot_mood: "tough",
+      bot_name: "Nora",
     },
   ]);
   await settle();

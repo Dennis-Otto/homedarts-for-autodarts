@@ -1042,6 +1042,27 @@ BROKEN_SKIN = """
   scenes: { game() { throw new Error("no chalk left"); } },
 });
 """
+# One that has a page of its own in the place of the new game screen.
+WALL_SKIN = """
+(window.homedartsSkins ??= []).push({
+  id: "wall", name: "Wall", version: "1.0", api: 1, issues: "https://example.com/issues",
+  scenes: { game: () => null },
+  pages: {
+    wall: {
+      newGame: true,
+      mount(root, state, ui) {
+        ui.render(root, ui.html`${ui.games().map(({ id, name }) =>
+          ui.html`<button data-game="${id}">${name}</button>`)}<button>More</button>`);
+        root.addEventListener("click", ({ target }) => {
+          const { game } = target.dataset;
+          if (game) ui.start({ ...ui.lastGame(), game });
+          else ui.newGame();
+        });
+      },
+    },
+  },
+});
+"""
 # A module that every dashboard loads, as the Marketplace adds one, and gone again.
 ADD_RESOURCE = """
 async (url) => {
@@ -1306,13 +1327,12 @@ def play_comfort(browser: Browser) -> None:
         CALL_SERVICE, ["number", "set_value", "practice_bot_delay", {"value": 0.5}]
     )
     page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
-    page.evaluate(
-        CALL_ACTION,
-        ["start_game", {"game": "301", "players": ["Alex"], "bot_level": 120}],
-    )
+    against = {"players": ["Alex"], "bot_level": 120, "bot_name": "Nora"}
+    page.evaluate(CALL_ACTION, ["start_game", {"game": "301", **against}])
     card.locator(".pad").wait_for(timeout=15000)
     names = card.locator(".player .name").all_text_contents()
-    check(names == ["Alex", "Bot Level 120"], f"Players against the bot {names}")
+    expected = ["Alex", "Nora (Bot) Level 120"]
+    check(names == expected, f"Players against the bot {names}")
     title = card.locator(".pad .section-label").text_content()
     check(title == "Enter a dart", f"Keypad title {title!r}")
 
@@ -1335,7 +1355,8 @@ def play_comfort(browser: Browser) -> None:
         timeout=15000,
     )
     label = card.locator("[data-pad='next']").text_content()
-    check(label == "Next: Bot", f"The button names who throws next: {label!r}")
+    expected = "Next: Nora (Bot)"
+    check(label == expected, f"The button names who throws next: {label!r}")
     card.locator("[data-pad='next']").click()
 
     # The bot throws, and Alex is up again; the undo takes both visits back.
@@ -1435,6 +1456,11 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby").wait_for(timeout=15000)
     title = page.locator(f"{card} .title").text_content()
     check(title == "New game", f"Lobby title {title!r}")
+    # Every game has its picture, from a file that comes with the first such screen.
+    drawn = page.locator(f"{card} .game > svg.game-picture > :first-child")
+    drawn.first.wait_for(state="attached", timeout=15000)
+    games = page.locator(f"{card} .lobby .game").count()
+    check(drawn.count() == games > 20, f"{drawn.count()} pictures of {games} games")
     players = page.locator(f"{card} .lobby-player .who")
     # The screen starts with the players the board has; start from nobody.
     while players.count():
@@ -1457,12 +1483,24 @@ def lobby(browser: Browser) -> None:
     chosen = pressed.evaluate_all("(all) => all.map((one) => one.dataset.value)")
     check(chosen == ["adaptive", "even"], f"The bot that joins is {chosen}")
     page.locator(f"{card} .bot-figure.first_time").click()
+    # It has a name of its own, and the die beside it rolls another one.
+    who = page.locator(f"{card} .lobby-player.bot .bot-name")
+    who.wait_for(timeout=15000)
+    before = who.text_content() or ""
+    check(before.endswith(" (Bot)"), f"The name of the bot is {before!r}")
+    page.locator(f"{card} .bot-die").click()
+    page.locator(f"{card} .lobby-player.bot", has_text=before).wait_for(
+        state="detached", timeout=15000
+    )
+    rolled = who.text_content()
     page.locator(f"{card} .lobby .start").click()
     page.wait_for_function(
         f"() => ({SCOREBOARD_STATE})().players.length === 2", timeout=15000
     )
     bot = page.locator(f"{card} .player .name .badge").text_content()
     check(bot == "First time ever", f"The bot of the game is {bot!r}")
+    title = page.locator(f"{card} .player .name .bot-name").text_content()
+    check(title == rolled, f"The bot {rolled!r} plays as {title!r}")
     page.locator(f"{card} .lobby-toggle").click()
     page.locator(f"{card} .lobby-player.bot [data-lobby='bot']").click()
     page.locator(f"{card} .game[data-value='cricket']").click()
@@ -1509,6 +1547,39 @@ def lobby(browser: Browser) -> None:
         timeout=15000,
     )
     page.locator(f"{card} [data-lobby='close']").click()
+    page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
+
+    # A page of a skin takes its place, starts a game with the players of the last one, and
+    # leads to it for the rest.
+    page.evaluate(WALL_SKIN)
+    page.evaluate(WEAR, "wall")
+    wall = page.locator(f"{card} .page .room")
+
+    def open_wall(button: str) -> None:
+        # Until the skin has loaded, the tap opens the screen of the card.
+        page.wait_for_function(
+            f"() => ({SCOREBOARD_CARDS})()[0]._look?.pages?.starter", timeout=15000
+        )
+        page.locator(f"{card} {button}").click()
+        wall.wait_for(timeout=15000)
+
+    open_wall(".lobby-cta")
+    offered = wall.locator("[data-game]").count()
+    check(offered == games, f"A page has {offered} of {games} games")
+    wall.locator("[data-game='301']").click()
+    page.wait_for_function(
+        f"() => ({SCOREBOARD_STATE})().title.endsWith('301')", timeout=15000
+    )
+    check(wall.count() == 0, "The page of the skin stays after the start")
+    names = page.evaluate(STATE_OF, "practice_players")
+    check(names in ("2", "2.0"), f"A page began with {names!r} players")
+    open_wall(".lobby-toggle")
+    wall.get_by_text("More", exact=True).click()
+    page.locator(f"{card} .lobby .game").first.wait_for(timeout=15000)
+    page.locator(f"{card} [data-lobby='close']").click()
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
     page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
@@ -2756,6 +2827,33 @@ def touch_screen(
             leaver.tap()
             leaver.tap()
             wait_players(3)
+
+    # The bot in Gotcha goes for the only one worth it, who has the longest name.
+    def bot_delay(seconds: float) -> None:
+        page.evaluate(
+            CALL_SERVICE,
+            ["number", "set_value", "practice_bot_delay", {"value": seconds}],
+        )
+
+    bot_delay(10)
+    party = {"game": "gotcha", "players": LONG_NAMES[:2], "bot_level": 60}
+    page.evaluate(CALL_ACTION, ["start_game", party])
+    wait_players(3)
+    for thrown, points in (([SINGLE_20], "20"), ([T20], "60")):
+        control({"event": "Throw detected", "throws": thrown})
+        page.locator(f"{card} .visit .sum .value", has_text=points).wait_for()
+        control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    hunts = page.locator(f"{card} .player.active .hunt")
+    hunts.wait_for(timeout=15000)
+    check(
+        hunts.text_content() == f"jagt {LONG_NAMES[1]}",
+        f"{device}: The bot says {hunts.text_content()!r}",
+    )
+    fits("the bot that goes for somebody with a long name", targets=False)
+    page.evaluate(
+        CALL_SERVICE, ["number", "set_value", "practice_bot_level", {"value": 0}]
+    )
+    bot_delay(2)
     game_off()
 
     # The keypad and its board, which opens whole for darts entered by hand: two
@@ -4099,7 +4197,7 @@ NEWEST_FACT = f"""() => {{
   return Math.max(0, ...moments.map(({{ id }}) => id));
 }}"""
 # The newest saying since the fact of another one, once the board tells it, within ten
-# seconds; null without one.
+# seconds, with the names of those whom it is about; null without one.
 SAYING = f"""async (before) => {{
   const {{ hass }} = document.querySelector('home-assistant');
   const [card] = ({SCOREBOARD_CARDS})();
@@ -4109,25 +4207,30 @@ SAYING = f"""async (before) => {{
   if (!said) return null;
   const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
   const {{ sayings }} = await hass.callWS(asked);
-  return {{ ...sayings.find(({{ id }}) => id === said.say.en), fact: said.id }};
+  const saying = sayings.find(({{ id }}) => id === said.say.en);
+  const names = card._state('practice').attributes.scores.map(({{ name }}) => name);
+  const say = saying.say.replace('{{name}}', names[said.seat - 1]).replace('{{other}}', names[said.other - 1]);
+  return {{ ...saying, say, fact: said.id }};
 }}"""
 
 
 def sayings(browser: Browser) -> None:
     """The caller says something besides the numbers, once the score is said; the next dart ends
-    it, and the thumb beside his button bans it for good."""
+    it, and the thumb beside his button bans it for good. He is the host of the evening, too."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
     )
     # Whoever was teased in a game of another step would hear nothing now.
     page.evaluate(CALL_ACTION, ["new_evening", {}])
-    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    page.evaluate(SET_SAYINGS, {"often": "off", "cheek": "nice"})
     page.evaluate(EVERY_CALL)
     page.evaluate(
         CALL_ACTION,
         ["start_game", {"game": "501", "players": ["Alex", "Sam"], "legs": 2}],
     )
     expect_state([page], {"practice_game": "501"})
+    # Without a welcome, which the first visit would have to leave its silence to.
+    page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
     # The crowd is served beside the cards, as a sound that the browser can play.
@@ -4149,7 +4252,7 @@ def sayings(browser: Browser) -> None:
         thrown([page], darts[:count])
     saying = page.evaluate(SAYING, before)
     check(saying is not None, "The caller has nothing to say to a 26")
-    words = saying["say"].replace("{name}", "Alex")
+    words = saying["say"]
     page.wait_for_function(said, arg=words, timeout=15000)
     heard = page.evaluate("() => __spoken.map(({ text }) => text)")
     check(heard.index("26") < heard.index(words), f"The caller said {heard}")
@@ -4172,8 +4275,24 @@ def sayings(browser: Browser) -> None:
         thrown([page], darts[:count])
     saying = page.evaluate(SAYING, saying["fact"])
     check(saying is not None, "The caller has nothing to say to the next one")
-    words = saying["say"].replace("{name}", "Sam")
+    words = saying["say"]
     page.wait_for_function(said, arg=words, timeout=15000)
+    # Another evening: the host welcomes everybody, and then the game begins.
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.wait_for_function("() => !speechSynthesis.speaking")
+    page.evaluate("() => { __spoken.length = 0; }")
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
+    )
+    expect_state([page], {"practice_game": "301"})
+    welcome = page.evaluate(SAYING, saying["fact"])
+    check(welcome and welcome["moment"] == "host_welcome", f"He says {welcome}")
+    page.wait_for_function(
+        "() => __spoken.some(({ text }) => /game on/i.test(text))", timeout=20000
+    )
+    heard = page.evaluate("() => __spoken.map(({ text }) => text)")
+    begins = next(place for place, one in enumerate(heard) if "ame on" in one)
+    check(heard.index(welcome["say"]) < begins, f"The host said {heard}")
     page.evaluate(
         SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
     )
@@ -4181,6 +4300,128 @@ def sayings(browser: Browser) -> None:
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
     )
     pulled([page])
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# Notes when each sound of the page begins and when it is over, with its seconds. What was told to
+# begin and never sounded counts as begun.
+SOUNDS_HEARD = """
+(() => {
+  const heard = (window.__heard = []);
+  const plays = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function start(...when) {
+    const sound = { seconds: this.buffer.duration, at: performance.now(), over: null };
+    heard.push(sound);
+    this.addEventListener('ended', () => (sound.over = performance.now()));
+    return plays.apply(this, when);
+  };
+})();
+"""
+# The sounds of the show and how long each lasts, as this browser decodes them. The band has three
+# pieces, all of them as long as this one.
+SHOW = """async () => {
+  const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
+  const seconds = async (name) => {
+    const answer = await fetch(`/homedarts/desk-${name}.mp3`);
+    return [name, (await context.decodeAudioData(await answer.arrayBuffer())).duration];
+  };
+  return Object.fromEntries(await Promise.all(['tight', 'boom', 'cheer', 'triumph'].map(seconds)));
+}"""
+# What of the show was heard so far, by the names of the sounds.
+HEARD = """(show) => Object.entries(show).flatMap(([name, seconds]) =>
+  __heard.filter((one) => Math.abs(one.seconds - seconds) < 0.01).map((one) => ({ name, ...one })))
+  .sort((a, b) => a.at - b.at)"""
+
+
+def end_of_a_match(browser: Browser) -> None:
+    """Music lies under the end of a match and breaks off before the dart that can win it, the
+    caller whispers what is left, and whoever wins gets the call, the crowd and the band. The
+    next match ends it, and without the show he says what he always said."""
+    page, problems = open_view(
+        browser,
+        "scoreboard",
+        SCOREBOARD_CARDS,
+        ".caller-toggle",
+        script=STAND_IN_VOICE + SOUNDS_HEARD,
+    )
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    configure = f"""(options) => {{
+      const [card] = ({SCOREBOARD_CARDS})();
+      card.setConfig({{ ...card._ownConfig, ...options }});
+    }}"""
+    page.evaluate(configure, {"caller": True})
+    show = page.evaluate(SHOW)
+    check(10 < show["tight"] < 13 and show["boom"] < 4, f"The show lasts {show}")
+    names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
+    page.evaluate(CALL_ACTION, ["start_game", names])
+    expect_state([page], {"practice_game": "101"})
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+
+    def visit(*beds: str) -> None:
+        for count in range(1, len(beds) + 1):
+            thrown([page], [aimed(bed) for bed in beds[:count]])
+        pulled([page])
+
+    def heard(name: str) -> dict:
+        page.wait_for_function(
+            f"([show, name]) => ({HEARD})(show).some((one) => one.name === name)",
+            arg=[show, name],
+            timeout=20000,
+        )
+        return next(one for one in page.evaluate(HEARD, show) if one["name"] == name)
+
+    said = "(words) => __spoken.some(({ text }) => text === words)"
+    # Alex has 32 left, and Sam is far away from the end.
+    visit("T19", "S8", "S4")
+    heard("tight")
+    visit("S5", "S1", "S1")
+    page.wait_for_function(said, arg="32", timeout=15000)
+    [bed] = page.evaluate(HEARD, show)
+    spoken = page.evaluate("() => __spoken")
+    whisper = next(one for one in spoken if one["text"] == "32")
+    check(
+        bed["over"] is not None and bed["over"] < whisper["at"] - 500,
+        f"No silence before the number: {bed}, {whisper}",
+    )
+    thrown([page], [aimed("D16")])
+    triumph = heard("triumph")
+    boom, cheer = heard("boom"), heard("cheer")
+    calls = {one["text"]: one for one in page.evaluate("() => __spoken")}
+    result, name = "Game shot, and the match!", "Alex!"
+    check(result in calls and name in calls, f"The caller said {list(calls)}")
+    order = [
+        boom["at"],
+        calls[result]["at"],
+        cheer["at"],
+        calls[name]["at"],
+        triumph["at"],
+    ]
+    check(order == sorted(order), f"The victory came in the order {order}")
+    check(not calls[result]["cut"] and not calls[name]["cut"], f"Cut off: {calls}")
+    # The band stops for the next match, which has only the calls.
+    pulled([page])
+    page.evaluate(CALL_ACTION, ["start_game", names])
+    page.wait_for_function(
+        f"(show) => ({HEARD})(show).every(({{ over }}) => over !== null)",
+        arg=show,
+        timeout=5000,
+    )
+    page.evaluate(configure, {"call_show": False})
+    before = page.evaluate("() => __spoken.length")
+    visit("T19", "S8", "S4")
+    visit("S5", "S1", "S1")
+    page.wait_for_function(
+        "([words, before]) => __spoken.slice(before).some(({ text }) => text === words)",
+        arg=["Alex, you require 32", before],
+        timeout=15000,
+    )
+    again = page.evaluate(HEARD, show)
+    check(len(again) == 4, f"Without the show, it played {again}")
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
     errors = page_errors(page, problems)
     check(not errors, f"Console problems: {errors}")
     page.close()
@@ -4213,12 +4454,24 @@ SECONDS_OF = """async (part) => {
 }"""
 
 
-def sayings_of_a_voice(browser: Browser, pack: str) -> None:
-    """A recorded voice has the sayings, too: the browser really plays them."""
+# The lines about who plays whom that name nobody.
+NAMELESS = f"""async () => {{
+  const {{ hass }} = document.querySelector('home-assistant');
+  const asked = {{ type: 'homedarts/sayings', device_id: ({SCOREBOARD_CARDS})()[0]._deviceId, language: 'en' }};
+  const {{ sayings }} = await hass.callWS(asked);
+  return sayings.filter(({{ moment, say }}) => moment === 'host_match' && !say.includes('{{name}}')).map(({{ id }}) => id);
+}}"""
+
+
+def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
+    """A recorded voice has the sayings, too: the browser really plays them. One with the
+    names of the players is said as a whole by its engine, whose `entry` goes afterwards."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
     )
     page.evaluate(CALL_ACTION, ["new_evening", {}])
+    # Without a welcome, which the first visit would have to leave its silence to.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
     page.evaluate(
         f"""(pack) => {{
           const [card] = ({SCOREBOARD_CARDS})();
@@ -4230,11 +4483,6 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
     )
     expect_state([page], {"practice_game": "501"})
-    # A visit without a word first: whoever was missed in the game before would hear of it with
-    # their first dart, and the next dart ends that.
-    page.evaluate(SET_SAYINGS, {"often": "off"})
-    thrown([page], [aimed("S20")] * 3)
-    pulled([page])
     page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     # He greets in the voice of the pack as soon as the page knows its sounds; until then the
@@ -4260,7 +4508,25 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         arg=lasts,
         timeout=15000,
     )
-    page.evaluate(SET_SAYINGS, {"often": "off"})
+    pulled([page])
+    nameless = page.evaluate(NAMELESS)
+    page.evaluate(SET_SAYINGS, {"banned": dict.fromkeys(nameless, True)})
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
+    )
+    page.wait_for_function(
+        "() => __sounds.some((url) => url.includes('/homedarts/takes/'))", timeout=20000
+    )
+    (lasts,) = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    page.wait_for_function(
+        "(lasts) => __played.some((played) => Math.abs(played - lasts) < 0.01)",
+        arg=lasts,
+        timeout=15000,
+    )
+    page.evaluate(REMOVE_VOICE, entry)
+    page.evaluate(
+        SET_SAYINGS, {"often": "off", "banned": dict.fromkeys(nameless, False)}
+    )
     page.evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
     )
@@ -5157,13 +5423,41 @@ def better_voice(browser: Browser) -> None:
     check(max(loudness) < 1.15 * min(loudness), f"The sounds are as loud as {loudness}")
     # Every call, and the names of the players of the demo.
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
-    page.evaluate(REMOVE_VOICE, entry)
+    names_ahead(page, voice, pack)
     grows(page, voice)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
-    sayings_of_a_voice(browser, pack)
+    sayings_of_a_voice(browser, pack, entry)
+
+
+# Whether a pack has a sound for a name by now.
+KNOWS_NAME = """
+async ([pack, name]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { sounds } = await hass.callWS({ type: 'homedarts/voice_pack', pack });
+  return name in sounds;
+}
+"""
+
+
+def names_ahead(page: Page, voice: Locator, pack: str) -> None:
+    """A name that somebody types in is there in the recorded voice before anybody plays,
+    and somebody spells it for the voices."""
+    voice.locator("[data-act=toggle]").click()
+    voice.locator("[data-names]").fill("Toni, Siobhan")
+    voice.locator("[data-act=typed]").click()
+    expect(voice.locator("p[role=status]")).to_contain_text("Saved.")
+    spoken = voice.locator('input[data-name="Siobhan"]')
+    spoken.fill("Shiv awn")
+    spoken.press("Tab")
+    voice.locator('[data-act=listen][data-name="Siobhan"]').click()
+    wait_for([page], KNOWS_NAME, [pack, "siobhan"], what="the name in the pack")
+    check(voice.locator(".error").count() == 0, "The names show an error")
+    voice.locator('[data-act=drop][data-name="Toni"]').click()
+    expect(voice.locator('input[data-name="Toni"]')).to_have_count(0)
+    voice.locator("[data-act=toggle]").click()
 
 
 def grows(page: Page, voice: Locator) -> None:
@@ -5878,6 +6172,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("sayings of the caller", 1, lambda: sayings(browser)),
+        Step("the end of a match", 1, lambda: end_of_a_match(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("training plan", 1, lambda: training_plan(browser)),

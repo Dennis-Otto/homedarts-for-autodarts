@@ -46,7 +46,7 @@ Home Assistant 2026.10 und älter haben noch keinen Marketplace: Dort installier
 
 Ein Tablet an der Wand, das die Anzeigetafel schon zeigt, holt sich einen Skin, den du gerade auf dem Handy installiert hast, von selbst.
 
-Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Alles andere, etwa die Spielauswahl, die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
+Ein Skin zeichnet das laufende Spiel, und seine Farben gelten für die ganze Karte. Auch eigene Bilder für die Spiele der Spielauswahl kann er mitbringen, und eigene Seiten, sogar eine anstelle der Spielauswahl. Alles andere, etwa die Zusammenfassung eines Matches und das Turnier, sieht aus wie immer, in diesen Farben. Hat ein Skin für ein Spiel kein Bild, sieht auch dieses Spiel aus wie immer. Das [Stream-Overlay](scoreboard.de.md#stream-overlay) behält sein eigenes Aussehen.
 
 In YAML nennt `skin` den Skin, und unter `skin_` mit seinem Namen stehen seine Einstellungen:
 
@@ -90,7 +90,7 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 <img src="images/de/playground.png" alt="Die Spielwiese: links die Anzeigetafel auf einem Fernseher während eines 501, die Punkte des Spielers am Board groß und leuchtend, darunter Schaltflächen, um das Spiel abzuspielen und zu einer 180, zum Überwerfen oder zu einem gewonnenen Leg zu springen; rechts der Code des Skins mit einem Feld für jede seiner Farben und Schaltflächen mit Ideen zum Ausprobieren" width="760">
 
 - **34 aufgezeichnete Spiele** laufen von selbst oder Zug um Zug, und eine Schaltfläche führt zu jedem Ereignis: zu einer 180, zum Überwerfen, zu einem verlorenen Leben bei Killer.
-- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen.
+- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen und mit der Spielauswahl über dem Spiel.
 - **Auch deine eigenen Dateien:** Zieh sie auf die Seite, oder lass sie einem Ordner folgen, während du in deinem eigenen Editor schreibst.
 - **Für eine KI:** *Für eine KI kopieren* nimmt den Code, die Regeln und alles mit, was nicht stimmt.
 
@@ -302,14 +302,42 @@ const moment = (event, state, ui) => {
 - **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. Es hat den `player` und die `points` oder den `checkout`. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
 - **`ui.alone`** ist `true` auf einem [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm), wo keine Szene zu sehen ist. Was deine Szene von selbst zeigt, braucht dort einen Moment.
 - **`trick`** ist eine kleine Überraschung für jeden, etwa drei Doppel oder wieder einmal 26: `event.trick` ist ihr [Name](tricks.de.md#die-kunststücke), `event.mood` sagt, ob sie jubelt, scherzt oder neckt, `event.timesAll`, wie oft sie an diesem Abend schon kam, damit ein Gag wachsen kann, und `` ui.t(`trick_${event.trick}`) `` ist ihr Titel in der Sprache des Benutzers. Zufall und [Einstellungen](tricks.de.md#wie-oft) haben schon entschieden: Was bei dir ankommt, ist erwünscht. Wo du `undefined` zurückgibst, zeigt sich der Sticker der Karte; fang also mit den wenigen an, die in deine Welt passen.
-- **Der Bot geht mit seinen Spielern mit.** `player.rival` sagt, wer der Bot ist, ob er sich anpasst und in welcher Laune, ob er gerade zugelegt oder nachgelassen hat und ob er einen Schritt näher an der Scheibe steht; `player.bot` ist die Stärke, die er gerade spielt. Die Ereignisse `bot_pace` und `bot_closer` sagen, wann sich das ändert: kleine, für ein Zwinkern deiner Szene und nicht für einen eigenen Moment.
+- **Der Bot hat einen Namen.** `player.name` ist, was jeder Bildschirm schreibt, etwa `Nora (Bot)`, und `player.rival.name` ist der Vorname allein, etwa `Nora`, für eine Zeile, die jemand sagt. Zeig immer, dass es einer ist: Wo `player.name` nicht passt, zeichne `player.rival.name`, so weit gekürzt wie nötig, mit einem kleinen Zeichen eines Roboters am Ende, und nie eine halbe Klammer. Bei einem Menschen ist `player.rival` `null`.
+- **Der Bot geht mit seinen Spielern mit.** `player.rival` sagt, wer der Bot ist, ob er sich anpasst und in welcher Laune, ob er gerade zugelegt oder nachgelassen hat und ob er einen Schritt näher an der Scheibe steht; `player.bot` ist die Stärke, die er gerade spielt. Ist er bei einem Partyspiel am Board, hat `game.aim` nur das Feld seines nächsten Darts, und bei Killer und Gotcha ist `rival.after` der Platz des Spielers, auf den er es abgesehen hat. Die Ereignisse `bot_pace` und `bot_closer` sagen, wann sich das ändert: kleine, für ein Zwinkern deiner Szene und nicht für einen eigenen Moment.
+- **Ein Leg kann eine letzte Runde haben.** Killer, Round the World und Gotcha tragen dann `game.round` und `game.rounds`, gegen den Bot also immer: Sag es, sobald nur noch drei übrig sind, wie die Karte in einer großen Zeile. Nach einem Gleichstand ist `game.playoff` wahr: Das Spiel steht still, und die höchste Aufnahme gewinnt, deren Punkte in `visit.scored` stehen. Bei Round the World entscheiden nach der letzten Runde die Ziele in `side.done`, nicht die Punkte in `side.score`: Zeig sie groß in einem Leg mit `game.rounds`.
 - **Eine Bestleistung des Boards gehört zu der Aufnahme oder dem Leg, das sie bringt.** `state.visit.events` hat neben der 180 ein `personal_best`: Sag beides in einer Zeile und antworte mit `best: true`. Ohne das zeigt die Karte hinter deinem Moment eine kleine Zeile. Sobald der nächste Spieler am Board ist, wird niemand mehr nach einer Bestleistung gefragt.
 - **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
+
+## Seiten
+
+`pages` sind eigene Seiten über der ganzen Anzeigetafel, etwa die Regeln, ein Rückblick auf den Abend oder ein Schnellstart für eine Party. Anders als eine Szene lassen sie sich antippen:
+
+```js
+const pages = {
+  rules: {
+    name: { en: "Rules", de: "Regeln" },
+    mount(root, state, ui) {
+      ui.render(root, ui.html`<h1>${state?.game.name ?? "HomeDarts"}</h1><button>OK</button>`);
+      root.querySelector("button").addEventListener("click", () => ui.close(), { signal: ui.signal });
+    },
+  },
+};
+```
+
+- **`name`** gibt der Seite eine Schaltfläche oben auf der Anzeigetafel. Ohne ihn öffnet sie nur `ui.open("rules")` in einer anderen Seite.
+- **`intro: true`** öffnet die Seite mit jedem neuen Spiel. Sie geht mit dem ersten Dart, also muss sie niemand schließen, um zu spielen.
+- **`outro: true`** öffnet die Seite, sobald ein Spiel vorbei ist, etwa für das nächste Spiel einer Party. Sie geht, wenn das beginnt. Ohne eigenen Hintergrund scheint das Ergebnis durch.
+- **`newGame: true`** öffnet die Seite anstelle der Spielauswahl: nach einem Tipp auf *Neues Spiel*, hier oder auf der Karte *Live*, und von selbst einige Zeit nach einem Spiel. Hat sie sich von selbst geöffnet, geht sie mit dem nächsten Dart. Startet woanders ein Spiel, geht sie immer, auch wenn sie zu einer anderen deiner Seiten geführt hat. Nur die Spielauswahl von HomeDarts hat Turniere und beendet ein Spiel, also gib deiner Seite eine Schaltfläche mit `ui.newGame()`, die sie öffnet. Sie öffnet sich auch, wenn deine Seite scheitert.
+- **`mount`** kann `{ update(state, ui), destroy() }` zurückgeben. `state` ist `null`, solange kein Spiel läuft. Es darf `async` sein, aber zeichne sofort etwas: Eine Seite, die nach drei Sekunden noch leer ist, gilt als gescheitert und geht.
+- **`ui.close()`** schließt die Seite, und Escape auch. Ein Touchscreen hat kein Escape, also braucht jede Seite eine Schaltfläche.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** startet ein Spiel, nach einem Tippen oder nach einem Countdown, den alle sehen und anhalten können. `starts: [501, 301]` gibt bei X01 jedem Spieler einen eigenen Startwert, `bot: "adaptive"` setzt den Bot dazu, der sich seinen Gegnern anpasst, und eine Zahl einen mit dieser Stärke, der seinen Namen behält, wenn dieselben Spieler dasselbe Spiel noch einmal spielen, und `in`, `out`, `outerBull`, `rounds`, `bullOff` und `threeInABed` sind die Regeln des Spiels; was du weglässt, bleibt wie im letzten Spiel. Ein laufendes Spiel beendet es nur mit `replace: true`; frag vorher. Lehnt das Board ab, sagt die Spielauswahl, warum. Sie öffnet sich auch, wenn es mehr Spieler sind, als das Spiel Plätze hat, und zeigt, wer aussetzen würde.
+- **`ui.games()`** sind die Spiele, die das Board anbietet, ohne die, die der Nutzer weggelassen hat, jedes mit seinem `name`, seiner `group` und wie viele es spielen können. **`ui.people()`** sind die Spieler mit ihren Averages, zuerst die, die zu Hause sind. **`ui.lastGame()`** ist das letzte Spiel mit seinen Spielern und Regeln, so, wie `ui.start()` es nimmt: `ui.start({ ...ui.lastGame(), game: "cricket" })` spielt ein anderes mit denselben Leuten.
 
 ## Einstellungen, Schriften und Dateien
 
 - **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und `ui.settings` hat ihre Werte.
 - **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat, wie bei *Kreide*. Eine Schrift hat eine Lizenz: Leg ihren Text daneben. `@font-face` in `styles` bewirkt nichts.
+- **`pictures`** hat deine Bilder der Spiele für die Spielauswahl, unter den Namen der Spiele: `{ 501: "501.svg", killer: "killer.png" }`. Jedes ist ein Quadrat von 200 mal 200 Pixeln oder eine Zeichnung, ohne Worte, denn der Name steht daneben. Mach eines oder alle: Ein Spiel ohne eigenes behält das der Karte, das einen Hauch von deinem `accent` annimmt.
 - **`shape`** ist die Breite einer Szene geteilt durch ihre Höhe, wo die Karte keine eigene Höhe hat.
 - **Ein großer Skin** meldet sich mit ein paar Zeilen an und nennt die Datei mit dem Rest: `from: import.meta.url, file: "arcade-parts.js"`. Die Karte lädt sie, sobald jemand den Skin gewählt hat. Diese Datei exportiert ihre Teile mit deren Namen, etwa `export const scenes = { … }`.
 - **`ui.file("board.svg")`** ist die Adresse einer Datei neben dem Skin, immer die seiner Version. Für ein weiteres Modul nimm `import(ui.file("killer.js"))`: Die Datei eines einfachen `import` behalten Browser einen Monat, auch nach einem Update.
@@ -318,7 +346,7 @@ const moment = (event, state, ui) => {
 
 ## Prüfen
 
-**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
+**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt, eine Seite, die auf einem Touchscreen niemand schließen kann, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
 
 Dieselbe Prüfung läuft im Terminal, für dich und für deine KI. Sie braucht Node.js 22 und ein installiertes Chrome, Edge oder Chromium, und deine Dateien bleiben auf deinem Rechner:
 
@@ -379,5 +407,5 @@ Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 - **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
 - **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
 - **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
-- `scenes`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `pictures` und `pages` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
 - **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

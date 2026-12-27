@@ -10,6 +10,7 @@ import {
   callerCalls,
   callerSounds,
   callerText,
+  dartCalls,
   EXTRA_CALLS,
   inOneVoice,
   newsOf,
@@ -25,9 +26,11 @@ import {
   callerTurns,
   callerVoice,
   cheer,
+  desk,
   hushCrowd,
   loadAhead,
   loadReactions,
+  loadSound,
   nextSound,
   playCall,
   react,
@@ -35,6 +38,7 @@ import {
   restoreSound,
   robotVoice,
   sayWords,
+  showSound,
   SOUND_PATIENCE,
   soundTapped,
   soundUrl,
@@ -42,19 +46,26 @@ import {
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
-import { ASKING, CROWD_FIRST, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { BANDS, BED, bedOf, directed, isModest, isOver, RESULTS, soundsOfShow, victorySheet } from "./direction.js";
+import { Listener } from "./listener.js";
+import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { victoriesOf } from "./victories.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
 const VOICE_AGAIN = 60_000;
 // How long the first call with the name of a new player waits for its sound, in milliseconds:
 // Home Assistant records it as the game begins. A dart ends the wait as it ends the call.
 const NAME_WAIT = 1500;
+// And how long a saying waits for its sentence in one go: nobody throws then.
+const TAKE_WAIT = 3000;
 // How long the crowd is alone before the caller speaks, and how long the thumb stays that bans what
 // he said, in milliseconds.
 const CROWD_AHEAD = 500;
 // Of three jokes, one gets a laugh: dry ones die when somebody laughs at each of them.
 const LAUGHS = 1 / 3;
 const THUMB = 10_000;
+// The sounds of what the host says, in any language.
+const HOSTED = /^say_[a-z]+_host_/;
 // How long "Tap for sound" stays large, in milliseconds; the button says it from then on.
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
@@ -86,6 +97,13 @@ export const CALLER_CSS = `
   }
 `;
 
+// What comes in time, null for what doesn't.
+function orNothing(coming, wait = TAKE_WAIT) {
+  let late;
+  const waits = new Promise((done) => (late = setTimeout(done, wait, null)));
+  return Promise.race([coming, waits]).finally(() => clearTimeout(late));
+}
+
 export class CardCaller {
   constructor(card) {
     this.card = card;
@@ -108,6 +126,15 @@ export class CardCaller {
     // The saying that the thumb bans, and what hides it.
     this.said = null;
     this.thumb = null;
+    // Whether the pack has the words of the host, and what Home Assistant knows of this page.
+    this.hosts = false;
+    this.listener = new Listener();
+    // The legs whose sounds are on their way and that have had their music, as it comes once in a leg, whether
+    // this card has some playing, and the match that is celebrated.
+    this.fetched = null;
+    this.had = null;
+    this.lies = null;
+    this.celebrated = null;
   }
 
   get config() {
@@ -128,9 +155,30 @@ export class CardCaller {
     return !this.card.preview && Boolean(this.config.caller || this.card._showtime.hears);
   }
 
+  // Whether the calls have a show around them now: whatever decides that, decides it here. Without the calls of
+  // the results, it would build up to nothing.
+  get shows() {
+    return Boolean(this.config.call_show) && this.config.call_results !== false;
+  }
+
+  // Whether somebody at the board goes by the words, as they can't see it: whoever wants to hear each dart, the
+  // route or the target. Nothing may make them late, and nothing is left out of them.
+  get aids() {
+    const { call_route: route, call_target: target } = this.config;
+    return Boolean(dartCalls(this.config)) || route === true || target === true;
+  }
+
   // Whether nothing can speak here: neither the browser nor a pack.
   get dumb() {
     return callerAudio.voice === false && !this.voice && !this.coming;
+  }
+
+  // Whether somebody hears here what the host says: not in the voice of a pack that lacks his words.
+  get hears() {
+    const { caller, call_sayings: sayings } = this.config;
+    const words = !this.voice || this.hosts;
+    const seen = !this.card.preview && document.visibilityState !== "hidden";
+    return Boolean(caller && sayings) && seen && callerAudio.unlocked && !this.dumb && words;
   }
 
   t = (key) => this.card._t(key);
@@ -193,7 +241,9 @@ export class CardCaller {
     clearTimeout(this.tapping);
     if (this.parts) this.parts.tap.hidden = true;
     this.offer(null);
+    this.quiet();
     this.listen(false);
+    this.listener.hears(null, null);
   }
 
   // Somebody looks at the page again, or for the first time.
@@ -208,7 +258,7 @@ export class CardCaller {
     if (callerAudio.unlocked && this.wants) {
       if (this.config.caller && this.config.call_sounds) {
         readyCrowd();
-        if (this.config.call_sayings) loadReactions();
+        if (this.config.call_sayings || this.config.call_show) loadReactions();
       }
       this.follow();
     }
@@ -250,6 +300,7 @@ export class CardCaller {
       this.tapping = setTimeout(() => (tap.hidden = true), TAP_HINT);
     }
     if (!waits) tap.hidden = true;
+    this.listener.hears(this.card._hass.connection, this.hears ? this.card._deviceId : null);
   }
 
   // Taps -----------------------------------------------------------------------------------------
@@ -338,6 +389,7 @@ export class CardCaller {
     }
     if (this.pack !== pack) return;
     this.voice = voice;
+    this.hosts = Boolean(voice) && [...voice.sounds.keys()].some((key) => HOSTED.test(key));
     this.lacks = !voice;
     this.coming = null;
     this.ahead();
@@ -360,7 +412,10 @@ export class CardCaller {
   // What a new state of the game means for the calls; `more` are those of the tournament, which
   // tell of the next match before it begins.
   announce(previous, current, more) {
-    if (!this.config.caller || !callerAudio.unlocked || this.card.preview) return;
+    if (!this.config.caller || !callerAudio.unlocked || this.card.preview) {
+      this.quiet();
+      return;
+    }
     this.follow();
     const board = this.card._deviceId;
     const news = previous && newsOf(previous, current);
@@ -368,62 +423,156 @@ export class CardCaller {
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     const saying = this.saying(news, current);
-    if (saying) calls.push(saying);
-    if (saying || calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
+    // The host speaks before the game begins, all others once everything is said.
+    const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
+    if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);
+    this.direct(current);
+    if (saying || calls.some(({ kind }) => kind === "fanfare" || RESULTS.includes(kind))) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
       hushCrowd();
       this.offer(null);
     }
     const plays = ({ begun, mode, darts }) => [begun, mode, mode === "idle" && darts > 0].join();
     if (previous && plays(previous) !== plays(current)) this.ahead();
+    const fresh = unsaid(board, this.card._hass.states, calls);
+    // The sentence in one go is on its way while he still says what comes before it.
+    if (fresh.includes(saying)) Object.assign(saying, { take: this.take(saying), told: Date.now() });
     callerTurns.follow(board, current, {
       news,
-      calls: unsaid(board, this.card._hass.states, calls),
+      calls: this.staged(fresh, current),
       say: (call) => this.say(call),
     });
   }
 
+  // The calls as the show has them.
+  staged(calls, current) {
+    if (!this.shows) return calls;
+    return calls.map((call) => directed(call, current, this.aids)).filter(Boolean);
+  }
+
+  // What a new state of the game means for what sounds behind the calls: the music under the end of a match,
+  // and that of its winner, which ends as soon as another match begins or the last dart was none after all.
+  direct(current) {
+    const { shows, volume, story } = this;
+    const leg = `${current.match} ${current.leg}`;
+    story.follow(this.card._state("practice")?.attributes ?? {}, this.card._state("tournament"));
+    if (this.celebrated !== null && (!shows || this.celebrated !== current.match || !isOver(current))) this.quiet(1);
+    if (this.lies || this.celebrated !== null) desk.loud(volume);
+    const music = !isModest(navigator) && !onCast() && !this.aids;
+    const files = shows ? soundsOfShow(current, story.piece) : [];
+    if (files.length && this.fetched !== leg) {
+      this.fetched = leg;
+      // One piece of the band at a time: each of them takes five megabytes once it is decoded.
+      for (const { file } of BANDS) if (!files.includes(file)) callerVoice.show.delete(file);
+      for (const file of files) if (music || file !== BED.file) showSound(file).catch(() => {});
+    }
+    const bed = shows && music ? bedOf(current) : "goes";
+    if (bed === "lies" && this.had !== leg) {
+      // Once in a leg. Where it came too late to be heard, as over a slow network, the next visit has it.
+      const asked = (this.lies = {});
+      desk.bed(BED, volume).then((sounds) => {
+        if (this.lies !== asked) return;
+        if (sounds) this.had = leg;
+        else this.lies = null;
+      });
+    }
+    if (bed === "breaks") this.had = leg;
+    if (bed === "breaks") this.lift();
+    if (bed === "goes") this.lift(isOver(current) ? undefined : 1);
+  }
+
+  // What the match has been so far, which every card of the board shares.
+  get story() {
+    return victoriesOf(this.card._deviceId);
+  }
+
+  // The music under the game goes, where it is that of this card: another board may have its own.
+  lift(seconds) {
+    if (this.lies) desk.lift(seconds);
+    this.lies = null;
+  }
+
+  // And all of it goes, also that of a winner. Whatever ends the caller ends it with him: somebody edits the
+  // dashboard or switches him off, the connection is lost, or the card leaves the page.
+  quiet(seconds) {
+    this.lift(seconds);
+    if (this.celebrated !== null) desk.clear(seconds);
+    this.celebrated = null;
+  }
+
   // What the integration lets the caller say besides, for a card that wants to hear it.
-  saying(news, { names }) {
+  saying(news, { seats }) {
     const { call_sayings: wanted, teasing } = this.config;
+    followConnection(this.card._hass.connection);
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     if (!told || (told.teases && teasing === false)) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
-    return { kind: "saying", say: told.say, name: names[told.seat] ?? "" };
+    const kind = OPENING.includes(told.moment) ? "opening" : "saying";
+    const nameOf = (seat) => seats.find(({ player }) => player === seat)?.name ?? "";
+    return { kind, say: told.say, who: { name: nameOf(told.seat), other: nameOf(told.other), ...told.places }, fact: told.id };
   }
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
   // its own for the moment. A pack says it in its own voice or not at all: then the crowd may still
-  // clap, but nobody laughs or groans at a player without a joke.
-  async aside({ say, name }) {
+  // clap for a throw, but nobody laughs or groans at a player without a joke, and nothing that the
+  // host says is anything without his words.
+  async aside({ say, who, take: coming, told }) {
     const { voice, volume } = this;
     const { context } = callerAudio;
     const { round } = callerVoice;
-    const { _hass: hass, _deviceId: device } = this.card;
-    // The words of the language that the pack speaks, or the browser's voice.
-    const speaks = voice?.language ?? language(hass);
-    const saying = (await sayingBook(hass, device, speaks)).get(say[speaks]);
-    if (!saying || round !== callerVoice.round || callerVoice.sounded >= this.landed) return;
+    // A film may begin while he waits, also for the crowd: he doesn't talk into it.
+    const over = () => round !== callerVoice.round || callerVoice.sounded >= this.landed;
+    const saying = await this.sentence(say);
+    if (!saying || over()) return;
     const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
-    const sounds = voice && context ? sayingSounds(saying, name) : [];
-    const spoken = sounds.every((sound) => voice?.sounds.has(sound));
-    const crowd = reacts && (spoken || saying.crowd === "applause") ? saying.crowd : null;
+    const sounds = voice && context ? sayingSounds(saying, who) : [];
+    // Nobody waits longer than that since it was told.
+    const take = await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now()));
+    if (over()) return;
+    const spoken = take || sounds.every((sound) => voice?.sounds.has(sound));
+    const claps = saying.crowd === "applause" && !saying.moment.startsWith("host_");
+    const crowd = reacts && (spoken || claps) ? saying.crowd : null;
     const first = CROWD_FIRST.includes(crowd);
     if (first) {
       react(crowd, volume);
       await new Promise((done) => setTimeout(done, CROWD_AHEAD));
-      if (round !== callerVoice.round) return;
+      if (over()) return;
     }
     if (spoken) {
       this.offer(saying);
-      const words = sayingWords(saying, name);
+      const words = sayingWords(saying, who);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
-      const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
+      const plan = take ? [{ url: take }] : sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
       const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
       await (sounds.length ? playCall(plan, "", how) : sayWords(words, this.lang, volume * level, tone));
     }
     if (crowd && !first && round === callerVoice.round) react(crowd, volume);
+  }
+
+  // A saying in the language that the pack speaks, or the browser's voice.
+  async sentence(say) {
+    const { _hass: hass, _deviceId: device } = this.card;
+    const speaks = this.voice?.language ?? language(hass);
+    return (await sayingBook(hass, device, speaks)).get(say[speaks]);
+  }
+
+  // The address of a saying as one sentence, where a name would stand between its parts. Home
+  // Assistant has said it now or keeps it from another evening, and its sound is here already; null
+  // where there is none, and then the parts speak.
+  async take({ say, who, fact }) {
+    const { voice, pack } = this;
+    const { context } = callerAudio;
+    const { _hass: hass, _deviceId: device_id } = this.card;
+    try {
+      const saying = voice?.names && context && (await this.sentence(say));
+      if (!saying || sayingSounds(saying, who).length < 2 || callerVoice.sounded >= this.landed) return null;
+      const { url } = await hass.callWS({ type: "homedarts/voice_take", device_id, pack, fact });
+      if (url) await loadSound(url, this.fetch, context);
+      return url;
+    } catch {
+      return null;
+    }
   }
 
   // The thumb that bans a saying shows for a while, or no longer.
@@ -436,7 +585,7 @@ export class CardCaller {
     ban.hidden = !shows;
     if (!shows) return;
     ban.textContent = "👎";
-    ban.title = fill(this.t("saying_ban"), { words: saying.say.replace("{name}", "…") });
+    ban.title = fill(this.t("saying_ban"), { words: sayingWords(saying, {}) });
     ban.setAttribute("aria-label", ban.title);
     this.thumb = setTimeout(() => this.offer(null), THUMB);
   }
@@ -461,27 +610,99 @@ export class CardCaller {
   // not. The crowd leaves its place to the sound of a film or of a skin.
   say(call) {
     this.greeting = null;
-    const { lang, voice, volume } = this;
+    const { volume } = this;
     if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
-    if (call.kind === "saying") return this.aside(call);
-    const words = callerText(call, this.t);
-    const { context } = callerAudio;
-    if (!voice || !context) return sayWords(words, lang, volume);
-    const has = (key) => voice.sounds.has(key);
-    const missing = voice.names ? callNames(call).filter((name) => !has(name)) : [];
-    if (missing.some((name) => !this.missed.has(name))) return this.waitFor(missing, call);
-    if (missing.length) this.lacks = true;
-    const said = callerSounds(call, has, this.t);
+    if (["saying", "opening"].includes(call.kind)) return this.aloud(() => this.aside(call));
+    const { round } = callerVoice;
+    if (call.pause) return this.later(call.pause, { ...call, pause: 0 });
+    const { voice } = this;
+    if (voice && callerAudio.context) {
+      const missing = this.namesMissing(call);
+      if (missing.some((name) => !this.missed.has(name))) return this.waitFor(missing, call);
+      if (missing.length) this.lacks = true;
+    }
+    const parts = this.partsOf(call);
+    if (!parts) return null;
+    if (this.celebrates(call)) return this.win(call, parts);
+    const said = this.aloud(() => this.speak(parts, callerText(call, this.t), call));
+    if (!said || !call.crowd || !this.config.call_sounds) return said;
+    // The sound of a film for the leg comes instead of the crowd.
+    return said.then(() => (round === callerVoice.round && callerVoice.sounded < this.landed ? react(call.crowd, volume) : null));
+  }
+
+  // The names in a call that the pack has no sound for, though it records them.
+  namesMissing(call) {
+    const { voice } = this;
+    return voice.names && !call.whisper ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
+  }
+
+  // The parts of a call in the sounds of the pack, with words for what it lacks; null for a call that is
+  // left out then. Without a pack, it is said in words.
+  partsOf(call) {
+    const { voice } = this;
+    const words = [{ text: callerText(call, this.t) }];
+    if (!voice || !callerAudio.context) return words;
+    const said = callerSounds(call, (key) => voice.sounds.has(key), this.t);
     const sounds = voice.names ? inOneVoice(call, said) : said;
     if (!sounds && EXTRA_CALLS.includes(call.kind)) return null;
-    const parts = sounds ?? [{ text: words }];
+    const parts = sounds ?? words;
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
+    return parts;
+  }
+
+  // Says the parts of a call, or `words` where a sound of the pack doesn't come.
+  speak(parts, words, { kind, whisper }) {
+    const { fetch, lang, voice } = this;
+    const { context } = callerAudio;
+    const { volume: soft, ...tone } = whisper ? TONES.whisper : { volume: 1 };
+    const volume = this.volume * soft;
+    if (!voice || !context) return sayWords(words, lang, volume, tone);
     const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
-    const wait = callerAudio.voice === false && !passes(call.kind) ? { wait: SOUND_PATIENCE } : {};
-    const { fetch } = this;
+    const wait = callerAudio.voice === false && !passes(kind) ? { wait: SOUND_PATIENCE } : {};
     const playing = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
     playing.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
     return playing;
+  }
+
+  // Says something while everything behind it is quiet: at once where nothing sounds, as a browser wants the
+  // first words within the tap that switched the sound on.
+  aloud(speak) {
+    const { round } = callerVoice;
+    const room = desk.room();
+    const said = room ? room.then(() => (round === callerVoice.round ? speak() : null)) : speak();
+    // A call that was cut off leaves it quiet for the one that has begun since.
+    const back = () => (round === callerVoice.round || !callerTurns.speaking) && desk.back();
+    Promise.resolve(said).then(back, back);
+    return said;
+  }
+
+  // The same call after a silence, unless the game went on.
+  async later(pause, call) {
+    const { round } = callerVoice;
+    await new Promise((done) => setTimeout(done, pause));
+    return round === callerVoice.round ? this.say(call) : null;
+  }
+
+  // Whether a call is the victory in a match with its music. A film or a skin with sounds of its own for it
+  // takes the place of that, and so does the next match.
+  celebrates({ victory }) {
+    if (victory === undefined || callerAudio.context?.state !== "running") return false;
+    return callerVoice.sounded < this.landed && victory === this.card._callerState.match;
+  }
+
+  // Somebody has won the match. The name is a part of its own, after a breath.
+  win(call, [first, second]) {
+    const { round } = callerVoice;
+    const words = [callerText({ ...call, name: null }, this.t), `${call.name}!`];
+    const name = second?.sound ? second : { text: words[1] };
+    const parts = [first.text ? { text: words[0] } : first, ...(call.name && (first.text || second) ? [name] : [])];
+    this.celebrated = call.victory;
+    const say = async (part, index) => {
+      if (round !== callerVoice.round) return false;
+      await this.aloud(() => this.speak([part], words[index], call));
+      return round === callerVoice.round;
+    };
+    return desk.play(victorySheet(parts, this.config.call_sounds, this.story.won()), say, this.volume);
   }
 
   // The first call with the name of a new player waits a moment for its sound, once.

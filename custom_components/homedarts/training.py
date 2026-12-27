@@ -282,6 +282,8 @@ class TrainingSession:
         self._last: deque[dict[str, Any]] = deque(maxlen=UNDO_VISITS)
         # The darts of the current visit that an undo brought back; 0 without one.
         self._undone = 0
+        # The darts that were announced and then none, see withdrawn.
+        self._withdrawn = 0
 
     def restore(self, saved: dict[str, Any] | None) -> None:
         if not isinstance(saved, dict):
@@ -566,6 +568,7 @@ class TrainingSession:
 
     def _withdraw(self, observed: list[dict[str, Any]]) -> None:
         """Drop darts the board no longer reports, keeping the others' flags."""
+        before = self._players_darts()
         remaining = list(zip(self._active, self._tracked, self._counting, strict=True))
         flags = []
         for dart in observed:
@@ -574,6 +577,23 @@ class TrainingSession:
         self._active = list(observed)
         self._tracked = [tracked for tracked, _ in flags]
         self._counting = [counting for _, counting in flags]
+        self._withdrawn += before - self._players_darts()
+
+    def _players_darts(self) -> int:
+        return sum(not dart.get("bot") for dart in self.visit())
+
+    def withdrawn(self) -> int:
+        """How many darts of players were none since the last call, although they were
+        announced: they count for no visit, so they count for no day either."""
+        darts, self._withdrawn = self._withdrawn, 0
+        return darts
+
+    def make_room(self, darts: int) -> None:
+        """The visit is entered as its score, with so many darts: those entered one by
+        one beyond them are none, and the visit goes on with the others."""
+        gone = self.visit_slots()[darts:]
+        self._withdraw([d for slot, d in enumerate(self._active) if slot not in gone])
+        self._full = self._full and darts >= 3
 
     def baseline(
         self, state: dict[str, Any], now: datetime, announce: bool = False

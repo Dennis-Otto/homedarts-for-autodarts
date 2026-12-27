@@ -23,7 +23,16 @@ from custom_components.homedarts.tournament import (
     Tournament,
 )
 
-from .local_helpers import S20, T20, board, entity_id, record, setup_local, state
+from .local_helpers import (
+    S20,
+    T20,
+    board,
+    entity_id,
+    record,
+    setup_local,
+    state,
+    switch,
+)
 from .test_games import NOW, play, takeout
 from .test_tournament_boards import CHECKOUT, D20, S1, boards, fired, names, start
 from .test_tournament_formats import ENDED, drawn, result
@@ -567,3 +576,32 @@ async def test_undo_takes_a_wrong_result_back(hass, aioclient_mock, freezer):
     freezer.tick(timedelta(seconds=60))
     await pass_pause(hass, 0)
     assert tournament(hass).attributes["current"]["match"] == 1
+
+
+async def test_a_score_typed_first_comes_back_like_a_visit(
+    hass, aioclient_mock, freezer
+):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await switch(hass, "practice_manual_entry", True)
+    await action(
+        hass, "start_tournament", players=["Alex", "Sam", "Kim"], game="101", legs=1
+    )
+    await throw(hass, coordinator, T20, S1, D20)
+    freezer.tick(timedelta(seconds=19))
+    await pass_pause(hass, 0)
+    await action(hass, "enter_visit", score=26)
+    await throw(hass, coordinator, S20)
+    events = record(hass, coordinator)
+
+    def offered() -> bool:
+        practice = hass.states.get(entity_id(hass, "sensor", "practice_remaining"))
+        return practice.attributes["undo"]
+
+    for score in (20, 26):
+        assert offered()
+        await action(hass, "undo_visit")
+        assert events[-1][0] == "visit_undone" and events[-1][1]["score"] == score
+    # The match before it stays as it ended.
+    assert not offered()
+    assert tournament(hass).attributes["current"]["match"] == 2

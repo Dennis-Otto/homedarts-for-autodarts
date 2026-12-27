@@ -83,7 +83,7 @@ Home Assistant keeps the best value of every record and fires `personal_best` wh
 - **Training streak:** the days in a row with at least one dart. Today does not break it; a whole day without darts does. The [training reminder](automations.md#training-reminder) blueprint reminds you in the evening of a day without darts.
 - **Daily goal:** set *Daily goal* to the darts you want to throw every day. The training card shows a bar towards it, and `daily_goal_reached` fires once a day when you reach it; the training reminder reminds you while it is open.
 - The first value of each record sets it quietly; equal values do not count as new bests.
-- An [undone visit](games.md#corrections-and-darts-entered-by-hand) takes back the personal bests it set, so a misread 180 is no record once corrected; its darts still count for the day, the streak and the daily goal.
+- An [undone visit](games.md#corrections-and-darts-entered-by-hand) takes back the personal bests it set, so a misread 180 is no record once corrected; its darts are the current visit again and still count for the day, the streak and the daily goal. A dart counts for the day once: one that the next undo takes away for good leaves it, and so does one that the board takes back, such as a dart that fell out. The goal is announced once a day all the same, also when the dart that reached it has to be thrown again; only a higher goal that you set is announced anew.
 
 [The records in detail](entities.md#personal-bests-streak-and-daily-goal) · [Which legs count for which record](how-it-works.md#records-and-statistics)
 

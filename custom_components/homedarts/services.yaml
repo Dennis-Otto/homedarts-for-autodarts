@@ -230,6 +230,10 @@ start_game:
       required: false
       selector:
         boolean: {}
+    last_round:
+      required: false
+      selector:
+        boolean: {}
     order:
       required: false
       selector:
@@ -270,6 +274,11 @@ start_game:
             - kind
             - even
             - tough
+    bot_name:
+      required: false
+      example: "Alex"
+      selector:
+        text:
     bot_level:
       required: false
       example: "60"

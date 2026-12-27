@@ -342,9 +342,9 @@ const sumOf = (found) => {
     ? `${count("error")} to repair, ${count("warning")} to look at, ${count("hint")} to consider`
     : "Nothing to complain about: every game, on every screen.";
 };
-function placeOf({ names, name: game, move, size, times }) {
+function placeOf({ names, name: game, move, size, page, times }) {
   const more = names.length > 1 ? ` and ${names.length - 1} more` : "";
-  return [game && `${game}${more}, move ${(move ?? 0) + 1}`, size, times > 1 && `${times} times`].filter(Boolean).join(", ");
+  return [game && `${game}${more}, move ${(move ?? 0) + 1}`, size, page && `page ${page}`, times > 1 && `${times} times`].filter(Boolean).join(", ");
 }
 
 // What a check without a graphics card, such as on a runner of GitHub, has seen of a skin.

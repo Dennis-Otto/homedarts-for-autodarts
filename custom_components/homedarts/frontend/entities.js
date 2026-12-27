@@ -116,6 +116,8 @@ export const SCOREBOARD_DEFAULTS = {
   call_sounds: true,
   // What the caller says besides the numbers, as the people at the board chose it, see sayings.py.
   call_sayings: true,
+  // The end of a match as a show: music, silence before the last darts, and a band for whoever wins.
+  call_show: true,
   call_match: true,
   // In percent, beside the volume of the device.
   caller_volume: 100,
@@ -300,6 +302,7 @@ export const SCOREBOARD_KEYS = {
   bullOffDistance: "switch.practice_bull_off_distance",
   teams: "switch.practice_teams",
   threeInABed: "switch.practice_three_in_a_bed",
+  lastRound: "switch.practice_last_round",
   // The bot for the new game screen, and whether darts can be entered by hand.
   botLevel: "number.practice_bot_level",
   botKind: "select.practice_bot",

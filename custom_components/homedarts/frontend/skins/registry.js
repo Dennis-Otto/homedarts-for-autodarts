@@ -6,7 +6,7 @@
 import { Live } from "./live.js";
 import { settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "pictures", "pages"];
 const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
 const API = 1;
@@ -100,7 +100,9 @@ class Skin {
 }
 
 export class Registry {
-  constructor(load = (address) => import(address)) {
+  // `games` are the names of the games that the card knows.
+  constructor(load = (address) => import(address), games = []) {
+    this.games = games;
     this.known = new Map();
     // The looks of the cards on the page.
     this.looks = new Set();
@@ -222,6 +224,10 @@ export class Registry {
     if (parts.moment !== undefined && typeof parts.moment !== "function") {
       this.hint(skin, "moment has to be a function: moment(event, state, ui)");
       skin.parts = { ...parts, moment: undefined };
+    }
+    for (const [game, file] of Object.entries(parts.pictures ?? {})) {
+      if (typeof file !== "string") this.hint(skin, `pictures.${game} has to be the name of a file`);
+      if (!this.games.includes(game)) this.hint(skin, `pictures.${game} is no game of this HomeDarts${meant(game, this.games)}`);
     }
     if (/@font-face/.test(parts.styles ?? "")) this.hint(skin, "@font-face in styles does nothing: use fonts");
     if (/@property/.test(parts.styles ?? "")) this.hint(skin, "@property in styles does nothing: move something that every browser knows, such as stroke-dashoffset");

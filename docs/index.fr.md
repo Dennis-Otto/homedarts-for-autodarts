@@ -98,7 +98,7 @@ HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec
 
     ---
 
-    Des tournois de trois à 32 joueurs, en poule unique avec un classement, en élimination directe, en double élimination ou en poules suivies d'une élimination directe, sur une cible ou sur plusieurs cibles à la fois, et un bot qui s'adapte à vous contre qui jouer au X01 et au Cricket.
+    Des tournois de trois à 32 joueurs, en poule unique avec un classement, en élimination directe, en double élimination ou en poules suivies d'une élimination directe, sur une cible ou sur plusieurs cibles à la fois, et un bot qui s'adapte à vous et joue avec vous au X01, au Cricket et aux jeux de soirée.
 
     [:octicons-arrow-right-24: Tournaments](games.md#tournaments) · [The bot](games.md#playing-against-the-bot)
 

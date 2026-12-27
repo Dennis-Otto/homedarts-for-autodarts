@@ -14,6 +14,10 @@ const WORDS = [
   { id: "en_bust_02", moment: "bust", cheek: "nice", mood: "whisper", say: "Hush now.", crowd: "groan" },
   { id: "en_good_01", moment: "good", cheek: "nice", mood: "excited", say: "Lovely stuff!", crowd: "applause" },
   { id: "en_wait_01", moment: "wait", cheek: "nice", mood: "teasing", say: "{name}? It's your throw." },
+  { id: "en_host_match_01", moment: "host_match", cheek: "nice", mood: "calm", say: "{name} against {other}. I'm neutral." },
+  { id: "en_host_match_02", moment: "host_match", cheek: "nice", mood: "excited", say: "The sequel!", crowd: "applause" },
+  { id: "en_host_welcome_07", moment: "host_welcome", cheek: "nice", mood: "happy", say: "Good evening, {room}! It's a lovely night." },
+  { id: "en_host_next_01", moment: "host_next", cheek: "nice", mood: "happy", say: "One more?" },
 ];
 const GERMAN = [{ id: "de_bust_01", moment: "bust", cheek: "nice", mood: "calm", say: "Einmal alles zurück, bitte." }];
 
@@ -59,7 +63,10 @@ class Context {
     return { file, sampleRate: 1000, length: 500, numberOfChannels: 1, getChannelData: () => [0, 0.5, 0] };
   }
 }
-const file = (url) => ({ ok: true, arrayBuffer: async () => ({ file: String(url).split("/").pop().split("?")[0], slice: (from) => from }) });
+const file = (url) => {
+  const bytes = { file: String(url).split("/").pop().split("?")[0], slice: () => bytes };
+  return { ok: true, arrayBuffer: async () => bytes };
+};
 
 // A page on which nobody has switched the caller on yet.
 function anew() {
@@ -94,15 +101,16 @@ const AS_YOU_WERE = saying(100, "bust", { en: "en_bust_01", de: "de_bust_01" }, 
 const dart = (id) => ({ id, visit: 1, seat: 1, type: "dart", dart: 1, bed: "S5", points: 5 });
 
 // A scoreboard whose caller is on, with the answers of Home Assistant and what it was asked.
-async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, refuse = false } = {}) {
+async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, refuse = false, take = () => ({ url: null }) } = {}) {
   const asked = [];
   const hass = {
     ...makeHass({ states: { ...READY, ...x01([]) } }),
     fetchWithAuth: async (url) => file(url),
     callWS: async (message) => {
-      if (message.type.includes("saying")) asked.push(message);
+      if (message.type.includes("saying") || message.type.endsWith("take")) asked.push(message);
       if (refuse) throw new Error("away");
       if (message.type === "homedarts/voice_pack") return pack;
+      if (message.type === "homedarts/voice_take") return take();
       if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, sayings: words[message.language] };
       return {};
     },
@@ -138,6 +146,16 @@ test("a saying of the board is said in the browser's voice, as its mood wants it
   assert.deepEqual(heard.slice(1), ["crowd-groan.mp3", "Hush now."]);
   assert.equal(speech.last.volume, TONES.whisper.volume);
   assert.equal(asked.length, 1);
+  card.remove();
+});
+
+test("the bot is called by its first name, without the word behind it", async () => {
+  const words = { en: [...WORDS, { ...WORDS[0], id: "en_bot_up_01", say: "Wake up, {name}." }] };
+  const { card, shows } = await scoreboard({}, { words });
+  const bot = { ...SCORES[1], name: null, bot: true, bot_name: "Nora" };
+  const says = (seat) => saying(99 + seat, "bot_up", { en: "en_bot_up_01" }, { seat });
+  await shows(x01([says(2)], { scores: [SCORES[0], bot] }));
+  assert.equal(heard[0], "Wake up, Nora.");
   card.remove();
 });
 
@@ -205,7 +223,7 @@ test("whoever laughs late, or after the next dart, isn't heard", async (t) => {
   assert.deepEqual(crowd(), ["crowd-groan.mp3"]);
   card.remove();
   anew();
-  const { card: other } = await scoreboard({ call_sayings: false });
+  const { card: other } = await scoreboard({ call_sayings: false, call_show: false });
   assert.equal(callerVoice.sounds.size, 0);
   other.remove();
 });
@@ -251,19 +269,46 @@ test("a card that doesn't want it says nothing, nor teases whoever is not to be 
 
 test("nobody is asked for who corrects a dart or sets up a game", async () => {
   const wait = saying(100, "wait", { en: "en_wait_01" }, { seat: 2 });
-  for (const [busy, words] of [
-    [{ _pick: { dart: 1 } }, []],
-    [{ _lobby: { players: [], games: [] } }, []],
-    [{}, ["Sam? It's your throw."]],
+  const more = saying(100, "host_next", { en: "en_host_next_01" });
+  for (const [busy, told, words] of [
+    [{ _pick: { dart: 1 } }, wait, []],
+    [{ _lobby: { players: [], games: [] } }, wait, []],
+    [{ _lobby: { players: [], games: [] } }, more, []],
+    [{}, wait, ["Sam? It's your throw."]],
+    [{}, more, ["One more?"]],
   ]) {
     anew();
     const { card, shows } = await scoreboard();
     // What the card draws for it is not the matter here.
     card._caller.card = Object.assign(Object.create(card), busy, { _hass: card._hass });
-    await shows(x01([wait]));
+    await shows(x01([told]));
     assert.deepEqual(heard, words);
     card.remove();
   }
+});
+
+test("the host says who plays before the game begins, and ends with the first throw", async () => {
+  const { card, shows, ban } = await scoreboard();
+  const plays = { ...saying(100, "host_match", { en: "en_host_match_01" }, { seat: 2 }), visit: 2, other: 1 };
+  await shows(x01([plays], { match: 2, visit_id: 2, fresh: true }));
+  assert.deepEqual(heard, ["Sam against Alex. I'm neutral."]);
+  assert.equal(ban.title, "Never again: … against …. I'm neutral.");
+  await ends();
+  await sleep(2 * BREATH);
+  assert.match(heard.at(-1), /game on/i);
+  await ends();
+  // Heard already, or after the first dart, it is over.
+  heard.length = 0;
+  await shows(x01([plays, { ...dart(101), visit: 2 }], { match: 2, visit_id: 2 }));
+  assert.ok(!heard.some((words) => words.includes("neutral")));
+  card.remove();
+  anew();
+  const late = await scoreboard();
+  await late.shows(x01([plays, { ...dart(101), visit: 2 }], { match: 2, visit_id: 2 }));
+  assert.ok(!heard.some((words) => words.includes("neutral")));
+  // The board knows the name of its room, and the card doesn't.
+  await late.shows(x01([{ ...saying(200, "host_welcome", { en: "en_host_welcome_07" }), visit: 3, places: { room: "Darts room" } }], { match: 3, visit_id: 3, fresh: true }));
+  assert.ok(heard.includes("Good evening, Darts room! It's a lovely night."), heard);
 });
 
 test("a film or a skin with sounds of its own takes the place of it", async () => {
@@ -320,6 +365,23 @@ test("a call from ten minutes ago is none for now, whatever the tablet's clock s
   }
 });
 
+test("what a connection that is back tells first is over", async (t) => {
+  const { card, shows } = await scoreboard();
+  const connection = Object.assign(new EventTarget(), { subscribeMessage: async () => () => {} });
+  card.hass = { ...card._hass, connection };
+  await settle();
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  connection.dispatchEvent(new Event("ready"));
+  // In a quiet home, no other state tells how late it is.
+  const wait = saying(100, "wait", { en: "en_wait_01" });
+  await shows(x01([wait]));
+  assert.deepEqual(heard, []);
+  t.mock.timers.tick(6000);
+  await shows(x01([wait, saying(200, "wait", { en: "en_wait_01" })]));
+  assert.deepEqual(heard, ["Alex? It's your throw."]);
+  card.remove();
+});
+
 const PACK = {
   recorded: true,
   names: true,
@@ -338,6 +400,86 @@ test("a voice pack says it in its own voice and language", async () => {
   card.remove();
 });
 
+// A pack that was recorded here, with the parts of a saying around the name, and what Home Assistant
+// answers when it is asked for the whole sentence.
+const PARTS = Object.fromEntries(["say_en_wait_01_1", "alex"].map((sound) => [sound, [`/media/${sound}.mp3`]]));
+const NAMED = { sounds: PARTS, recorded: true, names: true, language: "en" };
+const YOURS = saying(100, "wait", { en: "en_wait_01" });
+
+test("a saying with a name is one sentence where Home Assistant has it", async () => {
+  const { card, asked, shows } = await scoreboard({}, { pack: NAMED, take: () => ({ url: "/media/take.mp3" }) });
+  await shows(x01([YOURS]));
+  assert.deepEqual(heard, ["take.mp3"]);
+  assert.deepEqual(asked.find(({ type }) => type === "homedarts/voice_take"), { type: "homedarts/voice_take", device_id: card._deviceId, pack: "mine", fact: 100 });
+});
+
+test("without the whole sentence its parts are heard, also where it takes too long or fails", async (t) => {
+  for (const take of [() => ({ url: null }), () => Promise.reject(new Error("away")), () => new Promise(() => {})]) {
+    anew();
+    const { shows } = await scoreboard({}, { pack: NAMED, take });
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    await shows(x01([YOURS]));
+    t.mock.timers.tick(3000);
+    for (let turn = 0; turn < 6; turn += 1) await settle();
+    t.mock.timers.reset();
+    assert.deepEqual(heard.slice(0, 2), ["alex.mp3", "say_en_wait_01_1.mp3"]);
+  }
+});
+
+test("a whole sentence whose file is gone leaves its place to the parts", async () => {
+  const { card, shows } = await scoreboard({}, { pack: NAMED, take: () => ({ url: "/media/gone.mp3" }) });
+  const { fetchWithAuth } = card._hass;
+  card._hass.fetchWithAuth = async (url) => (String(url).includes("gone") ? { ok: false, status: 404 } : fetchWithAuth(url));
+  await shows(x01([YOURS]));
+  assert.deepEqual(heard.slice(0, 2), ["alex.mp3", "say_en_wait_01_1.mp3"]);
+});
+
+test("nobody talks into a film that begins while he waits, and pays for no sentence in one", async () => {
+  let answer;
+  const { asked, shows } = await scoreboard({}, { pack: NAMED, take: () => new Promise((done) => (answer = done)) });
+  await shows(x01([YOURS]));
+  callerVoice.sounded = Date.now() + 1;
+  answer({ url: "/media/take.mp3" });
+  for (let turn = 0; turn < 6; turn += 1) await settle();
+  assert.deepEqual(heard, []);
+  callerVoice.sounded = Infinity;
+  asked.length = 0;
+  await shows(x01([YOURS, { ...YOURS, id: 101 }]));
+  assert.deepEqual(asked, []);
+  assert.deepEqual(heard, []);
+});
+
+test("the whole sentence is on its way while he still says what comes before it", async (t) => {
+  // It needs longer than anybody waits, and is there all the same when its turn comes.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  let answer;
+  const { asked, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: { ...PARTS, 140: ["/media/140.mp3"] } }, take: () => new Promise((done) => (answer = done)) });
+  const visit = { id: 90, visit: 0, seat: 1, type: "visit", beds: ["T20", "T20", "S20"], scored: 140, marks: null, bust: false };
+  await shows(x01([visit, YOURS]));
+  assert.deepEqual(heard, ["140.mp3"]);
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_take").length, 1);
+  t.mock.timers.setTime(1_003_500);
+  answer({ url: "/media/take.mp3" });
+  await settle();
+  Context.last.onended();
+  for (let turn = 0; turn < 6; turn += 1) {
+    t.mock.timers.tick(400);
+    await settle();
+  }
+  assert.deepEqual(heard.slice(0, 2), ["140.mp3", "take.mp3"]);
+});
+
+test("a sentence that comes after the next dart is not said", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let answer;
+  const { shows } = await scoreboard({}, { pack: NAMED, take: () => new Promise((done) => (answer = done)) });
+  await shows(x01([YOURS]));
+  await shows(x01([YOURS, dart(200)]));
+  answer({ url: "/media/take.mp3" });
+  await settle();
+  assert.equal(heard.includes("take.mp3"), false);
+});
+
 test("what a pack lacks no other voice says: the crowd may clap, and laughs at nobody", async () => {
   const { card, shows } = await scoreboard({}, { pack: { ...PACK, language: null } });
   await shows(x01([LOVELY]));
@@ -345,6 +487,15 @@ test("what a pack lacks no other voice says: the crowd may clap, and laughs at n
   heard.length = 0;
   callerVoice.cheering = null;
   await shows(x01([LOVELY, saying(101, "bust", { en: "en_bust_02" })]));
+  await sleep(550);
+  assert.deepEqual(heard, []);
+  card.remove();
+});
+
+test("without the words of the host, nobody claps for them", async () => {
+  // A pack from before he had anything to say, or that was recorded for another room.
+  const { card, shows } = await scoreboard({}, { pack: { ...PACK, language: null } });
+  await shows(x01([saying(100, "host_match", { en: "en_host_match_02" })]));
   await sleep(550);
   assert.deepEqual(heard, []);
   card.remove();
@@ -501,12 +652,19 @@ test("every mood of the sayings has a tone, and every crowd a sound", () => {
 });
 
 test("the name of a player is a sound of its own between the parts", () => {
-  const of = (id, say) => sayingSounds({ id, say }, "Sam B.");
+  const who = { name: "Sam B.", other: "Lea" };
+  const of = (id, say) => sayingSounds({ id, say }, who);
   assert.deepEqual(of("a", "As you were."), ["say_a"]);
   assert.deepEqual(of("b", "{name}? It's your throw."), ["sam b.", "say_b_1"]);
   assert.deepEqual(of("c", "Final call: {name}!"), ["say_c_1", "sam b."]);
   assert.deepEqual(of("d", "Hey {name}, wake up."), ["say_d_1", "sam b.", "say_d_2"]);
-  assert.equal(sayingWords({ say: "Hey {name}, wake up." }, "$&"), "Hey $&, wake up.");
+  assert.deepEqual(of("e", "{name} against {other}. Good luck."), ["sam b.", "say_e_1", "lea", "say_e_2"]);
+  assert.deepEqual(of("f", "{name}. {other}. One board."), ["sam b.", "lea", "say_f_1"]);
+  assert.deepEqual(sayingSounds({ id: "en_host_welcome_07", say: "Good evening, {room}!" }, { room: "Darts room" }), ["say_en_host_welcome_07_1", "darts room"]);
+  // Whoever hasn't told the name of the room gets no "undefined".
+  assert.deepEqual(sayingSounds({ id: "en_host_welcome_07", say: "{room}!" }, {}), [undefined]);
+  assert.equal(sayingWords({ say: "Good evening, {room}!" }, {}), "Good evening, …!");
+  assert.equal(sayingWords({ say: "{other}, {name} wins." }, { name: "$&", other: "Lea" }), "Lea, $& wins.");
 });
 
 test("only the newest saying is news", () => {

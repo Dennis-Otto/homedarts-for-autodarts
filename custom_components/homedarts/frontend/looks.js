@@ -13,6 +13,8 @@ import { tileWords } from "./styles.js";
 import { hitLabel } from "./training.js";
 import {
   aimBeds,
+  botHunts,
+  botTitle,
   bullOffLeaders,
   bustText,
   dartWorths,
@@ -21,8 +23,10 @@ import {
   greatOf,
   highestCheckout,
   killerStep,
+  KNOWN_GAMES,
   over,
   pickedNumber,
+  pointsDecide,
   shotKey,
   targetText,
   WORLD_TARGETS,
@@ -33,6 +37,8 @@ import { planName, planOfferWords, planResultWords } from "./plans.js";
 
 const LOOK_TOOLS = {
   aimBeds,
+  botHunts,
+  botTitle,
   brightness,
   bullOffLeaders,
   bustText,
@@ -51,6 +57,7 @@ const LOOK_TOOLS = {
   highestCheckout,
   hitLabel,
   killerStep,
+  KNOWN_GAMES,
   language,
   LegacyContainers,
   onCast,
@@ -61,6 +68,7 @@ const LOOK_TOOLS = {
   planName,
   planOfferWords,
   planResultWords,
+  pointsDecide,
   shotKey,
   styles,
   targetText,
@@ -132,5 +140,10 @@ export function lookAhead(card, until) {
     end: stop,
     off: stop,
     away() {},
+    picture: () => null,
+    // How many milliseconds the card still waits for it.
+    get coming() {
+      return Math.max(until - Date.now(), 0);
+    },
   };
 }

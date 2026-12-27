@@ -59,6 +59,7 @@ const SINGLE_GAME_KEYS = [
   "select.practice_golf_holes",
   "number.practice_count_up_rounds",
   "switch.practice_bermuda_halve_on_miss",
+  "switch.practice_last_round",
   "select.practice_round_the_world_order",
   "number.practice_gotcha_target",
 ];
@@ -250,6 +251,7 @@ const STRATEGY_SCOREBOARD = [
   "caller_volume",
   "call_match",
   "call_sayings",
+  "call_show",
   "call_darts",
   "call_route",
   "call_target",

@@ -13,13 +13,14 @@ in Home Assistant, with the timers, the store and the events of a board.
 
 from __future__ import annotations
 
+import copy
 import random
 from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from .bot import BOT_DARTS, MIN_LEVEL, Bot, aim_dart
+from .bot import BOT_DARTS, MIN_LEVEL, Bot
 from .bull_log import BullOffLog
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
@@ -67,11 +68,11 @@ LIVE = "websocket"
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
-# How many visits the bot throws at once when a player throws while it is up: its
-# dart of the bull-off or the visit that ends a leg, and then the first visit of
-# the match or the leg, when it starts that as well. If that one wins the set, it can
-# start the next set, too.
-BOT_VISITS = 3
+# How many visits the bot throws at once at most when a player throws while it is up:
+# its dart of the bull-off or the visit that ends a leg, and then the first visit of the
+# match or the leg, when it starts that as well, also that of the next set; and in Killer
+# a dart that picks no number again and again, until one does.
+BOT_VISITS = 100
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 
@@ -111,6 +112,8 @@ class Reports(Protocol):
         now: datetime,
         booked: list[Event] | None = None,
     ) -> None: ...
+
+    def take_back(self) -> None: ...
 
     def checkpoint(self) -> dict[str, Any]: ...
 
@@ -187,6 +190,8 @@ class BoardGames:
         # Its darts can be seeded, for tests and the recording of the demo.
         self.bot = Bot(rng)
         self.practice.rival.rng = self.bot.rng
+        # The names are drawn by chance of their own, so they move no dart.
+        self.practice.bot_names.rng = copy.copy(self.bot.rng)
         self._reports = reports
         # Raised with every change of the training or the games, which the
         # coordinator then saves; the entities' data carries it.
@@ -372,6 +377,10 @@ class BoardGames:
         self.training.bull_mode = self.bull_mode
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
+        for _ in range(self.training.withdrawn()):
+            changed = True
+            self.records.take_back(now.date())
+            self._reports.take_back()
         # The weekly report and the personal bests before they count a
         # completed visit, to undo it.
         reports = self._reports.checkpoint() if completed else {}
@@ -389,7 +398,7 @@ class BoardGames:
                 attributes = {
                     **attributes,
                     "game": self.practice.kind,
-                    "name": self.practice.thrower_of(last),
+                    **self.practice.throws(last),
                 }
             if kind == "visit_completed":
                 # The game still has the visit as it followed it last.
@@ -581,8 +590,21 @@ class BoardGames:
         ]
 
     def silence(self, now: datetime) -> datetime | None:
-        """When the caller asks for the player at the board next, see Teller.due."""
+        """When the caller asks for the player at the board next, or for another game,
+        see Teller.due. Neither a tournament nor a training plan needs that: they go on by
+        themselves."""
+        director, _ = self._seat()
+        if self.practice.over and (director.running or self.plans.plan is not None):
+            return None
         return self.practice.facts.due(now)
+
+    def new_evening(self, now: datetime) -> None:
+        """Begins the evening of the board anew. The host says good night to the one that
+        ends, but not while a tournament goes on."""
+        director, _ = self._seat()
+        if not director.running:
+            self.practice.facts.end_evening(now)
+        self.practice.new_evening()
 
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""
@@ -708,16 +730,18 @@ class BoardGames:
         replaced = self.plans.follow(self.practice, now)
         if replaced:
             self._undo.clear()
-        return [
-            *(self._recorded(replaced, now) if replaced else []),
-            *self.life.follow(
-                self.practice,
-                stamp(now),
-                tournament=director.running and not director.waiting_at(board),
-                darts=darts,
-                idle=idle,
-            ),
-        ]
+        plays = director.running and not director.waiting_at(board)
+        events = self.life.follow(
+            self.practice, stamp(now), tournament=plays, darts=darts, idle=idle
+        )
+        # The match of a tournament is announced as such.
+        begins = any(
+            kind == "game_started" and not details["resumed"] and not plays
+            for kind, details in events
+        )
+        if begins:
+            self.practice.facts.open(now)
+        return [*(self._recorded(replaced, now) if replaced else []), *events]
 
     def follow_game(self, now: datetime) -> list[Announcement]:
         """The start and the end of the games after another board of a
@@ -1112,6 +1136,7 @@ class BoardGames:
         self.plans.rename(old, spelled)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
+        self.practice.bot_makes_room()
         self.sayings.rename(old, spelled)
         return {"old": old, "new": spelled, "merged": merged}
 
@@ -1134,21 +1159,26 @@ class BoardGames:
         bot_level: int | None = None,
         bot_adapts: bool = False,
         bot_mood: str | None = None,
+        bot_name: str | None = None,
         in_mode: str | None = None,
         out_mode: str | None = None,
         bull_mode: str | None = None,
         max_rounds: int | None = None,
         halve_on_miss: bool | None = None,
+        last_round: bool | None = None,
         order: str | None = None,
         target_score: int | None = None,
     ) -> None:
         """Set up a practice game in one step; unset values stay as they are.
         Double in and double out set the In and Out mode to double or straight.
         A fair start sets the start scores of an X01 game from the averages. A bot
-        that adapts to the players needs no level."""
+        that adapts to the players needs no level. It is another one than before, by
+        the name given or, where that is a player's or none, by one of its own."""
         practice = self.practice
+        bot, bot_before = practice.bot_names, practice.bot_name
         if names and not all(valid_name(name) for name in names):
             raise ActionRefused("invalid_player_name")
+        bot.wanted = clean_name(bot_name or "") or None
         for option, value in (
             ("double_out", double_out),
             ("double_in", double_in),
@@ -1157,6 +1187,7 @@ class BoardGames:
             ("teams", teams),
             ("three_in_a_bed", three_in_a_bed),
             ("bermuda_halve_on_miss", halve_on_miss),
+            ("last_round", last_round),
         ):
             if value is not None:
                 practice.set_option(option, value)
@@ -1190,9 +1221,6 @@ class BoardGames:
                 practice.set_start(index, own)
         practice.set_rounds(holes, rounds)
         practice.set_format(legs, sets)
-        # The players besides the bot, counted before a new level of the bot
-        # changes which seat is its own.
-        humans = practice.humans
         if bot_mood is not None:
             practice.rival.mood = bot_mood
         if bot_adapts:
@@ -1200,7 +1228,14 @@ class BoardGames:
             practice.bot_adapts, practice.bot_level = True, MIN_LEVEL
         elif bot_level is not None:
             practice.bot_adapts, practice.bot_level = False, bot_level
-        practice.play(game, len(names) if names else humans)
+        # Who names nobody else wants the bot in a party game only where it is asked for,
+        # if only by its name.
+        level = practice.bot_level if bot_level is None and bot.wanted else bot_level
+        invited = bot_adapts or bool(level)
+        practice.play(game, len(names) if names else None, bot=invited)
+        if practice.bot_name == bot_before:
+            practice.name_bot()
+        bot.wanted = None
 
     @property
     def match_on(self) -> bool:
@@ -1277,8 +1312,10 @@ class BoardGames:
         their recent average, and the bot by its level, which is its average, or by the
         middle of the players to whom it adapts."""
         practice = self.practice
-        # Players of a party game who get no seat here count for nobody.
-        humans = min(humans, MAX_PLAYERS - (bot_level != 0))
+        # Players of a party game who get no seat here count for nobody, and neither does
+        # a bot to whom they leave none.
+        humans = min(humans, MAX_PLAYERS)
+        bot_level = 0 if humans == MAX_PLAYERS else bot_level
         averages: list[float | None] = [
             practice.profiles.recent_average(name) for name in practice.names[:humans]
         ]
@@ -1350,6 +1387,7 @@ class BoardGames:
         except VisitRefused as err:
             raise ActionRefused(err.key, **err.placeholders) from err
         self.manual.extras = []
+        self.training.make_room(len(visit))
         for dart in visit:
             self.manual.add(dart, None, "manual")
 
@@ -1393,7 +1431,7 @@ class BoardGames:
             "score": points(darts, self.bull_mode),
             "segments": [dart["name"] or hit_key(dart) for dart in darts],
             "game": self.practice.kind,
-            "name": self.practice.thrower,
+            **self.practice.throws(),
         }
         return [("visit_undone", undone, "manual")]
 
@@ -1401,29 +1439,24 @@ class BoardGames:
 
     def bot_step(self) -> None:
         """The bot's next dart, or the end of its visit once it is over."""
-        if self._bot_done():
+        if not self._bot_throw():
             self.manual.end_visit()
-        else:
-            self._bot_throw()
 
-    def _bot_done(self) -> bool:
-        """Whether the bot's visit is over: its darts thrown, a bust or a win."""
-        snapshot = self.practice.snapshot()
-        thrown = self.manual.bot_darts()
-        if snapshot["bull_off"]:
-            return thrown >= 1
-        return bool(thrown >= BOT_DARTS or snapshot.get("bust") or snapshot["won"])
-
-    def _bot_throw(self) -> None:
-        bed, three_in_a_bed = aim_dart(self.practice.snapshot())
+    def _bot_throw(self) -> bool:
+        """The bot's next dart; False once its visit is over."""
+        practice = self.practice
+        aim = practice.bot_aim(self.manual.bot_darts())
+        if aim is None:
+            return False
         dart, position = self.bot.throw(
-            bed,
-            self.practice.bot_throws,
-            cricket=self.practice.cricket is not None,
-            three_in_a_bed=three_in_a_bed,
-            closer=self.practice.bot_closer,
+            aim.bed,
+            practice.bot_throws,
+            cricket=practice.bot_marks,
+            three_in_a_bed=aim.easy,
+            closer=practice.bot_closer,
         )
         self.manual.add(dart, position, "bot")
+        return True
 
     def _finish_bot(
         self, data: dict[str, Any], state: dict[str, Any], now: datetime
@@ -1431,8 +1464,7 @@ class BoardGames:
         """The bot throws the rest of its visit at once and ends it, before the
         new darts on the board count for the next player."""
         before = self.manual.held(state)
-        while not self._bot_done():
-            self._bot_throw()
+        while self._bot_throw():
             self._track(data, self.manual.apply(before), "bot", now)
         self.manual.end_visit()
         self._track(data, self.manual.apply(before), "bot", now)

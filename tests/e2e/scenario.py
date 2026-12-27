@@ -118,8 +118,9 @@ WARNING_RECORD = re.compile(
 )
 # Every file of the cards: the small module and those that the card module is made of.
 FRONTEND = MANIFEST.parent / "frontend"
-# The folders of it that are modules of their own beside that of the cards.
-PARTS = ("skins", "show", "tricks")
+# The folders of it that are modules of their own beside that of the cards, and the file of the
+# pictures of the games.
+PARTS = ("skins", "show", "tricks", "pictures")
 
 # Unique ID suffix -> platform of the entities a three-camera board must create.
 ENTITIES = {
@@ -1564,7 +1565,9 @@ class Scenario:
 
         # A match against the bot: it throws half a second after each dart.
         await self.service("number", "set_value", "practice_bot_delay", value=0.5)
-        await self.start_game(game="301", players=["Alex"], bot_level=120)
+        await self.start_game(
+            game="301", players=["Alex"], bot_level=120, bot_name="Nora"
+        )
         await self.expect_states(
             {"practice_remaining": "301", "practice_bot_level": "120"}
         )
@@ -1587,7 +1590,7 @@ class Scenario:
             if item["event_type"] == "dart_detected" and item.get("bot")
         ]
         check(
-            len(bot) == 3 and all(item["name"] is None for item in bot),
+            [(item["name"], item["bot_name"]) for item in bot] == [(None, "Nora")] * 3,
             f"Unexpected darts of the bot: {bot}",
         )
         scores = (await self.state("practice_remaining"))["attributes"]["scores"]
@@ -1618,7 +1621,7 @@ class Scenario:
             ),
             (
                 "Play 501 for alex against the bot",
-                "Game on: 501 with Alex and the bot.",
+                "Game on: 501 with Alex and {bot}.",
             ),
             (
                 "Starte das Spiel Cricket für Alex und Sam",
@@ -1627,6 +1630,9 @@ class Scenario:
         ]
         for text, answer in spoken:
             said = await self.say(text)
+            # The bot drew a name for this match, and Assist calls it by that.
+            attributes = (await self.state("practice_remaining"))["attributes"]
+            answer = answer.format(bot=(attributes.get("bot") or {}).get("name"))
             check(said == answer, f"Assist answered {said!r} to {text!r}")
         await self.expect_states(
             {"practice_game": "cricket", "practice_bot_level": "0"}
@@ -1703,10 +1709,10 @@ class Scenario:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
-        language, and is compressed but on no page yet. Three modules beside it hold what
-        draws the skins, what plays at the big moments and the pictures of party fun, and
-        the sounds of the crowd are files of their own. The small module is a dashboard
-        resource too, which Home Assistant Cast loads from its own origin."""
+        language, and is compressed but on no page yet. Four modules beside it hold what
+        draws the skins, what plays at the big moments, the pictures of party fun and those
+        of the games, and the sounds of the crowd are files of their own. The small module
+        is a dashboard resource too, which Home Assistant Cast loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
             path.relative_to(FRONTEND).as_posix(): path.read_bytes()
@@ -1718,7 +1724,7 @@ class Scenario:
         folder = f"/homedarts/{version}-{hashlib.sha256(content).hexdigest()[:8]}"
         url = f"{folder}/homedarts-card.js"
         strategy_url = f"{folder}/homedarts-strategy.js"
-        # The modules beside it, each with the files of one folder.
+        # The modules beside it, each with the files of one folder, or a file alone.
         beside = {f"{folder}/homedarts-{part}.js": part for part in PARTS}
         sources = {}
         for address in (url, strategy_url, *beside):

@@ -48,6 +48,7 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/board.py
           - custom_components/homedarts/bot.py
+          - custom_components/homedarts/bot_names.py
           - custom_components/homedarts/brackets.py
           - custom_components/homedarts/bull_log.py
           - custom_components/homedarts/checkout.py
@@ -64,6 +65,7 @@
           - custom_components/homedarts/modes.py
           - custom_components/homedarts/moments.py
           - custom_components/homedarts/party.py
+          - custom_components/homedarts/party_bot.py
           - custom_components/homedarts/plans.py
           - custom_components/homedarts/practice.py
           - custom_components/homedarts/rival.py
@@ -107,6 +109,7 @@
           - custom_components/homedarts/summary.py
           - custom_components/homedarts/evening.py
           - custom_components/homedarts/clock.py
+          - custom_components/homedarts/host.py
           - custom_components/homedarts/sayings.py
           - custom_components/homedarts/sayings/*.json
           - custom_components/homedarts/standing.py
@@ -124,16 +127,20 @@
           - custom_components/homedarts/elevenlabs.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
+          - custom_components/homedarts/listeners.py
           - custom_components/homedarts/moods.py
           - custom_components/homedarts/pack_*.py
           - custom_components/homedarts/spelling.py
           - custom_components/homedarts/takes.py
+          - custom_components/homedarts/voice_names.py
           - custom_components/homedarts/voice_recorder.py
           - custom_components/homedarts/voice_budget.py
+          - custom_components/homedarts/voice_takes.py
           - custom_components/homedarts/voices.py
           - custom_components/homedarts/websocket.py
           - tests/frontend/**
           - tests/test_card*.py
+          - tools/sounds/**
 "area: blueprints":
   - changed-files:
       - any-glob-to-any-file:

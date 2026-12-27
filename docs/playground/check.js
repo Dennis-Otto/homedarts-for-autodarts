@@ -25,6 +25,10 @@ const GLANCE = 2 * SMALL.tv;
 const PARTY = 4;
 // Less than this of a text says nothing any more.
 const HARDLY = 0.4;
+// A picture of a game that is wider than this has more than any screen shows, and one whose sides
+// differ by more than this part isn't square.
+const LARGE_PICTURE = 400;
+const SKEWED = 0.1;
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
 const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
 const LARGE_TEXT = 24;
@@ -36,6 +40,8 @@ const MARK = "homedarts-check";
 const HOSTILE = [`<b ${MARK}>B</b>`, `" ${MARK}="`, `' ${MARK}='`, "</div></section>", "<!--", "&lt;", "${1}", "\\u003cb"];
 
 const BROKEN = /\b(?:undefined|NaN|Infinity)\b|\[object \w+\]/;
+
+const SCROLLS = /^(?:auto|scroll)$/;
 
 const ADDRESSES = /\bhttps?:\/\/[^\s"'`)]+/g;
 
@@ -72,26 +78,30 @@ function opacityOf(element, room, window) {
 
 // The side on which a text is cut off, by the scene or by something in it that hides what is
 // beyond it; null where all of it shows, or where it ends in dots on purpose. A browser makes
-// dots only in the block that the text stands in, not in one around it.
-function cutOff({ parent, box }, room, window) {
+// dots only in the block that the text stands in, not in one around it. In a page, somebody can
+// scroll to what is further down, and sideways in a part of it.
+function cutOff({ parent, box }, room, window, scrolls) {
   let block = null;
   // Dots say that a text goes on, and nothing about half a line.
   let dots = false;
+  let [wide, high] = [false, false];
   for (let at = parent; at; at = at === room ? null : at.parentElement) {
     const style = window.getComputedStyle(at);
     if (style.display !== "inline") block ??= at;
     if (at !== room && (style.overflow === "visible" || style.display === "inline")) continue;
     dots ||= style.textOverflow === "ellipsis" && at === block;
+    high ||= scrolls && SCROLLS.test(style.overflowY);
+    wide ||= dots || (scrolls && at !== room && SCROLLS.test(style.overflowX));
     const edge = at.getBoundingClientRect();
     // A letter may be a little lower than its line.
     const slack = Math.max(2, box.height * 0.25);
     // The side at which it goes on, and how much of it is there to be seen.
     const across = (Math.min(box.right, edge.right) - Math.max(box.left, edge.left)) / box.width;
     const down = (Math.min(box.bottom, edge.bottom) - Math.max(box.top, edge.top)) / box.height;
-    if (!dots && box.right > edge.right + 2) return { side: "right", seen: across };
-    if (!dots && box.left < edge.left - 2) return { side: "left", seen: across };
-    if (box.bottom > edge.bottom + slack) return { side: "bottom", seen: down };
-    if (box.top < edge.top - slack) return { side: "top", seen: down };
+    if (!wide && box.right > edge.right + 2) return { side: "right", seen: across };
+    if (!wide && box.left < edge.left - 2) return { side: "left", seen: across };
+    if (!high && box.bottom > edge.bottom + slack) return { side: "bottom", seen: down };
+    if (!high && box.top < edge.top - slack) return { side: "top", seen: down };
   }
   return null;
 }
@@ -146,15 +156,33 @@ function contrastIn({ parent }, room, window) {
 
 // Drawing -----------------------------------------------------------------------------------
 
-// Draws a view at once, without the frame that the card waits for, and says how long the skin
-// took. A card with another setting or language takes its look anew, a moment later.
-async function draw(stage, view) {
-  stage.show({ ...stage.view, second: null, names: null, dark: true, ...view });
+// Shows a view on the first card, which it gives. A card with another setting or language takes
+// its look anew, a moment later.
+async function shown(stage, view) {
+  stage.show({ ...stage.view, second: null, names: null, dark: true, choosing: false, page: null, ...view });
   const [card] = stage.cards;
   while (card._look && !card._look.settle) await null;
+  return card;
+}
+
+// Draws a view at once, without the frame that the card waits for, and says how long the skin took.
+async function draw(stage, view) {
+  const card = await shown(stage, view);
   const began = performance.now();
   card._look?.settle();
   return performance.now() - began;
+}
+
+const pagesOf = (stage) => Object.keys(stage.registry.known.get(stage.view.skin)?.parts?.pages ?? {});
+
+// Opens a page of the skin anew and gives its room, once it had a moment; null where it failed.
+async function turned(stage, view) {
+  await shown(stage, view);
+  stage.cards[0]._look.pages.close();
+  stage.cover(stage.view);
+  await soon(stage);
+  await soon(stage);
+  return stage.page();
 }
 
 const soon = (stage) => new Promise((resolve) => stage.window.requestAnimationFrame(() => resolve()));
@@ -205,15 +233,14 @@ function* faint(stage, texts) {
 }
 
 // What a drawing shows that it shouldn't.
-function look(stage, at, { size, contrast = false }) {
+function look(stage, at, { size, contrast = false, room = stage.scene() }) {
   const { window } = stage;
-  const room = stage.scene();
   if (!room) return [];
   arrive(room);
   const found = [];
   const where = { ...at, size };
   const texts = [...textsOf(room, window)];
-  if (size === "tv") {
+  if (size === "tv" && !at.page) {
     for (const text of faint(stage, texts)) {
       found.push(finding("hint", "faint", { value: text.text.slice(0, 40), tag: tagOf(text.parent), pixels: Math.round(text.box.height), least: GLANCE }, where));
     }
@@ -222,7 +249,7 @@ function look(stage, at, { size, contrast = false }) {
     const said = { value: text.text.slice(0, 40), tag: tagOf(text.parent) };
     const broken = BROKEN.exec(text.text);
     if (broken) found.push(finding("error", "broken", { value: broken[0], around: said.value }, where));
-    const { side, seen } = cutOff(text, room, window) ?? {};
+    const { side, seen } = cutOff(text, room, window, Boolean(at.page)) ?? {};
     if (seen < HARDLY) found.push(finding("error", "hidden", { ...said, side }, where));
     else if (side === "top" || side === "bottom") found.push(finding("warning", "cut_low", { ...said, side }, where));
     else if (side) found.push(finding("warning", "cut_off", { ...said, side }, where));
@@ -287,6 +314,41 @@ export const CHECKS = {
       await soon(stage);
       await draw(stage, { name, move, names: "long", full: SIZES[size].full });
       found.push(...look(stage, { name, move, long: true }, { size }));
+    }
+    return found;
+  },
+
+  // The pictures of the games, on the new game screen. The skin says itself which one didn't load.
+  async pictures(stage) {
+    const found = [];
+    const card = await shown(stage, { name: "501", move: 4, full: true });
+    // Also where the skin has a page for a new game, which leads there.
+    card._openNewGame(false);
+    for (const image of card.shadowRoot.querySelectorAll("img.game-picture")) {
+      await image.decode().catch(() => {});
+      const { naturalWidth: width, naturalHeight: height } = image;
+      const said = { value: image.dataset.picture, width, height };
+      if (Math.abs(width - height) > SKEWED * width) found.push(finding("warning", "picture_shape", said));
+      if (width > LARGE_PICTURE) found.push(finding("hint", "picture_large", said));
+    }
+    return found;
+  },
+
+  // Every page of the skin over a game, with long names and with names that are HTML. One that
+  // fails says so itself.
+  async pages(stage, { size }) {
+    const found = [];
+    const at = { name: "501", move: 4, full: SIZES[size].full };
+    for (const page of pagesOf(stage)) {
+      let room = await turned(stage, { ...at, names: "long", page });
+      if (!room) continue;
+      const where = { name: at.name, move: at.move, long: true, page };
+      found.push(...look(stage, where, { size, contrast: size === "tv", room }));
+      // Escape closes a page as well, and a touch screen has none.
+      if (!room.querySelector("button, [role=button], input, a")) found.push(finding("warning", "no_button", {}, { ...where, size }));
+      room = await turned(stage, { ...at, names: HOSTILE, page });
+      stage.heard = stage.heard.filter(({ level }) => level === "error");
+      if (room?.querySelector(`[${MARK}]`)) found.push(finding("error", "unsafe", {}, { name: at.name, move: at.move, page }));
     }
     return found;
   },
@@ -361,6 +423,10 @@ export const CHECKS = {
   // Two scoreboards on a page, then a page where they are gone, and what the skin loaded.
   async leaving(stage) {
     await draw(stage, { name: "501", move: 4, full: true, second: { name: "cricket", move: 9 } });
+    for (const page of pagesOf(stage)) {
+      stage.cards[0]._look.pages.show(page);
+      await soon(stage);
+    }
     await soon(stage);
     await soon(stage);
     const { view } = stage;
@@ -383,11 +449,13 @@ export function planOf(names) {
   return [
     { size: "tv", part: "files" },
     ...names.map((name) => ({ size: "tv", part: "game", name })),
+    { size: "tv", part: "pictures" },
+    { size: "tv", part: "pages" },
     { size: "tv", part: "names" },
     { size: "tv", part: "future" },
     { size: "tv", part: "settings" },
     { size: "tv", part: "looks" },
-    ...["tablet", "phone", "column"].flatMap((size) => names.map((name) => ({ size, part: "size", name }))),
+    ...["tablet", "phone", "column"].flatMap((size) => [...names.map((name) => ({ size, part: "size", name })), { size, part: "pages" }]),
     { size: "tv", part: "leaving" },
   ];
 }
@@ -407,9 +475,9 @@ const LEVELS = ["error", "warning", "hint"];
 export function summed(findings) {
   const kinds = new Map();
   for (const found of findings) {
-    const { level, code, text, value, tag, file, line, side, name } = found;
+    const { level, code, text, value, tag, file, line, side, name, page } = found;
     // One mistake in a line often fails in every game.
-    const key = JSON.stringify([level, code, line ? text.replace(/^failed in \w+/, "") : text, value, tag, file, line, side]);
+    const key = JSON.stringify([level, code, line ? text.replace(/^failed in \w+/, "") : text, value, tag, file, line, side, page]);
     const kind = kinds.get(key) ?? { ...found, times: 0, names: [] };
     kind.times += 1;
     if (name && !kind.names.includes(name)) kind.names.push(name);

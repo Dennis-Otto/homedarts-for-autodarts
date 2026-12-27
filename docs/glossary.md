@@ -53,7 +53,7 @@ The words of darts and of this integration, as the documentation, the entities a
 | **Training plan** | Several training games in a row, with a plan of the day for every weekday | Trainingsplan |
 | **Team match** | Four players of X01 or a Cricket game as two teams: 1 and 3 against 2 and 4 | Team-Match |
 | **Match summary** | The numbers of every player after a match: averages, checkout rate, highest checkout, 180s and the best leg | Match-Zusammenfassung |
-| **Bot** | A computer player for X01 and the Cricket games; its level is the 3-dart average it plays | Bot |
+| **Bot** | A computer player for X01, the Cricket and the party games; its level is the 3-dart average it plays | Bot |
 | **Darts entered by hand** | Darts added in Home Assistant, with the scoreboard's keypad or an action, as if the board had detected them | Von Hand eingegebene Darts |
 | **Tournament** | Three to 32 players in a round robin, a knockout, a double elimination or groups with a knockout, at one board or on several boards at once | Turnier |
 | **Double elimination** | A tournament in which a player is out after the second lost match: the losers' bracket gives a second chance, the grand final decides | Doppel-K.-o.-System |

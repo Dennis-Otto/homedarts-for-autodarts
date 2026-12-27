@@ -26,19 +26,26 @@ from custom_components.homedarts.sayings import (
     CHEEKY,
     FOLDER,
     HEARD,
+    HOST,
     IDS,
     MOMENTS,
     NAME,
     NICE,
     OFF,
     OFTEN,
+    OTHER,
     PACE,
+    RARELY,
+    ROOM,
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
     Settings,
     Tale,
     recordings,
+)
+from custom_components.homedarts.sayings import (
+    tension as how_tense,
 )
 
 from .local_helpers import NOW, S20, board, setup_local
@@ -74,9 +81,9 @@ NEVER = re.compile(
 SWEARING = re.compile(
     r"schei(?:ß|ss)|verdammt|arsch|fresse|verkack|versaut|bekackt|geil\b|beschissen"
     r"|shit|fuck|bloody|damn|arse|bugger|\bsod\b|\bhell\b|bastard|piss|crap"
-    r"|joder|coño|mierda|puta|puto|hostia|cojones|cagado"
-    r"|putain|merde|bordel|merdé"
-    r"|kut\b|klote|verdomme|verkloot|\bshit",
+    r"|\bjod(?:er|ido|ida)|coño|mierda|puta|puto|hostia|cojon|cagado"
+    r"|putain|merde|bordel|merdé|conneries|\bchier|\bje me fous|\bcul\b"
+    r"|\bkut|klote|verdom|verkloot|\blul\b|\breet\b|opzouten",
     re.IGNORECASE,
 )
 
@@ -102,9 +109,14 @@ def test_the_words_of_a_language_can_be_said(language):
         assert saying.cheek in CHEEK
         assert saying.mood in MOODS
         assert saying.crowd in CROWD
-        assert 3 <= len(saying.say) <= 90, saying
-        assert saying.say.count(NAME) <= 1
-        assert "{" not in saying.say.replace(NAME, ""), saying
+        hosted = saying.moment.startswith(HOST)
+        # In about five seconds between two visits, and in ten where nobody can throw.
+        assert 3 <= len(saying.say) <= (125 if hosted else 75), saying
+        # Only the host asks for somebody, and names both who play, and the room.
+        assert saying.say.count(NAME) <= 1 + hosted
+        assert saying.say.count(OTHER) + saying.say.count(ROOM) <= int(hosted), saying
+        words = saying.say.replace(NAME, "").replace(OTHER, "").replace(ROOM, "")
+        assert "{" not in words, saying
         assert saying.say == saying.say.strip() and "  " not in saying.say
         if language == "fr":
             assert not re.search(r"\S[;?!]| [:;?!]|\w:", saying.say), saying
@@ -123,13 +135,16 @@ def test_no_identifier_is_given_twice():
 def test_every_moment_has_something_nice(language):
     for moment, some in SAYINGS[language].items():
         nice = [saying for saying in some if saying.cheek == NICE]
-        assert any(not saying.when for saying in nice) or moment == "first", moment
+        # Who plays, and whether anybody looks on, is never nothing.
+        asks = moment in ("first", "host_welcome", "host_match", "host_crowd")
+        assert asks or any(not saying.when for saying in nice), moment
     # The evening begins alone or not.
-    first = {
-        saying.when for saying in SAYINGS[language]["first"] if saying.cheek == NICE
-    }
-    assert "alone" in first
-    assert first - {"alone", "evening"}
+    for moment in ("first", "host_welcome"):
+        first = {
+            saying.when for saying in SAYINGS[language][moment] if saying.cheek == NICE
+        }
+        assert first & {"", "alone"}
+        assert first & {"", "company"}
     # As a place in the words, the name of somebody without one has nothing to say.
     assert any(NAME in saying.say for saying in SAYINGS[language]["wait"])
 
@@ -163,6 +178,14 @@ def test_a_voice_pack_records_what_is_heard_most_first(language):
     assert before.count("good") > 2 and set(HEARD) <= set(before)
     assert set(of) == set(MOMENTS)
     assert {one.mood for one in everything} <= MOODS
+    # Within a moment, what few evenings hear comes last.
+    order = list(dict.fromkeys(re.sub(r"(_\d\d)_\d$", r"\1", one.key) for one in nice))
+    for moment in ("host_match", "host_between", "host_next", "host_bye"):
+        asks = [
+            BY_ID[key.removeprefix("say_")] for key in order if f"_{moment}_" in key
+        ]
+        rare = [not RARELY.isdisjoint(line.when.split()) for line in asks]
+        assert rare == sorted(rare) and {True, False} == set(rare), moment
 
 
 def test_a_third_of_the_sounds_says_most_of_an_evening():
@@ -192,6 +215,10 @@ def test_a_name_is_said_between_recorded_parts():
     )
     assert parts[f"say_{front.id}_1"] == "Letzter Aufruf:"
     assert f"say_{front.id}_2" not in parts
+    # The host names whoever plays against somebody as well, or alone.
+    both, other = "say_de_host_match_01", "say_de_host_between_06"
+    assert (parts[f"{both}_1"], parts[f"{both}_2"][:3]) == ("gegen", "Ich")
+    assert parts[f"{other}_1"].startswith("jetzt")
 
 
 # -- the moments ----------------------------------------------------------------------------
@@ -828,8 +855,10 @@ def test_who_stops_a_saying_hears_no_other_one(change):
         assert told is not None
         CHANGES[change](evening, told)
         facts = evening.game.facts
-        facts.settle()
-        wanted = evening.game.sayings.allows(told, evening.game.seats_taken)
+        facts.settle(evening.now)
+        wanted = evening.game.sayings.allows(
+            told, evening.game.seats_taken, evening.now
+        )
         stopped += not wanted
         evening.settings.often = ALWAYS
         for _ in range(3):
@@ -846,7 +875,7 @@ def test_a_correction_after_a_ban_brings_no_other_one():
     evening = quietly(Evening(), FORTY, FORTY)
     told = evening.after("S20 S5 S1")
     evening.settings.ban(told["say"]["de"], True)
-    evening.game.facts.settle()
+    evening.game.facts.settle(evening.now)
     assert evening.after("T20 T20 S20") is None
     evening.throw("T20 T20 S20")
     assert evening.facts() == []
@@ -859,7 +888,7 @@ def test_what_is_chosen_during_a_visit_is_for_the_next_one():
     evening.settings.often = OFF
     assert evening.after("T20 T20 S20") is None
     evening.settings.often = ALWAYS
-    evening.game.facts.settle()
+    evening.game.facts.settle(evening.now)
     evening.game.facts.follow(evening.now)
     evening.throw("T20 T20 S20")
     assert evening.facts() != []
@@ -873,10 +902,11 @@ def test_what_is_chosen_during_a_visit_is_for_the_next_one():
 
 def test_a_saying_that_a_later_release_dropped_is_not_said():
     evening = Evening()
-    told = {"seat": 1, "say": {"de": "de_low_01"}}
-    assert evening.game.sayings.allows(told, evening.game.seats_taken)
+    told = {"seat": 1, "moment": "low", "say": {"de": "de_low_01"}}
+    seats = evening.game.seats_taken
+    assert evening.game.sayings.allows(told, seats, evening.now)
     told["say"]["en"] = "en_low_99"
-    assert not evening.game.sayings.allows(told, evening.game.seats_taken)
+    assert not evening.game.sayings.allows(told, seats, evening.now)
 
 
 class Hours(Reports):
@@ -929,13 +959,13 @@ def test_what_a_board_keeps_comes_back():
 
 
 @pytest.mark.parametrize(
-    "saved", [None, [], {"match": "x", "tales": 3, "last_players": [1]}, {"tales": [0]}]
+    "saved", [None, [], {"match": "x", "tales": 3, "behind": ["1"]}, {"tales": [0]}]
 )
 def test_a_broken_store_begins_anew(saved):
     sayings = Evening().game.sayings
     sayings.restore(saved)
     assert sayings.match == -1
-    assert sayings.last_players == []
+    assert sayings.behind == []
     assert sayings.tales in ([], [Tale()])
     evening = Evening().game.evening
     evening.restore({"said": [1], "hears": "x", "waited": -1})
@@ -1218,7 +1248,7 @@ def test_who_stops_the_call_is_not_greeted():
         table.games.sayings.ban(one, True)
     for one in facts.told[-2]["say"].values():
         table.games.sayings.ban(one, True)
-    facts.settle()
+    facts.settle(table.now)
     visit = table.games.practice.visit_id
     table.visit(3, 3, 3)
     table.pull()
@@ -1235,7 +1265,7 @@ def test_the_greeting_is_chosen_once_and_never_before_a_match_dart():
     greeting = facts.told[-1]
     assert greeting["moment"] == "at_last"
     table.games.sayings.ban(greeting["say"]["de"], True)
-    facts.settle()
+    facts.settle(table.now)
     table.visit(3)
     assert "at_last" not in [fact.get("moment") for fact in facts.told]
 
@@ -1446,7 +1476,7 @@ async def test_the_words_and_what_is_wanted_of_them(
     assert found["language"] == "de"
     assert found["settings"] == Settings().stored()
     assert len(found["sayings"]) == len(WORDS["de"])
-    assert found["sayings"][0] == {
+    assert next(one for one in found["sayings"] if one["moment"] == "bot_won") == {
         "id": "de_bot_won_01",
         "moment": "bot_won",
         "cheek": NICE,
@@ -1558,3 +1588,53 @@ async def test_a_player_who_is_deleted_or_renamed(hass, aioclient_mock):
     assert local.games.sayings.stored()["spared"] == ["Kim"]
     await local.async_delete_player("Kim")
     assert local.games.sayings.stored()["spared"] == []
+
+
+@pytest.mark.parametrize(
+    ("stakes", "progress", "decides", "legs", "tension"),
+    [
+        (None, 0, "none", True, 1),
+        (None, 0, "all", False, 1),
+        (None, 0.7, "none", True, 2),
+        (None, 0.7, "all", False, 2),
+        # Somebody can win the match with this leg, or everybody.
+        (None, 0, "some", True, 2),
+        (None, 0, "all", True, 3),
+        ("leg", 0.2, "none", True, 3),
+        ("set", 0.9, "none", True, 3),
+        (None, 0.9, "none", True, 2),
+        (None, 0.9, "all", False, 4),
+        (None, 0.9, "some", True, 4),
+        ("match", 0.5, "all", True, 4),
+    ],
+)
+def test_how_tense_it_is_grows_towards_the_end(
+    stakes, progress, decides, legs, tension
+):
+    assert how_tense(stakes, progress, decides=decides, legs=legs) == tension
+
+
+def test_the_tension_of_a_game():
+    game = Evening(legs_to_win=2).game
+
+    def tension() -> int:
+        return game.snapshot()["tension"]
+
+    assert tension() == 1
+    game.players[1].remaining = 160
+    assert tension() == 2
+    game.players[0].remaining = 40
+    assert tension() == 3
+    game.players[0].legs = 1
+    assert tension() == 4
+    game.players[0].remaining = 90
+    assert tension() == 2
+    game.players[1].legs = 1
+    assert tension() == 3
+    game.winner = 0
+    assert tension() == 0
+    assert Evening("around_the_clock").game.snapshot()["tension"] == 0
+    # Nobody else is there.
+    alone = Evening(players=1).game
+    alone.players[0].remaining = 40
+    assert alone.snapshot()["tension"] == 1

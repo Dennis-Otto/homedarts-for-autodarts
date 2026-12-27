@@ -17,6 +17,9 @@ const FIRST = readFileSync(new URL("../../docs/skins/homedarts-first.js", import
 const VIEW = { name: "501", move: 3, skin: "first", settings: {}, names: null, second: null, full: true, dark: true, language: "en" };
 const push = (parts) => `(window.homedartsSkins ??= []).push({ id: "mine", name: "Mine", version: "1.0", api: 1, issues: "https://example.org", ${parts} })`;
 
+// What lies over the game waits for the look of the card.
+const covered = () => new Promise((resolve) => setTimeout(resolve, 60));
+
 // The line ---------------------------------------------------------------------------------------
 
 function pair(here, there, toldHere, toldThere) {
@@ -139,6 +142,71 @@ test("a picture of the skin has no confetti of the card", async () => {
   // A card anew, as what the one before celebrates goes on.
   assert.ok(!made.cards.includes(card) && !card.isConnected);
   assert.deepEqual([JSON.parse(card.said).celebrations, JSON.parse(made.cards[0].said).celebrations], [undefined, false]);
+});
+
+test("the new game screen lies over the game while somebody wants to see it", async () => {
+  const { stage: made, told } = stage();
+  await made.run({ files: { "x.js": push('pictures: { 501: "501.svg", cricket: "data:image/svg+xml,<svg/>" }, scenes: { game: (_, ui) => ui.html`<i>game</i>` }') }, main: "x.js" });
+  const at = { ...VIEW, skin: "mine" };
+  const sources = () => [...made.cards[0].shadowRoot.querySelectorAll(".game > .game-picture")].map((one) => one.getAttribute("src"));
+  made.show({ ...at, choosing: true });
+  await covered();
+  // A picture that is written into the code needs no file.
+  assert.deepEqual(sources(), ["data:,", "data:image/svg+xml,<svg/>"]);
+  assert.deepEqual(told.map(({ code, file }) => [code, file]), [["missing", "501.svg"]]);
+  // It stays with the next change.
+  made.show({ ...at, choosing: true, dark: false });
+  assert.equal(sources().length, 2);
+  // The screen goes at once, also while the skin takes its other settings.
+  const lobby = () => made.cards[0].shadowRoot.querySelector(".lobby");
+  made.show({ ...at, settings: { glow: 1 } });
+  assert.deepEqual([made.cards[0]._look.settle, lobby()], [undefined, null]);
+  assert.equal(sources().length, 0);
+  // A scoreboard that has left the page meanwhile is left alone.
+  await covered();
+  made.show({ ...at, choosing: true });
+  made.cards[0].remove();
+  await covered();
+  assert.equal(lobby(), null);
+});
+
+test("a page of the skin lies over the game, for a new game or to look at it", async () => {
+  const { stage: made } = stage();
+  const page = (words, more = "") => `{ ${more} mount: (root) => { root.innerHTML = "<p>${words}</p><button>OK</button>"; } }`;
+  const code = (pages) => push(`scenes: { game: () => null }, pages: { ${pages} }`);
+  await made.run({ files: { "x.js": code("") }, main: "x.js" });
+  const at = { ...VIEW, skin: "mine", quiet: true };
+  const words = () => made.page()?.textContent ?? null;
+  made.show({ ...at, choosing: true });
+  // Another view has come meanwhile.
+  made.show({ ...at, choosing: true, dark: false });
+  await covered();
+  assert.ok(made.cards[0].shadowRoot.querySelector(".lobby"));
+  // The skin gets a page for it while the screen of the card is open.
+  await made.run({ files: { "x.js": code(`wall: ${page("wall", "newGame: true,")}, rules: ${page("rules")}`) }, main: "x.js" });
+  made.show({ ...at, choosing: true });
+  await covered();
+  assert.deepEqual([words(), made.cards[0].shadowRoot.querySelector(".lobby")], ["wallOK", null]);
+  const { open } = made.cards[0]._look.pages;
+  made.show({ ...at, choosing: true, dark: false });
+  assert.equal(made.cards[0]._look.pages.open, open);
+  // A finding shows the page that it is about, with a mark at its text.
+  made.show({ ...at, page: "rules", mark: "rules" });
+  assert.equal(words(), "rulesOK");
+  made.point("rules");
+  assert.ok(document.body.contains(made.pointer));
+  made.show({ ...at, page: "rules" });
+  assert.equal(words(), "rulesOK");
+  made.show(at);
+  assert.equal(words(), null);
+  // One that somebody has opened on the card itself stays.
+  made.cards[0]._look.pages.show("rules");
+  made.show({ ...at, move: 5 });
+  assert.equal(words(), "rulesOK");
+  // The standard look has none.
+  made.show({ ...at, skin: "standard", page: "rules" });
+  await covered();
+  assert.equal(words(), null);
 });
 
 test("the keypad and less motion show as on a device that has them", async () => {

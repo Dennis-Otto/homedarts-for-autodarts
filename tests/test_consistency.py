@@ -738,6 +738,7 @@ def test_the_browser_test_mounts_only_the_repository_and_its_artifacts():
 BOT_PATHS = "screenshots-paths.txt"
 
 
+@cache
 def render_paths(workflow: str) -> list[str]:
     """The paths that start a render of the screenshot tool, in their order: those of
     the visual check, or the lines of the list of the screenshot bot without its

@@ -9,7 +9,7 @@ import { avatarHtml, finite, named } from "./entities.js";
 import { dressButton } from "./dresser.js";
 import { cueHtml } from "./styles.js";
 import { spreadView } from "./training.js";
-import { gameName } from "./games.js";
+import { botOf, botTitle, gameName, playerName } from "./games.js";
 import { summaryOf, summaryTable } from "./game-panels.js";
 
 // Personal bests --------------------------------------------------------------
@@ -314,7 +314,8 @@ const QUIET = 6 * 3600000;
 // What the evening at the board has brought so far (evening.py), with whoever has won most first;
 // null as long as nobody has played against anybody. `left` is how long it goes on without a dart.
 export function eveningView(practice) {
-  const { last, legs, matches, players, leaders } = practice?.attributes?.evening ?? {};
+  const { bot: plays, evening } = practice?.attributes ?? {};
+  const { last, legs, matches, players, leaders } = evening ?? {};
   if (!Array.isArray(players) || !players.length || (players.length < 2 && !matches)) return null;
   const most = (one, other) => other.matches - one.matches || other.legs - one.legs;
   return {
@@ -324,7 +325,8 @@ export function eveningView(practice) {
     players: players
       .map(({ key, name, bot, guest, player, legs: won, matches: games, highest_visit: highest }) => ({
         name: named(name),
-        bot: bot === true,
+        // One line for all the bots of the evening, called as the one that plays now.
+        ...botOf({ bot, bot_name: finite(player) === null ? null : plays?.name }),
         // A guest without a name is called as on the scoreboard, and has a number once the seat is gone.
         guest: finite(guest),
         seat: finite(player),
@@ -339,8 +341,8 @@ export function eveningView(practice) {
 
 export function eveningHtml(view, ui) {
   const t = (key) => escapeHtml(ui.t(key));
-  const nameOf = ({ name, bot, seat, guest }) => {
-    if (bot) return ui.t("bot");
+  const nameOf = ({ name, bot, botName, seat, guest }) => {
+    if (bot) return botTitle(ui.t, botName);
     return name ?? (seat === null ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${seat}`);
   };
   const rows = view.players.map((player) => {
@@ -370,7 +372,8 @@ function matchesHtml(view, ui) {
     .map((match) => {
       const players = match.players
         .map((player, index) => {
-          const name = `${player.name || `${t("score_player")} ${index + 1}`} ${historyScore(match, player, index)}`;
+          const who = playerName(ui, { ...botOf(player), name: player.name, player: index + 1 }, true);
+          const name = `${who} ${historyScore(match, player, index)}`;
           const tag = match.winners.includes(index + 1) ? "b" : "span";
           return `<${tag}>${escapeHtml(name)}</${tag}>`;
         })

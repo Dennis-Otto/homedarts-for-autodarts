@@ -90,7 +90,7 @@ export class Playground {
     Object.assign(this, { window, document, kept: storeOf(window) });
     this.language = pickLanguage(window.location.search, navigator.languages);
     const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    this.view = { name: "501", move: 0, skin: "standard", settings: {}, names: null, keypad: false, still: false, dark, language: this.language };
+    this.view = { name: "501", move: 0, skin: "standard", settings: {}, names: null, keypad: false, still: false, choosing: false, dark, language: this.language };
     this.size = "tv";
     // The files of the skin by their names, the one that registers it and the one in the editor.
     this.files = {};
@@ -507,6 +507,7 @@ export class Playground {
     editor.go(editor.text.slice(0, from).split("\n").length);
     editor.area.setSelectionRange(from, from + text.length);
     if (idea.show) this.window.setTimeout(() => this.jump(idea.show), 2 * TYPED);
+    if (idea.choosing) this.choose(true);
   }
 
   // What the skin and the browser have to say, the worst first; or that it runs, and hints.
@@ -583,8 +584,8 @@ export class Playground {
   }
 
   async show(change = {}) {
-    // The mark of a finding goes with whatever comes next.
-    this.view = { ...this.view, quiet: false, mark: null, ...change };
+    // The mark of a finding and its page go with whatever comes next.
+    this.view = { ...this.view, quiet: false, mark: null, page: null, ...change };
     this.showState();
     await Promise.all(this.screens.map((screen) => screen.show(this.shown())));
   }
@@ -602,7 +603,7 @@ export class Playground {
   }
 
   next() {
-    this.show({ move: this.view.move + 1 });
+    this.show({ move: this.view.move + 1, choosing: false });
     if (this.view.move === this.count - 1) {
       this.pause();
       return;
@@ -613,14 +614,20 @@ export class Playground {
 
   step(by) {
     this.pause();
-    return this.show({ move: Math.max(0, Math.min(this.count - 1, this.view.move + by)) });
+    return this.show({ move: Math.max(0, Math.min(this.count - 1, this.view.move + by)), choosing: false });
+  }
+
+  // The new game screen, over a game that stands still.
+  choose(choosing) {
+    this.pause();
+    return this.show({ choosing });
   }
 
   // An event, with the move before it, as a skin moves only for what is new.
   jump(type) {
     const { name, move } = this.games.find(type, this.view);
     this.pause();
-    this.show({ name, move: Math.max(0, move - 1) });
+    this.show({ name, move: Math.max(0, move - 1), choosing: false });
     this.timer = this.window.setTimeout(() => this.show({ move }), BEFORE);
   }
 
@@ -638,6 +645,7 @@ export class Playground {
     el.long.checked = view.names === "long";
     el.keypad.checked = view.keypad;
     el.still.checked = view.still;
+    el.choosing.checked = view.choosing;
     el.language.value = view.language;
     el.pagelanguage.value = this.language;
   }
@@ -694,13 +702,14 @@ export class Playground {
   }
 
   // Where a finding is: its games, the screen, and how often.
-  placeOf({ names, times, size, setting }) {
+  placeOf({ names, times, size, setting, page }) {
     const words = GAMES[this.language];
     const first = names.slice(0, 3).map((name) => words[name]).join(", ");
     const more = names.length > 3 ? ` ${this.text("more", { count: names.length - 3 })}` : "";
     return [
       names.length ? this.text("in_games", { names: `${first}${more}` }) : "",
       size ? this.text(size) : "",
+      page ? this.text("on_page", { page }) : "",
       setting ? this.text("with_setting", { setting }) : "",
       times > 1 ? this.text("times", { count: times }) : "",
     ]
@@ -732,10 +741,10 @@ export class Playground {
   }
 
   // Shows what a finding is about.
-  go({ value, name, move = 0, size = this.size, long, language = this.view.language, settings = this.view.settings }) {
+  go({ value, name, move = 0, size = this.size, page = null, long, language = this.view.language, settings = this.view.settings }) {
     this.pause();
     this.resize(size);
-    this.show({ name, move, names: long ? "long" : null, language, settings, quiet: true, mark: value ?? null });
+    this.show({ name, move, names: long ? "long" : null, language, settings, page, choosing: false, quiet: true, mark: value ?? null });
     this.el.screens.scrollIntoView({ block: "center" });
   }
 
@@ -829,6 +838,7 @@ export class Playground {
     on("second", "change", () => this.show());
     on("keypad", "change", () => this.show({ keypad: el.keypad.checked }));
     on("still", "change", () => this.show({ still: el.still.checked }));
+    on("choosing", "change", () => this.choose(el.choosing.checked));
     on("language", "change", () => this.show({ language: el.language.value }));
     on("pagelanguage", "change", () => {
       this.language = el.pagelanguage.value;

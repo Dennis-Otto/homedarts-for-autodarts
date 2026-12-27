@@ -10,6 +10,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from custom_components.homedarts.bot_names import BotName
 from custom_components.homedarts.cricket import CRICKET_GAMES, CRICKET_NUMBERS
 from custom_components.homedarts.drills import DRILLS, TrebleDrill
 from custom_components.homedarts.evening import Evening
@@ -157,9 +158,20 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("tricks") == Tricks().stored()
     assert stored.pop("evening") == Evening().stored()
     assert stored.pop("sayings") == PracticeGame().sayings.stored()
-    # The bot that adapts to its players, and the steps closer to the board, with 2.25.
+    # The bot that adapts to its players, and the steps closer to the board, with 2.21.
     still = {"adapts": False, "tries": 0, "moved": False}
     assert stored.pop("rival") == {**still, **Rival().stored()}
+    # Whether the bot has a seat, and the last round of the open games.
+    assert stored.pop("bot_sits") is (stored["bot_level"] > 0)
+    assert stored.pop("bot_invited") is False
+    assert stored.pop("last_round") is False
+    if stored["game"] in ("killer", "round_the_world", "gotcha"):
+        party, seats = stored["party"], len(stored["players"])
+        assert party.pop("rounds") is None and party.pop("round") == 1
+        assert party.pop("visits") == [0] * seats and party.pop("tied") == []
+        assert party.pop("shots") == [None] * seats
+    # The name of the bot.
+    assert stored.pop("bot_names") == BotName().stored()
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved
@@ -197,6 +209,7 @@ CHANGES = {
         "round_the_world_order", "descending"
     ),
     "gotcha_target": lambda game: game.set_party_rule("gotcha_target", 101),
+    "last_round": lambda game: game.set_option("last_round", True),
 }
 
 

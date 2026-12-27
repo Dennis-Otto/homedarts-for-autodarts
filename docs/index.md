@@ -98,7 +98,7 @@ HomeDarts for Autodarts is an unofficial community project, not affiliated with 
 
     ---
 
-    Tournaments of three to 32 players, as a round robin with a table, a knockout, a double elimination or groups with a knockout, at one board or on several boards at once, and a bot to play X01 and Cricket against that adapts to you.
+    Tournaments of three to 32 players, as a round robin with a table, a knockout, a double elimination or groups with a knockout, at one board or on several boards at once, and a bot that adapts to you and plays X01, Cricket and the party games with you.
 
     [:octicons-arrow-right-24: Tournaments](games.md#tournaments) · [The bot](games.md#playing-against-the-bot)
 

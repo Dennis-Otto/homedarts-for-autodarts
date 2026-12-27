@@ -95,6 +95,7 @@ def test_a_game_set_up_in_one_step_starts_once():
         "sets": 2,
         "bot_player": None,
         "bot_level": None,
+        "bot_name": None,
         "resumed": False,
         "underway": False,
     }
@@ -133,6 +134,7 @@ def test_every_kind_of_game_tells_its_mode():
         "sets": None,
         "bot_player": None,
         "bot_level": None,
+        "bot_name": None,
         "resumed": False,
         "underway": False,
     }

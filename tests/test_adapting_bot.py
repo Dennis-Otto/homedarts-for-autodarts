@@ -9,7 +9,6 @@ import pytest
 from custom_components.homedarts.bot import (
     STEADY,
     Bot,
-    aim_dart,
 )
 from custom_components.homedarts.cricket import CRICKET_GAMES
 from custom_components.homedarts.evening import Seat
@@ -53,21 +52,18 @@ def shown(practice: PracticeGame) -> dict:
 
 def bot_visit(practice: PracticeGame, bot: Bot) -> None:
     """The bot throws a visit as the games of a board let it."""
-    darts = []
-    while True:
-        aim = aim_dart(practice.snapshot())
-        dart, _ = bot.throw(
+    darts, places = [], []
+    while aim := practice.bot_aim(len(darts)):
+        dart, place = bot.throw(
             aim.bed,
             practice.bot_throws,
-            cricket=practice.cricket is not None,
-            three_in_a_bed=aim.three_in_a_bed,
+            cricket=practice.bot_marks,
+            three_in_a_bed=aim.easy,
             closer=practice.bot_closer,
         )
         darts.append(dart)
-        practice.track(darts, now=NOW)
-        snapshot = practice.snapshot()
-        if len(darts) == 3 or snapshot.get("bust") or snapshot["result"]:
-            break
+        places.append(place)
+        practice.track(darts, places, now=NOW)
     practice.finish_visit(now=NOW)
 
 

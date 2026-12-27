@@ -9,14 +9,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .bot import ADAPTIVE, FIGURES, OFF, OWN_LEVEL, USUAL_LEVEL, figure_of
 from .const import DOMAIN
-from .cricket import CRICKET_GAMES
 from .entity import AutodartsBoardEntity, AutodartsStoredEntity
 from .games_coordinator import AutodartsGamesCoordinator
 from .local_api import STANDBY_MINUTES
 from .local_coordinator import AutodartsLocalCoordinator
-from .number import check_seat
 from .party import GOLF_HOLES, WORLD_ORDERS
-from .practice import GAME_OPTIONS, MAX_PLAYERS
+from .practice import GAME_OPTIONS
 from .report import WEEKDAYS
 from .rival import MOODS
 from .runtime import AutodartsConfigEntry
@@ -98,16 +96,6 @@ class AutodartsPracticeGame(AutodartsStoredEntity, SelectEntity):
         return str(practice.game) if practice.game else "off"
 
     async def async_select_option(self, option: str) -> None:
-        practice = self.coordinator.games.practice
-        if (
-            practice.bot_level
-            and practice.humans >= MAX_PLAYERS
-            and (option.isdigit() or option in CRICKET_GAMES)
-        ):
-            # The bot would take the seat of the fourth player.
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="bot_seat"
-            )
         if option == "off":
             await self.coordinator.async_play(0)
         elif option.isdigit():
@@ -169,7 +157,6 @@ class AutodartsBot(AutodartsStoredEntity, SelectEntity):
         practice = self.coordinator.games.practice
         # A level of its own is the one that the bot has now.
         level = {OFF: 0, OWN_LEVEL: practice.bot_level or USUAL_LEVEL, **FIGURES}
-        check_seat(practice, practice.humans, int(option != OFF))
         await self.coordinator.async_set_bot(
             level=level.get(option), adapts=option == ADAPTIVE
         )

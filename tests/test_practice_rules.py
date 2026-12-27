@@ -303,12 +303,17 @@ def test_a_new_bot_level_keeps_the_match_and_the_training_game():
     game.play("doubles")
     throw(game, "D1")
     game.set_bot(60)
-    assert game.drills["doubles"].index == 1
-    game.set_players(2)
-    game.play("shanghai")
-    throw(game, "S1")
     game.set_bot(0)
-    assert game.party.points == [1, 0]
+    assert game.drills["doubles"].index == 1
+    # A party game goes on at the new level as well, and starts anew without the bot.
+    game.set_bot(60)
+    game.set_players(2)
+    game.play("shanghai", bot=True)
+    throw(game, "S1")
+    game.set_bot(80)
+    assert game.party.points == [1, 0, 0]
+    game.set_bot(0)
+    assert game.party.points == [0, 0]
 
 
 def test_the_bot_seat_shows_the_usual_checkout_route():

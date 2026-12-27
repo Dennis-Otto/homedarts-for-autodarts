@@ -3,14 +3,16 @@ form of a player for the training card, the summary of a match of the history fo
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
 its settings need to record one, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
-card, the darts of the players as they dress them, the sayings of the caller and what the
-people at a board want to hear of them, the power and the light of a board for the Board
-view of the automatic dashboard, and which cards Home Assistant serves for a page that
-stays open."""
+card, the darts of the players as they dress them, the name of the bot in the next match,
+the sayings of the caller and what the people at a board want to hear of them, the power
+and the light of a board for the Board view of the automatic dashboard, and which cards
+Home Assistant serves for a page that stays open."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
@@ -32,6 +34,7 @@ from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
+from .listeners import Listener, async_listen
 from .moods import EXPRESSIVE, Feeling, Mood
 from .pack_files import Voice
 from .pack_recording import PACK_CHANGED
@@ -49,9 +52,20 @@ from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
 from .sayings import CHEEK, IDS, OFF, PACE, SAYINGS
 from .voice_budget import MOST
+from .voice_names import (
+    MAX_NAMES,
+    SPOKEN_LENGTH,
+    KnownName,
+    async_save_names,
+    known_names,
+    spoken_as,
+)
 from .voice_recorder import (
     RECORDING_CHANGED,
     async_complete_voice,
+    async_learns,
+    async_names_changed,
+    async_pack_samples,
     async_reason,
     async_record_voice,
     async_set_budget,
@@ -59,8 +73,10 @@ from .voice_recorder import (
     async_voice_engines,
     async_voice_packs,
     async_voice_samples,
+    players,
     recording_state,
 )
+from .voice_takes import line_of, takes
 from .voices import PACK_LENGTH, async_mark, async_voice_pack
 
 if TYPE_CHECKING:
@@ -80,10 +96,13 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_pack)
     websocket_api.async_register_command(hass, ws_voice_packs)
     websocket_api.async_register_command(hass, ws_voice_pack_changes)
+    websocket_api.async_register_command(hass, ws_voice_take)
     websocket_api.async_register_command(hass, ws_voice_recording)
     websocket_api.async_register_command(hass, ws_voice_engines)
     websocket_api.async_register_command(hass, ws_voice_sample)
     websocket_api.async_register_command(hass, ws_record_voice)
+    websocket_api.async_register_command(hass, ws_voice_names)
+    websocket_api.async_register_command(hass, ws_save_voice_names)
     websocket_api.async_register_command(hass, ws_voice_budget)
     websocket_api.async_register_command(hass, ws_stop_recording)
     websocket_api.async_register_command(hass, ws_films)
@@ -93,7 +112,9 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_controls)
     websocket_api.async_register_command(hass, ws_darts)
     websocket_api.async_register_command(hass, ws_dress_dart)
+    websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_sayings)
+    websocket_api.async_register_command(hass, ws_speaker)
     websocket_api.async_register_command(hass, ws_set_sayings)
 
 
@@ -256,6 +277,35 @@ async def ws_voice_pack(
     )
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/speaker",
+        vol.Required("device_id"): str,
+        # Whether a scoreboard of this page has a caller, whether the page has sound, whether
+        # somebody sees it, and whether the caller says more than numbers.
+        vol.Required("caller"): bool,
+        vol.Required("sound"): bool,
+        vol.Required("visible"): bool,
+        vol.Optional("sayings", default=True): bool,
+    }
+)
+@callback
+def ws_speaker(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """A page tells whether somebody hears the caller of a board there, for as long as it
+    is open: a bot lets the host finish then, and waits for nobody otherwise."""
+    if (board := _board(hass, msg["device_id"])) is None:
+        _no_board(connection, msg)
+        return
+    connection.subscriptions[msg["id"]] = async_listen(
+        hass,
+        board.board_id,
+        Listener(msg["caller"], msg["sound"], msg["visible"], msg["sayings"]),
+    )
+    connection.send_result(msg["id"])
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_pack_changes"})
 @callback
 def ws_voice_pack_changes(
@@ -272,6 +322,41 @@ def ws_voice_pack_changes(
         hass, PACK_CHANGED, changed
     )
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/voice_take",
+        vol.Required("device_id"): str,
+        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        # The saying that the board has told, by the identifier of its fact.
+        vol.Required("fact"): int,
+    }
+)
+@websocket_api.async_response
+async def ws_voice_take(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The address of a saying with a name in it as one sentence of a pack's voice, said now
+    unless somebody has heard it before, or null: then its parts speak. Any user may ask, as
+    a scoreboard does, but only for what the board itself has just told."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    practice, mark = board.games.practice, await async_mark(hass, msg["pack"])
+    told = [one for one in practice.facts.told if one["id"] == msg["fact"]]
+    place = None
+    if told and mark and mark.voice:
+        spoken = spoken_as(hass)
+        seats = [
+            one._replace(name=practice.bot_name) if one.bot else one
+            for one in practice.seats_taken
+        ]
+        line = line_of(told[0], seats, speaks(mark.voice.language), spoken)
+        place = await takes(hass).async_take(mark, line) if line else None
+    url = quote(f"/media/{place}") if place else None
+    connection.send_result(msg["id"], {"url": url})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_packs"})
@@ -331,6 +416,8 @@ ALLOWS = {
     vol.Required("limit"): vol.All(int, vol.Range(min=0, max=MOST)),
     vol.Required("grows"): bool,
     vol.Required("names"): bool,
+    # How much of it whole sentences may use in one evening; without it, that stays.
+    vol.Optional("show"): vol.All(int, vol.Range(min=0, max=MOST)),
 }
 # The voice of an engine to hear or to record.
 VOICE = {
@@ -351,7 +438,9 @@ def _voice(asked: dict[str, Any]) -> Voice:
         vol.Required("type"): f"{DOMAIN}/voice_sample",
         # The language of the user, for an error.
         vol.Required("language"): LANGUAGE,
-        vol.Required("voice"): VOICE,
+        # The voice of an engine, or that of a pack that is there.
+        vol.Exclusive("voice", "what"): VOICE,
+        vol.Exclusive("pack", "what"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
         # How much feeling the pack would have; without it, each mood as it is.
         vol.Optional("feeling"): vol.All(str, vol.Coerce(Feeling)),
         vol.Required("say"): vol.All(
@@ -374,13 +463,12 @@ async def ws_voice_sample(
     of its sound and the sound in base64: nothing of it is kept."""
     said = [(line["text"], line["mood"]) for line in msg["say"]]
     try:
-        sounds = await async_voice_samples(
-            hass,
-            _voice(msg["voice"]),
-            said,
-            msg.get("feeling"),
-            msg["voice"].get("model"),
-        )
+        if voice := msg.get("voice"):
+            sounds = await async_voice_samples(
+                hass, _voice(voice), said, msg.get("feeling"), voice.get("model")
+            )
+        else:
+            sounds = await async_pack_samples(hass, msg.get("pack", ""), said)
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
@@ -723,6 +811,33 @@ def ws_darts(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{DOMAIN}/bot_name",
+        vol.Required("device_id"): str,
+        # Who would play against it: a player who isn't known yet keeps a name, too.
+        vol.Required("players"): vol.All(
+            [vol.All(str, vol.Length(max=100))], vol.Length(max=100)
+        ),
+        # Another name than the one that waits, as from a roll of the die.
+        vol.Optional("another", default=False): bool,
+    }
+)
+@callback
+def ws_bot_name(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The name of the bot in the next match, for the new game screen, or another one. The
+    board remembers it, so that no name comes twice; hence only for who may play."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    if _controls(hass, connection, msg, board):
+        name = board.offer_bot_name(msg["players"], msg["another"])
+        connection.send_result(msg["id"], {"name": name})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{DOMAIN}/controls",
         vol.Required("device_id"): str,
     }
@@ -755,6 +870,60 @@ def ws_controls(
         msg["id"],
         {key: entry.options[key] for key in CONTROL_DOMAINS if entry.options.get(key)},
     )
+
+
+def _names_told(hass: HomeAssistant, names: list[KnownName]) -> dict[str, Any]:
+    """The names typed in ahead of time and the spellings, and whom the voices know
+    anyway: those who play."""
+    ahead = {name.key for name in names if name.ahead}
+    known = {name.strip() for name in players(hass)[0]}
+    return {
+        "names": [asdict(name) for name in names],
+        "players": sorted(
+            (name for name in known if name.lower() not in ahead), key=str.casefold
+        ),
+    }
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_names"})
+@websocket_api.require_admin
+@callback
+def ws_voice_names(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The names that the recorded voices know besides the players, and how they say
+    them."""
+    connection.send_result(msg["id"], _names_told(hass, known_names(hass)))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/save_voice_names",
+        vol.Required("names"): vol.All(
+            [
+                {
+                    vol.Required("name"): vol.All(str, vol.Length(max=255)),
+                    vol.Optional("spoken"): vol.Any(
+                        None, vol.All(str, vol.Length(max=SPOKEN_LENGTH))
+                    ),
+                    vol.Optional("ahead", default=True): bool,
+                }
+            ],
+            vol.Length(max=MAX_NAMES),
+        ),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_voice_names(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep the names, and let the voices learn them. The answer is what was kept, and
+    whether a voice says something of it now."""
+    names = await async_save_names(hass, msg["names"])
+    learns = await async_learns(hass)
+    async_names_changed(hass)
+    connection.send_result(msg["id"], {**_names_told(hass, names), "learns": learns})
 
 
 @websocket_api.websocket_command(

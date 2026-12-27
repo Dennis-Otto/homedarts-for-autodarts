@@ -15,13 +15,14 @@ import "./skins/helpers.js";
 import "./skins/colors.js";
 import "./skins/live.js";
 import "./skins/moment.js";
+import "./skins/pages.js";
 import { Registry } from "./skins/registry.js";
 import { Look } from "./skins/look.js";
 import { addLookFields } from "./skins/fields.js";
 
 // `card` holds what the looks take from the cards.
 export function looks(card) {
-  const registry = new Registry();
+  const registry = new Registry(undefined, card.KNOWN_GAMES);
   return {
     registry,
     // For the playground, which says where a skin has nothing to show in any game.
