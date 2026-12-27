@@ -566,7 +566,10 @@ export interface GameStart {
   sets?: number;
   /** Two teams of two, with four players: the first and the third play together. */
   teams?: boolean;
-  /** The level of the bot, `adaptive` for the one that adapts to its players, or 0 without it, which is the default. */
+  /**
+   * The level of the bot, `adaptive` for the one that adapts to its players, or 0 without it, which is the default. It
+   * keeps its name in a rematch, the last game once more with the same players, and has another one in every other game.
+   */
   bot?: number | "adaptive";
   /**
    * Start scores of their own in X01, in the order of `players` and with that of the bot after them; 0 is that of the
@@ -698,7 +701,7 @@ interface GameBase {
 interface Standing {
   /** The same from the start of a match to its end, also when seats move up or a player gets another name. Use it for `data-key`. */
   key: string;
-  /** The name to show, never empty: `Alex`, `Player 2`, `Bot`, or `Alex & Kim` for a team. */
+  /** The name to show, never empty: `Alex`, `Player 2`, `Nora (Bot)` for the bot, or `Alex & Kim` for a team. */
   name: string;
   /** At the board now. */
   up: boolean;
@@ -749,6 +752,8 @@ export interface Player extends Standing {
 
 /** Who the bot is, and how it goes along with its players. */
 export interface Rival {
+  /** Its first name as somebody says it, such as `Nora`; `name` of the player is `Nora (Bot)`. `null` for a bot without a name. */
+  name: string | null;
   /**
    * The player that it is: somebody who throws for the first time, a beginner, one of the pub, of a club, or a pro.
    * `null` for one that adapts, and for a level between them. @open Show the level of a figure that you don't know.

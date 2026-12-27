@@ -46,6 +46,8 @@ def at(
 ) -> PracticeGame:
     """A game after these visits, such as "T20 S5 S1", with darts on the board."""
     game = PracticeGame()
+    # The bot has the same name in every record, though it draws one by chance.
+    game.bot_names.wanted = "Nora"
     for index, name in enumerate(names):
         game.set_name(index, name)
     before(game)

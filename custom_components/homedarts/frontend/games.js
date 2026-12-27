@@ -3,8 +3,8 @@
  * training games, the bull-off and the training plan, and the beds to aim at next.
  */
 
-import { finite, keyScore, named, usable } from "./entities.js";
-import { fill } from "./texts.js";
+import { finite, keyScore, LOBBY_LIMITS, named, usable } from "./entities.js";
+import { escapeHtml, fill } from "./texts.js";
 import { hitBeds } from "./training.js";
 
 // The darts a game counted in the current visit, by bed name.
@@ -20,16 +20,17 @@ function teamsView(teams) {
 
 const teamOf = (score) => (Number.isInteger(score.team) ? score.team : null);
 
-// Whether a seat among the scores is the bot's.
-export const botOf = (score) => ({ bot: score.bot === true });
+// Whether a seat among the scores is the bot's, and its first name.
+export const botOf = ({ bot, bot_name: name }) => ({ bot: bot === true, botName: bot === true ? named(name) : null });
 
-// The bot of a game: the level it plays now, and the player that this is, if it is one of
+// The bot of a game: its first name, the level it plays now, and the player that this is, if it is one of
 // them; whether it adapts, and has just sped up or slackened with its players; and whether it
 // stands closer to the board, as nobody gets anywhere. Null without one.
 export function botView(bot) {
   if (!Number.isInteger(bot?.player)) return null;
   return {
     player: bot.player,
+    name: named(bot.name),
     level: bot.level,
     figure: named(bot.figure),
     adapts: bot.adapts === true,
@@ -79,7 +80,7 @@ export const BULL_MODES = ["25_50", "50_50"];
 // The leg the round limit decided last, from the newest leg of the history.
 function roundLimitLeg(legs) {
   const leg = Array.isArray(legs) ? legs[0] : null;
-  return Number.isInteger(leg?.rounds) ? { ended: String(leg.ended), name: named(leg.name) } : null;
+  return Number.isInteger(leg?.rounds) ? { ended: String(leg.ended), name: named(leg.name), ...botOf(leg) } : null;
 }
 
 // The X01 rules of a board, as the selects or the sensor give them, or the switches of
@@ -716,10 +717,27 @@ export const over = (game) => game.winner !== null || game.draw === true;
 export const upScore = (game) =>
   game.scores?.find((score) => score.player === game.player) ?? { player: game.player, name: game.name };
 
+// The bot as every screen writes it: Alex (Bot), so that nobody takes it for a player. Together
+// that is never longer than the name of a player, so what is cut is always the first name.
+export function botTitle(t, name) {
+  if (!name) return t("bot");
+  const tag = ` (${t("bot")})`;
+  const letters = Array.from(name);
+  const room = LOBBY_LIMITS.name - tag.length;
+  return (letters.length > room ? `${letters.slice(0, room - 1).join("").trimEnd()}…` : name) + tag;
+}
+
 // Players without a name are numbered in a match; alone, nobody needs a name.
-// The bot is the bot.
 export const playerName = (ui, score, match) =>
-  score.bot ? ui.t("bot") : score.name || (match ? `${ui.t("score_player")} ${score.player}` : "");
+  score.bot ? botTitle(ui.t, score.botName) : score.name || (match ? `${ui.t("score_player")} ${score.player}` : "");
+
+// The name as HTML: where a narrow screen cuts it, "(Bot)" stays.
+export function nameHtml(ui, score, match) {
+  const name = playerName(ui, score, match);
+  if (!score.bot || !score.botName) return escapeHtml(name);
+  const cut = name.lastIndexOf(" (");
+  return `<span class="bot-name"><span>${escapeHtml(name.slice(0, cut))}</span> <span>${escapeHtml(name.slice(cut + 1))}</span></span>`;
+}
 
 // The Cricket game as players call it: Cricket, Cut-Throat Cricket, Tactics.
 export const cricketTitle = (t, kind) => t(kind === "cricket" ? "cricket" : `cricket_${kind}`);

@@ -141,6 +141,7 @@ export default {
   "bot_mood_even": "De igual a igual",
   "bot_mood_tough": "Rétame",
   "bot_number": "Elegir la media a mano",
+  "bot_roll": "Otro nombre para el bot",
   "bot_about_number": "Media de 3 dardos",
   "bot_tip_closer": "Si nadie avanza, el bot da un paso hacia la diana. Tú también puedes.",
   "bot_tip_straight": "Con Salida en Straight, un leg acaba antes.",

@@ -141,6 +141,16 @@ test("a saying of the board is said in the browser's voice, as its mood wants it
   card.remove();
 });
 
+test("the bot is called by its first name, without the word behind it", async () => {
+  const words = { en: [...WORDS, { ...WORDS[0], id: "en_bot_up_01", say: "Wake up, {name}." }] };
+  const { card, shows } = await scoreboard({}, { words });
+  const bot = { ...SCORES[1], name: null, bot: true, bot_name: "Nora" };
+  const says = (seat) => saying(99 + seat, "bot_up", { en: "en_bot_up_01" }, { seat });
+  await shows(x01([says(2)], { scores: [SCORES[0], bot] }));
+  assert.equal(heard[0], "Wake up, Nora.");
+  card.remove();
+});
+
 test("the crowd claps once he has said it", async () => {
   const { card, shows } = await scoreboard();
   await shows(x01([LOVELY]));

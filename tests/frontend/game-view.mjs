@@ -50,6 +50,7 @@ const team = {
   about: "The team of the player, 1 or 2; null without teams. Partners share their score",
 };
 const bot = { type: "boolean", about: "Whether the bot has this seat" };
+const botName = { type: "string | null", about: "The first name of the bot, as the caller says it; null for a player" };
 const scoresOf = (type) => ({ type: `${type}[]`, about: "Every player, in the order of the seats" });
 const mode = '"straight" | "double" | "master"';
 
@@ -128,6 +129,7 @@ export const TYPES = {
   },
   Bot: {
     player: { type: "number", about: "The seat of the bot" },
+    name: { type: "string | null", about: "Its first name, as the caller says it; the cards write Nora (Bot)" },
     level: { type: "number", about: "The 3-dart average that it plays now" },
     figure: {
       type: '"first_time" | "beginner" | "pub" | "club" | "pro" | null',
@@ -141,6 +143,7 @@ export const TYPES = {
   X01Score: {
     ...seat,
     bot,
+    botName,
     team,
     ...result,
     remaining: { type: "number", about: "What the player has left" },
@@ -151,6 +154,8 @@ export const TYPES = {
   Limit: {
     ended: { type: "string", about: "When the leg ended, as an ISO time, which tells it from others" },
     name: { type: "string | null", about: "Who won it" },
+    bot: { type: "boolean", about: "Whether the bot won it", unseen: "The one leg here that a limit ends has no bot" },
+    botName: { ...botName, unseen: "The one leg here that a limit ends has no bot" },
   },
   Setup: {
     route: { type: "string[]", about: "The beds to aim at" },
@@ -207,6 +212,7 @@ export const TYPES = {
   CricketScore: {
     ...seat,
     bot,
+    botName,
     team,
     ...result,
     marks: { type: "number[]", about: "The marks of each number and target, 0 to 3" },
@@ -382,6 +388,7 @@ export const TYPES = {
   BullOffThrow: {
     ...seat,
     bot: { ...bot, unseen: "The bot throws at the bull as a player does" },
+    botName: { ...botName, unseen: "The bot throws at the bull as a player does" },
     hit: { type: "string | null", about: "The bed of the dart; null before it is thrown" },
     distance: {
       type: "number | null",

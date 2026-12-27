@@ -48,6 +48,7 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/board.py
           - custom_components/homedarts/bot.py
+          - custom_components/homedarts/bot_names.py
           - custom_components/homedarts/brackets.py
           - custom_components/homedarts/bull_log.py
           - custom_components/homedarts/checkout.py

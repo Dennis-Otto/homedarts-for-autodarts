@@ -361,6 +361,18 @@ def test_the_visit_of_who_left_is_theirs():
     assert told["name"] == "Sam"
 
 
+def test_the_darts_of_who_left_are_not_the_bots():
+    games = games_of(501, FRIENDS[:2], bot_level=60)
+    visit(games, S5)
+    play(games, board(T20), board(T20, T20))
+    leave(games, "Sam")
+    assert games.practice.up == games.practice.bot_seat
+    announced, _ = play(games, takeout(), board())
+    (told,) = [details for kind, details, _ in announced if kind == "visit_completed"]
+    assert (told["name"], told["score"]) == ("Sam", 120)
+    assert "bot_name" not in told
+
+
 def test_killer_still_choosing_goes_on_without_the_seat():
     games = killer(S20, S5)
     leave(games, "Kim")

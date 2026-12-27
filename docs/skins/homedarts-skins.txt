@@ -248,6 +248,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its name, `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the settings of the user have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
+- **The bot has a name.** `player.name` is what every screen writes, such as `Nora (Bot)`, and `player.rival.name` is the first name on its own, such as `Nora`, for a line that somebody says. Always show that it is one: where `player.name` doesn't fit, draw `player.rival.name`, cut as much as it has to be, with a small sign of a robot at its end, and never half a bracket. For a person, `player.rival` is `null`.
 - **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
@@ -274,7 +275,7 @@ const pages = {
 - **`newGame: true`** opens the page in the place of the new game screen: for a tap on *New game*, here or on the card *Live*, and by itself a while after a game. One that opened by itself goes with the next dart, and each goes when a game starts elsewhere, also where it has led to another page of yours. Only the new game screen of HomeDarts has tournaments and ends a game, so give your page a button with `ui.newGame()`, which opens it. It also opens where your page fails.
 - **`mount`** can return `{ update(state, ui), destroy() }`. `state` is `null` while no game is being played. It may be `async`, but draw something at once: a page that is still empty after three seconds counts as failed and goes.
 - **`ui.close()`** closes the page, and so does Escape. A touch screen has no Escape, so every page needs a button.
-- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, `bot: "adaptive"` seats the bot that adapts to its players and a number one with that level, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. Where the board refuses, the new game screen says why. It also opens with more players than the game has seats, and shows who would sit out.
+- **`ui.start({ game: "killer", players: ["Alex", "Sam"] })`** starts a game, for a tap, or after a countdown that everybody sees and can stop. `starts: [501, 301]` gives each player a start score of their own in X01, `bot: "adaptive"` seats the bot that adapts to its players and a number one with that level, which keeps its name when the same players play the same game again, and `in`, `out`, `outerBull`, `rounds`, `bullOff` and `threeInABed` are the rules of the game; those that you leave out stay as the last game had them. It ends no game that is being played unless you add `replace: true`; ask before. Where the board refuses, the new game screen says why. It also opens with more players than the game has seats, and shows who would sit out.
 - **`ui.games()`** are the games that the board offers, without those that the user has left out, each with its `name`, its `group` and how many can play it. **`ui.people()`** are the players with their averages, those at home first. **`ui.lastGame()`** is the last game with its players and rules, in the form that `ui.start()` takes: `ui.start({ ...ui.lastGame(), game: "cricket" })` plays another one with the same people.
 
 ## Settings, fonts and files
@@ -894,7 +895,10 @@ export interface GameStart {
   sets?: number;
   /** Two teams of two, with four players: the first and the third play together. */
   teams?: boolean;
-  /** The level of the bot, `adaptive` for the one that adapts to its players, or 0 without it, which is the default. */
+  /**
+   * The level of the bot, `adaptive` for the one that adapts to its players, or 0 without it, which is the default. It
+   * keeps its name in a rematch, the last game once more with the same players, and has another one in every other game.
+   */
   bot?: number | "adaptive";
   /**
    * Start scores of their own in X01, in the order of `players` and with that of the bot after them; 0 is that of the
@@ -1026,7 +1030,7 @@ interface GameBase {
 interface Standing {
   /** The same from the start of a match to its end, also when seats move up or a player gets another name. Use it for `data-key`. */
   key: string;
-  /** The name to show, never empty: `Alex`, `Player 2`, `Bot`, or `Alex & Kim` for a team. */
+  /** The name to show, never empty: `Alex`, `Player 2`, `Nora (Bot)` for the bot, or `Alex & Kim` for a team. */
   name: string;
   /** At the board now. */
   up: boolean;
@@ -1077,6 +1081,8 @@ export interface Player extends Standing {
 
 /** Who the bot is, and how it goes along with its players. */
 export interface Rival {
+  /** Its first name as somebody says it, such as `Nora`; `name` of the player is `Nora (Bot)`. `null` for a bot without a name. */
+  name: string | null;
   /**
    * The player that it is: somebody who throws for the first time, a beginner, one of the pub, of a club, or a pro.
    * `null` for one that adapts, and for a level between them. @open Show the level of a figure that you don't know.
@@ -2728,7 +2734,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "name": "Tactics",
     "sides": [
       {"key": "1.1", "name": "Alex", "up": false, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0.6, "score": 0, "marks": [3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0], "points": 0, "players": ["= game.players[0]"]},
-      {"key": "1.2", "name": "Bot", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
+      {"key": "1.2", "name": "Nora (Bot)", "up": true, "won": false, "out": false, "legs": 0, "sets": 0, "lead": 0, "score": 0, "marks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points": 0, "players": ["= game.players[1]"]}
     ],
     "players": [
       {
@@ -2754,11 +2760,11 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       },
       {
         "key": "1.2",
-        "name": "Bot",
+        "name": "Nora (Bot)",
         "seat": 2,
         "named": false,
         "bot": 80,
-        "rival": {"figure": null, "adapts": false, "mood": null, "trend": null, "closer": false},
+        "rival": {"name": "Nora", "figure": null, "adapts": false, "mood": null, "trend": null, "closer": false},
         "avatar": null,
         "dart": {"color": "#9aa7ba", "face": "robot", "hat": "antenna", "now": [], "earned": []},
         "team": null,

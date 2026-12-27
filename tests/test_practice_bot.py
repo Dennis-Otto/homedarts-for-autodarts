@@ -1,6 +1,7 @@
 """The practice game with the bot in the last seat, passes and undone visits."""
 
 import json
+from unittest.mock import ANY
 
 from custom_components.homedarts.bot import DEFAULT_DELAY
 from custom_components.homedarts.practice import PracticeGame, valid_delay
@@ -19,9 +20,10 @@ def against_the_bot(game: int | str = 301, level: int = 60, humans: int = 1):
 
 
 def plain_bot(player: int, level: int, **more: object) -> dict[str, object]:
-    """The bot of a snapshot that plays a level and doesn't adapt."""
+    """The bot of a snapshot that plays a level and doesn't adapt, whatever its name."""
     still = {"adapts": False, "mood": None, "trend": None, "closer": False}
-    return {"player": player, "level": level, "figure": None, **still, **more}
+    bot = {"player": player, "name": ANY, "level": level, "figure": None}
+    return {**bot, **still, **more}
 
 
 def test_the_bot_takes_the_seat_after_the_players():
@@ -95,6 +97,7 @@ def test_the_bots_darts_count_for_nobody():
         "sets": 1,
         "match_legs": 1,
         "bot": True,
+        "bot_name": game.bot_name,
         "average": 60.0,
     }
     assert game.profiles.head_to_head == {}

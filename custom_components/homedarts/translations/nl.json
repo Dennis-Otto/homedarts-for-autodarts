@@ -1827,6 +1827,10 @@
           "name": "Bothumeur",
           "description": "Hoe de bot die zich aanpast tegen jou speelt: hij laat je vaker winnen, speelt gelijk op of daagt je uit. Dat blijft zo voor de volgende spellen."
         },
+        "bot_name": {
+          "name": "Naam van de bot",
+          "description": "De voornaam van de bot in dit spel, bijvoorbeeld Alex. De kaarten tonen hem als \"Alex (Bot)\" en de caller zegt Alex. Zonder naam, of met die van een speler, krijgt de bot een eigen naam."
+        },
         "bot_level": {
           "name": "Botniveau",
           "description": "Speel tegen de bot in X01 en de Cricket-spellen: het 3-dart-gemiddelde waarop hij speelt, 5 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in. Niet samen met Bot."

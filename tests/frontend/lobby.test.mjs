@@ -1185,14 +1185,14 @@ test("the start stays at the bottom below both columns, and a live region reads 
   assert.equal(said.textContent, "Player 3 401");
   lobbyTap(card, "remove", "2");
   lobbyTap(card, "bot", "add");
-  assert.equal(said.textContent, "Bot Adapts to you all");
+  assert.equal(said.textContent, "Bot, Adapts to you all");
   lobbyTap(card, "bot", "number");
   lobbyTap(card, "bot", "raise");
-  assert.equal(said.textContent, "Bot Level 70");
+  assert.equal(said.textContent, "Bot, Level 70");
   // Taps without a value to read out leave the last one.
   lobbyTap(card, "bot", "remove");
   lobbyTap(card, "toggle", "bull_off");
-  assert.equal(said.textContent, "Bot Level 70");
+  assert.equal(said.textContent, "Bot, Level 70");
   // What holds the start back is read out once, when it appears.
   lobbyTap(card, "game", "killer");
   lobbyTap(card, "remove", "1");
@@ -1672,7 +1672,7 @@ test("the number of the bot suggests the level of the players, and a fair start 
   assert.equal(text(card, ".bot-number b"), "60");
   assert.equal($(card, ".bot-match"), null);
   assert.equal($(card, ".lobby-from"), null);
-  assert.equal(text(card, ".said"), "Bot Level 60");
+  assert.equal(text(card, ".said"), "Bot, Level 60");
 });
 
 // axe-core, the engine of the accessibility check in a real browser, runs its rules that need

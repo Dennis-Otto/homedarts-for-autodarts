@@ -7,8 +7,8 @@ import { hasOwn, lastOf } from "./older-browsers.js";
 import { documentation, escapeHtml, fill, TEXT } from "./texts.js";
 import { avatarHtml, cleanName, finite, LOBBY_LIMITS, named, nameKey } from "./entities.js";
 import { cueHtml } from "./styles.js";
-import { botChange, botChoice, botName, botPicture, botPickerHtml, botStart, closestLevel } from "./bot-picker.js";
-import { BULL_MODES, gameGroup, inModeOf, outModeOf, X01_MODES } from "./games.js";
+import { botChange, botChoice, botPickerHtml, botRowHtml, botStart, closestLevel, lineupKey } from "./bot-picker.js";
+import { botTitle, BULL_MODES, gameGroup, inModeOf, outModeOf, X01_MODES } from "./games.js";
 import {
   BEST_OF_LIMITS,
   bestOfLegs,
@@ -354,14 +354,17 @@ export function lastChoice(board, games) {
   return choice.players.length || count < 2 ? choice : { ...choice, players: Array(count).fill("") };
 }
 
+// The bot of the last game goes on in this one, by its name.
+const sameBot = (choice, { bot_name: name }) => (name ? { ...choice, bot_name: name, bot_named: lineupKey(choice) } : choice);
+
 // The game that has just ended once more, with its players and settings as the board still
 // has them. As between friends at a board, the next player in the order begins; the bot keeps
-// its seat after the players. Null where the screen doesn't offer the game any more.
+// its seat after the players, and its name. Null where the screen doesn't offer the game any more.
 export function rematchChoice(board, games) {
   if (!games.includes(board.game)) return null;
   const choice = lastChoice(board, games);
   const next = (seats) => (seats.length > 1 ? [...seats.slice(1), seats[0]] : seats);
-  return { ...choice, players: next(choice.players), starts: next(choice.starts) };
+  return sameBot({ ...choice, players: next(choice.players), starts: next(choice.starts) }, board);
 }
 
 // "Rematch" for a match, "Play again" for a game of one player; and who begins, where not the
@@ -428,6 +431,16 @@ export function pageChoice({ game, players, legs, sets, teams, bot, starts, ...r
     ...{ legs: within(legs, LOBBY_LIMITS.legs, 1), sets: within(sets, LOBBY_LIMITS.sets, 1), ...pageBot(bot) },
     ...{ teams: teams === true, fair_start: false, tournament: false },
   };
+}
+
+// Who plays which game, in any order.
+const lineup = ({ game, players, bot, bot_adapts: adapts }) => JSON.stringify([game, players.map(nameKey).sort(), adapts || bot]);
+
+// The choice of a page on this board. The game that has just ended with the same ones once more is a
+// rematch, wherever somebody starts it: the bot keeps its name.
+export function pageMatch(start, board, games) {
+  const choice = { ...lobbyChoice(board, games), ...pageChoice(start), auto: false };
+  return lineup(choice) === lineup(lastChoice(board, games)) ? sameBot(choice, board) : choice;
 }
 
 // The start_game action for a choice; rules the game or the board does not have stay out.
@@ -602,8 +615,7 @@ export function lobbyHtml(choice, ui) {
   const seats = choice.tournament ? tournamentPlayers(choice.format)[1] : rules.maxPlayers - Number(bot);
   // The bot sits after the players, with who it is and the start score of a fair start.
   const botRow = bot
-    ? `<li class="lobby-player bot">${botPicture(choice)}` +
-      `<span class="who">${text("bot")} <span class="bot-is">${escapeHtml(botName(choice, t))}</span></span>` +
+    ? `<li class="lobby-player bot">${botRowHtml(choice, { button, text, t })}` +
       (rules.x01 && choice.botStart
         ? `<span class="lobby-from">${text("lobby_bot_start", { start: choice.botStart })}</span>`
         : "") +
@@ -753,7 +765,7 @@ export function lobbyHtml(choice, ui) {
       .map((hint) => `<span class="lobby-hint">${escapeHtml(hint)}</span>`)
       .join("");
   // Where the players are below the games, the start bar says who plays, and a tap goes there.
-  const names = [...choice.players.map(shown), ...(bot ? [t("bot")] : [])];
+  const names = [...choice.players.map(shown), ...(bot ? [botTitle(t, choice.bot_name)] : [])];
   const who = button(
     "who",
     undefined,

@@ -1327,13 +1327,12 @@ def play_comfort(browser: Browser) -> None:
         CALL_SERVICE, ["number", "set_value", "practice_bot_delay", {"value": 0.5}]
     )
     page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
-    page.evaluate(
-        CALL_ACTION,
-        ["start_game", {"game": "301", "players": ["Alex"], "bot_level": 120}],
-    )
+    against = {"players": ["Alex"], "bot_level": 120, "bot_name": "Nora"}
+    page.evaluate(CALL_ACTION, ["start_game", {"game": "301", **against}])
     card.locator(".pad").wait_for(timeout=15000)
     names = card.locator(".player .name").all_text_contents()
-    check(names == ["Alex", "Bot Level 120"], f"Players against the bot {names}")
+    expected = ["Alex", "Nora (Bot) Level 120"]
+    check(names == expected, f"Players against the bot {names}")
     title = card.locator(".pad .section-label").text_content()
     check(title == "Enter a dart", f"Keypad title {title!r}")
 
@@ -1356,7 +1355,8 @@ def play_comfort(browser: Browser) -> None:
         timeout=15000,
     )
     label = card.locator("[data-pad='next']").text_content()
-    check(label == "Next: Bot", f"The button names who throws next: {label!r}")
+    expected = "Next: Nora (Bot)"
+    check(label == expected, f"The button names who throws next: {label!r}")
     card.locator("[data-pad='next']").click()
 
     # The bot throws, and Alex is up again; the undo takes both visits back.
@@ -1483,12 +1483,24 @@ def lobby(browser: Browser) -> None:
     chosen = pressed.evaluate_all("(all) => all.map((one) => one.dataset.value)")
     check(chosen == ["adaptive", "even"], f"The bot that joins is {chosen}")
     page.locator(f"{card} .bot-figure.first_time").click()
+    # It has a name of its own, and the die beside it rolls another one.
+    who = page.locator(f"{card} .lobby-player.bot .bot-name")
+    who.wait_for(timeout=15000)
+    before = who.text_content() or ""
+    check(before.endswith(" (Bot)"), f"The name of the bot is {before!r}")
+    page.locator(f"{card} .bot-die").click()
+    page.locator(f"{card} .lobby-player.bot", has_text=before).wait_for(
+        state="detached", timeout=15000
+    )
+    rolled = who.text_content()
     page.locator(f"{card} .lobby .start").click()
     page.wait_for_function(
         f"() => ({SCOREBOARD_STATE})().players.length === 2", timeout=15000
     )
     bot = page.locator(f"{card} .player .name .badge").text_content()
     check(bot == "First time ever", f"The bot of the game is {bot!r}")
+    title = page.locator(f"{card} .player .name .bot-name").text_content()
+    check(title == rolled, f"The bot {rolled!r} plays as {title!r}")
     page.locator(f"{card} .lobby-toggle").click()
     page.locator(f"{card} .lobby-player.bot [data-lobby='bot']").click()
     page.locator(f"{card} .game[data-value='cricket']").click()

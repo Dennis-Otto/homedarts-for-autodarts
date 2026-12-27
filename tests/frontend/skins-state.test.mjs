@@ -217,19 +217,21 @@ test("a match says its legs and sets, who began it and how it ends", () => {
 });
 
 test("players have a name to show, a seat, a picture and a key; the bot has its level", () => {
-  const { players } = state("901", "against the bot").game;
+  const against = recorded("901", "against the bot");
+  const { name } = against.practice.attributes.bot;
+  const { players } = made(against).state.game;
   assert.deepEqual(players.map((player) => pick(player, "name", "named", "seat", "bot", "avatar")), [
     ["Alex", true, 1, null, "/alex.jpg"],
-    ["Bot", false, 2, 60, null],
+    [`${name} (Bot)`, false, 2, 60, null],
   ]);
   // Who the bot is, and how it goes along with its players.
-  const plain = { figure: null, adapts: false, mood: null, trend: null, closer: false };
+  const plain = { name, figure: null, adapts: false, mood: null, trend: null, closer: false };
   assert.deepEqual(players.map((player) => player.rival), [null, plain]);
   const [alex, adapts] = state("501", "a bot that adapts speeds up").game.players;
-  assert.deepEqual(adapts.rival, { ...plain, adapts: true, mood: "even", trend: "up" });
+  assert.deepEqual(adapts.rival, { ...plain, name: adapts.rival.name, adapts: true, mood: "even", trend: "up" });
   assert.deepEqual([alex.rival, adapts.bot > 60], [null, true]);
   const [, beginner] = state("301", "a beginner of a bot stands closer").game.players;
-  assert.deepEqual(beginner.rival, { ...plain, figure: "first_time", closer: true });
+  assert.deepEqual(beginner.rival, { ...plain, name: beginner.rival.name, figure: "first_time", closer: true });
   // An older integration knows no more than the level.
   const old = recorded("901", "against the bot");
   assert.deepEqual(made(changed(old, { bot: null })).state.game.players[1].rival, plain);

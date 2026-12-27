@@ -79,7 +79,7 @@ import {
   tournamentStartData,
   tournamentView,
 } from "./tournament.js";
-import { botName } from "./bot-picker.js";
+import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import {
   lastChoice,
   lobbyAverages,
@@ -94,7 +94,7 @@ import {
   rematchChoice,
   rematchHtml,
   pageGame,
-  pageChoice,
+  pageMatch,
   pageStart,
   seatsFor,
   startGameData,
@@ -757,7 +757,10 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .bot-picture { flex: none; width: 44px; height: 44px; margin: -6px 0; }
   .bot-picture :is(.line, .way) { fill: none; stroke-width: 3; stroke-linecap: round; }
   .bot-picture .way { stroke-width: 4.5; }
-  .bot-is { font-size: .8em; font-weight: 400; color: var(--ad-muted-text); }
+  .bot-is { display: block; font-size: .8em; font-weight: 400; color: var(--ad-muted-text); }
+  /* The die beside its name rolls another one. */
+  .lobby .bot-die { display: inline-grid; place-items: center; border: 0; background: none; touch-action: manipulation; }
+  .bot-die svg { width: 34px; height: 34px; }
   .bot-picker { display: grid; gap: 8px; margin-top: 16px; }
   .bot-picker .section-label { margin-bottom: 0; }
   /* The last ones share what is left of their row. */
@@ -1122,6 +1125,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       font-size: clamp(18px, min(24cqi, 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
+    /* The name of the bot needs the room more than how strong it is. */
+    .scoreboard.full .player .badge.bot { display: none; }
     /* Why the visit counts nothing, and that the leg is won, take the place of the name until
        the darts are pulled: the tile is marked, and nothing moves. */
     .scoreboard.full .player .sheet > .name { grid-area: 1 / 1; }
@@ -2131,6 +2136,7 @@ export function scoreboardCard(PadCard) {
         bot: this._number("botLevel"),
         bot_kind: this._state("botKind")?.state,
         bot_mood: this._state("botMood")?.state,
+        bot_name: this._state("practice")?.attributes?.bot?.name,
       };
     }
 
@@ -2177,6 +2183,27 @@ export function scoreboardCard(PadCard) {
       });
       mine.key = JSON.stringify([this._lineup().asked, playing]);
       this._update();
+    }
+
+    // The name of the bot in the next match: asked again with other players, as it is never one of theirs, and for
+    // another one when the die rolls. One roll at a time.
+    async _askBot(another = false) {
+      const choice = this._lobby;
+      const key = lineupKey(choice);
+      if (!choice.bot || (another ? this._rolling : choice.bot_named === key)) return;
+      choice.bot_named = key;
+      this._rolling = another;
+      const name = await askBotName(this, choice.players, another).catch(() => null);
+      if (another) this._rolling = false;
+      // Another question is on its way, or nobody waits for this answer any more.
+      if (this._lobby?.bot_named !== key || (!another && this._rolling)) return;
+      const next = this._lobby;
+      next.bot_name = name;
+      if (another) next.bot_pips = rolled(next.bot_pips);
+      this._update();
+      if (!another || !name) return;
+      this._say(botShown(next, (key) => this._t(key)));
+      rollDie(this._el.main);
     }
 
     // The editor of a dart. The integration keeps the choice of whoever it knows; that of a new name, and of a guest
@@ -2241,6 +2268,9 @@ export function scoreboardCard(PadCard) {
         this._el.main.querySelector(".players-block").scrollIntoView({ block: "center" });
         if (this._keyboard()) this._el.main.querySelector(".lobby-name").focus({ preventScroll: true });
         return;
+      } else if (action === "roll") {
+        this._askBot(true);
+        return;
       } else if (action === "end") {
         // Ending the game needs a second tap; the screen stays for the next game.
         // A tournament ends with its game.
@@ -2299,7 +2329,7 @@ export function scoreboardCard(PadCard) {
         const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
         return `${name} ${choice.starts[index] || choice.game}`;
       }
-      return action === "bot" && choice.bot ? `${this._t("bot")} ${botName(choice, (key) => this._t(key))}` : "";
+      return action === "bot" && choice.bot ? botShown(choice, (key) => this._t(key)) : "";
     }
 
     _say(text) {
@@ -2392,7 +2422,7 @@ export function scoreboardCard(PadCard) {
     // More players than the game has seats see the new game screen instead, which says who would sit out.
     async _startFromPage(start) {
       const games = this._pageGames().map(({ id }) => id);
-      const choice = { ...lobbyChoice(this._board(), games), ...pageChoice(start), auto: false };
+      const choice = pageMatch(start, this._board(), games);
       this._lobbyError = "";
       if (choice.players.length > seatsFor(choice)) {
         this._lobby = { ...choice, averages: lobbyAverages(this._state("profiles")) };
@@ -3044,7 +3074,10 @@ export function scoreboardCard(PadCard) {
       const { surface, data, ui } = this._surface({ view, summary, result, tournament, games });
       const middle = this._draw(surface, data, ui);
       const lobby = surface === "lobby";
-      if (lobby) this._askDarts();
+      if (lobby) {
+        this._askDarts();
+        this._askBot();
+      }
       // A game that starts elsewhere needs the scoreboard.
       else closeDresser(this);
       // The big button of the board without a game opens the new game screen; the header needs none.

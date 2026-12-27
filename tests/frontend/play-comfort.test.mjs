@@ -941,14 +941,16 @@ test("the bot's seat on the new game screen", async () => {
     makeHass({
       states: { ...READY, ...PEOPLE_BOARD, "number.practice_bot_level": "70", "select.practice_bot": "level", "select.practice_bot_mood": "even" },
       device: { primary_config_entry: ENTRY },
+      callWS: async () => ({ name: "Nora" }),
     }),
     ["Alex"],
   );
   const card = mount("homedarts-scoreboard-card", hass);
   $(card, ".lobby-toggle").click();
+  await settle();
   assert.deepEqual(
     $$(card, ".lobby-player .who").map((name) => name.textContent),
-    ["Alex", "Bot Level 70"],
+    ["Alex", "Nora (Bot) Level 70"],
   );
   assert.equal(text(card, ".bot-number b"), "70");
   assert.equal($(card, '[data-lobby="bot"][data-value="lower"]').getAttribute("aria-label"), "Weaker bot");
@@ -959,7 +961,7 @@ test("the bot's seat on the new game screen", async () => {
   assert.equal(text(card, ".suggestion.bot"), "+ Bot");
   assert.equal($(card, ".bot-picker"), null);
   $(card, ".suggestion.bot").click();
-  assert.equal(text(card, ".lobby-player.bot .who"), "Bot Adapts to you");
+  assert.equal(text(card, ".lobby-player.bot .who"), "Nora (Bot) Adapts to you");
   $(card, '[data-lobby="bot_mood"][data-value="tough"]').click();
   // A game of one player and the bot is a match: legs and sets, and the bull-off; X01
   // has its round limit besides.
@@ -985,6 +987,7 @@ test("the bot's seat on the new game screen", async () => {
       max_rounds: 0,
       bot: "adaptive",
       bot_mood: "tough",
+      bot_name: "Nora",
     },
   ]);
   await settle();

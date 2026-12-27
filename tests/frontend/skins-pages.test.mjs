@@ -70,6 +70,16 @@ const wear = async (pages, states = X01, config = {}, options = {}) => {
   return { card, hass };
 };
 
+// The board has these players.
+const playedBy = (card, hass, names) => {
+  for (const [index, state] of names.entries()) {
+    const id = `text.dartboard_practice_player_${index + 1}`;
+    hass.entities[id] = { entity_id: id, platform: "homedarts", device_id: DEVICE, translation_key: "practice_player" };
+    hass.states[id] = { entity_id: id, state, attributes: {} };
+  }
+  card.hass = { ...hass, entities: { ...hass.entities } };
+};
+
 test("a page with a name has a button at the top, lies over everything and goes with its own button", async () => {
   const { page: rules, got } = kept();
   const { card } = await wear({ rules, hidden: { mount() {} } });
@@ -392,12 +402,7 @@ test("a page knows how many play each game, and the last one with its players an
     "switch.practice_bull_off": "on",
   };
   const { card, hass } = await wear({ wall }, { ...NOTHING, ...settings });
-  for (const [index, state] of ["Alex", "Sam"].entries()) {
-    const id = `text.dartboard_practice_player_${index + 1}`;
-    hass.entities[id] = { entity_id: id, platform: "homedarts", device_id: DEVICE, translation_key: "practice_player" };
-    hass.states[id] = { entity_id: id, state, attributes: {} };
-  }
-  card.hass = { ...hass, entities: { ...hass.entities } };
+  playedBy(card, hass, ["Alex", "Sam"]);
   $(card, ".lobby-toggle").click();
   assert.deepEqual(
     got.ui.games().map(({ id, group, minPlayers, maxPlayers, teams, bot }) => [id, group, minPlayers, maxPlayers, teams, bot]),
@@ -436,6 +441,30 @@ test("a page seats the bot that adapts, or one with a level of its own", async (
   assert.deepEqual(await started({ bot: 60 }), { bot: undefined, bot_mood: undefined, bot_level: 60 });
   assert.deepEqual(await started({}), { bot: undefined, bot_mood: undefined, bot_level: 0 });
   assert.equal(got.ui.lastGame().bot, "adaptive");
+});
+
+test("the bot keeps its name in a rematch from a page, and is another one in every other game", async () => {
+  const { page: party, got } = kept();
+  const last = {
+    "select.practice_game": { state: "501", attributes: { options: ["off", "501", "cricket"] } },
+    "number.practice_players": "2",
+    "number.practice_bot_level": "40",
+    "sensor.practice_remaining": { state: "off", attributes: { bot: { name: "Nora", level: 40 } } },
+  };
+  const { card, hass } = await wear({ party }, { ...NOTHING, ...last });
+  playedBy(card, hass, ["Alex", "Sam"]);
+  const named = async (change, again = got.ui.lastGame()) => {
+    $(card, ".page-button").click();
+    assert.equal(await got.ui.start({ ...again, ...change }), true);
+    return hass.calls.filter(([, service]) => service === "start_game").at(-1)[2].bot_name;
+  };
+  $(card, ".page-button").click();
+  const { players } = got.ui.lastGame();
+  assert.deepEqual(players, ["Alex", "Sam"]);
+  // The next player begins, and more legs are still the same match-up.
+  assert.deepEqual([await named({}), await named({ players: ["sam", "Alex"], legs: 3 })], ["Nora", "Nora"]);
+  const others = [{ game: "cricket" }, { players: ["Alex"] }, { players: ["Alex", "Kim"] }, { bot: 60 }, { bot: "adaptive" }, { bot: 0 }];
+  for (const change of others) assert.equal(await named(change), undefined, JSON.stringify(change));
 });
 
 test("a new game that another view asks for waits a moment for the page of the skin", async (t) => {

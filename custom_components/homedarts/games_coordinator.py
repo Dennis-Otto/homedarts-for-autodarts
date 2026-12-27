@@ -169,6 +169,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.reports = BoardReports(hass, entry.entry_id, self)
         self.games = BoardGames(self.reports, dt_util.now())
         self.games.practice.clock = dt_util.now
+        self.games.practice.names_elsewhere = self._names_elsewhere
         self.games.key = entry.entry_id
         # The options flow checked them; a hand-edited store may hold anything.
         self.games.plans.custom = own_plans(entry.options.get(CONF_PLANS, [])) or ()
@@ -203,8 +204,25 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_load(self) -> None:
         """Restore the stored training, games and reports; before the first
         poll. See BoardStore.async_load."""
-        await self.caller.async_load(self.hass)
+        await self._async_load_language()
         await self.store.async_load(self._restore)
+
+    async def _async_load_language(self) -> None:
+        """The words of the callers and the names of the bot in the language of Home
+        Assistant."""
+        await self.caller.async_load(self.hass)
+        self.games.practice.bot_names.language = self.hass.config.language
+
+    def _names_elsewhere(self) -> list[str]:
+        """The players and the bots of the other boards, for a name of the bot here."""
+        return [
+            name
+            for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
+            if (other := entry.runtime_data.local) and other is not self
+            for practice in (other.games.practice,)
+            for name in (*practice.known_names, practice.bot_name)
+            if name
+        ]
 
     def _restore(self, saved: object) -> None:
         self.games.restore(saved, dt_util.now())
@@ -280,7 +298,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_update_listeners()
 
     async def _async_config_changed(self, _event: CoreEvent) -> None:
-        await self.caller.async_load(self.hass)
+        await self._async_load_language()
         # The summary of the training report speaks the new language, too.
         self.async_update_listeners()
 
@@ -733,6 +751,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             self.games.rematch()
         await self._async_changed()
+
+    @callback
+    def offer_bot_name(self, players: list[str], another: bool) -> str | None:
+        """The name of the bot in the next match, or another one from now on."""
+        name = self.games.practice.offer_bot_name(players, another)
+        self.store.save_later()
+        return name
 
     async def async_set_bot(
         self,

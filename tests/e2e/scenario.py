@@ -1565,7 +1565,9 @@ class Scenario:
 
         # A match against the bot: it throws half a second after each dart.
         await self.service("number", "set_value", "practice_bot_delay", value=0.5)
-        await self.start_game(game="301", players=["Alex"], bot_level=120)
+        await self.start_game(
+            game="301", players=["Alex"], bot_level=120, bot_name="Nora"
+        )
         await self.expect_states(
             {"practice_remaining": "301", "practice_bot_level": "120"}
         )
@@ -1588,7 +1590,7 @@ class Scenario:
             if item["event_type"] == "dart_detected" and item.get("bot")
         ]
         check(
-            len(bot) == 3 and all(item["name"] is None for item in bot),
+            [(item["name"], item["bot_name"]) for item in bot] == [(None, "Nora")] * 3,
             f"Unexpected darts of the bot: {bot}",
         )
         scores = (await self.state("practice_remaining"))["attributes"]["scores"]
@@ -1619,7 +1621,7 @@ class Scenario:
             ),
             (
                 "Play 501 for alex against the bot",
-                "Game on: 501 with Alex and the bot.",
+                "Game on: 501 with Alex and {bot}.",
             ),
             (
                 "Starte das Spiel Cricket für Alex und Sam",
@@ -1628,6 +1630,9 @@ class Scenario:
         ]
         for text, answer in spoken:
             said = await self.say(text)
+            # The bot drew a name for this match, and Assist calls it by that.
+            attributes = (await self.state("practice_remaining"))["attributes"]
+            answer = answer.format(bot=(attributes.get("bot") or {}).get("name"))
             check(said == answer, f"Assist answered {said!r} to {text!r}")
         await self.expect_states(
             {"practice_game": "cricket", "practice_bot_level": "0"}

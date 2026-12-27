@@ -517,6 +517,9 @@ test("a second screen shows nothing but the moments, with words where no film pl
   assert.deepEqual([page.glow(), $(card, ".show-hint")], ["moment match", null]);
   assert.match(page.layer().shadowRoot.querySelector(".words").textContent, /AlexWinner/);
   assert.equal(page.layer().className, "show-layer over-card");
+  // The words name the bot as every screen does, and no film of a player takes it for one.
+  const seats = [{ player: 1, name: "Kim", bot: false }, { player: 2, name: "Nora", bot: true }, { player: 3, name: null, bot: true }];
+  assert.deepEqual(card._showtime.named({ seats }), { 1: "Kim", 2: "Nora (Bot)", 3: "Bot" });
 });
 
 test("a card in another language, or with other settings, starts its show anew", async (t) => {

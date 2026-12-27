@@ -123,6 +123,10 @@ test("a rematch keeps the seats, the handicaps and the bot of the match", () => 
   // The bot throws after the players, also in the next match.
   const bot = rematchChoice({ ...board, players: 1, names: ["Alex"], starts: [], bot: 60 }, ["501"]);
   assert.deepEqual([bot.players, startGameData(bot).bot_level], [["Alex"], 60]);
+  assert.equal("bot_name" in startGameData(bot), false);
+  // By its name, where it has one.
+  const nora = rematchChoice({ ...board, players: 1, names: ["Alex"], starts: [], bot: 60, bot_name: "Nora" }, ["501"]);
+  assert.equal(startGameData(nora).bot_name, "Nora");
   const ui = { t: (key) => ({ rematch_first: "{name} starts" })[key] ?? key };
   assert.match(rematchHtml(bot, ui), /rematch<\/span> <span class="rematch-first">Alex starts</);
   // Two players without a name are two in the next match as well, and nobody is named.

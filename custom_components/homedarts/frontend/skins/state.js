@@ -78,14 +78,14 @@ function seatsOf(view, attributes) {
   return list(attributes.scores).filter((score) => Number.isInteger(score?.player));
 }
 
-function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
+function playersOf({ view, game, attributes, bullOff, up, winners, ui, card }) {
   const values = game && valuesOf(view);
   const own = OWN[view.mode] ?? (() => ({}));
   const drill = view.drill;
   return seatsOf(view, attributes).map((seat) => {
     const { player } = seat;
     const name = seat.bot === true ? null : text(seat.name);
-    const shown = seat.bot === true ? ui.t("bot") : (name ?? `${ui.t("score_player")} ${player}`);
+    const shown = seat.bot === true ? card.botTitle(ui.t, text(seat.bot_name)) : (name ?? `${ui.t("score_player")} ${player}`);
     const score = game?.scores.find((item) => item.player === player);
     const playoff = view.party?.playoff;
     return {
@@ -94,7 +94,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       seat: player,
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,
-      rival: seat.bot === true ? rivalOf(attributes.bot) : null,
+      rival: seat.bot === true ? rivalOf(attributes.bot, text(seat.bot_name)) : null,
       avatar: ui.avatar(shown),
       dart: dartFor(attributes.darts_worn?.[player - 1]),
       team: whole(seat.team),
@@ -110,9 +110,10 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
   });
 }
 
-// The bot as an opponent: who it is, and how it goes along with its players.
-function rivalOf(bot) {
+// The bot as an opponent: its first name, who it is, and how it goes along with its players.
+function rivalOf(bot, name) {
   return {
+    name,
     figure: text(bot?.figure),
     adapts: bot?.adapts === true,
     mood: text(bot?.mood),
@@ -402,7 +403,8 @@ function eveningOf(evening, players, ui) {
     const seated = players.find(({ seat }) => seat === player) ?? null;
     // A guest without a name is called as in the game, and has a number once the seat is gone.
     const unnamed = player === null || player === undefined ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${player}`;
-    const shown = bot === true ? ui.t("bot") : (text(name) ?? unnamed);
+    // One share for all the bots of the evening, called as the one that plays now.
+    const shown = bot === true ? (seated?.name ?? ui.t("bot")) : (text(name) ?? unnamed);
     return {
       key,
       name: shown,
@@ -479,7 +481,7 @@ export function skinState(card, input) {
   const result = drill ? null : attributes.result;
   const winners = list(result?.winners);
   const seat = bullOff ? bullOff.player : drill ? 1 : game.player;
-  const players = playersOf({ view, game, attributes, bullOff, up: over ? null : seat, winners, ui });
+  const players = playersOf({ view, game, attributes, bullOff, up: over ? null : seat, winners, ui, card });
   if (!players.length) return null;
   const at = (number) => players.find((player) => player.seat === number) ?? null;
   const told = eventsOf(attributes.moments, players, card, ui);

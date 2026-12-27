@@ -178,6 +178,7 @@
  "Player.avatar": "string | null",
  "Player.dart": "HeroDart",
  "Player.team": "1 | 2 | null",
+ "Rival.name": "string | null",
  "Rival.figure": "\"first_time\" | \"beginner\" | \"pub\" | \"club\" | \"pro\" | null",
  "Rival.adapts": "boolean",
  "Rival.mood": "\"kind\" | \"even\" | \"tough\" | null",

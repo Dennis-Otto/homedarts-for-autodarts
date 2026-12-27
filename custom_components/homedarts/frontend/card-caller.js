@@ -384,13 +384,13 @@ export class CardCaller {
   }
 
   // What the integration lets the caller say besides, for a card that wants to hear it.
-  saying(news, { names }) {
+  saying(news, { seats }) {
     const { call_sayings: wanted, teasing } = this.config;
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     if (!told || (told.teases && teasing === false)) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
-    return { kind: "saying", say: told.say, name: names[told.seat] ?? "" };
+    return { kind: "saying", say: told.say, name: seats.find(({ player }) => player === told.seat)?.name ?? "" };
   }
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of

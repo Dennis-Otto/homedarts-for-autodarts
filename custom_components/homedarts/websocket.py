@@ -3,10 +3,10 @@ form of a player for the training card, the summary of a match of the history fo
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
 its settings need to record one, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
-card, the darts of the players as they dress them, the sayings of the caller and what the
-people at a board want to hear of them, the power and the light of a board for the Board
-view of the automatic dashboard, and which cards Home Assistant serves for a page that
-stays open."""
+card, the darts of the players as they dress them, the name of the bot in the next match,
+the sayings of the caller and what the people at a board want to hear of them, the power
+and the light of a board for the Board view of the automatic dashboard, and which cards
+Home Assistant serves for a page that stays open."""
 
 from __future__ import annotations
 
@@ -93,6 +93,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_controls)
     websocket_api.async_register_command(hass, ws_darts)
     websocket_api.async_register_command(hass, ws_dress_dart)
+    websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_set_sayings)
 
@@ -719,6 +720,33 @@ def ws_darts(
     for (name, _), look in zip(players, looks, strict=True):
         look["known"] = look["known"] or bool(name and board.games.keeps_dart(name))
     connection.send_result(msg["id"], {"players": looks})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/bot_name",
+        vol.Required("device_id"): str,
+        # Who would play against it: a player who isn't known yet keeps a name, too.
+        vol.Required("players"): vol.All(
+            [vol.All(str, vol.Length(max=100))], vol.Length(max=100)
+        ),
+        # Another name than the one that waits, as from a roll of the die.
+        vol.Optional("another", default=False): bool,
+    }
+)
+@callback
+def ws_bot_name(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The name of the bot in the next match, for the new game screen, or another one. The
+    board remembers it, so that no name comes twice; hence only for who may play."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    if _controls(hass, connection, msg, board):
+        name = board.offer_bot_name(msg["players"], msg["another"])
+        connection.send_result(msg["id"], {"name": name})
 
 
 @websocket_api.websocket_command(
