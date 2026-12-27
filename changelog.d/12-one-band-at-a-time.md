@@ -1,3 +1,0 @@
-### Bug fixes
-
-- **One band at a time.** A skin with music of its own, such as Big Show, had the ticking of HomeDarts over it at the end of a match, the march while its players walked on, and sometimes the band of the winner. Now the music of the skin has the room to itself, and the caller, the drum and the crowd stay. As soon as it is over, the winner has the band again, and without a skin everything sounds as before. If you make a skin: whatever it plays with `loop` in a scene now counts as music, so with a crowd that murmurs all evening, the ticking, the march and the band stay away until the crowd says that it is none, `ui.play("crowd", { loop: true, music: false })`. A tune that plays once says `music: true` to have the room to itself.

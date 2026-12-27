@@ -1,7 +1,0 @@
-### Performance
-
-- **An old tablet on the wall keeps up with the show.** The music, the drums and the applause at the end of a match go from its memory once the match is over, and are back in time for the next one; those of the walk-on go as soon as the last one has walked on. The spoken words that the scoreboard keeps have a limit as well: those that nobody has heard for the longest go first. So between the matches, the sounds take half the memory they took in 2.26.0.
-- **The new game screen does less for each tap.** What a tap doesn't change stays where it is: whoever adds a player no longer has every game drawn anew. With the pictures of the games, each tap had become slower on an old tablet.
-- **Longer sayings begin without holding the scoreboard up.** To play every sound equally loud, the card looks at all of it first, which takes less than half of the time now.
-- **A skin with its own sounds takes about a third less memory for them.** The long ones, such as the fanfare of a won match, and the music between the visits stay no longer than they are of use. The short ones are there at once, as before.
-- **A skin can give its memory back.** A minute after the last scoreboard changed to another skin, the one before can let go of its 3D world, its films and its sounds, and get them again when you come back to it. Whoever only looks at another view of the dashboard finds it as it was for ten minutes. Whoever makes a skin finds it at [`prepare`](docs/skins.md#big-moments).
