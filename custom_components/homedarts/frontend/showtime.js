@@ -269,9 +269,19 @@ export class Showtime {
   }
 
   // And whether somebody wants it.
-  get musical() {
+  get wantsMusic() {
     const { on, volume } = musicOf(this.card._config);
-    return on === true && volume > 0 && this.tuneful;
+    return on === true && volume > 0;
+  }
+
+  get musical() {
+    return this.wantsMusic && this.tuneful;
+  }
+
+  // What a skin hears of that, see `state` of MusicUi: somebody's wish comes before what the screen can do.
+  get band() {
+    if (!this.wantsMusic) return "off";
+    return this.tuneful && this.show?.serves !== false ? "on" : "none";
   }
 
   // The speakers of the board, see speaker.js.
@@ -288,9 +298,11 @@ export class Showtime {
     return this.card._caller.beats;
   }
 
-  // Whether the music of a skin has the heart on this screen, so that no speaker gets one beside it.
+  // Whether the music of a skin has the heart on this screen, so that no speaker gets one beside it. Before the first
+  // tap, and where nobody sees the page, it has none that somebody hears.
   get pulses() {
-    return this.show?.pulses === true;
+    const { show } = this;
+    return show?.pulses === true && show.sounds.ready && document.visibilityState !== "hidden";
   }
 
   // Whether nobody is in the middle of a visit: no dart is on the board, all three are, or none

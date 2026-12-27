@@ -44,6 +44,7 @@ const MAKES_UP = 10 ** ((-0.6 * LIMIT.threshold * (1 - 1 / LIMIT.ratio)) / 20);
 
 // Whether a sound of somebody else is heard: a loop may run in silence until its moment comes.
 const isHeard = ({ ended, loud = 1 }) => !ended && loud > 0;
+const isHidden = () => document.visibilityState === "hidden";
 
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 
@@ -120,6 +121,7 @@ export class Desk {
       limit.connect(all);
       all.connect(context.destination);
       this.out = { context, gain: out.gain, all: all.gain, node: out };
+      context.addEventListener("statechange", () => this.seen());
     }
     return this.out.node;
   }
@@ -165,7 +167,7 @@ export class Desk {
     const context = this.context();
     const asked = Date.now();
     const music = Boolean(loop) || this.music(file);
-    const out = () => round !== this.round || (music && this.taken);
+    const out = () => round !== this.round || (music && this.taken) || (Boolean(loop) && isHidden());
     if (music && this.taken) this.conductor?.take(cue);
     const buffer = context && !out() ? await this.load(file).catch(() => null) : null;
     const late = Date.now() - asked - at;
@@ -233,6 +235,12 @@ export class Desk {
     this.lies = null;
     lies?.stop?.(seconds);
     return Boolean(lies);
+  }
+
+  // Nobody sees the page any more, or the system has stopped the audio, such as for a call. What stops the bed is a
+  // clock of the page, and that of a tablet that is locked may stand still: so it goes at once, for the rest of the leg.
+  seen() {
+    if (isHidden() || this.context()?.state !== "running") this.lift();
   }
 
   // The caller is about to speak: whatever sounds gets quiet. Returns the promise of the moment in which he can

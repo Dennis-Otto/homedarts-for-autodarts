@@ -245,6 +245,15 @@ export interface MusicUi {
    * 1: for lamps that flash in time. `null` while no band plays, so never count on it.
    */
   readonly beat: { readonly bpm: number; readonly next: number; readonly count: number } | null;
+  /**
+   * What this screen has of the music, for a skin with sounds of its own; it can change while a scene lives.
+   * `on`: it plays, or will once the browser allows a sound, also in the playground: leave out your own music and heart.
+   * `off`: somebody wants none, so play no other in its place; a crowd or a heart may stay.
+   * `none`: this screen can't have it, such as an old tablet, or none of its files came: quiet music of your own may come
+   * back. The preview of the card says so too, and has no sound at all.
+   * @open Treat a value that you don't know as `off`.
+   */
+  readonly state: "on" | "off" | "none";
 }
 
 export interface Scenes {

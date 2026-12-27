@@ -319,8 +319,9 @@ export class CardCaller {
     this.listen(false);
   }
 
-  // Somebody looks at the page again, or for the first time.
+  // Somebody looks at the page again, or for the first time, or nobody any more.
   seen = () => {
+    desk.seen();
     if (this.parts) this.show();
   };
 

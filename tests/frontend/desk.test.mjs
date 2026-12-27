@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loadCards, settle } from "./dom.mjs";
+import { visible } from "./show.mjs";
 
 const { BEHIND, Desk, ROOM } = await loadCards();
 // What the limiter adds by the rules of Web Audio with a threshold of -6 dB and a ratio of 12, and the desk takes
@@ -21,6 +22,7 @@ function setup(t, { state = "running", started = true, music } = {}) {
     get currentTime() {
       return Date.now() / 1000;
     },
+    addEventListener: (type, told) => (context[`on${type}`] = told),
     createDynamicsCompressor: () => {
       context.limit = { threshold: {}, knee: {}, ratio: {}, connect() {} };
       return context.limit;
@@ -185,6 +187,37 @@ test("a bed goes by itself in the end, whatever anybody says, and can break off 
   assert.ok(played[3].until);
 });
 
+test("the bed stops with the page and with the audio, and none begins where nobody sees it", async (t) => {
+  const { context, desk, played, pass, comes } = setup(t);
+  const bed = { file: "a.mp3", loop: 3 };
+  await desk.bed(bed, 1);
+  await desk.begin({ file: "b.mp3" }, 1);
+  desk.seen();
+  context.onstatechange();
+  assert.deepEqual([played[0].until, desk.lies !== null], [undefined, true], "somebody sees it, and the audio runs");
+  await pass(100);
+  // Somebody locks the tablet.
+  visible(t, "hidden");
+  desk.seen();
+  assert.deepEqual([played[0].until, desk.lies, played[1].until], [130, null, undefined], "a drum is over by itself");
+  assert.deepEqual([await desk.bed(bed, 1), played.length], [false, 2]);
+  visible(t, "visible");
+  assert.equal(await desk.bed(bed, 1), true);
+  // A call, and one that was still on its way.
+  context.state = "interrupted";
+  context.onstatechange();
+  assert.equal(played[2].until, 130);
+  context.state = "running";
+  const late = desk.bed({ ...bed, file: "late.mp3" }, 1);
+  await pass(10);
+  visible(t, "hidden");
+  desk.seen();
+  visible(t, "visible");
+  desk.seen();
+  await comes();
+  assert.deepEqual([await late, played[3].until], [false, 140]);
+});
+
 test("while somebody else has music, that of the desk stays out, and everything else is heard", async (t) => {
   const { desk, files } = setup(t, { music: (file) => file === "b.mp3" });
   const bed = { file: "a.mp3", loop: 3 };
@@ -277,6 +310,7 @@ test("a sound that comes late begins at once, and one that comes much too late n
 
 test("without an audio context, or with one that sleeps, it is silent and keeps nobody waiting", async (t) => {
   const { desk } = setup(t, { started: false });
+  desk.seen();
   assert.equal(await desk.begin({ file: "a.mp3" }, 1), null);
   assert.equal(desk.room(), null);
   desk.back();

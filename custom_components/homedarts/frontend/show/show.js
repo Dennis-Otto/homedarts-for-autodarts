@@ -115,9 +115,14 @@ export class Show {
     return this.hass.user?.is_admin === true;
   }
 
+  // Whether the music of a skin can be heard on this screen, as far as its files go.
+  get serves() {
+    return this.conductor.serves(this);
+  }
+
   // Whether the music of a skin plays here: it has a heart of its own, and two of them beat against each other.
   get pulses() {
-    return this.time.musical && this.conductor.serves(this);
+    return this.time.musical && this.serves;
   }
 
   // Whether only the light form will do: without films, whatever the reason.

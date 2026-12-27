@@ -32,6 +32,7 @@ export const lamps: LivingScene<GameState> = {
   mount: (root, state, ui) => ({
     update({ visit }) {
       if (visit.points === 180) ui.music.cue("drop");
+      if (ui.music.state === "none") ui.play("layer", { loop: true, music: true });
       ui.frame((time) => (ui.music.beat?.next ?? 0) > time);
     },
   }),

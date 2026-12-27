@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 import { loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
-import { Audio, browser, say, asked, settled } from "./show.mjs";
+import { Audio, browser, say, asked, settled, visible } from "./show.mjs";
 import { frame, look, resize, wishes } from "./skins-browser.mjs";
 import { MOMENTS, throwsOf } from "./skins.mjs";
 
@@ -318,6 +318,46 @@ test("a scene asks the music for something, and moves with its beat", async (t) 
   assert.equal(page.conductor().hushed.size, 0);
 });
 
+test("a skin hears whether its music plays here, whether somebody wants none, and whether there can be none", async (t) => {
+  let ui;
+  const scenes = { game: () => ({ mount: (_, __, own) => ({ update: () => (ui = own) }) }) };
+  const settings = [{ id: "tune", type: "switch", label: { en: "Music" }, default: true }];
+  callerAudio.unlocked = false;
+  const page = await plays(t, { scenes, settings, music: { ...MUSIC, setting: "tune" } });
+  const { card } = page;
+  const has = (config) => {
+    card._config = { ...card._config, music: undefined, music_volume: undefined, moments_sound: undefined, call_darts: undefined, ...config };
+    return ui.music.state;
+  };
+  assert.equal(has({}), "on", "the first tap still has to come");
+  callerAudio.unlocked = true;
+  assert.equal(has({}), "on");
+  assert.deepEqual([{ music: false }, { music_volume: 0 }, { moments_sound: false }].map(has), ["off", "off", "off"]);
+  assert.equal(has({ call_darts: "bed" }), "none");
+  Object.defineProperty(window.navigator, "deviceMemory", { configurable: true, value: 1 });
+  assert.deepEqual([has({}), has({ music: false })], ["none", "off"], "an old tablet, also of somebody who wants none");
+  delete window.navigator.deviceMemory;
+  card.preview = true;
+  assert.equal(has({}), "none");
+  card.preview = false;
+  // None of its files came, or something failed in it.
+  await page.give(dart(1));
+  const { lead } = page.conductor();
+  lead.broken = true;
+  assert.equal(has({}), "none");
+  lead.broken = false;
+  assert.equal(has({}), "on");
+  card.setConfig({ type: "custom:homedarts-scoreboard-card", ...card._ownConfig, [`skin_${card._config.skin}`]: { tune: false } });
+  await page.give(dart(2));
+  assert.equal(ui.music.state, "off", "its own switch");
+});
+
+test("a skin without music hears that there is none", async (t) => {
+  let ui;
+  await plays(t, { music: undefined, scenes: { game: () => ({ mount: (_, __, own) => ({ update: () => (ui = own) }) }) } });
+  assert.equal(ui.music.state, "none");
+});
+
 test("in a skin with music, a loop is a crowd unless it says that it is music", async (t) => {
   let ui;
   const night = { mount: (_, __, own) => ({ update: () => (ui = own) }) };
@@ -331,6 +371,22 @@ test("in a skin with music, a loop is a crowd unless it says that it is music", 
   ui.play("crowd", { loop: true, music: true });
   await page.pass(1);
   assert.equal(page.conductor().now, null);
+});
+
+test("a page that nobody sees any more tells the music, the loops and the desk at once", async (t) => {
+  let ui;
+  const night = { mount: (_, __, own) => ({ update: () => (ui = own) }) };
+  const page = await plays(t, { sounds: { crowd: "crowd.mp3" }, scenes: { game: () => night } });
+  await page.give(dart(1));
+  await page.pass(1);
+  const crowd = ui.play("crowd", { loop: true });
+  await settled();
+  assert.deepEqual([page.conductor().now.level, crowd.source !== null], ["calm", true]);
+  let bed = "lies";
+  desk.lies = { stop: () => (bed = "gone") };
+  visible(t, "hidden");
+  window.document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.deepEqual([page.conductor().now, crowd.source, bed], [null, null, "gone"]);
 });
 
 test("a film has the room to itself, as long as one hears it", async (t) => {
@@ -373,7 +429,8 @@ test("where none of the music has come, the heart of the card beats as without i
 });
 
 test("where the music has a heart, the tension of the card only glows, and no speaker gets one", async (t) => {
-  const beats = async (skin) => {
+  const beats = async (skin, before = () => {}) => {
+    before();
     const page = await plays(t, skin, { config: { tension: true } });
     await page.give(dart(1, 0.9, { stakes: "match" }));
     page.time.show.tension.set("match");
@@ -387,4 +444,8 @@ test("where the music has a heart, the tension of the card only glows, and no sp
   };
   assert.deepEqual(await beats({}), [true, false, false, undefined]);
   assert.deepEqual(await beats({ music: undefined, moment: () => null }), [true, true, true, "match"]);
+  // Nobody hears the music on a page that nobody sees, nor on a kiosk before its first tap: the speaker has the heart.
+  assert.deepEqual(await beats({}, () => visible(t, "hidden")), [true, false, true, "match"]);
+  visible(t, "visible");
+  assert.deepEqual(await beats({}, () => (callerAudio.unlocked = false)), [true, false, true, "match"]);
 });

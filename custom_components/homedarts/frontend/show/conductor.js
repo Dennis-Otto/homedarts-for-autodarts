@@ -385,9 +385,15 @@ export class Conductor {
 
   // The clock --------------------------------------------------------------------------------
 
+  // Somebody sees the page again, or nobody any more. A tablet that is locked may stop the page before the next turn,
+  // and the audio would play what it has already to its end: up to a whole part. Coming back, it begins anew.
+  seen() {
+    if (this.lead) this.guard(() => this.silence(document.visibilityState === "hidden" ? RINGS : SNAPS));
+  }
+
   turn() {
-    if (!this.audio.unlocked) this.silence(SNAPS);
-    if (!this.ready) return;
+    // Somebody switched the sound off, or the system did, such as for a call: what it would go on with is old by then.
+    if (!this.ready) return void this.silence(SNAPS);
     const sleeps = this.lead.course.sleeps(Date.now());
     if (sleeps || !this.wanted) {
       this.silence(sleeps ? HOMEWARD : RINGS);

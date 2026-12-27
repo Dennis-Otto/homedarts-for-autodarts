@@ -569,8 +569,12 @@ export class Look {
   // The music of the skin under the game, see music.js; null without any, and where its own switch is off.
   get music() {
     const { skin } = this;
-    if (!skin?.music || this.helpers(skin).settings[skin.music.setting] === false) return null;
+    if (!skin?.music || this.isOff(skin)) return null;
     return { pieces: skin.music.pieces, hint: (text) => this.registry.hint(skin, text) };
+  }
+
+  isOff(skin) {
+    return this.helpers(skin).settings[skin.music.setting] === false;
   }
 
   // How much of it the skin wants to hear now, undefined where it leaves that to the card.
@@ -591,6 +595,7 @@ export class Look {
   // What a scene or a moment does with it, for as long as it is there.
   band(skin, signal) {
     const { showtime } = this;
+    const isOff = () => this.isOff(skin);
     const cue = (name) => {
       if (!CUES.includes(name)) this.registry.hint(skin, `ui.music.cue() takes one of ${CUES.join(", ")}, not ${JSON.stringify(name)}`);
       else if (!signal.aborted) showtime.show?.conductor.cue(showtime.show, name, signal);
@@ -599,6 +604,10 @@ export class Look {
       cue,
       get beat() {
         return showtime.show?.conductor.beat ?? null;
+      },
+      get state() {
+        if (!skin.music) return "none";
+        return isOff() ? "off" : showtime.band;
       },
     };
   }

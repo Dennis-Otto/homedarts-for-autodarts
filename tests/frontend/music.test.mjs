@@ -1002,6 +1002,69 @@ test("nobody hears it behind another tab, without the sound of the page, or wher
   assert.deepEqual(hear().length, 1);
 });
 
+test("a page that goes takes the music along before its next turn, also what was to come, and it begins anew", async (t) => {
+  const { conductor, hear, pass, played, starts } = page(t);
+  const turns = (state) => {
+    visible(t, state);
+    conductor.seen();
+  };
+  await starts();
+  await pass(14.5);
+  assert.ok(conductor.next, "the next part has its place");
+  hear();
+  // Somebody locks the tablet, and the system stops the page at once.
+  turns("hidden");
+  const now = Date.now() / 1000;
+  assert.deepEqual([conductor.now, conductor.next], [null, null]);
+  assert.ok(played.every(({ at, until }) => until !== null && (until <= at || until <= now + 0.41)), JSON.stringify(played.map(({ at, until }) => [at, until])));
+  await pass(3);
+  assert.deepEqual(hear(), []);
+  turns("visible");
+  await pass(1);
+  assert.deepEqual(hear(), [["calm", round(now + 3.15)]]);
+  // Five times in a row, too quickly to hear anything of it: never two at once, and in the end one plays.
+  for (let time = 0; time < 5; time += 1) {
+    turns("hidden");
+    await pass(0.1);
+    turns("visible");
+    await pass(0.1);
+  }
+  await pass(1);
+  const begun = played.filter(({ at, until }) => until === null || until > at);
+  assert.equal(begun.length, 7);
+  for (const [place, { until }] of begun.slice(0, -1).entries()) assert.ok(until <= begun[place + 1].at, `${until} and ${begun[place + 1].at}`);
+  assert.equal(begun.at(-1).until, null);
+  assert.equal(conductor.now.level, "calm");
+  // Without a scoreboard, nobody has to be told.
+  conductor.leave("card");
+  turns("hidden");
+  assert.equal(conductor.lead, null);
+});
+
+test("where the system stops the audio, such as for a call, the music comes back by itself and begins anew", async (t) => {
+  const { conductor, context, hear, pass, played, starts } = page(t);
+  // The clock of the audio stands still meanwhile, and what it was told waits for it.
+  let gone = 0;
+  let stands = null;
+  Object.defineProperty(context, "currentTime", { get: () => stands ?? Date.now() / 1000 - gone });
+  await starts();
+  await pass(3);
+  hear();
+  for (const seconds of [2, 20]) {
+    stands = context.currentTime;
+    context.state = "interrupted";
+    await pass(seconds);
+    assert.deepEqual([conductor.now, conductor.beat, played.at(-1).until], [null, null, round(stands + 0.06)]);
+    assert.deepEqual(hear(), []);
+    gone += seconds;
+    stands = null;
+    context.state = "running";
+    await pass(1);
+    assert.deepEqual(hear().map(([name]) => name), ["calm"]);
+    assert.equal(conductor.now.level, "calm");
+  }
+});
+
 test("it goes home after three minutes without a dart, and the next one wakes it", async (t) => {
   const { conductor, hear, news, pass, played, starts } = page(t);
   await starts();

@@ -42,6 +42,7 @@
  "MusicParts.win?": "Sound | Sound[]",
  "MusicUi.cue(cue: \"drop\" | \"break\" | \"hush\")": "void",
  "MusicUi.beat": "{ readonly bpm: number; readonly next: number; readonly count: number } | null",
+ "MusicUi.state": "\"on\" | \"off\" | \"none\"",
  "Scenes.game?": "Scene<GameState>",
  "Scenes.planResult?": "Scene<PlanResult>",
  "Shape.wide?": "number",

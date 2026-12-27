@@ -26,5 +26,6 @@ export function shows(card) {
   const films = new Films({ fetch: (address, options) => window.fetch(address, options), nameKey: card.nameKey });
   const sounds = new Sounds(card);
   const conductor = new Conductor({ audio: card.callerAudio, desk: card.desk, greatOf: card.greatOf });
+  document.addEventListener("visibilitychange", () => [sounds, conductor].forEach((one) => one.seen()));
   return { film, films, sounds, conductor, join: (time) => new Show(time, { card, film, films, sounds, conductor }) };
 }

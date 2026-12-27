@@ -688,6 +688,41 @@ test("what goes round and round rests while nobody sees the page, or Home Assist
   assert.equal(made.holding, null);
 });
 
+test("what goes round and round stops with the page or the audio at once, and begins anew", async (t) => {
+  const { made, context } = soundsOf(t);
+  const turns = (state) => {
+    visible(t, state);
+    made.seen();
+  };
+  turns("visible");
+  const play = (key, more) => made.play(cheer, { board: "b", key, owner: made, ...more });
+  const [crowd, hit] = [play("crowd", { loop: true }), play("hit")];
+  await Promise.all([crowd.heard, hit.heard]);
+  const plays = () => context.played.filter(({ source, loop }) => loop && !source.stopped).length;
+  const tick = async (time) => {
+    t.mock.timers.tick(time);
+    await settled();
+    return plays();
+  };
+  // Somebody locks the tablet, and nothing looks any more.
+  turns("hidden");
+  assert.deepEqual([plays(), crowd.source, crowd.ended, hit.ended], [0, null, false, false]);
+  for (let time = 0; time < 5; time += 1) {
+    turns("visible");
+    assert.ok((await tick(100)) <= 1);
+    turns("hidden");
+    assert.equal(plays(), 0);
+  }
+  turns("visible");
+  assert.equal(await tick(400), 1);
+  // A call: what is over soon is heard to its end, and the crowd comes back without a tap.
+  context.state = "interrupted";
+  assert.deepEqual([await tick(120), crowd.ended, hit.ended, await tick(2000)], [0, false, false, 0]);
+  context.state = "running";
+  assert.equal(await tick(400), 1);
+  for (const one of [crowd, hit]) one.stop();
+});
+
 test("what goes round and round begins with the tap, and comes back after the sound was off", async (t) => {
   const { made, voice, context } = soundsOf(t);
   voice.callerAudio.unlocked = false;
