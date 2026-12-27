@@ -124,7 +124,7 @@ test("the evening and the last matches write it as well", () => {
     leaders: [],
   };
   const ui = { t, format: String, percent: String, avatar: () => null, date: String };
-  const words = (html) => html.replace(/<[^>]+>/g, "");
+  const words = (html) => new window.DOMParser().parseFromString(html, "text/html").body.textContent;
   const html = (attributes) => words(eveningHtml(eveningView({ attributes }), ui));
   const now = html({ evening, bot: { player: 2, name: "Nora" } });
   assert.ok(now.includes("Nora (Bot)"), `now ${now}`);
