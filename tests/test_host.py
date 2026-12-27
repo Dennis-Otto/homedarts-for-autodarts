@@ -940,6 +940,49 @@ def test_what_the_host_knows_comes_back():
         assert (again.rivals, again.won_by, again.streak) == ([], "", 0)
 
 
+def test_a_streak_of_two_comes_back_where_a_third_one_threw_that_evening():
+    match = games("Alex", "Sam", "Kim").practice
+    evening = match.evening
+    alex, sam, kim = (evening.of(match.seated(seat)) for seat in range(3))
+    for _ in range(2):
+        evening.won([sam, alex], alex)
+    fresh = games("Alex", "Sam", "Kim").practice.evening
+    for unknown in ([alex.key, "9"], [alex.key, [sam.key]]):
+        fresh.restore({**evening.stored(), "rivals": [unknown, alex.key, 2]})
+        assert fresh.streak == 0
+    fresh.restore(json.loads(json.dumps(evening.stored())))
+    assert kim.key in fresh.shares
+    assert (fresh.rivals, fresh.won_by, fresh.streak) == (
+        [alex.key, sam.key],
+        alex.key,
+        2,
+    )
+
+
+def test_a_streak_goes_along_with_its_players():
+    def won() -> tuple:
+        match = games("Alex", "Sam", "Kim", "Lea").practice
+        shares = [match.evening.of(match.seated(seat)) for seat in range(4)]
+        match.evening.won(shares[1:3], shares[2])
+        return match.evening, [share.key for share in shares]
+
+    evening, (alex, sam, kim, lea) = won()
+    # Who has never played against anybody changes nothing.
+    evening.forget("Alex")
+    assert (evening.rivals, evening.won_by, evening.streak) == ([sam, kim], kim, 1)
+    # Kim was Lea all the time.
+    evening.rename("Kim", "Lea")
+    assert (evening.rivals, evening.won_by, evening.streak) == ([sam, lea], lea, 1)
+    evening.forget("Sam")
+    assert (evening.rivals, evening.won_by, evening.streak) == ([], "", 0)
+    evening, (alex, sam, kim, lea) = won()
+    evening.rename("Sam", "Alex")
+    assert (evening.rivals, evening.won_by, evening.streak) == ([alex, kim], kim, 1)
+    # Nobody plays against themselves.
+    evening.rename("Kim", "Alex")
+    assert (evening.rivals, evening.won_by, evening.streak) == ([], "", 0)
+
+
 def test_an_undo_takes_the_leg_and_what_was_said_of_it_back():
     made = games("Alex", "Sam")
     made.start_game(101, names=["Alex", "Sam"], legs=2)

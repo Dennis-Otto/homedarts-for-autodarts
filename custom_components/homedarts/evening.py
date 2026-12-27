@@ -426,9 +426,21 @@ class Evening:
         if share is None:
             return
         del self.shares[share.key]
+        self._moved(share.key)
         for entries in ("tricks", "moments"):
             kept = [one for one in getattr(self, entries) if one["key"] != share.key]
             setattr(self, entries, tuple(kept))
+
+    def _moved(self, key: str, to: str = "") -> None:
+        """A share is gone, or now that of somebody else, who then has its wins in a row,
+        unless they played against each other."""
+        if key not in self.rivals:
+            return
+        if not to or to in self.rivals:
+            self.rivals, self.won_by, self.streak = [], "", 0
+            return
+        self.rivals = sorted(to if one == key else one for one in self.rivals)
+        self.won_by = to if self.won_by == key else self.won_by
 
     def rename(self, name: str, new_name: str) -> None:
         """The evening of a player goes on under a new name."""
@@ -451,6 +463,7 @@ class Evening:
         before.name = name
         before.join(share)
         del self.shares[share.key]
+        self._moved(share.key, before.key)
         for entries in ("tricks", "moments"):
             told = [
                 {**one, "key": before.key} if one["key"] == share.key else one
@@ -670,7 +683,8 @@ class Evening:
             if (
                 isinstance(keys, list)
                 and winner in keys
-                and keys == sorted(self.shares)
+                # Others may have thrown that evening as well.
+                and all(isinstance(key, str) and key in self.shares for key in keys)
             ):
                 self.rivals, self.won_by, self.streak = keys, winner, _count(streak)
         left_out = data.get("left_out")
