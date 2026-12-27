@@ -1189,6 +1189,25 @@ def test_who_is_up_and_does_not_throw_is_called_twice_and_then_left_alone():
     assert said == ["wait", "wait_more", "at_last"]
 
 
+@pytest.mark.parametrize("begins", ["game", "leg"])
+def test_nobody_has_waited_for_a_dart_of_a_new_game(begins):
+    table = Table()
+    for _ in range(3):
+        table.round()
+    table.wait(20)
+    if begins == "game":
+        table.games.start_game(501, names=["Alex", "Sam"])
+    else:
+        table.games.practice.new_leg()
+    table.games.changed([], table.now)
+    # They get all the time again, from now on, and no greeting for a wait before that.
+    due = table.games.silence(table.now)
+    assert due is not None and (due - table.now).total_seconds() == 30
+    table.visit(5)
+    told = [fact.get("moment") for fact in table.games.practice.facts.told]
+    assert not {"wait", "at_last"} & set(told)
+
+
 def test_who_stops_the_call_is_not_greeted():
     table = Table()
     for _ in range(3):

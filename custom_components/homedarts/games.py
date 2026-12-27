@@ -689,6 +689,7 @@ class BoardGames:
         """The start and the end of the games since the last step, see
         GameLifecycle.follow, after the end of a training plan that another
         game took the place of."""
+        self.practice.facts.watch(now)
         director, board = self._seat()
         replaced = self.plans.follow(self.practice, now)
         if replaced:

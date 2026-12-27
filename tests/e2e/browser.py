@@ -4137,6 +4137,11 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
     pulled([page])
     page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    # He greets in the voice of the pack as soon as the page knows its sounds; until then the
+    # browser's own voice would say everything.
+    page.wait_for_function(
+        "() => __sounds.some((url) => url.includes('caller_on'))", timeout=15000
+    )
     before = page.evaluate(NEWEST_FACT)
     darts = [aimed("S20"), aimed("S5"), aimed("S1")]
     for count in range(1, len(darts) + 1):
@@ -4829,7 +4834,11 @@ def strategy_editor(browser: Browser) -> None:
     expect(often).to_have_attribute("value", str(before))
     # On a phone, nothing is wider than the screen, and a thumb hits each switch.
     page.set_viewport_size({"width": 375, "height": 812})
-    settings.locator("summary").scroll_into_view_if_needed()
+    # The answer of the board draws the settings anew at any moment, so one look at the page finds
+    # the list and scrolls to it.
+    settings.evaluate(
+        "(element) => element.shadowRoot.querySelector('summary').scrollIntoView()"
+    )
     small = settings.evaluate(
         """(element) => [...element.shadowRoot.querySelectorAll('label, button, summary')]
           .map((one) => [one.textContent.trim().slice(0, 40), one.getBoundingClientRect()])
