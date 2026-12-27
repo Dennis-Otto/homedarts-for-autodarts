@@ -199,6 +199,11 @@ export class Showtime {
     return this.card._deviceId;
   }
 
+  // Where the skin that draws the game wants a small sticker to rest; null without one.
+  get rest() {
+    return this.card._look?.rest() ?? null;
+  }
+
   get parts() {
     const { board, main, pad, fullscreen } = this.card._el;
     return { board, main, pad, fullscreen, actions: fullscreen.parentElement };

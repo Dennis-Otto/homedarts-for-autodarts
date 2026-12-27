@@ -25,7 +25,7 @@ You need to do nothing for it: it works in every game, on phone, tablet and TV, 
 - **Where a device asks for less motion,** the sticker stands still, and leaves the scores just as early.
 - **Over a stream** there is none, unless you set `tricks` for the overlay itself. Then it comes in the layout *full* alone, and nothing goes dark over the video.
 
-A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows, but never in place of what the skin has for the points.
+A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows, but never in place of what the skin has for the points. It then rests where the skin [has room for it](skins.md#settings-fonts-and-files), or in the middle at the bottom.
 
 ## How often
 

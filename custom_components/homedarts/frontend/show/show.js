@@ -184,12 +184,13 @@ export class Show {
       dims: !this.time.overlay,
       goesOn: () => this.time.goesOn(fact),
       kept: () => this.kept(),
+      rest: () => this.time.rest,
     });
   }
 
   // What a sticker leaves free at last, the strictest list first: the heading with its buttons, the
   // large numbers with the way to finish them, the chalkboard and the scorecard; at least the
-  // scores of them. Nobody knows them in a skin. The middle cuts off a scorecard that is too long.
+  // scores of them. Nobody knows them in a skin, which may say where there is room. The middle cuts off a scorecard that is too long.
   kept() {
     const { bottom: end } = this.time.parts.main.getBoundingClientRect();
     const seen = ({ left, right, top, bottom }) => ({ left, right, top, bottom: Math.min(bottom, end) });

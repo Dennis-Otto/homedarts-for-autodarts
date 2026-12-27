@@ -25,7 +25,7 @@ Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fern
 - **Wo ein Gerät weniger Bewegung wünscht,** steht der Sticker still und gibt die Punkte genauso früh wieder frei.
 - **Über einem Stream** kommt keiner, außer du setzt `tricks` für das Overlay selbst. Dann kommt er nur im Layout *full*, und über dem Video wird nichts dunkel.
 
-Ein [Skin](skins.de.md) kann eigene Bilder für die Kunststücke haben. Hat er keins, zeigt sich der Sticker, aber nie anstelle dessen, was der Skin für die Punkte hat.
+Ein [Skin](skins.de.md) kann eigene Bilder für die Kunststücke haben. Hat er keins, zeigt sich der Sticker, aber nie anstelle dessen, was der Skin für die Punkte hat. Er liegt danach dort, wo der Skin [Platz für ihn hat](skins.de.md#einstellungen-schriften-und-dateien), oder unten in der Mitte.
 
 ## Wie oft
 

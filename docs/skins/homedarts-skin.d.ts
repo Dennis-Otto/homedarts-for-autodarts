@@ -103,6 +103,13 @@ export interface SkinParts {
    */
   shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
   /**
+   * Where a small sticker of the card may rest over the running game, so that it covers no score: it does that for
+   * each trick that you have no picture for, after its large entrance. Without it, or with `null`, it rests in the middle
+   * at the bottom. As a function, it follows the game and the size of the scene (`state.room`).
+   * @preview
+   */
+  rest: Place | ((state: GameState, ui: Ui) => Place | null);
+  /**
    * What the skin shows for a big moment, such as a 180 or a won match: see {@link Moment}.
    * @preview
    */
@@ -266,6 +273,14 @@ export interface Shape {
   wide?: number;
   /** Below. Default: 4 / 5. */
   narrow?: number;
+}
+
+/** A place in the scene, from its upper left corner, in parts of its width and of its height: 0.5 is half of it. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface Font {

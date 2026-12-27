@@ -451,6 +451,32 @@ export class Look {
     this.resized.observe(this.stage);
   }
 
+  // Where a small sticker of the card may rest over the scene that shows, in pixels of the page. Null where the skin
+  // says nothing of it.
+  rest() {
+    const { registry, shown, skin } = this;
+    const { rest } = skin?.parts ?? {};
+    if (!rest || shown?.state.scene !== "game") return null;
+    let place = rest;
+    if (typeof rest === "function") {
+      try {
+        place = registry.guarded(skin, () => rest(shown.state, this.helpers(skin)));
+      } catch (error) {
+        registry.complain(skin, `failed in rest (${error?.message ?? error})`, error);
+        return null;
+      }
+    }
+    if (place === null) return null;
+    const { x, y, width, height } = place ?? {};
+    if (!(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 1.001 && y + height <= 1.001)) {
+      registry.hint(skin, "rest is no place in the scene: x, y, width and height are parts of it, from 0 to 1");
+      return null;
+    }
+    const room = this.stage.getBoundingClientRect();
+    const [left, top] = [room.left + x * room.width, room.top + y * room.height];
+    return { left, top, right: left + width * room.width, bottom: top + height * room.height };
+  }
+
   // The width of the scene by its height, where the card has no height of its own.
   shape(shape) {
     for (const side of ["wide", "narrow"]) {

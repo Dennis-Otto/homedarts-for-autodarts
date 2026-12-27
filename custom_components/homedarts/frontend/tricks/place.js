@@ -52,10 +52,16 @@ export function middleFor(whole, shape, more = 0) {
   return cornered({ size, ...middleOf(whole) }, whole, shape);
 }
 
+// The largest place in `rest`, where a skin lets it rest over its scene, in the middle of it: it covers no score there.
+export function restIn(whole, rest, shape) {
+  const size = Math.min(rest.bottom - rest.top, (rest.right - rest.left) / shape, MOST * Math.min(...measured(whole, shape)));
+  return { ...cornered({ size, ...middleOf(rest) }, whole, shape), free: true };
+}
+
 // `kept` has lists of what to leave free, the strictest first, each thing with left, top, right and
 // bottom. With the last one it is small, as it covers something that a player looks at, which
 // `free` says; and small at the bottom where not even that one leaves enough, or nobody knows
-// the scores, as in a skin.
+// the scores, as in a skin that says nothing of it.
 export function placeFor(whole, kept, shape) {
   const [wide, high] = measured(whole, shape);
   const shorter = Math.min(wide, high);

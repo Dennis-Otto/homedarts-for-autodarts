@@ -9,7 +9,7 @@ import { heroOf, HERO_CSS } from "./hero.js";
 import { CHEERS } from "./cheers.js";
 import { FAILS } from "./fails.js";
 import { OWN } from "./own.js";
-import { middleFor, placeFor } from "./place.js";
+import { middleFor, placeFor, restIn } from "./place.js";
 import { tune } from "./tune.js";
 
 export const PICTURES = { ...CHEERS, ...FAILS, ...OWN };
@@ -122,9 +122,9 @@ const apart = (one, other) => ["x", "y", "width"].some((key) => Math.abs(one[key
 // What the stage plays for a trick, see show/stage.js. `about` is what the show knows: `styles`
 // for older browsers, `context()` of the audio of the page, whether the picture stands `still`,
 // begins `small` and may dim the card (`dims`), `kept()`, the places that it leaves free at last,
-// and `goesOn()`, whether somebody can throw already: then nothing may cover the scores, and it
-// goes into the gap at once. `wears` as for draw().
-export function sticker(fact, title, { styles, context, still, small = false, dims = true, kept, goesOn, wears }) {
+// `rest()`, the place that a skin has for it, or null, and `goesOn()`, whether somebody can throw
+// already: then nothing may cover the scores, and it goes into the gap at once. `wears` as for draw().
+export function sticker(fact, title, { styles, context, still, small = false, dims = true, kept, rest, goesOn, wears }) {
   return {
     over: "card",
     ms: STAYS,
@@ -135,7 +135,11 @@ export function sticker(fact, title, { styles, context, still, small = false, di
       sheet.textContent = styles(STICKER_CSS);
       root.append(sheet);
       const [width, height] = sizeOf(fact);
-      const free = () => placeFor(room.getBoundingClientRect(), kept(), width / height);
+      const free = () => {
+        const whole = room.getBoundingClientRect();
+        const own = rest();
+        return own ? restIn(whole, own, width / height) : placeFor(whole, kept(), width / height);
+      };
       const begins = small || goesOn();
       let gap = free();
       const place = begins ? gap : middleFor(room.getBoundingClientRect(), width / height, moreOf(fact));

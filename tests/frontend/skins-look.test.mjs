@@ -245,6 +245,42 @@ test("a scene has the shape that its skin gives it, where the card has no height
   assert.deepEqual([shapeOf(shaped), shapeOf(plain)], [["2", "0.5"], ["", ""]]);
 });
 
+test("a skin says where a sticker may rest over its scene, in parts of it", async () => {
+  const game = (_, ui) => ui.html`<i></i>`;
+  const wears = async (rest, states = X01) => {
+    const card = play(register({ rest, scenes: { game } }), states);
+    await settle();
+    const stage = $(card, ".main > .scene");
+    if (stage) stage.getBoundingClientRect = () => ({ left: 10, top: 20, width: 800, height: 400 });
+    return card._look.rest();
+  };
+  const place = { x: 0.5, y: 0.25, width: 0.5, height: 0.75 };
+  const found = { left: 410, top: 120, right: 810, bottom: 420 };
+  assert.deepEqual(await wears(place), found);
+  // It can follow the game and the room.
+  const asked = [];
+  assert.deepEqual(await wears(({ game: { kind }, room }, ui) => (asked.push([kind, room.width, typeof ui.html]), place)), found);
+  assert.deepEqual(asked, [["x01", 800, "function"]]);
+  // Without one, the card finds a place itself.
+  assert.deepEqual([await wears(undefined), await wears(() => null), await wears(place, NOTHING)], [null, null, null]);
+  assert.deepEqual(said, []);
+  for (const odd of [{ ...place, x: 0.6 }, { ...place, y: -0.1 }, { ...place, width: 0 }, { ...place, height: "all" }, {}, () => undefined, () => 3]) {
+    said.length = 0;
+    assert.equal(await wears(odd), null);
+    assert.match(said.join(), /rest is no place in the scene/);
+  }
+  said.length = 0;
+  assert.equal(await wears(() => { throw new Error("no such place"); }), null);
+  assert.match(said.join(), /failed in rest \(no such place\)/);
+  said.length = 0;
+  assert.equal(await wears(() => { throw "odd"; }), null);
+  assert.match(said.join(), /failed in rest \(odd\)/);
+  // Nor does a skin say it that isn't there yet.
+  const early = play("still-loading", X01);
+  await settle();
+  assert.equal(early._look.rest(), null);
+});
+
 test("a shape can follow the game, and the scene gets the size that comes of it", async () => {
   const seen = [];
   const shapes = [];

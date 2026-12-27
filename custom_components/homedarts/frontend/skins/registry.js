@@ -8,7 +8,7 @@ import { readMusic } from "./music.js";
 import { readPicture } from "./picture.js";
 import { nameIn, rowsOf, settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "music", "pictures", "pages"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "rest", "moment", "prepare", "sounds", "music", "pictures", "pages"];
 const FIELDS = ["id", "name", "version", "api", "issues", "about", "author", "picture", "needs", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
 const API = 1;
