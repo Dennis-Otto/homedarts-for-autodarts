@@ -680,6 +680,7 @@ test("the tap that leaves a field counts, with whatever it was pressed", async (
   record.click();
   t.mock.timers.reset();
   await settle();
+  await task();
   assert.equal(asked.at(-1).budget.limit, 7000);
 });
 
