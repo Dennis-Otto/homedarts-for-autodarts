@@ -1975,6 +1975,17 @@ UPDATE = """async ([version, cached]) => {
   hass.connection.reconnect(true);
   await new Promise((resolve) => hass.connection.addEventListener('ready', resolve));
 }"""
+# Its answer comes after those to everything that the page asked before.
+PING = "() => document.querySelector('home-assistant').hass.connection.ping()"
+
+
+def passes(page: Page, seconds: int) -> None:
+    """Runs the clock of the page, no faster than Home Assistant answers: its frontend asks
+    every half a minute whether the connection still lives, and ends one without an answer
+    within 15 seconds of that clock, although the answer is on its way."""
+    for _ in range(0, seconds, 5):
+        page.clock.run_for(5000)
+        page.evaluate(PING)
 
 
 def new_cards(browser: Browser) -> None:
@@ -2007,6 +2018,7 @@ def new_cards(browser: Browser) -> None:
                 if page.evaluate("() => window.__before === undefined"):
                     break
                 page.clock.run_for(1000)
+                page.evaluate(PING)
             except PlaywrightError as error:
                 # The page left in the middle of it.
                 if "context" not in str(error).lower():
@@ -2020,7 +2032,7 @@ def new_cards(browser: Browser) -> None:
     page.evaluate(UPDATE, ["98.0.0", False])
     # Home Assistant builds the dashboard anew, and the scoreboard still fills the page.
     expect(card).to_have_attribute("data-filled", "", timeout=15000)
-    page.clock.run_for(60_000)
+    passes(page, 60)
     before = page.evaluate("() => window.__before")
     check(before == "98.0.0", "The page was loaded again during a game")
     game("off")
@@ -2036,7 +2048,7 @@ def new_cards(browser: Browser) -> None:
     # A proxy that keeps the page of the version before: it comes again, once.
     page.evaluate(UPDATE, ["99.0.0", True])
     comes_again()
-    page.clock.run_for(60_000)
+    passes(page, 60)
     check(
         folders == [old, "98.0.0-0123abcd", "98.0.0-0123abcd"],
         f"The proxy didn't keep the cards, or the page came again: {folders}",
@@ -2046,8 +2058,90 @@ def new_cards(browser: Browser) -> None:
     page.get_by_text(words).first.wait_for(timeout=15000)
     # What comes after this step gets the cards of today again.
     page.evaluate(UPDATE, [old.rpartition("-")[0], False])
-    # With the connection, also where the clock ran past an answer to its ping, the frontend
-    # of Home Assistant 2026.8 loses a subscription, and ends it all the same.
+    # With the connection, the frontend of Home Assistant 2026.8 loses a subscription, and
+    # ends it all the same.
+    lost = "Subscription not found"
+    errors = [error for error in page_errors(page, []) if lost not in error]
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
+# The connection comes back at once, and the dashboard 12 seconds of the page's clock later, as
+# from a server that is still busy with its start.
+SLOW_SERVER = """async () => {
+  const { connection } = document.querySelector('home-assistant').hass;
+  const send = connection.sendMessagePromise;
+  connection.sendMessagePromise = async (message) => {
+    if (message.type === 'lovelace/config') {
+      connection.sendMessagePromise = send;
+      await new Promise((resolve) => setTimeout(resolve, 12000));
+    }
+    return send.call(connection, message);
+  };
+  connection.reconnect(true);
+  await new Promise((resolve) => connection.addEventListener('ready', resolve));
+}"""
+# A new area, which the automatic dashboard is built anew for, and gone again.
+NEW_AREA = """async () => {
+  const { hass } = document.querySelector('home-assistant');
+  const { area_id } = await hass.callWS({ type: 'config/area_registry/create', name: 'Oche' });
+  await hass.callWS({ type: 'config/area_registry/delete', area_id });
+}"""
+
+
+def comes_back(browser: Browser) -> None:
+    """The scoreboard of a screen on the wall fills it again whenever Home Assistant puts
+    another one in its place: after a gap in the connection, also where the dashboard comes
+    late, for a change that the automatic dashboard follows, and after a reload that nobody
+    asked the cards about, as Home Assistant does after its own updates."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    page.add_init_script(CAPTURE_ERRORS)
+    page.clock.install()
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card = page.locator("homedarts-scoreboard-card")
+    toggle = card.locator(".fullscreen-toggle")
+    toggle.wait_for(timeout=30000)
+    toggle.click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+
+    def another(what: str, happens: Callable[[], object]) -> None:
+        card.evaluate("(card) => { card.former = true; }")
+        happens()
+        page.wait_for_function(
+            f"() => ({SCOREBOARD_CARDS})().some((card) => !card.former)",
+            timeout=30000,
+        )
+        # Home Assistant may put more than one there, one for each thing that changed.
+        passes(page, 5)
+        try:
+            expect(card).to_have_attribute("data-filled", "", timeout=5000)
+        except AssertionError:
+            raise BrowserFailure(
+                f"The scoreboard no longer fills the page {what}"
+            ) from None
+
+    def slow() -> None:
+        page.evaluate(SLOW_SERVER)
+        passes(page, 15)
+
+    def reload() -> None:
+        page.reload()
+        toggle.wait_for(timeout=30000)
+
+    another("after a slow server", slow)
+    # The first tap has the whole screen again.
+    card.locator(".main").click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+    another("after a new area", lambda: page.evaluate(NEW_AREA))
+    card.locator(".main").click()
+    page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
+    another("after a reload", reload)
+    another("after two reloads in a row", reload)
+    # Once somebody has left full screen, it stays so.
+    toggle.click()
+    expect(card).not_to_have_attribute("data-filled", "")
+    reload()
+    expect(card).not_to_have_attribute("data-filled", "")
     lost = "Subscription not found"
     errors = [error for error in page_errors(page, []) if lost not in error]
     check(not errors, f"Console problems: {errors}")
@@ -5607,6 +5701,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("Safari on an iPhone", 4, lambda: safari(playwright)),
         # 41 s at most in CI.
         Step("new cards on an open page", 3, lambda: new_cards(browser)),
+        Step("the scoreboard comes back", 3, lambda: comes_back(browser)),
         Step("every screen size", 3, lambda: screens(browser), budget=150),
         Step("accessibility", 4, lambda: accessibility(browser)),
         # 126 s at most in CI.

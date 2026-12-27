@@ -11,7 +11,7 @@ description: "Why an open page asks which cards Home Assistant has and loads its
 
 The address of the cards has their version in it, so a page that is loaded after an update gets the new ones. A page that is open keeps the old ones. A scoreboard on the wall is on for days and weeks, and nobody loads it again. Such a page isn't even the old version as a whole: the skins, the films and the small surprises are files of their own, and one that it asks for only after the update comes from the new version.
 
-Home Assistant reloads a page only for a new version of its own frontend, and only where that has a service worker. Its `frontend/subscribe_extra_js` tells of modules that are added while the page is open; its frontend doesn't use it, and after a restart it says nothing of what changed.
+Home Assistant reloads a page only for a new version of itself: where its frontend has a service worker, a minute after it says so, and at an `http://` address at once. Its `frontend/subscribe_extra_js` tells of modules that are added while the page is open; its frontend doesn't use it, and after a restart it says nothing of what changed.
 
 ## Options
 
@@ -25,7 +25,11 @@ Option 3, in `new-version.js`. The page asks `homedarts/cards` as it loads and e
 
 Once for each version: the page notes in the storage of its tab which version it loaded itself again for. Where the old files come all the same, it stays and says so to the next person who touches it.
 
-The browser gives full screen only for a tap. A hint in place of the reload would keep every screen in full screen on the old version, and those are the ones that are always on. So the page notes that the scoreboard filled the screen, fills the page with it afterwards, as on an iPhone, and asks for the whole screen with the first tap. Home Assistant builds the dashboard anew each time its connection comes back, which ended full screen as well, so the same helps there.
+The browser gives full screen only for a tap. A hint in place of the reload would keep every screen in full screen on the old version, and those are the ones that are always on. So the page notes that the scoreboard filled the screen, fills the page with it afterwards, as on an iPhone, and asks for the whole screen with the first tap.
+
+A reload of our own is only one of the ways in which another scoreboard takes the place of the one that filled the screen. Home Assistant builds the dashboard anew each time its connection comes back, once the server has given it, which took longer than ten seconds on a slow one. It builds the automatic dashboard anew whenever a device, an area or an entity changes, and it loads the page again after its own updates without asking the cards. So a scoreboard notes how it is shown as long as it is shown so, in the storage of the tab, by its page and its board, and the next one in that place begins with it, whenever it comes. The first version noted it only before its own reload and handed it on for ten seconds after the connection came back, which left screens on the wall without their full page. A tap that asks the browser for the whole screen leaves the note as it is until the browser has answered, as the dashboard may be built anew in between. Going to another page of Home Assistant ends it, as does whoever leaves full screen.
+
+The page asks Home Assistant once more right before it loads itself again: while Home Assistant goes down for another restart, the browser would put its own error in place of the page, and nobody is there to load it again.
 
 The browser test changes the version with a stand-in (`tests/e2e/offline/stand_in_update`), as it can't restart Home Assistant with other files.
 
