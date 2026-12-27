@@ -10,8 +10,10 @@ thrown: https://github.com/mondeggo/OcheCore/blob/main/docs/discovery.md
 
 import json
 import math
+import random
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -19,16 +21,20 @@ from custom_components.homedarts.board import (
     BED_TOLERANCE_MM,
     BULL_MM,
     RADIUS_MM,
+    SECTORS,
     bounced_off,
     measured_mm,
 )
 from custom_components.homedarts.bull_log import BULL_OFFS, STATES
-from custom_components.homedarts.local_api import board_state
+from custom_components.homedarts.games import BoardGames
+from custom_components.homedarts.games_coordinator import AutodartsGamesCoordinator
+from custom_components.homedarts.local_api import AutodartsLocalClient, board_state
 from custom_components.homedarts.party import BullOff
 from custom_components.homedarts.training import RESET_AFTER_TAKEOUT
 
-from .local_helpers import NOW, board, dart
+from .local_helpers import NOW, board, dart, setup_local
 from .test_facts import moments, new, of
+from .test_games import Reports
 
 FIXTURES = Path(__file__).parent / "fixtures"
 RECORDINGS = [
@@ -95,10 +101,26 @@ class Match:
         self.follows()
 
     def follows(self) -> None:
-        """The games follow the last state of the board, also after a change made in
-        Home Assistant."""
-        told = self.games.follow_visit({}, self.state, "board", self.now)
-        self.events += [(kind, details) for kind, details, _ in told]
+        """The coordinator has the games follow the last state of the board, also after a
+        change made in Home Assistant."""
+        clock = "custom_components.homedarts.games_coordinator.dt_util.now"
+        with patch(clock, return_value=self.now):
+            AutodartsGamesCoordinator._follow_visit(self, {}, self.state, "board")
+
+    def _play(self, step) -> None:
+        self.events += [(kind, details) for kind, details, _ in step()]
+
+    def _cancel_bot(self) -> None:
+        """The bot of the tests has no timer."""
+
+    _schedule_bot = _cancel_bot
+
+    def restarts(self, *darts: dict) -> None:
+        """Home Assistant restarts, and the board has these darts by then."""
+        saved = json.loads(json.dumps(self.games.stored()))
+        self.games = BoardGames(Reports(self.now), self.now, random.Random(1))
+        self.games.restore(saved, self.now)
+        self.sends("throwDetected", *darts, after=20)
 
     def enters(self, bed: str) -> None:
         """A dart entered by hand."""
@@ -274,6 +296,172 @@ def test_a_dart_put_right_in_autodarts_stays_that_of_who_threw_it(names, sams):
     if len(names) == 3:
         match.lands(right, sam, thrown("25", 9))
         assert match.throws[1:] == [(2, sams, 40.0), (3, "25", 9.0)]
+
+
+def test_a_dart_put_right_while_the_next_player_is_up_reaches_no_other_in_its_bed():
+    match = Match("Alex", "Sam", "Kim")
+    alex, sam, kim = thrown("S20", 23), thrown("S20", 40), thrown("25", 9)
+    match.lands(alex)
+    match.lands(alex, sam)
+    match.lands(alex, sam, kim)
+    match.sends("throwDetected", thrown("BULL", 23), sam, kim)
+    assert match.throws == [(1, "S20", 23.0), (2, "S20", 40.0), (3, "25", 9.0)]
+
+
+def test_the_dart_that_lands_during_a_restart_is_the_next_players():
+    match = Match()
+    match.lands(alex := thrown("S20", 23))
+    match.restarts(alex, sam := thrown("25", 9))
+    assert match.throws == [(1, "S20", 23.0), (2, "25", 9.0)]
+    match.pulls(alex, sam)
+    assert match.won == (2, "25", 9.0)
+
+
+async def test_the_board_of_home_assistant_measures_the_same_darts(
+    hass, aioclient_mock
+):
+    """Both once more on a board that is set up, with a real restart."""
+    alex, sam, kim = thrown("S20", 23), thrown("S20", 40), thrown("25", 9)
+
+    def shows(*darts: dict) -> dict:
+        event = {"event": "throwDetected", "status": "throw", "throws": list(darts)}
+        return board_state({"connected": True, "running": True, **event})
+
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await coordinator.async_start_game(
+        501, names=["Alex", "Sam", "Kim"], bull_off=True, bull_off_distance=True
+    )
+    coordinator.async_receive("state", shows(alex))
+    await hass.async_block_till_done()
+    with patch.object(AutodartsLocalClient, "get_state", return_value=shows(alex, sam)):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = entry.runtime_data.local
+    coordinator.async_receive("state", shows(alex, sam, kim))
+    coordinator.async_receive("state", shows(thrown("BULL", 23), sam, kim))
+    throws = coordinator.games.practice_snapshot()["bull_off"]["throws"]
+    assert [(item["hit"], item["distance"]) for item in throws] == [
+        ("S20", 23.0),
+        ("S20", 40.0),
+        ("25", 9.0),
+    ]
+
+
+class RandomBullOff:
+    """A bull-off as friends throw it, with whatever may happen to a dart, and beside it
+    what everybody threw. The darts land in few beds, so that many share one."""
+
+    BEDS = ("BULL", "25", "25", "MISS", "S20", "S20", "S5", "S1")
+
+    def __init__(self, seed: int) -> None:
+        self.random = random.Random(seed)
+        names = ["Alex", "Sam", "Kim", "Lea"][: self.random.randint(2, 4)]
+        # One of them may be the bot.
+        self.bot = len(names) - 1 if self.chance(0.25) else None
+        rules = {} if self.bot is None else {"bot_level": 60}
+        self.match = Match(*names[: self.bot], **rules)
+        self.order = list(range(len(names)))
+        self.thrown: dict[int, tuple[str | None, float | None]] = {}
+        self.board: list[dict] = []
+
+    def chance(self, share: float) -> bool:
+        return self.random.random() < share
+
+    def dart(self, bed: str) -> tuple[dict, float]:
+        """A dart somewhere in the bed, and how far from the centre."""
+        ring = {"BULL": (0.5, 6.5), "25": (7.5, 16.5), "MISS": (172, 240)}
+        distance = round(self.random.uniform(*ring.get(bed, (19, 95))), 1)
+        angle = SECTORS.index(int(bed[1:])) * 18 if bed[0] == "S" else 0
+        return thrown(bed, distance, angle), distance
+
+    def holds(self) -> None:
+        """Everybody has their own dart, and nobody that of another."""
+        expected = [
+            (seat + 1, *self.thrown.get(seat, (None,) * 2)) for seat in self.order
+        ]
+        assert self.match.throws == expected
+
+    def throws(self, seat: int) -> None:
+        bed = self.random.choice(self.BEDS)
+        if self.chance(0.15):
+            self.match.enters(bed)
+            self.thrown[seat] = (bed, None)
+            return
+        if self.chance(0.1) and len(self.board) < 2:
+            self.board.append(BOUNCED)
+            self.match.lands(*self.board)
+        dart, distance = self.dart(bed)
+        self.board.append(dart)
+        self.thrown[seat] = (bed, distance)
+        # The first dart ever that lands during a restart counts for nobody: it may have
+        # been in the board all day.
+        begun = self.match.games.training.last_activity is not None
+        restarts = begun and self.chance(0.15)
+        (self.match.restarts if restarts else self.match.lands)(*self.board)
+
+    def bot_throws(self) -> None:
+        self.match.games.bot_step()
+        self.match.follows()
+        ((_, *dart),) = [one for one in self.match.throws if one[0] == self.bot + 1]
+        self.thrown[self.bot] = tuple(dart)
+        self.holds()
+        self.match.games.bot_step()
+        self.match.follows()
+
+    def happens(self) -> None:
+        """Something between two darts that is no dart."""
+        if self.chance(0.1):
+            self.match.restarts(*self.board)
+            self.holds()
+        # Somebody puts a dart of a player before right in Autodarts.
+        others = [
+            place for place, dart in enumerate(self.board[:-1]) if dart is not BOUNCED
+        ]
+        if others and self.chance(0.3):
+            self.board[self.random.choice(others)] = self.dart(
+                self.random.choice(self.BEDS)
+            )[0]
+            self.match.sends("throwDetected", *self.board)
+            self.holds()
+
+    def pull(self) -> None:
+        if self.board:
+            self.match.pulls(*self.board)
+        if self.match.games.manual.extras:
+            self.match.ends()
+        self.board = []
+
+    def round(self) -> None:
+        """Everybody throws once, and pulls the darts or leaves them for the next one."""
+        self.thrown = {}
+        for seat, following in zip(self.order, [*self.order[1:], None], strict=True):
+            if seat == self.bot:
+                self.bot_throws()
+                continue
+            self.throws(seat)
+            self.holds()
+            self.happens()
+            full = len(self.board) == 3 or following in (None, self.bot)
+            if full or self.chance(0.3):
+                self.pull()
+            elif self.chance(0.3):
+                self.match.ends()
+                self.happens()
+
+
+@pytest.mark.parametrize("first", range(0, 400, 50))
+def test_in_random_bull_offs_every_dart_is_that_of_who_threw_it(first):
+    for seed in range(first, first + 50):
+        bull_off = RandomBullOff(seed)
+        for _ in range(4):
+            bull_off.round()
+            if bull_off.match.throws is None:
+                break
+            # A draw: the last one throws first now, and nobody has thrown.
+            bull_off.order = [seat - 1 for seat, _, _ in bull_off.match.throws]
+            bull_off.thrown = {}
+            bull_off.holds()
 
 
 def test_a_dart_of_a_player_before_is_put_right_after_an_undo():

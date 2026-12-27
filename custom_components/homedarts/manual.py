@@ -208,8 +208,11 @@ class ManualDarts:
         ]
         if len(changed) != 1 or changed[0] in self._places(before):
             return
+        (place,) = changed
         beds = [_key(dart) for dart in self.hidden]
-        self.hidden[beds.index(_key(before[changed[0]]))] = board[changed[0]]
+        self.hidden[beds.index(_key(before[place]))] = board[place]
+        # The same state comes here again: it reads no other dart anew then.
+        before[place] = board[place]
 
     def lands(self, state: dict[str, Any]) -> bool:
         """Whether the board shows a dart more in the visit than in its last state."""
@@ -364,7 +367,8 @@ class ManualDarts:
 
     def end_visit(self) -> None:
         """The visit ends in Home Assistant; its darts on the board stay hidden."""
-        self.hidden = list(self._board)
+        # After a restart, they are known before the board has said anything.
+        self.hidden = [*self.hidden, *self._readings]
         self._readings = []
         self.extras, self.fixes = [], {}
 
