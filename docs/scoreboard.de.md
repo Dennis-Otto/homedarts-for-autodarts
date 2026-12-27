@@ -215,7 +215,7 @@ Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unents
 
 Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, was immer gilt:
 
-- **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Das gilt nur für dieses eine Gerät.
+- **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Das gilt nur für dieses eine Gerät. Spricht der Caller aus [Lautsprechern im Raum](speakers.de.md), ist der Schalter der von allen, und die Seite nennt die Lautsprecher; wie laut sie sind, steht auf deren eigener Seite.
 - **Heute Abend:** die Stimmung, auf allen Bildschirmen des Boards. Sie geht von selbst: Sechs Stunden nach dem letzten Dart ist alles wieder wie immer.
 
     | Stimmung | Was sie tut |
@@ -227,13 +227,13 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 
     Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
 
-- **So soll es immer sein:** die Stimme, die Sprüche, die Effekte, das Aussehen und die Ansagen. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Jede Seite fragt, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**.
+- **So soll es immer sein:** die Stimme, die Sprüche, die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche und die [Lautsprecher](speakers.de.md) sind immer die des Boards.
 
 **Erst hören und sehen.** ▶ neben einer Stimme und neben jeder Stufe der Sprüche spielt eine Hörprobe, **Eine zeigen** spielt eine Überraschung, und **10 Sekunden ausprobieren** legt ein Aussehen auf die Anzeigetafel, über euer Spiel oder über ein Beispiel. Das Spiel geht dabei weiter, und ein Tipp irgendwohin bringt die Seite zurück. Unter einem Aussehen steht, wer es gemacht hat, und wie flüssig es auf diesem Bildschirm lief, sobald ihr es dort ausprobiert habt, oder warum es nicht zu sehen war. Was ein [Skin](skins.de.md) einstellen lässt, etwa seine Farben oder seine Musik, steht unter ihm, sobald ihr ihn gewählt habt, für alle Bildschirme oder für diesen hier.
 
-**Gäste und Administratoren.** Wer das Board bedienen darf, ändert diesen Bildschirm und den heutigen Abend. Was immer und auf allen Bildschirmen gilt, ändern Administratoren; alle anderen sehen es mit einem Schloss. Mit **Alle dürfen das ändern** unten auf der Seite gibt ein Administrator es für alle frei.
+**Gäste und Administratoren.** Wer das Board bedienen darf, ändert diesen Bildschirm und den heutigen Abend. Was immer und auf allen Bildschirmen gilt, ändern Administratoren; alle anderen sehen es mit einem Schloss. Mit **Alle dürfen das ändern** unten auf der Seite gibt ein Administrator es für alle frei, bis auf die Lautsprecher im Haus.
 
-**Nichts geht verloren.** Die Seite ändert nie euer Dashboard. Was jemand hier wählt, liegt über dessen Einstellungen, und **Alles wie eingestellt** nimmt alles davon zurück. Die Editoren der Karte und des Dashboards sagen, wenn stattdessen etwas auf dieser Seite gewählt ist, mit einer Taste, die es zurücknimmt.
+**Nichts geht verloren.** Die Seite ändert nie euer Dashboard. Was jemand hier wählt, liegt über dessen Einstellungen, und **Alles wie eingestellt** nimmt alles davon zurück. Die Sprüche und die Lautsprecher behält das Board selbst, deshalb bleiben sie. Die Editoren der Karte und des Dashboards sagen, wenn stattdessen etwas auf dieser Seite gewählt ist, mit einer Taste, die es zurücknimmt.
 
 - **Deine Wahl:** `sound_button: false` blendet die Taste aus. Auf einem Fernseher mit Home Assistant Cast und im [Stream-Overlay](#stream-overlay) gibt es sie nicht, weil dort niemand tippen kann; beide folgen dem, was für alle Bildschirme gewählt ist.
 - **Für Automationen:** Das Attribut [`household`](entities.de.md#attribute-von-übungsspiel-restpunkte) des Übungssensors sagt, welche Stimmung gilt.
@@ -243,7 +243,7 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 Mit dem Caller sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant, kann sie aber [nutzen](#lautsprecher-im-raum).
 
 1. Ein Dashboard, das du anlegst, hat die Taste **Caller** von Anfang an auf seiner Anzeigetafel, und vor dem ersten Spiel sagt oben einmal eine Zeile, was sie tut, zwanzig Sekunden lang oder bis jemand tippt. Wo die Taste fehlt, etwa auf einem Dashboard von früher oder einer eigenen Karte, schalte `caller` ein: im Editor der Karte, oder beim automatischen Dashboard in seinen Einstellungen, der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*. Wer keine Taste will, schaltet sie dort aus.
-2. Niemand spricht, bevor du tippst, denn erst dann spielen Browser Ton ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
+2. Niemand spricht, bevor du tippst, denn erst dann spielen Browser Ton ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm. Die Seite [Ton & Show](#ton-und-show) daneben hat denselben Schalter, mit der Lautstärke darunter.
 
 Der Bildschirm merkt es sich. Wurde die Seite neu geladen, ist der Ton von selbst wieder da, wo der Browser das erlaubt. Überall sonst steht *Für Ton tippen* einen Moment lang groß über der Anzeigetafel, und jeder Tipp darauf bringt den Ton zurück. Ein Caller, den du stumm geschaltet hast, bleibt stumm, in jedem Tab des Geräts. Ein Bildschirm ohne Touch braucht einen Browser, der eine Seite ohne Tipp klingen lässt: Fully Kiosk Browser mit **Autoplay Audio** in seinen Einstellungen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 
@@ -321,7 +321,7 @@ Keine Band und kein Publikum wurde dafür aufgenommen: HomeDarts macht jeden Kla
 
 ### Lautsprecher im Raum
 
-Der Caller, das Publikum, die Filme und die Geräusche eines Skins können auch aus den Lautsprechern kommen, die Home Assistant kennt, etwa einem HomePod, einem Sonos oder einem Chromecast: Wähle sie in denselben Einstellungen unter **Lautsprecher**. Ein Test dort misst, wie spät ein Lautsprecher ist, und was von ihm zu spät käme, bleibt am Bildschirm. [Der Ton aus deinen Lautsprechern](speakers.de.md) zeigt jeden Schritt, und wie spät welche Art von Lautsprecher ist.
+Der Caller, das Publikum, die Filme und die Geräusche eines Skins können auch aus den Lautsprechern kommen, die Home Assistant kennt, etwa einem HomePod, einem Sonos oder einem Chromecast: Wähle sie unter **Lautsprecher**, auf der Seite [Ton & Show](#ton-und-show) oder in den Einstellungen des Callers. Ein Test dort misst, wie spät ein Lautsprecher ist, und was von ihm zu spät käme, bleibt am Bildschirm. [Der Ton aus deinen Lautsprechern](speakers.de.md) zeigt jeden Schritt, und wie spät welche Art von Lautsprecher ist.
 
 ### Für blinde und sehbehinderte Spieler
 

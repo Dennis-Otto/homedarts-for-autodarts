@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, switchSound, utter } =
+const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
   await loadCards();
 
 // A browser with a voice: what it is told to say, until somebody ends it.
@@ -210,7 +210,7 @@ test("a button that nobody has chosen says once what it is for, before anything 
 
 test("the tip goes with any tap and with the first dart, and a game sends it away", () => {
   // Wherever somebody taps, also on the tip itself.
-  for (const place of [".caller-tip", ".main", ".title"]) {
+  for (const place of [".caller-tip", ".main", ".title", ".sound-open"]) {
     loaded();
     const card = beforePlay();
     $(card, place).click();
@@ -243,6 +243,22 @@ test("the tip goes with any tap and with the first dart, and a game sends it awa
   assert.equal(tip(beforePlay(tournament)), null);
 });
 
+test("where the caller speaks from the speakers of the home, no tip has somebody switch it off for everybody", async () => {
+  loaded();
+  let hears;
+  const connection = { subscribeMessage: async (told) => ((hears = told), () => {}) };
+  const shared = mount("homedarts-scoreboard-card", { ...makeHass({ states: READY }), connection }, { caller: true, caller_tip: true });
+  await settle();
+  assert.equal(tip(shared), null);
+  hears({ ...SILENT_SPEAKER, chosen: true, on: true });
+  assert.equal(tip(shared), null);
+  hears({ ...SILENT_SPEAKER });
+  assert.equal(tip(shared), TIP);
+  hears({ ...SILENT_SPEAKER, chosen: true });
+  assert.deepEqual([tip(shared), window.localStorage.getItem("homedarts-caller-tip")], [null, null]);
+  document.body.innerHTML = "";
+});
+
 test("the tip is there on the new game screen, in the language of the page", () => {
   loaded();
   const card = beforePlay(NEW_GAME, "de");
@@ -256,11 +272,11 @@ test("a television without anything to tap with never gets the tip", () => {
   loaded();
   window.matchMedia = (query) => ({ matches: query === "(any-pointer: none)" });
   try {
-    const card = beforePlay();
+    const card = beforePlay(onBoard());
     assert.equal(tip(card), null);
-    // Somebody taps all the same.
+    // Somebody taps all the same, and the board has news.
     $(card, ".main").click();
-    card.hass = { ...card._hass };
+    card.hass = update(card._hass, onBoard());
     assert.equal(tip(card), TIP);
   } finally {
     delete window.matchMedia;

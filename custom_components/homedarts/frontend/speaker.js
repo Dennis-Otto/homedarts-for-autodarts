@@ -315,6 +315,7 @@ export function wavOf(buffer) {
 
 export const SILENT_SPEAKER = Object.freeze({
   chosen: false,
+  names: [],
   controls: false,
   muted: false,
   on: false,
@@ -388,6 +389,11 @@ class PageSpeaker {
 
   ask(message) {
     return this.hass.callWS({ ...message, device_id: this.board });
+  }
+
+  // Whether Home Assistant hasn't said yet what the speakers of the board do.
+  get waits() {
+    return this.asked !== null && this.told === SILENT_SPEAKER;
   }
 
   // A scoreboard comes, or something about it changed. All of them share one line to Home Assistant,

@@ -16,7 +16,7 @@ const TRY = 10000;
 const SURPRISE = 5000;
 // A tap on the volume is heard once nobody taps any more.
 const HEARD = 500;
-const FIELDS = { voice: "ha-form-homedarts_voice", sayings: "ha-form-homedarts_sayings" };
+const FIELDS = { voice: "ha-form-homedarts_voice", sayings: "ha-form-homedarts_sayings", speakers: "ha-form-homedarts_speaker" };
 const NOTHING = { mood: null, options: {}, everybody: false };
 
 const all = (names, value) => Object.fromEntries(names.map((name) => [name, value]));
@@ -104,15 +104,22 @@ export class SoundSheet {
     return Object.keys(this.here).length > 0 || (this.may && ((mood !== null && !this.bound) || Object.keys(options).length > 0));
   }
 
+  // Here, or from the speakers of the board.
   get speaks() {
     const { _caller: caller, _config: config } = this.card;
-    return Boolean(config.caller) && this.tools.callerAudio.unlocked && !caller.dumb;
+    return Boolean(config.caller) && caller.speaks;
   }
 
   // A voice is wanted, and this device has none.
   get mute() {
     const { _caller: caller, _config: config } = this.card;
-    return Boolean(config.caller) && this.tools.callerAudio.unlocked && caller.dumb;
+    return Boolean(config.caller) && this.tools.callerAudio.unlocked && caller.dumb && !caller.told.on;
+  }
+
+  // The speakers that the caller of this board speaks from now, for every screen.
+  get aloud() {
+    const { on, names } = this.card._caller.told;
+    return this.speaks && on ? names.join(", ") : "";
   }
 
   // Whether a game is on, also behind the example of one.
@@ -129,10 +136,11 @@ export class SoundSheet {
   // What somebody hears now: whose voice, how it teases and how often, also through the mood.
   playing() {
     const { mood, sayings: { often = "off", cheek = "nice", children } = {} } = this.household;
-    const voice = this.voiceName();
-    if (mood === "calm" || often === "off" || this.card._config.call_sayings === false) return `${voice} · ${this.t("sound_calls")}`;
+    // The voice of a browser is none that a speaker has.
+    const voice = this.aloud && !this.tools.voicePackName(this.lasting().caller_voice) ? [] : [this.voiceName()];
+    if (mood === "calm" || often === "off" || this.card._config.call_sayings === false) return [...voice, this.t("sound_calls")].join(" · ");
     const kind = children || mood === "children" ? "nice" : cheek;
-    return `${voice} · ${this.t(`sayings_${kind}`)} · ${this.t(`sayings_${mood === "party" ? "always" : often}`)}`;
+    return [...voice, this.t(`sayings_${kind}`), this.t(`sayings_${mood === "party" ? "always" : often}`)].join(" · ");
   }
 
   get volume() {
@@ -149,6 +157,15 @@ export class SoundSheet {
   voiceName() {
     const pack = this.tools.voicePackName(this.lasting().caller_voice);
     return pack ? this.html(spokenBy(pack)) : this.t("voice_browser");
+  }
+
+  // Which speakers were chosen for the board. A card without a caller and a show doesn't ask for them.
+  speakersWords() {
+    const { speaker, told } = this.card._caller;
+    if (!speaker) return "";
+    if (!told.chosen) return this.t("sound_speakers_none");
+    const names = told.names.join(", ");
+    return told.muted ? this.t("sound_speakers_off", { names }) : this.html(names);
   }
 
   sayingsWords() {
@@ -270,18 +287,25 @@ export class SoundSheet {
     Object.assign(this, { focused: key, inner: key ? null : event.composedPath()[0] });
   }
 
-  // The card has news: only another choice, another user or another language changes this page.
+  // What the page goes by: another choice, another user, and what the speakers do.
+  get news() {
+    const { admin, household, speaks } = this;
+    const { chosen, names, muted, on } = this.card._caller.told;
+    return JSON.stringify([admin, household, speaks, chosen, names, muted, on]);
+  }
+
+  // The card has news, or the speakers of the board: only some of it changes this page.
   follow() {
     // A game that starts is no example to look at.
     if (this.card._tries?.states && this.plays) this.do_back();
     for (const field of Object.values(this.fields)) field.hass = this.card._hass;
-    const { household } = this;
-    if (this.drawn !== `${this.admin} ${JSON.stringify(household)}`) this.draw();
+    if (this.drawn !== this.news) this.draw();
   }
 
   draw = () => {
     const { title, draw, wide } = SOUND_PAGES[this.page];
-    if (this.page !== "home" && !this.may) {
+    // The speakers of the home are for administrators, whatever everybody may change.
+    if (this.page !== "home" && !(this.page === "speakers" ? this.admin : this.may)) {
       this.open("home");
       return;
     }
@@ -290,14 +314,15 @@ export class SoundSheet {
     const told = JSON.stringify(household);
     // The board has told what was chosen, or what somebody chose since.
     if (!this.waiting && told !== this.told) this.pending = {};
-    Object.assign(this, { told, drawn: `${this.admin} ${told}` });
+    Object.assign(this, { told, drawn: this.news });
     this.rows = this.page === "look" ? this.settings() : [];
     this.dialog.classList.toggle("wide", Boolean(wide));
     const back = this.page === "home" ? "" : `<button type="button" class="round back" data-do="open" data-value="home" data-key="back" aria-label="${this.t("sound_back")}">‹</button>`;
     root.querySelector(".bar").innerHTML =
       `${back}<h2 id="sound-title">${this.t(title)}</h2>` +
       `<button type="button" class="round" data-do="close" data-key="close" aria-label="${this.t("sound_close")}">✕</button>`;
-    const mood = household.mood && this.page !== "home" ? `<p class="note">${this.t("sound_mood_first", { mood: this.tools.translate(this.card._hass, `sound_${household.mood}`) })}</p>` : "";
+    // No mood changes the speakers.
+    const mood = household.mood && !["home", "speakers"].includes(this.page) ? `<p class="note">${this.t("sound_mood_first", { mood: this.tools.translate(this.card._hass, `sound_${household.mood}`) })}</p>` : "";
     const error = this.error ? `<p class="error" role="alert">${this.html(this.error)}</p>` : "";
     root.querySelector(".page").innerHTML = error + mood + draw(this);
     const field = this.field();
@@ -386,7 +411,8 @@ export class SoundSheet {
     const volume = Math.min(100, Math.max(LOWEST, this.volume + Number(step)));
     this.tools.chooseHere(this.card._deviceId, { caller_volume: volume });
     clearTimeout(this.hearing);
-    if (this.speaks) this.hearing = setTimeout(() => this.card._caller.greet(), HEARD);
+    // It is that of this screen, and the speakers have their own.
+    if (this.speaks && !this.aloud) this.hearing = setTimeout(() => this.card._caller.greet(), HEARD);
     this.draw();
   }
 

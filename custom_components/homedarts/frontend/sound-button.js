@@ -55,6 +55,8 @@ export const SOUND_BUTTON_CSS = `
   /* On a phone the picture alone: a speaker and a star say both. It stays in the title's row beside
      the button for full screen, so that the row below has no more in it than before. */
   @container (max-width: 560px) { .sound-open span { display: none; } }
+  /* On one that lies down as well, so that the buttons stay in the title's row. */
+  @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) { .sound-open span { display: none; } }
   @container (max-width: 430px) {
     .scoreboard:not(.only) > header:not(.keypad-switch) .sound-open {
       position: absolute; inset-block-start: 9px; inset-inline-end: 52px; transform: translateY(-50%); width: 44px; height: 44px; min-height: 0; padding: 0;

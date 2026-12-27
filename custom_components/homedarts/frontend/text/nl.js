@@ -415,7 +415,7 @@ export default {
   "speaker_engine_none": "Geen, alleen de opgenomen stem",
   "speaker_engine_costs": "{name} (kan geld kosten)",
   "speaker_engine_limit": "Elk woord telt mee voor de maandlimiet van deze aanbieder: {limit} tekens.",
-  "speaker_no_voice": "De stem van de browser kan niet uit een luidspreker komen. Neem hierboven een stem op of kies er een, of kies er hier een.",
+  "speaker_no_voice": "De stem van de browser kan niet uit een luidspreker komen. Neem er bij ‘Stem’ een op of kies er een, of kies er hier een.",
   "speaker_quiet": "Stille uren",
   "speaker_quiet_on": "'s Nachts komt er niets uit de luidsprekers",
   "speaker_from": "Stil vanaf",

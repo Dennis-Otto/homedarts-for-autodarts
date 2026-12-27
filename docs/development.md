@@ -152,7 +152,7 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 
 ### How a choice at the board reaches the scoreboard
 
-The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that would need an administrator, and what was set there would be gone. What somebody chooses lies in layers over the settings of the card, and `layered()` in `moods.js` puts them together. The later one counts:
+The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that would need an administrator, and what was set there would be gone ([decision 1142](decisions/1142-a-choice-at-the-board-lies-over-the-dashboard.md)). What somebody chooses lies in layers over the settings of the card, and `layered()` in `moods.js` puts them together. The later one counts:
 
 1. the settings of the card or of the automatic dashboard,
 2. what holds on **all screens**, which `household.py` keeps with the board and tells in the attribute `household`,
@@ -163,6 +163,7 @@ The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that
 - **`household.py` decides who may change what,** in `homedarts/set_household`: the mood is for everybody who may control the board, the options for administrators or, with `everybody`, for all. `EVERYBODY` is what holds until somebody chose. A mood ends by itself with the evening.
 - **The page is a module of its own,** `homedarts-sound.js`, which its button loads. Like the skins, it gets the functions of the cards as an argument (`SOUND_TOOLS` in `sound-button.js`) and imports none of them. `pages.js` says what stands on which page and `words.js` what it is called; an option without a value in the settings of the card is left out.
 - **A sample** is a layer as well: `_try()` lays a look over the others for ten seconds, with a game from `demo.js` where none is running, and `speed.js` counts the frames meanwhile. The card says and celebrates nothing of what it shows then.
+- **The voice, the sayings and the speakers** are the fields of the editors (`FIELDS` in `sheet.js`), each with the board of the card. The page goes by what the caller of the card says of the speakers (`told` of `card-caller.js`), and draws itself anew when they change.
 - **A new option** of that page needs a line in `OPTIONS` of `household.py`, in `HOUSE_OPTIONS` of `moods.js` and in `pages.js`; a test holds the first two to each other.
 - **The settings of a skin** need no such line: `skin_` and its id hold those that somebody chose. Each lies over the layer below by itself, and what it can be, only the skin says, in `rowsOf()` of `skins/settings.js`.
 

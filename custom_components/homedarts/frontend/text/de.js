@@ -415,7 +415,7 @@ export default {
   "speaker_engine_none": "Keine, nur die aufgenommene Stimme",
   "speaker_engine_costs": "{name} (kann Geld kosten)",
   "speaker_engine_limit": "Jedes Wort zählt zum Monatslimit dieses Anbieters: {limit} Zeichen.",
-  "speaker_no_voice": "Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Nimm oben eine Stimme auf oder suche dir dort oder hier eine aus.",
+  "speaker_no_voice": "Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Nimm unter „Stimme“ eine auf oder suche dir dort oder hier eine aus.",
   "speaker_quiet": "Ruhezeit",
   "speaker_quiet_on": "Nachts kommt nichts aus den Lautsprechern",
   "speaker_from": "Ruhe ab",

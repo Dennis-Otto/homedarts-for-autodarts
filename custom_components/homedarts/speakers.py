@@ -519,6 +519,10 @@ class BoardSpeaker:
         rests = settings.rests(dt_util.now().time())
         return {
             "chosen": bool(settings.speakers),
+            "names": [
+                player.state.name if player.state else player.entity_id
+                for player in self.players
+            ],
             "muted": bool(settings.speakers) and settings.muted,
             "on": bool(here) and not settings.muted and not rests,
             "everything": settings.everything,

@@ -415,7 +415,7 @@ export default {
   "speaker_engine_none": "Aucune, seulement la voix enregistrée",
   "speaker_engine_costs": "{name} (peut être payant)",
   "speaker_engine_limit": "Chaque mot compte dans la limite mensuelle de ce fournisseur\u00a0: {limit} caractères.",
-  "speaker_no_voice": "La voix du navigateur ne peut pas sortir d'une enceinte. Enregistrez ou choisissez une voix plus haut, ou choisissez-en une ici.",
+  "speaker_no_voice": "La voix du navigateur ne peut pas sortir d'une enceinte. Enregistrez-en ou choisissez-en une sous «\u00a0Voix\u00a0», ou choisissez-en une ici.",
   "speaker_quiet": "Heures calmes",
   "speaker_quiet_on": "La nuit, rien ne sort des enceintes",
   "speaker_from": "Calme à partir de",

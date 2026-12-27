@@ -301,6 +301,7 @@ export class CardCaller {
     if (this.told.leads && this.config.call_sounds) this.speaker.ready();
     this.look();
     this.card._showtime.switched();
+    this.card._sheet?.follow();
   }
 
   // The sound of the page was switched on or off, came back or waits for a tap, or the browser

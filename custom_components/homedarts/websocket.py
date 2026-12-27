@@ -791,9 +791,9 @@ async def ws_set_household(
     others say it."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
-    if not _controls(hass, connection, msg, board):
+    if not controls_board(hass, connection, msg, board.board_id):
         return
     household = board.games.household
     grown = household.mood == CHILDREN and msg.get("mood", CHILDREN) != CHILDREN

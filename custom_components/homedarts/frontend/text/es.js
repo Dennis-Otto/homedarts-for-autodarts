@@ -415,7 +415,7 @@ export default {
   "speaker_engine_none": "Ninguna, solo la voz grabada",
   "speaker_engine_costs": "{name} (puede costar dinero)",
   "speaker_engine_limit": "Cada palabra cuenta para el límite mensual de este proveedor: {limit} caracteres.",
-  "speaker_no_voice": "La voz del navegador no puede salir por un altavoz. Graba o elige una voz arriba, o elige una aquí.",
+  "speaker_no_voice": "La voz del navegador no puede salir por un altavoz. Graba o elige una en «Voz», o elige una aquí.",
   "speaker_quiet": "Horas de silencio",
   "speaker_quiet_on": "De noche no sale nada por los altavoces",
   "speaker_from": "Silencio desde",

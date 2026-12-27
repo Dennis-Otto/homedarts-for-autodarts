@@ -18,8 +18,8 @@ It is off until you choose a speaker, and nothing changes before.
 
 You need a speaker in Home Assistant, as a media player under **Settings → Devices & services**, and an administrator who chooses it. Everybody else hears it.
 
-1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**. The caller itself must be on.
-2. Below **Speakers**, tick one or several. The choice counts at once, for all screens of this board.
+1. On the scoreboard, tap [**Sound & show**](scoreboard.md#sound-and-show), then **Speakers**. The same stands in the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**. The scoreboard must have the button **Caller**.
+2. Tick one or several speakers. The choice counts at once, for all screens of this board.
 3. Tap **Test**. Four beeps come from the speaker; tap the large button with each of them. HomeDarts then knows how late this speaker is, and goes by it.
 4. Choose a voice. The browser's voice can't come from a speaker, so the caller needs a [recorded voice](scoreboard.md#a-better-voice) or, under *Voice for what the recorded one lacks*, a text-to-speech engine of Home Assistant.
 
@@ -27,7 +27,7 @@ You need a speaker in Home Assistant, as a media player under **Settings → Dev
 
 A page with the scoreboard has to be open somewhere, also as Home Assistant Cast on the TV: it decides what is said. Without one, the speakers stay silent.
 
-**Caller** on the scoreboard switches the speakers on and off for everybody, and with them the sound of the screen that you tap.
+**Caller** on the scoreboard, or on its page *Sound & show*, switches the speakers on and off for everybody, and with them the sound of the screen that you tap.
 
 ## How late is it?
 

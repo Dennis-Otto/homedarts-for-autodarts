@@ -418,7 +418,7 @@ export default {
   "speaker_engine_none": "None, only the recorded voice",
   "speaker_engine_costs": "{name} (may cost money)",
   "speaker_engine_limit": "Each word counts towards the monthly limit of this provider: {limit} characters.",
-  "speaker_no_voice": "The browser's voice can't come from a speaker. Record or choose a voice above, or choose one here.",
+  "speaker_no_voice": "The browser's voice can't come from a speaker. Record or choose one under “Voice”, or choose one here.",
   "speaker_quiet": "Quiet hours",
   "speaker_quiet_on": "Nothing comes from the speakers at night",
   "speaker_from": "Quiet from",

@@ -215,7 +215,7 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 From top to bottom, the page goes from what holds for a moment to what holds for good:
 
-- **This screen:** the caller on or off, and how loud. It holds for this one device alone.
+- **This screen:** the caller on or off, and how loud. It holds for this one device alone. Where the caller speaks from [speakers of your home](speakers.md), the switch is that of everybody, and the page names the speakers; how loud they are stands on their own page.
 - **Tonight:** the mood, on every screen of the board. It goes by itself: six hours after the last dart, everything is as usual again.
 
     | Mood | What it does |
@@ -227,13 +227,13 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
     A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
 
-- **How it should always be:** the voice, the sayings, the effects, the look and the calls. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. Each page asks where the choice holds: on **all screens** of the board or on **only this one**.
+- **How it should always be:** the voice, the sayings, the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings and the [speakers](speakers.md) are always those of the board.
 
 **Hear it and see it first.** ▶ beside a voice and beside each level of the sayings plays a sample, **Show one** plays a surprise, and **Try for 10 seconds** puts a look on the scoreboard, over your game or over an example. The game goes on meanwhile, and a tap anywhere brings the page back. Under a look, the page says who made it and how smoothly it ran on this screen, once you tried it there, or why it didn't show. What a [skin](skins.md) lets you set, such as its colors or its music, stands below it once you chose it, for all screens or for this one.
 
-**Guests and administrators.** Whoever may use the board changes this screen and tonight. What holds for good on every screen is for administrators, and everybody else sees it with a lock. An administrator lets everybody change it with **Everybody may change this** at the bottom of the page.
+**Guests and administrators.** Whoever may use the board changes this screen and tonight. What holds for good on every screen is for administrators, and everybody else sees it with a lock. An administrator lets everybody change it with **Everybody may change this** at the bottom of the page, all but the speakers of the home.
 
-**Nothing gets lost.** The page never changes your dashboard. What somebody chose here lies over its settings, and **Everything as set up** takes all of it back. The editors of the card and of the dashboard say when something of theirs is chosen on this page instead, with a button that takes it back.
+**Nothing gets lost.** The page never changes your dashboard. What somebody chose here lies over its settings, and **Everything as set up** takes all of it back. The board keeps the sayings and the speakers itself, so they stay. The editors of the card and of the dashboard say when something of theirs is chosen on this page instead, with a button that takes it back.
 
 - **Your choice:** `sound_button: false` hides the button. It isn't on a TV with Home Assistant Cast and not in the [stream overlay](#stream-overlay), as nobody can tap there; both follow the choices for all screens.
 - **For automations:** the attribute [`household`](entities.md#attributes-of-practice-remaining-score) of the practice sensor says which mood it is.
@@ -243,7 +243,7 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 With the caller, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant, but it can [use them](#speakers-in-the-room).
 
 1. A dashboard that you add has the button **Caller** on its scoreboard from the start, and before the first game, a line at the top says once what it does, for twenty seconds or until somebody taps. Where the button is missing, as on a dashboard from before or a card of your own, switch on `caller`: in the card's editor, or for the automatic dashboard in its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*. To have no button, switch it off there.
-2. Nobody speaks until you tap, as browsers play sound only then: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
+2. Nobody speaks until you tap, as browsers play sound only then: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it. The page [Sound & show](#sound-and-show) beside it has the same switch, with the volume below.
 
 The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted, in every tab of the device. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
 
@@ -321,7 +321,7 @@ No recording of a band or a crowd is in it: HomeDarts makes every sound itself, 
 
 ### Speakers in the room
 
-The caller, the crowd, the films and the sounds of a skin can also come from the speakers that Home Assistant knows, such as a HomePod, a Sonos or a Chromecast: choose them below **Speakers** in the same settings. A test there measures how late a speaker is, and what would come too late from it stays on the screen. [The sound on your speakers](speakers.md) has every step, and how late each kind of speaker is.
+The caller, the crowd, the films and the sounds of a skin can also come from the speakers that Home Assistant knows, such as a HomePod, a Sonos or a Chromecast: choose them below **Speakers**, on the page [Sound & show](#sound-and-show) or in the settings of the caller. A test there measures how late a speaker is, and what would come too late from it stays on the screen. [The sound on your speakers](speakers.md) has every step, and how late each kind of speaker is.
 
 ### For blind and low-vision players
 

@@ -18,8 +18,8 @@ Es ist aus, bis du einen Lautsprecher wählst, und vorher ändert sich nichts.
 
 Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einstellungen → Geräte & Dienste**, und einen Administrator, der ihn wählt. Hören können ihn alle.
 
-1. Öffne die Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Der Caller selbst muss an sein.
-2. Setze unter **Lautsprecher** den Haken bei einem oder mehreren. Die Wahl gilt sofort, für alle Bildschirme dieses Boards.
+1. Tippe auf der Anzeigetafel auf [**Ton & Show**](scoreboard.de.md#ton-und-show), dann auf **Lautsprecher**. Dasselbe steht in den Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Die Anzeigetafel muss die Taste **Caller** haben.
+2. Setze den Haken bei einem oder mehreren. Die Wahl gilt sofort, für alle Bildschirme dieses Boards.
 3. Tippe auf **Testen**. Aus dem Lautsprecher kommen vier Pieptöne; tippe bei jedem auf die große Taste. HomeDarts weiß danach, wie spät dieser Lautsprecher ist, und richtet sich danach.
 4. Wähle eine Stimme. Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Deshalb braucht der Caller eine [aufgenommene Stimme](scoreboard.de.md#eine-bessere-stimme) oder, unter *Stimme für alles, was der aufgenommenen fehlt*, eine Sprachausgabe von Home Assistant.
 
@@ -27,7 +27,7 @@ Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einste
 
 Eine Seite mit der Anzeigetafel muss irgendwo offen sein, auch als Home Assistant Cast auf dem Fernseher: Sie entscheidet, was gesagt wird. Ohne sie bleiben die Lautsprecher stumm.
 
-**Caller** auf der Anzeigetafel schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
+**Caller** auf der Anzeigetafel oder auf ihrer Seite *Ton & Show* schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
 
 ## Wie spät ist er?
 

@@ -36,6 +36,8 @@ export const CALLER_TIP_CSS = `
   }
   @container (max-width: 430px) {
     .scoreboard:not(.only) > header:not(.keypad-switch) .caller-tip { right: 52px; }
+    /* Beside the button for full screen stands the one of the page "Sound & show". */
+    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open) .caller-tip { right: 104px; padding-inline: .5em; }
   }
 `;
 
@@ -62,12 +64,15 @@ export class CallerTip {
   }
 
   // With what the scoreboard shows: whether something is `played`, and whether darts are on the
-  // board. Only where somebody looks at it and can tap, and not where the button was tapped before.
+  // board. Only where somebody looks at it and can tap, and not where the button was tapped before, or
+  // where the caller speaks from the speakers of the board: a tap would switch it off for everybody.
   show({ played, darts } = this.seen) {
     this.seen = { played, darts };
     if (darts && this.timer) this.close();
-    if (played) this.leave();
-    if (!this.part || this.timer || played || darts || this.card.preview || onCast() || document.visibilityState === "hidden") return;
+    const { speaker, told } = this.card._caller;
+    const never = played || told.chosen || speaker?.waits;
+    if (never) this.leave();
+    if (!this.part || this.timer || never || darts || this.card.preview || onCast() || document.visibilityState === "hidden") return;
     if ((pointless() && !this.tapped) || keptHere(SEEN) || keptHere(SOUND)) return;
     this.part.textContent = fill(this.card._t("caller_tip"), { caller: this.card._t("caller") });
     this.part.hidden = false;

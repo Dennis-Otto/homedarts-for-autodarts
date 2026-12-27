@@ -11,7 +11,7 @@ import { speedOf, watchFrames } from "../../custom_components/homedarts/frontend
 import { spotIn } from "../../custom_components/homedarts/frontend/sound/spot.js";
 import { SOUND_WORDS } from "../../custom_components/homedarts/frontend/sound/words.js";
 
-const { callerAudio, callerVoice, chooseHere, gameView, HOUSE_OPTIONS, loadLooks, screenChoices, silenceCaller, TEXT } = await loadCards();
+const { callerAudio, callerVoice, chooseHere, gameView, HOUSE_OPTIONS, loadLooks, screenChoices, silenceCaller, SILENT_SPEAKER, TEXT } = await loadCards();
 const { registry } = await loadLooks();
 const PRACTICE = "sensor.practice_remaining";
 const { practice: X01 } = STATES.find(({ game }) => game === "501");
@@ -40,12 +40,18 @@ afterEach(() => {
 });
 
 // A board that keeps what the page tells it, and refuses it where `refuses` is true. With `slow`, each
-// answer waits there until the test lets it go, and with `later`, the states come after the answers.
-async function board({ household = USUAL, practice = X01, admin = true, config = {}, language = "en", states = {} } = {}) {
+// answer waits there until the test lets it go, and with `later`, the states come after the answers. What
+// its speakers do is `speaker`.
+async function board({ household = USUAL, practice = X01, admin = true, config = {}, language = "en", states = {}, speaker = null } = {}) {
   const asked = [];
-  const made = { asked, refuses: false, household, slow: null, later: false };
+  const lines = [];
+  const made = { asked, refuses: false, household, slow: null, later: false, speakers: [] };
   const stateOf = () => ({ state: practice.state, attributes: { ...practice.attributes, ...(made.household ? { household: made.household } : {}) } });
   const callWS = async ({ type, ...message }) => {
+    if (type.startsWith("homedarts/speaker")) {
+      made.speakers.push({ type, ...message });
+      return { settings: { speakers: [], everything: true, volume: null, engine: null, quiet: null, delays: {} }, players: [{ entity_id: "media_player.cellar", name: "Cellar", here: true, louder: true, expected: 700 }], engines: [], twice: [] };
+    }
     if (type !== "homedarts/set_household") return type === "homedarts/voice_packs" ? { packs: [] } : { settings: { ...SAYINGS, spared: [], banned: [] }, sayings: [] };
     asked.push(message);
     if (made.slow) await new Promise((answer) => made.slow.push(answer));
@@ -59,8 +65,16 @@ async function board({ household = USUAL, practice = X01, admin = true, config =
     if (!made.later) made.tells();
     return made.household;
   };
+  const subscribe = async (hears, { type }) => {
+    if (type === "homedarts/speaker" && speaker) {
+      lines.push(hears);
+      hears(speaker);
+    }
+    return () => {};
+  };
+  made.sounds = (told) => lines.forEach((hears) => hears({ ...speaker, ...told }));
   made.tells = () => (made.card.hass = update(made.card._hass, { [PRACTICE]: stateOf() }));
-  const hass = makeHass({ states: { ...READY, [PRACTICE]: stateOf(), ...states }, callWS, user: { is_admin: admin }, connection: { subscribeMessage: async () => () => {} } });
+  const hass = makeHass({ states: { ...READY, [PRACTICE]: stateOf(), ...states }, callWS, user: { is_admin: admin }, connection: { subscribeMessage: subscribe } });
   made.card = mount("homedarts-scoreboard-card", withLanguage(hass, language), config);
   $(made.card, ".sound-open")?.click();
   for (let turn = 0; turn < 50 && !made.card._sheet; turn += 1) await settle();
@@ -169,6 +183,58 @@ test("the caller of a page whose films have their sound says at once that it is 
   await tap("caller");
   await settle();
   assert.deepEqual([callerAudio.unlocked, speech.spoken.at(-1)], [true, "Caller on"]);
+});
+
+// What Home Assistant tells of a speaker in the cellar, which has a voice.
+const CELLAR = { ...SILENT_SPEAKER, chosen: true, names: ["Cellar <b>", "Kitchen"], controls: true, on: true, everything: true, words: true, delay: 700 };
+
+test("the page knows the speakers of the home: they speak for every screen, and an administrator chooses them", async () => {
+  const made = await board({ config: { caller: true }, speaker: CELLAR });
+  const { words, tap, key, part, speakers, sounds } = made;
+  await settle();
+  // The sound of this screen is off, and everybody hears the caller all the same.
+  assert.equal(callerAudio.unlocked, false);
+  assert.match(words(), /🔊 Caller is on .* Cheeky · Now and then Comes from Cellar &lt;b&gt;, Kitchen, for every screen/);
+  assert.doesNotMatch(words(), /The browser's voice · /);
+  assert.match(words(), /📻 Speakers Cellar &lt;b&gt;, Kitchen ›/);
+  // A tap on the volume is for this screen, and nobody says a word from the speaker for it.
+  mock.timers.enable({ apis: ["setTimeout"] });
+  key("softer").click();
+  mock.timers.tick(500);
+  mock.timers.reset();
+  await settle();
+  assert.deepEqual([speech.spoken, speakers.filter(({ type }) => type === "homedarts/speaker_play")], [[], []]);
+  // The button is that of everybody, and the page says what became of it.
+  await tap("caller");
+  assert.deepEqual(speakers.at(-1), { type: "homedarts/speaker_mute", muted: true, device_id: DEVICE });
+  sounds({ muted: true, on: false });
+  assert.match(words(), /🔇 Caller is off/);
+  assert.match(words(), /Speakers Cellar &lt;b&gt;, Kitchen · off/);
+  assert.doesNotMatch(words(), /Comes from/);
+  sounds({ chosen: false, names: [], on: false });
+  assert.match(words(), /Speakers None ›/);
+  // The page of them is the field of the editors, and the mood of the evening has nothing to say there.
+  made.household = { ...made.household, mood: "party" };
+  made.tells();
+  await tap("open speakers");
+  await settle();
+  const field = part(".own").firstElementChild;
+  assert.equal(field.localName, "ha-form-homedarts_speaker");
+  assert.match(field.shadowRoot.textContent, /Cellar/);
+  assert.deepEqual([part(".page").innerHTML, part("#sound-title").textContent], ["", "Speakers"]);
+  assert.equal(speakers.at(-1).type, "homedarts/speaker_settings");
+});
+
+test("whoever may change what holds for good still can't choose the speakers of the home", async () => {
+  const { key, words, sheet, part } = await board({ admin: false, household: { ...USUAL, everybody: true }, config: { caller: true }, speaker: { ...CELLAR, on: false } });
+  assert.deepEqual([key("open voice").disabled, key("open speakers").disabled], [false, true]);
+  assert.match(words(), /Speakers Cellar &lt;b&gt;, Kitchen 🔒/);
+  sheet.open("speakers");
+  assert.equal(part("#sound-title").textContent, "Sound & show");
+  document.body.innerHTML = "";
+  // Without a caller and a show, a card doesn't ask for them, and the page says nothing of them.
+  const silent = await board({ config: { moments_sound: false }, speaker: CELLAR });
+  assert.match(silent.words(), /📻 Speakers ›/);
 });
 
 test("a device without a voice hears what helps", async () => {

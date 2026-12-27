@@ -122,7 +122,7 @@ test("the settings warn of what nobody would hear, or would hear twice", async (
   });
   assert.deepEqual(says(".error"), [
     "These automations speak there, too: The caller, Practice <i>. Switch them off, or you hear everything twice.",
-    "The browser's voice can't come from a speaker. Record or choose a voice above, or choose one here.",
+    "The browser's voice can't come from a speaker. Record or choose one under “Voice”, or choose one here.",
   ]);
   assert.equal($(element, '[name="volume"] option[selected]').value, "45");
   assert.deepEqual(says('[name="engine"] option'), ["None, only the recorded voice", "Piper", "Cloud (may cost money)"]);

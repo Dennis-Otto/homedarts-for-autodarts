@@ -44,7 +44,7 @@ const switches = (sheet, names, config) =>
     .join("");
 
 function home(sheet) {
-  const { bound, household, may, admin } = sheet;
+  const { aloud, bound, household, may, admin } = sheet;
   const { mood } = household;
   const speaks = sheet.speaks;
   const volume = sheet.volume;
@@ -56,7 +56,7 @@ function home(sheet) {
     `<button type="button" class="big step" data-do="volume" data-value="-10" data-key="softer" aria-label="${sheet.t("sound_softer")}">−</button>` +
     `<button type="button" class="big step" data-do="volume" data-value="10" data-key="louder" aria-label="${sheet.t("sound_louder")}">+</button></div>` +
     `<div class="level"><small id="volume">${sheet.t("sound_volume")}</small><progress max="100" value="${volume}" aria-labelledby="volume"></progress><small>${sheet.percent(volume)}</small></div>` +
-    `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${mute}</section>`;
+    `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}</section>`;
   const tile = (name) => {
     const on = name === (mood ?? "usual");
     return (
@@ -67,15 +67,16 @@ function home(sheet) {
   const tonight =
     `<section>${heading(sheet.t("sound_tonight"), sheet.t("sound_all_screens"))}<div class="moods">${Object.keys(MOOD_ICONS).map(tile).join("")}</div>` +
     `<p class="words">${sheet.t("sound_ends")}${mood === "children" ? ` ${sheet.t("sound_children_stay")}` : ""}</p></section>`;
-  const row = (icon, page, name, value) =>
-    `<button type="button" class="row" data-do="open" data-value="${page}" data-key="open ${page}"${may ? "" : " disabled"}>` +
-    `<span aria-hidden="true">${icon}</span><span><b>${name}</b><small>${value}</small></span><span aria-hidden="true">${may ? "›" : "🔒"}</span></button>`;
+  const row = (icon, page, name, value, opens = may) =>
+    `<button type="button" class="row" data-do="open" data-value="${page}" data-key="open ${page}"${opens ? "" : " disabled"}>` +
+    `<span aria-hidden="true">${icon}</span><span><b>${name}</b><small>${value}</small></span><span aria-hidden="true">${opens ? "›" : "🔒"}</span></button>`;
   const rows =
     row("🎙️", "voice", sheet.t("caller_voice"), sheet.voiceName()) +
     row("💬", "sayings", sheet.t("caller_sayings"), sheet.sayingsWords()) +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
     row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
-    row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(CALLS));
+    row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(CALLS)) +
+    row("📻", "speakers", sheet.t("caller_speaker"), sheet.speakersWords(), admin);
   const everybody = admin
     ? `<label class="choice switch"><span>${sheet.t("sound_everybody")}<small>${sheet.t("sound_everybody_hint")}</small></span>` +
       `<input type="checkbox" role="switch" name="everybody" data-key="everybody"${household.everybody ? " checked" : ""}></label>`
@@ -188,8 +189,9 @@ function look(sheet) {
   return `${where(sheet)}<section class="looks${sheet.rows.length ? " set" : ""}">${sheet.looks().map(tile).join("")}</section>${more}`;
 }
 
-// The voice and the sayings are the fields of the editors, below what a page draws (sheet.js). The
-// sayings are the board's, for all of its screens; a dashboard can only turn them off.
+// The voice, the sayings and the speakers are the fields of the editors, below what a page draws
+// (sheet.js). The sayings are the board's, for all of its screens; a dashboard can only turn them
+// off. The speakers are the board's as well.
 const sayings = (sheet) => (sheet.lasting().call_sayings === false ? `<section>${switches(sheet, ["call_sayings"], { call_sayings: false })}</section>` : "");
 
 export const SOUND_PAGES = {
@@ -199,4 +201,5 @@ export const SOUND_PAGES = {
   effects: { title: "sound_effects", draw: effects },
   look: { title: "skin", draw: look, wide: true },
   calls: { title: "sound_calls", draw: calls },
+  speakers: { title: "caller_speaker", draw: () => "" },
 };
