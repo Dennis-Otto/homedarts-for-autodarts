@@ -3945,6 +3945,141 @@ def sayings(browser: Browser) -> None:
     page.close()
 
 
+# Notes when each sound of the page begins and when it is over, with its seconds. What was told to
+# begin and never sounded counts as begun.
+SOUNDS_HEARD = """
+(() => {
+  const heard = (window.__heard = []);
+  const plays = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function start(...when) {
+    const sound = { seconds: this.buffer.duration, at: performance.now(), over: null };
+    heard.push(sound);
+    this.addEventListener('ended', () => (sound.over = performance.now()));
+    return plays.apply(this, when);
+  };
+})();
+"""
+# The sounds of the show and how long each lasts, as this browser decodes them.
+SHOW = """async () => {
+  const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
+  const seconds = async (name) => {
+    const answer = await fetch(`/homedarts/desk-${name}.mp3`);
+    return [name, (await context.decodeAudioData(await answer.arrayBuffer())).duration];
+  };
+  return Object.fromEntries(await Promise.all(['tight', 'boom', 'cheer', 'triumph'].map(seconds)));
+}"""
+# What of the show was heard so far, by the names of the sounds.
+HEARD = """(show) => Object.entries(show).flatMap(([name, seconds]) =>
+  __heard.filter((one) => Math.abs(one.seconds - seconds) < 0.01).map((one) => ({ name, ...one })))
+  .sort((a, b) => a.at - b.at)"""
+
+
+def end_of_a_match(browser: Browser) -> None:
+    """Music lies under the end of a match and breaks off before the dart that can win it, the
+    caller whispers what is left, and whoever wins gets the call, the crowd and the band. One
+    tap leaves only the calls, and the button fits beside the others on every screen."""
+    page, problems = open_view(
+        browser,
+        "scoreboard",
+        SCOREBOARD_CARDS,
+        ".caller-toggle",
+        script=STAND_IN_VOICE + SOUNDS_HEARD,
+    )
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    page.evaluate(
+        f"""() => {{
+          const [card] = ({SCOREBOARD_CARDS})();
+          card.setConfig({{ ...card._ownConfig, caller: true }});
+        }}"""
+    )
+    show = page.evaluate(SHOW)
+    check(10 < show["tight"] < 13 and show["boom"] < 4, f"The show lasts {show}")
+    names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
+    page.evaluate(CALL_ACTION, ["start_game", names])
+    expect_state([page], {"practice_game": "101"})
+    button = page.locator("homedarts-scoreboard-card .extras-toggle")
+    expect(button).to_be_hidden()
+    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    expect(button).to_have_attribute("aria-pressed", "true")
+    for width, height in ((360, 640), (820, 1180), (1280, 820)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.evaluate(FRAMES)
+        broken = page.evaluate(LAYOUT_PROBLEMS, False)["problems"]
+        check(not broken, f"The head at {width}x{height}: {broken}")
+        if SCREENSHOTS and ARTIFACTS:
+            page.screenshot(path=str(Path(ARTIFACTS) / f"show-{width}.png"))
+
+    def visit(*beds: str) -> None:
+        for count in range(1, len(beds) + 1):
+            thrown([page], [aimed(bed) for bed in beds[:count]])
+        pulled([page])
+
+    def heard(name: str) -> dict:
+        page.wait_for_function(
+            f"([show, name]) => ({HEARD})(show).some((one) => one.name === name)",
+            arg=[show, name],
+            timeout=20000,
+        )
+        return next(one for one in page.evaluate(HEARD, show) if one["name"] == name)
+
+    said = "(words) => __spoken.some(({ text }) => text === words)"
+    # Alex has 32 left, and Sam is far away from the end.
+    visit("T19", "S8", "S4")
+    heard("tight")
+    visit("S5", "S1", "S1")
+    page.wait_for_function(said, arg="32", timeout=15000)
+    [bed] = page.evaluate(HEARD, show)
+    spoken = page.evaluate("() => __spoken")
+    whisper = next(one for one in spoken if one["text"] == "32")
+    check(
+        bed["over"] is not None and bed["over"] < whisper["at"] - 500,
+        f"No silence before the number: {bed}, {whisper}",
+    )
+    thrown([page], [aimed("D16")])
+    triumph = heard("triumph")
+    boom, cheer = heard("boom"), heard("cheer")
+    calls = {one["text"]: one for one in page.evaluate("() => __spoken")}
+    result, name = "Game shot, and the match!", "Alex!"
+    check(result in calls and name in calls, f"The caller said {list(calls)}")
+    order = [
+        boom["at"],
+        calls[result]["at"],
+        cheer["at"],
+        calls[name]["at"],
+        triumph["at"],
+    ]
+    check(order == sorted(order), f"The victory came in the order {order}")
+    check(not calls[result]["cut"] and not calls[name]["cut"], f"Cut off: {calls}")
+    # One tap, and the band is silent; the page remembers it, and the calls go on.
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "false")
+    page.wait_for_function(
+        f"(show) => ({HEARD})(show).every(({{ over }}) => over !== null)",
+        arg=show,
+        timeout=3000,
+    )
+    pulled([page])
+    page.evaluate(CALL_ACTION, ["start_game", names])
+    before = page.evaluate("() => __spoken.length")
+    visit("T19", "S8", "S4")
+    visit("S5", "S1", "S1")
+    page.wait_for_function(
+        "([words, before]) => __spoken.slice(before).some(({ text }) => text === words)",
+        arg=["Alex, you require 32", before],
+        timeout=15000,
+    )
+    again = page.evaluate(HEARD, show)
+    check(len(again) == 4, f"With only the calls, the show played {again}")
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "true")
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+
 # Notes which sounds a page asks for, and which it plays, by their seconds.
 PLAYED_SOUNDS = """
 (() => {
@@ -5416,6 +5551,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("more games", 1, lambda: more_games(browser)),
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("sayings of the caller", 1, lambda: sayings(browser)),
+        Step("the end of a match", 1, lambda: end_of_a_match(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),

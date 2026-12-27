@@ -116,13 +116,14 @@ export const BASE_CSS = `
   .root { container-type: inline-size; height: 100%; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   /* Building block, switch with words: an icon and its name in a pill, filled while it is
-     on, finger-sized at a touch screen: the caller and the keypad. */
-  .caller-toggle, .keypad-toggle {
+     on, finger-sized at a touch screen: the caller, the show around him and the keypad. */
+  .caller-toggle, .extras-toggle, .keypad-toggle {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
     font: inherit; font-size: clamp(12px, 1.5cqi, 18px); font-weight: 600; color: var(--ad-muted-text);
     border: 1px solid var(--ad-line, rgba(127,127,127,.4)); background: var(--ad-own-tile, none);
   }
-  :is(.caller-toggle, .keypad-toggle)[aria-pressed="true"] {
+  .extras-toggle[hidden] { display: none; }
+  :is(.caller-toggle, .extras-toggle, .keypad-toggle)[aria-pressed="true"] {
     color: #fff; background: var(--ad-accent-fill); border: 1px solid var(--ad-accent-fill);
   }
   .keypad-toggle { flex: 0 0 auto; touch-action: manipulation; --mdc-icon-size: 1.3em; }
@@ -283,7 +284,7 @@ export const BASE_CSS = `
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
-  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
+  ":is(.pill, .caller-toggle, .extras-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {

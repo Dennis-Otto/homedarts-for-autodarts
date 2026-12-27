@@ -284,9 +284,11 @@ async def test_card_is_served_and_only_the_small_module_is_on_every_page(
 
 
 @pytest.mark.parametrize("encoding", ["gzip", "identity"])
-async def test_the_sounds_of_the_crowd_are_sounds(hass, hass_client_no_auth, encoding):
+async def test_the_sounds_of_the_crowd_and_of_the_show_are_sounds(
+    hass, hass_client_no_auth, encoding
+):
     client, _ = await serve_card(hass, hass_client_no_auth)
-    assert len(SOUNDS) == 4
+    assert len(SOUNDS) == 8
     for name, content in SOUNDS.items():
         response = await client.get(
             address(name), headers={"Accept-Encoding": encoding}
@@ -294,8 +296,8 @@ async def test_the_sounds_of_the_crowd_are_sounds(hass, hass_client_no_auth, enc
         assert response.status == 200
         assert response.headers["Content-Type"] == "audio/mpeg"
         assert await response.read() == content
-        # Small enough for the first laugh to come in time.
-        assert len(content) < 25_000
+        # Small enough for the first laugh to come in time; the desk has a leg's time.
+        assert len(content) < (25_000 if name.startswith("crowd-") else 160_000)
 
 
 async def test_only_the_modules_of_the_cards_are_served(hass, hass_client_no_auth):

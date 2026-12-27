@@ -52,7 +52,7 @@ export default [
     },
   },
   {
-    files: ["tests/**/*.js", "tests/**/*.mjs", "scripts/**/*.mjs", "docs/playground/*.mjs", "eslint.config.mjs"],
+    files: ["tests/**/*.js", "tests/**/*.mjs", "scripts/**/*.mjs", "tools/**/*.mjs", "docs/playground/*.mjs", "eslint.config.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",

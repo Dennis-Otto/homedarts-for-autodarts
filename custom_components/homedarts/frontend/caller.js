@@ -190,9 +190,19 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     // The number of the match, and what the next dart can win in it.
     match: practice?.attributes?.match ?? null,
     stakes: practice?.attributes?.stakes ?? null,
+    // How tense it is, from 0 to 4, how much of the leg is played, and whether it can end the match.
+    tension: practice?.attributes?.tension ?? null,
+    progress: practice?.attributes?.leg_progress ?? 0,
+    closes: closesMatch(game),
     ...frameState(practice?.attributes ?? {}, game, previous),
     told: toldState(practice, previous),
   };
+}
+
+// Whether somebody wins the match with this leg.
+function closesMatch(game) {
+  const { scores = [], legsToWin, setsToWin } = game ?? {};
+  return scores.length > 1 && scores.some(({ legs, sets }) => legs + 1 >= legsToWin && sets + 1 >= setsToWin);
 }
 
 // What the frame of a match goes by: the match that began last, also while the board is away,
@@ -214,7 +224,7 @@ function frameState(attributes, game, previous) {
 
 // How the caller may call every dart: by its points or by its bed. Off calls none.
 export const DART_CALLS = ["off", "score", "bed"];
-const dartCalls = (options) => (DART_CALLS.slice(1).includes(options.call_darts) ? options.call_darts : null);
+export const dartCalls = (options) => (DART_CALLS.slice(1).includes(options.call_darts) ? options.call_darts : null);
 
 // The darts of the visit the caller has not called yet: those after the darts it knew of
 // this visit, a corrected dart included, or every dart of another player's visit. The darts
@@ -239,15 +249,16 @@ function legCall(leg, news, previous, current, framed) {
   const same = (type) => news.find((fact) => fact.type === type && fact.visit === leg.visit);
   if (same("match_drawn")) return { kind: "draw" };
   const name = current.names[leg.seat];
+  const bot = current.seats.some((seat) => seat.bot && seat.player === leg.seat) ? { bot: true } : {};
   const rounds = leg.how === "rounds";
   const limit = rounds && current.mode === "x01";
-  if (same("match_won")) return { kind: limit ? "limit_match" : "match", name };
-  if (limit) return { kind: "limit_leg", name };
+  if (same("match_won")) return { kind: limit ? "limit_match" : "match", name, ...bot };
+  if (limit) return { kind: "limit_leg", name, ...bot };
   // Everybody saw who threw a game shot. A leg that goes to somebody else, or that its last round
   // decides, needs the name.
   const seen = !rounds && same("visit")?.seat === leg.seat;
   const several = current.legsToWin > 1 || current.setsToWin > 1;
-  if (!framed || !several) return seen ? { kind: "leg" } : { kind: "leg", name };
+  if (!framed || !several) return { kind: "leg", ...(seen ? {} : { name }), ...bot };
   // The last round decides a leg with the takeout, which begins the next one.
   const ended = current.lastLeg !== null && current.lastLeg !== previous.lastLeg;
   const number = current.setsToWin > 1 ? null : ended ? current.lastLeg : current.leg;
@@ -255,6 +266,7 @@ function legCall(leg, news, previous, current, framed) {
     kind: "leg",
     ...(leg.decides === "set" ? { set: true } : number === null ? {} : { number }),
     ...(name && current.players > 1 ? { name, ...(seen ? { seen } : {}) } : {}),
+    ...bot,
   };
 }
 
@@ -460,6 +472,9 @@ export function callerText(call, t) {
   if (call.kind === "require" || call.kind === "setup") {
     // Alone, nobody needs a name; in a match, unnamed players have a number.
     const name = call.players > 1 ? playerName({ t }, call, true) : null;
+    // Where it is tense, a name and a number say it, and in the end the number alone.
+    if (call.whisper) return String(call.remaining);
+    if (call.brief) return `${name}, ${call.remaining}`;
     const [say, value] =
       call.kind === "require" ? ["say_require", { remaining: call.remaining }] : ["say_setup", { leave: call.leave }];
     return name ? fill(t(say), { name, ...value }) : fill(t(`${say}_alone`), value);
@@ -647,6 +662,8 @@ export function callerSounds(call, has, t) {
   const left = requires ? call.remaining : call.leave;
   const score = sound(`c_${left}`) ?? sound(String(left));
   const lead = requires ? "you_require" : "leave_yourself";
+  if (score && call.whisper) return [score];
+  if (score && call.brief) return [player(), score];
   const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? [{ sound: lead }, score] : null);
   // Alone, nobody needs a name; in a match, unnamed players have a number.
   return words && call.players > 1 ? [player(), ...words] : words;

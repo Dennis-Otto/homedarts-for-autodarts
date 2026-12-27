@@ -234,7 +234,7 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds` and [`call_sayings`](#more-than-numbers-sayings) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#the-end-of-a-match-silence-and-victory) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
 ### More than numbers: sayings
 
@@ -262,6 +262,21 @@ What he says is about the throwing, never about you. How much of it you want to 
 **Heard enough of one?** The 👎 beside the button of the caller shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+
+### The end of a match: silence and victory
+
+The closer a match comes to its end, the less the caller says, and whoever wins it gets a show, as on television:
+
+- **Music in the last third** of the leg that can end the match: a low note, and a tick like that of a clock. It begins while nobody throws, gets quiet before every word, and breaks off in the middle of a note before the dart that can win the match. It doesn't come back in this leg.
+- **Then nothing.** After a moment of silence, the caller whispers only what is left: "40." As soon as a dart can win a leg, "Alex, 40" is enough, and the longer the match has kept you waiting, the longer is the pause before "Game on!".
+- **The victory:** a blow of the drum, "Game shot, and the match!", everybody jumps up, the name of the winner, and the band plays. The next match ends it, and so does an undo or a correction of the last dart, at once.
+- **A leg on the way there** gets applause. Nobody cheers for the bot, and whoever plays alone has no audience.
+
+It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
+
+**Only the calls, please?** Tap **Show** beside the button of the caller: music, crowd and sayings fall silent at once, the calls go on, and the screen remembers it. Another tap brings them back. `call_show: false` leaves out what this section tells on one screen, and the sayings and the crowd stay.
+
+No recording of a band or a crowd is in it: HomeDarts makes every sound itself, by formulas. How tense a match is, from 0 to 4, is in the attribute [`tension`](entities.md) of the practice game, so that a light can follow it.
 
 ### For blind and low-vision players
 

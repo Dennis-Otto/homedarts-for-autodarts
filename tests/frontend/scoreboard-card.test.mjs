@@ -853,7 +853,7 @@ test("the full-height scoreboard fits the screen, lays out a portrait tablet and
   has(/\.scoreboard > header > \.header-actions \{ flex: 1 0 auto; max-width: 100%; \}/);
   has(/\.header-actions \{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; \}/);
   // Every touch screen, also a large one beside a mouse, gets controls for a finger.
-  has(/@media \(any-pointer: coarse\) \{ \.lobby-toggle, \.caller-toggle \{ min-height: 40px; \} \}/);
+  has(/@media \(any-pointer: coarse\) \{ \.lobby-toggle, \.caller-toggle, \.extras-toggle \{ min-height: 40px; \} \}/);
   assert.doesNotMatch(style, /\(pointer: coarse\)/);
   // The darts of the visit grow with their own tiles, also when narrow beside a pad.
   has(/\.visit \.dart \{ container-type: inline-size; \}/);

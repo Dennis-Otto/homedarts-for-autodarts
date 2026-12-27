@@ -1,0 +1,21 @@
+{
+  "sources": "2e086786012e42466083733b06ad1210f09b4e708adb9db6cf91df325f10f3c3",
+  "files": {
+    "boom": {
+      "sha256": "be0932f10545be394a131ac571c2b6c27189834f3921fbb70332597a0963b6c2",
+      "seconds": 2.4
+    },
+    "cheer": {
+      "sha256": "0cc1172af76013f0eb3947544b46b563e5e331f30dbdc8e55390540838081809",
+      "seconds": 9
+    },
+    "tight": {
+      "sha256": "d6fd6c8c5a816eb1b0b18b8bda811e59e979c124ac59684f9d17c354ede67272",
+      "seconds": 11.54
+    },
+    "triumph": {
+      "sha256": "cf5c0b165484cdf4e28233248da774af918e02bac12a37e0c9a1a467cc90d749",
+      "seconds": 13
+    }
+  }
+}

@@ -12,7 +12,7 @@ import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
 import { clearsMoments, factsOf } from "./caller.js";
 import { greatOf, worthText } from "./games.js";
-import { callerAudio, callerTurns, callerVoice, switchSound } from "./caller-voice.js";
+import { callerAudio, callerTurns, callerVoice, desk, switchSound } from "./caller-voice.js";
 
 const SHOW_TOOLS = {
   callerAudio,
@@ -290,6 +290,7 @@ export class Showtime {
   sound() {
     callerVoice.sounded = Date.now();
     callerVoice.cheering?.stop();
+    desk.clear();
     callerTurns.make();
   }
 

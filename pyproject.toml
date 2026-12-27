@@ -84,6 +84,7 @@ also_copy = [
     "requirements-test.txt",
     "scripts",
     "tests",
+    "tools",
     "version.txt",
 ]
 # Before its first mutant, mutmut collects the tests with pytest --collect-only, and

@@ -59,7 +59,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .profiles import Profiles, clean_name, renamed_seats
-from .sayings import Sayings
+from .sayings import CALM, CHAT, Sayings, tension
 from .scoring import (
     BULL_25_50,
     BULL_MODES,
@@ -1553,6 +1553,23 @@ class PracticeGame:
         finally:
             self.current, self._visit, self._skip = now
 
+    def tension(self, progress: float) -> int:
+        """How tense the match is before the next dart, from 0 to 4, once so much of the
+        leg is played, see sayings.tension. Calm, where nobody plays, and relaxed, where
+        somebody plays alone."""
+        if not self.mode.playing or self.over:
+            return CALM
+        seats = range(len(self.players))
+        if len(seats) == 1:
+            return CHAT
+        wins = {self.decision(seat)[0] == "match" for seat in seats}
+        return tension(
+            self.stakes(),
+            progress,
+            decides="some" if len(wins) > 1 else "all" if True in wins else "none",
+            legs=max(self.legs_to_win, self.sets_to_win) > 1,
+        )
+
     def winning_beds(self) -> list[str]:
         """Every bed with which the next dart decides what is at stake."""
         return [hit_key(dart) for dart in SCORE_BEDS if self.mode.wins(dart)]
@@ -2236,6 +2253,7 @@ class PracticeGame:
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
+        game["tension"] = self.tension(game["leg_progress"] or 0)
         # What the visit is worth in the game, which its beds don't say.
         game["worth"] = self.worth()
         self._show_darts(game, evening)

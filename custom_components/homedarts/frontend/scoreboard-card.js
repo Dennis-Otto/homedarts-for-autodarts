@@ -933,7 +933,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby .mode { flex: 1; font-size: clamp(15px, 2cqi, 22px); }
   .formats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   /* Finger-sized at a touch screen. */
-  @media (any-pointer: coarse) { .lobby-toggle, .caller-toggle { min-height: 40px; } }
+  @media (any-pointer: coarse) { .lobby-toggle, .caller-toggle, .extras-toggle { min-height: 40px; } }
   /* The full-screen button: an icon in a ring, finger-sized at a touch screen. */
   .fullscreen-toggle {
     display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 999px;

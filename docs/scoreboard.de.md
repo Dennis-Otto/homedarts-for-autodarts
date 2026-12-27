@@ -234,7 +234,7 @@ Ein Bildschirm, der weg war, auf einer anderen Ansicht oder ohne seine Verbindun
 
 Zwei Anzeigetafeln desselben Boards in einer Ansicht, etwa eine große und eine kleinere daneben, sagen jede Ansage einmal an: Ein Tipp auf **Caller** schaltet den Caller für beide ein, und was die eine angesagt hat, lässt die andere aus. Eine Ansage, die nur eine von beiden macht, weil die andere diese Art von Ansage ausgeschaltet hat, sagt diese eine an. Einen Dart oder einen Weg, den beide verschieden ansagen, etwa einen Dart mit seinem Feld auf der einen und mit seinen Punkten auf der anderen, sagt eine von beiden einmal an, mit ihren Worten.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds` und [`call_sayings`](#mehr-als-zahlen-sprüche) schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#mehr-als-zahlen-sprüche) und [`call_show`](#das-ende-eines-matches-stille-und-sieg) schalten jede Art von Ansage ein oder aus, und `caller_volume` stellt ein, wie laut der Caller ist, in Prozent neben der Lautstärke des Geräts. Welche Stimme spricht, hängt von Browser und Betriebssystem ab: Offline-Stimmen des Betriebssystems behalten die Ansagen bei dir zu Hause; manche Browser nutzen Online-Stimmen, die den Text an ihren Anbieter schicken. Hat das Gerät eine bessere Offline-Stimme deiner Sprache als seine übliche, etwa eine *erweiterte* oder eine *Premium*-Stimme eines iPhones, nimmt der Caller sie. Ein Gerät ganz ohne Stimme, wie die App von Home Assistant auf Android, zeigt *Keine Stimme* auf der Taste. Eine [bessere Stimme](#eine-bessere-stimme) kostet einen Tipp in den Einstellungen. Für Lautsprecher im Raum nutzt du die [Blueprints Dart caller und Practice caller](automations.de.md#welcher-caller), die ebenfalls Voice-Packs abspielen.
 
 ### Mehr als Zahlen: Sprüche
 
@@ -262,6 +262,21 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 **Einen Spruch satt?** Das 👎 neben der Taste des Callers erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
 
 Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
+
+### Das Ende eines Matches: Stille und Sieg
+
+Je näher ein Match seinem Ende kommt, desto weniger sagt der Caller, und wer es gewinnt, bekommt eine Show wie im Fernsehen:
+
+- **Musik im letzten Drittel** des Legs, das das Match beenden kann: ein tiefer Ton und ein Ticken wie von einer Uhr. Sie beginnt, während niemand wirft, wird vor jedem Wort leise und bricht mitten im Ton ab, bevor der Dart kommt, der das Match gewinnen kann. In diesem Leg kommt sie nicht wieder.
+- **Dann nichts.** Nach einem Moment Stille flüstert der Caller nur noch, was übrig ist: „40.“ Sobald ein Dart ein Leg gewinnen kann, reicht „Alex, 40“, und je spannender das Match ist, desto länger wartet er vor „Game on!“.
+- **Der Sieg:** ein Schlag auf die Pauke, „Game shot, und das Match!“, alle springen auf, der Name, und die Band spielt. Das nächste Match beendet das, und wenn du den letzten Dart zurücknimmst oder korrigierst, ist es sofort still.
+- **Ein Leg auf dem Weg dorthin** bekommt Applaus. Für den Bot jubelt niemand, und wer allein spielt, hat kein Publikum.
+
+Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. Ein Film oder ein Skin mit einem eigenen Ton tritt an die Stelle des Siegs. Wer [jeden Dart, den Weg oder das Ziel](#für-blinde-und-sehbehinderte-spieler) hören will, behält die ganzen Sätze. Ein altes Tablet mit wenig Speicher, ein Fernseher, der die Anzeigetafel über Cast bekommt, und ein Browser, der Daten spart, lassen die Musik unter dem Spiel weg.
+
+**Nur die Ansagen, bitte?** Tippe neben der Taste des Callers auf **Show**: Musik, Publikum und Sprüche verstummen sofort, die Ansagen gehen weiter, und der Bildschirm merkt es sich. Ein weiterer Tipp bringt alles zurück. `call_show: false` lässt auf einem Bildschirm weg, was dieser Abschnitt beschreibt; Sprüche und Publikum bleiben.
+
+Keine Band und kein Publikum wurde dafür aufgenommen: HomeDarts macht jeden Klang selbst, aus Formeln. Wie spannend ein Match ist, von 0 bis 4, steht im Attribut [`tension`](entities.de.md) des Trainingsspiels, damit auch ein Licht dem folgen kann.
 
 ### Für blinde und sehbehinderte Spieler
 

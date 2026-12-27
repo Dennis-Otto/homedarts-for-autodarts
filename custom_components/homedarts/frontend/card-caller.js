@@ -10,6 +10,7 @@ import {
   callerCalls,
   callerSounds,
   callerText,
+  dartCalls,
   EXTRA_CALLS,
   inOneVoice,
   newsOf,
@@ -24,7 +25,9 @@ import {
   callerLeaves,
   callerTurns,
   callerVoice,
+  callsOnly,
   cheer,
+  desk,
   hushCrowd,
   loadAhead,
   loadReactions,
@@ -35,13 +38,16 @@ import {
   restoreSound,
   robotVoice,
   sayWords,
+  showSound,
   SOUND_PATIENCE,
   soundTapped,
   soundUrl,
+  switchShow,
   switchSound,
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
+import { BED, bedOf, directed, isModest, isOver, soundsOfShow, victorySheet } from "./direction.js";
 import { ASKING, CROWD_FIRST, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
@@ -108,6 +114,12 @@ export class CardCaller {
     // The saying that the thumb bans, and what hides it.
     this.said = null;
     this.thumb = null;
+    // The legs whose sounds are on their way and whose music broke off, as it comes once in a leg, whether
+    // this card has some playing, and the match that is celebrated.
+    this.fetched = null;
+    this.broke = null;
+    this.lies = false;
+    this.celebrated = null;
   }
 
   get config() {
@@ -128,6 +140,17 @@ export class CardCaller {
     return !this.card.preview && Boolean(this.config.caller || this.card._showtime.hears);
   }
 
+  // Whether the calls have a show around them.
+  get shows() {
+    return Boolean(this.config.call_show) && !callsOnly();
+  }
+
+  // Whether there is anything besides the calls that somebody may have enough of.
+  get extras() {
+    const { call_show: show, call_sounds: crowd, call_sayings: sayings } = this.config;
+    return Boolean(show || crowd || sayings);
+  }
+
   // Whether nothing can speak here: neither the browser nor a pack.
   get dumb() {
     return callerAudio.voice === false && !this.voice && !this.coming;
@@ -143,6 +166,7 @@ export class CardCaller {
     return (
       `<button class="caller-toggle" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
       `<span class="caller-icon" aria-hidden="true">🔇</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>` +
+      `<button type="button" class="extras-toggle" aria-pressed="true" hidden><span aria-hidden="true">🎺</span><span>${escapeHtml(this.t("show_toggle"))}</span></button>` +
       `<button type="button" class="saying-ban" hidden>👎</button>`
     );
   }
@@ -170,7 +194,9 @@ export class CardCaller {
       words: part(".voice-words"),
       tap: part(".sound-hint"),
       ban: part(".saying-ban"),
+      extras: part(".extras-toggle"),
     };
+    this.parts.extras?.addEventListener("click", () => switchShow(callsOnly()));
     this.parts.ban?.addEventListener("click", () => this.ban());
     this.parts.button?.addEventListener("click", () => this.toggle());
     this.parts.tap.addEventListener("click", () => this.touch());
@@ -193,6 +219,7 @@ export class CardCaller {
     clearTimeout(this.tapping);
     if (this.parts) this.parts.tap.hidden = true;
     this.offer(null);
+    this.lift();
     this.listen(false);
   }
 
@@ -208,7 +235,7 @@ export class CardCaller {
     if (callerAudio.unlocked && this.wants) {
       if (this.config.caller && this.config.call_sounds) {
         readyCrowd();
-        if (this.config.call_sayings) loadReactions();
+        if (this.config.call_sayings || this.config.call_show) loadReactions();
       }
       this.follow();
     }
@@ -231,7 +258,7 @@ export class CardCaller {
 
   show() {
     if (this.wants) restoreSound();
-    const { button, icon, label, hint, words, tap } = this.parts;
+    const { button, icon, label, hint, words, tap, extras } = this.parts;
     const dumb = callerAudio.unlocked && this.dumb;
     if (button) {
       const on = callerAudio.unlocked && !dumb;
@@ -239,6 +266,10 @@ export class CardCaller {
       button.title = this.t(dumb ? "caller_no_voice_hint" : "caller_hint");
       icon.textContent = on ? "🔊" : "🔇";
       label.textContent = this.t(dumb ? "caller_no_voice" : "caller");
+      extras.hidden = !on || !this.extras;
+      extras.setAttribute("aria-pressed", String(!callsOnly()));
+      extras.title = this.t(callsOnly() ? "show_toggle_off" : "show_toggle_on");
+      if (callsOnly()) this.offer(null);
     }
     hint.hidden = !this.hint;
     if (this.hint) this.card._text(words, this.t(this.hint));
@@ -369,7 +400,8 @@ export class CardCaller {
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     const saying = this.saying(news, current);
     if (saying) calls.push(saying);
-    if (saying || calls.some(({ kind }) => kind === "fanfare")) this.landed = Date.now();
+    this.direct(current);
+    if (saying || calls.some(({ kind }) => ["fanfare", "match", "limit_match"].includes(kind))) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
       hushCrowd();
       this.offer(null);
@@ -378,15 +410,57 @@ export class CardCaller {
     if (previous && plays(previous) !== plays(current)) this.ahead();
     callerTurns.follow(board, current, {
       news,
-      calls: unsaid(board, this.card._hass.states, calls),
+      calls: this.staged(unsaid(board, this.card._hass.states, calls), current),
       say: (call) => this.say(call),
     });
+  }
+
+  // The calls as the show has them. Whoever wants to hear each dart, the route or the target can't see the
+  // board, and goes by the words.
+  staged(calls, current) {
+    if (!this.shows) return calls;
+    const { call_route: route, call_target: target } = this.config;
+    const aids = Boolean(dartCalls(this.config)) || route === true || target === true;
+    return calls.map((call) => directed(call, current, aids)).filter(Boolean);
+  }
+
+  // What a new state of the game means for what sounds behind the calls: the music under the end of a match,
+  // and that of its winner, which ends as soon as another match begins or the last dart was none after all.
+  direct(current) {
+    const { shows, volume } = this;
+    const leg = `${current.match} ${current.leg}`;
+    if (this.celebrated !== null && (this.celebrated !== current.match || !isOver(current))) {
+      desk.clear(1);
+      this.celebrated = null;
+    }
+    const music = !isModest(navigator) && !onCast();
+    const files = shows ? soundsOfShow(current) : [];
+    if (files.length && this.fetched !== leg) {
+      this.fetched = leg;
+      for (const file of files) if (music || file !== BED.file) showSound(file).catch(() => {});
+    }
+    const bed = shows && music ? bedOf(current) : "goes";
+    if (bed === "lies" && this.broke !== leg) {
+      this.lies = true;
+      desk.bed(BED, volume);
+    }
+    if (bed === "breaks") {
+      this.broke = leg;
+      this.lift();
+    }
+    if (bed === "goes") this.lift(isOver(current) ? undefined : 1);
+  }
+
+  // The music under the game goes, where it is that of this card: another board may have its own.
+  lift(seconds) {
+    if (this.lies) desk.lift(seconds);
+    this.lies = false;
   }
 
   // What the integration lets the caller say besides, for a card that wants to hear it.
   saying(news, { names }) {
     const { call_sayings: wanted, teasing } = this.config;
-    const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
+    const told = wanted && !callsOnly() && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     if (!told || (told.teases && teasing === false)) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
@@ -461,27 +535,98 @@ export class CardCaller {
   // not. The crowd leaves its place to the sound of a film or of a skin.
   say(call) {
     this.greeting = null;
-    const { lang, voice, volume } = this;
-    if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
-    if (call.kind === "saying") return this.aside(call);
-    const words = callerText(call, this.t);
-    const { context } = callerAudio;
-    if (!voice || !context) return sayWords(words, lang, volume);
-    const has = (key) => voice.sounds.has(key);
-    const missing = voice.names ? callNames(call).filter((name) => !has(name)) : [];
-    if (missing.some((name) => !this.missed.has(name))) return this.waitFor(missing, call);
-    if (missing.length) this.lacks = true;
-    const said = callerSounds(call, has, this.t);
+    const { volume } = this;
+    if (call.kind === "fanfare") return callerVoice.sounded < this.landed && !callsOnly() ? cheer(volume) : null;
+    if (call.kind === "saying") return this.aloud(() => this.aside(call));
+    const { round } = callerVoice;
+    if (call.pause) return this.later(call.pause, { ...call, pause: 0 });
+    const { voice } = this;
+    if (voice && callerAudio.context) {
+      const missing = this.namesMissing(call);
+      if (missing.some((name) => !this.missed.has(name))) return this.waitFor(missing, call);
+      if (missing.length) this.lacks = true;
+    }
+    const parts = this.partsOf(call);
+    if (!parts) return null;
+    if (this.celebrates(call)) return this.win(call, parts);
+    const said = this.aloud(() => this.speak(parts, callerText(call, this.t), call));
+    if (!said || !call.crowd || !this.config.call_sounds) return said;
+    return said.then(() => (round === callerVoice.round ? react(call.crowd, volume) : null));
+  }
+
+  // The names in a call that the pack has no sound for, though it records them.
+  namesMissing(call) {
+    const { voice } = this;
+    return voice.names && !call.whisper ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
+  }
+
+  // The parts of a call in the sounds of the pack, with words for what it lacks; null for a call that is
+  // left out then. Without a pack, it is said in words.
+  partsOf(call) {
+    const { voice } = this;
+    const words = [{ text: callerText(call, this.t) }];
+    if (!voice || !callerAudio.context) return words;
+    const said = callerSounds(call, (key) => voice.sounds.has(key), this.t);
     const sounds = voice.names ? inOneVoice(call, said) : said;
     if (!sounds && EXTRA_CALLS.includes(call.kind)) return null;
-    const parts = sounds ?? [{ text: words }];
+    const parts = sounds ?? words;
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
+    return parts;
+  }
+
+  // Says the parts of a call, or `words` where a sound of the pack doesn't come.
+  speak(parts, words, { kind, whisper }) {
+    const { fetch, lang, voice } = this;
+    const { context } = callerAudio;
+    const { volume: soft, ...tone } = whisper ? TONES.whisper : { volume: 1 };
+    const volume = this.volume * soft;
+    if (!voice || !context) return sayWords(words, lang, volume, tone);
     const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
-    const wait = callerAudio.voice === false && !passes(call.kind) ? { wait: SOUND_PATIENCE } : {};
-    const { fetch } = this;
+    const wait = callerAudio.voice === false && !passes(kind) ? { wait: SOUND_PATIENCE } : {};
     const playing = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
     playing.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
     return playing;
+  }
+
+  // Says something while everything behind it is quiet: at once where nothing sounds, as a browser wants the
+  // first words within the tap that switched the sound on.
+  aloud(speak) {
+    const { round } = callerVoice;
+    const room = desk.room();
+    const said = room ? room.then(() => (round === callerVoice.round ? speak() : null)) : speak();
+    // A call that was cut off leaves it quiet for the one that has begun since.
+    const back = () => (round === callerVoice.round || !callerTurns.speaking) && desk.back();
+    Promise.resolve(said).then(back, back);
+    return said;
+  }
+
+  // The same call after a silence, unless the game went on.
+  async later(pause, call) {
+    const { round } = callerVoice;
+    await new Promise((done) => setTimeout(done, pause));
+    return round === callerVoice.round ? this.say(call) : null;
+  }
+
+  // Whether a call is the victory in a match with its music. A film or a skin with sounds of its own for it
+  // takes the place of that, and so does the next match.
+  celebrates({ victory }) {
+    if (victory === undefined || callerAudio.context?.state !== "running") return false;
+    return callerVoice.sounded < this.landed && victory === this.card._callerState.match;
+  }
+
+  // Somebody has won the match. The name is a part of its own, after a breath.
+  win(call, [first, second]) {
+    const { round } = callerVoice;
+    const words = [callerText({ ...call, name: null }, this.t), `${call.name}!`];
+    const name = second?.sound ? second : { text: words[1] };
+    const parts = [first.text ? { text: words[0] } : first, ...(call.name && (first.text || second) ? [name] : [])];
+    this.celebrated = call.victory;
+    const say = async (part, index) => {
+      if (round !== callerVoice.round) return false;
+      await this.aloud(() => this.speak([part], words[index], call));
+      return round === callerVoice.round;
+    };
+    return desk.play(victorySheet(parts, this.config.call_sounds), say, this.volume);
   }
 
   // The first call with the name of a new player waits a moment for its sound, once.

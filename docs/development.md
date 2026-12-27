@@ -41,6 +41,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
+| `direction.js`, `desk.js` | [The show around the caller](#how-the-end-of-a-match-becomes-a-show): what sounds when and how a call is said then, and the desk that plays it |
 | `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
@@ -110,6 +111,15 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **How often is measured:** `test_an_evening_keeps_the_rules` lets the bot play evenings at every level. After a change of `PACE` or of what a moment is worth, look at the numbers in the documentation again.
 - **On the scoreboard,** a call of the kind `saying` in `caller-queue.js` ends with the next dart and with any other call. `sayings.js` has the words once the first saying comes, and `crowd-*.mp3` are the sounds of the crowd, made by the code of the skin [Big Show](https://github.com/Dennis-Otto/homedarts-big-show) (`tools/sounds`, MIT).
 - **A new saying** needs a line in the file of its language and nothing else; `tests/test_sayings.py` checks that it can be said. Read it aloud: short, one joke, about the throwing and never about the player, for women and men alike, understood when it is only heard, with numbers in words, and with `{name}` only beside a pause. A swear word belongs to `unfiltered`.
+
+### How the end of a match becomes a show
+
+[Silence and victory](scoreboard.md#the-end-of-a-match-silence-and-victory) are staged by the page that speaks, in two files that know nothing of each other:
+
+- **`direction.js` decides.** It gets a call and the state of the game, and says how the call is said: after a pause, in fewer words, whispered, with applause, or as the victory. `bedOf()` says whether the music under the game lies, breaks off or goes. How tense it is comes from `tension()` in `sayings.py`, once for all screens, in the [attribute](entities.md) of the same name; the page works out only whether the leg can end the match.
+- **`desk.js` plays.** It gets the audio of the page and what brings a sound, and knows nothing of darts. A **cue sheet** says what sounds when: the parts of the voice with the rest after each, and the sounds, each so many milliseconds after the sheet or after a part of the voice, as nobody knows how long a word lasts before it is said. Before each word, whatever sounds behind it gets quiet, 320 milliseconds ahead: once the word is heard, its first syllable would be lost. All of it goes through a limiter, which leaves the voice its room, so that a drum, a band and a crowd at once don't distort on a tablet.
+- **The queue stays the master.** A victory is one call in `caller-queue.js`, over with its last word; the music plays on behind the calls that follow. What an undo or a correction takes back clears the desk, and so do the button **Show**, a film with a sound and the end of the page. Whatever speaks goes through `aloud()` of `card-caller.js`, which makes the room.
+- **`tools/sounds/` makes the sounds:** strings, brass, drums and people out of sines and noise, without a recording of anybody. `node tools/sounds/make.mjs` makes `desk-*.mp3` anew, about a minute and a half with ffmpeg, which `FFMPEG` can take from a container, and writes down in `made.json` what they were made of. `tests/frontend/sounds.test.mjs` fails after a change of the code until that is done. A loop has a quarter of a second of itself at both ends, as every browser reads the start of an mp3 a little differently: the desk plays the part in between round and round.
 
 ### How a skin reaches the scoreboard
 
@@ -391,7 +401,7 @@ A real board makes a recording with `python scripts/capture_board.py <address of
 - the live visit, highlights and controls with confirmation;
 - the practice game, match and training games;
 - the training heatmap with dart positions, history and sessions, and the status card;
-- the scoreboard and its caller, the players card with badges and trends, the leaderboard, the doubles card, and the download of the players export;
+- the scoreboard and its caller, the end of a match with its music, silence and victory, the players card with badges and trends, the leaderboard, the doubles card, and the download of the players export;
 - the generated dashboard, the forms of all seven cards, the strategy editor and the light theme;
 - the new game screen, scoreboard, keypad and tournament on an 800 × 480 tablet, without sideways scrolling and with targets of at least 44 px, and idle mode on a device that asks for reduced motion;
 - touch screens driven by taps: an iPhone with the safe areas of its status bar and home indicator, a small Android phone, an iPhone on its side and a 24 inch touch monitor, with a theme of see-through cards. Every game of the new game screen is tapped, a match is started, played and ended there, and four players with long names play X01 and Cricket. On the board of the keypad two fingers zoom in and a finger aims with the loupe and enters a treble 20 where it lets go; the board to correct a dart opens zoomed in on a small screen, and a tap corrects it. The scoreboard has to stay one screen high above the home indicator, the start bar has to cover what scrolls beneath it, and the board may neither cover a key nor draw beyond its box;

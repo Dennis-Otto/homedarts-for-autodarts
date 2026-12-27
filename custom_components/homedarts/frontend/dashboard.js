@@ -244,6 +244,7 @@ const STRATEGY_SCOREBOARD = [
   "caller_volume",
   "call_match",
   "call_sayings",
+  "call_show",
   "call_darts",
   "call_route",
   "call_target",

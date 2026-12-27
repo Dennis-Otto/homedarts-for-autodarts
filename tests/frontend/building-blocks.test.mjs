@@ -367,7 +367,7 @@ test("the scoreboard can have seven colours of its own, and is that of the theme
   // status, the notices, the darts and the keypad.
   const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]);
   for (const part of [
-    ".caller-toggle, .keypad-toggle",
+    ".caller-toggle, .extras-toggle, .keypad-toggle",
     ".lobby-toggle",
     ".fullscreen-toggle",
     ".scoreboard .pill > span",

@@ -25,6 +25,7 @@ from custom_components.homedarts.facts import KEPT_FACTS, Moments
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.practice import GAME_OPTIONS, PracticeGame
 from custom_components.homedarts.profiles import Profiles
+from custom_components.homedarts.sayings import NEAR_THE_END
 from custom_components.homedarts.scoring import SCORE_BEDS, score
 from custom_components.homedarts.training import hit_key
 
@@ -565,7 +566,18 @@ def test_the_stakes_are_what_a_dart_in_any_bed_could_decide(game):
         player = Player(rng, game, players, **rules)
         checked = 0
         for _ in range(400):
-            stakes = player.practice.snapshot()["stakes"]
+            state = player.practice.snapshot()
+            stakes = state["stakes"]
+            # As tense as it gets before a dart for the match, or at the end of its leg,
+            # and never for somebody alone.
+            alone = len(player.practice.players) == 1
+            if alone:
+                assert state["tension"] <= 1
+            elif state["tension"] == 4:
+                assert stakes == "match" or state["leg_progress"] >= NEAR_THE_END
+            else:
+                assert stakes != "match"
+            assert alone or state["tension"] >= 3 * bool(stakes)
             if (stakes and checked < 6) or rng.random() < 0.01:
                 assert tried(player.practice) == at_stake(player.practice)
                 checked += bool(stakes)

@@ -76,6 +76,23 @@ SERIES = 2
 WINS = 2
 # The hours of the evening, of the late one and of the morning that ends it.
 EVENING, LATE, MORNING = 17, 23, 5
+# How tense a match is, see tension, and from which part of a leg on.
+CALM, CHAT, CURIOUS, TENSE, BREATHLESS = range(5)
+LATE_IN_A_LEG, NEAR_THE_END = 2 / 3, 0.88
+
+
+def tension(stakes: str | None, progress: float, *, decides: str, legs: bool) -> int:
+    """How tense a match is before the next dart, from CHAT to BREATHLESS: by what the dart
+    can decide, how much of the leg is played, whether the leg decides the match for "all",
+    for "some" or for "none", and whether the match has more than one."""
+    end = progress >= NEAR_THE_END and decides != "none"
+    if stakes == "match" or end:
+        return BREATHLESS
+    if stakes or (legs and decides == "all"):
+        return TENSE
+    if progress >= LATE_IN_A_LEG or (legs and decides == "some"):
+        return CURIOUS
+    return CHAT
 
 
 class Saying(NamedTuple):
