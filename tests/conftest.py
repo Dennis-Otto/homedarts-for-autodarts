@@ -1,6 +1,7 @@
 """Home Assistant fixtures for Autodarts."""
 
 import asyncio
+import contextlib
 import functools
 import json
 import logging
@@ -8,17 +9,19 @@ import os
 import re
 import shutil
 import sys
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from hypothesis import Phase, settings
 from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
@@ -196,9 +199,56 @@ def no_sayings():
         yield
 
 
+# The time zone of the test harness, with Home Assistant and without.
+TIME_ZONE = "US/Pacific"
+
+
+@contextlib.asynccontextmanager
+async def like_home_assistant() -> AsyncIterator[None]:
+    """What the `hass` of the test plugin gives a test besides Home Assistant: the time
+    zone of the harness, and that an error in a task or a callback that nobody awaits
+    fails the test."""
+    loop = asyncio.get_running_loop()
+    report = loop.get_exception_handler()
+    errors: list[Exception] = []
+
+    def failed(loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
+        errors.append(context.get("exception") or RuntimeError(context["message"]))
+        if report:
+            report(loop, context)
+
+    zone = dt_util.get_default_time_zone()
+    loop.set_exception_handler(failed)
+    dt_util.set_default_time_zone(ZoneInfo(TIME_ZONE))
+    try:
+        yield
+    finally:
+        dt_util.set_default_time_zone(zone)
+        loop.set_exception_handler(report)
+    for error in errors:
+        raise error
+
+
+@pytest.fixture
+async def without_home_assistant(verify_cleanup):
+    """A test that needs no Home Assistant, see custom_integration. The blocked network,
+    the loop that keeps no task and no timer, and the watched log come with every test,
+    from hooks and fixtures that need none either."""
+    async with like_home_assistant():
+        yield
+
+
 @pytest.fixture(autouse=True)
-def custom_integration(enable_custom_integrations):
-    """Enable discovery of the real integration from this repository."""
+def custom_integration(request):
+    """Enable discovery of the real integration from this repository, in a test that asks
+    for Home Assistant, itself or through another fixture: the plugin's fixture starts
+    one. The rules of the games, the texts and the scripts need none, and starting it
+    takes longer than most of their tests."""
+    request.getfixturevalue(
+        "enable_custom_integrations"
+        if "hass" in request.fixturenames
+        else "without_home_assistant"
+    )
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
 form of a player for the training card, the summary of a match of the history for
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
-its settings need to record one, the films for its big moments and the clips of the
+its settings need to record one, to share it and to load one of somebody else, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
 card, the darts of the players as they dress them, the name of the bot in the next match,
 the sayings of the caller and what the people at a board want to hear of them, the power
@@ -10,13 +10,15 @@ Home Assistant serves for a page that stays open."""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
+from homeassistant.auth.models import User
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
@@ -27,14 +29,21 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .calls import speaks
 from .card import CARD_RESOURCES
-from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
+from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN, LANGUAGES
 from .darts import valid
+from .deleted_packs import (
+    async_delete_pack,
+    async_deleted_pack,
+    async_deleted_packs,
+    async_pack_use,
+)
 from .elevenlabs import is_off
+from .engines import lacks_voices
 from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
-from .listeners import Listener, async_listen
+from .household import CHANGES, USUAL
 from .moods import EXPRESSIVE, Feeling, Mood
 from .pack_files import Voice
 from .pack_recording import PACK_CHANGED
@@ -50,7 +59,18 @@ from .plans import (
 )
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
-from .sayings import CHEEK, IDS, OFF, PACE, SAYINGS
+from .sayings import CHEEK, CHILDREN, IDS, MOODS, NICE, OFF, PACE, SAYINGS
+from .shared_voices import (
+    CHECKED,
+    LICENCES,
+    async_go_on,
+    async_install,
+    async_look,
+    async_sample,
+    async_share,
+    async_shared_pack,
+    async_tell_origin,
+)
 from .voice_budget import MOST
 from .voice_names import (
     MAX_NAMES,
@@ -95,6 +115,12 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_match_summary)
     websocket_api.async_register_command(hass, ws_voice_pack)
     websocket_api.async_register_command(hass, ws_voice_packs)
+    websocket_api.async_register_command(hass, ws_voice_pack_use)
+    websocket_api.async_register_command(hass, ws_delete_voice_pack)
+    websocket_api.async_register_command(hass, ws_shared_voice)
+    websocket_api.async_register_command(hass, ws_install_voice)
+    websocket_api.async_register_command(hass, ws_go_on_with_voice)
+    websocket_api.async_register_command(hass, ws_share_voice)
     websocket_api.async_register_command(hass, ws_voice_pack_changes)
     websocket_api.async_register_command(hass, ws_voice_take)
     websocket_api.async_register_command(hass, ws_voice_recording)
@@ -114,11 +140,11 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_dress_dart)
     websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_sayings)
-    websocket_api.async_register_command(hass, ws_speaker)
     websocket_api.async_register_command(hass, ws_set_sayings)
+    websocket_api.async_register_command(hass, ws_set_household)
 
 
-def _no_board(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+def no_board(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     connection.send_error(
         msg["id"], websocket_api.ERR_NOT_FOUND, "No loaded Autodarts board"
     )
@@ -136,6 +162,21 @@ def _board(hass: HomeAssistant, device_id: str) -> AutodartsGamesCoordinator | N
         if local and (DOMAIN, local.board_id) in device.identifiers:
             return local
     return None
+
+
+def entry_of(hass: HomeAssistant, device_id: str) -> ConfigEntry | None:
+    """The entry of a board, loaded or not, as its options stay."""
+    device = dr.async_get(hass).async_get(device_id)
+    identifiers = device.identifiers if device else set()
+    return next(
+        (
+            entry
+            for entry in hass.config_entries.async_entries(DOMAIN)
+            # A version 1 entry that could not migrate yet may have no board.
+            if (DOMAIN, entry.data.get(CONF_BOARD_ID)) in identifiers
+        ),
+        None,
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/cards"})
@@ -156,18 +197,22 @@ def ws_cards(
     )
 
 
-def _controls(
+def may_control(hass: HomeAssistant, user: User, board_id: str) -> bool:
+    """Whether a user may control a board, as a tablet on the wall does."""
+    game = er.async_get(hass).async_get_entity_id(
+        "select", DOMAIN, f"{board_id}_practice_game"
+    )
+    return user.permissions.check_entity(game or "", POLICY_CONTROL)
+
+
+def controls_board(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
-    board: AutodartsGamesCoordinator,
+    board_id: str,
 ) -> bool:
-    """Whether the user may control the board, as a tablet on the wall does; an error for
-    one who only looks on."""
-    game = er.async_get(hass).async_get_entity_id(
-        "select", DOMAIN, f"{board.board_id}_practice_game"
-    )
-    if connection.user.permissions.check_entity(game or "", POLICY_CONTROL):
+    """The same, with an error for one who only looks on."""
+    if may_control(hass, connection.user, board_id):
         return True
     connection.send_error(
         msg["id"], websocket_api.ERR_UNAUTHORIZED, "This user only looks on"
@@ -192,7 +237,7 @@ async def ws_positions(
     their aim model when asked."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     player = msg.get("player")
     aim = await board.async_aim(player) if msg["aim"] else None
@@ -214,7 +259,7 @@ def ws_form(
     """The form of a named player, whether each skill gets better and what to
     practise next; that of whoever practised alone last is in Practise next."""
     if (board := _board(hass, msg["device_id"])) is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     name, form = board.games.progress.form(msg["player"])
     connection.send_result(msg["id"], {"player": name or None, **form.snapshot()})
@@ -244,10 +289,16 @@ def ws_match_summary(
     connection.send_result(msg["id"], {"ended": msg["ended"], **summary})
 
 
+PACK = vol.All(str, vol.Length(min=1, max=PACK_LENGTH))
+DIGEST = vol.All(str, vol.Length(min=64, max=64))
+LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
+ADDRESS = vol.All(str, vol.Length(min=3, max=300))
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/voice_pack",
-        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Required("pack"): PACK,
     }
 )
 @websocket_api.async_response
@@ -255,10 +306,11 @@ async def ws_voice_pack(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every sound of a voice pack by its key, with the addresses the scoreboard
-    loads them from with its login, whether the integration recorded it and in which
-    language of the integration, and whether it gets the names of the players; not found
-    for a pack without sounds."""
-    mark = await async_mark(hass, msg["pack"])
+    loads them from with its login, whether the integration recorded it, here or in the home
+    that shared it, and in which language of the integration, and whether it gets the names of
+    the players; not found for a pack without sounds."""
+    pack = msg["pack"]
+    mark = await async_mark(hass, pack) or await async_shared_pack(hass, pack)
     sounds = await async_voice_pack(hass, msg["pack"], mark)
     if not sounds:
         connection.send_error(
@@ -275,35 +327,6 @@ async def ws_voice_pack(
             "names": mark is not None and mark.speaks_names,
         },
     )
-
-
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): f"{DOMAIN}/speaker",
-        vol.Required("device_id"): str,
-        # Whether a scoreboard of this page has a caller, whether the page has sound, whether
-        # somebody sees it, and whether the caller says more than numbers.
-        vol.Required("caller"): bool,
-        vol.Required("sound"): bool,
-        vol.Required("visible"): bool,
-        vol.Optional("sayings", default=True): bool,
-    }
-)
-@callback
-def ws_speaker(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """A page tells whether somebody hears the caller of a board there, for as long as it
-    is open: a bot lets the host finish then, and waits for nobody otherwise."""
-    if (board := _board(hass, msg["device_id"])) is None:
-        _no_board(connection, msg)
-        return
-    connection.subscriptions[msg["id"]] = async_listen(
-        hass,
-        board.board_id,
-        Listener(msg["caller"], msg["sound"], msg["visible"], msg["sayings"]),
-    )
-    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_pack_changes"})
@@ -342,7 +365,7 @@ async def ws_voice_take(
     a scoreboard does, but only for what the board itself has just told."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     practice, mark = board.games.practice, await async_mark(hass, msg["pack"])
     told = [one for one in practice.facts.told if one["id"] == msg["fact"]]
@@ -364,9 +387,159 @@ async def ws_voice_take(
 async def ws_voice_packs(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """The voice packs to choose from in the settings of the caller, for every user."""
-    packs = await async_voice_packs(hass, admin=connection.user.is_admin)
-    connection.send_result(msg["id"], {"packs": packs})
+    """The voice packs to choose from in the settings of the caller, for every user, each with
+    where it comes from, and for administrators those that somebody has deleted and can still
+    bring back, and the voices of others that HomeDarts has checked."""
+    admin = connection.user.is_admin
+    packs = await async_voice_packs(hass, admin=admin)
+    for one in packs:
+        one["origin"] = await async_tell_origin(hass, one["pack"], admin)
+    told: dict[str, Any] = {"packs": packs, "deleted": [], "checked": []}
+    if admin:
+        told["deleted"] = await async_deleted_packs(hass)
+        told["checked"] = [asdict(one) for one in CHECKED]
+    connection.send_result(msg["id"], told)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/voice_pack_use", vol.Required("pack"): PACK}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_voice_pack_use(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The dashboards, boards, automations and scripts that use a voice pack, for whoever is
+    about to delete it."""
+    connection.send_result(msg["id"], await async_pack_use(hass, msg["pack"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/delete_voice_pack",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        # A pack, or one that is deleted already, by its folder, which comes back or goes for
+        # good.
+        vol.Exclusive("pack", "what"): PACK,
+        vol.Exclusive("deleted", "what"): vol.All(str, vol.Length(min=1, max=255)),
+        vol.Optional("back", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_delete_voice_pack(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Delete a voice pack, which can come back for a month, bring one back, or remove one
+    for good."""
+    try:
+        if folder := msg.get("deleted"):
+            await async_deleted_pack(hass, folder, msg["back"])
+        else:
+            await async_delete_pack(hass, msg.get("pack", ""))
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"])
+
+
+async def _answer(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    work: Awaitable[Any],
+) -> None:
+    """Send what a command returns, or why it failed, in the language of the user."""
+    try:
+        answer = await work
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"], answer)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shared_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("address"): ADDRESS,
+        # The sounds to listen to first, instead of the card, by the checksum of the card.
+        vol.Optional("listen"): DIGEST,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_shared_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The card of a voice that somebody shares on GitHub, or its samples."""
+    if digest := msg.get("listen"):
+        work = async_sample(hass, msg["address"], digest)
+    else:
+        work = async_look(hass, msg["address"])
+    await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/install_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("address"): ADDRESS,
+        # The checksum of the card, so that nobody gets another voice than they have seen.
+        vol.Required("digest"): DIGEST,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_install_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Load a voice that somebody shares on GitHub into the voice packs."""
+    work = async_install(hass, msg["address"], msg["digest"])
+    await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/go_on_with_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): PACK,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_go_on_with_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Let the same voice at an engine here go on with a voice pack from elsewhere, and say
+    the names of the players; homedarts/voice_recording tells the rest."""
+    work = async_go_on(hass, msg["pack"], msg["language"])
+    await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/share_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): PACK,
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
+        vol.Required("author"): vol.All(str, vol.Length(min=1, max=80)),
+        # Of files that no engine has spoken: the language, and what others may do with them.
+        vol.Optional("spoken", default="en"): vol.In(LANGUAGES),
+        vol.Optional("licence"): vol.In(LICENCES),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_share_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Write the package of a voice pack, for a repository on GitHub, to download."""
+    who = (msg["name"], msg["author"], msg["spoken"], msg.get("licence"))
+    await _answer(hass, connection, msg, async_share(hass, msg["pack"], *who))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_recording"})
@@ -388,9 +561,6 @@ def ws_voice_recording(
     changed(recording_state(hass))
 
 
-LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
-
-
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/voice_engines",
@@ -406,7 +576,12 @@ async def ws_voice_engines(
     administrators, who may record."""
     engines = await async_voice_engines(hass, msg["language"])
     connection.send_result(
-        msg["id"], {"engines": engines, "elevenlabs_off": is_off(hass)}
+        msg["id"],
+        {
+            "engines": engines,
+            "elevenlabs_off": is_off(hass),
+            "elevenlabs_empty": lacks_voices(hass),
+        },
     )
 
 
@@ -482,7 +657,7 @@ async def ws_voice_sample(
         # The language of the user, for an error.
         vol.Required("language"): LANGUAGE,
         # A pack of the integration that gets what it lacks, or the voice of a new one.
-        vol.Exclusive("pack", "what"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Exclusive("pack", "what"): PACK,
         vol.Exclusive("voice", "what"): {
             **VOICE,
             vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
@@ -583,7 +758,7 @@ async def ws_plans(
     that the editor never offers an empty list that would overwrite them."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     try:
         plans = read_plans(board.plan_options)
@@ -631,7 +806,7 @@ async def ws_save_plans(
     which plan and step is wrong and why."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     try:
         plans = read_plans(msg["plans"])
@@ -663,9 +838,9 @@ async def ws_dress_dart(
     profiles with names from here."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
-    if not _controls(hass, connection, msg, board):
+    if not controls_board(hass, connection, msg, board.board_id):
         return
     dart, name = valid(msg["dart"] or {}), clean_name(msg.get("name", "")) or None
     if dart is None or ("name" in msg and not name):
@@ -700,21 +875,26 @@ def ws_sayings(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every saying of the caller in a language, for the scoreboard that says them and
-    the list in its settings, and what the people at the board chose."""
+    the list in its settings, and what the people at the board chose. While children play
+    along, it is only the nice ones, and how many more there are."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     language = speaks(msg["language"])
+    settings = board.games.sayings
+    every = [saying for some in SAYINGS[language].values() for saying in some]
+    told = [one for one in every if one.cheek == NICE or not settings.nice]
     connection.send_result(
         msg["id"],
         {
             "language": language,
-            "settings": board.games.sayings.stored(),
+            "settings": settings.stored(),
+            "nice": settings.nice,
+            "more": len(every) - len(told),
             "sayings": [
                 {key: value for key, value in saying._asdict().items() if value}
-                for sayings in SAYINGS[language].values()
-                for saying in sayings
+                for saying in told
             ],
         },
     )
@@ -738,19 +918,28 @@ async def ws_set_sayings(
 ) -> None:
     """What the caller of a board has to say, and what nobody wants to hear again, which
     holds for every board. For every user who may control the board; only an administrator
-    takes the lock for children off."""
+    takes the lock for children off, and nobody chooses worse words while they play."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
-    if not _controls(hass, connection, msg, board):
+    if not controls_board(hass, connection, msg, board.board_id):
         return
-    unlocks = msg.get("children") is False and board.games.sayings.children
+    settings = board.games.sayings
+    unlocks = msg.get("children") is False and settings.children
     if unlocks and not connection.user.is_admin:
         connection.send_error(
             msg["id"],
             websocket_api.ERR_UNAUTHORIZED,
             "Only an administrator unlocks it",
+        )
+        return
+    nice = settings.mood == CHILDREN or msg.get("children", settings.children)
+    if nice and msg.get("cheek", NICE) != NICE:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_NOT_ALLOWED,
+            "While children play, only the nice sayings",
         )
         return
     wanted = {
@@ -763,7 +952,45 @@ async def ws_set_sayings(
         other: AutodartsGamesCoordinator | None = entry.runtime_data.local
         if other is not None and other is not board and "banned" in msg:
             await other.async_set_sayings(banned=msg["banned"])
-    connection.send_result(msg["id"], board.games.sayings.stored())
+    connection.send_result(msg["id"], settings.stored())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_household",
+        vol.Required("device_id"): str,
+        # What isn't named stays as it is.
+        vol.Optional("mood"): vol.In([USUAL, *MOODS]),
+        vol.Optional("options"): CHANGES,
+        vol.Optional("everybody"): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_set_household(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The mood of the evening and what holds on every screen of a board, see
+    household.py. Everybody who may control the board chooses both; only an administrator
+    ends the mood with children early, and keeps what holds for good to administrators."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    household = board.games.household
+    grown = household.mood == CHILDREN and msg.get("mood", CHILDREN) != CHILDREN
+    for_good = "options" in msg and not household.everybody
+    if (grown or for_good or "everybody" in msg) and not connection.user.is_admin:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_UNAUTHORIZED,
+            "Only an administrator changes that",
+        )
+        return
+    wanted = {key: msg[key] for key in ("mood", "options", "everybody") if key in msg}
+    await board.async_set_household(**wanted)
+    connection.send_result(msg["id"], household.snapshot())
 
 
 @websocket_api.websocket_command(
@@ -797,7 +1024,7 @@ def ws_darts(
     game screen and the editor. The rule is here alone, see darts.py."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
     players = [
         (clean_name(one["name"] or "") or None, valid(one.get("dart")))
@@ -829,9 +1056,9 @@ def ws_bot_name(
     board remembers it, so that no name comes twice; hence only for who may play."""
     board = _board(hass, msg["device_id"])
     if board is None:
-        _no_board(connection, msg)
+        no_board(connection, msg)
         return
-    if _controls(hass, connection, msg, board):
+    if controls_board(hass, connection, msg, board.board_id):
         name = board.offer_bot_name(msg["players"], msg["another"])
         connection.send_result(msg["id"], {"name": name})
 
@@ -850,18 +1077,7 @@ def ws_controls(
     set, for the Board view of the automatic dashboard; for every user, as the
     dashboard is, and whether the board is loaded or not, as its options stay.
     Their entity IDs are no secret: every user sees the states of all entities."""
-    device = dr.async_get(hass).async_get(msg["device_id"])
-    identifiers = device.identifiers if device else set()
-    entry = next(
-        (
-            entry
-            for entry in hass.config_entries.async_entries(DOMAIN)
-            # A version 1 entry that could not migrate yet may have no board.
-            if (DOMAIN, entry.data.get(CONF_BOARD_ID)) in identifiers
-        ),
-        None,
-    )
-    if entry is None:
+    if (entry := entry_of(hass, msg["device_id"])) is None:
         connection.send_error(
             msg["id"], websocket_api.ERR_NOT_FOUND, "No HomeDarts board"
         )
@@ -931,7 +1147,7 @@ async def ws_save_voice_names(
         vol.Required("type"): f"{DOMAIN}/voice_budget",
         # The language of the user, for an error.
         vol.Required("language"): LANGUAGE,
-        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Required("pack"): PACK,
         vol.Required("budget"): ALLOWS,
     }
 )

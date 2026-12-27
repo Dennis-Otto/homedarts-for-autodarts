@@ -6,6 +6,7 @@ from homeassistant.exceptions import ServiceValidationError
 from hypothesis import given
 from hypothesis import strategies as st
 
+from custom_components.homedarts import voice
 from custom_components.homedarts.errors import ActionRefused
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.practice import GAME_OPTIONS
@@ -184,6 +185,89 @@ def test_a_guest_leaves_by_the_number_of_the_seat():
     (left, *_) = leave(games, "2")
     assert left[1] == {"game": 501, "name": None, "player": 2, "players": 2}
     assert names(games) == ["Alex", "Kim"]
+
+
+@pytest.mark.parametrize("game", [101, "cricket", "shanghai"])
+async def test_a_guest_keeps_the_number_until_the_match_ends(hass, game):
+    """The former Player 4 is no other Player 3 once Player 2 has gone home."""
+    games = games_of(game, ["Mara", "", "Lea", ""])
+    leave(games, "2")
+    practice = games.practice
+
+    def shown() -> list:
+        rows = games.practice_snapshot()["scores"]
+        return [row["name"] or row.get("place", row["player"]) for row in rows]
+
+    assert shown() == ["Mara", "Lea", 4]
+    called = [await voice.name(hass, practice, seat) for seat in range(3)]
+    assert called == ["Mara", "Lea", "Player 4"]
+    assert "place" not in games.practice_snapshot()
+    practice.current = 2
+    assert games.practice_snapshot()["place"] == 4
+    again = BoardGames(Reports(), NOW)
+    again.restore(games.stored(), NOW)
+    assert again.practice.snapshot() == practice.snapshot()
+    # They leave by the number that the scoreboard shows, and are announced by it.
+    with pytest.raises(ActionRefused, match="not_in_match"):
+        leave(games, "3")
+    (left, *_) = leave(games, "4")
+    details = {"game": game, "name": None, "player": 3, "place": 4, "players": 2}
+    assert left[1] == details
+
+
+def test_the_next_match_counts_the_guests_anew():
+    games = games_of(501, ["Mara", "", "Lea", ""])
+    leave(games, "2")
+    games.practice.new_match()
+    rows = games.practice_snapshot()["scores"]
+    assert [(row["name"], "place" in row) for row in rows] == [
+        ("Mara", False),
+        ("Lea", False),
+        (None, False),
+    ]
+
+
+def test_a_guest_wins_under_the_number_that_they_began_with():
+    games = games_of(101, ["Mara", "", "Lea", ""], bull_off=True)
+    leave(games, "2")
+    throws = games.practice_snapshot()["bull_off"]["throws"]
+    assert [one.get("place") for one in throws] == [None, None, 4]
+    visit(games, S20)
+    assert "place" not in games.practice_snapshot()["bull_off"]
+    visit(games, S20)
+    assert games.practice_snapshot()["bull_off"]["place"] == 4
+    announced = visit(games, ("BULL", 25, 2))
+    turns = [details for _, details, _ in announced if details.get("player") == 3]
+    assert turns and {details["place"] for details in turns} == {4}
+    won = visit(games, T20, ("S1", 1, 1), D20)
+    (leg,) = [details for kind, details, _ in won if kind == "leg_won"]
+    (ended,) = [details for kind, details, _ in won if kind == "game_ended"]
+    assert (leg["place"], ended["winner"], ended["player"], ended["place"]) == (
+        4,
+        None,
+        3,
+        4,
+    )
+    practice = games.practice
+    match = practice.profiles.matches[0]
+    for rows in (match["players"], practice.summary["players"]):
+        assert [(row["name"], row.get("place")) for row in rows] == [
+            ("Mara", None),
+            ("Lea", None),
+            (None, 4),
+        ]
+
+
+def test_a_tied_leg_calls_a_guest_by_the_number_on_the_scoreboard():
+    games = games_of("shanghai", ["Mara", "", "Lea", ""])
+    leave(games, "2")
+    events = [event for _ in range(21) for event in games.next_player(NOW)]
+    (tied,) = [details for kind, details, _ in events if kind == "leg_tied"]
+    assert tied["scores"] == [
+        {"player": 1, "name": "Mara", "points": 0},
+        {"player": 2, "name": "Lea", "points": 0},
+        {"player": 3, "name": None, "points": 0, "place": 4},
+    ]
 
 
 def test_the_game_ends_with_those_who_are_left():
@@ -601,6 +685,50 @@ def test_partners_stay_partners_in_a_rematch():
     games.rematch()
     assert names(games) == ["Sam", "Kim", "Lea", "Alex"]
     assert scores(games) == {"Sam": 60, "Kim": 101, "Lea": 60, "Alex": 101}
+
+
+def test_a_team_with_the_bot_stays_together_in_a_rematch():
+    """The bot has the last seat, so its two opponents change places."""
+    games = games_of(101, FRIENDS[:3], teams=True, bot_level=60, start_scores=[0, 60])
+    visit(games, T20, ("S1", 1, 1), D20)
+    games.rematch()
+    assert names(games) == ["Kim", "Sam", "Alex", None]
+    assert [score["remaining"] for score in games.practice.snapshot()["scores"]] == [
+        101,
+        60,
+        101,
+        60,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("players", "bot", "starts", "again", "left"),
+    [
+        # Sam's team plays from his 60, so he stays before Lea; then nobody differs.
+        (4, 0, [0, 60, 40, 0], "Sam Alex Lea Kim", [60, 101, 60, 101]),
+        # Beside a bot, nobody but Alex can be the first of the team that plays from 101.
+        (3, 60, [0, 60, 40], "Alex Sam Kim", [101, 60, 101, 60]),
+        (3, 60, [40, 60, 40, 20], "Kim Sam Alex", [40, 60, 40, 60]),
+    ],
+)
+def test_a_rematch_keeps_the_start_scores_of_teams_and_of_everybody_in_them(
+    players, bot, starts, again, left
+):
+    own = dict(zip(FRIENDS, starts, strict=False))
+    games = games_of(
+        101, FRIENDS[:players], teams=True, bot_level=bot, start_scores=starts
+    )
+    practice = games.practice
+    before = [score["remaining"] for score in practice.snapshot()["scores"]]
+    assert before[:2] == before[2:]
+    visit(games, *([T20, ("S1", 1, 1)] if before[0] == 101 else []), D20)
+    games.rematch()
+    assert " ".join(name for name in names(games) if name) == again
+    assert [score["remaining"] for score in practice.snapshot()["scores"]] == left
+    assert {
+        name: practice.starts[seat]
+        for seat, name in enumerate(practice.names[:players])
+    } == {name: own[name] for name in FRIENDS[:players]}
 
 
 def test_the_bot_keeps_its_seat_in_a_rematch():

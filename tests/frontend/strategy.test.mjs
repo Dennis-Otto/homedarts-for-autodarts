@@ -349,6 +349,15 @@ test("the game settings begin with the way to a new game on the scoreboard of th
   }
 });
 
+test("a dashboard from before stays as it is, without a word about the caller", () => {
+  const states = hass([entity("select.a_game", "practice_game", "dev1")]);
+  const views = (config, starts) => dashboardStrategy(states, config, {}, starts).views;
+  const about = (made) => /caller/i.test(JSON.stringify(made));
+  assert.equal(about(views({})), false);
+  // The settings of a new one, which has the button, say nothing about it either.
+  assert.equal(about(views({}, { caller: true }).filter((view) => view.path !== "scoreboard" && view.path !== "show")), false);
+});
+
 test("the game settings set up and start tournaments, with the tournament's stage as a tile", () => {
   const keys = [
     ["sensor.b_tournament", "tournament", "Autodarts Board Tournament"],

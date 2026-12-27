@@ -95,7 +95,7 @@ Alle Screenshots der Dokumentation liegen in [`docs/images/de`](https://github.c
 
 Du spielst im Stream? Die Anzeigetafel ist ein Overlay für OBS Studio, Streamlabs und jede andere Software mit einer Browserquelle: Punkte, Checkout-Weg und die Darts der Aufnahme am unteren Rand deines Bildes, in seiner Ecke oben links oder über das ganze Bild, durchsichtig oder auf einer Keyfarbe. Es füllt das Fenster von selbst und zeigt zwischen den Spielen nichts. Das Highlight-Foto nimmt jede 180 und jeden großen Checkout auch als Clip auf, ab ein paar Sekunden vor dem Dart, bereit zum Schneiden.
 
-<img src="images/de/scoreboard-overlay.png" alt="Das Stream-Overlay am unteren Rand des Bildes vom Board: Übungsspiel 501, Alex am Board mit dem Weg T20 D12, Sam, und daneben die Darts der Aufnahme" width="760">
+<img src="images/de/scoreboard-overlay.png" alt="Das Stream-Overlay am unteren Rand des Bildes vom Board: 501, Alex am Board mit dem Weg T20 D12, Sam, und daneben die Darts der Aufnahme" width="760">
 
 - [Das Stream-Overlay einrichten](scoreboard.de.md#stream-overlay): ein Benutzer für OBS, die Ansicht `…/overlay` des automatischen Dashboards und eine Browserquelle mit 1920 × 1080.
 - [Clips deiner Highlights aufnehmen](automations.de.md#highlight-clips) mit der Kamera deines Streams.

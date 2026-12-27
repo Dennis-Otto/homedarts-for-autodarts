@@ -32,7 +32,8 @@ import {
   visitOver,
   visitThrows,
 } from "./entities.js";
-import { chooseKeypad, keypadChoice, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
+import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
+import { Hand } from "./hand.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
@@ -89,6 +90,9 @@ export function cardBases(Base) {
       this._watchedStates = [];
       this._confirm = null;
       this._passing = null;
+      // What somebody presses or types right now, see hand.js.
+      this._hand = new Hand();
+      this._hand.watch(this.shadowRoot);
       this._initHints();
       // The control of the last tap, which keeps its place when it is drawn anew.
       this.shadowRoot.addEventListener("click", (event) => (this._tapped = event.target.closest("[data-focus]")), true);
@@ -194,6 +198,7 @@ export function cardBases(Base) {
       cardGoes(this);
       window.removeEventListener("homedarts-keypad", this._keypadListener);
       this._keypadListener = null;
+      this._hand.goes();
       this._hideHint();
       clearTimeout(this._confirmTimer);
       this._confirm = null;
@@ -259,7 +264,7 @@ export function cardBases(Base) {
     }
 
     _render() {
-      if (!this._config || !this._hass) return;
+      if (!this._config || !this._hass || this._held()) return;
       const hass = this._hass;
       const deviceId = this._config.device_id || homedartsDevices(hass)[0];
       // A deleted device must not be mistaken for an unreachable board.
@@ -277,6 +282,7 @@ export function cardBases(Base) {
       this._message = null;
       this._index = entityIndex(hass, deviceId);
       this._ids = resolveKeys(this._index, this.constructor.keys);
+      this._layer(deviceId);
       // The formats of the user profile change what the card shows as much as a state does, and
       // light and dark what a look draws.
       const states = [hass.locale, this._look && hass.themes, ...this._watched().map((id) => (id ? this._relevant(id, hass.states[id]) : undefined))];
@@ -298,6 +304,9 @@ export function cardBases(Base) {
       this._watchedStates = states;
       this._update();
     }
+
+    // What lies over the settings of the card, see the scoreboard.
+    _layer() {}
 
     _t(key) {
       return translate(this._hass, key);
@@ -513,6 +522,22 @@ export function cardBases(Base) {
       return !this._pointer;
     }
 
+    // Building block, a hand on the card: what comes by itself while somebody presses something
+    // here waits until the tap has found it. A card that isn't built has nothing to press.
+    _held() {
+      return this._built && this._hand.presses && this._hand.waits(this._again);
+    }
+
+    _again = () => {
+      this._watchedStates = [];
+      this._render();
+    };
+
+    // An answer or the clock changes the card, rather than a tap or a state of Home Assistant.
+    _came() {
+      if (!this._held()) this._update();
+    }
+
     // Replace markup only when it changes, so animations and focus survive updates.
     // A focused element with data-focus gets the focus back after a change, and a
     // text field what was typed in it and where the caret was, unless the markup says
@@ -523,19 +548,44 @@ export function cardBases(Base) {
     // empties a part that holds most of it, as the new game screen does.
     _setHtml(element, html) {
       if (!element || element._adHtml === html) return;
+      this._steady(element, () => {
+        element.textContent = "";
+        element.append(...madeApart(element, html).childNodes);
+      });
+      element._adHtml = html;
+    }
+
+    // The same for markup that is made of parts, each of which says so with data-part: those that
+    // are as they were stay, which spares a slow device most of the work after a tap.
+    _setParts(element, html) {
+      if (element._adHtml === html) return;
+      const next = madeApart(element, html);
+      const [before, after] = [element, next].map((root) => [...root.querySelectorAll("[data-part]")]);
+      this._parts ??= new WeakMap();
+      for (const part of after) this._parts.set(part, part.outerHTML);
+      const namesOf = (parts) => parts.map((part) => part.dataset.part).join();
+      this._steady(element, () => {
+        if (namesOf(before) !== namesOf(after)) {
+          element.textContent = "";
+          element.append(...next.childNodes);
+        } else before.forEach((part, index) => {
+          if (this._parts.get(part) !== this._parts.get(after[index])) part.replaceWith(after[index]);
+        });
+      });
+      element._adHtml = html;
+    }
+
+    // Keeps the focus, what is being typed and the place on the page through a change.
+    _steady(element, change) {
       const active = this.shadowRoot.activeElement;
       const focus = active && element.contains(active) ? active.dataset.focus : undefined;
       const typed = active?.tagName === "INPUT" ? [active.value, active.selectionStart, active.selectionEnd] : null;
       const near = focus && this._keyboard() ? neighbours(element, active) : [];
       const tapped = this._tapped && element.contains(this._tapped) ? this._tapped : null;
       const top = tapped?.getBoundingClientRect().top;
-      const parsed = element.cloneNode(false);
-      parsed.innerHTML = html;
-      element.textContent = "";
-      element.append(...parsed.childNodes);
-      element._adHtml = html;
+      change();
       if (top >= 0 && top < window.innerHeight) this._keepPlace(element, tapped.dataset.focus, top);
-      if (!focus) return;
+      if (!focus || active.isConnected) return;
       const target = withFocus(element, focus);
       if (!target || target.disabled) {
         near.map((key) => withFocus(element, key)).find((item) => item && !item.disabled)?.focus({ preventScroll: true });
@@ -897,6 +947,12 @@ export function cardBases(Base) {
       this._gesture = null;
       this._touches.clear();
       this._el.loupe.hidden = true;
+    }
+
+    // A finger that aims on the board takes its time, and the pad looks after itself: the darts
+    // around it go on, and the pad closes when somebody pulls them.
+    _held() {
+      return !this._gesture && super._held();
     }
 
     // Fingers on the board keep the pad as it is until they let go. A pad that closes or

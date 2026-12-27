@@ -7,6 +7,7 @@
 
 import { livingHelpers } from "./helpers.js";
 import { CALM_CSS } from "./moment.js";
+import { pictureHtml } from "./picture.js";
 import { wordsOf } from "./settings.js";
 
 const PAGE_CSS = `
@@ -18,9 +19,29 @@ const PAGE_CSS = `
   }
   ${CALM_CSS}
 `;
+// Our own button has a root of its own, and its place there has no box: so nothing that a skin says
+// of its buttons makes it huge or hides it.
+const WAY_CSS = `
+  :host { display: contents !important; }
+  button {
+    all: initial; position: absolute; z-index: 2147483647; box-sizing: border-box; width: 48px; height: 48px;
+    border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; font: 700 20px/44px system-ui, sans-serif; text-align: center;
+    color: #fff; background: rgba(0, 0, 0, .7); cursor: pointer; touch-action: manipulation;
+  }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+`;
 
-// Nobody stands longer before a page that has drawn nothing, in milliseconds.
-const BLANK = 3000;
+// Nobody stands longer before a page that has drawn nothing, or that a touch can't close, in
+// milliseconds. An introduction goes with the first dart, and most close themselves before.
+const LATE = 3000;
+const INTRO = 10000;
+const CONTROLS = "button, [role=button], input, select, a";
+// The corners for our own button, as [side, side]: the first one where the page has nothing to tap.
+const EDGE = 8;
+const CORNERS = [["top", "right"], ["top", "left"], ["bottom", "right"], ["bottom", "left"]];
+
+// Where a page draws: its room and every shadow root in it.
+const rootsOf = (root) => [root, ...[root, ...root.querySelectorAll("*")].flatMap((one) => (one.shadowRoot ? rootsOf(one.shadowRoot) : []))];
 
 // What has the keyboard, wherever on the dashboard that is; null while nothing has it.
 function focused() {
@@ -28,6 +49,9 @@ function focused() {
   while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
   return at === document.body ? null : at;
 }
+
+// Whether somebody sees a button at all.
+const showsUp = (one) => one.getClientRects().length > 0 && window.getComputedStyle(one).visibility !== "hidden";
 
 const madeElement = (name, kind) => Object.assign(document.createElement(name), { className: kind });
 
@@ -83,7 +107,7 @@ export class Pages {
     const begun = this.begun(state, game, thrown);
     const by = this.open?.by;
     if ((by === "intro" && thrown) || (by === "outro" && !over) || (by && game !== this.open.game)) this.close();
-    if (this.open) this.run(() => this.open.live?.update?.(state, this.open.ui));
+    if (this.open) this.tell(this.open, state);
     // A page that somebody has open stays.
     const kind = begun ? "intro" : ended ? "outro" : null;
     const wanted = kind && Object.keys(pages).find((id) => pages[id]?.[kind]);
@@ -180,7 +204,9 @@ export class Pages {
         host._openNewGame(false);
       },
       games: () => host._pageGames(),
+      picture: (game) => pictureHtml(game),
       people: () => host._pagePeople(),
+      arrange: (draw, lineup) => host._pageLineup(draw, lineup),
       lastGame: () => host._pageLast(),
     };
     const play = (name, options) => look.play(skin, open.sounds, name, options);
@@ -194,9 +220,11 @@ export class Pages {
       event.stopPropagation();
       this.close();
     });
-    open.blank = setTimeout(() => {
-      if (!room.childElementCount && !room.textContent.trim()) this.fail(new Error(`${id} has drawn nothing`));
-    }, BLANK);
+    // A tap on what has `data-close` closes the page, after what the page itself does with it.
+    place.addEventListener("click", (event) => {
+      if (this.open === open && event.composedPath().some((one) => one.matches?.("[data-close]"))) this.close();
+    });
+    open.late = setTimeout(() => this.inspect(open), LATE);
     this.run(() => {
       const made = page.mount(room, look.stateNow(), open.ui);
       if (typeof made?.then === "function") this.arrives(open, made);
@@ -213,11 +241,66 @@ export class Pages {
   async arrives(open, made) {
     try {
       const live = (await made) ?? null;
-      if (this.open === open) open.live = live;
-      else live?.destroy?.();
+      if (this.open !== open) {
+        live?.destroy?.();
+        return;
+      }
+      open.live = live;
+      // It has the state of when it began to wait.
+      this.tell(open, this.look.stateNow());
     } catch (error) {
       if (this.open === open) this.fail(error);
     }
+  }
+
+  tell(open, state) {
+    this.run(() => open.live?.update?.(state, open.ui));
+    if (this.open === open && open.waited) this.showWay(open);
+  }
+
+  // Whether the page shows anything.
+  inspect(open) {
+    const drawn = rootsOf(open.place.shadowRoot.querySelector(".room"));
+    if (drawn.every((root) => !root.childElementCount && !root.textContent.trim())) this.fail(new Error(`${open.id} has drawn nothing`));
+    else if (open.by === "intro") open.late = setTimeout(() => this.showWay(open), INTRO - LATE);
+    else this.showWay(open);
+  }
+
+  // What closes the page for sure, and what else there is to tap.
+  ways({ place }) {
+    const drawn = rootsOf(place.shadowRoot.querySelector(".room"));
+    const all = (what) => drawn.flatMap((root) => [...root.querySelectorAll(what)]);
+    return { closing: all("[data-close]").filter(showsUp), others: all(CONTROLS).filter(showsUp) };
+  }
+
+  // A touch screen has no Escape, and a page can wait for a file that never comes, or have only
+  // games to start while one is being played. So a page without `data-close` gets our own button.
+  showWay(open) {
+    const { closing, others } = this.ways(open);
+    open.waited = true;
+    if (closing.length) {
+      open.way?.remove();
+      open.way = null;
+    } else if (!open.way) this.makeWay(open, others);
+  }
+
+  makeWay(open, others) {
+    open.way = madeElement("div", "way-out");
+    open.way.setAttribute("data-close", "");
+    const root = open.way.attachShadow({ mode: "open" });
+    const sheet = Object.assign(document.createElement("style"), { textContent: WAY_CSS });
+    const way = Object.assign(document.createElement("button"), { type: "button", textContent: "✕" });
+    way.setAttribute("aria-label", this.look.host._t("lobby_close"));
+    root.append(sheet, way);
+    const taken = others.map((one) => one.getBoundingClientRect());
+    open.place.shadowRoot.append(open.way);
+    const put = (sides) => (way.style.cssText = sides.map((side) => `${side}: ${EDGE}px`).join("; "));
+    const free = CORNERS.find((sides) => {
+      put(sides);
+      const own = way.getBoundingClientRect();
+      return !taken.some((one) => one.left < own.right && own.left < one.right && one.top < own.bottom && own.top < one.bottom);
+    });
+    if (!free) put(CORNERS[0]);
   }
 
   // The game that a page starts, which the page makes room for. One that the board refuses opens
@@ -253,7 +336,7 @@ export class Pages {
     const { open, look } = this;
     if (!open) return;
     this.open = null;
-    clearTimeout(open.blank);
+    clearTimeout(open.late);
     open.ended.abort();
     for (const sound of open.sounds.values()) sound.stop();
     try {

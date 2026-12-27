@@ -9,10 +9,10 @@
  * - The card has drawn the game before, so what plays never holds up a dart.
  * - Whatever a moment brought goes with it: its element, its sounds and its WebGL contexts.
  *
- * What plays for a fact is an answer: { over, ms, best, beside, through, complain, mount(place) }.
+ * What plays for a fact is an answer: { over, ms, best, beside, through, heard, complain, mount(place) }.
  * `over` is the "scene", the "card" or the "screen", and a wish; `beside` says that the glow and
  * the confetti of the card come as well, `best` that it tells the best that the visit has set, `through` that taps go to what lies below, and
- * `complain(error)` is told of a fault in place of the card. mount() fills `place` and returns { done, update, destroy }, each of them if it has
+ * `heard` is the sound that it begins with, and `complain(error)` is told of a fault in place of the card. mount() fills `place` and returns { done, update, destroy }, each of them if it has
  * one; `done` is a promise. A place has:
  *
  * - `root`, a shadow root of its own, and `room`, an element in it that fills it
@@ -87,7 +87,8 @@ export class Stage {
   // `host` is what the stage needs of its card: `board` and `main`, elements; `id` of the
   // board; `fills()`, whether a moment may cover the whole screen; `types()`, whether somebody
   // enters darts by hand; `alone()`, whether no scene is to be seen, as on a second screen;
-  // `play()`, see sound.js; and `complain(error)`.
+  // `play()`, see sound.js; `ahead(heard, key)`, which takes the first sound of a moment to a
+  // speaker, or returns null, see speaker.js; and `complain(error)`.
   constructor(host) {
     this.host = host;
     // Who may answer a fact, in this order: a function of the fact, of whether only the light
@@ -192,9 +193,9 @@ export class Stage {
     }
     document.addEventListener("keydown", this.key, true);
     document.addEventListener("visibilitychange", this.unseen);
-    const ms = Math.min(answer.ms > 0 ? answer.ms : USUAL, LONGEST);
-    playing.clock = setTimeout(() => this.end("clock", { playing }), ms);
     let count = 0;
+    // The first sound of the moment, once it comes from a speaker.
+    let afar = null;
     const place = {
       root,
       room,
@@ -205,21 +206,42 @@ export class Stage {
         // As after a wait for a file, while a dart landed.
         if (playing.why) return SILENCE;
         count += 1;
+        if (afar && count === 1) return afar;
         const played = host.play(sound, { ...options, key: `${fact.id}.${count}` });
         sounds.add(played);
         return played;
       },
       pace: (milliseconds) => this.pace(playing, milliseconds),
     };
-    try {
-      playing.live = answer.mount(place) ?? {};
-      playing.live.done?.then(
-        () => this.end("done", { playing }),
-        (error) => this.fail(error, playing)
-      );
-    } catch (error) {
-      this.fail(error, playing);
+    const mount = () => {
+      const ms = Math.min(answer.ms > 0 ? answer.ms : USUAL, LONGEST);
+      playing.clock = setTimeout(() => this.end("clock", { playing }), ms);
+      playing.began = Date.now();
+      try {
+        playing.live = answer.mount(place) ?? {};
+        playing.live.done?.then(
+          () => this.end("done", { playing }),
+          (error) => this.fail(error, playing)
+        );
+      } catch (error) {
+        this.fail(error, playing);
+      }
+    };
+    // Who tries a film hears it here.
+    const shown = above || again ? null : host.ahead?.(answer.heard, `${fact.type} ${fact.id}`);
+    if (!shown) {
+      mount();
+      return;
     }
+    // It is heard seconds later, and nobody sees the moment before that: a tap goes to what is below.
+    layer.style.visibility = "hidden";
+    sounds.add(shown);
+    shown.begins.then((heard) => {
+      if (playing.why) return;
+      if (heard) afar = { ended: false, stop() {}, volume() {}, heard: Promise.resolve(true) };
+      layer.style.visibility = "";
+      mount();
+    });
   }
 
   // Escape ends the moment and nothing else, such as the list of films below it.

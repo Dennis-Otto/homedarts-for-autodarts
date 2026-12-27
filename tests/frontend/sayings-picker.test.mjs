@@ -48,26 +48,35 @@ const SAYINGS = [
 ];
 const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: ["Kim"], banned: ["en_bust_02"] };
 const GAME = { platform: "homedarts", translation_key: "practice_game" };
+const PRACTICE = { entity_id: "sensor.practice", platform: "homedarts", translation_key: "practice_remaining", device_id: DEVICE };
 const PROFILES = { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" };
 
-async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, areas } = {}) {
+async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, areas, mood = null, before = false } = {}) {
   const asked = [];
   let kept = structuredClone(settings);
+  const evening = { mood };
+  const practice = () => ({ state: "unknown", attributes: { household: { mood: evening.mood, sayings: { children: kept.children } } } });
   const hass = {
     ...makeHass(),
     entities: {
       ...Object.fromEntries(boards.map((id, index) => [`select.${index}`, { ...GAME, entity_id: `select.${index}`, device_id: id }])),
       ...(players.length ? { [PROFILES.entity_id]: PROFILES } : {}),
+      [PRACTICE.entity_id]: PRACTICE,
     },
     areas,
     devices: { [DEVICE]: { name: "Board", area_id: "den" }, one: { name: "Cellar" }, two: { name: "Board", name_by_user: "Children <b>" } },
-    states: { "sensor.players": { state: "2", attributes: { players: players.map((name) => ({ name })) } } },
+    states: { "sensor.players": { state: "2", attributes: { players: players.map((name) => ({ name })) } }, [PRACTICE.entity_id]: practice() },
     fetchWithAuth: async (url) => ({ ok: true, arrayBuffer: async () => url }),
     callWS: async (message) => {
       asked.push(message);
       if (refuse && message.type in refuse) throw refuse[message.type];
       if (message.type === "homedarts/voice_pack") return pack;
-      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, sayings };
+      // As the board does: while children play along, it tells no others, and nobody asks for them.
+      const nice = kept.children || evening.mood === "children";
+      const told = sayings.filter(({ cheek }) => cheek === "nice" || !nice);
+      if (message.type === "homedarts/sayings" && before) return { language: "en", settings: kept, sayings };
+      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, nice, more: sayings.length - told.length, sayings: told };
+      if (nice && !("children" in message) && (message.cheek ?? "nice") !== "nice") throw new Error("Only the nice ones");
       const { type, device_id: _, spared = {}, banned = {}, ...rest } = message;
       kept = { ...kept, ...rest };
       kept.spared = [...new Set([...kept.spared, ...Object.keys(spared)])].filter((name) => spared[name] !== false);
@@ -86,6 +95,13 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
     element,
     asked,
     hass,
+    feels: async (now) => {
+      evening.mood = now;
+      element.hass = { ...hass, states: { ...hass.states, [PRACTICE.entity_id]: practice() } };
+      const at = $$(element, "li").length;
+      await settle();
+      return at;
+    },
     changes: async (name, value, checked = true) => {
       const field = $$(element, `[name="${name}"]`).find((one) => name === "board" || one.value === value);
       if (name === "board") field.value = value;
@@ -140,7 +156,7 @@ test("nobody hears swearing by a slip of the finger", async () => {
   assert.deepEqual([asked[0].cheek, $(element, ".box"), picked("cheek")], ["unfiltered", null, ["unfiltered"]]);
   // With children, the upper levels are locked, whatever is chosen.
   await changes("children", "on");
-  assert.equal(asked.at(-1).children, true);
+  assert.equal(asked.findLast(({ type }) => type === "homedarts/set_sayings").children, true);
   assert.deepEqual(picked("cheek"), ["nice"]);
   assert.deepEqual($$(element, '[name="cheek"]').map((one) => one.disabled), [false, true, true]);
   element.remove();
@@ -164,6 +180,51 @@ test("the list has only what may be said, and counts the rest", async () => {
   await changes("children", "on");
   assert.deepEqual([rows(), more()], [["As you were."], "2 more: Cheeky, No filter"]);
   assert.ok(!element.shadowRoot.textContent.includes("Damn"));
+  element.remove();
+});
+
+test("a board of before keeps none for itself, and tells no number of them", async () => {
+  const { element } = await picker({ before: true });
+  assert.equal($(element, "details p").textContent, "2 more: Cheeky, No filter");
+  element.remove();
+});
+
+test("on an evening with children nobody finds other words, whatever the settings say", async () => {
+  const rude = { ...SETTINGS, cheek: "unfiltered", banned: [] };
+  const { element, asked, feels, picked } = await picker({ settings: rude });
+  const words = () => element.shadowRoot.textContent;
+  const levels = () => $$(element, "[data-level]").map((one) => one.dataset.level);
+  const locked = () => $$(element, '[name="cheek"]').map((one) => one.disabled);
+  assert.deepEqual([levels().length, $$(element, "li").length], [3, 3]);
+  assert.ok(words().includes("Damn"));
+  // At once, and not with the answer of the board.
+  assert.equal(await feels("children"), 1);
+  assert.deepEqual([levels(), picked("cheek"), locked(), picked("children")], [["nice"], ["nice"], [false, true, true], []]);
+  assert.match(words(), /Children play along tonight.*2 more: Cheeky, No filter/s);
+  assert.ok(!words().includes("Damn"));
+  assert.deepEqual(asked.map(({ type }) => type), ["homedarts/sayings"]);
+  await feels("party");
+  assert.deepEqual([levels().length, picked("cheek"), locked()], [3, ["unfiltered"], [false, false, false]]);
+  assert.ok(!words().includes("tonight"));
+  element.remove();
+  // It is so from the beginning as well, and the question about swearing goes with it.
+  const { element: other, changes, feels: turns } = await picker({ mood: "children" });
+  assert.deepEqual($$(other, "[data-level]").length, 1);
+  await turns(null);
+  await changes("cheek", "unfiltered");
+  assert.ok($(other, '[data-sure="yes"]'));
+  await turns("children");
+  assert.equal($(other, '[data-sure="yes"]'), null);
+  other.remove();
+});
+
+test("the lock of the settings brings the other words back when it goes", async () => {
+  const { element, changes, feels } = await picker({ settings: { ...SETTINGS, cheek: "cheeky", children: true } });
+  assert.equal($$(element, "li").length, 1);
+  await changes("children", "on", false);
+  // The states of the board follow its answer.
+  await feels(null);
+  assert.equal($$(element, "li").length, 2);
   element.remove();
 });
 
@@ -199,6 +260,22 @@ test("the list stays open, and the focus where it was", async () => {
   element.remove();
 });
 
+test("an answer that comes during the next tap leaves the tap its button", async () => {
+  const { element, picked } = await picker();
+  const choices = $$(element, '[name="often"]');
+  const [first, second] = [choices.at(-1), choices.at(-2)];
+  const presses = (target, ...types) => types.forEach((type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true })));
+  first.click();
+  presses(second, "pointerdown");
+  await settle();
+  assert.equal(second.isConnected, true);
+  presses(second, "pointerup");
+  second.click();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.deepEqual([second.isConnected, picked("often")], [false, [second.value]]);
+  element.remove();
+});
+
 test("a sample is said in the browser's voice, or in that of the card", async () => {
   const settings = { ...SETTINGS, cheek: "cheeky" };
   const { element } = await picker({ settings });
@@ -224,6 +301,29 @@ test("a sample is said in the browser's voice, or in that of the card", async ()
   for (let turn = 0; turn < 5; turn += 1) await settle();
   assert.deepEqual(heard.at(-1), ["Alex! Phone down.", TONES.whisper.rate]);
   other.remove();
+});
+
+test("each level has a sample, but swearing only where somebody has allowed it", async () => {
+  const levels = async (settings) => {
+    const { element } = await picker({ settings: { ...SETTINGS, ...settings } });
+    const found = $$(element, "[data-level]").map((one) => one.dataset.level);
+    element.remove();
+    return found;
+  };
+  assert.deepEqual(await levels({}), ["nice", "cheeky"]);
+  assert.deepEqual(await levels({ banned: ["en_wait_01"] }), ["nice"]);
+  assert.deepEqual(await levels({ cheek: "unfiltered" }), ["nice", "cheeky"]);
+  assert.deepEqual(await levels({ cheek: "unfiltered", banned: [] }), ["nice", "cheeky", "unfiltered"]);
+  assert.deepEqual(await levels({ cheek: "unfiltered", banned: [], children: true }), ["nice"]);
+  heard.length = 0;
+  const { element } = await picker();
+  const button = $(element, '[data-level="nice"]');
+  assert.equal(button.getAttribute("aria-label"), "Listen: Nice");
+  button.click();
+  await settle();
+  await settle();
+  assert.deepEqual(heard.map(([words]) => words), ["As you were."]);
+  element.remove();
 });
 
 test("a line that greets the room names it, or one that is made up", async () => {

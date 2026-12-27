@@ -109,7 +109,7 @@ Im Einzelnen:
 - **`tournament_match_finished`:** `format`, `game`, `matches`, `match` (seine Nummer im Spielplan), `round`, `stage` (eine der Runden von *Turnier*), `group` (`A` bis `H`, nur in den Gruppen), `players`, `winner`, `loser` (beide keine bei einem Unentschieden), `draw` (`true` bei einem [unentschiedenen Match](games.de.md#best-of-und-unentschieden)), `legs` und `sets` beider Spieler, `next` (die Spieler des nächsten Matches des Boards, nach dem letzten keiner), auf mehreren Boards `board` (der Name des Boards, das es gespielt hat); das Board, das ein Turnier auf mehreren Boards führt, meldet die Matches aller seiner Boards.
 - **`tournament_player_withdrawn`:** `format`, `game`, `matches`, `name`, `walkovers` (die Matches, die damit an die Gegner gehen), `withdrawn` (alle Spieler, die gegangen sind, in dieser Reihenfolge).
 - **`tournament_player_joined`:** `format`, `game`, `matches`, `name`, `returned` (`true` für einen Spieler, der gegangen war, `false` für einen, der später kam), `players` (alle im Turnier), `withdrawn` (wer noch weg ist).
-- **`player_left`:** `game`, `name` (keiner bei einem Spieler ohne Namen), `player` (sein Platz bis dahin), `players` (wie viele weiterspielen).
+- **`player_left`:** `game`, `name` (keiner bei einem Spieler ohne Namen), `player` (sein Platz bis dahin), `players` (wie viele weiterspielen). Die Spieler dahinter rücken einen Platz auf. Einer ohne Namen behält die Nummer, mit der er genannt wird; diese Ereignisse und `scores` haben sie ab dann in `place`, wo sie nicht `player` ist: *Spieler 4* auf dem dritten Platz hat `player: 3` und `place: 4`.
 - **`achievement_unlocked`:** `player` (der Platz 1–8 des Spielers am Board oder keiner), `name`, `achievement` (etwa `maximum`), `tier` (1–4), `tiers` (wie viele Stufen der Erfolg hat) und `threshold` (der Wert der Stufe, etwa 10 für zehn 180er).
 - **`form_improved`:** `name` (keiner, wenn jemand ohne Namen spielt), `skills` (was besser wurde: `scoring`, `numbers`, `doubles` oder `checkouts`), `practise_next` (die Fähigkeit, die als Nächstes dran ist), `level`, `level_before` und `level_now` wie bei [*Als Nächstes üben*](#als-nächstes-üben) und `call`, etwa *Alex wird besser: Doubles.* Jede Fähigkeit kommt höchstens einmal in 28 Tagen.
 
@@ -118,6 +118,8 @@ Im Einzelnen:
 `score` sind die Punkte, die die Darts einer Aufnahme auf dem Board ergeben. In einem X01-Spiel ist `scored`, was davon vom Rest abgeht: `0` bei einer überworfenen Aufnahme und bei Darts vor dem Eröffnungs-Double. `bust: true` kennzeichnet eine überworfene Aufnahme, auch in [Gotcha](games.de.md#gotcha), und `won: true` eine, die das Leg gewinnt. Die Blueprints werten eine Aufnahme nach `scored`, wo es das gibt: 140 überworfene Punkte sind also keine hohe Aufnahme.
 
 `call` ist, was ein Caller bei den Ereignissen sagt, die es mitbringen, in der Sprache von Home Assistant, etwa *Sam, du brauchst 81*, *Überworfen* oder *Triple 20*; leer bei einem Spielerwechsel, den ein Caller still vorübergehen lässt. `weekly_report` bringt seinen `title` und eine `summary` der Woche in dieser Sprache mit. Die [Caller und der Wochenbericht](automations.de.md#ansagen-in-der-sprache-von-home-assistant) sagen sie standardmäßig.
+
+**Die Nummer eines Spielers** ist die seines Platzes, ab 1 in der Reihenfolge des Spiels: `player`, `starter`, `next_player`, `winners`, `seat`, `by`, `other`, `after` und `bot_player` in den Ereignissen, den Attributen und [dem, was die letzten Aufnahmen bewirkt haben](#was-die-letzten-aufnahmen-bewirkt-haben). Hat jemand [das Match verlassen](games.de.md#ein-spieler-geht), kann sie eine andere sein als auf der Anzeigetafel: Die Spieler dahinter rücken einen Platz auf, und einer ohne Namen heißt weiter nach der Nummer, mit der er begonnen hat. Diese Nummer steht in `place`, neben dem leeren `name` und nur, wo sie nicht `player` ist. Eine eigene Meldung schreibt also `'Spieler ' ~ event.get('place', event.player)`. Zwei richten sich selbst nach der Nummer auf der Anzeigetafel: der `player` von [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player) und der `seat` eines Gasts im [Abend](#der-abend-bisher).
 
 Ereignisse des Platzes des [Bots](#bot) tragen `bot: true`, seinen Vornamen in `bot_name` und keinen `name`, von seinen Darts bis zu einem Leg oder Match, das er gewinnt. Nach einem Neustart oder Verbindungsabbruch werden Ereignisse nie wiederholt. Beispiele stehen unter [Automationen](automations.de.md).
 
@@ -318,10 +320,10 @@ Im Einzelnen:
 - **Übungsspiel Ziel:** Im Checkout-Training ist das Ziel der Rest zum Auschecken; Wild Mouse zeigt auch `D` oder `T` für jedes Double oder Triple. Attribute: `drill`, `name` (wer trainiert, wenn der Spieler einen Namen hat), `finished`, `visit`, `progress` und `targets`, `darts`, `hits`, `hit_rate`, die [Bestleistung](#bestleistungen-serie-und-tagesziel) des Spiels als `best`, und `results` mit den letzten 10 Ergebnissen, die der Recorder nicht speichert. Bob's 27 ergänzt `score`; Checkout-Training und 121-Checkout ergänzen `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` und `rate`; Catch 40 ergänzt `score`, `checkouts` und dieselben Werte des Rests, der gerade gecheckt wird; die JDC Challenge ergänzt `part`, `score` und `parts`, das Singles-Training `score` und 99 auf Triple 20 `score` und `average`.
 - **Übungsspiel Checkout-Quote:** Ein Dart zählt als Dart aufs Double, wenn ein Double den Rest checken könnte: 2 bis 40 bei geraden Zahlen oder 50. Nur mit Double-Out.
 - **Übungsspiel Spielerzahl:** Wer X01, ein Cricket- oder ein Trainingsspiel wählt, behält die ersten vier. Eine Änderung startet ein neues Match.
-- **Übungsspiel Spieler *N*:** Einen Namen, den ein anderer Spieler im Spiel schon hat, in welcher Schreibung auch immer, lehnt es ab; ein Spielerplatz außerhalb des Spiels, jenseits von *Übungsspiel Spielerzahl* oder auf dem Platz des Bots, gibt einen solchen Namen ab. Attribut `seat`: die Nummer des Spielers, nach der die Karten den Namen auch unter einer eigenen Entitäts-ID richtig zuordnen.
+- **Übungsspiel Spieler *N*:** Einen Namen, den ein anderer Spieler im Spiel schon hat, in welcher Schreibung auch immer, lehnt es ab; ein Spielerplatz außerhalb des Spiels, jenseits von *Übungsspiel Spielerzahl* oder auf dem Platz des Bots, gibt einen solchen Namen ab. Attribut `seat`: die Nummer des Spielers, nach der die Karten den Namen auch unter einer eigenen Entitäts-ID richtig zuordnen. Sie zählt die Plätze, auch nachdem jemand [das Match verlassen](games.de.md#ein-spieler-geht) hat: *Spieler 4* auf dem dritten Platz bekommt seinen Namen in *Übungsspiel Spieler 3*.
 - **Übungsspiel In-Modus:** Eine Änderung startet ein neues Match.
 - **Übungsspiel Out-Modus:** Vor dem ersten Dart eines Legs gilt eine Änderung sofort, während eines Legs ab dem nächsten Leg; das laufende Leg behält seine Regeln.
-- **Übungsspiel Startpunkte Spieler *N*:** Ändern sich die Startpunkte eines Spielers im laufenden X01-Match, beginnt ein neues Match; jedes andere Spiel läuft weiter. Attribut `seat` (siehe die Namen).
+- **Übungsspiel Startpunkte Spieler *N*:** Ändern sich die Startpunkte eines Spielers im laufenden X01-Match, beginnt ein neues Match; jedes andere Spiel läuft weiter. Attribut `seat` (siehe die Namen); auch hier zählen die Plätze.
 - **Übungsspiel Round-the-World-Reihenfolge:** Eine Änderung startet ein Round the World neu.
 
 ### Attribute von Übungsspiel Restpunkte
@@ -331,7 +333,7 @@ Im Einzelnen:
 - **Das Spiel und seine Regeln:** `game`, `double_out` (die Regel des laufenden Legs), `double_in`, `in_mode`, `out_mode`, `bull_mode`, `max_rounds`, `players`, `legs_to_win` und `sets_to_win`.
 - **Das Match:** `match`, eine Nummer, die mit jedem neuen Match steigt, und `fresh`, das bis zu seinem ersten Dart `true` ist.
 - **Das Leg:** `leg`, seine Nummer im Match, ab 1, die auch ein Leg zählt, das unentschieden endete (in einem Trainingsspiel, das wievielte Mal es läuft), `starter`, der Spieler, der es begonnen hat, `round` (ab 1), `darts` und `average` sowie `start`, die Startpunkte des Spielers am Board.
-- **Der Spieler am Board:** `player`, `name` und `opened` (er hat mit Double-In geöffnet oder spielt ohne).
+- **Der Spieler am Board:** `player`, `name`, `place` (wie bei jedem Spieler unten) und `opened` (er hat mit Double-In geöffnet oder spielt ohne).
 - **Die Aufnahme:** `visit_id`, eine Nummer, die mit jeder Aufnahme steigt und mit einer zurückgenommenen Aufnahme wiederkommt, `visit` (ihre Felder), `checkout`, `setup` (der [Stellwurf](#stellwürfe), wo kein Checkout möglich ist), `bust`, `won`, `worth`, was die Aufnahme im Spiel bisher wert ist, mit jedem Dart in `darts`, wie [unten](#was-die-letzten-aufnahmen-bewirkt-haben), und `undo`, das `true` ist, solange [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurücknehmen kann.
 - **Das Ergebnis:** `winner` (der Matchgewinner bis zum nächsten Dart), `draws` (ob das Turniermatch unentschieden enden kann) und `draw` (es ist es, bis zum nächsten Dart). `result` sagt ab dem entscheidenden Dart, wer das Leg gewonnen hat, und ist leer, solange das Leg läuft: `decides` (`leg`, `set` oder `match`, das Höchste, was das Leg entscheidet), `winners` (wer gewonnen hat, beide Partner eines Teams, bei einem Unentschieden niemand), `draw` und `final`, das bis zum Ziehen der Darts `false` ist, weil eine Korrektur das Ergebnis noch zurücknehmen kann. Gewonnen hat nicht immer der Spieler am Board: Bei Killer und Cut-Throat kann ein Dart jemand anderen gewinnen lassen.
 - **Was auf dem Spiel steht,** in `stakes`: das Höchste, was der nächste Dart für den Spieler am Board oder sein Team entscheiden kann, `leg`, `set` oder `match`, und nichts, solange kein einzelner Dart es kann. Das ist ein Dart, der das Leg gewinnt, etwa das offene Double in X01, das letzte Leben bei Killer oder die letzte Zahl bei Cricket, wenn der Spieler nicht nach Punkten zurückliegt, und der letzte Dart der letzten Runde eines Legs. Ein Dart, der jemand anderen gewinnen lässt, zählt nicht, und `match` kann auch das Ende eines [unentschiedenen Matches](games.de.md#best-of-und-unentschieden) sein. Leer ist es beim Ausbullen, nach einer vollständigen Aufnahme und in den Trainingsspielen, auch vor dem letzten Dart eines Checkouts dort. `stakes_beds` nennt jedes Feld, das es schafft, etwa `D20`, oder `S20` und `D10` bei Straight Out, und `MISS`, wo der letzte Dart der letzten Runde überall gewinnt.
@@ -342,15 +344,16 @@ Im Einzelnen:
 - **Die Darts der Spieler,** in `darts_worn`, nach ihren Plätzen: `color`, `face` und `hat` des [Darts, den jeder trägt](tricks.de.md#dein-eigener-dart), `now` mit `hot`, `plaster` oder `sleepy` und `earned` mit `cape`.
 - **Was der Abend gebracht hat,** in `evening`: [wer was gewonnen hat, über alle Spiele](#der-abend-bisher).
 - **Was die letzten Aufnahmen bewirkt haben,** in `moments`: [jeder Dart, jede Aufnahme und jedes Leg als Fakt](#was-die-letzten-aufnahmen-bewirkt-haben).
-- **Jeder Spieler,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (im laufenden Satz oder im entscheidenden Satz eines beendeten Matches), `sets`, `match_legs` (Legs des ganzen Matches), der Match-`average`, im Team-Match das `team` und `key`, der für einen Spieler bis zum Ende des Matches gleich bleibt, auch wenn jemand geht und die Spieler dahinter aufrücken oder ein Spieler einen anderen Namen bekommt, und `lead`, das von 0 bis 1 sagt, wie weit der Spieler im Leg vorn liegt: wie viele gute Aufnahmen der Beste der anderen zum Aufholen braucht, wobei 1 fünf davon sind oder das ganze Leg, wo das kürzer ist ([was eine gute Aufnahme ist](how-it-works.de.md#wie-ein-spiel-steht)).
+- **Jeder Spieler,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (im laufenden Satz oder im entscheidenden Satz eines beendeten Matches), `sets`, `match_legs` (Legs des ganzen Matches), der Match-`average`, im Team-Match das `team` und `key`, der für einen Spieler bis zum Ende des Matches gleich bleibt, auch wenn jemand geht und die Spieler dahinter aufrücken oder ein Spieler einen anderen Namen bekommt, `place` für einen Spieler ohne Namen, der [mit einer anderen Nummer genannt wird](#board-ereignisse) als der seines Platzes, und `lead`, das von 0 bis 1 sagt, wie weit der Spieler im Leg vorn liegt: wie viele gute Aufnahmen der Beste der anderen zum Aufholen braucht, wobei 1 fünf davon sind oder das ganze Leg, wo das kürzer ist ([was eine gute Aufnahme ist](how-it-works.de.md#wie-ein-spiel-steht)).
 - **Teams,** in `teams` im [Team-Match](#teams-und-startpunkte), sonst keins: `team`, `name` und `players` beider Teams.
 - **Der [Bot](#bot),** in `bot`: sein `player`, die Stärke `level`, die er gerade spielt, und [wer er ist und was er gerade macht](#bot), sonst keins. Seine Einträge in `scores`, in den `throws` des Ausbullens und in den `players` der Zusammenfassung tragen `bot: true` und seinen Vornamen in `bot_name`; ihr `name` bleibt leer, denn er ist kein Spieler.
 - **Ein Ausbullen,** in `bull_off`: der `player` am Board, `rethrow`, `by_distance` und `throws` mit `player`, `name`, `hit` und `distance`.
 - **Die letzten 10 Legs,** in `legs`: `game`, `player`, `name`, `darts`, `average`, `checkout`, `ended` und `rounds` bei einem Leg, das die Rundengrenze entschieden hat.
 - **Das letzte beendete Match mehrerer Spieler,** in `summary`: `game`, `ended`, `winner` (keiner bei einem Unentschieden), `draw`, `legs_to_win`, `sets_to_win`, `double_out` und `players` mit `player`, `name`, `legs` (im ganzen Match gewonnen), `sets` und `darts` aller Spieler. X01 ergänzt `average`, `first_9_average`, `checkouts`, `darts_at_double`, `checkout_rate`, `highest_checkout`, `scores_100`, `scores_140`, `scores_180` und `best_leg` (wenigste Darts eines gewonnenen Legs), Cricket `mpr`, `marks` und `best_leg`.
 - **Ein [Trainingsplan](games.de.md#trainingspläne):** `plan`, der laufende Plan, `plan_result`, `plan_of_the_day` und `weak_spot`, das Training, das die Anzeigetafel ohne Spiel vor ihm anbietet: `player`, `skill`, `level`, `best` (das Level der besten Fähigkeit) und `drills`, oder keines, solange keine Fähigkeit hinter den anderen liegt. `plan_result` ist das, was der letzte Plan gebracht hat, bis zum nächsten Dart oder Spiel und höchstens sechs Stunden lang: `plan`, `name`, `player`, `completed`, `steps`, `darts`, `minutes`, `results` (jeder Schritt wie in [`plan_step_finished`](#board-ereignisse)), `started`, `ended` und `streak`, die Tage in Folge, an denen der Spieler trainiert hat.
+- **Was jemand auf der Seite [Ton & Show](scoreboard.de.md#ton-und-show) der Anzeigetafel gewählt hat:** `household` mit `mood` (`party`, `calm` oder `children`, leer für „Wie immer“), `options`, die auf allen Bildschirmen gelten, mit den Einstellungen eines Skins unter `skin_` und seiner ID, `everybody`, ob alle sie ändern dürfen, und `sayings`, wie oft der Caller etwas außer den Zahlen sagt und wie frech (`often`, `cheek`, `children`)
 
-Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary` noch `plan_result`.
+Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result` noch `household`.
 
 ### Was die letzten Aufnahmen bewirkt haben
 
@@ -411,14 +414,14 @@ evening:
   leaders: ["1"]
   players:
     - {key: "1", name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
-    - {key: "2", name: null, guest: 1, player: 2, legs: 3, matches: 1, highest_visit: 57}
+    - {key: "2", name: null, guest: 1, seat: 2, player: 2, legs: 3, matches: 1, highest_visit: 57}
   tricks:
     - {trick: breakfast, mood: fail, level: normal, key: "2", times: 2, golden: false, at: 1766523600120}
   moments:
     - {type: visit_140, key: "1", times: 1, value: 140, at: 1766523604310}
 ```
 
-- **`players`** hat alle, die dabei waren, mit den Legs und Matches, die sie gegen jemanden gewonnen haben, und ihrer höchsten Aufnahme in X01 und im Training *99 auf Triple 20*. `key` bleibt den ganzen Abend gleich, auf einem anderen Platz und mit einem anderen Namen: Such einen Spieler in den Listen darunter also mit ihm. `player` ist der Platz im laufenden Spiel oder leer, und `dart` der [Dart](tricks.de.md#dein-eigener-dart) des Spielers. Ein Gast ohne Namen hat in `guest` eine Nummer und behält seinen Abend, wenn die Plätze wechseln, etwa bei einer Revanche, oder wenn er mitten im Match oder gleich danach einen Namen bekommt. Der Bot hat `bot: true`.
+- **`players`** hat alle, die dabei waren, mit den Legs und Matches, die sie gegen jemanden gewonnen haben, und ihrer höchsten Aufnahme in X01 und im Training *99 auf Triple 20*. `key` bleibt den ganzen Abend gleich, auf einem anderen Platz und mit einem anderen Namen: Such einen Spieler in den Listen darunter also mit ihm. `player` ist der Platz im laufenden Spiel oder leer, und `dart` der [Dart](tricks.de.md#dein-eigener-dart) des Spielers. Ein Gast ohne Namen hat in `guest` eine Nummer und in `seat` die Nummer, mit der ihn die Anzeigetafel nennt, *Spieler 2*. Sie bleibt bis zum Ende des Matches, auch wenn er es verlässt, und ist leer, wenn in einem späteren Match ein anderer Gast so heißt. Er behält seinen Abend, wenn die Plätze wechseln, etwa bei einer Revanche, oder wenn er mitten im Match oder gleich danach einen Namen bekommt. Der Bot hat `bot: true`.
 - **`leaders`** hat die Schlüssel derer mit den meisten gewonnenen Matches, und unter ihnen mit den meisten Legs: mehrere, solange sie gleichauf liegen, und niemanden, wenn alle gleichauf sind.
 - **`last`** ist die Zeit der letzten Aufnahme: Sechs Stunden danach ist der Abend vorbei.
 - **`tricks`** hat die letzten 24 [Überraschungen](tricks.de.md) jeder Stufe (`level`), einmal je Spieler, und **`moments`** die letzten 32 großen Momente, einmal je Spieler: `visit_100`, `visit_140` und `visit_180` für so viele Punkte oder mehr, `finish_100` für ein Finish ab 100, `nine_marks` bei Cricket, `shanghai` und `knockout` für den, der bei Killer jemanden rauswirft. `times` zählt alle des Abends, `at` ist die Zeit des letzten in Millisekunden, und `value` der beste davon.
@@ -849,7 +852,7 @@ Im Einzelnen:
 
 ## Aktionen
 
-Mit den Aktionen kann jeder angemeldete Benutzer spielen. `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.link_player`, `homedarts.unlink_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.save_highlight` und `homedarts.generate_voice_pack` ändern die Daten der Spieler, geben sie heraus oder schreiben Dateien und sind Administratoren vorbehalten: Ein Benutzer ohne Administratorrechte, etwa der eines Wandtablets, bekommt eine Fehlermeldung. Automationen führen sie aus, ebenso Skripte, die ein Administrator oder eine Automation startet.
+Mit den Aktionen kann jeder angemeldete Benutzer spielen. `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.link_player`, `homedarts.unlink_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.save_highlight`, `homedarts.generate_voice_pack` und `homedarts.delete_voice_pack` ändern die Daten der Spieler, geben sie heraus oder schreiben oder löschen Dateien und sind Administratoren vorbehalten: Ein Benutzer ohne Administratorrechte, etwa der eines Wandtablets, bekommt eine Fehlermeldung. Automationen führen sie aus, ebenso Skripte, die ein Administrator oder eine Automation startet.
 
 ### Übungsspiel starten: `homedarts.start_game`
 
@@ -891,7 +894,7 @@ Im Einzelnen:
 - **`game`:** Die Schlüssel sind `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles`, `treble_20`. Auch ein Name, wie ihn die Spielauswahl zeigt, in jeder Sprache der Integration, unabhängig von Groß- und Kleinschreibung, Leer- und Satzzeichen: `Around the Clock`, `Bobs 27`, `Doppeltraining`. Der Anfang eines Namens genügt, wo er nur zu einem Spiel passt, etwa `Cut Throat`.
 - **`players`:** Ein Name, den ein Spielerprofil schon hat, behält dessen Schreibweise, `alex` spielt also als Alex.
 - **`spoken_players`:** „und“, „and“, „y“, „et“, „en“ und Kommas verbinden die Namen nur. Ein Spieler mit Profil wird auch an einem Namen aus mehreren Wörtern erkannt, selbst wenn der Assistent ihn zusammenschreibt; jedes andere Wort ist ein eigener Name.
-- **`start_scores`:** Teams spielen von den Startpunkten der Spieler 1 und 2, gib also höchstens zwei an. `0` oder ein fehlender Wert spielt die Startpunkte des Spiels. Mit Double- oder Master-In und Double- oder Master-Out, außer beide sind Master, lassen sich Startpunkte von 3 nicht gewinnen und werden abgelehnt.
+- **`start_scores`:** Teams spielen von den Startpunkten der Spieler 1 und 2. Gib zwei an, dann haben beide Partner sie; gib einen pro Spieler an, dann behält jeder seine eigenen für das nächste Spiel. `0` oder ein fehlender Wert spielt die Startpunkte des Spiels. Mit Double- oder Master-In und Double- oder Master-Out, außer beide sind Master, lassen sich Startpunkte von 3 nicht gewinnen und werden abgelehnt.
 - **`bot`** und **`bot_level`:** Ohne beide spielt der Bot, der am Board eingestellt ist, in X01 und den Cricket-Spielen mit, und ein Partyspiel beginnt ohne ihn, außer `bot_name` ruft ihn dazu; `off` oder `0` schickt ihn nach Hause. Besetzen die Spieler jeden Platz, vier in X01 und Cricket und acht bei einem Partyspiel, setzt er das Spiel aus und bleibt für das nächste eingestellt.
 
 ```yaml
@@ -1265,7 +1268,7 @@ Im Einzelnen:
 
 - **`language`:** Die Ansagen sind in ihrer Sprache, Deutsch, Englisch, Niederländisch, Französisch oder Spanisch, und Englisch für jede andere.
 - **`limit`:** Das [Limit der Engine](scoreboard.de.md#elevenlabs), das gesetzt bleibt, und eines aus den Einstellungen gilt ebenso. Ganz ohne Limit nimmt die Aktion trotzdem auf, so weit das Guthaben des Kontos reicht, wo ElevenLabs es nennt, und ein Reparaturhinweis schlägt eines vor.
-- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ein Pack aus den Einstellungen geht mit dem Modell und dem `feeling` weiter, die dort gewählt sind. Ist das Limit oder das Guthaben des Kontos aufgebraucht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf.
+- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ein Pack aus den Einstellungen geht mit dem Modell und dem `feeling` weiter, die dort gewählt sind. Ist das Limit oder das Guthaben des Kontos aufgebraucht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf. Sie schlägt auch bei einer Stimme fehl, die ElevenLabs nicht mehr hat oder dein Konto nicht benutzen lässt, und fragt bei den nächsten Aufrufen erst mit einem Zeichen nach; mehr kostet also auch eine Automation nicht, die jeden Tag läuft.
 
 ```yaml
 action: homedarts.generate_voice_pack
@@ -1279,6 +1282,24 @@ data:
 Das Pack hat die Punkte `0`, gesagt als „Keine Punkte“, bis `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` bis `yr_170` und jeden Dart für den Dart caller: `s1` bis `s20`, `d1` bis `d20`, `t1` bis `t20`, `bull`, `bullseye` und `outside` sowie `bs_target_is` und `bs_any_double` für die Ziele der Trainings- und Partyspiele, dazu [die Ansagen, für die darts-caller keine Datei hat](scoreboard.de.md#voice-packs). Die Namen von Spielern hat nur ein Pack aus [den Einstellungen des Callers](scoreboard.de.md#eine-bessere-stimme), die auch die Engines zur Wahl stellen. Es dauert so lange, wie die Engine für so viele kurze Sätze braucht, einige Minuten. Es wird immer nur ein Pack aufgenommen; ein zweiter Aufruf in der Zeit wird abgelehnt. Die Sounds entstehen neben dem Pack und ersetzen es erst, wenn alle fertig sind, sodass ein Pack, das mittendrin scheitert, das vorige lässt, wie es war. Die Aktion ersetzt nur ein Pack, das sie selbst aufgenommen hat, und Dateien, die jemand dort hineingelegt hat, bleiben darin: Ein Ordner dieses Namens mit anderen Dateien, etwa ein Pack von darts-caller, bleibt, wie er ist, und die Aktion bittet um einen anderen Namen.
 
 **Antwort:** Mit `response_variable` ist `pack` der Name des Packs, `folder` sein Ordner und `sounds` die Zahl seiner Sounds. Bei einer Engine, die etwas kosten kann, ist `characters`, was die Aktion gezählt hat.
+
+### Ein Voice-Pack löschen: `homedarts.delete_voice_pack`
+
+Löscht ein [Voice-Pack](scoreboard.de.md#voice-packs) aus `homedarts/voices` des Medienordners, mit allem, was darin ist, auch deinen eigenen Dateien. [In den Einstellungen des Callers](scoreboard.de.md#eine-stimme-löschen) lässt es sich 30 Tage lang zurückholen, danach ist es endgültig weg; bis dahin braucht es seinen Platz. Nur für Administratoren; Automationen können sie ebenfalls nutzen.
+
+| Feld | Werte | Beschreibung |
+| --- | --- | --- |
+| `pack` | Ordnername | Der Ordner des Packs in `homedarts/voices` des Medienordners, etwa `piper-de`; erforderlich |
+
+```yaml
+action: homedarts.delete_voice_pack
+data:
+  pack: piper-de
+```
+
+Ein Pack, das gerade aufgenommen wird, bleibt, und die Aktion sagt es; was ein Pack von selbst bekommt, etwa der Name eines neuen Spielers, macht Platz. Auch ein Pack, das nur ein Link auf einen Ordner an anderer Stelle ist, bleibt.
+
+**Antwort:** Mit `response_variable` ist `pack` der Name des Packs, `size`, was es auf dem Speicher belegt, in Bytes, und `until`, wann es endgültig weg ist, etwa `2027-01-26T10:00:00+00:00`.
 
 ### Spieler mit einer Person verknüpfen: `homedarts.link_player`
 
@@ -1404,7 +1425,7 @@ Nimmt einen Spieler, der nach Hause muss, aus dem laufenden Turnier oder Match; 
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |
-| `player` | Text | Der Spielername, in beliebiger Groß- und Kleinschreibung, oder für einen Spieler eines Matches ohne Namen die Nummer seines Platzes, etwa `3`; erforderlich |
+| `player` | Text | Der Spielername, in beliebiger Groß- und Kleinschreibung, oder für einen Spieler eines Matches ohne Namen die Nummer, mit der ihn die Anzeigetafel nennt, etwa `3`; erforderlich |
 | `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |
 
 ```yaml
@@ -1413,11 +1434,13 @@ data:
   player: Sam
 ```
 
+**Mit der Nummer:** Hat jemand das Match verlassen, behält ein Spieler ohne Namen seine Nummer, aber nicht seinen Platz: *Spieler 4* auf dem dritten Platz ist hier `4`, nicht `3`. Eine Automation, die die Nummer aus einem Ereignis oder einem Attribut nimmt, gibt `place` an und `player` nur, wo es kein `place` gibt; siehe [die Nummer eines Spielers](#board-ereignisse).
+
 Die Aktion bricht mit einer klaren Meldung ab, wenn nichts gespielt wird, wenn der Spieler nicht mitspielt, wenn er im Turnier kein Match mehr vor sich hat, in einem Teammatch und wenn nur ein Spieler übrig bliebe. **Antwort:** mit `response_variable` `withdrawn` und eine `message`, etwa „Sam ist raus. Alex, du brauchst 341.“
 
 ### Einem Turnier beitreten: `homedarts.join_tournament`
 
-Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt zurück, und jeder andere steigt später ein, in jedem Format; siehe [die Regeln](games.de.md#ein-spieler-kommt-später-oder-zurück). Sie hat dieselben Felder wie [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player).
+Holt einen Spieler in das laufende Turnier: Wer es verlassen hat, kommt zurück, und jeder andere steigt später ein, in jedem Format; siehe [die Regeln](games.de.md#ein-spieler-kommt-später-oder-zurück). Sie hat dieselben Felder wie [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player), nimmt aber immer einen Namen.
 
 ```yaml
 action: homedarts.join_tournament
@@ -1429,7 +1452,7 @@ Die Aktion bricht mit einer klaren Meldung ab, wenn kein Turnier läuft, wenn de
 
 ### Eine Revanche spielen: `homedarts.rematch`
 
-Spielt das gerade beendete Match noch einmal, mit denselben Spielern und Regeln, wie *Revanche* auf der Anzeigetafel: Der nächste Spieler in der Reihenfolge beginnt, und der [Bot](#bot) behält seinen Platz nach den Spielern. Sie bricht mit einer klaren Meldung ab, während ein Match läuft und wenn keins beendet ist; das letzte Match eines Turniers hat keine Revanche.
+Spielt das gerade beendete Match noch einmal, mit denselben Spielern und Regeln, wie *Revanche* auf der Anzeigetafel: Der nächste Spieler in der Reihenfolge beginnt, und der [Bot](#bot) behält seinen Platz nach den Spielern. Partner bleiben Partner, und beide Teams behalten ihre Startpunkte. Spielt der Bot in einem Team, beginnen seine beiden Gegner abwechselnd; haben sie verschiedene Startpunkte, beginnt derselbe noch einmal, weil ihr Team mit denen seines ersten Spielers beginnt. Sie bricht mit einer klaren Meldung ab, während ein Match läuft und wenn keins beendet ist; das letzte Match eines Turniers hat keine Revanche.
 
 ```yaml
 action: homedarts.rematch

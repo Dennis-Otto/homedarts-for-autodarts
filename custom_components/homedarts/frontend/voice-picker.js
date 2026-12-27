@@ -12,7 +12,8 @@
 import { callerSounds, voicePack, voicePackName } from "./caller.js";
 import { callerAudio, callerVoice, loadSound, playCall, resumeCaller, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { profileNames } from "./players.js";
-import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, language, TEXT, translate, voiceLanguage } from "./texts.js";
+import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
+import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
 import { VoiceNames } from "./voice-names.js";
 
 export const VOICE_FIELD_TYPE = "homedarts_voice";
@@ -22,11 +23,12 @@ export const VOICE_FIELD_ELEMENT = `ha-form-${VOICE_FIELD_TYPE}`;
 const NOBODY = "Alex";
 // The engine of Home Assistant Cloud, whose voices sound like people.
 const NATURAL = "tts.home_assistant_cloud";
-const ELEVENLABS = "elevenlabs";
 // Where Home Assistant sets up its integration for it, which asks for the key.
 const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
 // And where it says what is wrong with one that is there.
 const REPAIR = `/config/integrations/integration/${ELEVENLABS}`;
+// What a pack says whose voice its provider refuses, or has switched off, by the reason.
+const REFUSALS = { gone: "voice_gone", denied: "voice_denied", over: "voice_over" };
 const PIPER_DOCS = "https://www.home-assistant.io/integrations/piper/";
 
 // How many characters whole sentences may use in an evening, where nobody says otherwise, and a
@@ -44,12 +46,13 @@ export const VOICE_CSS = `
   legend { padding: 0; font-size: 16px; }
   p { margin: 4px 0; color: var(--secondary-text-color); line-height: 1.4; }
   .voice, .engine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; }
+  .does { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
   .voice + .voice, .engine + .engine { border-top: 1px solid var(--divider-color); }
   label { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; }
   label small { display: block; color: var(--secondary-text-color); font-size: 12px; }
   input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); flex: none; }
-  .engine > div { flex: 1 1 100%; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .engine > div, .voice > p { flex: 1 1 100%; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .feeling { margin: 12px 0; }
   .feeling legend { font-size: 14px; font-weight: 600; }
   .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
@@ -65,6 +68,10 @@ export const VOICE_CSS = `
   .engine > .wide { flex-basis: 100%; min-width: 0; }
   .limit input { flex: 0 0 110px; width: 110px; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
+  .text { flex-wrap: wrap; gap: 2px 10px; margin: 6px 0; }
+  .text span { flex: 1 1 100%; }
+  .text input { flex: 1 1 180px; min-width: 0; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
+    color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   .add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .add textarea { flex: 1 1 180px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; font: inherit; resize: vertical;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
@@ -74,8 +81,10 @@ export const VOICE_CSS = `
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   .name button { flex: none; padding: 8px 12px; }
   .names, .better { margin-top: 8px; }
+  .names { margin-right: 12px; }
   .box { margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
   .box a { display: inline-block; margin: 4px 0 8px; }
+  .box .chips a { margin: 0; }
   progress { width: 100%; height: 8px; accent-color: var(--primary-color); }
   .error { color: var(--error-color); }
 `;
@@ -101,13 +110,19 @@ export function sampleContext() {
 }
 
 export function voiceElements(Base) {
-  class VoicePicker extends Base {
+  class VoicePicker extends sharedVoices(Base) {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
       // The packs once Home Assistant told them, the engines once somebody asked for them.
       this._packs = null;
       this._engines = null;
+      // The packs that somebody has deleted, which can still come back, and the pack or the
+      // folder of a deleted one that a question is about, with whatever uses it.
+      this._deleted = [];
+      this._checked = [];
+      this._asks = null;
+      this._used = null;
       this._recording = null;
       this._error = "";
       this._feeling = LIVELY;
@@ -121,9 +136,11 @@ export function voiceElements(Base) {
       this._question = null;
       this._limitOf = null;
       this._recordsThen = false;
-      // The engine whose sample is on its way, and whether ElevenLabs is there without an answer.
+      // The engine whose sample is on its way, and whether ElevenLabs is there without an answer or
+      // without a voice.
       this._speaking = null;
       this._elevenOff = false;
+      this._elevenEmpty = false;
       // A tap that leaves a field changes the page between its press and its release, and what is
       // drawn anew by then never hears of the tap, or closes the list that it has just opened. So
       // nothing is drawn until it is over: until the release, or until something in the list is
@@ -146,6 +163,8 @@ export function voiceElements(Base) {
       this.shadowRoot.addEventListener("change", (event) => {
         const { name, value, checked, type, dataset } = event.target;
         if (event.target.matches("select")) this._release();
+        // Nothing else depends on such a field, and whoever leaves it is on the way to the next.
+        if (dataset.fills) return;
         if (dataset.allow) {
           const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : value;
           this._allow(dataset.of, { [dataset.allow]: given });
@@ -157,12 +176,18 @@ export function voiceElements(Base) {
           this._loadEngines();
         }
         if (name === "spoken") this._people.spell(event.target.dataset.name, value);
-        // The moods are those of the voice in the list, and the price that of the model.
-        this._draw();
+        // The moods are those of the voice in the list, and the price that of the model. Whoever
+        // leaves a field with the Tab key finds the next one in place, and gets there first.
+        if (type === "text") setTimeout(() => this._draw());
+        else this._draw();
       });
       // A number that somebody is still typing stays, whatever else comes meanwhile.
-      this.shadowRoot.addEventListener("input", ({ target: { value, dataset } }) => {
+      this.shadowRoot.addEventListener("input", ({ target: { value, checked, type, dataset } }) => {
         if (["limit", "show"].includes(dataset.allow)) this._allow(dataset.of, { [dataset.allow]: value });
+        if (dataset.fills) this._filled[dataset.fills] = type === "checkbox" ? checked : value;
+      });
+      this.shadowRoot.addEventListener("keydown", ({ key, target: { dataset } }) => {
+        if (key === "Enter" && dataset.enter) this[dataset.enter]();
       });
     }
 
@@ -222,6 +247,11 @@ export function voiceElements(Base) {
       return this._hass.user?.is_admin === true;
     }
 
+    // Whether somebody has deleted a pack, and none has taken its place.
+    deleted(pack) {
+      return this._deleted.some((one) => one.pack === pack) && !this._packs.some((one) => one.pack === pack);
+    }
+
     // The packs, and how far a recording is, also one that somebody started before.
     _follow() {
       if (this._following || !this._hass || !this.isConnected) return;
@@ -231,8 +261,11 @@ export function voiceElements(Base) {
     }
 
     async _loadPacks() {
-      const { packs } = await this._ask({ type: "homedarts/voice_packs" }, { packs: [] });
-      this._packs = packs;
+      const { packs, deleted = [], checked = [] } = await this._ask({ type: "homedarts/voice_packs" }, { packs: [] });
+      // After an update, the page may be newer than Home Assistant until that has started anew.
+      this._packs = packs.map((one) => ({ origin: {}, ...one }));
+      this._deleted = deleted;
+      this._checked = checked;
       this._draw();
     }
 
@@ -352,18 +385,30 @@ export function voiceElements(Base) {
       await this._speak({ voice: this._voiceAsked(index), ...asked }, Number(index));
     }
 
-    // Plays what an engine makes of some words, and says `where` that they are on their way.
+    // Plays what an engine makes of some words.
     async _speak(asked, where) {
+      await this._play({ type: "homedarts/voice_sample", language: language(this._hass), ...asked }, where);
+    }
+
+    // Plays the sounds that Home Assistant answers with, and says `where` that they are on their way.
+    async _play(message, where) {
       const context = sampleContext();
       this._error = "";
-      const message = { type: "homedarts/voice_sample", language: language(this._hass), ...asked };
       const key = JSON.stringify(message);
       const turn = (this._turn = {});
       this._speaking = where;
       this._draw();
       try {
         if (!samples.has(key)) samples.set(key, this._hass.callWS(message));
-        const { sounds } = await samples.get(key);
+        const { sounds, changed } = await samples.get(key);
+        // A voice of somebody else that isn't the one any more that they have seen.
+        if (changed) {
+          samples.delete(key);
+          if (this._turn !== turn) return;
+          this._speaking = null;
+          this._showAgain(changed);
+          return;
+        }
         const bytes = sounds.map(({ audio }) => Uint8Array.from(atob(audio), (char) => char.charCodeAt(0)).buffer);
         const options = { context, even: true };
         const parts = sounds.map((_, number) => ({ url: `${key} ${number}` }));
@@ -414,10 +459,11 @@ export function voiceElements(Base) {
       if (this._opened) await this._loadEngines();
     }
 
-    async _loadEngines() {
-      const answer = await this._ask({ type: "homedarts/voice_engines", language: this._asksFor() }, { engines: [] });
+    async _loadEngines(spoken = this._asksFor()) {
+      const answer = await this._ask({ type: "homedarts/voice_engines", language: spoken }, { engines: [] });
       this._engines = answer.engines;
       this._elevenOff = answer.elevenlabs_off === true;
+      this._elevenEmpty = answer.elevenlabs_empty === true;
       this._draw();
     }
 
@@ -454,10 +500,15 @@ export function voiceElements(Base) {
     }
 
     // What is still to be recorded with a voice counts, by what the account says that a character
-    // costs: all of it, or what its pack lacks.
+    // costs with the model and the voice: all of it, or what its pack lacks.
     _count(index) {
       const { characters } = this._recordedOf(index) ?? this._engines[index];
-      return Math.ceil(characters[this._feeling] * (this._modelOf(index)?.price ?? 1));
+      return Math.ceil(characters[this._feeling] * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index).rate ?? 1));
+    }
+
+    // A model or a voice, with its price where that is another than usual.
+    _priced(name, price = 1) {
+      return price === 1 ? name : this._t("voice_model_price", { model: name, percent: formatPercent(this._hass, 100 * price) });
     }
 
     // What of it still fits into the month, by the limit and by what the account has, null for all.
@@ -530,7 +581,7 @@ export function voiceElements(Base) {
         this._limitOf = pack;
         this._recordsThen = true;
         this._draw();
-        this.shadowRoot.querySelector(".box input").focus();
+        this.shadowRoot.querySelector(".limit input").focus();
         return;
       }
       await this._start({ pack });
@@ -554,6 +605,64 @@ export function voiceElements(Base) {
         }
       }
       this._draw();
+    }
+
+    // -- deleting ----------------------------------------------------------------
+
+    // Whoever deletes a pack hears first what goes with it, and who is left without it.
+    async _askDelete({ pack }) {
+      if (this._asks === pack) {
+        this._keep({ focus: `delete ${pack}` });
+        return;
+      }
+      this._error = "";
+      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], boards: [], automations: [], records: [] });
+      this._shares = null;
+      this._askAbout(pack);
+    }
+
+    _askRemove({ folder }) {
+      this._error = "";
+      this._askAbout(this._asks === folder ? null : folder);
+    }
+
+    _askAbout(what) {
+      this._asks = what;
+      this._limitOf = null;
+      this._draw();
+    }
+
+    _keep({ focus }) {
+      this._askAbout(null);
+      this._focusOn(focus);
+    }
+
+    async _delete({ pack }) {
+      await this._change({ pack });
+      const gone = this._deleted.find((one) => one.pack === pack);
+      this._focusOn(gone ? `restore ${gone.folder}` : `delete ${pack}`);
+    }
+
+    async _restore({ folder, pack }) {
+      await this._change({ deleted: folder, back: true });
+      this._focusOn(`voice ${pack}`);
+    }
+
+    async _remove({ folder }) {
+      await this._change({ deleted: folder });
+      this._focusOn("voice ");
+    }
+
+    async _change(what) {
+      this._error = "";
+      this._askAbout(null);
+      await this._ask({ type: "homedarts/delete_voice_pack", language: language(this._hass), ...what }, null);
+      await this._loadPacks();
+    }
+
+    // What somebody has just tapped is gone: they go on where it went.
+    _focusOn(name) {
+      [...this.shadowRoot.querySelectorAll("[data-focus]")].find(({ dataset }) => dataset.focus === name)?.focus();
     }
 
     // -- the picture -------------------------------------------------------------
@@ -591,7 +700,7 @@ export function voiceElements(Base) {
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
         ${this._voices(recording)}</fieldset>
-        ${error}${this._admin ? this._people.html() : ""}${recording ? this._progress(recording) : this._better()}`;
+        ${this._gone()}${error}${this._admin ? this._people.html() : ""} ${recording ? this._progress(recording) : this._better()} ${this._othersPart()}`;
     }
 
     _voices(recording) {
@@ -603,28 +712,37 @@ export function voiceElements(Base) {
       ];
       // One that is not there yet, or no longer.
       if (own && this._packs && !packs.some(({ pack }) => pack === own)) {
-        const hint = this._t(recording?.pack === own ? "voice_soon" : "voice_missing");
-        rows.push(this._row(own, own, hint, true));
+        const gone = this._deleted.some(({ pack }) => pack === own) ? "voice_missing_deleted" : "voice_missing";
+        rows.push(this._row(own, own, this._t(recording?.pack === own ? "voice_soon" : gone), true));
       }
       return rows.join("");
     }
 
-    _packRow({ pack, sounds, recorded, missing, budget, refused, own: files }, own, recording) {
+    _packRow(one, own, recording) {
+      const { pack, size, sounds, recorded, missing, budget, refused, voice_refused: silent, until, own: files, origin } = one;
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
-      if (budget && missing) {
+      const from = this._from(origin);
+      if (from) words.push(from);
+      // Of a voice that its provider refuses, nothing more comes, whatever is missing. One whose
+      // last day is over may still say it, with a tap.
+      const gone = silent && silent !== "over";
+      if (budget && missing && !gone) {
         words.push(this._t("voice_lacks", this._numbers({ count: missing, characters: budget.missing })));
         const { account } = this._engines?.find(({ engine }) => engine === budget.engine) ?? {};
         const fits = budget.limit === null ? null : this._fits(budget.missing, budget, account);
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
-      if (budget?.grows && missing) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
+      if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
       if (files) words.push(this._t("voice_own", { count: files }));
       if (refused) words.push(this._t("voice_takes_refused"));
+      // A link has no size: its pack is elsewhere, and nobody deletes it from here.
+      if (size) words.push(this._t("voice_size", this._size(size)));
       const hint = words.join(". ");
+      const note = silent ? this._t(REFUSALS[silent], { date: until && this._day(until) }) : this._untilHint(until);
       const complete =
-        this._admin && missing && !recording
+        this._admin && (missing || gone) && !recording
           ? `<button type="button" data-do="_complete" data-pack="${escapeHtml(pack)}" data-focus="complete ${escapeHtml(pack)}">` +
-            `${escapeHtml(this._t("voice_complete", { count: missing }))}</button>`
+            `${escapeHtml(this._t(gone ? "voice_again" : "voice_complete", { count: missing }))}</button>`
           : "";
       const limit =
         this._admin && budget
@@ -632,7 +750,84 @@ export function voiceElements(Base) {
               aria-label="${escapeHtml(this._t("voice_budget_of", { name: pack }))}">${escapeHtml(this._t("voice_budget"))}</button>`
           : "";
       const shown = limit && this._limitOf === pack ? this._limitBox(pack, budget) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete) + shown;
+      const goesOn = this._admin && origin.goes_on && !recording ? this._namesButton(one) : "";
+      const goes = this._admin && size && recording?.pack !== pack;
+      const offers = this._admin && (goes || this._offers(origin));
+      const open = offers && this._more === pack;
+      const more = offers
+        ? this._button("_toggleMore", "voice_row_more", `more ${pack}`, { pack }, `aria-expanded="${open}" aria-label="${escapeHtml(this._t("voice_row_more_of", { name: pack }))}"`)
+        : "";
+      const names = goesOn && this._asks === `names/${pack}` ? this._namesBox(one) : "";
+      const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
+      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete + goesOn + more, note) + shown + names + box;
+    }
+
+    // The last day of a voice that its provider switches off, the same day in every time zone.
+    _day(until, month = "long") {
+      const how = { day: "numeric", month, year: "numeric", timeZone: "UTC" };
+      return formatter("date", language(this._hass), how).format(new Date(until));
+    }
+
+    _untilHint(until) {
+      return until ? this._t("voice_until_hint", { date: this._day(until) }) : "";
+    }
+
+    _button(action, words, focus, data, more = "") {
+      const kept = Object.entries(data).map(([key, value]) => `data-${key}="${escapeHtml(value)}"`);
+      return `<button type="button" data-do="${action}" ${kept.join(" ")} data-focus="${escapeHtml(focus)}" ${more}>${escapeHtml(this._t(words))}</button>`;
+    }
+
+    _size(bytes) {
+      const megabytes = bytes / 1e6;
+      return { size: formatNumber(this._hass, Math.max(megabytes, 0.1), megabytes < 10 ? 1 : 0) };
+    }
+
+    _deleteBox({ pack, size, recorded, own, aside, origin, voice_refused: gone, until }) {
+      const { dashboards, boards, again } = this._used;
+      // Nothing records a voice again that its provider refuses.
+      const records = gone ? [] : this._used.records;
+      const automations = gone ? [...this._used.automations, ...this._used.records].sort() : this._used.automations;
+      // What a voice costs is said in any case, as an automation may pay for it once more.
+      const cost = again && !gone ? this._numbers({ characters: again }) : null;
+      const anew = cost && !records.length ? this._t("voice_delete_again", cost) : "";
+      const words = [
+        // What somebody shares can be loaded once more.
+        !recorded && origin.kind !== "shared" && this._t("voice_delete_copied"),
+        own && this._t("voice_delete_own", { count: own }),
+        aside && this._t("voice_delete_aside", { count: aside }),
+        dashboards.length && this._t("voice_delete_dashboards", { names: dashboards.join(", ") }),
+        boards.length && this._t("voice_delete_boards", { names: boards.join(", ") }),
+        automations.length && this._t("voice_delete_automations", { names: automations.join(", ") }),
+        records.length && this._t(cost ? "voice_delete_records_cost" : "voice_delete_records", { ...cost, names: records.join(", ") }),
+        anew,
+        gone && this._t("voice_delete_gone"),
+        !gone && until && this._t("voice_delete_until", { date: this._day(until) }),
+        this._t("voice_delete_back"),
+      ];
+      const ask = this._t("voice_delete_ask", { name: pack, ...this._size(size) });
+      return this._sure(ask, words.filter(Boolean), this._button("_delete", "voice_delete", "delete now", { pack }, 'class="main"'), `delete ${pack}`);
+    }
+
+    // The packs that can still come back, for a month each.
+    _gone() {
+      if (!this._deleted.length) return "";
+      const rows = this._deleted.map(({ pack, folder, size, until }) => {
+        const asks = this._asks === folder;
+        const hint = this._t("voice_deleted_until", { ...this._size(size), date: formatDateTime(this._hass, until) });
+        const named = (key, more = "") => `aria-label="${escapeHtml(this._t(key, { name: pack }))}" ${more}`;
+        const back = this._button("_restore", "voice_restore", `restore ${folder}`, { folder, pack }, named("voice_restore_of"));
+        const away = this._button("_askRemove", "voice_remove", `remove ${folder}`, { folder }, named("voice_remove_of", `aria-expanded="${asks}"`));
+        const now = this._button("_remove", "voice_remove", "remove now", { folder }, 'class="main"');
+        const box = asks ? this._sure(this._t("voice_remove_ask", { name: pack }), [], now, `remove ${folder}`) : "";
+        return `<div class="engine"><div><strong>${escapeHtml(pack)}</strong><p>${escapeHtml(hint)}</p></div>${back}${away}</div>${box}`;
+      });
+      return `<fieldset class="feeling"><legend>${escapeHtml(this._t("voice_deleted"))}</legend>${rows.join("")}</fieldset>`;
+    }
+
+    _sure(ask, words, yes, focus, no = "voice_delete_no") {
+      const lines = words.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+      return `<div class="box" role="group" aria-label="${escapeHtml(ask)}"><strong>${escapeHtml(ask)}</strong>${lines}
+        <div class="chips">${yes}${this._button("_keep", no, "keep", { focus })}</div></div>`;
     }
 
     // What a pack may cost, for whoever changes their mind or has never been asked.
@@ -668,14 +863,14 @@ export function voiceElements(Base) {
       if (records) await this._start({ pack });
     }
 
-    _row(value, name, hint, checked, sample = "", more = "") {
+    _row(value, name, hint, checked, sample = "", more = "", note = "") {
       const focus = escapeHtml(value);
       const listen = sample
         ? `<button type="button" data-do="${sample}" data-pack="${focus}" data-focus="listen ${focus}" ` +
           `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>`
         : "";
       return `<div class="voice"><label><input type="radio" name="voice" value="${focus}" data-focus="voice ${focus}"${checked ? " checked" : ""}>
-        <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label>${more}${listen}</div>`;
+        <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label><div class="does">${more}${listen}</div>${note ? `<p>${escapeHtml(note)}</p>` : ""}</div>`;
     }
 
     // Nothing is counted before the engine has said its first words.
@@ -709,12 +904,13 @@ export function voiceElements(Base) {
     }
 
     // ElevenLabs stands here also before somebody has connected it, and while it doesn't answer,
-    // as with a key that is no longer valid: connecting it once more would only make a second one.
+    // as with a key that is no longer valid, or has no voice: connecting it once more would only
+    // make a second one.
     _connect() {
-      const off = this._elevenOff;
-      const words = off ? ["voice_eleven_off"] : ["voice_eleven", "voice_eleven_key"];
+      const wrong = (this._elevenOff && "voice_eleven_off") || (this._elevenEmpty && "voice_eleven_empty");
+      const words = wrong ? [wrong] : ["voice_eleven", "voice_eleven_key"];
       return `<div class="engine"><div><strong>ElevenLabs</strong>${words.map((key) => `<p>${escapeHtml(this._t(key))}</p>`).join("")}</div>
-        <a href="${off ? REPAIR : CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t(off ? "voice_eleven_look" : "voice_eleven_connect"))}</a></div>`;
+        <a href="${wrong ? REPAIR : CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t(wrong ? "voice_eleven_look" : "voice_eleven_connect"))}</a></div>`;
     }
 
     _numbers(values) {
@@ -796,18 +992,21 @@ export function voiceElements(Base) {
     _models({ account }, index) {
       const models = account?.models ?? [];
       if (models.length < 2) return "";
-      const listed = ({ name, price }) => (price === 1 ? name : this._t("voice_model_price", { model: name, percent: formatPercent(this._hass, 100 * price) }));
-      const options = models.map((model, number) => `<option value="${number}">${escapeHtml(listed(model))}</option>`).join("");
+      const options = models.map(({ name, price }, number) => `<option value="${number}">${escapeHtml(this._priced(name, price))}</option>`).join("");
       return `<label class="wide">${escapeHtml(this._t("voice_model"))}<select data-model="${index}" data-focus="model ${index}">${options}</select></label>`;
     }
 
     _engineRow(engine, index) {
       const { name, at_home: atHome, voices, more } = engine;
-      const called = (voice) => (voice.name ? `${voice.name} (${voice.language})` : voice.language);
+      const called = (voice) => this._priced(voice.name ? `${voice.name} (${voice.language})` : voice.language, voice.rate);
       // Whatever every voice has is worth no word beside each.
       const some = voices.some(({ moods }) => !moods.length);
       const kind = ({ announcer, moods }) => (announcer ? "voice_announcer" : some && moods.length ? "voice_with_moods" : null);
-      const listed = (voice) => (kind(voice) ? this._t(kind(voice), { voice: called(voice) }) : called(voice));
+      // One that goes is no longer praised for anything.
+      const listed = (voice) => {
+        if (voice.until) return this._t("voice_until", { voice: called(voice), date: this._day(voice.until, "numeric") });
+        return kind(voice) ? this._t(kind(voice), { voice: called(voice) }) : called(voice);
+      };
       const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
       // A single voice needs no list to choose from.
       const several = voices.length > 1;
@@ -815,8 +1014,10 @@ export function voiceElements(Base) {
       const label = escapeHtml(this._t("voice_of", { name }));
       const list = `<select data-index="${index}" data-focus="select ${index}" aria-label="${label}">${options}</select>`;
       const missing = more ? `<p>${escapeHtml(this._t("voice_more_moods", { voice: more }))}</p>` : "";
+      const leaves = this._untilHint(this._voiceOf(index).until);
       return `<div class="engine"><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(this._t(atHome ? "voice_at_home" : "voice_in_cloud"))}</p>${missing}</div>
         ${several ? list : ""}
+        ${leaves ? `<div><p>${escapeHtml(leaves)}</p></div>` : ""}
         ${this._models(engine, index)}
         ${this._moods(this._voiceOf(index).moods, index)}
         ${this._costs(engine, index)}

@@ -243,6 +243,11 @@ test("players have a name to show, a seat, a picture and a key; the bot has its 
   assert.deepEqual(pick(guests[1], "name", "named"), ["Player 2", false]);
   assert.equal(state("around_the_clock", "without a name").game.players[0].name, "Player 1");
   assert.deepEqual(guests.map((player) => player.key), ["1.1", "1.2"]);
+  // Whoever began the match in the third seat keeps that number once somebody has left.
+  const visit = recorded("701", "after the first visit");
+  const [first, second] = visit.practice.attributes.scores;
+  const moved = made(changed(visit, { scores: [first, { ...second, place: 3 }] })).state.game.players[1];
+  assert.deepEqual(pick(moved, "name", "seat"), ["Player 3", 2]);
   // Before the integration says the keys, a seat has to do.
   const item = recorded("101", "a bust");
   const scores = item.practice.attributes.scores.map(({ key: _, ...score }) => score);
@@ -467,7 +472,8 @@ const EVENING = {
     { key: "1", name: "Alex", player: 1, legs: 5, matches: 3, highest_visit: 140 },
     { key: "2", name: null, guest: 1, player: null, legs: 2, matches: 0, highest_visit: null },
     { key: "3", name: null, player: null, bot: true, legs: 2, matches: 1, highest_visit: null },
-    { key: "4", name: null, guest: 2, player: 2, legs: 0, matches: 0, highest_visit: null },
+    { key: "4", name: null, guest: 2, seat: 2, player: 2, legs: 0, matches: 0, highest_visit: null },
+    { key: "5", name: null, guest: 3, seat: 4, player: null, legs: 0, matches: 0, highest_visit: null },
   ],
   leaders: ["1", "gone"],
   tricks: [
@@ -487,7 +493,7 @@ test("the evening names its players, and those of the game among them", () => {
   const { evening, game } = made(changed(recorded("501", "a visit under way"), { evening: EVENING })).state;
   assert.deepEqual([evening.began, evening.lastVisit], [Date.UTC(2026, 11, 23, 19), Date.UTC(2026, 11, 23, 21)]);
   assert.deepEqual([evening.legs, evening.matches], [9, 4]);
-  const [alex, guest, bot, other] = evening.players;
+  const [alex, guest, bot, other, gone] = evening.players;
   assert.deepEqual(alex, {
     key: "1",
     name: "Alex",
@@ -505,6 +511,8 @@ test("the evening names its players, and those of the game among them", () => {
   assert.deepEqual([guest.name, guest.named, guest.player, guest.highestVisit], ["Guest 1", false, null, null]);
   // In the game, a guest is called as there.
   assert.deepEqual([other.name, other.named, other.player], ["Player 2", false, game.players[1]]);
+  // And also once the match is over.
+  assert.deepEqual([gone.name, gone.named, gone.player], ["Player 4", false, null]);
   assert.deepEqual([bot.name, bot.bot], ["Bot", true]);
   // Whoever is gone is nobody's name any more.
   assert.deepEqual(evening.leaders, [alex]);

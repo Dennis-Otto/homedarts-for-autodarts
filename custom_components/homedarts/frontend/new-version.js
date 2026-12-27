@@ -17,6 +17,11 @@ import { tournamentView } from "./tournament.js";
 const FOLDER = /^https?:\/\/[^/]+\/homedarts\/([^/]+)\//;
 export const cardsFolder = (url) => FOLDER.exec(url)?.[1] ?? null;
 const versionIn = (folder) => folder.replace(/-[^-]*$/, "");
+// The version of the cards of this page, such as 2.21.0, null where their address has none.
+export const cardsVersion = (url = import.meta.url) => {
+  const folder = cardsFolder(url);
+  return folder && versionIn(folder);
+};
 
 // `own` are the cards of this page, or those that Home Assistant had when it asked first where
 // their address doesn't say it, and `now` those that Home Assistant has; `stuck` says that loading

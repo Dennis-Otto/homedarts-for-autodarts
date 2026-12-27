@@ -25,10 +25,12 @@ const GLANCE = 2 * SMALL.tv;
 const PARTY = 4;
 // Less than this of a text says nothing any more.
 const HARDLY = 0.4;
-// A picture of a game that is wider than this has more than any screen shows, and one whose sides
-// differ by more than this part isn't square.
-const LARGE_PICTURE = 400;
+// A picture of a game that is wider than this has more than any screen shows, on the new game screen
+// of the card and on a page of the skin, and one whose sides differ by more than this part isn't square.
+const LARGE_PICTURE = { card: 400, page: 1000 };
 const SKEWED = 0.1;
+// Pictures of so many bytes, a still one, a moving one and all that move, take long to load.
+const LARGE_FILE = { still: 5e5, moving: 1e6, all: 10e6 };
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
 const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
 const LARGE_TEXT = 24;
@@ -48,6 +50,32 @@ const ADDRESSES = /\bhttps?:\/\/[^\s"'`)]+/g;
 // What each finding is worth: an error shows on somebody's scoreboard, a warning may, and a
 // hint is for the author to decide.
 const finding = (level, code, values = {}, at = {}) => ({ level, code, ...values, ...at });
+
+const skewed = (size) => size !== null && Math.abs(size.width - size.height) > SKEWED * size.width;
+const megabytes = (bytes) => Math.max(Math.round(bytes / 1e5) / 10, 0.1);
+
+// The width and the height of a picture or a film; null for one that doesn't load.
+async function sizeOf({ window: { document } }, address, film = false) {
+  if (!film) {
+    const image = Object.assign(document.createElement("img"), { src: address });
+    return image.decode().then(() => ({ width: image.naturalWidth, height: image.naturalHeight }), () => null);
+  }
+  const video = Object.assign(document.createElement("video"), { preload: "metadata" });
+  const size = await new Promise((resolve) => {
+    video.addEventListener("loadedmetadata", () => resolve({ width: video.videoWidth, height: video.videoHeight }));
+    video.addEventListener("error", () => resolve(null));
+    video.src = address;
+  });
+  video.removeAttribute("src");
+  video.load();
+  return size;
+}
+
+// A file, or null where another address doesn't hand it out, which shows it all the same.
+const fileOf = ({ window }, address) => window.fetch(address).then((answer) => answer.blob(), () => null);
+
+// Whether a drawing moves by itself, which nothing stops then.
+const MOVES = /<(?:animate|set)|@keyframes/;
 
 // The texts of a scene with their places on the screen, as somebody sees them.
 export function* textsOf(room, window) {
@@ -192,7 +220,7 @@ const soon = (stage) => new Promise((resolve) => stage.window.requestAnimationFr
 // the number of a target can also be a score. What a canvas shows, nobody can read here.
 function aimed(stage, move, aims) {
   const room = stage.scene();
-  const { target, note, shortNote, noteKind, mode } = room ? stage.cards[0]._look.shown.state.game : {};
+  const { target, note, shortNote, noteKind, mode } = (room && stage.cards[0]._look.shown.state.game) || {};
   if (noteKind !== "aim" || (!target && mode !== "bull_off")) return;
   const texts = [...textsOf(room, stage.window)].map(({ text }) => text);
   const words = [note, shortNote, ...(/\d+/.exec(target) ?? [])].map((one) => new RegExp(`(?<!\\w)${one.replace(/[^\w ]/g, "\\$&")}(?!\\w)`));
@@ -224,8 +252,10 @@ const tagOf = ({ localName, classList }) => `<${localName}${classList.length ? `
 // What everybody looks for on the TV, where a scene writes it smaller than a glance needs; where it
 // stands in several places, the largest counts.
 function* faint(stage, texts) {
-  const { up, note, sides } = stage.cards[0]._look.shown.state.game;
-  if (sides.length > PARTY) return;
+  const { game } = stage.cards[0]._look.shown.state;
+  // What a training plan brought is no game.
+  if (!game || game.sides.length > PARTY) return;
+  const { up, note } = game;
   for (const wanted of [up?.score, note].filter((one) => one !== null && one !== undefined)) {
     const found = texts.filter(({ text }) => text === String(wanted)).sort((one, other) => other.box.height - one.box.height);
     if (found.length && found[0].box.height >= SMALL.tv && found[0].box.height < GLANCE) yield found[0];
@@ -290,10 +320,15 @@ export const CHECKS = {
     let [scenes, slowest] = [0, 0];
     const aims = { first: null, wanted: 0, shown: 0 };
     for (const move of moves.keys()) {
-      const took = await draw(stage, { name, move, full: SIZES[size].full });
+      const at = { name, full: SIZES[size].full };
+      const took = await draw(stage, { ...at, move });
       if (stage.scene()) scenes += 1;
-      // The first drawing also makes the card.
-      if (move) slowest = Math.max(slowest, took);
+      // The first drawing also makes the card. One that takes long is drawn again: a busy moment
+      // of the computer isn't the skin's.
+      if (move && took > SLOW) {
+        await draw(stage, { ...at, move: move - 1 });
+        slowest = Math.max(slowest, Math.min(took, await draw(stage, { ...at, move })));
+      }
       found.push(...look(stage, { name, move }, { size, contrast: move === 4 }));
       aimed(stage, move, aims);
       // Something that moves gets a frame now and then.
@@ -318,20 +353,53 @@ export const CHECKS = {
     return found;
   },
 
-  // The pictures of the games, on the new game screen. The skin says itself which one didn't load.
+  // The pictures of the games, on the new game screen. The skin says itself which still one didn't load.
   async pictures(stage) {
     const found = [];
     const card = await shown(stage, { name: "501", move: 4, full: true });
     // Also where the skin has a page for a new game, which leads there.
     card._openNewGame(false);
-    for (const image of card.shadowRoot.querySelectorAll("img.game-picture")) {
-      await image.decode().catch(() => {});
-      const { naturalWidth: width, naturalHeight: height } = image;
-      const said = { value: image.dataset.picture, width, height };
-      if (Math.abs(width - height) > SKEWED * width) found.push(finding("warning", "picture_shape", said));
-      if (width > LARGE_PICTURE) found.push(finding("hint", "picture_large", said));
+    const { skin } = card._look;
+    const most = LARGE_PICTURE[Object.values(skin?.parts?.pages ?? {}).some((page) => page?.newGame) ? "page" : "card"];
+    const moving = [];
+    for (const { dataset } of card.shadowRoot.querySelectorAll("homedarts-picture")) {
+      const { picture: value } = dataset;
+      const own = card._look.picture(value);
+      const still = own && (await sizeOf(stage, own.still));
+      if (!still) {
+        // The card has given it up, or will in a moment. Of an address that can't be one, the skin hears.
+        if (own || card._look.unseen.has(value)) found.push(finding("warning", "picture_broken", { value }));
+        continue;
+      }
+      if (skewed(still)) found.push(finding("warning", "picture_shape", { value, ...still }));
+      if (still.width > most) found.push(finding("hint", "picture_large", { value, ...still, least: most / 2 }));
+      const file = await fileOf(stage, own.still);
+      const pair = own.moving && own.moving !== own.still;
+      const alone = !pair && (own.moving || (own.loose ? await card._look.movesAlone(own.still) : MOVES.test(await file?.text())));
+      if (alone) found.push(finding("hint", "moving_alone", { value }));
+      else if (file?.size > LARGE_FILE.still) found.push(finding("hint", "picture_heavy", { value, megabytes: megabytes(file.size) }));
+      if (!pair && !alone) continue;
+      if (pair) {
+        const size = await sizeOf(stage, own.moving, own.film);
+        if (!size) {
+          found.push(finding("warning", "moving_broken", { value }));
+          continue;
+        }
+        if (skewed({ width: size.width / still.width, height: size.height / still.height })) found.push(finding("warning", "moving_shape", { value, ...size }));
+      }
+      const bytes = (pair ? await fileOf(stage, own.moving) : file)?.size;
+      if (bytes === undefined) {
+        found.push(finding("hint", "moving_far", { value }));
+        continue;
+      }
+      moving.push({ value, bytes });
+      if (bytes > LARGE_FILE.moving) found.push(finding("hint", "moving_large", { value, megabytes: megabytes(bytes) }));
     }
-    return found;
+    if (!moving.length) return found;
+    const all = moving.reduce((sum, { bytes }) => sum + bytes, 0);
+    const [largest] = moving.sort((one, other) => other.bytes - one.bytes);
+    const sums = { count: moving.length, all: megabytes(all), value: largest.value, megabytes: megabytes(largest.bytes) };
+    return [...found, all > LARGE_FILE.all ? finding("hint", "moving_heavy", sums) : finding("note", "moving_size", sums)];
   },
 
   // Every page of the skin over a game, with long names and with names that are HTML. One that
@@ -344,8 +412,13 @@ export const CHECKS = {
       if (!room) continue;
       const where = { name: at.name, move: at.move, long: true, page };
       found.push(...look(stage, where, { size, contrast: size === "tv", room }));
-      // Escape closes a page as well, and a touch screen has none.
-      if (!room.querySelector("button, [role=button], input, a")) found.push(finding("warning", "no_button", {}, { ...where, size }));
+      // Escape closes a page as well, and a touch screen has none. Of another button, nobody knows
+      // from outside whether it closes the page. An introduction goes with the first dart.
+      const { pages } = stage.cards[0]._look;
+      const { closing, others } = pages.ways(pages.open);
+      if (!closing.length && !pages.known[page].intro) {
+        found.push(others.length ? finding("hint", "no_close", { value: page }) : finding("warning", "no_button", {}, { ...where, size }));
+      }
       room = await turned(stage, { ...at, names: HOSTILE, page });
       stage.heard = stage.heard.filter(({ level }) => level === "error");
       if (room?.querySelector(`[${MARK}]`)) found.push(finding("error", "unsafe", {}, { name: at.name, move: at.move, page }));
@@ -468,7 +541,8 @@ export function emptyField(text) {
   return value === "NaN" ? finding("warning", "no_number", { value, tag }) : { unsure: true };
 }
 
-const LEVELS = ["error", "warning", "hint"];
+// A note only tells what is good to know, and complains about nothing.
+const LEVELS = ["error", "warning", "hint", "note"];
 
 // The findings as somebody reads them: the worst first, and what shows in many places once,
 // with the first place and the number of all.

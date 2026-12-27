@@ -100,7 +100,7 @@ A TV beside the tablet can be the stage while the tablet keeps the score. The [a
 
 It shows nothing but the big moments, with their films, and where a moment has no film, its confetti with large words: *180 · Alex*. On a dashboard of your own, the option `show_only: true` of the scoreboard card does the same. For a calm tablet beside it, choose *Celebrate with: Nothing* in the [settings](#settings); the TV goes on celebrating.
 
-A TV with a Chromecast shows the films through [Home Assistant Cast](scoreboard.md#on-a-tv-with-home-assistant-cast) without their sound, as nobody can tap there.
+A TV with a Chromecast shows the films through [Home Assistant Cast](scoreboard.md#on-a-tv-with-home-assistant-cast) without their sound, as nobody can tap there. With a [speaker of your home](speakers.md) and the caller on, the sound comes from the speaker.
 
 ## Heartbeat before the last dart
 

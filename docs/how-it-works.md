@@ -350,6 +350,7 @@ The camera entities relay the live stream of Board Manager 2 to at most two view
 
 - **Local mode** talks only to the Board Manager in your network. The integration sends nothing to the internet.
 - **Search for boards** asks `discover.autodarts.com`, the public Autodarts discovery service, once when you use it. The service sees your public IP address and returns the boards registered from it.
+- **[Voices from others](scoreboard.md#voices-from-others)** come from GitHub, only when you tap. GitHub sees your public IP address and which voice you load, without a login, a name or anything about your games.
 - **The optional online bridge** only receives: the browser extension Tools for Autodarts calls Home Assistant with the moments of an online match, by default only from your home network. It sends nothing anywhere. [Online matches](online-matches.md).
 - **Board secrets** are dropped as soon as they are read and are never stored, logged or shown: the board API key, TLS keys, camera device paths and similar configuration.
 - **Diagnostics** redact the board ID, host and player names. The connection history in them holds counts, kinds of errors and durations, but no addresses or error messages.

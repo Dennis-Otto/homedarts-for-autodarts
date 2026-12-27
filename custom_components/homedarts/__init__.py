@@ -41,19 +41,23 @@ from .const import (
     DOMAIN,
     PLATFORMS,
 )
+from .deleted_packs import async_clean_packs
 from .errors import AutodartsApiError
 from .games_coordinator import AutodartsGamesCoordinator, board_deleted
 from .local_api import AutodartsLocalClient
 from .local_coordinator import ISSUES, AutodartsLocalCoordinator
 from .manual_coordinator import AutodartsManualCoordinator
 from .online import async_setup_bridge
+from .pack_recording import async_bring_back
 from .report import BoardReports
 from .runtime import AutodartsConfigEntry, AutodartsRuntimeData
 from .sensor import SYSTEM_SENSORS
 from .services import async_setup_services
 from .shipped_blueprints import async_install_blueprints
+from .speaker_api import async_setup_speakers
 from .storage import TrainingStore
 from .voice_names import async_load_names, async_remove_names
+from .voice_notices import async_forget_notices, async_watch_voices
 from .voice_recorder import async_follow_players
 from .voice_takes import takes
 from .websocket import async_setup_websocket
@@ -78,7 +82,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_load_names(hass)
     async_setup_services(hass)
     async_setup_websocket(hass)
+    await async_setup_speakers(hass)
+    await async_bring_back(hass)
+    async_clean_packs(hass)
     await async_install_blueprints(hass)
+    async_watch_voices(hass)
     # The repair of what still uses the former name of the integration follows
     # the user's changes from one start to the next.
     async_at_started(hass, takeover.async_check_references)
@@ -285,6 +293,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -
         await async_remove_card_resources(hass)
         await async_remove_names(hass)
         await takes(hass).async_remove()
+        async_forget_notices(hass)
 
 
 def _delete_issues(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -21,6 +21,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts.card import (
     FRONTEND,
+    STRATEGY,
     _accepts_gzip,
     _load,
     async_add_card_resources,
@@ -31,11 +32,14 @@ from custom_components.homedarts.card_bundle import (
     PICTURES,
     SHOW,
     SKINS,
+    SOUND_PAGE,
     TRICKS,
     bundle,
 )
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.sensor import AutodartsVisitSensor
+from custom_components.homedarts.speaker_api import BringView
+from custom_components.homedarts.speakers import SpeakerView
 
 from .local_helpers import STATE, entity_id, setup_local
 
@@ -218,16 +222,18 @@ FILES = {
     if path.is_file()
 }
 SOUNDS = {name: content for name, content in FILES.items() if name.endswith(".mp3")}
-# What a browser gets of them: six modules, of which four only where they are needed: with
+# What a browser gets of them: seven modules, of which five only where they are needed: with
 # something to show at the big moments, with the first trick, with the first new game screen,
-# or with a look of somebody else; and the sounds of the crowd, each when it is heard.
+# with a look of somebody else or with the page "Sound & show"; and the sounds of the crowd,
+# each when it is heard.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
     SHOW: bundle(FILES, SHOW),
     TRICKS: bundle(FILES, TRICKS),
     PICTURES: bundle(FILES, PICTURES),
+    SOUND_PAGE: bundle(FILES, SOUND_PAGE),
     SKINS: bundle(FILES, SKINS),
-    "homedarts-strategy.js": FILES["homedarts-strategy.js"],
+    STRATEGY: bundle(FILES, STRATEGY),
     **SOUNDS,
 }
 # The texts of one language.
@@ -416,7 +422,9 @@ async def test_card_is_skipped_without_web_frontend(hass):
     with patch("custom_components.homedarts.card.add_extra_js_url") as add_js:
         assert await async_setup_component(hass, "homedarts", {})
     hass.http.async_register_static_paths.assert_not_called()
-    hass.http.register_view.assert_not_called()
+    # The speakers fetch their sounds without it, and that is all there is.
+    views = [type(call.args[0]) for call in hass.http.register_view.call_args_list]
+    assert views == [SpeakerView, BringView]
     add_js.assert_not_called()
 
 
@@ -471,7 +479,17 @@ async def test_a_page_that_stays_open_hears_which_cards_there_are(hass, hass_ws_
 
 def test_the_module_of_every_page_stays_small():
     """Every page of every user parses it, so it must not grow into a second card."""
-    assert len(SERVED["homedarts-strategy.js"]) < 20_000
+    assert len(SERVED[STRATEGY]) < 20_000
+
+
+def test_the_module_of_every_page_comes_without_its_comments():
+    lines = [line.strip() for line in SERVED[STRATEGY].decode().splitlines()]
+    comments = [line for line in lines if line.startswith(("//", "/*"))]
+    assert comments == [f"// {STRATEGY}"]
+    # What it says is all there, in its order.
+    source = iter(line.strip() for line in FILES[STRATEGY].decode().splitlines())
+    assert all(line in source for line in lines[1:])
+    assert len(SERVED[STRATEGY]) < 0.85 * len(FILES[STRATEGY])
 
 
 CAST = "https://cast.home-assistant.io"

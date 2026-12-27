@@ -146,7 +146,8 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 - Eine Anzeigetafel für Tablet oder Fernseher, auch über Chromecast, lesbar vom Abwurf aus, mit einer [Vollbild-Taste](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#vollbild), die den Bildschirm anlässt
 - Eine Spielauswahl, um Spiel, Spieler und Format direkt am Board zu wählen oder ein Turnier zu starten
-- Ein Caller, der das Spiel über den Browser des Bildschirms ansagt und auch außer den Zahlen etwas zu sagen hat, von nett bis ohne Filter, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst, und für blinde und sehbehinderte Spieler jeden Dart, den Checkout-Weg und das nächste Ziel
+- Ein Caller, der das Spiel über den Browser des Bildschirms ansagt, das Ende eines Matches mit Stille, Publikum und einer Band inszeniert und auch außer den Zahlen etwas zu sagen hat, von nett bis ohne Filter, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst, und für blinde und sehbehinderte Spieler jeden Dart, den Checkout-Weg und das nächste Ziel
+- [Ton & Show](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#ton-und-show), eine Seite am Board für die Lautstärke, die Stimmung heute Abend, die Stimme, die Effekte und das Aussehen, jedes mit einer Probe
 - Ein Ruhemodus mit Bestenliste, Bestleistungen, den Darts von heute und einer Uhr
 - [Eigene Filme](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) für die 180, den Game Shot oder das Match, über den ganzen Bildschirm wie im Bowlingcenter, und ein zweiter Bildschirm dafür
 - [Partyspaß](https://dennis-otto.github.io/homedarts-for-autodarts/de/tricks.html) für jeden: ein kleines bewegtes Bild für drei Doppel, für die nächste 26 oder für die beste Aufnahme bisher, für Anfänger so oft wie für starke Spieler
@@ -259,6 +260,7 @@ HomeDarts ersetzt die Autodarts-App nicht: Online spielst du weiter dort, und Ho
 
 - [Spiele und Regeln](https://dennis-otto.github.io/homedarts-for-autodarts/de/games.html): alle Spiele im Überblick, vier Wege, eines zu starten, Matches, Teams, Handicaps, das Ausbullen, die Match-Zusammenfassung, Turniere und die Regeln von X01, den Cricket-Spielen, den Partyspielen und den Trainingsspielen
 - [Anzeigetafel am Board](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html): ein Tablet oder Fernseher neben dem Board: Einrichtung, Quer- und Hochformat, Spielauswahl, Turniere, Caller und Ruhemodus
+- [Der Ton aus deinen Lautsprechern](https://dennis-otto.github.io/homedarts-for-autodarts/de/speakers.html): Caller, Publikum und Filme aus einem HomePod, einem Sonos oder einem Chromecast, und wie spät jeder davon ist
 - [Filme für die großen Momente](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html): deine eigenen Clips für die 180, den Game Shot oder das Match auf der Anzeigetafel, Schritt für Schritt
 - [Partyspaß](https://dennis-otto.github.io/homedarts-for-autodarts/de/tricks.html): kleine Überraschungen für jeden, etwa drei Doppel, wieder einmal 26 oder die beste Aufnahme bisher, und wie oft sie kommen
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/de/skins.html): ein anderes Aussehen für die Anzeigetafel: wählen, installieren, und alles, was ein eigener kann

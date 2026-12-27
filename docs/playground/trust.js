@@ -7,7 +7,7 @@
 import { SIZES } from "./check.js";
 import { FINDINGS, GAMES, SIDES, TEXT } from "./texts.js";
 
-const LEVELS = ["error", "warning", "hint"];
+const LEVELS = ["error", "warning", "hint", "note"];
 const TYPES = ["select", "switch", "number", "color", "text"];
 // A skin has a few of each; more is no skin, and would only make the page slow.
 const [MOST, LONGEST, FINDINGS_MOST] = [50, 400, 5000];
@@ -57,7 +57,7 @@ export function messageFrom(value) {
     side: own(SIDES.en, said.side) ? said.side : undefined,
     long: said.long === true || undefined,
     ...Object.fromEntries(["text", "value", "tag", "around", "what", "file", "language", "setting", "page"].map((key) => [key, text(said[key])])),
-    ...Object.fromEntries(["line", "column", "move", "pixels", "least", "contrast", "ms", "width", "height"].map((key) => [key, number(said[key])])),
+    ...Object.fromEntries(["line", "column", "move", "pixels", "least", "contrast", "ms", "width", "height", "megabytes", "all", "count"].map((key) => [key, number(said[key])])),
     settings: settings && filled(Object.fromEntries(Object.entries(record(settings)).slice(0, MOST).map(([key, one]) => [key, plain(one)]))),
   });
 }

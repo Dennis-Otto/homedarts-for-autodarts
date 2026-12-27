@@ -1953,6 +1953,7 @@ class PartyMode(MatchMode):
                     "sets": item.sets,
                     "match_legs": item.match_legs,
                     "key": match.key(index),
+                    **match._seat(index),
                     **details[index],
                     **({"playoff_points": shots[index]} if shots else {}),
                 }

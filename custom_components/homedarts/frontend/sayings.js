@@ -8,16 +8,23 @@
 // They come with the first saying: a caller who has nothing to say needs none.
 const books = new Map();
 
-export function sayingBook(hass, device, lang) {
-  if (!books.has(lang)) {
-    const asked = hass
-      .callWS({ type: "homedarts/sayings", device_id: device, language: lang })
-      .then(({ sayings }) => new Map(sayings.map((saying) => [saying.id, saying])));
-    books.set(lang, asked);
-    // Without an answer, the next one asks again.
-    asked.catch(() => books.delete(lang));
-  }
-  return books.get(lang);
+function sayingBook(hass, device, lang) {
+  const asked = hass
+    .callWS({ type: "homedarts/sayings", device_id: device, language: lang })
+    .then(({ sayings }) => new Map(sayings.map((saying) => [saying.id, saying])));
+  books.set(lang, asked);
+  // Without an answer, the next one asks again.
+  asked.catch(() => books.delete(lang));
+  return asked;
+}
+
+// A saying by its identifier. While children play along, a board tells only the nice ones: one that
+// is missing is asked for once more. One without words in this language has no identifier here.
+export async function sayingIn(hass, device, lang, id) {
+  if (!id) return null;
+  const known = books.get(lang);
+  const saying = known && (await known).get(id);
+  return saying ?? (await sayingBook(hass, device, lang)).get(id);
 }
 
 // A connection that was away for a while tells everything at once when it is back. So many

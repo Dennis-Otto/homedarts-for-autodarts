@@ -207,7 +207,13 @@ def test_home_assistant_keeps_the_client_where_it_is_looked_for():
     assert {word.arg for word in calls[0].keywords} == {
         *("text", "voice_id", "voice_settings", "model_id"),
     }
+    # Without a voice, it speaks with the one of its options.
+    assert "default_voice_id = config_entry.options[CONF_VOICE]" in speech
+    assert (
+        f'CONF_VOICE = "{elevenlabs.CONF_VOICE}"' in (SOURCE / "const.py").read_text()
+    )
     assert "await client.models.list()" in setup
+    assert "await client.voices.get_all()" in setup
 
 
 def test_home_assistant_takes_the_voice_and_the_model_with_each_sentence():
@@ -363,6 +369,7 @@ async def test_without_the_client_the_engine_gets_the_model_and_the_tags(
     engine,  # noqa: F811
 ):
     """As when Home Assistant changes what it keeps: nothing breaks."""
+    voices = client.entry.runtime_data.voices
     client.entry.runtime_data = SimpleNamespace(client=object())
     socket = await hass_ws_client(hass)
     say = [{"text": "180", "mood": "shout"}]
@@ -379,7 +386,7 @@ async def test_without_the_client_the_engine_gets_the_model_and_the_tags(
     odds = (client.get, lambda voice_id: None, lambda voice_id, **how: None, whole)
     for number, odd in enumerate(odds):
         client.text_to_speech = SimpleNamespace(convert=odd)
-        client.entry.runtime_data = SimpleNamespace(client=client)
+        client.entry.runtime_data = SimpleNamespace(client=client, voices=voices)
         say = [{"text": str(number), "mood": "shout"}]
         answer = await ask(socket, "voice_sample", language="de", voice=voice, say=say)
         assert answer["success"] is True, answer
@@ -593,7 +600,7 @@ def test_the_errors_of_elevenlabs_in_its_words():
         HomeAssistantError(ApiError(402, code="insufficient_credits")),
     ):
         assert isinstance(explained(error), OutOfCreditsError)
-    paid = ApiError(403, code="voice_access_denied", message="Not for free users")
+    paid = ApiError(403, code="model_access_denied", message="Not for free users")
     assert str(explained(paid)) == "Not for free users"
     assert str(explained(HomeAssistantError("off"))) == "off"
     empty = OutOfCreditsError()

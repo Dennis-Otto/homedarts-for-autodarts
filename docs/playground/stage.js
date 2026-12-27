@@ -189,6 +189,7 @@ export class Stage {
     this.heard = [];
     this.blanks.clear();
     await this.execute(main);
+    this.askPictures();
     return this.skins();
   }
 
@@ -205,6 +206,16 @@ export class Stage {
       document.head.append(script);
     });
     script.remove();
+  }
+
+  // No game shows the picture of a skin, so one that isn't there would show only in the list of the looks.
+  askPictures() {
+    for (const id of new Set(this.pushed)) {
+      const skin = this.registry.known.get(id);
+      if (skin?.from && typeof skin.picture === "string" && !skin.picture.startsWith("data:")) {
+        this.registry.get(this.registry.address(skin, skin.picture)).catch(() => {});
+      }
+    }
   }
 
   // What the page has to know of the skins that the file pushed: their names and settings.
@@ -230,7 +241,8 @@ export class Stage {
     while (this.cards.length > shown.length) this.cards.pop().remove();
     const hass = this.hass(shown, view);
     shown.forEach((_, place) => {
-      const config = { type: `custom:${TAG}`, device_id: this.boards[place].id, full_height: full && !second, keypad, skin };
+      // Nothing answers what somebody would choose behind that button.
+      const config = { type: `custom:${TAG}`, device_id: this.boards[place].id, full_height: full && !second, keypad, sound_button: false, skin };
       if (settings) config[`skin_${skin}`] = settings;
       // Without what the card itself celebrates, for a picture of the skin.
       if (quiet) config.celebrations = false;
@@ -302,8 +314,9 @@ export class Stage {
     if (part !== "files") this.heard = [];
     for (const skin of this.registry.known.values()) skin.failures.clear();
     const found = await CHECKS[part](this, rest);
-    // The registry says of each slow drawing how long it took; the check says it once a game.
-    const heard = this.heard.filter(({ text }) => !/^a drawing of /.test(text));
+    // The registry says of each slow drawing how long it took; the check says it once a game. And of a
+    // picture that doesn't load, the check says what to do.
+    const heard = this.heard.filter(({ text }) => !/^(?:a drawing of |didn't load the (?:moving )?picture of )/.test(text));
     this.heard = [];
     this.show(before);
     this.checking = false;

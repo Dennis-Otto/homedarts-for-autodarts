@@ -15,6 +15,7 @@ from custom_components.homedarts.card_bundle import (
     PICTURES,
     SHOW,
     SKINS,
+    SOUND_PAGE,
     TRICKS,
     bundle,
 )
@@ -28,7 +29,13 @@ FILES = {
 }
 SOURCES = {name: content.decode() for name, content in FILES.items()}
 # The folder of each module that a page loads besides the cards; all other files are theirs.
-FOLDERS = {SHOW: "show/", SKINS: "skins/", TRICKS: "tricks/", PICTURES: "pictures/"}
+FOLDERS = {
+    SHOW: "show/",
+    SKINS: "skins/",
+    TRICKS: "tricks/",
+    SOUND_PAGE: "sound/",
+    PICTURES: "pictures/",
+}
 
 
 def module_of(name: str) -> str:
@@ -143,6 +150,7 @@ def test_no_name_stands_for_two_things_in_a_module(entry):
         (SHOW, {"shows"}),
         (TRICKS, {"tricks"}),
         (PICTURES, {"pictureOf"}),
+        (SOUND_PAGE, {"sounds"}),
         (SKINS, {"looks"}),
     ],
 )
@@ -173,8 +181,10 @@ def test_the_card_module_makes_the_elements_of_its_files(tmp_path):
     assert result.returncode == 0, result.stderr
     joined, apart = json.loads(result.stdout)
     assert joined == apart
-    # Seven cards, the strategy with its editor, and the voice of the caller in a form.
-    assert len(joined) == 11
+    # Seven cards, the strategy by its name of before and by that of a new dashboard, its
+    # editor, and four fields of a form: the voice of the caller, his sayings, his speakers
+    # and what is chosen elsewhere.
+    assert len(joined) == 14
 
 
 @each_module
@@ -194,13 +204,17 @@ def test_the_skins_run_as_one_module(tmp_path):
     """The page of a look that somebody chose would stay empty for a slip in it."""
     (tmp_path / "skins.mjs").write_text(JOINED[SKINS], "utf-8")
     script = (
+        "globalThis.HTMLElement = class {};\n"
+        "const elements = new Map();\n"
         "globalThis.window = { location: { search: '' }, addEventListener() {},\n"
-        "  matchMedia: () => ({}), homedartsSkins: [] };\n"
+        "  matchMedia: () => ({}), homedartsSkins: [],\n"
+        "  customElements: { get: (name) => elements.get(name),\n"
+        "    define: (name, one) => elements.set(name, one) } };\n"
         "const { looks } = await import(process.argv[1]);\n"
-        "const { registry } = looks({});\n"
+        "const { registry } = looks({ cardsVersion: () => '2.24.1' });\n"
         "window.homedartsSkins.push({ id: 'chalk', name: 'Chalk', version: '1', api: 1,\n"
         "  issues: 'https://example.com' });\n"
-        "process.stdout.write([...registry.known.keys()].join());"
+        "process.stdout.write([...registry.known.keys(), ...elements.keys()].join());"
     )
     result = subprocess.run(
         [
@@ -213,7 +227,39 @@ def test_the_skins_run_as_one_module(tmp_path):
         capture_output=True,
         encoding="utf-8",
     )
-    assert (result.stdout, result.stderr, result.returncode) == ("chalk", "", 0)
+    assert (result.stdout, result.stderr, result.returncode) == (
+        "chalk,homedarts-picture",
+        "",
+        0,
+    )
+
+
+@pytest.mark.skipif(NODE is None, reason="the cards run in Node")
+def test_the_page_of_sound_and_show_runs_as_one_module(tmp_path):
+    """The button would say that something didn't work for a slip in it."""
+    (tmp_path / "sound.mjs").write_text(JOINED[SOUND_PAGE], "utf-8")
+    script = (
+        "globalThis.HTMLElement = class {};\n"
+        "const { sounds } = await import(process.argv[1]);\n"
+        "const { words, open } = sounds({});\n"
+        "process.stdout.write([words.de.sound_calm, typeof open].join());"
+    )
+    result = subprocess.run(
+        [
+            NODE or "node",
+            "--input-type=module",
+            "-e",
+            script,
+            (tmp_path / "sound.mjs").as_uri(),
+        ],
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert (result.stdout, result.stderr, result.returncode) == (
+        "Ruhig,function",
+        "",
+        0,
+    )
 
 
 @pytest.mark.skipif(NODE is None, reason="the cards run in Node")

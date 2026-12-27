@@ -384,6 +384,7 @@ const clips = () => {
       ),
     connection: {
       subscribeMessage: async (told, message) => {
+        if (message.type === "homedarts/speaker") return () => {};
         const one = { told, message };
         heard.push(one);
         return () => heard.splice(heard.indexOf(one), 1);
@@ -1052,4 +1053,30 @@ test("a film for a best plays for the visit or the leg that sets it, where the l
   assert.deepEqual(await plays("a 180", 3, "180", "personal_best"), ["personal_best", "personal_best", true]);
   assert.deepEqual(await plays("a checkout", 2, "leg_won", "personal_best"), ["leg_won", "leg_won", true]);
   assert.deepEqual(await plays("a checkout", 2, "personal_best"), ["leg_won", "personal_best", true]);
+});
+
+test("a film goes to the speaker of the board with its sound, and is silent where the caller is off for everybody", async (t) => {
+  const context = new Audio();
+  Object.assign(callerAudio, { unlocked: true, context });
+  t.after(() => Object.assign(callerAudio, { unlocked: false, context: null }));
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  let heard;
+  const shows = [];
+  const told = { muted: false };
+  t.mock.getter(page.card._showtime, "speaker", () => ({
+    told,
+    show: (sound, key) => {
+      shows.push([sound.address, key.split(" ").slice(0, 2)]);
+      return { begins: new Promise((resolve) => (heard = resolve)), stop() {} };
+    },
+  }));
+  page.next();
+  assert.deepEqual(shows, [["/media/180.mp4?authSig=x", [DEVICE, "visit"]]]);
+  assert.equal(page.playing(), null);
+  told.muted = true;
+  heard(false);
+  await settled();
+  say(page.layer().shadowRoot.querySelector("video"), "playing");
+  await settled();
+  assert.equal(context.played.length, 0);
 });

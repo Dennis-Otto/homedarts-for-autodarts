@@ -320,7 +320,8 @@ variables:
     {{ (by_name and (trigger.to_state | default(example)).attributes.get('bot_name') or bot_label)
        | regex_replace('[{}%#\x00-\x1f]+', '') | trim }}
   who: >-
-    {{ bot_name if bot else name if name else (label ~ ' ' ~ player if players > 1 else '') }}
+    {% set number = (trigger.to_state | default(example)).attributes.get('place', player) %}
+    {{- bot_name if bot else name if name else (label ~ ' ' ~ number if players > 1 else '') }}
   # The team of the player in a team match, when both partners have a name.
   team: >-
     {{ ((trigger.to_state | default(example)).attributes.get('team_name') or '')

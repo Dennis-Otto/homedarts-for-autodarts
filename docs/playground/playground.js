@@ -19,7 +19,7 @@ import { Screen } from "./screen.js";
 
 const SKINS = ["first", "chalk", "midnight"];
 const CARD_LANGUAGES = { en: "English", de: "Deutsch", nl: "Nederlands", fr: "Français", es: "Español" };
-const SKIN_FILES = { chalk: ["kalam.woff2"] };
+const SKIN_FILES = { chalk: ["kalam.woff2", "homedarts-chalk.webp"], midnight: ["homedarts-midnight.webp"] };
 const DOCS = "https://dennis-otto.github.io/homedarts-for-autodarts/";
 
 // How long a dart, and an empty board, stay before the next move, and how long a moment shows
@@ -726,8 +726,9 @@ export class Playground {
     const { list, stopped } = findings;
     const count = (level) => list.filter((one) => one.level === level).length;
     const [errors, warnings, hints] = ["error", "warning", "hint"].map(count);
-    const said = list.length ? this.text("result", { errors, warnings, hints }) : this.text("passed");
-    el.verdict.textContent = stopped ? `${this.text("result_stopped")} ${list.length ? said : ""}` : said;
+    const some = errors + warnings + hints > 0;
+    const said = some ? this.text("result", { errors, warnings, hints }) : this.text("passed");
+    el.verdict.textContent = stopped ? `${this.text("result_stopped")} ${some ? said : ""}` : said;
     el.verdict.className = errors + warnings || stopped ? "" : "good";
     el.copytext.hidden = !list.length;
     el.findings.replaceChildren(
@@ -749,14 +750,15 @@ export class Playground {
   }
 
   // The findings as text, for a chat or an issue.
-  findingsText(language = this.language) {
-    return this.findings.list.map((one) => `- ${wordsFor(one, language)} (${this.placeOf(one)})`).join("\n");
+  findingsText(language = this.language, list = this.findings.list) {
+    return list.map((one) => `- ${wordsFor(one, language)} (${this.placeOf(one)})`).join("\n");
   }
 
   // For an AI: the rules with their address, what the skin is now, and what is wrong with it.
   forAi() {
     const found = this.said.map((one) => `- ${wordsFor(one, "en")}`);
-    if (this.findings?.list.length) found.push(this.findingsText("en"));
+    const wrong = this.findings?.list.filter(({ level }) => level !== "note") ?? [];
+    if (wrong.length) found.push(this.findingsText("en", wrong));
     return [
       "I am making a skin for the scoreboard of HomeDarts for Autodarts, a card for Home Assistant. I don't write the code myself: you do.",
       `First read the rules, the types and the examples: ${DOCS}skins/homedarts-skins.txt`,

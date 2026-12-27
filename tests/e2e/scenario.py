@@ -120,7 +120,7 @@ WARNING_RECORD = re.compile(
 FRONTEND = MANIFEST.parent / "frontend"
 # The folders of it that are modules of their own beside that of the cards, and the file of the
 # pictures of the games.
-PARTS = ("skins", "show", "tricks", "pictures")
+PARTS = ("skins", "show", "tricks", "pictures", "sound")
 
 # Unique ID suffix -> platform of the entities a three-camera board must create.
 ENTITIES = {
@@ -1709,10 +1709,11 @@ class Scenario:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
-        language, and is compressed but on no page yet. Four modules beside it hold what
+        language, and is compressed but on no page yet. Five modules beside it hold what
         draws the skins, what plays at the big moments, the pictures of party fun and those
-        of the games, and the sounds of the crowd are files of their own. The small module
-        is a dashboard resource too, which Home Assistant Cast loads from its own origin."""
+        of the games, and the page "Sound & show", and the sounds of the crowd are files of
+        their own. The small module is a dashboard resource too, which Home Assistant Cast
+        loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
             path.relative_to(FRONTEND).as_posix(): path.read_bytes()
@@ -1769,10 +1770,12 @@ class Scenario:
             encoding == "gzip" and sent < len(source.encode()) * 0.3,
             f"{url} sent with {sent} bytes, encoded as {encoding}",
         )
-        check(
-            '"ll-strategy-dashboard-homedarts"' in sources[strategy_url],
-            "The strategy module defines no strategy",
-        )
+        # The strategy of the dashboards there are, and that of a new one.
+        for name in ("ll-strategy-dashboard-", '"homedarts"', '"homedarts-dashboard"'):
+            check(
+                name in sources[strategy_url],
+                f"The strategy module has no {name} in it",
+            )
         for element in (
             "homedarts-card",
             "homedarts-training-card",

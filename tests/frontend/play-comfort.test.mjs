@@ -966,6 +966,7 @@ test("the bot's seat on the new game screen", async () => {
   $(card, '[data-lobby="bot_mood"][data-value="tough"]').click();
   // A game of one player and the bot is a match: legs and sets, and the bull-off; X01
   // has its round limit besides.
+  $(card, ".more-options").click();
   assert.equal($$(card, ".stepper").length, 3);
   // It plays the party games, too, but the training games have no seat for it.
   $(card, '[data-lobby="game"][data-value="shanghai"]').click();

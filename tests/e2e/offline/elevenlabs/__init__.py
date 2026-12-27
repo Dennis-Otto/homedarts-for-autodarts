@@ -19,7 +19,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from elevenlabs import AsyncElevenLabs
-from elevenlabs.types import Voice
+from elevenlabs.types import Voice, VoiceSharingResponse
 
 MODELS = [
     {"model_id": "eleven_v4", "name": "Eleven v4", "price": 1.0},
@@ -83,7 +83,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             api_key="stand-in", httpx_client=httpx.AsyncClient(transport=transport)
         ),
         voices=[
-            Voice(voice_id=voice, name=name, labels={"use_case": use})
+            Voice(
+                voice_id=voice,
+                name=name,
+                labels={"use_case": use},
+                category="professional",
+                # From the library: the ones without this are switched off.
+                sharing=VoiceSharingResponse(enabled_in_library=True, status="enabled"),
+            )
             for voice, name, use in VOICES
         ],
     )

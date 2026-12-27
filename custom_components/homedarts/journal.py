@@ -164,6 +164,9 @@ def _player(saved: object) -> dict[str, Any]:
             player["bot_name"] = bot_name
     if (team := data.get("team")) in (1, 2) and type(team) is int:
         player["team"] = team
+    # What a player without a name was called, once somebody had left before them.
+    if place := _count(data.get("place")):
+        player["place"] = place
     # Legs won in the whole match; matches before version 1.6 do not know them.
     if type(data.get("match_legs")) is int:
         player["match_legs"] = _count(data["match_legs"])
@@ -214,13 +217,13 @@ def duration_minutes(entry: dict[str, Any]) -> float:
 
 
 def player_label(player: dict[str, Any], index: int) -> str:
-    """A player's name, "Alex (Bot)" for the bot, or the seat of a player without a
+    """A player's name, "Alex (Bot)" for the bot, or the number of a player without a
     name."""
     if player.get("bot"):
         first = player.get("bot_name")
         return f"{first} ({BOT_LABEL})" if first else BOT_LABEL
     name: str | None = player["name"]
-    return name or f"#{index + 1}"
+    return name or f"#{player.get('place', index + 1)}"
 
 
 def player_results(entry: dict[str, Any]) -> list[dict[str, Any]]:

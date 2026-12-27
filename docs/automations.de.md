@@ -134,7 +134,7 @@ Die Integration vergleicht, was ein Blueprint tut, nicht seine Kommentare oder s
 
 - **Dart caller:** sagt jede Aufnahme an, in jedem Spiel am Board, etwa auch bei einem Online-Match. Während ein [Übungsspiel](entities.de.md#übungsspiel) der Integration läuft, schweigt er, damit er dem Übungs-Caller nie ins Wort fällt. Schalte *Stay silent in practice games* aus, wenn du den Übungs-Caller nicht nutzt.
 - **Practice caller:** sagt an, worauf es im Übungsspiel ankommt: Rest, Überwerfen, Game shot und auf Wunsch das Ausbullen.
-- **Caller der Anzeigetafel:** Die [Anzeigetafel](scoreboard.de.md#der-caller) sagt Aufnahmen und Übungsspiel mit einer Stimme an, über den Browser des Bildschirms am Board. Dafür brauchst du keine Lautsprecher in Home Assistant.
+- **Caller der Anzeigetafel:** Die [Anzeigetafel](scoreboard.de.md#der-caller) sagt Aufnahmen und Übungsspiel mit einer Stimme an, über den Browser des Bildschirms am Board, oder mit Publikum und Filmen über [die Lautsprecher deines Zuhauses](speakers.de.md). Die Seite der Anzeigetafel muss dafür offen sein.
 
 Alle drei sprechen ohne jede Einstellung die Sprache von Home Assistant, Deutsch, Englisch, Niederländisch, Französisch und Spanisch, und alle drei können mit einem Voice-Pack aus aufgenommenen Sounds ansagen, etwa einem von darts-caller: siehe [Voice-Packs der Caller](#voice-packs-der-caller) und [der Anzeigetafel](scoreboard.de.md#voice-packs).
 
@@ -406,7 +406,7 @@ Im Einzelnen:
 - **Also for the bot:** Ein Leg oder Match, das der Bot im Team-Match gewinnt, spielt immer, weil sein Partner am Board es mitgewinnt.
 - **Pause the detection during effects:** Das Tagesziel pausiert sie nie, weil es mitten in einer Aufnahme erreicht wird, und ebenso wenig ein neuer bester Schnitt einer Session, der kommt, wenn eine Trainingssession endet.
 
-Die Aktionen können `moment` (`game_start`, `maximum`, `high_finish`, `bust`, `leg`, `match`, `personal_best`, `daily_goal`, `bull_off`, `achievement`, `tournament`, `takeout` oder `board_clear`), `who` (der Name des Spielers, das Wort für den Bot oder „Player 2“; leer beim Start eines Spiels), `player`, `score` (einer 180), `checkout` (eines gewonnenen Legs) und `trigger.to_state.attributes` für alle Details des [Board-Ereignisses](entities.de.md#board-ereignisse) nutzen. Siehe [Lichtshow mit WLED und anderem Licht](#lichtshow-mit-wled-und-anderem-licht).
+Die Aktionen können `moment` (`game_start`, `maximum`, `high_finish`, `bust`, `leg`, `match`, `personal_best`, `daily_goal`, `bull_off`, `achievement`, `tournament`, `takeout` oder `board_clear`), `who` (der Name des Spielers, das Wort für den Bot oder „Player 2“; leer beim Start eines Spiels), `player` (die [Nummer des Platzes](entities.de.md#board-ereignisse)), `score` (einer 180), `checkout` (eines gewonnenen Legs) und `trigger.to_state.attributes` für alle Details des [Board-Ereignisses](entities.de.md#board-ereignisse) nutzen. Siehe [Lichtshow mit WLED und anderem Licht](#lichtshow-mit-wled-und-anderem-licht).
 
 ### Walk-on music
 
@@ -460,7 +460,7 @@ Im Einzelnen:
 
 - **Score:** Leer lässt die Anzeige während des Spiels in Ruhe; nach einem Moment kommt die Uhr sofort zurück.
 
-Eine leere Meldung bleibt stumm. Der Punktestand kann `remaining`, `checkout` (den Weg), `leave` und `setup` (wohin ohne Checkout zielen), `points`, `target`, `who`, `player`, `players` und `game` nutzen, die Momente `who`, `team`, `score`, `remaining`, `checkout` (die ausgecheckte Punktzahl), `darts` und `average`.
+Eine leere Meldung bleibt stumm. Der Punktestand kann `remaining`, `checkout` (den Weg), `leave` und `setup` (wohin ohne Checkout zielen), `points`, `target`, `who`, `player` (die [Nummer des Platzes](entities.de.md#board-ereignisse)), `players` und `game` nutzen, die Momente `who`, `team`, `score`, `remaining`, `checkout` (die ausgecheckte Punktzahl), `darts` und `average`.
 
 ### Start a game by voice
 
@@ -1155,7 +1155,10 @@ actions:
       message: >-
         {% set event = trigger.to_state.attributes %}
         {# Im Team-Match gewinnt das Team das Leg. #}
-        {% set spieler = event.team_name or event.name or 'Spieler ' ~ event.player %}
+        {# Ein Spieler ohne Namen hat ein place, wo ihn die Anzeigetafel mit einer
+           anderen Nummer nennt als der seines Platzes. #}
+        {% set nummer = event.get('place', event.player) %}
+        {% set spieler = event.team_name or event.name or 'Spieler ' ~ nummer %}
         {% if event.event_type == 'leg_won' %}
           Game shot, das Leg für {{ spieler }} mit {{ event.darts }} Darts.
         {% else %}
@@ -1182,10 +1185,12 @@ triggers:
 actions:
   - action: notify.mobile_app_handy
     data:
-      title: "{{ trigger.to_state.attributes.name or 'Spieler ' ~ trigger.to_state.attributes.player }} gewinnt"
+      title: >-
+        {% set event = trigger.to_state.attributes %}
+        {{ event.name or 'Spieler ' ~ event.get('place', event.player) }} gewinnt
       message: >-
         {%- for player in trigger.to_state.attributes.summary %}
-        {{ player.name or 'Spieler ' ~ player.player }}: Legs {{ player.legs }}
+        {{ player.name or 'Spieler ' ~ player.get('place', player.player) }}: Legs {{ player.legs }}
         {%- if player.get('average') is not none %}, Average {{ player.average }}{% endif %}
         {%- if 'scores_180' in player %}, 180er {{ player.scores_180 }}{% endif %}
         {%- if player.get('checkout_rate') is not none %}, Checkout {{ player.checkout_rate }} %{% endif %}

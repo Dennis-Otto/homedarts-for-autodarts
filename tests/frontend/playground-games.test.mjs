@@ -2,7 +2,7 @@
 // them are those of a board of Home Assistant, and the scoreboard draws each of them.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 import { Board, dartIn, Games, hassOf, LONG_NAMES, NAMES, renamed } from "../../docs/playground/games.js";
 import { loadCards, window } from "./dom.mjs";
@@ -45,6 +45,30 @@ test("a move is what it changes in the state before it", () => {
     { type: "visit", move: 3 },
     { type: "undone", move: 4 },
   ]);
+});
+
+test("what a training plan brought follows its last game, and no game is on any more", () => {
+  const games = new Games({
+    plan: {
+      players: 1,
+      facts: [{ id: 7, type: "visit", points: 3 }],
+      moves: [
+        { beds: [], game: { state: "singles", drill: "singles", player: 1, moments: [], plan: { step: 1 } }, training: { state: "S1" } },
+        { beds: [], anew: true, game: { state: "unknown", moments: [0], plan_result: { plan: "Evening", ended: "2026-10-03T20:07:00Z" } } },
+      ],
+    },
+  });
+  const [playing, done] = games.moves("plan");
+  assert.deepEqual(done, { ...done, game: { state: "unknown", moments: [{ id: 7, type: "visit", points: 3 }], plan_result: { plan: "Evening", ended: "2026-10-03T20:07:00Z" } }, training: {} });
+  assert.deepEqual(games.events("plan"), [{ type: "plan_result", move: 1 }, { type: "visit", move: 1 }]);
+  // Somebody can close it, and it is there again when the game comes to its end once more.
+  mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const board = new Board("board", "Dartboard");
+  const ended = (move) => board.states(move)["sensor.board_practice_remaining"].attributes.plan_result?.ended;
+  assert.equal(ended(done), "1970-01-01T00:00:01.000Z");
+  mock.timers.tick(1000);
+  assert.deepEqual([ended(done), ended(playing), ended(done)], ["1970-01-01T00:00:01.000Z", undefined, "1970-01-01T00:00:02.000Z"]);
+  mock.timers.reset();
 });
 
 test("an event is looked for behind this move, then in this game, then in the others", () => {
@@ -103,12 +127,14 @@ test("the scoreboard draws every move of every game", async () => {
   window.document.body.append(card);
   for (const name of games.names) {
     const names = new Set();
+    let main;
     for (const move of games.moves(name)) {
       card.hass = hassOf([board], [board.states(move)], { dark: true });
-      const main = card.shadowRoot.querySelector(".main").textContent;
+      main = card.shadowRoot.querySelector(".main").textContent;
       assert.doesNotMatch(main, /undefined|NaN|\[object/, name);
       for (const player of NAMES) if (main.includes(player)) names.add(player);
     }
+    if (name === "training-plan") assert.match(main, /Doubles.*Bob's 27.*Singles/s);
     // A training has nobody to name but who trains.
     if (RECORDED[name].players > 1) assert.ok(names.size >= RECORDED[name].players, name);
   }

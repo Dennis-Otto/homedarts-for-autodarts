@@ -20,8 +20,12 @@ function teamsView(teams) {
 
 const teamOf = (score) => (Number.isInteger(score.team) ? score.team : null);
 
-// Whether a seat among the scores is the bot's, and its first name.
-export const botOf = ({ bot, bot_name: name }) => ({ bot: bot === true, botName: bot === true ? named(name) : null });
+// Whether a seat among the scores is the bot's, and its first name, and the number of a guest.
+export const botOf = ({ bot, bot_name: name, place }) => ({ bot: bot === true, botName: bot === true ? named(name) : null, ...guestPlace({ place }) });
+
+// The number of a guest who sits elsewhere since somebody left the match: still the one that
+// they began it with.
+export const guestPlace = ({ place }) => (Number.isInteger(place) ? { place } : {});
 
 // The bot of a game: its first name, the level it plays now, and the player that this is, if it is one of
 // them; whether it adapts, and has just sped up or slackened with its players; and whether it
@@ -744,9 +748,10 @@ export function botTitle(t, name) {
   return (letters.length > room ? `${letters.slice(0, room - 1).join("").trimEnd()}…` : name) + tag;
 }
 
-// Players without a name are numbered in a match; alone, nobody needs a name.
+// Players without a name are numbered in a match, by the seat that they began it in; alone,
+// nobody needs a name.
 export const playerName = (ui, score, match) =>
-  score.bot ? botTitle(ui.t, score.botName) : score.name || (match ? `${ui.t("score_player")} ${score.player}` : "");
+  score.bot ? botTitle(ui.t, score.botName) : score.name || (match ? `${ui.t("score_player")} ${score.place ?? score.player}` : "");
 
 // The name as HTML: where a narrow screen cuts it, "(Bot)" stays.
 export function nameHtml(ui, score, match) {
@@ -755,6 +760,10 @@ export function nameHtml(ui, score, match) {
   const cut = name.lastIndexOf(" (");
   return `<span class="bot-name"><span>${escapeHtml(name.slice(0, cut))}</span> <span>${escapeHtml(name.slice(cut + 1))}</span></span>`;
 }
+
+// The title of X01: whoever plays with others plays 501, and alone it is practice.
+export const x01Title = (t, { game, scores }) =>
+  [scores.length > 1 && game ? "" : t("practice"), game].filter(Boolean).join(" ");
 
 // Whom the bot goes for with its next darts, in Killer and in Gotcha; nothing for anybody else.
 export const botHunts = (party, ui) => {

@@ -7,6 +7,8 @@
 
 import { callerAudio, callerVoice, playCall, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { voicePack, voicePackName } from "./caller.js";
+import { entityIndex } from "./entities.js";
+import { Hand } from "./hand.js";
 import { profileNames } from "./players.js";
 import { sayingSounds, sayingWords, TONES } from "./sayings.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
@@ -29,7 +31,8 @@ const SAYINGS_CSS = `
   summary { min-height: 40px; line-height: 40px; cursor: pointer; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--divider-color); }
-  li label { flex: 1; }
+  li label, .level label { flex: 1; }
+  .level { display: flex; align-items: center; gap: 12px; }
   li .off { text-decoration: line-through; opacity: 0.7; }
   h5 { margin: 14px 0 4px; font-size: 13px; font-weight: 500; }
 `;
@@ -52,13 +55,19 @@ export function sayingsElements(Base) {
       this._board = null;
       this._told = null;
       this._asked = null;
+      // Whether children played along when it told that.
+      this._under = false;
       this._sure = false;
       this._error = "";
       // Whether the voice of the card has no sayings.
       this._mute = false;
+      // An answer that comes during the next tap waits for it.
+      this._hand = new Hand();
+      this._hand.watch(this.shadowRoot);
       this.shadowRoot.addEventListener("click", (event) => {
-        const { sample, sure } = event.target.closest("button")?.dataset ?? {};
+        const { sample, level, sure } = event.target.closest("button")?.dataset ?? {};
         if (sample) this._sample(sample);
+        if (level) this._sample(this._oneOf(level));
         if (sure === "yes") this._keep({ cheek: "unfiltered" });
         if (sure) this._sure = false;
         if (sure) this._draw();
@@ -69,7 +78,7 @@ export function sayingsElements(Base) {
     set hass(hass) {
       const first = !this._hass;
       this._hass = hass;
-      if (first) this._load();
+      if (first || this._nice !== this._under) this._load();
     }
 
     // What else the form knows: the board and the voice of the card, where it has them.
@@ -90,17 +99,26 @@ export function sayingsElements(Base) {
       return this._board ?? this._context?.device ?? boardsOf(this._hass)[0]?.id ?? null;
     }
 
+    // Whether children play along: by the lock below, or by the mood of the evening.
+    get _nice() {
+      const [practice] = entityIndex(this._hass, this._device)["sensor.practice_remaining"] ?? [];
+      const { mood, sayings } = this._hass.states[practice]?.attributes.household ?? {};
+      return mood === "children" || sayings?.children === true;
+    }
+
     async _load() {
       if (!this._hass || !this.isConnected) return;
       const [device, lang] = [this._device, language(this._hass)];
       const asked = [device, voicePackName(this._context?.pack)].join();
-      if (!device || this._asked === asked) {
-        this._draw();
-        return;
-      }
+      const nice = this._nice;
+      const same = this._asked === asked;
+      // What nobody may hear any more goes at once, before the board has told the others.
+      if (!device || same) this._draw();
+      if (!device || (same && nice === this._under)) return;
       this._asked = asked;
-      this._told = null;
-      this._mute = await this._lacks();
+      this._under = nice;
+      if (!same) this._told = null;
+      if (!same) this._mute = await this._lacks();
       await this._ask({ type: "homedarts/sayings", device_id: device, language: lang }, (told) => (this._told = told));
     }
 
@@ -126,6 +144,7 @@ export function sayingsElements(Base) {
       this._draw();
     }
 
+    // With another lock, the board tells others: it says so in its states, see `hass` above.
     _keep(change) {
       return this._ask({ type: "homedarts/set_sayings", device_id: this._device, ...change }, (settings) => (this._told.settings = settings));
     }
@@ -144,6 +163,13 @@ export function sayingsElements(Base) {
       this._sure = value === "unfiltered";
       if (this._sure) this._draw();
       else this._keep({ cheek: value });
+    }
+
+    // Another one with each tap, of those that somebody may hear.
+    _oneOf(level) {
+      const { settings, sayings } = this._told;
+      const some = sayings.filter(({ id, cheek }) => cheek === level && !settings.banned.includes(id));
+      return some[Math.floor(Math.random() * some.length)].id;
     }
 
     // The area of the board, whose name is recorded as well, or one that is made up.
@@ -176,7 +202,8 @@ export function sayingsElements(Base) {
 
     // -- what it looks like ------------------------------------------------------
 
-    _draw() {
+    _draw = () => {
+      if (this._hand.waits(this._draw)) return;
       const boards = boardsOf(this._hass);
       const chosen = this._device;
       const choice =
@@ -195,7 +222,7 @@ export function sayingsElements(Base) {
       if (details && open) details.open = true;
       const again = [...this.shadowRoot.querySelectorAll("[data-key]")].find(({ dataset }) => dataset.key === focused);
       again?.focus();
-    }
+    };
 
     _option(type, name, value, checked, label, { hint = "", disabled = false } = {}) {
       return (
@@ -205,36 +232,45 @@ export function sayingsElements(Base) {
     }
 
     // Swearing is neither written nor played where nobody may hear it.
-    _levels({ children, cheek }) {
-      return SAYINGS_CHEEK.slice(0, children ? 1 : SAYINGS_CHEEK.indexOf(cheek) + 1);
+    _levels(cheek, nice) {
+      return SAYINGS_CHEEK.slice(0, nice ? 1 : SAYINGS_CHEEK.indexOf(cheek) + 1);
     }
 
-    _settingsHtml({ settings, sayings }) {
+    _settingsHtml({ settings, sayings, nice: told, more: left = 0 }) {
       const { often, cheek, children, spared } = settings;
+      const nice = children || told || this._nice;
       const t = (key, values) => escapeHtml(this._t(key, values));
       const part = (title, inside) => `<div class="part" role="group" aria-label="${title}"><h4>${title}</h4>${inside}</div>`;
       const oftenHtml = SAYINGS_OFTEN.map((value) => this._option("radio", "often", value, value === often, t(`sayings_${value}`))).join("");
       const chosen = this._sure ? "unfiltered" : cheek;
-      const level = children ? "nice" : chosen;
+      const level = nice ? "nice" : chosen;
       const cheekHtml = SAYINGS_CHEEK.map((value) => {
-        const hint = this._t(`sayings_${value}_hint`);
-        return this._option("radio", "cheek", value, value === level, t(`sayings_${value}`), { hint, disabled: children && value !== "nice" });
+        const [hint, words] = [this._t(`sayings_${value}_hint`), t(`sayings_${value}`)];
+        const option = this._option("radio", "cheek", value, value === level, words, { hint, disabled: nice && value !== "nice" });
+        // Nobody hears swearing before the question about it was answered.
+        const heard = nice ? value === "nice" : value !== "unfiltered" || cheek === value;
+        const some = heard && sayings.some((saying) => saying.cheek === value && !settings.banned.includes(saying.id));
+        const sample = some
+          ? `<button type="button" data-level="${value}" data-key="level ${value}" aria-label="${t("sayings_listen", { words: this._t(`sayings_${value}`) })}">▶</button>`
+          : "";
+        return `<div class="level">${option}${sample}</div>`;
       }).join("");
-      const sure = this._sure
+      const sure = this._sure && !nice
         ? `<div class="box" role="alert"><p>${t("sayings_sure")}</p><div class="row"><button type="button" data-sure="yes" data-key="yes" class="main">${t("sayings_sure_yes")}</button>` +
           `<button type="button" data-sure="no" data-key="no">${t("sayings_sure_no")}</button></div></div>`
         : "";
       const childrenHtml = this._option("checkbox", "children", "on", children, t("sayings_children"), { hint: this._t("sayings_children_hint") });
+      const tonight = nice && !children ? `<p>${t("sayings_tonight")}</p>` : "";
       const players = [...new Set([...profileNames(this._hass), ...spared])];
       const sparedHtml = players.map((name) => this._option("checkbox", "spared", name, spared.includes(name), escapeHtml(name))).join("");
-      const levels = this._levels(settings);
+      const levels = this._levels(cheek, nice);
       const listed = sayings.filter((saying) => levels.includes(saying.cheek));
       const names = SAYINGS_CHEEK.slice(levels.length).map((value) => this._t(`sayings_${value}`));
-      const more = names.length ? `<p>${t("sayings_more", { count: sayings.length - listed.length, levels: names.join(", ") })}</p>` : "";
+      const more = names.length ? `<p>${t("sayings_more", { count: left + sayings.length - listed.length, levels: names.join(", ") })}</p>` : "";
       return (
         (this._mute ? `<p class="box">${t("sayings_mute")}</p>` : "") +
         part(t("sayings_often_title"), `<div class="row">${oftenHtml}</div>`) +
-        part(t("sayings_cheek_title"), cheekHtml + sure + childrenHtml) +
+        part(t("sayings_cheek_title"), cheekHtml + tonight + sure + childrenHtml) +
         (players.length ? part(t("sayings_spared"), `<div class="row">${sparedHtml}</div>`) : "") +
         `<details class="part"><summary>${t("sayings_all", { count: listed.length })}</summary>${this._listHtml(settings, listed)}${more}</details>`
       );

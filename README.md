@@ -155,6 +155,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - A scoreboard for a tablet or TV, also through Chromecast, readable from the oche, with a [full-screen button](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#full-screen) that keeps the screen on
 - A new game screen to choose the game, the players and the format at the board, or to start a tournament, and a rematch with one tap
 - A caller that calls the game through the screen's browser, stages the end of a match with silence, a crowd and a band, and has something to say besides the numbers, from nice to unfiltered, also with the recorded voice packs of darts-caller or a voice you record with Piper, and for blind and low-vision players every dart, the checkout route and the next target
+- [Sound & show](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#sound-and-show), one page at the board for the volume, tonight's mood, the voice, the effects and the look, each with a sample
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
 - [Films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot or the match, over the whole screen as at a bowling alley, and a second screen for them
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html) for everybody: a small moving picture for three doubles, for 26 once more or for the best visit so far, as often for a beginner as for a strong player
@@ -348,6 +349,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 
 - [Games and rules](https://dennis-otto.github.io/homedarts-for-autodarts/games.html): how to start a game, matches, teams, handicaps, the bull-off, the match summary, tournaments and the rules of every game
 - [Scoreboard at the board](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html): a tablet or TV at the board, the new game screen, tournaments, the caller and idle mode
+- [The sound on your speakers](https://dennis-otto.github.io/homedarts-for-autodarts/speakers.html): the caller, the crowd and the films from a HomePod, a Sonos or a Chromecast, and how late each of them is
 - [Films for the big moments](https://dennis-otto.github.io/homedarts-for-autodarts/films.html): your own clips for the 180, the game shot or the match on the scoreboard, step by step
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html): small surprises for everybody, such as three doubles, 26 once more or the best visit so far, and how often they come
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html): another look for the scoreboard: choose one, install one, and everything that one of your own can do

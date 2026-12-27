@@ -90,11 +90,13 @@ const game = ({ game, match, room }, ui) => {
 const chalk = {
   id: "chalk",
   name: { en: "Chalk", de: "Kreide" },
+  about: { en: "Every game in chalk on a green board.", de: "Jedes Spiel mit Kreide auf einer grünen Tafel." },
   version: "1.0.0",
   api: 1,
   issues: "https://github.com/Dennis-Otto/homedarts-for-autodarts/issues",
-  // The card loads the font from the place of this file, once a game is drawn.
+  // The card looks for the font and the picture, which is for whoever chooses a look, beside this file.
   from: import.meta.url,
+  picture: "homedarts-chalk.webp",
   fonts: [{ family: "Kalam", file: "kalam.woff2", weight: "100 900" }],
   settings: [{ id: "chalk", type: "color", label: { en: "Colored chalk", de: "Bunte Kreide" }, default: "#ffd866" }],
   colors: { background: "#22312b", text: "#f4f1e6", muted: "#c3cbc2", line: "#5b6d64", accent: "#ffd866", tile: "#2d3f37" },

@@ -23,22 +23,24 @@ const picture = (card, game) => $(card, `.game[data-value="${game}"] > .game-pic
 const isOurs = (card, game) => {
   const root = document.createElement("div");
   root.innerHTML = `<svg>${pictureOf(game)}</svg>`;
-  return picture(card, game).innerHTML === root.firstElementChild.innerHTML;
+  return (inside(card, game) ?? picture(card, game)).innerHTML === root.firstElementChild.innerHTML;
 };
-const source = (card, game) => picture(card, game).getAttribute("src");
+// What a picture of a skin shows, which is an element of its own.
+const inside = (card, game) => picture(card, game).shadowRoot?.querySelector(".frame").firstElementChild;
+const source = (card, game) => inside(card, game).getAttribute("src");
 
 test("a screen without the file with the pictures keeps their places, and the next one asks again", async () => {
   const root = document.createElement("div");
   root.innerHTML = gamePicture("501") + gamePicture("golf");
   const load = mock.fn(async () => null);
   for (const asked of [1, 2]) {
-    drawPictures(root, null, load);
+    drawPictures(root, load);
     await settle();
     assert.equal(load.mock.callCount(), asked);
     assert.equal(root.querySelectorAll(".game-picture:empty").length, 2);
   }
   // One without a place for a picture asks for nothing.
-  drawPictures(document.createElement("div"), null, load);
+  drawPictures(document.createElement("div"), load);
   assert.equal(load.mock.callCount(), 2);
 });
 
@@ -67,7 +69,7 @@ test("the place of a picture is there before the pictures are", async () => {
   const root = document.createElement("div");
   root.innerHTML = gamePicture("501");
   const load = mock.fn();
-  drawPictures(root, null, load);
+  drawPictures(root, load);
   assert.deepEqual([root.querySelectorAll(".game-picture:empty").length, load.mock.callCount()], [0, 0]);
 });
 
@@ -133,7 +135,15 @@ test("a skin has pictures of its own, and ours beside them", async () => {
   await settle();
   assert.equal(source(card, "killer"), "https://home.example/hacsfiles/test/killer.svg?hacstag=7&v=1.0");
   assert.equal(source(card, "501"), "data:image/svg+xml,<svg/>");
-  assert.deepEqual([picture(card, "killer").localName, picture(card, "killer").getAttribute("alt")], ["img", ""]);
+  assert.deepEqual([inside(card, "killer").localName, inside(card, "killer").getAttribute("alt")], ["img", ""]);
+  // The name beside it says it all.
+  assert.equal(picture(card, "killer").getAttribute("aria-hidden"), "true");
+  // A tap draws the screen anew, and leaves the picture as it is.
+  const before = picture(card, "killer");
+  const image = inside(card, "killer");
+  $(card, '.game[data-value="killer"]').click();
+  await settle();
+  assert.deepEqual([picture(card, "killer"), inside(card, "killer")], [before, image]);
   assert.equal(isOurs(card, "bingo"), true);
   // Ours take a tint of its accent.
   const board = $(card, ".scoreboard");
@@ -149,21 +159,24 @@ test("a picture of a skin that doesn't load leaves its place to ours, until the 
   const card = choosing({ skin: id });
   await settle();
   const other = picture(card, "501");
-  picture(card, "killer").onerror();
+  const image = inside(card, "killer");
+  image.onerror();
   assert.equal(isOurs(card, "killer"), true);
   // The others stay, and nobody asks for this one again with each tap.
   assert.equal(picture(card, "501"), other);
   $(card, '.game[data-value="501"]').click();
-  assert.deepEqual([picture(card, "killer").localName, picture(card, "501").localName], ["svg", "img"]);
+  assert.deepEqual([picture(card, "killer").localName, inside(card, "501").localName], ["svg", "img"]);
   assert.deepEqual(said, [`HomeDarts: the skin Test 1.0 didn't load the picture of killer. Report it at ${ISSUES}`]);
   // A tablet that wakes up has its Wi-Fi a moment later.
   card.hass = { ...card._hass, connected: false };
   card.hass = update({ ...card._hass, connected: true }, { "sensor.num_throws": "1" });
   card.hass = update(card._hass, { "sensor.num_throws": "2" });
-  assert.equal(picture(card, "killer").localName, "img");
-  picture(card, "killer").onerror();
+  await settle();
+  assert.equal(inside(card, "killer").localName, "img");
+  inside(card, "killer").onerror();
   // Whoever makes the skin has mended it.
   register({ from: "https://home.example/local/test.js", pictures: { killer: "new.svg" } }, id);
+  await settle();
   assert.match(source(card, "killer"), /new\.svg/);
 });
 
@@ -175,7 +188,7 @@ test("the author of a skin hears what is wrong with its pictures", async () => {
   for (const game of ["501", "killer"]) assert.equal(isOurs(card, game), true);
   const from = "HomeDarts: the skin Test 1.0: ";
   assert.deepEqual(said, [
-    `${from}pictures.501 has to be the name of a file`,
+    `${from}pictures.501 has to be the name of a file, or { still, moving } with the names of two`,
     `${from}pictures.kiler is no game of this HomeDarts, did you mean killer?`,
     `${from}pictures.a new game is no game of this HomeDarts`,
     `${from}the picture of killer can't be used: a file of a skin needs from: import.meta.url beside id`,
@@ -188,5 +201,6 @@ test("ours show while a skin is on its way", async () => {
   assert.equal(picture(card, "killer").localName, "svg");
   await settle();
   register({ from: "https://home.example/local/test.js", pictures: { killer: "killer.svg" } }, "comes-later");
-  assert.equal(picture(card, "killer").localName, "img");
+  await settle();
+  assert.equal(inside(card, "killer").localName, "img");
 });

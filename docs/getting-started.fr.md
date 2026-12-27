@@ -63,8 +63,9 @@ Le bouton ouvre **Paramètres → Tableaux de bord**. Sélectionnez-y **Ajouter 
 1. Sur la tablette, ouvrez Home Assistant dans le navigateur ou dans l'[application Home Assistant](https://companion.home-assistant.io/) et connectez-vous. Un utilisateur à part, sans droits d'administrateur, empêche l'écran de modifier vos paramètres.
 2. Ouvrez le tableau de bord HomeDarts et sa vue *Tableau des scores*.
 3. Touchez le bouton plein écran en haut à droite du tableau des scores : il remplit l'écran et le garde allumé. Là où le navigateur ne peut pas le garder allumé, comme à une adresse en `http://`, désactivez la mise en veille de la tablette ; voir [plein écran](scoreboard.md#full-screen).
+4. Touchez **Annonceur** en haut si l'écran doit annoncer les points et les gagnants. D'ici là, il reste muet.
 
-Le [guide du tableau des scores](scoreboard.md#set-up-the-screen) donne les détails et les options, comme l'annonceur.
+Le [guide du tableau des scores](scoreboard.md#set-up-the-screen) donne les détails et les options.
 
 ## 7. Jouer votre première partie
 

@@ -72,7 +72,8 @@ def restart(hass) -> None:
 
 
 def told(moment: str, saying: str, seat: int = 1) -> dict:
-    return {"id": 7, "moment": moment, "seat": seat, "say": {"en": saying}}
+    say = {"en": saying}
+    return {"id": 7, "visit": 0, "moment": moment, "seat": seat, "say": say}
 
 
 def named(moment: str) -> str:

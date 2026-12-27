@@ -493,6 +493,9 @@
     "generate_voice_pack": {
       "service": "mdi:waveform"
     },
+    "delete_voice_pack": {
+      "service": "mdi:delete-clock"
+    },
     "link_player": {
       "service": "mdi:account-check"
     },

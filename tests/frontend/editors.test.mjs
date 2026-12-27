@@ -183,6 +183,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.deepEqual(names(form.schema), [
     "device_id",
     "title",
+    "chosen",
     "skin",
     [
       "full_height",
@@ -192,6 +193,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "show_summary",
       "fullscreen_button",
       "keep_awake",
+      "sound_button",
     ],
     "summary_seconds",
     [
@@ -200,6 +202,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "caller_voice",
       "caller_volume",
       "caller_sayings",
+      "caller_speaker",
     ],
     [["lobby"], "lobby_games", "lobby_after"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
@@ -213,21 +216,22 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [["overlay", "overlay_layout"], "overlay_color"],
     "accent_color",
   ]);
-  assert.equal(form.schema[3].schema[4].default, true);
+  assert.equal(form.schema[4].schema[4].default, true);
   // The full-screen button, and the screen kept on in full screen, are on by default.
   assert.deepEqual(
-    form.schema[3].schema.slice(5).map((field) => [form.computeLabel(field), field.default]),
+    form.schema[4].schema.slice(5).map((field) => [form.computeLabel(field), field.default]),
     [
       ["Full-screen button", true],
       ["Keep the screen on in full screen", true],
+      ["“Sound & show” button", true],
     ]
   );
-  assert.match(form.computeHelper(form.schema[3].schema[6]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
-  const [caller, lobby, idle] = form.schema.slice(5, 8);
+  assert.match(form.computeHelper(form.schema[4].schema[6]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
+  const [caller, lobby, idle] = form.schema.slice(6, 9);
   assert.deepEqual([caller.type, caller.name, caller.flatten], ["expandable", "caller_options", true]);
   assert.equal(form.computeLabel(caller), "Caller options");
   assert.equal(form.computeHelper(caller), "These calls are made while the caller is on.");
-  assert.equal(form.schema[3].schema[3].default, false);
+  assert.equal(form.schema[4].schema[3].default, false);
   assert.equal(caller.schema[0].schema[0].default, true);
   // For blind and low-vision players: every dart, the route and the target, all off by default.
   assert.deepEqual(
@@ -376,7 +380,7 @@ test("the editor offers the games of the board on the page", async () => {
   const other = { entity_id: "select.other_game", platform: "other", translation_key: "practice_game" };
   hass.entities = { "select.other_game": other, ...hass.entities };
   mount("homedarts-scoreboard-card", hass).remove();
-  const games = (await formOf("homedarts-scoreboard-card")).schema[6].schema[1];
+  const games = (await formOf("homedarts-scoreboard-card")).schema[7].schema[1];
   assert.deepEqual(games.selector.select.options, [
     { value: "501", label: "501" },
     { value: "cricket", label: "Cricket" },
@@ -385,7 +389,7 @@ test("the editor offers the games of the board on the page", async () => {
   // A board without the practice game leaves the list of every game the card knows.
   mount("homedarts-scoreboard-card", makeHass({ states: READY })).remove();
   const known = await formOf("homedarts-scoreboard-card");
-  assert.equal(known.schema[6].schema[1].selector.select.options.length, 30);
+  assert.equal(known.schema[7].schema[1].selector.select.options.length, 30);
 });
 
 test("the doubles form offers the named players and takes any other name", () => {
@@ -484,12 +488,14 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.equal(loading.querySelector("ha-form"), null);
   loading.hass = hass;
   const form = loading.querySelector("ha-form");
-  const [device, title, theme, scoreboard] = form.schema;
+  const [device, title, theme, chosen, scoreboard] = form.schema;
   assert.deepEqual([device, title], [DEVICE_FIELD, TITLE_FIELD]);
   // Home Assistant's own picker of the installed themes.
   assert.deepEqual(theme, { name: "theme", selector: { theme: {} } });
   assert.equal(form.computeLabel(theme), "Theme");
   assert.match(form.computeHelper(theme), /this dashboard alone/);
+  // What the page "Sound & show" says instead of these settings, for the board of the dashboard.
+  assert.deepEqual(chosen, { name: "chosen", type: "homedarts_chosen", context: { device: "device_id" } });
   // The scoreboard view's options sit in a section of their own, stored under "scoreboard".
   assert.equal(scoreboard.type, "expandable");
   assert.equal(scoreboard.name, "scoreboard");
@@ -505,14 +511,16 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["idle", true],
       ["fullscreen_button", true],
       ["keep_awake", true],
+      ["sound_button", true],
     ]
   );
   assert.equal(scoreboard.schema[2].name, "caller_voice");
   assert.equal(scoreboard.schema[3].name, "caller_volume");
+  assert.equal(scoreboard.schema[4].name, "caller_speaker");
   // The calls for blind and low-vision players, as on the scoreboard card.
-  assert.equal(scoreboard.schema[4].name, "call_darts");
+  assert.equal(scoreboard.schema[5].name, "call_darts");
   assert.deepEqual(
-    scoreboard.schema[5].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[6].schema.map((field) => [field.name, field.default]),
     [
       ["call_match", true],
       ["call_sayings", true],
@@ -522,16 +530,16 @@ test("the dashboard strategy has an editor with the board and the title", async 
     ]
   );
   // What the caller says besides the numbers is no value of the form: the board keeps it.
-  assert.deepEqual(scoreboard.schema[6].context, { device: "device_id", pack: "caller_voice" });
-  assert.equal(scoreboard.schema[7].name, "lobby_games");
-  assert.equal(scoreboard.schema[8].selector.select.options[0].label, "Tournament");
-  assert.deepEqual(scoreboard.schema[9].selector.select.options.map((option) => option.label), [
+  assert.deepEqual(scoreboard.schema[7].context, { device: "device_id", pack: "caller_voice" });
+  assert.equal(scoreboard.schema[8].name, "lobby_games");
+  assert.equal(scoreboard.schema[9].selector.select.options[0].label, "Tournament");
+  assert.deepEqual(scoreboard.schema[10].selector.select.options.map((option) => option.label), [
     "Films, glow and confetti",
     "Glow and confetti",
     "Nothing",
   ]);
   // How much each kind of moment may show is an object of its own.
-  const rules = scoreboard.schema[10];
+  const rules = scoreboard.schema[11];
   assert.deepEqual([rules.name, rules.flatten, form.computeLabel(rules)], ["moment_rules", undefined, "Which moments"]);
   assert.deepEqual(
     rules.schema.map((field) => [field.name, form.computeLabel(field), field.selector.select.options.map((option) => option.value).join()]),
@@ -543,11 +551,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.match(form.computeHelper(rules.schema[2]), /^A bust/);
   assert.deepEqual(
-    [scoreboard.schema[11].name, ...scoreboard.schema[11].selector.select.options.map((option) => option.value)],
+    [scoreboard.schema[12].name, ...scoreboard.schema[12].selector.select.options.map((option) => option.value)],
     ["tricks", "party", "normal", "rare", "off"]
   );
   assert.deepEqual(
-    scoreboard.schema[12].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[13].schema.map((field) => [field.name, field.default]),
     [
       ["teasing", true],
       ["moments_screen", true],
@@ -592,8 +600,8 @@ test("the dashboard strategy has an editor with the board and the title", async 
     [{ caller_voice: "russ-bray" }, { caller_voice: "russ-bray" }],
     // Switched off, the full-screen button and the screen kept on stay off.
     [
-      { fullscreen_button: false, keep_awake: false },
-      { fullscreen_button: false, keep_awake: false },
+      { fullscreen_button: false, keep_awake: false, sound_button: false },
+      { fullscreen_button: false, keep_awake: false, sound_button: false },
     ],
     [
       { call_darts: "bed", call_route: true, call_target: false },
@@ -607,7 +615,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
     assert.deepEqual(changes.at(-1), { type: "custom:homedarts", ...(expected ? { scoreboard: expected } : {}) });
   }
   // The overlay view's own section, stored under "overlay_view", with no choice to switch it off.
-  const overlay = form.schema[4];
+  const overlay = form.schema[5];
   assert.deepEqual([overlay.type, overlay.name, overlay.flatten], ["expandable", "overlay_view", undefined]);
   assert.equal(form.computeLabel(overlay), "Stream overlay view");
   assert.match(form.computeHelper(overlay), /with \/overlay at its end, for a browser source in OBS/);
@@ -635,4 +643,16 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.deepEqual(form.data, { type: "custom:homedarts" });
   loading.hass = withLanguage(hass, "de");
   assert.equal(form.computeLabel({ name: "title" }), "Titel");
+
+  // That of a new dashboard shows the caller that it has from the start, and leaves it off once
+  // somebody switched it off.
+  const added = await customElements.get("ll-strategy-dashboard-homedarts-dashboard").getConfigElement();
+  const type = "custom:homedarts-dashboard";
+  added.setConfig({ type });
+  added.hass = hass;
+  document.body.append(added);
+  const own = added.querySelector("ha-form");
+  assert.deepEqual(own.data, { type, scoreboard: { caller: true } });
+  added.setConfig({ type, scoreboard: { caller: false, keypad: true } });
+  assert.deepEqual(own.data, { type, scoreboard: { caller: false, keypad: true } });
 });

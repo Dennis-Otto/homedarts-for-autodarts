@@ -1,0 +1,23 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
+flowchart TB
+  accTitle: How a 180 reaches your speaker
+  accDescr: The third dart of a 180 lands. The scoreboard decides what is said and which sounds belong to it, and asks Home Assistant for it within a fraction of a second. Home Assistant makes one sound of it, the words with the crowd behind them, and gives the speaker its address. The speaker fetches it and is heard after its own delay, about two seconds later on a HomePod. The film on the scoreboard waits for as long, so that picture and sound come together. If the next player throws before the speaker is heard, the sound is taken back or left out.
+
+  DART["The third dart of a 180 lands"] --> SAYS["The scoreboard decides<br/>what is said, and asks for it"]
+  SAYS --> MIX["Home Assistant makes one sound of it:<br/>the words, with the crowd behind them"]
+  MIX --> SPEAKER["The speaker fetches it and is heard,<br/>a HomePod after more than two seconds"]
+  SAYS --> FILM["The film waits for as long<br/>as the speaker takes"]
+  SPEAKER --> TOGETHER["Picture and sound come together"]
+  FILM --> TOGETHER
+  SPEAKER -. "somebody throws already" .-> LATE["Too late is left out"]
+
+  classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px
+  classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+  classDef warn fill:#f59e0b2e,stroke:#f59e0b,stroke-width:2px
+  class SAYS,MIX,FILM bot
+  class TOGETHER done
+  class SPEAKER warn

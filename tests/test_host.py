@@ -32,6 +32,7 @@ from custom_components.homedarts.sayings import (
 from custom_components.homedarts.sayings import (
     tension as how_tense,
 )
+from custom_components.homedarts.speakers import speakers_of
 
 from .local_helpers import NOW, S20, T20, board, setup_local
 from .test_sayings import BY_ID, FORTY, LOW, TON, Evening, games, play_board, quietly
@@ -1468,53 +1469,88 @@ async def test_a_bot_waits_only_while_somebody_hears_the_host(
     hass, aioclient_mock, hass_ws_client
 ):
     entry = await setup_local(hass, aioclient_mock)
-    board_id = entry.runtime_data.local.board_id
     client = await hass_ws_client(hass)
     # Whether they have a caller, sound, somebody who sees it, and more than numbers.
     everything = {"caller": True, "sound": True, "visible": True}
 
+    def heard() -> bool:
+        return listeners.heard(hass, entry.entry_id) is not None
+
     async def tell(**page) -> dict:
         device = {"device_id": device_of(hass, entry).id}
         await client.send_json_auto_id(
-            {"type": "homedarts/speaker", **device, **everything, **page}
+            {
+                "type": "homedarts/speaker",
+                "words": False,
+                **device,
+                **everything,
+                **page,
+            }
         )
-        return await client.receive_json()
+        return await answer()
 
-    assert not listeners.heard(hass, board_id)
+    async def answer() -> dict:
+        """The next one, past what the pages hear of the speakers."""
+        while (told := await client.receive_json())["type"] == "event":
+            pass
+        return told
+
+    assert not heard()
     for missing in (*everything, "sayings"):
         assert (await tell(**{missing: False}))["success"]
-        assert not listeners.heard(hass, board_id)
+        assert not heard()
     told = await tell()
-    assert told["success"] and listeners.heard(hass, board_id)
-    assert not listeners.heard(hass, "another")
+    assert told["success"] and heard()
+    assert listeners.heard(hass, "another") is None
     # The page stays open while the board is loaded anew.
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert listeners.heard(hass, board_id)
+    assert heard()
     await client.send_json_auto_id(
         {"type": "unsubscribe_events", "subscription": told["id"]}
     )
-    assert (await client.receive_json())["success"]
-    assert not listeners.heard(hass, board_id)
+    assert (await answer())["success"]
+    assert not heard()
     # A page that is closed without a word is gone as well.
-    assert (await tell())["success"] and listeners.heard(hass, board_id)
+    assert (await tell())["success"] and heard()
     await client.close()
     await hass.async_block_till_done()
-    assert not listeners.heard(hass, board_id)
+    assert not heard()
     client = await hass_ws_client(hass)
-    answer = await tell(device_id="nothing")
-    assert answer["error"]["code"] == "not_found"
+    refused = await tell(device_id="nothing")
+    assert refused["error"]["code"] == "not_found"
 
 
-@pytest.mark.parametrize("hears", [True, False])
+@pytest.mark.parametrize(
+    ("hears", "speaker", "late"), [(True, False, 0), (False, False, 0), (True, True, 2)]
+)
 async def test_a_bot_of_a_board_lets_the_host_finish(
-    hass, aioclient_mock, freezer, hears
+    hass, aioclient_mock, freezer, monkeypatch, hears, speaker, late
 ):
     entry = await setup_local(hass, aioclient_mock)
     local = entry.runtime_data.local
-    listener = listeners.Listener(caller=hears, sound=True, visible=True, sayings=True)
-    listeners.async_listen(hass, local.board_id, listener)
+    listener = listeners.Listener(
+        lambda told: None,
+        controls=True,
+        caller=hears,
+        words=False,
+        sayings=True,
+        sound=not speaker,
+        visible=True,
+    )
+    caller = speakers_of(hass).board(entry)
+    caller.join(listener)
+    if speaker:
+        # He is heard from there, and so much later.
+        hass.states.async_set("media_player.kitchen", "idle")
+        caller.set(
+            speakers=("media_player.kitchen",),
+            engine="tts.piper",
+            delays={"media_player.kitchen": 1000 * late},
+        )
     local.games.sayings.often = ALWAYS
+    # The board of the tests would tell of another visit, once somebody asks it.
+    monkeypatch.setattr(local, "_poll_interval", lambda: None)
     await local.async_start_game(101, names=["Alex"], bot_level=40, legs=3)
     practice = local.games.practice
 
@@ -1542,6 +1578,9 @@ async def test_a_bot_of_a_board_lets_the_host_finish(
     assert bool(practice._thrown()) is not hears
     if hears:
         await later(waits - practice.bot_delay)
+    if late:
+        assert not practice._thrown()
+        await later(late)
     assert practice._thrown()
     # The next dart comes as fast as ever.
     await later(practice.bot_delay)

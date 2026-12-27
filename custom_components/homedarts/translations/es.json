@@ -1101,6 +1101,99 @@
     "voice_pack_failed": {
       "message": "No se ha podido generar el paquete de voz {pack}: {error}"
     },
+    "voice_pack_gone": {
+      "message": "No hay ningún paquete de voz {pack} en homedarts/voices de la carpeta multimedia."
+    },
+    "voice_pack_over": {
+      "message": "El paquete de voz {pack} eliminado ya no está: alguien lo ha recuperado o quitado para siempre entretanto."
+    },
+    "voice_pack_speaks": {
+      "message": "El paquete de voz {pack} se está grabando. Para antes la grabación o espera a que termine."
+    },
+    "voice_pack_link": {
+      "message": "El paquete de voz {pack} es un enlace a una carpeta de otro sitio, así que se queda. Quita tú el enlace si ya no lo quieres."
+    },
+    "voice_pack_taken": {
+      "message": "Ya hay un paquete de voz {pack} nuevo. Elimina primero ese y este podrá volver."
+    },
+    "voice_pack_stuck": {
+      "message": "La carpeta del paquete de voz {pack} se queda como está, porque no se puede mover ni eliminar: {error}"
+    },
+    "voice_shared_address": {
+      "message": "Esta no es la dirección de una voz en GitHub. Se parece a propietario/repositorio o a github.com/propietario/repositorio."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub lleva a otro servidor ({host}), del que HomeDarts no carga nada."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant no puede llegar a GitHub, de donde carga la voz. Tiene que llegar a github.com y githubusercontent.com por sí mismo, sin proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub está frenando las peticiones ahora mismo. Inténtalo más tarde."
+    },
+    "voice_shared_status": {
+      "message": "GitHub no puede dar la voz ahora mismo (HTTP {status}). Inténtalo más tarde."
+    },
+    "voice_shared_missing": {
+      "message": "No hay ninguna voz en {source}: su versión en GitHub no tiene el archivo {file}."
+    },
+    "voice_shared_large": {
+      "message": "El archivo {file} es más grande de lo que puede ser una voz, así que HomeDarts ha dejado de cargarlo."
+    },
+    "voice_shared_broken": {
+      "message": "Algo en esta voz no está bien, así que no se ha guardado nada de ella. Díselo a quien la comparte: el registro de Home Assistant dice qué es."
+    },
+    "voice_shared_paid": {
+      "message": "Esta voz trae sonidos de un motor cuyas condiciones no permiten a nadie pasarlos a otros, así que HomeDarts no la carga."
+    },
+    "voice_shared_endless": {
+      "message": "Descomprimir esta voz tarda demasiado, así que HomeDarts ha parado. No se ha guardado nada de ella."
+    },
+    "voice_shared_changed": {
+      "message": "Esta voz ha cambiado desde que HomeDarts la comprobó, así que HomeDarts no la carga."
+    },
+    "voice_shared_busy": {
+      "message": "Se está cargando otra voz. Inténtalo de nuevo cuando esté."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant no puede guardar la voz. Su registro dice por qué."
+    },
+    "voice_shared_room": {
+      "message": "No hay sitio para esta voz: necesita {needed} MB, y hay {free} MB libres."
+    },
+    "voice_shared_full": {
+      "message": "El disco de Home Assistant está lleno, así que no hay sitio para la voz."
+    },
+    "voice_shared_link": {
+      "message": "El paquete de voz {pack} es un enlace a una carpeta de otro sitio, así que HomeDarts no cambia nada en él."
+    },
+    "voice_shared_engine": {
+      "message": "Ningún motor de voz de aquí tiene la voz {voice}, así que esta no puede seguir."
+    },
+    "voice_share_theirs": {
+      "message": "Esta voz es de otra persona. Pasa mejor su dirección: {page}"
+    },
+    "voice_share_licence": {
+      "message": "Estas grabaciones son archivos tuyos, así que necesitan una licencia tuya."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts no sabe qué ha hablado {pack}. Graba la voz otra vez para compartirla."
+    },
+    "voice_share_leaves": {
+      "message": "Esta voz se queda aquí: ElevenLabs la desactiva el 31 de diciembre de 2026, y después nadie podría grabarla."
+    },
+    "voice_share_private": {
+      "message": "Esta voz no la tiene todo el mundo, o HomeDarts no puede saberlo. Solo su nombre ya puede decir de quién es, así que se queda aquí."
+    },
+    "voice_share_letters": {
+      "message": "El nombre de la voz o el tuyo tiene caracteres que nadie ve. Escribe los dos de nuevo."
+    },
+    "voice_share_empty": {
+      "message": "Aquí no hay nada que compartir: un sonido necesita el nombre de una frase y tiene que ser MP3 o WAV."
+    },
+    "voice_share_large": {
+      "message": "Esta voz es más grande de lo que puede ser: como mucho 100 MB en un archivo y 250 MB descomprimida. Ayudan sonidos más pequeños, como MP3 en lugar de WAV."
+    },
     "voice_pack_limit": {
       "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto espera a que vuelvas a grabar, el mes que viene o con un límite más alto."
     },
@@ -1127,6 +1220,15 @@
     },
     "voice_pack_key": {
       "message": "ElevenLabs ya no acepta la clave que tiene Home Assistant. Introduce una nueva en Ajustes, Dispositivos y servicios, ElevenLabs."
+    },
+    "voice_gone": {
+      "message": "ElevenLabs ya no tiene esta voz. Elige otra. Lo grabado se queda y sigue hablando."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs no deja que tu cuenta use esta voz. Las voces de su biblioteca necesitan allí un plan de pago. Elige otra. Lo grabado se queda y sigue hablando."
+    },
+    "voice_over": {
+      "message": "ElevenLabs apagó sus voces predeterminadas el 31 de diciembre de 2026, y esta es una de ellas. Elige otra. Lo grabado se queda y sigue hablando."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant no ha podido anotar lo que cuesta la siguiente locución, así que no se graba nada más. Mira si el almacenamiento está lleno."
@@ -1274,9 +1376,6 @@
     },
     "too_many_start_scores": {
       "message": "Las puntuaciones iniciales tienen {scores} valores, pero solo juegan {players} jugadores. Indica como máximo una puntuación inicial por jugador, en orden de lanzamiento."
-    },
-    "team_start_scores": {
-      "message": "Los equipos juegan con las puntuaciones iniciales de los jugadores 1 y 2, una por equipo. Indica como máximo dos puntuaciones iniciales."
     },
     "unwinnable_start": {
       "message": "Una puntuación inicial de 3 no se puede cerrar con entrada y salida double o master, salvo que ambas sean master: los únicos dardos que abren, D1 y T1, dejan 1 o terminan en un triple. Elige otra puntuación inicial u otros modos de entrada y salida."
@@ -1720,6 +1819,22 @@
     "voice_unlimited": {
       "title": "Una voz de {engine} se graba sin límite",
       "description": "Una automatización o un script graba un paquete de voz con {engine}. Esa voz puede costar dinero, y nadie ha dicho cuánto puede ser. Pon un límite para el mes: en el campo **Límite** de la acción *Generar paquete de voz* o junto al paquete en los ajustes del locutor. HomeDarts nunca grabará entonces más caracteres en un mes."
+    },
+    "voice_gone": {
+      "title": "ElevenLabs ya no tiene la voz {voice}",
+      "description": "ElevenLabs ya no tiene la voz con la que se grabó {voice}. El locutor sigue con todo lo que está grabado, pero ya no llegan los nombres de jugadores nuevos ni frases nuevas.\n\nPara ellos, graba otra voz en los ajustes del locutor, en **Grabar una voz mejor**, y elígela donde ahora habla {voice}:\n\n{places}\n\nLo grabado se queda. Este aviso desaparece solo en cuanto hable allí otra voz o ElevenLabs vuelva a tener esta."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs rechaza la voz {voice}",
+      "description": "ElevenLabs no deja que tu cuenta use la voz con la que se grabó {voice}. Las voces de su biblioteca necesitan allí un plan de pago. El locutor sigue con todo lo que está grabado, pero ya no llegan los nombres de jugadores nuevos ni frases nuevas.\n\nPara ellos, graba otra voz en los ajustes del locutor, en **Grabar una voz mejor**, y elígela donde ahora habla {voice}:\n\n{places}\n\nO toca **Intentar de nuevo** junto a {voice} cuando tu plan la permita. Lo grabado se queda, y este aviso desaparece solo en cuanto hable allí otra voz o esta esté permitida."
+    },
+    "voice_over": {
+      "title": "ElevenLabs ha apagado la voz {voice}",
+      "description": "{voice} se grabó con una de las voces predeterminadas de ElevenLabs, que las apagó el 31 de diciembre de 2026. El locutor sigue con todo lo que está grabado, pero los nombres de jugadores nuevos y las frases nuevas ya no llegan por sí solos: ElevenLabs puede responder con otra voz.\n\nPara ellos, graba otra voz en los ajustes del locutor, en **Grabar una voz mejor**, y elígela donde ahora habla {voice}:\n\n{places}\n\nLo grabado se queda. Este aviso desaparece solo en cuanto hable allí otra voz."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs apaga la voz {voice} el 31 de diciembre de 2026",
+      "description": "{voice} se grabó con una de las voces predeterminadas de ElevenLabs, que dejan de existir después del 31 de diciembre de 2026. Lo grabado hasta entonces se queda y sigue hablando.\n\nPor eso, graba hasta ese día lo que falta, en los ajustes del locutor: añade en **Nombres y palabras** a todos los que puedan jugar algún día y toca junto a {voice} el botón que graba frases nuevas. Para lo que llegue después, graba otra voz y elígela donde ahora habla {voice}:\n\n{places}\n\nEste aviso desaparece solo en cuanto hable allí otra voz. Después de ese día, en su lugar aparece que la voz está apagada."
     }
   },
   "services": {
@@ -2043,6 +2158,16 @@
         }
       }
     },
+    "delete_voice_pack": {
+      "name": "Eliminar paquete de voz",
+      "description": "Elimina un paquete de voz de homedarts/voices de la carpeta multimedia, con todo lo que contiene, también tus propios archivos. Durante 30 días puede volver en los ajustes del locutor; después desaparece para siempre. Los marcadores que lo usan hablan entonces con la voz del navegador. Un paquete que se está grabando se queda. Solo para administradores; las automatizaciones también pueden usarla.",
+      "fields": {
+        "pack": {
+          "name": "Paquete de voz",
+          "description": "El nombre del paquete, una carpeta de homedarts/voices de la carpeta multimedia, por ejemplo piper-es."
+        }
+      }
+    },
     "link_player": {
       "name": "Vincular jugador a persona",
       "description": "Convierte a un jugador en una persona de Home Assistant: la foto de la persona aparece en el marcador, en la tarjeta de jugadores y en la pantalla de nueva partida, que además muestra primero a los jugadores que están en casa. Una persona es un solo jugador; si la vuelves a vincular, el vínculo pasa al nuevo jugador. Solo para administradores; las automatizaciones también pueden usarla.",
@@ -2221,7 +2346,7 @@
         },
         "player": {
           "name": "Jugador",
-          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas. Un jugador sin nombre se indica con el número de su puesto, por ejemplo 3."
+          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas. Un jugador sin nombre se indica con su número en el marcador, por ejemplo 3."
         }
       }
     },

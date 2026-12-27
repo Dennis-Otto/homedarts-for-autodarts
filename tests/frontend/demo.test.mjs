@@ -13,6 +13,7 @@ import {
   boot,
   defineHomeElements,
   hassOf,
+  Household,
   pickLanguage,
   shifted,
 } from "../../docs/demo/demo.js";
@@ -360,4 +361,31 @@ test("the games start on their own, in the language of the address", async () =>
   } finally {
     replay.pause();
   }
+});
+
+test("what a visitor chooses on the page of sound and show lies over the recording", async () => {
+  const entities = { "sensor.rest": { entity_id: "sensor.rest", translation_key: "practice_remaining" } };
+  let shown = 0;
+  const household = new Household(entities);
+  const states = { "sensor.rest": { state: "501", attributes: { game: "501" } }, "sensor.other": { state: "1", attributes: {} } };
+  const hass = () => hassOf({ states }, { entities, devices: {}, language: "en", dark: false, timeZone: "UTC", notice() {}, household });
+  const usual = hass().states["sensor.rest"];
+  assert.equal(hass().states["sensor.rest"], usual);
+  assert.deepEqual([usual.state, usual.attributes.game, usual.attributes.household.mood], ["501", "501", null]);
+  const choose = (change) => hass().callWS({ type: "homedarts/set_household", device_id: "demo-board", ...change });
+  await choose({ mood: "calm" });
+  household.changed = () => shown++;
+  await choose({ mood: "party", options: { tricks: "rare", call_match: false } });
+  const { household: said } = hass().states["sensor.rest"].attributes;
+  assert.deepEqual([said.mood, said.options, said.everybody], ["party", { tricks: "rare", call_match: false }, true]);
+  assert.deepEqual(await choose({ mood: "usual", options: { tricks: null }, everybody: false }), {
+    ...said,
+    mood: null,
+    options: { call_match: false },
+    everybody: false,
+  });
+  assert.equal(shown, 2);
+  // The next step of the recording brings another state, and the choice stays.
+  states["sensor.rest"] = { state: "441", attributes: {} };
+  assert.deepEqual([hass().states["sensor.rest"].state, hass().states["sensor.rest"].attributes.household.options], ["441", { call_match: false }]);
 });

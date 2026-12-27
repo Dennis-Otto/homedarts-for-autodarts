@@ -55,7 +55,7 @@ const TOLD_BY = {
   opening: "saying",
 };
 // What only fills a silence.
-const fills = (item) => item?.call.kind === "saying";
+export const fills = (item) => item?.call.kind === "saying";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
 const brought = ({ kind }) => !["dart", "saying", "opening"].includes(kind) && kind in TOLD_BY;
@@ -74,9 +74,15 @@ const FLAT = 6000;
 // Whether a call is only for a moment of the game, and gone with it.
 export const passes = (kind) => kind in PASSING;
 
+// Whether a call that has waited is still any news.
+export const fresh = (item) => Date.now() - item.at < (fills(item) ? FLAT : OLD);
+
+// Which facts of the news a call tells, by their numbers.
+export const factsTold = (news, { kind }) => (news ?? []).filter(({ type }) => type === TOLD_BY[kind]).map(({ id }) => id);
+
 // Whether the game went on since a call, as `place` tells it.
 const moved = ({ state }, now, place) => JSON.stringify(place(state)) !== JSON.stringify(place(now));
-const passed = (item, now) => passes(item.call.kind) && moved(item, now, PASSING[item.call.kind]);
+export const passed = (item, now) => passes(item.call.kind) && moved(item, now, PASSING[item.call.kind]);
 
 // Whether no dart of this visit counts any more.
 const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(voided || won || winner);
@@ -93,7 +99,7 @@ const thrownPast = ({ state, call }, now) => call.seen === true && now.darts > 0
 // away. Facts from before the oldest one of now are only too old to be kept, and another match
 // says nothing of the one before. Between games nobody tells facts: there, the visit has to go on
 // with the darts that the call knew.
-function untrue({ facts, state, call }, now) {
+export function untrue({ facts, state, call }, now) {
   if (facts.length) {
     const kept = now.told?.facts.map(({ id }) => id) ?? [];
     const oldest = kept.length ? Math.min(...kept) : 0;
@@ -132,8 +138,7 @@ export class CallerQueue {
     for (const item of this.waiting) if (here(item) && thrownPast(item, state)) item.call = { ...item.call, name: undefined };
     for (const call of calls) {
       if (behind && call.kind === "dart") continue;
-      const facts = (news ?? []).filter(({ type }) => type === TOLD_BY[call.kind]).map(({ id }) => id);
-      this.waiting.push({ board, state, call, facts, say, at: Date.now() });
+      this.waiting.push({ board, state, call, facts: factsTold(news, call), say, at: Date.now() });
     }
     if (here(this.speaking)) {
       if (ends(this.speaking, state)) this.cut();
@@ -156,10 +161,11 @@ export class CallerQueue {
     return visit.startsWith(`${dart.visit} `) && this.dart.at - dart.at <= QUICK;
   }
 
-  // A call that no state of a game brings, such as "Caller on".
-  add(call, say) {
+  // A call that no state of a game brings, such as "Caller on", or one that a speaker didn't say, with
+  // the `board`, the `state` and the `facts` that it is from.
+  add(call, say, { board = null, state = null, facts = [] } = {}) {
     this.make();
-    this.waiting.push({ board: null, state: null, call, facts: [], say, at: Date.now() });
+    this.waiting.push({ board, state, call, facts, say, at: Date.now() });
     this.next();
   }
 
@@ -167,7 +173,7 @@ export class CallerQueue {
   // within the tap that switched the sound on.
   next() {
     if (this.speaking || this.breath) return;
-    this.waiting = this.waiting.filter((item) => Date.now() - item.at < (fills(item) ? FLAT : OLD));
+    this.waiting = this.waiting.filter(fresh);
     if (!this.waiting.length) {
       for (const listener of this.listeners.splice(0)) listener();
       return;

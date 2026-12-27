@@ -148,7 +148,7 @@ test("the new game screen lies over the game while somebody wants to see it", as
   const { stage: made, told } = stage();
   await made.run({ files: { "x.js": push('pictures: { 501: "501.svg", cricket: "data:image/svg+xml,<svg/>" }, scenes: { game: (_, ui) => ui.html`<i>game</i>` }') }, main: "x.js" });
   const at = { ...VIEW, skin: "mine" };
-  const sources = () => [...made.cards[0].shadowRoot.querySelectorAll(".game > .game-picture")].map((one) => one.getAttribute("src"));
+  const sources = () => [...made.cards[0].shadowRoot.querySelectorAll(".game > .game-picture")].map((one) => one.shadowRoot.querySelector("img").getAttribute("src"));
   made.show({ ...at, choosing: true });
   await covered();
   // A picture that is written into the code needs no file.
@@ -261,6 +261,18 @@ test("what is wrong with a skin reaches the page, once and with its line", async
     { level: "error", text: "late", file: "y.js", line: 3, column: 4 },
     { level: "error", text: "undefined" },
   ]);
+});
+
+test("the picture of a skin that isn't there is told at once, as no game shows it", async () => {
+  const { stage: made, told } = stage();
+  const run = (parts, files) => made.run({ files: { "x.js": push(parts), ...files }, main: "x.js" });
+  await run('from: "blob:null/x", picture: "night.webp"');
+  assert.deepEqual(told, [{ level: "error", code: "missing", file: "night.webp" }]);
+  told.length = 0;
+  await run('from: "blob:null/x", picture: "night.webp"', { "night.webp": new Blob(["n"]) });
+  await run('from: "blob:null/x", picture: "data:image/svg+xml,<svg/>"');
+  await run('from: "blob:null/x"');
+  assert.deepEqual(told, []);
 });
 
 test("a scene that fails says so once, and a missing file and a folder as well", async () => {

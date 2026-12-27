@@ -129,16 +129,32 @@ test("a rematch keeps the seats, the handicaps and the bot of the match", () => 
   assert.equal(startGameData(nora).bot_name, "Nora");
   const ui = { t: (key) => ({ rematch_first: "{name} starts" })[key] ?? key };
   assert.match(rematchHtml(bot, ui), /rematch<\/span> <span class="rematch-first">Alex starts</);
-  // Two players without a name are two in the next match as well, and nobody is named.
-  const nameless = rematchChoice({ ...board, players: 2, names: ["", ""], starts: [] }, ["501"]);
-  assert.deepEqual(startGameData(nameless).players, ["", ""]);
+  // Two players without a name are two in the next match as well, with their start scores, and nobody is named.
+  const nameless = rematchChoice({ ...board, players: 2, names: ["", ""], starts: [0, 301] }, ["501"]);
+  assert.deepEqual([startGameData(nameless).players, startGameData(nameless).start_scores], [["", ""], [301, 0]]);
   assert.doesNotMatch(rematchHtml(nameless, ui), /rematch-first/);
   // Where the bull decides who begins, the button leaves it open.
   assert.doesNotMatch(rematchHtml(rematchChoice({ ...board, bull_off: true }, ["501"]), ui), /rematch-first/);
   // A game of one player is played again, and one that the screen doesn't offer is not.
+  const guest = rematchChoice({ ...board, players: 1, names: [""], starts: [], bot: 60 }, ["501"]);
+  assert.match(rematchHtml(guest, ui), /<span class="rematch-name">rematch<\/span><\/button>/);
   const alone = rematchChoice({ ...board, players: 1, names: ["Alex"], starts: [] }, ["501"]);
   assert.match(rematchHtml(alone, ui), /<span class="rematch-name">play_again<\/span><\/button>/);
   assert.equal(rematchChoice(board, ["301"]), null);
+});
+
+test("a rematch of teams keeps the partners and what both teams start from", () => {
+  const again = (names, starts, bot = 0) => {
+    const { players, starts: own } = rematchChoice({ game: "501", players: names.length, names, starts, teams: true, bot }, ["501"]);
+    return [players.join(" "), own];
+  };
+  const four = ["Alex", "Sam", "Kim", "Lea"];
+  assert.deepEqual(again(four, [0, 301, 0, 301]), ["Sam Kim Lea Alex", [301, 0, 301, 0]]);
+  // The one whose score the team plays from stays its first player.
+  assert.deepEqual(again(four, [501, 0, 301, 0]), ["Sam Alex Lea Kim", [0, 501, 0, 301]]);
+  // The bot has the last seat, so its partner has the second one.
+  assert.deepEqual(again(four.slice(0, 3), [0, 301, 0, 0], 50), ["Kim Sam Alex", [0, 301, 0]]);
+  assert.deepEqual(again(four.slice(0, 3), [0, 0, 301, 0], 50), ["Alex Sam Kim", [0, 0, 301]]);
 });
 
 test("a rematch that the integration refuses opens the new game screen with its players and the reason", async () => {

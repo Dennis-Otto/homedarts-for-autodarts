@@ -102,6 +102,18 @@ def test_two_guests_never_look_the_same():
     assert parts(worn(made)[0]) == MINE and parts(worn(made)[1]) != MINE
 
 
+def test_a_guest_keeps_the_look_of_the_first_dart():
+    """The number on the scoreboard changes with the seat, and their dart doesn't."""
+    made = game("101", "Alex", "")
+    visits(made, "S1", "S1")
+    before = parts(worn(made)[1])
+    visits(made, "S1", "T17 BULL")
+    made.rematch()
+    assert made.names[:2] == ["", "Alex"]
+    visits(made, "S1")
+    assert parts(worn(made)[0]) == before
+
+
 def test_the_new_game_screen_hears_what_the_game_will_show():
     made = game("501", "Alex", "", "Kim")
     made.dress("Kim", 0, {"hat": "chef"}, NOW)

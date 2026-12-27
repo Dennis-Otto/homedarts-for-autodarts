@@ -777,8 +777,8 @@ async def test_a_tap_goes_before_what_a_pack_gets_by_itself(
         (pack / file).unlink()
     engine.rendered.clear()
     engine.wait = asyncio.Event()
-    voice_recorder._keep_packs(hass)
-    await until(lambda: hass.data[voice_recorder.KEEPING].speaks)
+    voice_recorder.keep_up(hass)
+    await until(lambda: voice_recorder.over_soon(hass))
     other = VOICE | {"voice": "amy", "name": "Amy"}
     answer = await ask(client, "record_voice", language="en", voice=other)
     assert answer["success"] is True

@@ -215,10 +215,10 @@ async def test_actions_on_the_players_data_are_for_administrators(
             {
                 "players": ["A", "B", "C", "D"],
                 "teams": True,
-                "start_scores": [501, 301, 101],
+                "start_scores": [501, 301, 101, 0, 0],
             },
-            "team_start_scores",
-            None,
+            "too_many_start_scores",
+            {"scores": "5", "players": "4"},
         ),
         (
             {"double_in": True, "double_out": True, "start_scores": [501, 3]},
@@ -256,7 +256,16 @@ async def test_start_game_explains_a_wrong_value(
                 "teams": True,
                 "start_scores": [501, 301],
             },
-            [501, 301, 0, 0],
+            # One for each team is that of both partners, and four are everybody's own.
+            [501, 301, 501, 301],
+        ),
+        (
+            {
+                "players": ["A", "B", "C", "D"],
+                "teams": True,
+                "start_scores": [501, 301, 101],
+            },
+            [501, 301, 101, 0],
         ),
         # 3 is a fine start score with double out alone.
         ({"double_in": False, "double_out": True, "start_scores": [3]}, [3, 0, 0, 0]),

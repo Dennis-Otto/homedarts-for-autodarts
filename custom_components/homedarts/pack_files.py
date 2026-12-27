@@ -16,7 +16,9 @@ import os
 import re
 from collections import Counter
 from collections.abc import Container, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from pathlib import Path, PurePath
 from typing import Any
 from zlib import crc32
@@ -45,6 +47,8 @@ MAX_SOUNDS = 10_000
 # A generated pack has this file, so the generator replaces only its own packs.
 MARK = ".homedarts-voice-pack"
 RECIPE = "recipe.json"
+# What a voice from elsewhere says of itself, see voice_package.py.
+CARD = "voice.json"
 # Where a pack of before 2.21 puts the sounds that a recording replaces: it didn't keep what
 # it had recorded, so one of them may be somebody's own all the same.
 BEFORE = ".before"
@@ -88,8 +92,8 @@ class Recipe:
     """How the sounds of a pack were made: the integration of the engine, what people call
     the voice, how much feeling it has, how each mood was asked for, each sound by the
     name of its file, and of an engine that has them, its model and the settings that hold
-    for every mood. No sounds at all in a pack from before 2.20, which was given the words
-    of the screen."""
+    for every mood. `until` is the last day of a voice that its provider switches off. No
+    sounds at all in a pack from before 2.20, which was given the words of the screen."""
 
     platform: str | None = None
     name: str | None = None
@@ -98,6 +102,7 @@ class Recipe:
     sounds: Mapping[str, Sound] | None = None
     model: str | None = None
     settings: Mapping[str, float] = field(default_factory=dict)
+    until: date | None = None
 
     def way(self, mood: Mood | None) -> Way:
         """How the engine is asked for a mood; for one that the voice lacks as for a calm
@@ -179,7 +184,9 @@ class Mark:
     that lost it, the file of each name of a player by the key of its sound, None in
     a pack without names, such as one that the action recorded, the home that
     recorded it, None in a pack of an earlier release, its recipe, what it may
-    cost, and what was recorded for each name, by its file."""
+    cost, and what was recorded for each name, by its file. One that is `adopted` came from
+    elsewhere with its sounds: a recording adds what has no sound at all, and changes and
+    removes none."""
 
     voice: Voice | None
     names: dict[str, str] | None
@@ -187,6 +194,7 @@ class Mark:
     recipe: Recipe = field(default_factory=Recipe)
     budget: Budget = field(default_factory=Budget)
     spoken: Mapping[str, Sound] = field(default_factory=dict)
+    adopted: bool = False
 
     @property
     def speaks_names(self) -> bool:
@@ -239,6 +247,20 @@ def pack_sounds(folder: Path, home: str) -> dict[str, list[str]] | None:
     return sounds
 
 
+def pack_size(folder: Path) -> int | None:
+    """What a pack takes on the disk, in bytes, with whatever is in it; None for a link, as
+    that pack is elsewhere. Runs in the executor."""
+    if folder.is_symlink():
+        return None
+    size = 0
+    for top, _, files in os.walk(folder):
+        for name in files:
+            # One that a recording replaces meanwhile is gone.
+            with suppress(OSError):
+                size += os.lstat(os.path.join(top, name)).st_size
+    return size
+
+
 def recorded_files(sounds: Mapping[str, list[str]]) -> set[str]:
     """The names of the sounds in the pack itself, without their type: a recording puts
     none into a folder."""
@@ -248,6 +270,32 @@ def recorded_files(sounds: Mapping[str, list[str]]) -> set[str]:
         for file in files
         if "/" not in file
     }
+
+
+def others_files(folder: Path, ours: Container[str]) -> tuple[int, int]:
+    """How many files of a recorded pack aren't of HomeDarts, whatever they are and also in
+    its folders, besides `ours`, the sounds of the recording without their type. And how many
+    sounds a recording has put aside, of which nobody knows whether they were somebody's own.
+    Hidden files are those of a program. Runs in the executor."""
+    own = aside = 0
+    for top, _, files in os.walk(folder):
+        seen = [name for name in files if not name.startswith(".")]
+        inside = Path(top).relative_to(folder).parts
+        if inside[:1] == (BEFORE,):
+            aside += len(seen)
+        elif inside:
+            own += len(seen)
+        else:
+            own += sum(
+                name not in (RECIPE, CARD) and not _of(name, ours) for name in seen
+            )
+    return own, aside
+
+
+def _of(name: str, sounds: Container[str]) -> bool:
+    """Whether a file is one of some sounds, in whatever format, see files_of."""
+    path = PurePath(name)
+    return path.suffix in AUDIO_TYPES and path.stem in sounds
 
 
 def sound_folder(name: str) -> bool:
@@ -265,7 +313,7 @@ def _leads_out(path: str, root: Path) -> bool:
 # -- what a recorded pack keeps -----------------------------------------------------
 
 
-def _saved(path: Path) -> dict[str, Any] | None:
+def read_json(path: Path) -> dict[str, Any] | None:
     """A file with a JSON object, an empty one for anything else, None without the file.
     A pack may come from anywhere, so nothing in it is trusted."""
     try:
@@ -283,13 +331,13 @@ def read_mark(pack: Path, home: str) -> Mark | None:
     """What a recorded pack keeps of its voice and its names, None for a pack that
     somebody copied there, also when HomeDarts recorded it in another home; runs in
     the executor."""
-    saved = _saved(pack / MARK)
+    saved = read_json(pack / MARK)
     if saved is None:
         return None
     names, made = saved.get("names"), saved.get("home")
     if made is not None and made != home:
         return None
-    recipe = _saved(pack / RECIPE)
+    recipe = read_json(pack / RECIPE)
     return Mark(
         _read_voice(saved),
         # The files of names are removed with their players, so a name is never a file
@@ -308,6 +356,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         else read_recipe(recipe),
         _read_budget(saved.get("budget")),
         _read_sounds(saved.get("spoken")) or {},
+        saved.get("adopted") is True,
     )
 
 
@@ -345,7 +394,15 @@ def read_recipe(saved: dict[str, Any]) -> Recipe:
         _read_sounds(saved.get("sounds")),
         model if (model := _word(saved.get("model"))) in EXPRESSIVE else None,
         read_numbers(saved.get("settings")),
+        _read_day(saved.get("until")),
     )
+
+
+def _read_day(saved: object) -> date | None:
+    try:
+        return date.fromisoformat(str(saved))
+    except ValueError:
+        return None
 
 
 def _read_sounds(saved: object) -> dict[str, Sound] | None:
@@ -378,6 +435,8 @@ def mark_text(mark: Mark) -> str:
         kept["names"] = mark.names
         kept["budget"] = asdict(mark.budget)
         kept["spoken"] = _sounds(mark.spoken)
+    if mark.adopted:
+        kept["adopted"] = True
     return json.dumps(kept, ensure_ascii=False)
 
 
@@ -408,6 +467,8 @@ def recipe_text(mark: Mark) -> str:
         "feeling": recipe.feeling,
         "moods": {mood: way.kept() for mood, way in recipe.ways.items()},
     }
+    if recipe.until is not None:
+        kept["until"] = recipe.until.isoformat()
     if recipe.sounds is not None:
         kept["sounds"] = _sounds(recipe.sounds)
     return json.dumps(kept, ensure_ascii=False, indent=1)
@@ -472,23 +533,31 @@ def files_of(folder: Path, file: str) -> list[Path]:
 def own_files(
     folder: Path, sounds: Mapping[str, Sound], replaced: Container[str]
 ) -> set[str]:
-    """The sounds of a recording in whose place somebody has put a file of their own: by
-    their size, and those about to be `replaced` by what is in them. In a pack that didn't
-    keep what it had recorded, these are the ones in another format than the rest: an
-    engine speaks everything in the same. Runs in the executor."""
+    """The sounds of a recording in whose place, or beside which, somebody has put a file of
+    their own. Runs in the executor."""
+    return {path.stem for path in own_paths(folder, sounds, replaced)}
+
+
+def own_paths(
+    folder: Path, sounds: Mapping[str, Sound], replaced: Container[str]
+) -> set[Path]:
+    """The files of somebody's own among the sounds of a recording: by their size, and those
+    about to be `replaced` by what is in them. In a pack that didn't keep what it had
+    recorded, these are the ones in another format than the rest: an engine speaks everything
+    in the same. Runs in the executor."""
     own = set()
-    formats: dict[str, str] = {}
+    formats: dict[Path, str] = {}
     for file, sound in sounds.items():
         for path in files_of(folder, file):
             if sound.audio is None:
-                formats[file] = audio_format(path)
+                formats[path] = audio_format(path)
             elif not sound.audio.endswith(f"-{path.stat().st_size}") or (
                 file in replaced and checksum(path.read_bytes()) != sound.audio
             ):
-                own.add(file)
+                own.add(path)
     if formats:
         [(usual, _)] = Counter(formats.values()).most_common(1)
-        own |= {file for file, kind in formats.items() if kind != usual}
+        own |= {path for path, kind in formats.items() if kind != usual}
     return own
 
 

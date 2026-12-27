@@ -8,7 +8,7 @@ import { fill } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { dartKey, keyScore, visitThrows } from "./entities.js";
 import { hitBeds, newestVisit } from "./training.js";
-import { CHECKOUT_DRILLS, cricketMarks, greatOf, playerName, targetBeds, upScore } from "./games.js";
+import { CHECKOUT_DRILLS, cricketMarks, greatOf, guestPlace, playerName, targetBeds, upScore } from "./games.js";
 
 // What the caller says --------------------------------------------------------
 
@@ -122,7 +122,7 @@ function newCounts(previous, current, news) {
 
 // Who a call is for: the name as it is said, which for the bot is its first name alone, and
 // whether it is the bot, whom nobody asks for a sound of its own.
-const whoIs = (score) => ({ name: score?.botName ?? score?.name ?? null, ...(score?.bot ? { bot: true } : {}) });
+const whoIs = (score) => ({ name: score?.botName ?? score?.name ?? null, ...(score?.bot ? { bot: true } : {}), ...guestPlace(score ?? {}) });
 
 // What the caller listens to: the darts a game counted, or the visit on the board between games.
 // `practice` is the state of the remaining-score sensor, for what the integration tells.
@@ -167,6 +167,7 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     player,
     name: up?.botName ?? game?.name ?? null,
     bot: up?.bot === true,
+    ...guestPlace(up ?? {}),
     players: game?.scores?.length ?? 0,
     remaining,
     start,
@@ -360,6 +361,7 @@ export function callerCalls(previous, current, options, news = previous && newsO
   const who = {
     name: current.name,
     ...(current.bot ? { bot: true } : {}),
+    ...guestPlace(current),
     player: current.player,
     players: current.players,
   };
@@ -609,7 +611,7 @@ export function callerSounds(call, has, t) {
   // Who won, after the call that says so: the bot only by its own name, as "Game shot, and the match" is enough.
   const winner = () => (call.name && (!call.bot || has(soundName(call.name))) ? [name(call.name)] : []);
   // The player a call is for: unnamed players are sounds of their own.
-  const player = () => (!call.name && !call.bot && sound(`player_${call.player}`)) || name(said(call, t));
+  const player = () => (!call.name && !call.bot && sound(`player_${call.place ?? call.player}`)) || name(said(call, t));
   // The sound of a call and the name after it.
   const called = (key) => {
     const words = one(key);

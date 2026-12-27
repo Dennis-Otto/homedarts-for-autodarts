@@ -119,7 +119,7 @@ test("a message has a level and words, and nothing that no message has", () => {
   assert.deepEqual(findingsFrom("x"), []);
   // Everything that the words for a finding name comes through.
   for (const [code, words] of Object.entries(FINDINGS.en)) {
-    const values = Object.fromEntries([...words.matchAll(/\{(\w+)\}/g)].map(([, key]) => [key, key === "side" ? "left" : /^(?:pixels|least|contrast|ms|width|height)$/.test(key) ? 1 : "x"]));
+    const values = Object.fromEntries([...words.matchAll(/\{(\w+)\}/g)].map(([, key]) => [key, key === "side" ? "left" : /^(?:pixels|least|contrast|ms|width|height|megabytes|all|count)$/.test(key) ? 1 : "x"]));
     assert.deepEqual(messageFrom({ level: "hint", code, ...values }), { level: "hint", code, ...values }, code);
   }
 });

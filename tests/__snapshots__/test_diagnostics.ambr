@@ -96,6 +96,7 @@
         'light': False,
         'own_plans': 0,
         'power': False,
+        'speakers': 0,
       }),
       'version': 2,
     }),
@@ -147,6 +148,17 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': 501,
+        'household': dict({
+          'everybody': True,
+          'mood': None,
+          'options': dict({
+          }),
+          'sayings': dict({
+            'cheek': 'nice',
+            'children': False,
+            'often': 'sometimes',
+          }),
+        }),
         'in_mode': 'straight',
         'last_leg': None,
         'leg': 1,
@@ -522,6 +534,7 @@
         'light': False,
         'own_plans': 0,
         'power': False,
+        'speakers': 0,
       }),
       'version': 2,
     }),
@@ -572,6 +585,17 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': None,
+        'household': dict({
+          'everybody': True,
+          'mood': None,
+          'options': dict({
+          }),
+          'sayings': dict({
+            'cheek': 'nice',
+            'children': False,
+            'often': 'sometimes',
+          }),
+        }),
         'in_mode': 'straight',
         'last_leg': None,
         'leg': None,

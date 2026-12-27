@@ -39,10 +39,12 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
+| `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
-| `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js`, `listener.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, the crowd after a 180, and what tells Home Assistant that somebody hears him |
+| `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-the-end-of-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
+| `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
 | `<name>-card.js` | One card each |
@@ -51,6 +53,8 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `homedarts-tricks.js`, `tricks/` | The stickers of the [tricks](#how-a-trick-is-found-and-shown), a module of their own that `showtime.js` loads |
 | `game-pictures.js`, `homedarts-pictures.js` | The pictures of the games on the new game screen: where they go and their colors, and the drawings, a module of their own that a page loads with its first new game screen |
 | `new-version.js` | A page that stays open: which cards Home Assistant has now, and when the page loads itself again for them |
+| `sound-button.js`, `homedarts-sound.js`, `sound/` | The page [Sound & show](#how-a-choice-at-the-board-reaches-the-scoreboard): its button, which loads it, and a module of its own |
+| `moods.js`, `chosen-note.js` | What people chose on that page, in layers over the settings, and the note in the editors that says so |
 | `looks.js`, `homedarts-skins.js`, `skins/` | The [skins](#how-a-skin-reaches-the-scoreboard): what loads them, and a module of their own |
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
@@ -86,6 +90,26 @@ A 180, a game shot or a won match can show a [film of the user](films.md) in pla
 - **What plays is a source.** `stage.sources` are functions `(fact, light) => answer`, asked in their order: `undefined` asks on, and `null` means that the moment shows nothing. An answer has `over` (`"scene"`, `"card"` or `"screen"`), `ms` and `mount(place)`. The film of the user is the first source, so it wins over everything else, and the `moment` of a skin the second one ([decision 1019](decisions/1019-the-card-ends-every-big-moment.md)).
 - **The names of the files** are read by `film_moment()` of `films.py`. The integration and the cards have to take the same players for one: `tests/fixtures/film_names.json` holds both to it.
 - **Without Home Assistant,** `new Stage({ board, main, id, fills, types, play, complain })` needs nothing but elements, as `tests/frontend/show-stage.test.mjs` shows.
+
+### How a call reaches a speaker
+
+The page decides what is said and when, as it does for its own sound, and Home Assistant plays it ([decision 1137](decisions/1137-the-page-says-what-the-speakers-play.md)). A play is a cue sheet: `homedarts/speaker_play` takes the parts of the voice one after the other, the sounds behind them, and `start_by`, the milliseconds after which it is worth nothing any more. It is the sheet of [the desk](#how-the-end-of-a-match-becomes-a-show), so a victory goes to a speaker as `victorySheet()` has it. `cue()` of `card-caller.js` makes one of each call, and `sheetOf()` of `speaker.js` one of all that come together.
+
+| File | What is in it |
+| --- | --- |
+| `speaker.js` | One line to Home Assistant for each board of a page, `callPlace()` with what comes from a speaker by its delay, and `SpeakerTurns` with whose turn it is |
+| `speakers.py` | The speakers of a board: which page leads, when a play may still begin, the addresses of the sounds |
+| `borrowed.py` | The volume and the music that a player gets back, also after a restart |
+| `speaker_sounds.py` | Every sound as samples, decoded once with FFmpeg and kept: of a voice pack, of a film, of an engine, or brought by the page |
+| `mixing.py` | One WAV of a cue sheet, with the sounds quieter below the voice; plain Python, without NumPy |
+| `speaker_api.py` | The WebSocket commands and the view that takes the sounds of a page |
+
+- **Nobody waits for a speaker.** The order to the media player is a task of its own. The answer to the page says when the sound will be heard, and the film waits for that. `FILM` in `speaker.js` says how long it waits at the longest; then its sound comes from the screen, and the words go to the speaker without it.
+- **Whatever waits asks again.** A play or a sound beside it may be taken back while the page waits for an engine, for Home Assistant or for the speaker. `counts()` of `SpeakerTurns` says so, and nothing begins after a wait without it.
+- **A call waits for no engine.** A sentence that Home Assistant is still saying in one go gives `later` instead of its cue sheet: the calls before it are played without it, and it comes by itself after them. Only the first one of a play waits, by `TAKE_AFAR`.
+- **Mixing leaves room for the rest of Home Assistant.** Whatever goes through many samples does so with `_pieces()` of `mixing.py`, which lets everybody else have a turn after each of them.
+- **What a page alone has, it brings:** the crowd, which the browser computes, and the sounds of a skin. Home Assistant names them by their hash and keeps them, and a page that hears `unknown_sound` brings them again.
+- **`DELAYS` in `speakers.py`** says how late a kind of player is until somebody measures it. A better number is a change of one line, with its source in [the table for users](speakers.md#how-late-is-it).
 
 ### How a trick is found and shown
 
@@ -127,6 +151,23 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **The queue stays the master.** A victory is one call in `caller-queue.js`, over with its last word; the music plays on behind the calls that follow. What an undo or a correction takes back clears the desk, and so do a film with a sound and the end of the page. Whatever ends the caller ends the music in one place, `quiet()` of `card-caller.js`. Whether the calls have a show around them now is one question, `shows` of `card-caller.js`: whatever else is to decide it one day belongs there. Whatever speaks goes through `aloud()` of `card-caller.js`, which makes the room.
 - **`tools/sounds/` makes the sounds:** strings, brass, drums and people out of sines and noise, without a recording of anybody. `node tools/sounds/make.mjs` makes `desk-*.mp3` anew, about two minutes with ffmpeg, which `FFMPEG` can take from a container, and writes down in `made.json` what they were made of. `tests/frontend/sounds.test.mjs` fails after a change of the code until that is done. The band has three pieces, each of them with an end after two hits, after a phrase and after all of it: `BANDS` in `direction.js` has the times, and a test looks whether a chord rings out there. No piece is louder than a recorded voice, `VOICE` in `make.mjs`. A loop has a quarter of a second of itself at both ends, as every browser reads the start of an mp3 a little differently: the desk plays the part in between round and round.
 
+### How a choice at the board reaches the scoreboard
+
+The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that would need an administrator, and what was set there would be gone ([decision 1142](decisions/1142-a-choice-at-the-board-lies-over-the-dashboard.md)). What somebody chooses lies in layers over the settings of the card, and `layered()` in `moods.js` puts them together. The later one counts:
+
+1. the settings of the card or of the automatic dashboard,
+2. what holds on **all screens**, which `household.py` keeps with the board and tells in the attribute `household`,
+3. what holds on **this screen** alone, which its browser keeps,
+4. the mood of the evening, a function of what the first three say, so that it never switches on what is off.
+
+- **`_layer()` of the scoreboard** builds the card anew when one of the layers changes, and leaves it alone in the preview of the editor. Only the volume of the caller holds from the next call on, without that.
+- **`household.py` decides who may change what,** in `homedarts/set_household`: the mood is for everybody who may control the board, and so are the options, unless an administrator has taken `everybody` back. `EVERYBODY` is what holds until then. A mood ends by itself with the evening.
+- **The page is a module of its own,** `homedarts-sound.js`, which its button loads. Like the skins, it gets the functions of the cards as an argument (`SOUND_TOOLS` in `sound-button.js`) and imports none of them. `pages.js` says what stands on which page and `words.js` what it is called; an option without a value in the settings of the card is left out.
+- **A sample** is a layer as well: `_try()` lays a look over the others for ten seconds, with a game from `demo.js` where none is running, and `speed.js` counts the frames meanwhile. The card says and celebrates nothing of what it shows then.
+- **The voice, the sayings and the speakers** are the fields of the editors (`FIELDS` in `sheet.js`), each with the board of the card. The page goes by what the caller of the card says of the speakers (`told` of `card-caller.js`), and draws itself anew when they change.
+- **A new option** of that page needs a line in `OPTIONS` of `household.py`, in `HOUSE_OPTIONS` of `moods.js` and in `pages.js`; a test holds the first two to each other.
+- **The settings of a skin** need no such line: `skin_` and its id hold those that somebody chose. Each lies over the layer below by itself, and what it can be, only the skin says, in `rowsOf()` of `skins/settings.js`.
+
 ### How a skin reaches the scoreboard
 
 [Skins](skins.md) are looks that other people make. `docs/skins/homedarts-skin.d.ts` is what they can count on: a name in it keeps its meaning as long as the interface has the number 1 ([decision 1014](decisions/1014-skins-draw-from-a-state-of-their-own.md)). So whatever changes inside, that file stays true.
@@ -141,6 +182,7 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 | `look.js` | The look of one scoreboard: the scene in its middle, or the standard look in its place |
 | `moment.js` | What a skin answers to a big moment, as something for the [stage of the card](#how-a-big-moment-reaches-the-scoreboard) |
 | `pages.js` | The pages of a skin over the scoreboard, also in the place of the new game screen, with their buttons and the games that they start |
+| `picture.js` | The element `homedarts-picture`, the picture of a game on the new game screen and on a page: the still one, and when the moving one takes its place |
 | `fields.js` | *Look* and the settings of a skin in the editors |
 
 - **A module of its own.** The files of `skins/` become `homedarts-skins.js`, which `looks.js` loads for the first card that has a look chosen, and for the editor. They import nothing of the cards, as that would bring a second copy of them: what they need is in `LOOK_TOOLS`, which `looks.js` hands over.
@@ -148,6 +190,7 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **A new field, event or text** goes into `homedarts-skin.d.ts` with a comment that says what it means, and into `tests/fixtures/skin_api_1.json` and `docs/skins/homedarts-skins.txt`, which `SKIN_API=write node --test tests/frontend/skins-*.test.mjs` writes. A field that goes or changes its type fails `tests/frontend/skins-types.test.mjs`. A list marked `@open` can get longer.
 - **A new game** gets its values in `VALUES` and `GAMES` of `state.js` and its type. The tests then hold its state against the types, its words against those of the card, and the example *Chalk* draws it.
 - **A new surface for skins,** such as the new game screen, gets a state of its own, a name in `Scenes` and its place in `_draw()`: nothing else of the interface changes.
+- **Six pictures of games move at once** (`MOST` in `picture.js`), as measured on 2026-12-27 with thirty of 320 pixels and 20 pictures a second. On a processor with half a core, 16 GIFs left 53 pictures a second for the rest of the page and 16 animated WebP 44, with gaps of 87 ms; with 8 it was 59. Each takes a sixth to a quarter of a core that is six times slower than that of a PC, and a GIF 11 to 25 MB of memory, a film 4 to 9 MB. The thirty had 24 MB as GIF, 3 MB as WebM and 2.2 MB as MP4.
 - **To try a skin in real browsers,** open the card with the skin on a dashboard: the tests of the cards run in happy-dom, which has no layout.
 
 ## UI building blocks
@@ -267,6 +310,10 @@ The test suite covers:
 - every dashboard card, card form and the dashboard strategy with its editor, rendered in a [happy-dom](https://github.com/capricorn86/happy-dom) browser DOM against a simulated Home Assistant: every game, every option, every language, controls with their confirmation, the caller, and [hostile text](#hostile-text-in-the-cards) in every view of the demo recording and of its fixtures, which never turns into markup. The clock of these tests stands still at `TODAY` of `tests/frontend/dom.mjs`, so that a test reads the same dates on every day; a test that lets time pass mocks the clock with its timers;
 - the documentation: every relative link, heading anchor and image of the Markdown files resolves, the repository's own absolute links in the README, the blueprints, the issue forms and the files of the integration lead to existing files and headings, every image has a description and exists in both languages, and the card picker links to existing sections (`tests/test_docs_links.py`).
 
+A test gets a Home Assistant only when it asks for one, with the fixture `hass` or with one that needs it, such as `board`: starting it takes longer than most tests of the rules, the texts and the scripts. A fixture of `tests/conftest.py` that every test gets never asks for `hass`, or each test starts one again. Without it, a test keeps the time zone of the harness, the blocked network and the checks at its end for what it left behind.
+
+Several processes share the tests. pytest-xdist gives each of them one test after the other, while Node runs the files of `tests/frontend/` next to each other and the tests of a file one after the other. So a Python test that takes long becomes several with `@pytest.mark.parametrize`, and card tests that take long go into several files that share a module, such as `hostile-*.test.mjs` with `hostile.mjs`. A test that needs half of its limit on an idle computer runs into it on a busy one, and a higher limit only hides that.
+
 Tests that freeze the clock with the `freezer` fixture start at the same moment in every run: noon on a Wednesday in the time zone of the test harness, `QUIET_MOMENT` in `tests/conftest.py`, unless a test names its own with `@pytest.mark.freeze_time`. The clock is frozen before every other fixture of the test, so `hass` and the integration of a board start at that moment too. A test that moves the clock on, such as by an hour to the next read of the board PC, so never crosses a midnight or the time of the weekly report by chance. The frozen clock used to start at the real time, and a test that ran in the last hour of a week heard the weekly report. The tests of a board's connection and of its Board Manager, such as `tests/test_connection.py`, freeze the clock in the whole file: the setup plans the next read of the board two seconds ahead, and on a machine that stalled for so long, that read came in the middle of a test and brought back the board of the setup.
 
 A failed assertion about an element of a card names the element by its tag, such as `<div class="tile" data-tile="misses"></div>`. Node writes both values of a failed assertion out in full, and an element links to its page and so to every card on it: the text tripled with each level, to 60 million characters at the seventh of 1,000, and such a failure took all the memory of the machine instead of saying anything. `tests/frontend/dom.mjs` replaces the elements for every test that imports it.
@@ -354,7 +401,7 @@ The cards of a test leave the page with it because a card that stayed made `npm 
 
 ### Hostile text in the cards
 
-The cards build their markup from template strings and escape every text that goes into it. Text reaches them from places a user does not fully control: names from the online bridge, voice commands and the Board Manager, friendly names and the names of other boards. A single text that slipped through would run script in Home Assistant with the user's login. `tests/frontend/hostile-text.test.mjs` shows that none does. It takes the states of real games, those of the recording of the [live demo](#live-demo-of-the-website), and fixtures of what the recording does not show: a team match, a party game with lives, a round robin on two boards, groups before their knockout, Golf, a bull-off, a training game, the score view of the keypad, the panels of idle mode, the history of a training session, the aim map, the board PC with a camera problem, players linked to persons with their pictures and darts entered by hand. Then it makes their texts hostile:
+The cards build their markup from template strings and escape every text that goes into it. Text reaches them from places a user does not fully control: names from the online bridge, voice commands and the Board Manager, friendly names and the names of other boards. A single text that slipped through would run script in Home Assistant with the user's login. `tests/frontend/hostile.mjs`, which the files `hostile-*.test.mjs` next to it share so that several processes do the work, shows that none does. It takes the states of real games, those of the recording of the [live demo](#live-demo-of-the-website), and fixtures of what the recording does not show: a team match, a party game with lives, a round robin on two boards, groups before their knockout, Golf, a bull-off, a training game, the score view of the keypad, the panels of idle mode, the history of a training session, the aim map, the board PC with a camera problem, players linked to persons with their pictures and darts entered by hand. Then it makes their texts hostile:
 
 - every text of every state that a card reads, the names of the board, the answers of Home Assistant and the card's options, at once, instead of the texts and after them, with a payload that leaves every place where a card writes text: the text, an attribute in either quotes or none, a list of options, a text field, a style and a title;
 - every address alone, such as the picture of a person, as a `javascript:` link;
@@ -975,7 +1022,9 @@ and the loudness of a call. It has the names of Piper's voices with moods, and t
 speaker as Piper does. A third one, `tests/e2e/offline/elevenlabs`, takes the place of
 Home Assistant's integration for ElevenLabs. Its client is the real one, which Home Assistant
 installs, so a change of it fails the browser test, but what it sends never leaves the
-container. Only the demo of the
+container. A fourth one, `tests/e2e/offline/stand_in_speaker`, is a media player that
+fetches a sound and writes down when it got it and how long it is, so the test sees what
+comes from a speaker. Only the demo of the
 images loads the icons of the built-in integrations that the integrations page shows,
 through Home Assistant's own proxy from its CDN.
 

@@ -80,24 +80,31 @@ import {
   tournamentView,
 } from "./tournament.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
+import { optionSaid } from "./lobby-options.js";
 import {
   lastChoice,
   lobbyAverages,
+  lobbyBegan,
   lobbyChange,
   lobbyChoice,
   lobbyGames,
   lobbyHas,
+  LINEUP_DRAWS,
   lobbyHints,
   lobbyHtml,
   lobbySuggestions,
+  teamsText,
   LONGEST_TIMER,
   rematchChoice,
   rematchHtml,
   pageGame,
+  pageLineup,
   pageMatch,
   pageStart,
+  playedStarts,
   seatsFor,
   startGameData,
+  whoBegins,
 } from "./lobby.js";
 import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 import { botAtBoard, padHtml } from "./keypad.js";
@@ -108,6 +115,8 @@ import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.j
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
+import { layered, screenChoices } from "./moods.js";
+import { SOUND_BUTTON_CSS, openSound, soundButton } from "./sound-button.js";
 import { cardComes, isSeen, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
@@ -235,7 +244,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -356,6 +365,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   @media (max-height: 500px) and (orientation: landscape) {
     .scoreboard > header:not(.keypad-switch) > .heading { flex: 1 1 0; min-width: 10em; }
     .scoreboard > header:not(.keypad-switch) > .header-actions { flex: 0 1 auto; }
+  }
+  /* The new game screen has a short title, so its buttons stay beside it on the narrowest of them, too. */
+  @media (max-height: 500px) and (max-width: 600px) and (orientation: landscape) {
+    .scoreboard:has(.lobby) > header:not(.keypad-switch) > .heading { min-width: 7em; }
+    .scoreboard:has(.lobby) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
   }
   /* On a phone, the button for full screen stays in the title's row as well, at the height of its
      first line: so the game, the sound and the status have the row below for themselves. */
@@ -742,17 +756,27 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby [aria-pressed="true"] { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
   .lobby-players { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
   .lobby-player {
-    display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 16px;
-    font-size: clamp(16px, 2cqi, 24px); font-weight: 700; background: color-mix(in srgb, var(--ad-accent) 12%, transparent);
+    padding: 4px 4px 4px 12px; border-radius: 16px; font-weight: 700; background: color-mix(in srgb, var(--ad-accent) 12%, transparent);
   }
+  /* One row for each player, by the room that the list has. */
+  .lobby-players { container-type: inline-size; }
+  .lobby-row { display: flex; align-items: center; gap: 6px; min-height: 48px; font-size: clamp(16px, 4.6cqi, 24px); }
   .lobby-player.resting { color: var(--ad-muted-text); background: none; outline: 1px dashed var(--ad-line, rgba(127,127,127,.4)); }
   /* In a narrow column the moves go below the name and the start score. */
-  .lobby-player { flex-wrap: wrap; row-gap: 4px; }
   .lobby-player .dress { width: 48px; margin: -6px 0; background: none; border: 0; }
   .lobby-player .who { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
-  .lobby-moves { display: inline-flex; gap: 6px; margin-left: auto; }
+  .lobby-moves { flex: none; display: inline-flex; gap: 4px; margin-inline-start: auto; }
   .lobby-player button { min-width: 48px; padding: 0; }
-  .lobby-start { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .lobby .lobby-moves button { min-width: 44px; min-height: 44px; font-size: 16px; }
+  .lobby .lobby-moves .move { border-color: transparent; background: none; }
+  .lobby-moves .handle { display: none; }
+  @container (max-width: 335px) {
+    .lobby-player:not(.moving) .move { display: none; }
+    .lobby-player:not(.moving) .handle { display: inline-block; }
+  }
+  @container (max-width: 285px) { .lobby-row .avatar { display: none; } }
+  .lobby-start { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-block: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .lobby-start .lobby-from { margin-inline-end: 8px; font-size: 14px; }
   .lobby-start b { min-width: 3.2ch; text-align: center; font-size: .85em; color: var(--ad-muted-text); }
   .lobby-start.own b { color: var(--ad-accent-text); }
   .lobby-player .lobby-start button { min-width: 40px; }
@@ -783,10 +807,27 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .bot-by-number { justify-self: start; }
   .bot-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(16px, 2cqi, 24px); }
   .bot-number .muted { flex: 1 1 12em; font-size: .75em; }
-  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  :is(.suggestions, .lineup) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
+  .lobby .draw { border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
+  .lobby-teams { margin: 4px 0 10px; overflow-wrap: anywhere; }
+  /* Partners have the same edge: seats 1 and 3, and 2 and 4. */
+  .paired > .lobby-player { border-inline-start: 5px solid var(--ad-accent); }
+  .paired > .lobby-player:nth-child(even) { border-inline-start-color: var(--ad-warning, #ffa600); }
+  .lobby-teams .against { margin: 0 0 2px; font-size: clamp(16px, 1.8cqi, 22px); font-weight: 700; line-height: 1.3; }
+  /* What an option means, in half a sentence below it. */
+  .lobby .about { margin: 0; font-size: clamp(13px, 1.25cqi, 17px); font-weight: 400; line-height: 1.4; color: var(--ad-muted-text); }
+  .lobby-block > .about { margin-top: 8px; }
+  /* A draw shows that something happened, also where everybody keeps their place. */
+  @media (prefers-reduced-motion: no-preference) {
+    .drawn > .lobby-player { animation: drawn .4s ease-out both; }
+    .drawn > .lobby-player:nth-child(2) { animation-delay: .06s; }
+    .drawn > .lobby-player:nth-child(3) { animation-delay: .12s; }
+    .drawn > .lobby-player:nth-child(n + 4) { animation-delay: .18s; }
+    @keyframes drawn { from { opacity: 0; transform: translateY(-14px); } }
+  }
   .name-entry { display: flex; gap: 8px; }
   .lobby-name, .lobby-late {
     flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px;
@@ -800,13 +841,34 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby .stepper button { min-width: 52px; font-size: 22px; }
   .stepper-value { min-width: 2ch; text-align: center; font-size: clamp(20px, 2.6cqi, 32px); font-variant-numeric: tabular-nums; }
   .lobby-nobody { margin: 0 0 10px; font-size: clamp(12px, 1.5cqi, 16px); }
-  .options { display: flex; flex-wrap: wrap; gap: 8px; }
-  .options .section-label { flex-basis: 100%; margin-bottom: 0; }
-  .options .choice { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .choice .stepper-label { min-width: 4.5em; }
+  /* A rule: its name and what it can be, and below what that means. That of the game itself
+     stands below it, the others behind one line. */
+  .rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .rule .stepper-label { min-width: 3.4em; }
+  .rule .about { flex: 1 0 100%; }
+  .lobby-group > :is(.rule, .toggle) { margin-top: 14px; }
+  .more-rules { display: grid; gap: 16px; margin-top: 14px; }
+  .format > .toggle { margin-top: 10px; }
+  .lobby .more-options {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; font-weight: 400; text-align: start;
+  }
+  .more-set { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ad-muted-text); }
+  .more-options[aria-expanded="true"] .cue { transform: rotate(90deg); }
+  .lobby .toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 9px 14px;
+    text-align: start; line-height: 1.3;
+  }
+  .toggle-name { display: block; }
+  .lobby .toggle[aria-pressed="true"] {
+    color: var(--ad-text); background: color-mix(in srgb, var(--ad-accent) 14%, transparent); border-color: var(--ad-accent);
+  }
+  .switch { flex: none; box-sizing: border-box; width: 44px; height: 26px; padding: 3px; border-radius: 13px; background: var(--ad-line, rgba(127,127,127,.45)); }
+  .switch::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  [aria-pressed="true"] > .switch { background: var(--ad-accent-fill); }
+  [aria-pressed="true"] > .switch::before { margin-inline-start: 18px; }
+  @media (forced-colors: active) { .switch { border: 1px solid; } .switch::before { background: CanvasText; } }
   .choice-options { display: flex; flex-wrap: wrap; gap: 8px; }
-  .options .stepper.rounds { flex-basis: 100%; margin-bottom: 4px; }
-  .stepper.rounds .stepper-value { min-width: 4ch; font-size: clamp(16px, 2cqi, 24px); }
+  .rule .stepper-value { min-width: 4ch; font-size: clamp(16px, 2cqi, 24px); }
   /* The start stays in reach at the bottom of the screen while the page scrolls, below
      both columns and above a phone's home indicator, across the whole card. The card's
      background lies on the page's, so the games scrolling beneath stay hidden with a
@@ -886,6 +948,47 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby .start {
     min-height: 60px; padding: 0 clamp(20px, 3cqi, 40px); font-size: clamp(17px, 2.3cqi, 26px); font-weight: 800;
     color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill);
+  }
+  /* A phone that lies down has the height for a few games only: the game on the board and the
+     start take one line each. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .lobby { row-gap: 8px; }
+    .lobby-games, .lobby-setup { gap: 8px; }
+    .lobby .section-label { margin-bottom: 4px; }
+    .lobby .mode { min-height: 44px; }
+    /* What is played has two lines, and the buttons take two as well where they need them: a
+       tournament has three. */
+    .lobby-now { grid-template-columns: auto minmax(min-content, 1fr) auto; align-items: center; gap: 4px 12px; padding: 2px 2px 2px 14px; }
+    .lobby-now > .section-label { margin: 0; white-space: nowrap; }
+    .now-title { line-height: 1.2; }
+    .now-title > * { display: inline-block; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    .now-title > .muted { font-size: 12px; }
+    .now-actions { flex-wrap: nowrap; gap: 6px; }
+    .lobby .now-actions > button { padding: 0 8px; font-size: 14px; line-height: 1.15; }
+    .now-opened { grid-column: 1 / -1; padding-block-end: 8px; }
+    .lobby :is(.now-actions, .lobby-actions) > button { min-height: 44px; }
+    .lobby-actions { flex-wrap: nowrap; padding-block: 6px calc(6px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+    .lobby-actions > .lobby-hint { flex: 1 1 0; min-width: 0; font-size: 14px; line-height: 1.2; }
+    .lobby-actions > .lobby-who { flex: 1 1 0; }
+    .lobby-actions:has(> .lobby-hint) > .lobby-who { display: none; }
+    .lobby-actions > .start { flex: 0 0 auto; }
+  }
+  @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) {
+    .lobby-now { grid-template-columns: minmax(min-content, 1fr) auto; }
+    .lobby-now > .section-label { display: none; }
+  }
+  /* The lowest of them have no height for that line, the choice between a match and a tournament and
+     the name of the first group as well, which X01 says with its numbers: a screen reader has it. */
+  @media (max-height: 350px) and (orientation: landscape) {
+    .lobby:has(> .lobby-now), .lobby-now + .lobby-games { row-gap: 4px; }
+    .lobby-now + .lobby-games > .lobby-mode + .lobby-group > .section-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lobby-now + .lobby-games > .lobby-mode + .lobby-group .game { min-height: 44px; padding-block: 2px; }
+  }
+  /* With its keyboard open, there is a name to type and no room for a bar above it, and the page
+     scrolls it to below the toolbar of Home Assistant. */
+  @media (max-height: 240px) and (orientation: landscape) {
+    .lobby-actions { position: static; }
+    .lobby-name { scroll-margin-top: var(--header-height, 56px); }
   }
   /* Idle mode: panels in turn, faded in unless the device asks for less motion. */
   .idle-panel { display: flex; flex-direction: column; gap: clamp(8px, 1.6cqi, 20px); animation: ad-fade .6s ease both; }
@@ -1288,7 +1391,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full.with-pad.board-pad > .pad-area { align-self: stretch; }
   .scoreboard.full .pad.on-board {
     flex: 1 1 0; min-height: 0;
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(160px, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(min-content, 1fr) auto auto;
     grid-template-areas: "label view" "board board" "hint hint" "extra extra";
   }
   .scoreboard.full .pad.on-board > .pad-head { display: contents; }
@@ -1615,7 +1718,7 @@ export function scoreboardCard(PadCard) {
     static async getConfigForm() {
       const form = super.getConfigForm();
       const looks = await looksSoon();
-      looks?.addFields({ form, schema: form.schema, at: 2, t: pageText, lang: language(pageHass) });
+      looks?.addFields({ form, schema: form.schema, at: 3, t: pageText, lang: language(pageHass) });
       return form;
     }
 
@@ -1639,10 +1742,79 @@ export function scoreboardCard(PadCard) {
 
     // What happened while the score of it isn't drawn yet, see _thenCelebrate().
     _waiting = [];
+    // The page "Sound & show" while it is open, and the look that somebody tries from there.
+    _sheet = null;
+    _tries = null;
 
     setConfig(config) {
+      this._dashboard = config;
+      this._layers = null;
       super.setConfig(showConfig(overlayConfig(config)));
     }
+
+    // Lays what people chose on the page "Sound & show" over the settings, see moods.js. The
+    // editor shows what it changes itself. While Home Assistant starts, the last choices hold on.
+    _layer(deviceId) {
+      const told = this._state("practice")?.attributes.household;
+      if (told && JSON.stringify(told) !== JSON.stringify(this._household)) this._household = told;
+      this._here ??= screenChoices(deviceId);
+      const layers = this.preview ? [] : [this._household, this._here];
+      if (this._tries) layers[1] = { ...this._here, ...this._tries.layer };
+      if (this._layers?.length === layers.length && layers.every((layer, index) => layer === this._layers[index])) return;
+      // Building the card anew takes away what somebody has a hand on.
+      if (this._built && this._hand.waits(this._again)) return;
+      this._layers = layers;
+      const chosen = showConfig(overlayConfig(layered(this._dashboard, ...layers)));
+      const config = { ...this.constructor.defaults, ...chosen };
+      // The volume holds from the next call on, and everything else for a card that is built anew.
+      const [now, before] = [config, this._config].map((one) => JSON.stringify({ ...one, caller_volume: 0 }));
+      this._config = config;
+      if (now === before) return;
+      this._relaid = this._built;
+      this._built = false;
+    }
+
+    _render() {
+      const { _el: before } = this;
+      super._render();
+      // The page "Sound & show" lies in the card, which has just been built anew.
+      if (this._sheet && this._el !== before) this._sheet.stand();
+      else this._sheet?.follow();
+      if (!this._relaid) return;
+      this._relaid = false;
+      // Another voice is asked for, and what nobody wants to hear any more ends.
+      this._caller.changed();
+    }
+
+    // The page "Sound & show" lies over the card: a hand on it presses nothing of the game.
+    _held() {
+      return !this._sheet && super._held();
+    }
+
+    // Somebody tries a look for some seconds, with the game that is on or with an example of one;
+    // null ends it.
+    _try(tries) {
+      this._tries = tries;
+      this._built = false;
+      this._render();
+    }
+
+    // What the board says, also while the example of a game shows.
+    _real(name) {
+      return super._state(name);
+    }
+
+    _state(name) {
+      const { states } = this._tries ?? {};
+      return states && name in states ? states[name] : this._real(name);
+    }
+
+    // Somebody chose something for this screen, on this card or on another one of the board.
+    _choices = ({ detail }) => {
+      if (detail !== this._deviceId) return;
+      this._here = undefined;
+      this._render();
+    };
 
     // Whoever starts or ends the edit mode of the dashboard is at the screen: the idle time
     // starts again.
@@ -1672,7 +1844,11 @@ export function scoreboardCard(PadCard) {
       cardComes(this);
       this._followTheme();
       this._caller.come();
+      window.addEventListener("homedarts-choices", this._choices);
       if (!this._el) return;
+      // What somebody chose while the card was away.
+      this._here = undefined;
+      this._render();
       this._showAsBefore();
       document.addEventListener("visibilitychange", this._seenAgain);
       this._activity = Date.now();
@@ -1691,6 +1867,8 @@ export function scoreboardCard(PadCard) {
       scoreboardLeaves(this);
       document.removeEventListener("visibilitychange", this._seenAgain);
       this._caller.leave();
+      this._sheet?.end();
+      window.removeEventListener("homedarts-choices", this._choices);
       this._leave();
       this._look?.off();
       // What it celebrated is over. Home Assistant attaches the card anew when a tablet is
@@ -1966,6 +2144,7 @@ export function scoreboardCard(PadCard) {
                 <div class="heading">
                   <div class="title"></div>
                   <div class="muted meta"></div>
+                  ${this._caller.tip.html()}
                 </div>
                 ${this._keypadToggleHtml()}
                 <div class="header-actions">
@@ -1973,6 +2152,7 @@ export function scoreboardCard(PadCard) {
                     "lobby_open"
                   )}</span></button>
                   ${this._caller.button()}
+                  ${soundButton(this)}
                   ${c.show_status ? `<div class="pill" role="status"></div>` : ""}
                   ${fullscreen}
                 </div>
@@ -2016,6 +2196,7 @@ export function scoreboardCard(PadCard) {
         keypadToggle: root.querySelector(".keypad-toggle"),
         awake: root.querySelector(".awake-hint"),
         look: root.querySelector(".look-hint"),
+        sound: root.querySelector(".sound-open"),
         pad: root.querySelector(".pad-area"),
         loupe: root.querySelector(".loupe"),
         best: root.querySelector(".best"),
@@ -2034,6 +2215,7 @@ export function scoreboardCard(PadCard) {
       this._el.lobby.addEventListener("click", () => this._lobbyAction("open"));
       this._el.fullscreen.addEventListener("click", () => this._toggleFullscreen());
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
+      this._el.sound?.addEventListener("click", () => openSound(this));
       this._el.board.addEventListener("click", (event) => this._doubleTap(event));
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
       this._showFullscreen();
@@ -2090,7 +2272,8 @@ export function scoreboardCard(PadCard) {
     }
 
     _announce(visit, view, tournament) {
-      if (this._away) return;
+      // An example of a game is no news.
+      if (this._away || this._tries?.states) return;
       const current = callerState(visit, view, this._callerState, this._state("practice"));
       const previous = this._callerState;
       this._callerState = current;
@@ -2143,6 +2326,11 @@ export function scoreboardCard(PadCard) {
         bull_off_distance: on("bullOffDistance"),
         teams: on("teams"),
         three_in_a_bed: !this._state("threeInABed") || on("threeInABed"),
+        holes: this._number("golfHoles"),
+        rounds: this._number("countUpRounds"),
+        target_score: this._number("gotchaTarget"),
+        order: this._state("worldOrder")?.state,
+        halve_on_miss: !this._state("bermudaHalves") || on("bermudaHalves"),
         last_round: on("lastRound"),
         starts: this._startIds().map((id) => {
           const start = Number(this._hass.states[id]?.state);
@@ -2161,6 +2349,20 @@ export function scoreboardCard(PadCard) {
         bot_kind: this._state("botKind")?.state,
         bot_mood: this._state("botMood")?.state,
         bot_name: this._state("practice")?.attributes?.bot?.name,
+      };
+    }
+
+    // The rules that the board has besides those of every game.
+    _boardRules() {
+      const ids = this._ids;
+      const party = {
+        ...{ holes: ids.golfHoles, rounds: ids.countUpRounds, target_score: ids.gotchaTarget },
+        ...{ order: ids.worldOrder, halve_on_miss: ids.bermudaHalves, last_round: ids.lastRound },
+      };
+      return {
+        distance: Boolean(ids.bullOffDistance),
+        bed: Boolean(ids.threeInABed),
+        party: Object.keys(party).filter((key) => party[key]),
       };
     }
 
@@ -2206,7 +2408,7 @@ export function scoreboardCard(PadCard) {
         return { ...look, ...guest };
       });
       mine.key = JSON.stringify([this._lineup().asked, playing]);
-      this._update();
+      this._came();
     }
 
     // The name of the bot in the next match: asked again with other players, as it is never one of theirs, and for
@@ -2224,7 +2426,7 @@ export function scoreboardCard(PadCard) {
       const next = this._lobby;
       next.bot_name = name;
       if (another) next.bot_pips = rolled(next.bot_pips);
-      this._update();
+      this._came();
       if (!another || !name) return;
       this._say(botShown(next, (key) => this._t(key)));
       rollDie(this._el.main);
@@ -2326,6 +2528,14 @@ export function scoreboardCard(PadCard) {
         this._say(this._lobbyValue(action, value));
       }
       this._update();
+      // The arrows take the place of the handle that opens them, and the focus goes along with the
+      // player whom they move. At an end of the list, it is at the arrow that still leads somewhere.
+      const by = { handle: 0, up: -1, down: 1 }[action];
+      if (by === undefined) return;
+      const place = Number(value) + by;
+      const last = this._lobby.players.length - 1;
+      const arrow = place <= 0 ? "down" : by <= 0 || place >= last ? "up" : "down";
+      this._lobbyFocus(`${arrow}:${place}`);
     }
 
     // A keyboard goes along with the new game screen: into it when it opens, or to the button of
@@ -2346,14 +2556,15 @@ export function scoreboardCard(PadCard) {
         const { shown, advance } = groupSetup(choice);
         return `${this._t(`tournament_${action}`)} ${action === "groups" ? shown : advance}`;
       }
-      if (action === "max_rounds") return `${this._t("lobby_max_rounds")} ${choice.max_rounds || this._t("lobby_no_limit")}`;
       if (action === "best_of") return `${this._t("tournament_best_of")} ${choice.best_of || this._t("tournament_best_of_off")}`;
       if (TABLE_POINTS.includes(action)) return `${this._t(`tournament_${action}`)} ${choice[action]}`;
       if (action === "lower" || action === "raise") {
         const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
-        return `${name} ${choice.starts[index] || choice.game}`;
+        return `${name} ${playedStarts(choice)[index] || choice.game}`;
       }
-      return action === "bot" && choice.bot ? botShown(choice, (key) => this._t(key)) : "";
+      const t = (key) => this._t(key);
+      if (LINEUP_DRAWS.includes(action)) return [teamsText(choice, { t }), whoBegins(choice, { t })].filter(Boolean).join(". ");
+      return action === "bot" && choice.bot ? botShown(choice, t) : optionSaid(choice, action, t);
     }
 
     _say(text) {
@@ -2382,7 +2593,7 @@ export function scoreboardCard(PadCard) {
         this._scheduleIdle(this._followed.state);
         return;
       }
-      this._lobby = { ...lobbyChoice(this._board(), games), auto, averages: lobbyAverages(this._state("profiles")) };
+      this._lobby = { ...lobbyChoice(this._board(), games), auto, ...this._playersKnown() };
       this._lobbyError = "";
       this._update();
     }
@@ -2392,12 +2603,7 @@ export function scoreboardCard(PadCard) {
     // Darts count only while the board detects them: a start switches detection on, which
     // the new game screen says beforehand.
     async _startGame(choice) {
-      const options = {
-        entry: this._entry(),
-        distance: Boolean(this._ids.bullOffDistance),
-        bed: Boolean(this._ids.threeInABed),
-        lastRound: Boolean(this._ids.lastRound),
-      };
+      const options = { entry: this._entry(), ...this._boardRules() };
       this._starting = true;
       try {
         if (choice.tournament) await this._startTournament(tournamentStartData(choice, options));
@@ -2408,7 +2614,7 @@ export function scoreboardCard(PadCard) {
       } catch (failure) {
         this._lobbyError = await this._refusal(failure);
         // A rematch that is refused opens the screen with its players, which says why.
-        this._lobby ??= { ...choice, auto: false, averages: lobbyAverages(this._state("profiles")) };
+        this._lobby ??= { ...choice, auto: false, ...this._playersKnown() };
       } finally {
         this._starting = false;
       }
@@ -2421,7 +2627,20 @@ export function scoreboardCard(PadCard) {
     // What a page of a skin gets of the new game screen: the games that the board offers, the
     // people with their averages, and what the screen would begin with.
     _pageGames() {
-      return this._lobbyGames().flatMap(({ games }) => games.map((id) => pageGame(id, this._gameName(id))));
+      const games = this._lobbyGames().flatMap((group) => group.games);
+      const choice = lobbyChoice(this._board(), games);
+      const own = { board: this._boardRules(), t: (key) => this._t(key) };
+      return games.map((id) => pageGame(id, this._gameName(id), choice, own));
+    }
+
+    // What the board knows of the players: their averages, and who began the last games.
+    _playersKnown() {
+      return { averages: lobbyAverages(this._state("profiles")), began: lobbyBegan(this._board(), this._state("lastMatch")) };
+    }
+
+    // The players of a page drawn anew, by what the board knows of them.
+    _pageLineup(draw, lineup) {
+      return pageLineup(draw, lineup, this._playersKnown());
     }
 
     _pageLast() {
@@ -2450,7 +2669,7 @@ export function scoreboardCard(PadCard) {
       const choice = pageMatch(start, this._board(), games);
       this._lobbyError = "";
       if (choice.players.length > seatsFor(choice)) {
-        this._lobby = { ...choice, averages: lobbyAverages(this._state("profiles")) };
+        this._lobby = { ...choice, ...this._playersKnown() };
         this._update();
         this._lobbyFocus();
         return false;
@@ -2563,7 +2782,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._waitsTimer);
       const { after, text, button, entities = [] } = WAITS[cause] ?? {};
       const left = cause ? this._waits.since + after - Date.now() : 0;
-      if (left > 0 && this.isConnected) this._waitsTimer = setTimeout(() => this._update(), left);
+      if (left > 0 && this.isConnected) this._waitsTimer = setTimeout(() => this._came(), left);
       const due = Boolean(cause) && left <= 0;
       if (due) this._countsAllTheSame();
       const shown = due && !this._trouble.counts;
@@ -2674,8 +2893,8 @@ export function scoreboardCard(PadCard) {
       };
     }
 
-    // The players who may leave the match on the board, one without a name by the number of
-    // the seat: those of a team stay, and so does the last opponent.
+    // The players who may leave the match on the board, one without a name by the number that
+    // the scoreboard calls them: those of a team stay, and so does the last opponent.
     _leavers(view) {
       if (view.mode === "drill") return [];
       const { teams, bot, game, phase, scores } = this._state("practice").attributes;
@@ -2683,9 +2902,9 @@ export function scoreboardCard(PadCard) {
       const killer = game === "killer" && phase !== "choose";
       const players = scores.filter((score) => score.player !== bot?.player && !(killer && score.lives === 0));
       if (killer ? players.length < 2 : scores.length < 3) return [];
-      return players.map(({ name, player }) => ({
-        value: name || String(player),
-        label: name || `${this._t("score_player")} ${player}`,
+      return players.map(({ name, player, place = player }) => ({
+        value: name || String(place),
+        label: name || `${this._t("score_player")} ${place}`,
       }));
     }
 
@@ -2743,7 +2962,7 @@ export function scoreboardCard(PadCard) {
       // as nothing but leaving it stops the timer.
       const summary = tournament.summary * 1000;
       const wait = this._tournamentResult.at + summary - Date.now();
-      if (between && wait > 0 && this.isConnected) this._tournamentTimer = setTimeout(() => this._update(), wait);
+      if (between && wait > 0 && this.isConnected) this._tournamentTimer = setTimeout(() => this._came(), wait);
       // The match view names the round, also with the result of the match.
       const labelled = playing ? tournament.current : between && wait > 0 ? tournament.last : null;
       // The bracket animates the places filled since it last changed.
@@ -2933,11 +3152,13 @@ export function scoreboardCard(PadCard) {
     _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
       const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
-      if (this._lobby) return this._lobbySurface(view, summary, games, ui);
-      const panels = this._idle ? this._idlePanels() : [];
+      // Whoever tries a look sees a game in it, whatever else would lie over that.
+      const example = Boolean(this._tries);
+      if (this._lobby && !example) return this._lobbySurface(view, summary, games, ui);
+      const panels = this._idle && !example ? this._idlePanels() : [];
       if (panels.length) return { surface: "panel", data: panels[this._idle.index % panels.length], ui };
       // Only the whole picture of an overlay has room for the table or the bracket.
-      if (tournament.shown && (!overlay || overlay.layout === "full")) {
+      if (tournament.shown && !example && (!overlay || overlay.layout === "full")) {
         const between = {
           ...ui,
           fresh: this._bracket.fresh,
@@ -2980,14 +3201,12 @@ export function scoreboardCard(PadCard) {
           tournamentRunning: this._tournamentRunning(),
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
-          picture: (game) => gamePicture(game, this._look?.picture(game)),
+          picture: (game) => this._look?.pictureHtml(game) ?? gamePicture(game),
           dart: (index, shown) =>
             dressButton(choice.darts?.[index]?.dart, fill(ui.t("dress"), { name: shown }), `data-lobby="dress" data-value="${index}" data-focus="dress:${index}"`),
           suggestions: lobbySuggestions(this._state("profiles"), this._board().names, ui.links, choice.players),
-          distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),
-          bed: Boolean(this._ids.threeInABed),
-          lastRound: Boolean(this._ids.lastRound),
+          ...this._boardRules(),
           detectionOff: this._detectionOff(),
           boardError: ERROR_STATUSES.includes(statusText),
           starting: Boolean(this._starting),
@@ -3038,8 +3257,11 @@ export function scoreboardCard(PadCard) {
         };
       } else {
         this._look?.end();
-        this._setHtml(el.main, main + taps);
-        if (surface === "lobby") drawPictures(el.main, this._look);
+        // Most taps on the new game screen change one or two of its parts, and the others keep
+        // their pictures, which may move.
+        if (surface === "lobby") this._setParts(el.main, main);
+        else this._setHtml(el.main, main + taps);
+        if (surface === "lobby") drawPictures(el.main);
       }
       return null;
     }
@@ -3056,7 +3278,7 @@ export function scoreboardCard(PadCard) {
         if (this._look !== ahead) return;
         ahead.off();
         this._look = looks.wear(this, String(id), until);
-        this._update();
+        this._came();
       });
     }
 
@@ -3066,7 +3288,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._answerTimer);
       const coming = this._look?.coming ?? 0;
       if (!newGameAsked(coming > 0)) return;
-      if (coming > 0) this._answerTimer = setTimeout(() => this._update(), coming);
+      if (coming > 0) this._answerTimer = setTimeout(() => this._came(), coming);
       else this._openLobby(false);
     }
 
@@ -3089,8 +3311,13 @@ export function scoreboardCard(PadCard) {
       const tournament = this._tournamentState(view);
       this._announce(visit, view, tournament.tournament);
       const result = this._planResult(view, visit);
-      this._follow(visit, view, summary, result);
-      this._running = gameState(view) === "running";
+      // An example of a game is none that runs.
+      if (!this._tries?.states) {
+        this._follow(visit, view, summary, result);
+        this._running = gameState(view) === "running";
+      }
+      const played = [gameState(view) !== "none", this._tournamentRunning(), this._idle, result].some(Boolean);
+      this._caller.tip.show({ played, darts: visitThrows(visit).length });
       const games = this._lobbyGames();
       this._wear();
       if (!games.length) {
@@ -3123,7 +3350,7 @@ export function scoreboardCard(PadCard) {
       if (countdown) countdown.textContent = tournamentCountdown(data.tournament, Date.now(), t);
       if (counting !== Boolean(this._tournamentTick)) {
         clearInterval(this._tournamentTick);
-        this._tournamentTick = counting ? setInterval(() => this._update(), 1000) : null;
+        this._tournamentTick = counting ? setInterval(() => this._came(), 1000) : null;
       }
       // The new game screen, the idle panels, the match summary and the tournament need the room of the
       // visit; an overlay between games shows none. What a training plan brought leaves the keypad

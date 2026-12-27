@@ -39,7 +39,13 @@ from homeassistant.util.hass_dict import HassKey
 
 from .calls import speaks
 from .const import DOMAIN
-from .engines import async_may_cost, async_purse, async_say, require_engine
+from .engines import (
+    async_may_cost,
+    async_purse,
+    async_refusal,
+    async_say,
+    require_engine,
+)
 from .evening import Seat
 from .export import ExportFolderError, export_folder
 from .highlights import media_folder
@@ -47,7 +53,7 @@ from .moods import Mood, Way, felt, pointed
 from .pack_files import AUDIO_TYPES, Mark, Voice
 from .sayings import EVERY, HOST, NAME, OTHER, ROOM
 from .spelling import plain, spelled
-from .voice_budget import PausedError, Why, books, counted
+from .voice_budget import PausedError, VoiceRefusedError, Why, books, counted
 
 FOLDER = Path("homedarts", "takes")
 TAKES: HassKey[Takes] = HassKey(f"{DOMAIN}_voice_takes")
@@ -251,7 +257,8 @@ class Takes:
                 return None
             except HomeAssistantError as err:
                 _LOGGER.debug("No take of %s: %s", engine, err)
-                if not self._late:
+                # The other voices of an engine that refuses one speak.
+                if not (self._late or isinstance(err, VoiceRefusedError)):
                     self._misses(engine)
                 return None
             else:
@@ -266,13 +273,16 @@ class Takes:
 
     async def _may_say(self, asked: Asked) -> bool:
         """Whether an engine may say something now that the folder then takes: one without
-        room for this evening leaves the folder alone as well."""
+        room for this evening leaves the folder alone as well, and so does one that refuses
+        the voice."""
         hass, engine = self._hass, asked.voice.engine
+        if await async_refusal(hass, asked.voice, asked.mark.recipe):
+            return False
         allowed = await books(hass).async_of(engine)
-        # Of a bot, nobody would hear what they have paid for a second time.
-        if (asked.bot or allowed.room(Why.SHOW) <= 0) and await async_may_cost(
-            hass, engine
-        ):
+        # Of a bot, nobody would hear what they have paid for a second time. And in a voice
+        # of somebody else, nothing is paid for without a tap.
+        unpaid = asked.bot or asked.mark.adopted or allowed.room(Why.SHOW) <= 0
+        if unpaid and await async_may_cost(hass, engine):
             return False
         return await self._keeps(asked.folder)
 

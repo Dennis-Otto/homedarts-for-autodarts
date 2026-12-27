@@ -13,6 +13,7 @@ import { Pages } from "./pages.js";
 import { helpers, helpersWith, livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
 import { CALM_CSS, filmOf, momentOf } from "./moment.js";
+import { movesAlone, pictureHtml, pictureKind, picturesIn } from "./picture.js";
 import { settingsOf } from "./settings.js";
 import { planState, skinState } from "./state.js";
 
@@ -69,8 +70,9 @@ export class Look {
     // last of the game, whatever shows.
     this.middle = null;
     this.said = null;
-    // The colors where no scene shows a game, see colorless().
+    // The colors where no scene shows a game, see colorless(), and whether the card wears any.
     this.plain = null;
+    this.colored = false;
     // The sounds that a scene asked for before the show was there.
     this.early = [];
     // When the scene began anew, as it had lost its WebGL context.
@@ -158,6 +160,22 @@ export class Look {
     return middle && !this.stage && skin.failures.has(kindOf(middle)) ? "failed" : null;
   }
 
+  // What somebody sees of this look now, for the page where they try it: "drawn", or why it isn't:
+  // the trouble, "loading" while it is on its way, "standard" where it leaves a game to that, or null
+  // while the card has no game to show, such as without its board.
+  get fate() {
+    const { middle, plain, registry, shown, skin, trouble } = this;
+    if (trouble) return trouble;
+    if (registry.off) return "standard";
+    if (!skin?.parts) return "loading";
+    if (!middle) return null;
+    if (shown) return "drawn";
+    if (skin.parts.scenes?.[middle.scene]) return this.refused === null ? "loading" : "standard";
+    // One that brings colors alone shows them, unless none of them came.
+    if (this.colored) return "drawn";
+    return plain?.skin === skin && plain.failed ? "failed" : "standard";
+  }
+
   // One quiet line below the header says so, once for each page and never in the middle of a visit. A
   // skin that is there and didn't come may come with a new page: that is offered between the visits, as
   // long as it holds.
@@ -233,6 +251,8 @@ export class Look {
     this.pages.end();
     this.end();
     this.host._update();
+    // What the card had no reason to draw anew.
+    for (const one of picturesIn(this.host.shadowRoot)) one.draw();
   }
 
   // One drawing for all that changes until the next frame. A page that nobody sees has none.
@@ -307,10 +327,11 @@ export class Look {
     // Asked once for all that they can follow: a clock draws the card every second.
     const text = JSON.stringify([ui.language, ui.motion, this.dark]);
     if (this.plain?.skin === skin && this.plain.text === text) return this.plain.colors;
-    this.plain = { skin, text, colors: null };
+    this.plain = { skin, text, colors: null, failed: false };
     try {
       this.plain.colors = this.registry.guarded(skin, () => this.asked(skin.parts.colors, null, ui));
     } catch (error) {
+      this.plain.failed = true;
       this.registry.hint(skin, `colors failed without a game, where state is null (${error?.message ?? error})`);
     }
     return this.plain.colors;
@@ -332,6 +353,7 @@ export class Look {
 
   wear(skin, colors) {
     const read = readColors(colors, this.color, (text) => this.registry.hint(skin, text));
+    this.colored = Object.keys(read.properties).length > 0;
     const { dark } = this;
     const { themes } = this.host._hass;
     const worn = JSON.stringify([read, dark]);
@@ -342,23 +364,51 @@ export class Look {
 
   color = (value) => this.card.cssColor(value, null);
 
-  // The address of the picture that the skin has for a game of the new game screen; null where ours shows.
+  // The place of the picture that the skin has for a game of the new game screen; null where ours shows.
+  pictureHtml(game) {
+    return this.skin?.pictures?.has(game) && !this.unseen.has(game) ? pictureHtml(game, "game-picture").html : null;
+  }
+
+  // The addresses of it, see picture.js; null without one. `loose` says that the still one may move by itself.
   picture(game) {
     const { registry, skin } = this;
-    const file = Object.entries(skin?.parts?.pictures ?? {}).find(([own]) => own === game)?.[1];
-    if (typeof file !== "string" || this.unseen.has(game)) return null;
+    const files = skin?.pictures?.get(game);
+    if (!files || this.unseen.has(game)) return null;
+    const { still, moving, film } = files;
     try {
-      return registry.address(skin, file);
+      return { still: registry.address(skin, still), moving: moving && registry.address(skin, moving), film, loose: pictureKind(still) !== "svg" };
     } catch (error) {
       registry.hint(skin, `the picture of ${game} can't be used: ${error.message}`);
       return null;
     }
   }
 
+  // Whether the still one moves by itself, for the check of a skin: null where nobody can say.
+  movesAlone(address) {
+    return movesAlone(address);
+  }
+
   // It didn't load, so ours shows in its place until the skin or the card comes back.
   lost(game) {
     this.unseen.add(game);
     this.registry.complain(this.skin, `didn't load the picture of ${game}`);
+  }
+
+  // The moving one didn't, so the still one stays.
+  stays(game) {
+    this.registry.complain(this.skin, `didn't load the moving picture of ${game}`);
+  }
+
+  // Whether the pictures of the games may move: not where the show is light or was too slow for the
+  // device, and not below a big moment.
+  get moves() {
+    const { plain, show } = this.showtime;
+    return !plain && !show?.slow && !show?.stage.playing;
+  }
+
+  // Whether our pictures take the accent of the skin.
+  get tinted() {
+    return this.host._el.board.classList.contains("tinted");
   }
 
   // The place of the scene, with the words of the card beside it for a screen reader, as a

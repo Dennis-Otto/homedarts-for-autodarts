@@ -15,6 +15,11 @@ export const DOUBLES_TYPE = "homedarts-doubles-card";
 export const LEADERBOARD_TYPE = "homedarts-leaderboard-card";
 export const STRATEGY_TYPE = "homedarts";
 export const STRATEGY_ELEMENT = `ll-strategy-dashboard-${STRATEGY_TYPE}`;
+// What "Add dashboard" offers: the same dashboard, with the button of the caller from the start.
+// Home Assistant stores nothing but the type of a new dashboard, so this type tells it from one
+// that was there before, which stays as it is.
+export const NEW_STRATEGY_TYPE = "homedarts-dashboard";
+export const NEW_STRATEGY_ELEMENT = `ll-strategy-dashboard-${NEW_STRATEGY_TYPE}`;
 export const STRATEGY_EDITOR_TYPE = "homedarts-strategy-editor";
 
 export const DEFAULTS = {
@@ -106,6 +111,8 @@ export const SCOREBOARD_DEFAULTS = {
   // A button that shows the scoreboard alone on the whole screen, which then stays on.
   fullscreen_button: true,
   keep_awake: true,
+  // A button beside that of the caller, for everything that somebody hears and sees.
+  sound_button: true,
   // The caller speaks only when switched on, and a tap unlocks the sound.
   caller: false,
   call_scores: true,
@@ -302,6 +309,12 @@ export const SCOREBOARD_KEYS = {
   bullOffDistance: "switch.practice_bull_off_distance",
   teams: "switch.practice_teams",
   threeInABed: "switch.practice_three_in_a_bed",
+  // The rules of single party games.
+  golfHoles: "select.practice_golf_holes",
+  countUpRounds: "number.practice_count_up_rounds",
+  gotchaTarget: "number.practice_gotcha_target",
+  worldOrder: "select.practice_round_the_world_order",
+  bermudaHalves: "switch.practice_bermuda_halve_on_miss",
   lastRound: "switch.practice_last_round",
   // The bot for the new game screen, and whether darts can be entered by hand.
   botLevel: "number.practice_bot_level",

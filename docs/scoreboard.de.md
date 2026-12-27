@@ -10,7 +10,7 @@ Ein Tablet oder Fernseher neben dem Board macht deinen Dartraum zur Bühne: der 
 
 <img src="images/de/scoreboard.webp" alt="Animation: die Anzeigetafel in einem 501-Match; nach jeder Aufnahme wechselt der Wurf zwischen Alex und Sam, und Alex checkt 141 mit T20 T19 D12 zum Sieg" width="760">
 
-**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
+**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Ton und Show](#ton-und-show) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
 
 ## Was du brauchst
 
@@ -29,7 +29,7 @@ Ein älterer Browser, etwa der eines iPads, das bei iPadOS 15 endet (iPad Air 2,
 1. **Dashboard anlegen.** Öffne **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**. Das [automatische Dashboard](cards.de.md#automatisches-dashboard) hat eine Ansicht *Anzeigetafel*, die die [Anzeigetafel-Karte](cards.de.md#anzeigetafel) über den ganzen Bildschirm zeigt.
 2. **Ansicht auf dem Bildschirm öffnen.** Melde dich als Benutzer des Bildschirms an und öffne die Ansicht *Anzeigetafel* des Dashboards. Ihre Adresse endet auf `/scoreboard`, bei mehreren Boards auf `/scoreboard-1`, `/scoreboard-2` und so weiter; lege ein Lesezeichen an oder setze sie auf den Startbildschirm des Tablets.
 3. **Vollbild.** Tippe auf die Vollbild-Taste oben rechts auf der Anzeigetafel, die letzte ihrer oberen Leiste: Die Leisten des Browsers, die Kopfzeile von Home Assistant und seine Seitenleiste verschwinden, und der Bildschirm bleibt an, solange die Anzeigetafel ihn füllt. Die Taste, Escape oder zweimal Tippen beendet das Vollbild wieder. [Vollbild](#vollbild) sagt, welche Browser den Bildschirm anlassen und was in den anderen hilft.
-4. **Einschalten, was dir gefällt.** Wähle oben rechts im Dashboard den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Im Abschnitt *Ansicht Anzeigetafel* schaltest du den [Caller](#der-caller) und das [Tastenfeld](#darts-korrigieren-und-eingeben) ein und wählst die Spiele der [Spielauswahl](#das-nächste-spiel-wählen) und die Seiten des [Ruhemodus](#zwischen-den-spielen-ruhemodus); das Dashboard bleibt automatisch und bekommt die Ansichten späterer Versionen. Für jede andere Option baust du eine eigene Ansicht: eine Ansicht im Panel-Modus mit der Anzeigetafel und `full_height: true`, oder du wählst im Menü dieses Editors **Kontrolle übernehmen**, das aus dem Dashboard eines macht, das du selbst bearbeitest:
+4. **Einschalten, was dir gefällt.** Wähle oben rechts im Dashboard den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Die Taste des [Callers](#der-caller) ist von Anfang an da. Im Abschnitt *Ansicht Anzeigetafel* schaltest du das [Tastenfeld](#darts-korrigieren-und-eingeben) ein und wählst die Spiele der [Spielauswahl](#das-nächste-spiel-wählen) und die Seiten des [Ruhemodus](#zwischen-den-spielen-ruhemodus); das Dashboard bleibt automatisch und bekommt die Ansichten späterer Versionen. Für jede andere Option baust du eine eigene Ansicht: eine Ansicht im Panel-Modus mit der Anzeigetafel und `full_height: true`, oder du wählst im Menü dieses Editors **Kontrolle übernehmen**, das aus dem Dashboard eines macht, das du selbst bearbeitest:
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -46,7 +46,7 @@ Die [Anleitung zu den Karten](cards.de.md#anzeigetafel) nennt jede Option.
 
 Die Vollbild-Taste oben rechts auf der Anzeigetafel zeigt die Anzeigetafel allein auf dem Bildschirm, von Rand zu Rand: ohne die Leisten des Browsers, ohne Kopfzeile und Seitenleiste von Home Assistant. Die Spielstände nehmen die ganze Höhe ein, wie mit `full_height`, und die Taste bleibt gedrückt. Die Taste, Escape oder zweimal Tippen auf die Anzeigetafel beendet das Vollbild; ein Tipp auf eine ihrer Tasten, etwa die des Tastenfelds, zählt nie als halber Doppeltipp.
 
-<img src="images/de/scoreboard-fullscreen.png" alt="Die Anzeigetafel im Vollbild auf einem Tablet im Querformat, ohne Kopfzeile und Seitenleiste von Home Assistant: Übungsspiel 501, Alex am Board mit 301 Rest nach einer T20, Sam mit 417, und oben rechts die gedrückte Vollbild-Taste. Unter dem Titel der Hinweis eines Browsers, der den Bildschirm unter einer http://-Adresse nicht anlassen kann, mit dem Link So bleibt er an" width="760">
+<img src="images/de/scoreboard-fullscreen.png" alt="Die Anzeigetafel im Vollbild auf einem Tablet im Querformat, ohne Kopfzeile und Seitenleiste von Home Assistant: 501, Alex am Board mit 301 Rest nach einer T20, Sam mit 417, und oben rechts die gedrückte Vollbild-Taste. Unter dem Titel der Hinweis eines Browsers, der den Bildschirm unter einer http://-Adresse nicht anlassen kann, mit dem Link So bleibt er an" width="760">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/fullscreen-dark.png">
@@ -90,7 +90,7 @@ Ein Fernseher mit Chromecast oder ein Google Nest Hub zeigt die Anzeigetafel ohn
 
     `dashboard_path` ist der erste Teil der Adresse des Dashboards nach dem Host, `view_path` der letzte Teil der Adresse der Ansicht.
 
-3. **Spielen wie immer.** Der Fernseher zeigt das Dashboard; Spiele startest du, Darts gibst du ein und das nächste Spiel wählst du am Board, auf einem Handy oder einem Tablet. Der Fernseher lässt das Tastenfeld weg, das dort niemand antippt, sodass die Punkte den ganzen Bildschirm füllen. Der [Caller](#der-caller) startet mit einem Tipp auf den Bildschirm und bleibt auf einem Fernseher deshalb stumm: Der [Übungs-Caller](automations.de.md#practice-caller) sagt das Spiel stattdessen über deine Lautsprecher an.
+3. **Spielen wie immer.** Der Fernseher zeigt das Dashboard; Spiele startest du, Darts gibst du ein und das nächste Spiel wählst du am Board, auf einem Handy oder einem Tablet. Der Fernseher lässt das Tastenfeld weg, das dort niemand antippt, sodass die Punkte den ganzen Bildschirm füllen. Der [Caller](#der-caller) startet mit einem Tipp auf den Bildschirm, deshalb bleibt der Fernseher stumm: Wähle einen [Lautsprecher deines Zuhauses](speakers.de.md), und Caller, Publikum und Filme kommen von dort.
 
 [Wie die Karten auf den Fernseher kommen](cards.de.md#home-assistant-cast), mit den Zeilen für Ressourcen in YAML.
 
@@ -106,7 +106,7 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
     <img src="images/de/scoreboard-portrait.png" alt="Die Anzeigetafel auf einem Tablet im Hochformat: die Cricket-Kreidetafel von Alex und Sam mit T19 als nächstem Ziel und der aktuellen Aufnahme am unteren Rand" width="400">
 
-- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
+- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten, und in der Spielauswahl haben das laufende Spiel und der Start je eine Zeile, sodass du die Spiele sofort siehst. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
 - **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
 
@@ -121,8 +121,8 @@ Neben **Neues Spiel** startet ein Tipp das Training für [deine schwächste Fäh
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Spielauswahl, Cricket wird gewählt, Sam kommt zu Alex dazu, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
 1. **Spiel:** X01, die Cricket-Spiele, die Partyspiele und die Trainingsspiele, in Gruppen, jedes mit einem kleinen Bild davon, worum es geht. Ein [Skin](skins.de.md) kann eigene Bilder mitbringen, oder eine [eigene Seite](skins.de.md#seiten) anstelle dieser Auswahl. `lobby_games` beschränkt die Auswahl auf die Spiele, die ihr spielt. Unter den Spielen erklärt *So wird gespielt* das gewählte Spiel in ein, zwei Sätzen, für Gäste, die es noch nie gespielt haben, und *Alle Regeln* öffnet seine Regeln auf der Dokumentations-Website.
-2. **Spieler:** Tippe auf einen Namen, um den Spieler hinzuzufügen, auf ▲ und ▼, um die Reihenfolge zu ändern, und auf ✕, um ihn zu entfernen. Spieler, die mit einer [Person verknüpft](statistics.de.md#spieler-und-personen) sind, die zu Hause ist, stehen vorn, mit ihrem Bild. Tippe einen neuen Namen ein oder füge einen Gast ohne Namen hinzu. Bei X01 setzen − und + neben einem Spieler [eigene Startpunkte](games.de.md#startpunkte-handicap), und **Fairer Start** unter den Optionen rechnet sie aus den [Averages](games.de.md#fairer-start) aus. Bei X01, den Cricket- und den Partyspielen setzt **+ Bot** den [Bot](games.de.md#gegen-den-bot-spielen) nach den Spielern dazu, und darunter wählst du, wer er ist: einer, der sich dir anpasst, oder ein Spieler von *Zum allerersten Mal* bis *Profi*. Der Würfel neben seinem Namen würfelt einen anderen.
-3. **Format und Optionen:** Legs zum Satzgewinn und Sätze zum Sieg; Double-Out und Double-In für X01; das [Ausbullen](games.de.md#ausbullen); *Teams* für vier Spieler bei X01 oder Cricket; *Three in a Bed* für [Wild Mouse](games.de.md#wild-mouse); *Mit letzter Runde* für Killer, Round the World und Gotcha ohne den Bot, damit sie [rechtzeitig enden](games.de.md#die-letzte-runde).
+2. **Spieler:** Tippe auf einen Namen, um den Spieler hinzuzufügen, auf ▲ und ▼, um die Reihenfolge zu ändern, und auf ✕, um ihn zu entfernen; *Mischen* lost die Reihenfolge aus. Spieler, die mit einer [Person verknüpft](statistics.de.md#spieler-und-personen) sind, die zu Hause ist, stehen vorn, mit ihrem Bild. Tippe einen neuen Namen ein oder füge einen Gast ohne Namen hinzu. Zu viert könnt ihr bei X01 oder Cricket, der Bot eingeschlossen, als [*Zwei Teams*](games.de.md#teams) spielen, und die Auswahl sagt, wer mit wem spielt. Bei X01, den Cricket- und den Partyspielen setzt **+ Bot** den [Bot](games.de.md#gegen-den-bot-spielen) nach den Spielern dazu, und darunter wählst du, wer er ist: einer, der sich dir anpasst, oder ein Spieler von *Zum allerersten Mal* bis *Profi*. Der Würfel neben seinem Namen würfelt einen anderen.
+3. **Format und Regeln:** Legs zum Satzgewinn und Sätze zum Sieg. Die Regel, die am meisten vom Spiel abhängt, steht direkt darunter, etwa wie X01 endet oder wie viele Löcher Golf hat. Die anderen warten hinter *Optionen*, und diese Zeile sagt, was nicht wie üblich ist: Double-In, das [Ausbullen](games.de.md#ausbullen), eine [letzte Runde](games.de.md#die-letzte-runde) für Spiele, die spät enden, und bei X01 [eigene Startpunkte](games.de.md#startpunkte-handicap) oder ein [fairer Start](games.de.md#fairer-start) nach den Averages. Ein halber Satz unter jeder sagt, was sie bedeutet.
 4. **Starten.** Die Anzeigetafel zeigt das Spiel sofort. Ist die Erkennung gestoppt, schaltet der Start sie ein, und die Auswahl sagt es vorher über der Taste, ebenso, wenn das Board einen Fehler meldet. Die Starttaste bleibt am unteren Bildschirmrand, während die Seite scrollt. Läuft ein Spiel, beendet es *Spiel beenden* oben in der Auswahl mit einem zweiten Tipp, oder ein Spieler kann nach Hause gehen.
 
 <img src="images/de/scoreboard-lobby.png" alt="Die Spielauswahl auf einem Tablet im Querformat: die Spiele nach Gruppen mit 501 gewählt, Alex und Sam mit ihren Bildern, Sam ab 301, drei Legs zum Satzgewinn, Double-Out und die Start-Taste" width="760">
@@ -209,12 +209,41 @@ Zwischen zwei Matches wartet das nächste Match mit seinem Countdown über der T
 
 Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unentschieden](games.de.md#best-of-und-unentschieden), wenn das Turnier keine anderen vorgibt, dann nach der Entscheidung bei Gleichstand aus den [Turnierregeln](games.de.md#turnierregeln). Im Turnierbaum gleitet, wer weiterkommt, in die nächste Runde. [Alle Details](cards.de.md#turniere).
 
+## Ton und Show
+
+**Ton & Show** oben rechts auf der Anzeigetafel öffnet eine Seite für alles, was ihr hört und seht: lauter oder leiser, ein ruhiger Abend, eine andere Stimme, ein anderes Aussehen. Niemand muss dafür in die Einstellungen von Home Assistant, und nichts ist weiter weg als drei Tipps. Auf dem Handy ist die Taste das Bild eines Lautsprechers mit einem Stern.
+
+Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, was immer gilt:
+
+- **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Das gilt nur für dieses eine Gerät. Spricht der Caller aus [Lautsprechern im Raum](speakers.de.md), ist der Schalter der von allen, und die Seite nennt die Lautsprecher; wie laut sie sind, steht auf deren eigener Seite.
+- **Heute Abend:** die Stimmung, auf allen Bildschirmen des Boards. Sie geht von selbst: Sechs Stunden nach dem letzten Dart ist alles wieder wie immer.
+
+    | Stimmung | Was sie tut |
+    | --- | --- |
+    | **Wie immer** | Was ihr weiter unten gewählt habt |
+    | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht |
+    | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme und kein Publikum |
+    | **Mit Kindern** | Nur Nettes, und niemand wird geneckt |
+
+    Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
+
+- **So soll es immer sein:** die Stimme, die Sprüche, die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche und die [Lautsprecher](speakers.de.md) sind immer die des Boards. Administratoren können hier auch Stimmen [aufnehmen](#eine-bessere-stimme), [laden](#stimmen-von-anderen), [teilen](#eine-stimme-teilen) und [löschen](#eine-stimme-löschen).
+
+**Erst hören und sehen.** ▶ neben einer Stimme und neben jeder Stufe der Sprüche spielt eine Hörprobe, **Eine zeigen** spielt eine Überraschung, und **10 Sekunden ausprobieren** legt ein Aussehen auf die Anzeigetafel, über euer Spiel oder über ein Beispiel. Das Spiel geht dabei weiter, und ein Tipp irgendwohin bringt die Seite zurück. Unter einem Aussehen steht, wer es gemacht hat, und wie flüssig es auf diesem Bildschirm lief, sobald ihr es dort ausprobiert habt, oder warum es nicht zu sehen war. Was ein [Skin](skins.de.md) einstellen lässt, etwa seine Farben oder seine Musik, steht unter ihm, sobald ihr ihn gewählt habt, für alle Bildschirme oder für diesen hier.
+
+**Gäste und Administratoren.** Wer das Board bedienen darf, ändert hier alles, auch dauerhaft die Stimme und das Aussehen aller Bildschirme: **Alles wie eingestellt** nimmt es mit zwei Tipps zurück. Was Geld kostet oder sich nicht zurücknehmen lässt, bleibt bei den Administratoren: eine Stimme aufnehmen, laden und löschen, ihr Limit und die Lautsprecher im Haus. Ein Administrator, der auch das Dauerhafte behalten will, schaltet unten auf der Seite **Alle dürfen das ändern** aus. Alle anderen sehen es dann mit einem Schloss und ändern weiterhin diesen Bildschirm und den heutigen Abend. Ein Benutzer, der in Home Assistant das Board nur ansehen darf, ändert nichts für andere.
+
+**Nichts geht verloren.** Die Seite ändert nie euer Dashboard. Was jemand hier wählt, liegt über dessen Einstellungen, und **Alles wie eingestellt** nimmt alles davon zurück. Die Sprüche und die Lautsprecher behält das Board selbst, deshalb bleiben sie. Die Editoren der Karte und des Dashboards sagen, wenn stattdessen etwas auf dieser Seite gewählt ist, mit einer Taste, die es zurücknimmt.
+
+- **Deine Wahl:** `sound_button: false` blendet die Taste aus. Auf einem Fernseher mit Home Assistant Cast und im [Stream-Overlay](#stream-overlay) gibt es sie nicht, weil dort niemand tippen kann; beide folgen dem, was für alle Bildschirme gewählt ist.
+- **Für Automationen:** Das Attribut [`household`](entities.de.md#attribute-von-übungsspiel-restpunkte) des Übungssensors sagt, welche Stimmung gilt.
+
 ## Der Caller
 
-Mit `caller: true` sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant.
+Mit dem Caller sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant, kann sie aber [nutzen](#lautsprecher-im-raum).
 
-1. Schalte `caller` im Editor der Karte ein, oder beim automatischen Dashboard in seinen Einstellungen: der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*.
-2. Browser spielen Ton erst nach einem Tipp ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
+1. Ein Dashboard, das du anlegst, hat die Taste **Caller** von Anfang an auf seiner Anzeigetafel, und vor dem ersten Spiel sagt oben einmal eine Zeile, was sie tut, zwanzig Sekunden lang oder bis jemand tippt. Wo die Taste fehlt, etwa auf einem Dashboard von früher oder einer eigenen Karte, schalte `caller` ein: im Editor der Karte, oder beim automatischen Dashboard in seinen Einstellungen, der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*. Wer keine Taste will, schaltet sie dort aus.
+2. Niemand spricht, bevor du tippst, denn erst dann spielen Browser Ton ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm. Die Seite [Ton & Show](#ton-und-show) daneben hat denselben Schalter, mit der Lautstärke darunter.
 
 Der Bildschirm merkt es sich. Wurde die Seite neu geladen, ist der Ton von selbst wieder da, wo der Browser das erlaubt. Überall sonst steht *Für Ton tippen* einen Moment lang groß über der Anzeigetafel, und jeder Tipp darauf bringt den Ton zurück. Ein Caller, den du stumm geschaltet hast, bleibt stumm, in jedem Tab des Geräts. Ein Bildschirm ohne Touch braucht einen Browser, der eine Seite ohne Tipp klingen lässt: Fully Kiosk Browser mit **Autoplay Audio** in seinen Einstellungen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 
@@ -289,6 +318,10 @@ Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. E
 **Nur die Ansagen, bitte?** Schalte *Das Ende eines Matches als Show* in den Optionen des Callers im Editor der Karte aus, oder beim automatischen Dashboard in seinen Einstellungen, *Ansicht Anzeigetafel*: `call_show: false`. Ohne die Ergebnisse, `call_results: false`, gibt es auch keine Show. Alles ist so laut wie der Caller, nach `caller_volume`, und endet, wenn du ihn stumm schaltest oder das Dashboard bearbeitest. Die Sprüche und das Publikum nach einer 180 haben eigene Schalter, `call_sayings` und `call_sounds`.
 
 Keine Band und kein Publikum wurde dafür aufgenommen: HomeDarts macht jeden Klang selbst, aus Formeln. Wie spannend ein Match ist, von 0 bis 4, steht im Attribut [`tension`](entities.de.md) des Trainingsspiels, damit auch ein Licht dem folgen kann.
+
+### Lautsprecher im Raum
+
+Der Caller, das Publikum, die Filme und die Geräusche eines Skins können auch aus den Lautsprechern kommen, die Home Assistant kennt, etwa einem HomePod, einem Sonos oder einem Chromecast: Wähle sie unter **Lautsprecher**, auf der Seite [Ton & Show](#ton-und-show) oder in den Einstellungen des Callers. Ein Test dort misst, wie spät ein Lautsprecher ist, und was von ihm zu spät käme, bleibt am Bildschirm. [Der Ton aus deinen Lautsprechern](speakers.de.md) zeigt jeden Schritt, und wie spät welche Art von Lautsprecher ist.
 
 ### Für blinde und sehbehinderte Spieler
 
@@ -373,21 +406,29 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | ohne Filter | 30.000 |
 | **Party** statt **Lebendig**, dazu | 1.400 |
 
-Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die ersten Sprüche, und den Rest in den Monaten danach. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl.
+Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die ersten Sprüche, und den Rest in den Monaten danach. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 
-1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
+| Stimmen | Mit einem kostenlosen Konto |
+| --- | --- |
+| Deine eigenen, die *Voice Design* aus einer Beschreibung macht | Ja, [drei Stück](https://elevenlabs.io/docs/overview/administration/billing) |
+| Die *Default Voices*, die ElevenLabs jedem Konto gegeben hat | Nur in einem Konto aus der Zeit [vor März 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), und nur [bis zum 31. Dezember 2026](https://elevenlabs.io/docs/overview/capabilities/voices): Dann schaltet ElevenLabs sie ab, auch mit einem Abo |
+| Die Bibliothek (*Voice Library*) | Nein, [sie brauchen ein bezahltes Abo](https://elevenlabs.io/docs/overview/capabilities/voices) |
+| Eine geklonte echte Stimme | Nein, [erst ab dem Abo *Starter*](https://elevenlabs.io/docs/overview/administration/billing) |
+
+1. Ein neues kostenloses Konto hat noch keine Stimme, und so kann Home Assistant es nicht verbinden: Leg zuerst bei ElevenLabs mit *Voice Design* eine an. Tippe dann unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
-3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören.
+3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören. Eine Stimme, die du später anlegst, erscheint, sobald du in Home Assistant die Integration *ElevenLabs* neu geladen hast.
 4. Setz das Limit: wie viele Zeichen ElevenLabs im Monat höchstens zählen darf. Beantworte, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden, und tippe auf **Diese Stimme aufnehmen**.
 
-- **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen noch aufzunehmen sind, wie viele davon in den Monat passen und wie viele dein Konto noch hat. Eine Stimme, die zum Teil schon da ist, zählt nur, was ihr fehlt. Das günstigere Modell, *Turbo*, zählt die Hälfte.
-- **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
+- **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen noch aufzunehmen sind, wie viele davon in den Monat passen und wie viele dein Konto noch hat. Eine Stimme, die zum Teil schon da ist, zählt nur, was ihr fehlt. Das günstigere Modell, *Turbo*, zählt die Hälfte. Manche älteren Stimmen aus der Bibliothek von ElevenLabs zählen mehr, weil ihre Besitzer das so wollen: Die Liste sagt es bei ihnen dazu, etwa *zum Preis von 200 %*, und die Zahlen und das Limit rechnen damit. Wo HomeDarts von niemandem erfährt, was eine Stimme kostet, zählt jedes ihrer Zeichen zehnfach für das Limit, bis ElevenLabs es sagt.
+- **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen, Worte für die [Lautsprecher](speakers.de.md) und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt. Was in den Minuten um den Monatswechsel gesagt wird, zählt in beiden Monaten, damit keiner mehr kostet, als du erlaubst.
 - **Nie mehr, als dein Konto hat.** Aufgenommen wird auch nur, was dein Konto noch hat, selbst wenn dein Limit höher ist und selbst wenn dein Konto danach weiterläuft und extra kostet. HomeDarts fragt ElevenLabs vor jeder Aufnahme danach und währenddessen jede Minute; gekauftes Guthaben zählt also ein paar Minuten später. Ein Schlüssel ohne das Recht für *User* kann das nicht beantworten; dann zählt nur dein Limit, und die Einstellungen sagen das.
 - **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Das ist das meiste eines Spiels: Zuerst kommen die Namen, dann die Punkte und die Ansagen der großen Momente, dann die Sprüche, die du am häufigsten hörst, vor den seltenen. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
 - **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
-- **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben und die Namen neuer Spieler zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
-- **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
-- **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
+- **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben, die Namen neuer Spieler und Worte für die [Lautsprecher](speakers.de.md) zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
+- **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ihre Aufnahmen sind nur für dein Zuhause; teilen kannst du [ihr Rezept](#eine-stimme-teilen).
+- **Eine Stimme, die ElevenLabs abschaltet,** steht in der Liste ganz hinten, mit ihrem letzten Tag, und auch eine Stimme, die du damit aufgenommen hast, sagt das, ebenso die [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant. Was bis dahin aufgenommen ist, spricht weiter. Nach diesem Tag fragt HomeDarts von selbst nichts mehr mit ihr an: ElevenLabs antwortet vielleicht mit einer anderen Stimme, und die würde dann einen Namen in deinem Paket sagen. Was fehlt, nimmt ein Tipp weiterhin auf.
+- **Eine Stimme gibt es nicht mehr,** oder ElevenLabs lässt dein Konto sie nicht mehr benutzen? Der Caller spricht mit allem weiter, was aufgenommen ist. HomeDarts merkt es einmal, sagt es unter der Stimme und, wo die Stimme spricht, auch in den [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant, und fragt von selbst nichts mehr an, damit nichts umsonst zählt. Neue Namen und Sätze brauchen dann eine andere Stimme: Nimm eine auf, die alte bleibt. **Noch einmal versuchen** fragt mit einem einzigen Zeichen noch einmal nach, etwa wenn du dein Abo geändert hast.
 
 Jede andere Stimme im Internet, die etwas kosten kann, etwa eine von OpenAI, fragt genauso nach einem Limit. Jeder Anbieter hat sein eigenes.
 
@@ -445,6 +486,59 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.
 
+### Stimmen von anderen
+
+Auf GitHub teilen Leute Stimmen für den Caller, und Administratoren laden eine mit ein paar Tipps:
+
+1. Tippe in den Einstellungen des Callers unter **Stimme** auf **Stimmen von anderen**.
+2. Füge die Adresse ihrer Seite ein, etwa `https://github.com/owner/repository`, und tippe auf **Ansehen**. Du siehst, wer die Stimme gemacht hat, ihre Sprache, wie groß sie ist, was du mit ihr tun darfst, ob eine KI oder ein Mensch spricht und ob sie Sprüche ohne Filter hat.
+3. Tippe auf **Anhören**, dann auf **Diese Stimme laden**, und speichere.
+
+- **HomeDarts hat diese Stimmen nicht geprüft.** Was eine Stimme sagt, verantwortet, wer sie teilt; hör sie dir also zuerst an. In dein Zuhause kommen nur Aufnahmen: Jede Datei muss zu einer Ansage von HomeDarts gehören und wirklich eine Aufnahme sein, alles andere bleibt draußen. Du hörst und lädst nur, was du gesehen hast: Hat sich die Stimme geändert, seit du sie angesehen hast, steht ihre Karte noch einmal da.
+- **Eine Stimme mit Aufnahmen einer Sprachausgabe** kommt nur herein, wenn jeder diese Stimme benutzen darf, etwa eine freie von Piper. Die anderen lehnt HomeDarts ab, weil niemand sie weitergeben darf.
+- **Eine Stimme ohne Aufnahmen** kommt als Rezept: die Sprachausgabe, die Stimme und wie sie ruft. **Diese Stimme aufnehmen** öffnet [deine eigene Aufnahme](#eine-bessere-stimme), in der all das schon gewählt ist. ElevenLabs rechnet sie dann deinem Konto an, innerhalb [deines Limits](#elevenlabs), und verlangt für eine Stimme aus seiner Bibliothek ein bezahltes Abo. Das steht vorher da, und auch, wenn ElevenLabs die Stimme nicht mehr hat, soweit HomeDarts das weiß, ohne zu fragen.
+- **Die Namen deiner Spieler:** Hat Home Assistant dieselbe Stimme, nimmt **Namen deiner Spieler ergänzen** sie dazu auf, und sonst nichts. Jede Aufnahme, die mit der Stimme kam, bleibt, wie sie ist, und nur eine Ansage ganz ohne Aufnahme kommt später von selbst dazu, solange die Sprachausgabe bei dir zu Hause läuft und nichts kostet. Ohne diesen Tipp geht kein Name irgendwohin, und der Caller lässt die Namen weg. Eine Sprachausgabe im Internet oder eine, die etwas kosten kann, fragt zuerst und nennt die Zahl der Zeichen, und ohne einen weiteren Tipp sagt sie nichts mehr.
+- **Eine neuere Version:** Unter **Mehr** fragt **Nach neuer Version sehen** bei GitHub nach. Deine eigenen Dateien und die Namen deiner Spieler bleiben. Eine Ansage, die hier aufgenommen wurde, bleibt, bis die neue Version eine eigene dafür hat. Teilt jetzt jemand anderes die Stimme oder unter einer anderen Lizenz, liest du das vor dem Laden, und eine andere Sprachausgabe oder ein anderer Sprecher mit demselben Namen ist eine neue Stimme neben deiner. Von selbst sieht HomeDarts nie nach.
+- **Was GitHub erfährt:** die Adresse deines Internetanschlusses, wie von jedem, der die Seite öffnet. HomeDarts schickt keine Anmeldung, keinen Namen und nichts über deine Spiele.
+- **Home Assistant kommt nicht ins Internet?** Öffne die Seite mit einem anderen Gerät, nimm `voice.zip` aus ihrem neuesten Release und entpacke es in einen eigenen Ordner in `homedarts/voices`, wie bei den [Voice-Packs](#voice-packs).
+
+### Eine Stimme teilen
+
+Unter **Mehr** neben einer Stimme steht **Diese Stimme teilen**. Es erstellt eine Datei mit allem, was eine Seite auf GitHub braucht, und sagt vorher, was mitgeht:
+
+| Woher die Stimme kommt | Was mitgeht |
+| --- | --- |
+| Eine freie Stimme von Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* und *mls* | Die Aufnahmen, mit der Lizenz und den Menschen hinter der Stimme |
+| Die anderen Stimmen von Piper, die von Home Assistant Cloud, Google Gemini und Google Translate und bei ElevenLabs die, die in der öffentlichen Bibliothek stehen | Nur das Rezept. Die Bedingungen dieser Dienste oder der Stimme erlauben dir nicht, die Aufnahmen weiterzugeben, und jeder kann dieselbe Stimme mit seiner eigenen Sprachausgabe aufnehmen. Für eine aus der Bibliothek von ElevenLabs braucht er dort ein [bezahltes Abo](#elevenlabs) |
+| Eine Stimme, die jemand von einem Menschen gemacht hat, und jede andere, von der HomeDarts nicht weiß, dass jeder sie hat | Nichts. Schon ihr Name oder ihre Nummer bei dem Dienst kann verraten, wer es ist |
+| Eine der *Default Voices* von ElevenLabs, die früher jedes Konto hatte | Nichts: ElevenLabs [schaltet sie ab](#elevenlabs), und dann könnte sie niemand mehr aufnehmen |
+| Dateien, die du dort abgelegt hast, als MP3 oder WAV | Die Aufnahmen der Ansagen, sobald du bestätigst, dass du sie teilen darfst, mit der Lizenz, die du wählst |
+
+Die Namen deiner Spieler, eigene Dateien in einer aufgenommenen Stimme, Schlüssel und wann du sie aufgenommen hast, stehen nie darin. HomeDarts nimmt auch aus jeder Aufnahme heraus, was Programme ungesehen hineinschreiben, etwa deinen Namen, einen Ordner deines Computers oder das Datum, und lässt eine Datei weg, bei der es das nicht kann, etwa OGG und FLAC. Den Namen, den du als deinen einträgst, sehen alle; ein Spitzname genügt.
+
+1. Trage den Namen der Stimme und deinen eigenen ein und tippe auf **Datei erstellen**. Der Browser lädt sie herunter, und Home Assistant behält eine Kopie im Ordner deiner [Exporte](entities.de.md#trainingsdaten-exportieren-homedartsexport).
+2. Entpacke sie. Darin sind `voice.json`, bis zu drei Hörproben und `voice.zip`, das gepackt bleibt.
+3. Lege [auf GitHub](https://github.com/new) ein öffentliches Repository an, mit ein paar Worten zur Stimme und ihrer Lizenz in der README.
+4. Wähle in diesem Repository **Releases**, **Create a new release**, gib ihm ein Tag wie `1`, zieh die Dateien aus Schritt 2 hinein und veröffentliche es.
+5. Probiere es aus: Füge die Adresse des Repositorys unter **Stimmen von anderen** ein.
+
+Eine neuere Version ist ein neues Release mit den Dateien eines neuen Downloads. Alle haben sie nach **Nach neuer Version sehen**.
+
+**Teile nie die Stimme von jemandem, der nicht zugestimmt hat,** und keine aus einem Film, einer Fernsehsendung oder von einem bekannten Caller. Eine Stimme gehört dem Menschen, der sie spricht.
+
+### Eine Stimme löschen
+
+Jede Stimme in den Einstellungen des Callers sagt, wie viel Platz sie braucht, und Administratoren finden daneben unter **Mehr** den Knopf **Löschen**. Bevor etwas verschwindet, sagen die Einstellungen, was mitgeht: wie viele eigene Dateien darin sind, auch in ihren Ordnern, etwa Walk-on-Songs, auf welchen Dashboards sie spricht, welche Boards sie auf der Seite [Ton & Show](#ton-und-show) für alle Bildschirme haben und welche Automationen und Skripte sie benutzen. Bei einer Stimme, für die du bezahlst, sagen sie außerdem, wie viele Zeichen eine neue Aufnahme etwa kosten würde, oder dass du sie nicht mehr neu aufnehmen kannst: ElevenLabs [schaltet manche Stimmen ab](#elevenlabs).
+
+Eine Automation, die die Stimme selbst aufnimmt, mit der Aktion `homedarts.generate_voice_pack`, steht getrennt von den anderen. Solange die Stimme da ist, kosten ihre Läufe nichts, denn sie nehmen nur auf, was fehlt. Hast du die Stimme gelöscht, nimmt der nächste Lauf alles neu auf, und eine kostenpflichtige Engine wird ein zweites Mal dafür bezahlt, innerhalb des Limits, das du festgelegt hast.
+
+- **Danach** spricht auf diesen Bildschirmen sofort die Stimme des Browsers, die [Lautsprecher](speakers.de.md) deines Zuhauses sprechen mit der Engine, die du für sie gewählt hast, und die Caller deiner Automationen sprechen mit ihrer Text-to-Speech-Engine. Der Name der Stimme bleibt in ihren Einstellungen, damit alles wie vorher ist, sobald sie zurück ist.
+- **30 Tage lang** steht die Stimme unter **Gelöscht** unterhalb der anderen, und **Zurückholen** bringt sie mit allen ihren Dateien zurück, ohne die Namen von Spielern, die du inzwischen gelöscht hast. Hat inzwischen eine neue Stimme ihren Namen, lösche zuerst diese.
+- **Danach** ist sie endgültig weg. Es zählen nur Tage, an denen Home Assistant läuft, sodass weder eine falsche Uhr noch ein langer Urlaub eine Stimme wegnimmt. Bis dahin braucht eine gelöschte Stimme ihren Platz; **Endgültig löschen** gibt ihn sofort frei.
+- **Gehst du auf eine ältere Version von HomeDarts zurück,** kennt sie keine gelöschten Stimmen: Jede bleibt als versteckter Ordner in `homedarts/voices`, etwa `.piper-en.deleted-1798365600`. Benenne ihn in `piper-en` um, um die Stimme zurückzuhaben, oder lösche den Ordner.
+
+Eine Stimme, die gerade aufgenommen wird, hat kein **Löschen**, bis die Aufnahme fertig ist, und eine, die gerade eine Automation aufnimmt, bleibt mit einer Begründung stehen. Eine Stimme, deren Ordner nur ein Link auf einen Ordner an anderer Stelle ist, bleibt: Entferne den Link selbst. Für eine Automation gibt es die Aktion [`homedarts.delete_voice_pack`](entities.de.md#ein-voice-pack-löschen-homedartsdelete_voice_pack).
+
 ## Zwischen den Spielen: Ruhemodus
 
 Läuft kein Spiel oder ist ein Match oder Trainingsspiel entschieden und wirft oder tippt `idle_after` Sekunden lang niemand (standardmäßig 3 Minuten), zeigt die Anzeigetafel ihre Seiten im Wechsel: Tabelle oder Turnierbaum eines Turniers, die Bestenliste, die Bestleistungen des Boards, die Darts von heute zum Tagesziel, das letzte Match und eine Uhr.
@@ -468,7 +562,7 @@ Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-ca
 
 Streame deine Spiele: Die Anzeigetafel allein, ohne ihre Karte, liegt über dem Bild deines Streams in OBS Studio, Streamlabs oder jeder anderen Software mit einer Browserquelle. Sie zeigt das Spiel und sein Format, die Punkte jedes Spielers, den Checkout-Weg des Spielers am Board, die Darts der Aufnahme, den Sieger und das Konfetti der großen Momente, und zwischen den Spielen gar nichts.
 
-<img src="images/de/scoreboard-overlay.png" alt="Das Stream-Overlay am unteren Rand des Bildes vom Board: Übungsspiel 501 mit drei Legs zum Satzgewinn, Alex am Board mit 84 Rest und dem Weg T20 D12, Sam mit 375, und daneben die Aufnahme mit T20 und 60 Punkten" width="760">
+<img src="images/de/scoreboard-overlay.png" alt="Das Stream-Overlay am unteren Rand des Bildes vom Board: 501 mit drei Legs zum Satzgewinn, Alex am Board mit 84 Rest und dem Weg T20 D12, Sam mit 375, und daneben die Aufnahme mit T20 und 60 Punkten" width="760">
 
 1. **Ein Benutzer für OBS.** Lege unter **Einstellungen → Personen** eine Person mit *Anmelden erlauben* an, ohne Administratorrechte und mit *Kann sich nur aus dem lokalen Netzwerk anmelden*, damit OBS deine Einstellungen nicht ändern kann.
 2. **Die Ansicht.** Das [automatische Dashboard](cards.de.md#automatisches-dashboard) hat eine Ansicht *Stream-Overlay*, die bei seinen Tabs nicht steht. Ihre Adresse ist die des Dashboards mit `/overlay` am Ende, etwa `http://homeassistant.local:8123/dashboard-homedarts/overlay`; bei mehreren Boards `/overlay-1`, `/overlay-2` und so weiter.
@@ -486,7 +580,7 @@ In den Einstellungen des Dashboards wählt der Abschnitt *Ansicht Stream-Overlay
 - ***Platz im Bild* (`overlay_layout`):** `lower_third`, die Spieler nebeneinander am unteren Rand mit der Aufnahme daneben; `corner`, ein Kasten in der Ecke oben links mit einer Zeile für jeden von bis zu vier Spielern; oder `full`, das ganze Bild, für eine eigene Szene, mit der [Match-Zusammenfassung](cards.de.md#match-zusammenfassung) und zwischen den Matches der Tabelle oder dem Turnierbaum eines [Turniers](#turniere).
 - ***Keyfarbe* (`overlay_color`):** Die Farbe unter einem `chroma`-Overlay, standardmäßig `#00FF00`. Nimm `#FF00FF`, wenn dein Raum grün ist.
 
-<img src="images/de/scoreboard-overlay-corner.png" alt="Das Stream-Overlay in der Ecke oben links auf der Keyfarbe, bevor der Chroma-Key-Filter von OBS das Grün herausnimmt: Übungsspiel 501, Alex mit 84 Rest und dem Weg T20 D12, Sam mit 375, und darunter die Aufnahme mit T20" width="760">
+<img src="images/de/scoreboard-overlay-corner.png" alt="Das Stream-Overlay in der Ecke oben links auf der Keyfarbe, bevor der Chroma-Key-Filter von OBS das Grün herausnimmt: 501, Alex mit 84 Rest und dem Weg T20 D12, Sam mit 375, und darunter die Aufnahme mit T20" width="760">
 
 Für eine eigene Ansicht setzt du die [Anzeigetafel-Karte](cards.de.md#anzeigetafel) mit `overlay` in eine Ansicht im Panel-Modus, am besten eine Unteransicht, aber nie die erste Ansicht eines Dashboards: Wer das Overlay verlässt, landet wieder in der ersten Ansicht.
 
@@ -522,6 +616,7 @@ overlay_color: "#FF00FF"
 - **Der Bildschirm geht während eines Spiels aus:** Im Vollbild lässt die Anzeigetafel den Bildschirm nur unter einer `https://`-Adresse an, im Browser wie in der Companion-App; sonst sagt sie das einmal. Schalte die automatische Bildschirmabschaltung des Tablets aus; siehe [Vollbild](#vollbild).
 - **Der Caller bleibt stumm:** Tippe nach jedem Neuladen der Seite einmal auf **Caller**: Browser spielen Ton erst nach einem Tipp ab. Prüfe die Lautstärke des Geräts.
 - **Der Caller spricht trotz Voice-Pack mit der Stimme des Browsers:** Der Name des Packs ist der Name seines Ordners in `homedarts/voices` des Medienordners, in derselben Groß- und Kleinschreibung. Ansagen, für die das Pack keine Datei hat, spricht immer der Browser; siehe die [Dateien eines Packs](#voice-packs). Dateien, die nach dem Einschalten des Callers kopiert wurden, zählen nach dem nächsten Tipp auf **Caller**.
+- **Eine Stimme von anderen lädt nicht:** Home Assistant selbst muss `github.com` und `githubusercontent.com` erreichen, ohne Proxy. Eine Firewall für Geräte des Smart Homes oder ein DNS-Filter hält es vielleicht auf. Die Meldung in den Einstellungen sagt, was GitHub oder das Netzwerk geantwortet hat. Ohne einen Weg dorthin [entpackst du die Stimme selbst](#stimmen-von-anderen).
 - **Die Spielauswahl öffnet sich nicht:** Sie öffnet sich nie in der Vorschau des Karteneditors und nicht mit `lobby: false`.
 - **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Er lädt die neue von selbst, sobald niemand spielt oder tippt, siehe [nach einem Update](#nach-einem-update). Lade die Seite neu, um sie sofort zu haben. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 - **Der Ruhemodus beginnt während eines Spiels:** Der Ruhemodus wartet `idle_after` Sekunden ohne Darts und Tippen, und nur, wenn kein Spiel läuft oder das Spiel entschieden ist. Erhöhe `idle_after` oder setze `idle: false`.

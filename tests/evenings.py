@@ -14,8 +14,9 @@ import itertools
 import json
 import math
 import random
+import unicodedata
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
@@ -145,6 +146,9 @@ class Moment:
     days: Counter[date]
     # The week it belongs to: once that is reported, an undo leaves it as it is.
     week: Any
+    # The evening it belongs to: booked again in the morning, a visit of last night
+    # would count for the new one, so nobody takes it back here.
+    evening: int
 
 
 @dataclass
@@ -186,6 +190,14 @@ class Machine(Bot):
         dart, spot = super().throw(*args, **more)
         self.radii.append(math.hypot(*spot) * RADIUS_MM)
         return dart, spot
+
+
+def plain(name: str) -> str:
+    """The first name of somebody, in any case and without accents."""
+    letters = unicodedata.normalize("NFKD", name.casefold())
+    bare = "".join(one for one in letters if not unicodedata.combining(one)).strip()
+    words = "".join(one if one.isalpha() else " " for one in bare).split()
+    return words[0] if words else bare
 
 
 def place_of(dart: Dart, rng: random.Random) -> tuple[float, float]:
@@ -246,7 +258,7 @@ class Evening:
         self.fresh = False
         # Darts in the pause of a tournament belong to no match of it.
         self.loose = False
-        self.slept = False
+        self.slept, self.evenings = False, 0
         # Players who hardly ever hit, so that the legs come to their last round.
         self.slow = False
         # Which of the bots it is; None for one at an average of its own.
@@ -305,6 +317,7 @@ class Evening:
         games = self.coordinator.games
         self.machine = games.bot = Machine(self.luck)
         games.practice.rng = games.practice.rival.rng = self.luck
+        games.practice.bot_names.rng = random.Random(self.luck.random())
         for drill in games.practice.drills.values():
             if hasattr(drill, "_rng"):
                 drill._rng = self.luck
@@ -556,6 +569,7 @@ class Evening:
                 aside,
                 Counter(self.days),
                 self.week[0],
+                self.evenings,
             )
             self.undo = [*self.undo, moment][-10:]
         if not bot:
@@ -852,6 +866,8 @@ class Evening:
             setup["bot"] = self.figure = rng.choice((*BOTS, "adaptive", "adaptive"))
             setup["bot_mood"] = rng.choice(("kind", "even", "tough"))
             if rng.random() < 0.3:
+                setup["bot_name"] = rng.choice((*NAMES, "Robbi", "Zoé", "ALEX"))
+            if rng.random() < 0.3:
                 del setup["bot"], setup["bot_mood"]
                 self.figure = None
                 setup["bot_level"] = rng.choice((5, 20, 40, 60, 80, 100, 120))
@@ -932,9 +948,56 @@ class Evening:
             starts=[*starts, *starts] if starts and teams else starts,
             **rules,
         )
+        if bot:
+            self.meet_bot(setup.get("bot_name"), names)
         self.hold_board()
         self.undo = []
         self.deal()
+
+    # -- the name of the bot -----------------------------------------------------------
+
+    @property
+    def last_called(self) -> str | None:
+        return self.ledger.bots[-1] if self.ledger.bots else None
+
+    @property
+    def taken(self) -> set[str]:
+        """The names that the bot can't have: those of the players."""
+        shown = self.says("sensor", "player_profiles").attributes["players"]
+        seats = self.table.seats if self.table else ()
+        names = [one["name"] for one in shown] + [seat.name for seat in seats]
+        return {plain(name) for name in names if name}
+
+    def shown_bot(self) -> str:
+        return self.says("sensor", "practice_remaining").attributes["bot"]["name"]
+
+    def meet_bot(self, wanted: str | None = None, began: Iterable[str] = ()) -> None:
+        """Another bot sits down for a new match, by a name of its own. The bot came as
+        the match `began` with these players, of whom one may have lost the name since."""
+        name, taken, had = self.shown_bot(), self.taken, self.ledger.bots
+        self.note(f"the bot is {name}, wanted {wanted}")
+        if not name or plain(name) in taken:
+            self.differ("name of the bot", "one that no player has", name)
+        if wanted and plain(wanted) not in taken | set(map(plain, began)):
+            if name != wanted:
+                self.differ("name of the bot", wanted, name)
+        elif name in had[-20:]:
+            self.differ("name of the bot", f"one not in {had}", name)
+        self.table.called = name
+        had.append(name)
+
+    def check_bot_name(self, name: str) -> None:
+        table = self.table
+        players = {plain(seat.name) for seat in table.seats if seat.name}
+        if plain(name) in players:
+            self.differ("name of the bot", "one that no player has", name)
+        if table.called is None:
+            self.meet_bot()
+        elif name != table.called:
+            if plain(table.called) not in self.taken:
+                self.differ("name of the bot", table.called, name)
+            table.called = name
+            self.ledger.bots.append(name)
 
     def hold_board(self) -> None:
         """The visit ends, and its darts in the board belong to no other one."""
@@ -1093,7 +1156,7 @@ class Evening:
         """The first dart after a match or a training game starts the next one."""
         if self.slept:
             self.ledger.evening.clear()
-            self.slept = False
+            self.slept, self.evenings = False, self.evenings + 1
         if self.drill is not None and self.drill.finished:
             self.drill.begin()
         table = self.table
@@ -1109,7 +1172,7 @@ class Evening:
         seats = [Seat(seat.name, seat.bot) for seat in table.seats]
         if table.next_out:
             table.rules["out_mode"] = table.next_out
-        return Table(
+        after = Table(
             table.game,
             seats,
             self.ledger,
@@ -1119,6 +1182,10 @@ class Evening:
             starts=table.starts or None,
             **table.rules,
         )
+        if not any(seat.darts or seat.before["darts"] for seat in table.seats):
+            # A match that saw no dart is the same one, with the same bot.
+            after.called = table.called
+        return after
 
     # -- the bot -----------------------------------------------------------------------
 
@@ -1136,10 +1203,15 @@ class Evening:
         ended, thrown = 0, 0
         for at, (kind, details) in enumerate(self.events):
             if not details.get("bot"):
+                if details.get("bot_name") and kind != "game_started":
+                    self.differ(f"{kind} without the bot", None, details)
                 continue
             thrown += kind == "dart_detected"
             if at < self.heard:
                 continue
+            called, known = details["bot_name"], self.ledger.bots[-3:]
+            if details.get("name") or (self.table.called and called not in known):
+                self.differ(f"{kind} of the bot", known, details)
             if kind == "dart_detected":
                 dart = bed_of(details["segment"])
                 if dart.multiplier == 1:
@@ -1154,16 +1226,43 @@ class Evening:
 
     async def bot_plays(self) -> None:
         """Everybody waits for the bot."""
+        after = None
         for _ in range(60):
             if not self.bot_up:
                 return
+            after = self.goes_for(after)
             self.tick(5)
             async_fire_time_changed(self.hass)
             await self.settle()
-            self.hear()
+            if self.hear():
+                after = None
             if self.rng.random() < 0.05:
                 await self.restart()
         self.differ("the bot's visit", "over", self.log[-3:])
+
+    def goes_for(self, before: int | None) -> int | None:
+        """Whom the bot is after in Killer and Gotcha: the same until its visit is over,
+        never itself, and nobody who has nothing to lose."""
+        if self.table.game not in PARTIES:
+            return None
+        bot = self.says("sensor", "practice_remaining").attributes["bot"]
+        after, leg, up = bot["after"], self.table.leg, self.table.up
+        if after is None:
+            return before
+        if self.table.game not in ("killer", "gotcha") or after == up + 1:
+            self.differ("whom the bot is after", None, bot)
+        leg = self.table.look(self.bot_visit)[0]
+        if self.table.game == "killer" and not leg.lives[after - 1]:
+            self.differ("whom the bot is after", leg.lives, bot)
+        if self.table.game == "gotcha" and (
+            self.table.leg.points[after - 1] * 10 < self.table.rules["target"]
+        ):
+            self.differ("whom the bot is after", self.table.leg.points, bot)
+        turned = self.bot_visit and before not in (None, after)
+        # In Gotcha, somebody it has sent back, or can no longer reach, is no aim.
+        if turned and self.table.game == "killer" and leg.lives[before - 1]:
+            self.differ("whom the bot is after", before, after)
+        return after
 
     async def rematch(self) -> None:
         """The same match once more; the next player in the order begins."""
@@ -1176,12 +1275,17 @@ class Evening:
         self.table = self.again(table)
         seats, starts = self.table.seats, self.table.starts
         people = sum(not seat.bot for seat in seats)
-        for order in (seats, starts):
-            order[:people] = [*order[1:people], *order[:1]]
-        if table.teams and starts:
+        if table.teams and people == 3:
+            # The bot keeps the last seat and its partner: the other two change places.
+            seats[0], seats[2] = seats[2], seats[0]
+        else:
+            for order in (seats, starts):
+                order[:people] = [*order[1:people], *order[:1]]
+        if table.teams and starts and people == 4:
             # Whoever begins brings along where the team starts from.
             starts[:] = [*starts[:2], *starts[:2]]
         self.table.leg = self.table.deal()
+        self.table.called = table.called
         self.undo = []
         self.deal()
 
@@ -1556,6 +1660,8 @@ class Evening:
         for _ in range(self.rng.choice((1, 1, 2, 3, 5))):
             if not self.undo or (self.visit and not self.back):
                 break
+            if self.undo[-1].evening != self.evenings:
+                break
             self.note("undo")
             assert await self.call("undo_visit"), self.log[-5:]
             moment = self.undo.pop()
@@ -1656,6 +1762,11 @@ class Evening:
         if self.cup is not None or self.board or self.visit or not known:
             return
         name, new_name = self.rng.choice(known), f"Neu {len(self.log)}"
+        called = self.last_called
+        free = called and called.casefold() not in self.ledger.people
+        if called and free and self.rng.random() < 0.4:
+            # By the name of the bot, which makes room.
+            new_name = called
         # Two who sit at the board stay two, and of more than thirty legs, those of
         # who played last count for the form.
         seats = self.table.seats if self.table else ()
@@ -2152,6 +2263,8 @@ class Evening:
                     )
         self.check_outlook(game)
         self.check_bot(game["bot"])
+        if game["bot"]:
+            self.check_bot_name(game["bot"]["name"])
         undo = bool(self.undo) and (not self.visit or self.back)
         if bool(game["undo"]) != undo and not self.loose:
             self.differ("undo offered", undo, game["undo"])

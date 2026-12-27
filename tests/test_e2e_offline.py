@@ -29,15 +29,18 @@ def test_home_assistant_finds_the_stand_in_among_its_custom_integrations():
     )
 
 
-def test_an_engine_that_speaks_is_a_stand_in_as_well():
-    """The browser test records a voice pack without an engine and the internet."""
+@pytest.mark.parametrize("domain", ["stand_in_voice", "stand_in_speaker"])
+def test_an_engine_and_a_speaker_are_stand_ins_as_well(domain):
+    """The browser test records a voice pack without an engine and the internet, and the
+    caller speaks from a speaker that nobody has to own."""
     compose = yaml.safe_load((E2E / "compose.yaml").read_text(encoding="utf-8"))
-    folder = "offline/stand_in_voice"
+    folder = f"offline/{domain}"
     assert (
-        f"./{folder}:/config/custom_components/stand_in_voice:ro"
+        f"./{folder}:/config/custom_components/{domain}:ro"
         in compose["services"]["homeassistant"]["volumes"]
     )
     manifest = json.loads((E2E / folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["domain"] == domain
     assert manifest["requirements"] == []
     # The settings say of it that nothing leaves the home.
     assert manifest["iot_class"].startswith("local")

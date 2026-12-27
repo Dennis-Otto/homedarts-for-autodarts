@@ -106,10 +106,13 @@ export class Films {
       if (once) throw new Error("the film brings its own sound");
       return (await this.read(url)).arrayBuffer();
     };
+    // A speaker of Home Assistant gets it from there.
+    data.address = url;
     return {
       addresses: [...(kept ? [kept.address] : []), url],
       picture,
       sound: picture || (!kept && film.size > MOST_READ) ? null : data,
+      heard: picture ? null : data,
     };
   }
 

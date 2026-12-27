@@ -1101,6 +1101,99 @@
     "voice_pack_failed": {
       "message": "Das Voice-Pack {pack} konnte nicht erzeugt werden: {error}"
     },
+    "voice_pack_gone": {
+      "message": "In homedarts/voices des Medienordners gibt es kein Voice-Pack {pack}."
+    },
+    "voice_pack_over": {
+      "message": "Das gelöschte Voice-Pack {pack} liegt nicht mehr bereit: Jemand hat es inzwischen zurückgeholt oder endgültig entfernt."
+    },
+    "voice_pack_speaks": {
+      "message": "Das Voice-Pack {pack} wird gerade aufgenommen. Halte die Aufnahme zuerst an, oder warte, bis sie fertig ist."
+    },
+    "voice_pack_link": {
+      "message": "Das Voice-Pack {pack} ist nur ein Link auf einen Ordner an anderer Stelle und bleibt deshalb. Entferne den Link selbst, wenn es weg soll."
+    },
+    "voice_pack_taken": {
+      "message": "Inzwischen gibt es ein neues Voice-Pack {pack}. Lösche zuerst das neue, dann kann dieses zurückkommen."
+    },
+    "voice_pack_stuck": {
+      "message": "Der Ordner des Voice-Packs {pack} bleibt, wie er ist, denn er lässt sich nicht verschieben oder entfernen: {error}"
+    },
+    "voice_shared_address": {
+      "message": "Das ist keine Adresse einer Stimme auf GitHub. Eine sieht so aus: besitzer/repository oder github.com/besitzer/repository."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub leitet zu einem anderen Server weiter ({host}), von dem HomeDarts nichts lädt."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant erreicht GitHub nicht, von wo es die Stimme lädt. Es muss github.com und githubusercontent.com selbst erreichen, ohne Proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub bremst gerade, versuch es später noch einmal."
+    },
+    "voice_shared_status": {
+      "message": "GitHub kann die Stimme gerade nicht herausgeben (HTTP {status}). Versuch es später noch einmal."
+    },
+    "voice_shared_missing": {
+      "message": "In {source} gibt es keine Stimme: Das Release auf GitHub hat keine Datei {file}."
+    },
+    "voice_shared_large": {
+      "message": "Die Datei {file} ist größer, als eine Stimme sein kann, deshalb lädt HomeDarts sie nicht weiter."
+    },
+    "voice_shared_broken": {
+      "message": "Mit dieser Stimme stimmt etwas nicht, deshalb wurde nichts davon behalten. Sag es dem, der sie teilt: Was es ist, steht im Protokoll von Home Assistant."
+    },
+    "voice_shared_paid": {
+      "message": "Diese Stimme bringt Aufnahmen einer Sprachausgabe mit, deren Bedingungen niemandem erlauben, sie weiterzugeben. Deshalb lädt HomeDarts sie nicht."
+    },
+    "voice_shared_endless": {
+      "message": "Das Auspacken dieser Stimme dauert viel zu lange, deshalb hat HomeDarts aufgehört. Nichts davon wurde behalten."
+    },
+    "voice_shared_changed": {
+      "message": "Diese Stimme hat sich geändert, seit HomeDarts sie geprüft hat. Deshalb lädt HomeDarts sie nicht."
+    },
+    "voice_shared_busy": {
+      "message": "Gerade wird eine andere Stimme geladen. Versuche es noch einmal, wenn sie da ist."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant kann die Stimme nicht speichern. Warum, steht in seinem Protokoll."
+    },
+    "voice_shared_room": {
+      "message": "Für diese Stimme ist kein Platz: Nötig sind {needed} MB, und frei sind {free} MB."
+    },
+    "voice_shared_full": {
+      "message": "Der Speicher von Home Assistant ist voll, deshalb ist für die Stimme kein Platz."
+    },
+    "voice_shared_link": {
+      "message": "Das Voice-Pack {pack} ist eine Verknüpfung zu einem Ordner woanders, deshalb ändert HomeDarts darin nichts."
+    },
+    "voice_shared_engine": {
+      "message": "Keine Sprachausgabe hier hat die Stimme {voice}, deshalb kann es mit dieser nicht weitergehen."
+    },
+    "voice_share_theirs": {
+      "message": "Diese Stimme gehört jemand anderem. Gib stattdessen ihre Adresse weiter: {page}"
+    },
+    "voice_share_licence": {
+      "message": "Diese Aufnahmen sind eigene Dateien von dir, deshalb brauchen sie eine Lizenz von dir."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts weiß nicht, was {pack} gesprochen hat. Nimm die Stimme noch einmal auf, um sie zu teilen."
+    },
+    "voice_share_leaves": {
+      "message": "Diese Stimme bleibt hier: ElevenLabs schaltet sie am 31. Dezember 2026 ab, und danach könnte sie niemand mehr aufnehmen."
+    },
+    "voice_share_private": {
+      "message": "Diese Stimme hat nicht jeder, oder HomeDarts kann es nicht erkennen. Schon ihr Name kann verraten, wer es ist, deshalb bleibt sie hier."
+    },
+    "voice_share_letters": {
+      "message": "Im Namen der Stimme oder in deinem eigenen sind Zeichen, die niemand sieht. Tipp beide neu ein."
+    },
+    "voice_share_empty": {
+      "message": "Hier lässt sich nichts teilen: Eine Aufnahme braucht den Namen einer Ansage und muss MP3 oder WAV sein."
+    },
+    "voice_share_large": {
+      "message": "Diese Stimme ist größer, als eine sein kann: höchstens 100 MB als Datei und 250 MB ausgepackt. Kleinere Aufnahmen helfen, etwa MP3 statt WAV."
+    },
     "voice_pack_limit": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst, nächsten Monat oder mit einem höheren Limit."
     },
@@ -1127,6 +1220,15 @@
     },
     "voice_pack_key": {
       "message": "ElevenLabs nimmt den Schlüssel nicht mehr an, den Home Assistant hat. Gib unter Einstellungen, Geräte & Dienste, ElevenLabs einen neuen ein."
+    },
+    "voice_gone": {
+      "message": "Diese Stimme gibt es bei ElevenLabs nicht mehr. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+    },
+    "voice_over": {
+      "message": "ElevenLabs hat seine Standardstimmen am 31. Dezember 2026 abgeschaltet, auch diese. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
@@ -1274,9 +1376,6 @@
     },
     "too_many_start_scores": {
       "message": "Die Startpunkte nennen {scores} Werte, es spielen aber nur {players} Spieler. Gib höchstens einen Wert pro Spieler an, in Wurfreihenfolge."
-    },
-    "team_start_scores": {
-      "message": "Teams spielen von den Startpunkten der Spieler 1 und 2, ein Wert pro Team. Gib höchstens zwei Werte an."
     },
     "unwinnable_start": {
       "message": "Startpunkte von 3 lassen sich mit Double- oder Master-In und Double- oder Master-Out nicht auschecken, außer beide sind Master: Die einzigen Darts, die eröffnen, D1 und T1, lassen 1 übrig oder enden auf einem Triple. Wähle andere Startpunkte oder andere In- und Out-Modi."
@@ -1720,6 +1819,22 @@
     "voice_unlimited": {
       "title": "Eine Stimme von {engine} wird ohne Limit aufgenommen",
       "description": "Eine Automation oder ein Skript nimmt mit {engine} ein Voice-Pack auf. Diese Stimme kann Geld kosten, und niemand hat gesagt, wie viel es sein darf. Setz ein Limit für den Monat: im Feld **Limit** der Aktion *Voice-Pack erzeugen* oder neben dem Pack in den Einstellungen des Callers. HomeDarts nimmt dann in einem Monat nie mehr Zeichen auf."
+    },
+    "voice_gone": {
+      "title": "Die Stimme {voice} gibt es bei ElevenLabs nicht mehr",
+      "description": "ElevenLabs hat die Stimme nicht mehr, mit der {voice} aufgenommen wurde. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr dazu.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nWas aufgenommen ist, bleibt. Dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht oder ElevenLabs diese wieder hat."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs verweigert die Stimme {voice}",
+      "description": "ElevenLabs lässt dein Konto die Stimme nicht benutzen, mit der {voice} aufgenommen wurde. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr dazu.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nOder tippe neben {voice} auf **Noch einmal versuchen**, sobald dein Abo sie erlaubt. Was aufgenommen ist, bleibt, und dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht oder diese erlaubt ist."
+    },
+    "voice_over": {
+      "title": "ElevenLabs hat die Stimme {voice} abgeschaltet",
+      "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die hat ElevenLabs am 31. Dezember 2026 abgeschaltet. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr von selbst dazu: ElevenLabs antwortet vielleicht mit einer anderen Stimme.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nWas aufgenommen ist, bleibt. Dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs schaltet die Stimme {voice} am 31. Dezember 2026 ab",
+      "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die gibt es nach dem 31. Dezember 2026 nicht mehr. Was bis dahin aufgenommen ist, bleibt und spricht weiter.\n\nNimm deshalb bis dahin auf, was noch fehlt, in den Einstellungen des Callers: Trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten, und tippe neben {voice} auf den Knopf, der neue Ansagen aufnimmt. Für alles, was später kommt, nimm eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nDieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht. Nach diesem Tag steht an seiner Stelle, dass die Stimme abgeschaltet ist."
     }
   },
   "services": {
@@ -2043,6 +2158,16 @@
         }
       }
     },
+    "delete_voice_pack": {
+      "name": "Voice-Pack löschen",
+      "description": "Löscht ein Voice-Pack aus homedarts/voices des Medienordners, mit allem, was darin ist, auch deinen eigenen Dateien. In den Einstellungen des Callers lässt es sich 30 Tage lang zurückholen, danach ist es endgültig weg. Die Anzeigetafeln, die es benutzen, sprechen dann mit der Stimme des Browsers. Ein Pack, das gerade aufgenommen wird, bleibt. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
+      "fields": {
+        "pack": {
+          "name": "Voice-Pack",
+          "description": "Der Name des Packs, ein Ordner in homedarts/voices des Medienordners, zum Beispiel piper-de."
+        }
+      }
+    },
     "link_player": {
       "name": "Spieler mit Person verknüpfen",
       "description": "Macht einen Spieler zu einer Person von Home Assistant: Das Bild der Person erscheint auf der Anzeigetafel, der Spielerkarte und in der Spielauswahl, die außerdem Spieler zuerst zeigt, die zu Hause sind. Eine Person ist ein Spieler; eine neue Verknüpfung ersetzt die alte. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
@@ -2221,7 +2346,7 @@
         },
         "player": {
           "name": "Spieler",
-          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung. Für einen Spieler ohne Namen steht die Nummer seines Platzes, zum Beispiel 3."
+          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung. Für einen Spieler ohne Namen steht seine Nummer auf der Anzeigetafel, zum Beispiel 3."
         }
       }
     },

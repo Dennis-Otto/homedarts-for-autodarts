@@ -1101,6 +1101,99 @@
     "voice_pack_failed": {
       "message": "The voice pack {pack} could not be generated: {error}"
     },
+    "voice_pack_gone": {
+      "message": "There is no voice pack {pack} in homedarts/voices of the media folder."
+    },
+    "voice_pack_over": {
+      "message": "The deleted voice pack {pack} is no longer there: somebody has brought it back or removed it for good by now."
+    },
+    "voice_pack_speaks": {
+      "message": "The voice pack {pack} is being recorded. Stop the recording first, or wait until it is done."
+    },
+    "voice_pack_link": {
+      "message": "The voice pack {pack} is a link to a folder elsewhere, so it stays. Remove the link yourself if you want it gone."
+    },
+    "voice_pack_taken": {
+      "message": "There is a new voice pack {pack} by now. Delete that one first, then this one can come back."
+    },
+    "voice_pack_stuck": {
+      "message": "The folder of the voice pack {pack} stays as it is, because it can't be moved or removed: {error}"
+    },
+    "voice_shared_address": {
+      "message": "This is no address of a voice on GitHub. It looks like owner/repository or github.com/owner/repository."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub leads to another server ({host}), from which HomeDarts loads nothing."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant can't reach GitHub, from where it loads the voice. It has to reach github.com and githubusercontent.com by itself, without a proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub is slowing things down right now. Try it again later."
+    },
+    "voice_shared_status": {
+      "message": "GitHub can't give the voice out right now (HTTP {status}). Try it again later."
+    },
+    "voice_shared_missing": {
+      "message": "There is no voice in {source}: its release on GitHub has no file {file}."
+    },
+    "voice_shared_large": {
+      "message": "The file {file} is larger than a voice can be, so HomeDarts has stopped loading it."
+    },
+    "voice_shared_broken": {
+      "message": "Something in this voice is wrong, so nothing of it was kept. Tell whoever shares it: the log of Home Assistant says what it is."
+    },
+    "voice_shared_paid": {
+      "message": "This voice comes with sounds of an engine whose terms don't allow anybody to pass them on, so HomeDarts doesn't load it."
+    },
+    "voice_shared_endless": {
+      "message": "Unpacking this voice takes much too long, so HomeDarts has stopped. Nothing of it was kept."
+    },
+    "voice_shared_changed": {
+      "message": "This voice has changed since HomeDarts checked it, so HomeDarts doesn't load it."
+    },
+    "voice_shared_busy": {
+      "message": "Another voice is being loaded. Try again when it is there."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant can't write the voice to its disk. Its log says why."
+    },
+    "voice_shared_room": {
+      "message": "There is no room for this voice: it needs {needed} MB, and {free} MB are free."
+    },
+    "voice_shared_full": {
+      "message": "The disk of Home Assistant is full, so there is no room for the voice."
+    },
+    "voice_shared_link": {
+      "message": "The voice pack {pack} is a link to a folder elsewhere, so HomeDarts changes nothing in it."
+    },
+    "voice_shared_engine": {
+      "message": "No text-to-speech engine here has the voice {voice}, so this one can't go on."
+    },
+    "voice_share_theirs": {
+      "message": "This voice belongs to somebody else. Pass its address on instead: {page}"
+    },
+    "voice_share_licence": {
+      "message": "These sounds are files of your own, so they need a licence of yours."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts doesn't know what has spoken {pack}. Record the voice once more to share it."
+    },
+    "voice_share_leaves": {
+      "message": "This voice stays here: ElevenLabs switches it off on December 31, 2026, and after that nobody could record it."
+    },
+    "voice_share_private": {
+      "message": "This voice isn't one that everybody has, or HomeDarts can't tell. Its name alone may say who it is, so it stays here."
+    },
+    "voice_share_letters": {
+      "message": "The name of the voice or your own has characters that nobody can see. Type both of them anew."
+    },
+    "voice_share_empty": {
+      "message": "Nothing here can be shared: a sound needs the name of a call, and has to be MP3 or WAV."
+    },
+    "voice_share_large": {
+      "message": "This voice is larger than one can be: at most 100 MB as a file, and 250 MB unpacked. Smaller sounds help, such as MP3 instead of WAV."
+    },
     "voice_pack_limit": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest waits until you record again, next month or with a higher limit."
     },
@@ -1127,6 +1220,15 @@
     },
     "voice_pack_key": {
       "message": "ElevenLabs no longer takes the key that Home Assistant has. Enter a new one under Settings, Devices & services, ElevenLabs."
+    },
+    "voice_gone": {
+      "message": "ElevenLabs no longer has this voice. Choose another one. What is recorded stays and goes on speaking."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs doesn't let your account use this voice. Voices of its library need a paid plan there. Choose another one. What is recorded stays and goes on speaking."
+    },
+    "voice_over": {
+      "message": "ElevenLabs switched its default voices off on December 31, 2026, and this is one of them. Choose another one. What is recorded stays and goes on speaking."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant couldn't write down what the next call costs, so nothing more is recorded. Look whether its disk is full."
@@ -1274,9 +1376,6 @@
     },
     "too_many_start_scores": {
       "message": "The start scores name {scores} values, but only {players} players play. Give at most one start score per player, in throwing order."
-    },
-    "team_start_scores": {
-      "message": "Teams play from the start scores of players 1 and 2, one per team. Give at most two start scores."
     },
     "unwinnable_start": {
       "message": "A start score of 3 cannot be checked out with double or master in and double or master out, unless both are master: the only darts that open it, D1 and T1, leave 1 or end on a treble. Choose another start score, or other in and out modes."
@@ -1720,6 +1819,22 @@
     "voice_unlimited": {
       "title": "A voice of {engine} is recorded without a limit",
       "description": "An automation or a script records a voice pack with {engine}. That voice may cost money, and nobody has said how much it may be. Set a limit for the month: in the field **Limit** of the action *Generate voice pack*, or beside the pack in the settings of the caller. HomeDarts then never records more characters in a month."
+    },
+    "voice_gone": {
+      "title": "The voice {voice} is gone at ElevenLabs",
+      "description": "ElevenLabs no longer has the voice with which {voice} was recorded. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nWhat is recorded stays. This notice goes by itself once another voice speaks there, or once ElevenLabs has this one again."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs refuses the voice {voice}",
+      "description": "ElevenLabs doesn't let your account use the voice with which {voice} was recorded. Voices of its library need a paid plan there. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nOr tap **Try again** beside {voice} once your plan allows it. What is recorded stays, and this notice goes by itself once another voice speaks there, or this one is allowed."
+    },
+    "voice_over": {
+      "title": "ElevenLabs has switched the voice {voice} off",
+      "description": "{voice} was recorded with one of the default voices of ElevenLabs, which it switched off on December 31, 2026. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come by themselves: ElevenLabs may answer with another voice.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nWhat is recorded stays. This notice goes by itself once another voice speaks there."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs switches the voice {voice} off on December 31, 2026",
+      "description": "{voice} was recorded with one of the default voices of ElevenLabs, and those are gone after December 31, 2026. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself once another voice speaks there. After that day, one that the voice is switched off takes its place."
     }
   },
   "services": {
@@ -2043,6 +2158,16 @@
         }
       }
     },
+    "delete_voice_pack": {
+      "name": "Delete voice pack",
+      "description": "Deletes a voice pack from homedarts/voices of the media folder, with whatever is in it, also files of your own. It can come back in the settings of the caller for 30 days, and is gone for good after that. The scoreboards that use it speak with the browser's voice from then on. A pack that is being recorded stays. For administrators; automations can use it, too.",
+      "fields": {
+        "pack": {
+          "name": "Voice pack",
+          "description": "The name of the pack, a folder in homedarts/voices of the media folder, for example piper-en."
+        }
+      }
+    },
     "link_player": {
       "name": "Link player to person",
       "description": "Makes a player a person of Home Assistant: the person's picture appears on the scoreboard, the players card and the new game screen, which also lists players at home first. A person is one player; linking them again moves the link. For administrators; automations can use it, too.",
@@ -2221,7 +2346,7 @@
         },
         "player": {
           "name": "Player",
-          "description": "The player name, in any upper and lower case. A player without a name goes by the number of the seat, such as 3."
+          "description": "The player name, in any upper and lower case. A player without a name goes by the number on the scoreboard, such as 3."
         }
       }
     },

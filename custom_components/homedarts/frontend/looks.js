@@ -9,6 +9,7 @@ import { containerQueries, LegacyContainers, styles } from "./older-browsers.js"
 import { cssColor, documentation, fill, formatNumber, formatPercent, language, pageText, translate } from "./texts.js";
 import { dartKey, dartPoints, visitThrows } from "./entities.js";
 import { brightness, onCast, onDark } from "./page.js";
+import { cardsVersion } from "./new-version.js";
 import { tileWords } from "./styles.js";
 import { hitLabel } from "./training.js";
 import {
@@ -34,6 +35,7 @@ import {
   worthView,
 } from "./games.js";
 import { planName, planOfferWords, planResultWords } from "./plans.js";
+import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 
 const LOOK_TOOLS = {
   aimBeds,
@@ -42,6 +44,7 @@ const LOOK_TOOLS = {
   brightness,
   bullOffLeaders,
   bustText,
+  cardsVersion,
   containerQueries,
   cssColor,
   dartKey,
@@ -49,10 +52,13 @@ const LOOK_TOOLS = {
   dartWorths,
   deadDarts,
   documentation,
+  drawPictures,
   fill,
   formatNumber,
   formatPercent,
+  GAME_PICTURES_CSS,
   gameName,
+  gamePicture,
   greatOf,
   highestCheckout,
   hitLabel,
@@ -127,6 +133,7 @@ export function lookAhead(card, until) {
   let timer;
   const stop = () => clearTimeout(timer);
   return {
+    fate: "loading",
     draw(middle) {
       stop();
       const left = until - Date.now();
@@ -140,7 +147,7 @@ export function lookAhead(card, until) {
     end: stop,
     off: stop,
     away() {},
-    picture: () => null,
+    pictureHtml: () => null,
     // How many milliseconds the card still waits for it.
     get coming() {
       return Math.max(until - Date.now(), 0);

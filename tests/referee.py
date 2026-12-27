@@ -881,6 +881,8 @@ class Ledger:
     whole: dict[tuple[str, str], int] = field(default_factory=dict)
     record: dict[str, int] = field(default_factory=dict)
     steps: dict[tuple[str, str], int] = field(default_factory=dict)
+    # The names that the bot had, in their order.
+    bots: list[str] = field(default_factory=list)
 
     def person(self, name: str) -> Person:
         return self.people.setdefault(name.casefold(), Person())
@@ -945,6 +947,8 @@ class Table:
         # The way out that the next leg takes, where it changed in the middle of one.
         self.next_out: str | None = None
         self.starter = self.set_starter = self.up = 0
+        # The name of the bot in this match, once somebody has seen it.
+        self.called: str | None = None
         self.winner: int | None = None
         # What the last finished match of several players was like.
         self.summary: list[dict[str, Any]] | None = None

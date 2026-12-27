@@ -53,6 +53,22 @@ export interface Skin extends Partial<SkinParts> {
   api: 1;
   /** Where people report what is wrong with the skin: a page with `https://`. The card names it beside an error, so that your bugs reach you. */
   issues: string;
+  /** One sentence about the look, for those who choose one: what they see, such as `"A hall in 3D, with a crowd."` */
+  about?: LocalText;
+  /** Who made it, as they want to be called. It stands beside the look for everybody at home. */
+  author?: string;
+  /**
+   * What the look looks like, as a file beside this one: `"arcade.webp"`. Take it in the middle of a game, 16:9, some
+   * 640 by 360 pixels and less than 100 kB: it shows about 300 pixels wide, and loads with the list of all looks. Needs
+   * `from`. Without one, the list shows the name of the look in place of it.
+   */
+  picture?: string;
+  /**
+   * The first version of HomeDarts that has all that the skin uses: `"2.24"`. An older one shows the standard
+   * look and says that it needs a newer HomeDarts, in place of a skin with holes. Leave it out if the skin does without
+   * what a HomeDarts doesn't have.
+   */
+  needs?: string;
   /** What users can set. The card editor shows it in this order below the look. */
   settings?: Setting[];
   /** `import.meta.url` of this file: the place of all other files of the skin. */
@@ -110,6 +126,8 @@ export interface SkinParts {
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
   /**
    * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
+   * One may move: `{ killer: { still: "killer.webp", moving: "killer.mp4" } }`, see {@link MovingPicture}. A page of
+   * yours shows them with `ui.picture`.
    * Each is a square, the card rounds its corners, and it shows 34 to 50 pixels wide: 200 by 200 are enough. Beside
    * it stands the name of the game, so it needs no words. A short drawing can stand right here as a `data:` address.
    * A game without one has that of the card, which takes a tint of `colors.accent`; so does one whose file didn't
@@ -120,7 +138,7 @@ export interface SkinParts {
    * `treble_20`.
    * @preview
    */
-  pictures: { readonly [game: string]: string };
+  pictures: { readonly [game: string]: string | MovingPicture };
   /**
    * Pages over the whole scoreboard by names of your own, such as `{ rules: { name: "Rules", mount(root, state, ui) { … } } }`:
    * see {@link Page}. Unlike a scene, a page gets taps.
@@ -200,12 +218,13 @@ export interface Colors {
 export type Setting = SelectSetting | SwitchSetting | NumberSetting | TextSetting | ColorSetting;
 
 interface SettingBase {
-  /** Lower-case letters, digits and `_`. It never changes. */
+  /** Lower-case letters, digits and `_`, 64 at most. It never changes. */
   id: string;
   label: LocalText;
 }
 export interface SelectSetting extends SettingBase {
   type: "select";
+  /** Each value is a text of at most 200 letters. */
   values: { value: string; label: LocalText }[];
   default: string;
 }
@@ -470,8 +489,9 @@ export interface LivingUi extends Ui {
  * ------------------------------------------------------------------------------------------- */
 
 /**
- * A page lies over the whole scoreboard until somebody closes it, with `ui.close()` or Escape, so give it a button
- * for that. The game goes on below. A page that fails goes, and the console names the skin.
+ * A page lies over the whole scoreboard until somebody closes it: give it a button with `data-close`, which does that
+ * by itself, as `ui.close()` and Escape do. A page without one gets a ✕ of the card after three seconds, an introduction
+ * after ten, so that nobody is caught before a touch screen. The game goes on below. A page that fails goes, and the console names the skin.
  */
 export interface Page {
   /** With a name, the card has a button for the page at its top. Without one, only `ui.open` opens it. */
@@ -529,13 +549,41 @@ export interface PageUi extends LivingUi {
    * Empty where nobody may start one.
    */
   games(): OfferedGame[];
+  /**
+   * The picture of a game for `ui.html`: yours from `pictures`, which moves if it can, or that of the card. It is a
+   * square as wide as its place, without words, as the element `homedarts-picture`: your `styles` give it `width`,
+   * `border-radius` and `object-fit`.
+   */
+  picture(game: string): Html;
   /** The players that the board knows, those at home first. `average` is that of three darts. */
   people(): { name: string; picture: string | null; home: boolean; average: number | null }[];
+  /**
+   * The players in another order, and who plays with whom where they are four with the bot: drawn at random, with other
+   * partners, so that after three games everybody has played with everybody, or as two teams as even as their averages
+   * make them. With other partners, whoever has waited longest to begin a game is the first. With `null`, they stay as
+   * they are. Give the `starts` as well where somebody has a start score of their own, and take both to `start`.
+   */
+  arrange(draw: "shuffle" | "partners" | "even" | null, lineup: { players?: string[]; bot?: number | "adaptive"; starts?: number[] }): Lineup;
   /**
    * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
    * with another `game`. `null` where nobody may start one.
    */
   lastGame(): GameStart | null;
+}
+
+/**
+ * A picture of a game that moves. The still one is there at once, and the moving one takes its place once it has loaded.
+ * The still one stays where somebody wants less motion or the light effects, on a slow device and where the moving one
+ * doesn't load. Only six move at once, the chosen and the touched game first and the others by turns.
+ * No more than three flashes a second: faster ones can give people with epilepsy a seizure.
+ */
+export interface MovingPicture {
+  still: string;
+  /**
+   * A film without sound, which runs in a loop, as MP4 or WebM, or a GIF, an animated WebP or AVIF, in the shape of the
+   * still one. A film often has a tenth of the size of a GIF.
+   */
+  moving: string;
 }
 
 /** A game that the board offers. */
@@ -552,6 +600,36 @@ export interface OfferedGame {
   teams: boolean;
   /** Whether the bot plays it. */
   bot: boolean;
+  /** The rules that it can be played by, with that of the game itself first. */
+  options: GameOption[];
+}
+
+/** A rule of a game, in words for somebody who doesn't know darts. */
+export interface GameOption {
+  /** What it is called in `GameStart`. New ones can come. */
+  key: string;
+  /** In the language of the card. */
+  name: string;
+  /** As the last game had it. */
+  value: OptionValue;
+  /** As it is played by most. */
+  usual: OptionValue;
+  /** What it can be. `about` says in half a sentence what that means, but where a rule is off. */
+  values: { value: OptionValue; name: string; about: string | null }[];
+}
+export type OptionValue = string | number | boolean | null;
+
+/** Who plays, for `start`, and with whom. */
+export interface Lineup {
+  players: string[];
+  /** Everybody's own start score, which goes along with its player, and that of the bot after them; 0 is that of the game. */
+  starts: number[];
+  /** The two teams where they are four; the bot is `null`. */
+  pairs: (string | null)[][] | null;
+  /** What each team scores with three darts on average; `null` where nobody has an average. */
+  averages: number[] | null;
+  /** Who has no average yet, which makes even teams a guess. */
+  unknown: string[];
 }
 
 /** A game to start. What you leave out stays as the last game had it, but for the players, the legs, the sets, the teams and the bot. */
@@ -567,16 +645,19 @@ export interface GameStart {
   /** Two teams of two, with four players: the first and the third play together. */
   teams?: boolean;
   /**
-   * The level of the bot, `adaptive` for the one that adapts to its players, or 0 without it, which is the default. It
-   * keeps its name in a rematch, the last game once more with the same players, and has another one in every other game.
+   * The bot: its 3-dart average from 5 to 120, `adaptive` for the one that adapts to its players, or 0 without it, which
+   * is the default. It keeps its name in a rematch, the last game once more with the same players, and has another one in
+   * every other game.
    */
   bot?: number | "adaptive";
+  /** How the bot that adapts plays against them. */
+  botMood?: "kind" | "even" | "tough";
   /**
    * Start scores of their own in X01, in the order of `players` and with that of the bot after them; 0 is that of the
-   * game. In teams, the first two are those of the teams. Default: the same for all.
+   * game. A team plays from that of its first player, so in teams the first two count. Default: the same for all.
    */
   starts?: number[];
-  /** How a leg of X01 opens and how it ends. */
+  /** How a leg of X01 opens and how it ends, as one of Gotcha does. */
   in?: "straight" | "double" | "master";
   out?: "straight" | "double" | "master";
   /** What the outer bull scores in X01. */
@@ -587,6 +668,18 @@ export interface GameStart {
   bullOff?: boolean;
   /** Whether three in a bed counts in Wild Mouse. */
   threeInABed?: boolean;
+  /** Whether a leg of Killer, Round the World or Gotcha has a last round; against the bot, it always has. */
+  lastRound?: boolean;
+  /** Of Golf. */
+  holes?: 9 | 18;
+  /** Of Count-Up, up to 20. */
+  countUpRounds?: number;
+  /** Of Gotcha, from 101 to 1001. */
+  targetScore?: number;
+  /** Of the targets in Round the World. */
+  order?: "ascending" | "descending" | "random";
+  /** Whether a visit without a hit halves the points in Bermuda. */
+  halveOnMiss?: boolean;
   /** Ends a game that is being played: ask before. */
   replace?: boolean;
 }

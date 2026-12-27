@@ -88,7 +88,7 @@ Englisch, Deutsch, Niederländisch, Französisch und Spanisch, in der Sprache vo
 
 ### Was verlässt mein Netzwerk?
 
-Im lokalen Betrieb nichts. Nur was du wählst, spricht mit dem Internet: Die Board-Suche fragt einmal den öffentlichen Suchdienst von Autodarts, und die Online-Brücke nimmt nur die Aufrufe von Tools for Autodarts an. Geheimnisse des Boards werden nie gespeichert, und die Diagnosedaten schwärzen Board-IDs, Adressen und Spielernamen. Manche Browser sprechen die Ansagen der Anzeigetafel mit Online-Stimmen; eine Offline-Stimme des Geräts hält sie zu Hause. [Datenschutz](how-it-works.de.md#datenschutz) · [Sicherheit](security.de.md)
+Im lokalen Betrieb nichts. Nur was du wählst, spricht mit dem Internet: Die Board-Suche fragt einmal den öffentlichen Suchdienst von Autodarts, [eine Stimme von anderen](scoreboard.de.md#stimmen-von-anderen) kommt von GitHub, und die Online-Brücke nimmt nur die Aufrufe von Tools for Autodarts an. Geheimnisse des Boards werden nie gespeichert, und die Diagnosedaten schwärzen Board-IDs, Adressen und Spielernamen. Manche Browser sprechen die Ansagen der Anzeigetafel mit Online-Stimmen; eine Offline-Stimme des Geräts hält sie zu Hause. [Datenschutz](how-it-works.de.md#datenschutz) · [Sicherheit](security.de.md)
 
 ### Board-Cloud ist grün, obwohl ich mich bei Autodarts abgemeldet habe
 

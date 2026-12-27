@@ -25,9 +25,12 @@ const CARDS = [
 ];
 const ELEMENTS = [
   "ll-strategy-dashboard-homedarts",
+  "ll-strategy-dashboard-homedarts-dashboard",
   "homedarts-strategy-editor",
   "ha-form-homedarts_voice",
   "ha-form-homedarts_sayings",
+  "ha-form-homedarts_chosen",
+  "ha-form-homedarts_speaker",
   "homedarts-card",
   "homedarts-training-card",
   "homedarts-status-card",
@@ -37,7 +40,7 @@ const ELEMENTS = [
   "homedarts-leaderboard-card",
 ];
 const STRATEGY = {
-  type: "homedarts",
+  type: "homedarts-dashboard",
   strategyType: "dashboard",
   name: "HomeDarts",
   description: "Live, scoreboard, training, players and board views for every board, built automatically.",
@@ -93,7 +96,7 @@ test("elements and entries the page already knows are kept", (t) => {
   const own = class extends other.HTMLElement {};
   other.customElements.define("homedarts-card", own);
   other.customCards = [{ type: "homedarts-card", name: "Mine" }];
-  other.customStrategies = [{ type: "homedarts", name: "Mine" }];
+  other.customStrategies = [{ type: "homedarts-dashboard", name: "Mine" }];
   globalThis.window = other;
   t.after(async () => {
     globalThis.window = page;
@@ -106,7 +109,7 @@ test("elements and entries the page already knows are kept", (t) => {
     other.customCards.map((card) => [card.type, card.name]),
     [["homedarts-card", "Mine"], ...CARDS.slice(1).map(([type, name]) => [type, name])]
   );
-  assert.deepEqual(other.customStrategies, [{ type: "homedarts", name: "Mine" }]);
+  assert.deepEqual(other.customStrategies, [{ type: "homedarts-dashboard", name: "Mine" }]);
 });
 
 test("other hosts get the cards after thirty seconds", async (t) => {
@@ -166,6 +169,23 @@ test("the strategy element generates the dashboard of every board", async () => 
     dashboard.views.map((view) => view.path),
     ["live", "scoreboard", "training", "board", "overlay", "show"]
   );
+});
+
+test("a new dashboard has the button of the caller, and one that was there before stays as it is", async () => {
+  const [before, added] = ["", "-dashboard"].map((name) => customElements.get(`ll-strategy-dashboard-homedarts${name}`));
+  const hass = makeHass({ states: READY });
+  const scoreboard = async (Strategy, settings) => {
+    const { views } = await Strategy.generate(settings ? { scoreboard: settings } : {}, hass);
+    const { caller, caller_tip: tip } = views.find((view) => view.path === "scoreboard").cards[0];
+    return [caller, tip];
+  };
+  assert.deepEqual(await scoreboard(before), [undefined, undefined]);
+  // It says once what it is for.
+  assert.deepEqual(await scoreboard(added), [true, true]);
+  assert.deepEqual(await scoreboard(added, { keypad: true }), [true, true]);
+  // Whoever chose it knows it, and whoever switched it off has none.
+  assert.deepEqual(await scoreboard(added, { caller: true }), [true, undefined]);
+  assert.deepEqual(await scoreboard(added, { caller: false }), [false, undefined]);
 });
 
 test("the strategy element shows the power and the light that the integration tells", async () => {

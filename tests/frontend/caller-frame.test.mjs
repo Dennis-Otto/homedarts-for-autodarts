@@ -53,6 +53,8 @@ test("a match begins with who throws first, once", () => {
   assert.deepEqual(begins(off, state({ starter: 2, game: { scores: [PLAYERS[0], { player: 2, name: null }] } })), ["Player 2 to throw first. Game on!"]);
   assert.deepEqual(begins(off, state({ starter: 2, game: { scores: [PLAYERS[0], { player: 2, name: null, bot: true }] } })), ["Bot to throw first. Game on!"]);
   assert.deepEqual(begins(off, state({ starter: 3 })), ["Player 3 to throw first. Game on!"]);
+  // Whoever began the match in another seat keeps that number.
+  assert.deepEqual(begins(off, state({ starter: 2, game: { scores: [PLAYERS[0], { player: 2, name: null, place: 4 }] } })), ["Player 4 to throw first. Game on!"]);
 });
 
 test("a match that is under way has begun already", () => {

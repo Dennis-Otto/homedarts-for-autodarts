@@ -63,8 +63,9 @@ De knop opent **Instellingen → Dashboards**. Selecteer daar **Voeg dashboard t
 1. Open op de tablet Home Assistant in de browser of in de [Home Assistant-app](https://companion.home-assistant.io/) en log in. Een eigen gebruiker zonder beheerdersrechten voorkomt dat het scherm je instellingen verandert.
 2. Open het HomeDarts-dashboard en de weergave *Scorebord*.
 3. Tik op de knop voor volledig scherm rechtsboven op het scorebord: die vult het scherm en houdt het aan. Waar de browser het scherm niet aan kan houden, zoals op een adres met `http://`, zet je de schermtime-out van de tablet uit; zie [volledig scherm](scoreboard.md#full-screen).
+4. Tik bovenaan op **Caller** als het scherm de scores en de winnaars moet omroepen. Tot dan blijft het stil.
 
-De [handleiding van het scorebord](scoreboard.md#set-up-the-screen) bevat de details en de opties, zoals de caller.
+De [handleiding van het scorebord](scoreboard.md#set-up-the-screen) bevat de details en de opties.
 
 ## 7. Je eerste spel spelen
 

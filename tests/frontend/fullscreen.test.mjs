@@ -151,7 +151,7 @@ test("the button is there only where the browser offers full screen and the sett
   // keypad's switch before them stays hidden on a board with Autodarts, which keeps the bar
   // as it was.
   const actions = [...$(setup({ caller: true }), ".header-actions").children].map((child) => child.className);
-  assert.deepEqual(actions, ["lobby-toggle", "caller-toggle", "saying-ban", "pill", "fullscreen-toggle"]);
+  assert.deepEqual(actions, ["lobby-toggle", "caller-toggle", "saying-ban", "sound-open", "pill", "fullscreen-toggle"]);
   assert.equal($(setup(), "header > .keypad-toggle").hidden, true);
   assert.equal($(setup(), "header").classList.contains("keypad-switch"), false);
 });

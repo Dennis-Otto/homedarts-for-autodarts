@@ -45,6 +45,18 @@ const skin = (scene, more = "") =>
 const draws = (html, more) => skin(`({ game, visit, board }, ui) => ui.html\`${html}\``, more);
 const codes = (found) => found.map(({ code, text }) => code ?? text);
 
+test("the check draws what a training plan brought as well", async (t) => {
+  // Nothing here is about its speed.
+  t.mock.method(performance, "now", () => 0);
+  const plan = (row) => skin("({ game }, ui) => ui.html`<b>${game.note}</b>`", "").replace("scenes: {", `scenes: { planResult: ({ steps }, ui) => ui.html\`\${steps.map((step) => ui.html\`<p>${row}</p>\`)}\`,`);
+  const { made, check } = await showing(plan("${step.name} ${step.value}"));
+  assert.deepEqual(codes(await check("game", { name: "training-plan" })), []);
+  made.show({ ...VIEW, skin: "mine", name: "training-plan", move: RECORDED["training-plan"].moves.length - 1 });
+  assert.match(made.scene().textContent, /Doubles training 11\s*Bob's 27 69\s*Singles training 13/);
+  const wrong = await showing(plan("${String(step.names)}"));
+  assert.deepEqual(new Set(codes(await wrong.check("game", { name: "training-plan" }))), new Set(["broken"]));
+});
+
 test("the skins of the documentation pass the check, in games of each kind", async (t) => {
   // How long a drawing works: other tests run beside this one, and its clock goes on while it waits
   // for the processor.
@@ -54,7 +66,7 @@ test("the skins of the documentation pass the check, in games of each kind", asy
   });
   const names = ["101-draw", "301-teams", "treble-20"];
   for (const file of readdirSync(SKINS).filter((name) => name.endsWith(".js"))) {
-    const { made, check } = await showing(readFileSync(new URL(file, SKINS), "utf8").replace("import.meta.url", '"blob:null/x"'), { "kalam.woff2": "font" });
+    const { made, check } = await showing(readFileSync(new URL(file, SKINS), "utf8").replace("import.meta.url", '"blob:null/x"'), { "kalam.woff2": "font", "homedarts-chalk.webp": "picture", "homedarts-midnight.webp": "picture" });
     const plan = planOf(names);
     assert.deepEqual([...new Set(plan.map(({ size }) => size))], Object.keys(SIZES));
     const found = [];
@@ -93,47 +105,149 @@ ${draws("x").replace('"mine"', '"yours"')}`;
   ]);
 });
 
-test("a picture of a game that isn't square or far too large", async (t) => {
-  const { made, check } = await showing(skin("() => null", 'pictures: { 501: "data:,wide", cricket: "data:,large" },'));
-  const sizes = { "data:,wide": [300, 150], "data:,large": [2000, 1950] };
+// Pictures, films and files as a browser has them: each address by its size and its bytes.
+const webp = (flags) => `RIFF1234WEBPVP8X\u0000\u0000\u0000\u0000${String.fromCharCode(flags)}`;
+function browserWith(t, files) {
   const { prototype } = window.HTMLImageElement;
-  t.after(() => ["decode", "naturalWidth", "naturalHeight"].forEach((name) => delete prototype[name]));
-  // One that is broken says so itself.
-  prototype.decode = function () {
-    return this.getAttribute("src") === "data:,wide" ? Promise.resolve() : Promise.reject(new Error("broken"));
+  const film = window.HTMLVideoElement.prototype;
+  const of = (one) => files[one.getAttribute("src")];
+  prototype.decode = async function () {
+    if (!of(this)?.size) throw new Error("broken");
   };
-  for (const [side, name] of ["naturalWidth", "naturalHeight"].entries()) {
-    Object.defineProperty(prototype, name, { configurable: true, get() { return sizes[this.getAttribute("src")][side]; } });
-  }
+  for (const [side, name] of ["naturalWidth", "naturalHeight"].entries()) Object.defineProperty(prototype, name, { configurable: true, get() { return of(this).size[side]; } });
+  for (const [side, name] of ["videoWidth", "videoHeight"].entries()) Object.defineProperty(film, name, { configurable: true, get() { return of(this).size[side]; } });
+  Object.defineProperty(film, "src", {
+    configurable: true,
+    set(address) {
+      this.setAttribute("src", address);
+      queueMicrotask(() => this.dispatchEvent(new window.Event(of(this)?.size ? "loadedmetadata" : "error")));
+    },
+  });
+  film.load = () => {};
+  t.mock.method(window, "fetch", async (address) => {
+    const { head = "", bytes = 0, far } = files[address] ?? {};
+    if (far) throw new TypeError("Failed to fetch");
+    const body = new Blob([Uint8Array.from(head, (char) => char.charCodeAt(0)), new Uint8Array(Math.max(bytes - head.length, 0))]);
+    return { blob: async () => body };
+  });
+  t.after(() => {
+    for (const name of ["decode", "naturalWidth", "naturalHeight"]) delete prototype[name];
+    for (const name of ["videoWidth", "videoHeight", "src", "load"]) delete film[name];
+  });
+}
+
+test("a picture of a game that isn't square or far too large", async (t) => {
+  browserWith(t, { "data:,wide": { size: [300, 150] }, "data:,large": { size: [2000, 1950] } });
+  const pictures = 'pictures: { 501: "data:,wide", cricket: "data:,large", golf: "data:,broken" },';
+  const { made, check } = await showing(skin("() => null", pictures));
+  made.boards[0].options.push("golf");
   assert.deepEqual(await check("pictures"), [
     { level: "warning", code: "picture_shape", value: "501", width: 300, height: 150 },
-    { level: "hint", code: "picture_large", value: "cricket", width: 2000, height: 1950 },
+    { level: "hint", code: "picture_large", value: "cricket", width: 2000, height: 1950, least: 200 },
+    { level: "warning", code: "picture_broken", value: "golf" },
   ]);
   // The other parts draw the game again.
   made.show({ ...made.view, choosing: true });
   await check("names");
   assert.equal(made.view.choosing, true);
+  // On a page of the skin, a picture can be larger.
+  const page = await showing(skin("() => null", `${pictures.replace("large", "wall")} pages: { wall: { newGame: true, mount(root) { root.append("Wall"); } }, none: null },`));
+  browserWith(t, { "data:,wide": { size: [300, 300] }, "data:,wall": { size: [900, 900], bytes: 600_000 }, "data:,broken": { size: [48, 48] } });
+  assert.deepEqual(await page.check("pictures"), [{ level: "hint", code: "picture_heavy", value: "cricket", megabytes: 0.6 }]);
+  assert.deepEqual(await (await showing(skin("() => null"))).check("pictures"), []);
 });
 
-test("a page of a skin is looked at like a scene, and needs something to tap", async () => {
+test("a picture that the card has given up already, and files that another address keeps to itself", async (t) => {
+  const far = "https://pictures.example/";
+  browserWith(t, {
+    "data:,still": { size: [200, 200], bytes: 9000 },
+    ...Object.fromEntries(["a.mp4", "b.gif", "c.webp", "d.svg"].map((name) => [`${far}${name}?v=1.0`, { size: [200, 200], far: true }])),
+  });
+  const pictures = `from: "https://home.example/x.js", pictures: { 501: "data:,gone", cricket: { still: "data:,still", moving: "${far}a.mp4" }, killer: "${far}b.gif", golf: "${far}c.webp", shanghai: "${far}d.svg", bermuda: "http://[" },`;
+  const { made, check } = await showing(skin("() => null", pictures));
+  made.boards[0].options.push("killer", "golf", "shanghai", "bermuda");
+  // As check-skin.mjs has the files, from a server.
+  made.served = true;
+  // The browser says of the first one that it isn't there before the check comes to it.
+  const { decode } = window.HTMLImageElement.prototype;
+  t.mock.method(window.HTMLImageElement.prototype, "decode", async function () {
+    for (const picture of made.cards[0].shadowRoot.querySelectorAll('homedarts-picture[data-picture="501"]')) picture.shadowRoot.querySelector("img")?.onerror?.();
+    return decode.call(this);
+  });
+  const found = await check("pictures");
+  assert.deepEqual(found.filter(({ code }) => /^(?:picture|moving)_/.test(code)).map(({ level, code, value }) => [level, code, value]), [
+    ["warning", "picture_broken", "501"],
+    ["hint", "moving_far", "cricket"],
+    ["hint", "moving_alone", "killer"],
+    ["hint", "moving_far", "killer"],
+  ]);
+  // The skin itself says what is wrong with an address, and the check has better words for a missing file.
+  assert.deepEqual(found.filter(({ code }) => !code).map(({ text }) => text.slice(0, 40)), ["the picture of bermuda can't be used: In"]);
+});
+
+test("a moving picture is told with its size, and what is wrong with it", async (t) => {
+  const still = { size: [200, 200], bytes: 9000 };
+  const pair = (name, kind = "webm") => `{ still: "data:,still", moving: "data:video/${kind},${name}" }`;
+  browserWith(t, {
+    "data:,still": still,
+    "data:video/webm,small": { size: [400, 400], bytes: 240_000 },
+    "data:video/webm,wide": { size: [400, 200], bytes: 30_000 },
+    "data:video/webm,large": { size: [400, 400], bytes: 1_440_000 },
+    "data:image/gif,alone": { size: [200, 200], bytes: 300_000, head: "GIF89a" },
+    "data:image/webp,moves": { size: [200, 200], bytes: 80_000, head: webp(2) },
+    "data:image/webp,still": { size: [200, 200], bytes: 80_000, head: webp(16) },
+    "data:image/avif,moves": { size: [200, 200], bytes: 80_000, head: "\u0000\u0000\u0000\u0020ftypavis" },
+    "data:image/png,still": { size: [200, 200], bytes: 80_000, head: "\u0089PNG" },
+    "data:image/svg+xml,turns": { size: [200, 200], bytes: 3000, head: "<svg><style>@keyframes a {}</style></svg>" },
+    "data:image/svg+xml,stands": { size: [200, 200], bytes: 3000, head: "<svg><path/></svg>" },
+    "data:image/webp,huge": { size: [200, 200], bytes: 9_000_000 },
+  });
+  const all = {
+    501: pair("small"), cricket: pair("wide"), killer: pair("large"), golf: pair("gone"), shanghai: '"data:image/gif,alone"',
+    bermuda: '"data:image/webp,moves"', gotcha: '"data:image/webp,still"', baseball: '"data:image/avif,moves"', singles: '"data:image/png,still"',
+    count_up: '{ still: "data:,gone", moving: "data:video/webm,small" }', halve_it: '"data:image/svg+xml,turns"', bingo: '"data:image/svg+xml,stands"',
+  };
+  const written = (pictures) => skin("() => null", `pictures: { ${Object.entries(pictures).map(([game, said]) => `${game}: ${said}`).join(", ")} },`);
+  const { made, check } = await showing(written(all));
+  made.boards[0].options.push(...Object.keys(all).slice(2));
+  assert.deepEqual((await check("pictures")).map(({ level, code, value, ...more }) => [level, code, value, more]).sort((one, other) => (one[1] + one[2] < other[1] + other[2] ? -1 : 1)), [
+    ["hint", "moving_alone", "baseball", {}],
+    ["hint", "moving_alone", "bermuda", {}],
+    ["hint", "moving_alone", "halve_it", {}],
+    ["hint", "moving_alone", "shanghai", {}],
+    ["warning", "moving_broken", "golf", {}],
+    ["hint", "moving_large", "killer", { megabytes: 1.4 }],
+    ["warning", "moving_shape", "cricket", { width: 400, height: 200 }],
+    ["note", "moving_size", "killer", { count: 7, all: 2.2, megabytes: 1.4 }],
+    ["warning", "picture_broken", "count_up", {}],
+  ]);
+  const heavy = await showing(written({ 501: '{ still: "data:,still", moving: "data:image/webp,huge" }', cricket: pair("large") }));
+  assert.deepEqual((await heavy.check("pictures")).at(-1), { level: "hint", code: "moving_heavy", count: 2, all: 10.4, value: "501", megabytes: 9 });
+});
+
+test("a page of a skin is looked at like a scene, and needs a button that closes it", async () => {
   const page = (html, more = "") => `{ ${more} mount(root, state, ui) { ui.render(root, ui.html\`${html}\`); } }`;
   const pages = {
-    fine: page("<h1>${state.game.name}</h1><button>OK</button>"),
+    fine: page("<h1>${state.game.name}</h1><button data-close>OK</button>"),
     stuck: page("<p>Read this</p>"),
-    broken: page("<p class=\"low\">${String(state.nothing)}</p><button>OK</button>"),
-    names: "{ mount(root, state) { root.innerHTML = `<button>${state.game.players[0].name}</button>`; } }",
+    // It goes with the first dart.
+    hello: page("<p>Hello</p>", "intro: true,"),
+    unsure: page("<button>OK</button>"),
+    broken: page("<p class=\"low\">${String(state.nothing)}</p><button data-close>OK</button>"),
+    names: "{ mount(root, state) { root.innerHTML = `<button data-close>${state.game.players[0].name}</button>`; } }",
     // It fails for hostile names alone.
-    picky: "{ mount(root, state) { if (state.game.players[0].name.includes('<')) throw new Error('no such name'); root.innerHTML = '<button>OK</button>'; } }",
+    picky: "{ mount(root, state) { if (state.game.players[0].name.includes('<')) throw new Error('no such name'); root.innerHTML = '<button data-close>OK</button>'; } }",
     fails: "{ mount() { throw new Error('no page'); } }",
   };
   const list = Object.entries(pages).map(([id, code]) => `${id}: ${code}`).join(", ");
   const { made, check } = await showing(skin("() => null", `pages: { ${list} },`));
   places.set("low", box(10, 10, 60, 9));
   const found = await check("pages", { size: "phone" });
-  assert.deepEqual(found.map(({ level, code, text, page, size }) => [level, code ?? text, page, size]), [
+  assert.deepEqual(found.map(({ level, code, text, page, value, size }) => [level, code ?? text, page ?? value, size]), [
     ["error", "failed in a page (no such name)", undefined, undefined],
     ["error", "failed in a page (no page)", undefined, undefined],
     ["warning", "no_button", "stuck", "phone"],
+    ["hint", "no_close", "unsure", undefined],
     ["error", "broken", "broken", "phone"],
     ["error", "unsafe", "names", undefined],
   ]);
@@ -143,7 +257,7 @@ test("a page of a skin is looked at like a scene, and needs something to tap", a
 });
 
 test("a page scrolls to what is further down, and nothing in it hides a text", async () => {
-  const { check } = await showing(skin("() => null", `pages: { long: { mount(root) { root.innerHTML = '<div class="part"><button class="far">far</button></div>'; } } },`));
+  const { check } = await showing(skin("() => null", `pages: { long: { mount(root) { root.innerHTML = '<div class="part"><button class="far" data-close>far</button></div>'; } } },`));
   const auto = { overflow: "auto", overflowX: "auto", overflowY: "auto" };
   styles.set("room", auto);
   places.set("room", box(0, 0, 200, 100));
@@ -373,6 +487,12 @@ test("a game that takes long, that fails or that looks standard says so once", a
   const found = await slow.check("game", { name: "101-draw" });
   assert.deepEqual(found, [{ level: "warning", code: "slow", ms: found[0]?.ms, name: "101-draw" }]);
   assert.ok(found[0].ms > 100);
+  // A busy moment of the computer isn't the skin's, whenever it comes.
+  for (let busy = 1; busy <= 30; busy += 1) {
+    let calls = 0;
+    performance.now.mock.mockImplementation(() => (now += (calls += 1) === busy ? 500 : 1));
+    assert.deepEqual(await slow.check("game", { name: "101-draw" }), []);
+  }
   t.mock.restoreAll();
   assert.deepEqual(await slow.check("game", { name: "golf" }), [{ level: "hint", code: "standard", name: "golf" }]);
   assert.deepEqual(await slow.check("game", { name: "killer" }), [{ level: "error", text: "failed in killer (odd)", name: "killer" }]);

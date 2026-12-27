@@ -10,7 +10,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
+**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [Sound and show](#sound-and-show) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
 
 ## What you need
 
@@ -29,7 +29,7 @@ An older browser, such as that of an iPad that ends at iPadOS 15 (iPad Air 2, iP
 1. **Create the dashboard.** Go to **Settings → Dashboards → Add dashboard → HomeDarts**. The [automatic dashboard](cards.md#automatic-dashboard) has a *Scoreboard* view that shows the [scoreboard card](cards.md#scoreboard-card) across the whole screen.
 2. **Open the view on the screen.** Sign in as the screen's user and open the dashboard's *Scoreboard* view. Its address ends in `/scoreboard`, with several boards in `/scoreboard-1`, `/scoreboard-2` and so on; bookmark it or put it on the home screen of the tablet.
 3. **Go full screen.** Tap the full-screen button at the top right of the scoreboard, the last one of its top bar: the bars of the browser, Home Assistant's header and its sidebar disappear, and the screen stays on while the scoreboard fills it. The button, Escape or a double tap leaves full screen again. [Full screen](#full-screen) says which browsers keep the screen on, and what helps in the others.
-4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. In the section *Scoreboard view*, switch on the [caller](#the-caller) and the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
+4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. The button of the [caller](#the-caller) is there from the start. In the section *Scoreboard view*, switch on the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -46,7 +46,7 @@ The [card guide](cards.md#scoreboard-card) lists every option.
 
 The full-screen button at the top right of the scoreboard puts the scoreboard alone on the screen, from edge to edge: without the bars of the browser, without Home Assistant's header and sidebar. The scores take the whole height, as with `full_height`, and the button stays pressed. The button, Escape or a double tap on the scoreboard leaves full screen; a tap on one of its buttons, such as those of the keypad, never counts as half of a double tap.
 
-<img src="images/en/scoreboard-fullscreen.png" alt="The scoreboard in full screen on a landscape tablet, without Home Assistant's header and sidebar: Practice 501, Alex at the board with 301 left after a T20, Sam with 417, and the pressed full-screen button at the top right. Below the title, the hint of a browser that can't keep the screen on at an http:// address, with the link How to keep it on" width="760">
+<img src="images/en/scoreboard-fullscreen.png" alt="The scoreboard in full screen on a landscape tablet, without Home Assistant's header and sidebar: 501, Alex at the board with 301 left after a T20, Sam with 417, and the pressed full-screen button at the top right. Below the title, the hint of a browser that can't keep the screen on at an http:// address, with the link How to keep it on" width="760">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/fullscreen-dark.png">
@@ -90,7 +90,7 @@ A TV with a Chromecast, or a Google Nest Hub, shows the scoreboard without a bro
 
     `dashboard_path` is the first part of the dashboard's address after the host, `view_path` the last part of the view's address.
 
-3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The TV leaves out the keypad, which nobody taps there, so the scores take the whole screen. The [caller](#the-caller) starts with a tap on the screen, so it stays silent on a TV: the [practice caller](automations.md#practice-caller) calls the game through your speakers instead.
+3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The TV leaves out the keypad, which nobody taps there, so the scores take the whole screen. The [caller](#the-caller) starts with a tap on the screen, so the TV stays silent: choose a [speaker of your home](speakers.md), and the caller, the crowd and the films come from there.
 
 [How the cards reach the TV](cards.md#home-assistant-cast), with the lines for resources in YAML.
 
@@ -106,7 +106,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
     <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
 
-- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
+- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons, and the new game screen keeps the game being played and the start to one line each, so that the games are in sight at once. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
 - **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
 
@@ -121,8 +121,8 @@ Beside **New game**, one tap starts the training for [your weakest skill](statis
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
 1. **Game:** X01, the Cricket games, the party games and the training games, grouped, each with a small picture of what it is about. A [skin](skins.md) can bring pictures of its own, or a [page of its own](skins.md#pages) in the place of this screen. `lobby_games` limits the choice to the games you play. Below the games, *How to play* explains the chosen game in a sentence or two, for guests who have never played it, and *All rules* opens its rules on the documentation website.
-2. **Players:** tap a name to add the player, ▲ and ▼ to change the order, ✕ to remove them. Players [linked to a person](statistics.md#players-and-persons) who is at home come first, with their picture. Type a new name, or add a guest without one. In X01, − and + beside a player set a [start score](games.md#start-scores-handicap) of their own, and **Fair start** among the options works them out from the [averages](games.md#fair-start). In X01, the Cricket and the party games, **+ Bot** seats the [bot](games.md#playing-against-the-bot) after the players, and below them you choose who it is: one that adapts to you, or a player from *First time ever* to *Pro*. The die beside its name rolls another one.
-3. **Format and options:** legs to win a set and sets to win; double out and double in for X01; the [bull-off](games.md#bull-off); *Teams* for four players of X01 or Cricket; *Three in a bed* for [Wild Mouse](games.md#wild-mouse); *With a last round* for Killer, Round the World and Gotcha without the bot, so that they end [in time](games.md#the-last-round).
+2. **Players:** tap a name to add the player, ▲ and ▼ to change the order, ✕ to remove them; *Shuffle* draws the order. Players [linked to a person](statistics.md#players-and-persons) who is at home come first, with their picture. Type a new name, or add a guest without one. Four players of X01 or Cricket, the bot included, can play as [*Two teams*](games.md#teams), and the screen says who plays with whom. In X01, the Cricket and the party games, **+ Bot** seats the [bot](games.md#playing-against-the-bot) after the players, and below them you choose who it is: one that adapts to you, or a player from *First time ever* to *Pro*. The die beside its name rolls another one.
+3. **Format and rules:** legs to win a set and sets to win. The rule that most depends on the game stands below it, such as how X01 ends or how many holes Golf has. The others wait behind *Options*, which says what isn't as usual: double in, the [bull-off](games.md#bull-off), a [last round](games.md#the-last-round) for games that end late, and in X01 [start scores of their own](games.md#start-scores-handicap) or a [fair start](games.md#fair-start) by the averages. Half a sentence below each says what it means.
 4. **Start.** The scoreboard shows the game at once. If detection is stopped, the start switches it on, and the screen says so above the button beforehand, as it does while the board reports an error. The start button stays at the bottom of the screen while the page scrolls. While a game runs, the top of the screen ends it with *End game* and a second tap, or lets a player go home.
 
 <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
@@ -209,12 +209,41 @@ Between two matches, the next match waits with its countdown above the table of 
 
 The table ranks by points, two for a win and one for a [draw](games.md#best-of-and-draws) unless the tournament sets others, then by the tie-breakers of the [tournament rules](games.md#tournament-rules). In the bracket, a player who goes on slides into the next round. [All details](cards.md#tournaments).
 
+## Sound and show
+
+**Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than three taps away. On a phone, the button is the picture of a speaker with a star.
+
+From top to bottom, the page goes from what holds for a moment to what holds for good:
+
+- **This screen:** the caller on or off, and how loud. It holds for this one device alone. Where the caller speaks from [speakers of your home](speakers.md), the switch is that of everybody, and the page names the speakers; how loud they are stands on their own page.
+- **Tonight:** the mood, on every screen of the board. It goes by itself: six hours after the last dart, everything is as usual again.
+
+    | Mood | What it does |
+    | --- | --- |
+    | **As usual** | What you chose below |
+    | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can |
+    | **Calm** | Only the calls: no sayings, no surprises, no films and no crowd |
+    | **With children** | Only nice words, and nobody gets teased |
+
+    A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
+
+- **How it should always be:** the voice, the sayings, the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings and the [speakers](speakers.md) are always those of the board. Administrators also [record](#a-better-voice), [load](#voices-from-others), [share](#share-a-voice) and [delete](#delete-a-voice) voices here.
+
+**Hear it and see it first.** ▶ beside a voice and beside each level of the sayings plays a sample, **Show one** plays a surprise, and **Try for 10 seconds** puts a look on the scoreboard, over your game or over an example. The game goes on meanwhile, and a tap anywhere brings the page back. Under a look, the page says who made it and how smoothly it ran on this screen, once you tried it there, or why it didn't show. What a [skin](skins.md) lets you set, such as its colors or its music, stands below it once you chose it, for all screens or for this one.
+
+**Guests and administrators.** Everybody who may use the board changes everything here, also the voice and the look of all screens for good: **Everything as set up** takes it back with two taps. What costs money or can't be taken back stays with administrators: recording, loading and deleting a voice, its limit, and the speakers of the home. An administrator who wants to keep the choices for good as well switches **Everybody may change this** off at the bottom of the page. Everybody else then sees them with a lock and still changes this screen and tonight. A user whom Home Assistant lets only look at the board changes nothing for others.
+
+**Nothing gets lost.** The page never changes your dashboard. What somebody chose here lies over its settings, and **Everything as set up** takes all of it back. The board keeps the sayings and the speakers itself, so they stay. The editors of the card and of the dashboard say when something of theirs is chosen on this page instead, with a button that takes it back.
+
+- **Your choice:** `sound_button: false` hides the button. It isn't on a TV with Home Assistant Cast and not in the [stream overlay](#stream-overlay), as nobody can tap there; both follow the choices for all screens.
+- **For automations:** the attribute [`household`](entities.md#attributes-of-practice-remaining-score) of the practice sensor says which mood it is.
+
 ## The caller
 
-With `caller: true`, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant.
+With the caller, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant, but it can [use them](#speakers-in-the-room).
 
-1. Switch on `caller` in the card's editor, or for the automatic dashboard in its settings: the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*.
-2. Browsers play sound only after a tap: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
+1. A dashboard that you add has the button **Caller** on its scoreboard from the start, and before the first game, a line at the top says once what it does, for twenty seconds or until somebody taps. Where the button is missing, as on a dashboard from before or a card of your own, switch on `caller`: in the card's editor, or for the automatic dashboard in its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*. To have no button, switch it off there.
+2. Nobody speaks until you tap, as browsers play sound only then: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it. The page [Sound & show](#sound-and-show) beside it has the same switch, with the volume below.
 
 The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted, in every tab of the device. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
 
@@ -289,6 +318,10 @@ It works with the voice of the browser and with every voice pack, in every game.
 **Only the calls, please?** Switch off *The end of a match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
 
 No recording of a band or a crowd is in it: HomeDarts makes every sound itself, by formulas. How tense a match is, from 0 to 4, is in the attribute [`tension`](entities.md) of the practice game, so that a light can follow it.
+
+### Speakers in the room
+
+The caller, the crowd, the films and the sounds of a skin can also come from the speakers that Home Assistant knows, such as a HomePod, a Sonos or a Chromecast: choose them below **Speakers**, on the page [Sound & show](#sound-and-show) or in the settings of the caller. A test there measures how late a speaker is, and what would come too late from it stays on the screen. [The sound on your speakers](speakers.md) has every step, and how late each kind of speaker is.
 
 ### For blind and low-vision players
 
@@ -373,21 +406,29 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with no filter | 26,500 |
 | **Party** instead of **Lively**, on top | 1,400 |
 
-So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice.
+So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 
-1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
+| Voices | With a free account |
+| --- | --- |
+| Your own, which *Voice Design* makes from a description | Yes, [three of them](https://elevenlabs.io/docs/overview/administration/billing) |
+| The *default voices* that ElevenLabs gave to every account | Only in an account from [before March 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), and only [until December 31, 2026](https://elevenlabs.io/docs/overview/capabilities/voices): then ElevenLabs switches them off, with a paid plan as well |
+| The *Voice Library* | No, [they need a paid plan](https://elevenlabs.io/docs/overview/capabilities/voices) |
+| A clone of a real voice | No, [from the plan *Starter* on](https://elevenlabs.io/docs/overview/administration/billing) |
+
+1. A new free account has no voice yet, and Home Assistant can't connect it like that: create one at ElevenLabs with *Voice Design* first. Then, under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
-3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one.
+3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one. A voice that you create later appears once you have reloaded the integration *ElevenLabs* in Home Assistant.
 4. Set the limit: how many characters ElevenLabs may count in a month. Answer whether missing calls are recorded by themselves each month, and tap **Record this voice**.
 
-- **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half.
-- **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls and automations. Its month is that of your account, where ElevenLabs tells it.
+- **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half. Some older voices of the library of ElevenLabs count more, as their owners want it: the list says so beside them, such as *at 200% of the price*, and the numbers and the limit reckon with it. Where nobody tells HomeDarts what a voice costs, each of its characters counts ten times against the limit until ElevenLabs says so.
+- **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls, words for the [speakers](speakers.md) and automations. Its month is that of your account, where ElevenLabs tells it. What is said in the minutes around the turn of the month counts in both, so neither costs more than you allow.
 - **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs, so credits that you buy count a few minutes later. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
 - **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
-- **Without a limit,** nothing is recorded in the settings. Samples together with the names of new players then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
-- **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
-- **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
+- **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
+- **A recorded voice goes on speaking without the account.** Its sounds are for your home alone; what you can share is [its recipe](#share-a-voice).
+- **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing.
+- **A voice is gone,** or ElevenLabs no longer lets your account use it? The caller goes on with everything that is recorded. HomeDarts notices it once, says so below the voice and, where the voice speaks, in the [repairs](troubleshooting.md#repairs) of Home Assistant, and asks for nothing more by itself, so nothing counts in vain. New names and sentences need another voice then: record one, and the old one stays. **Try again** asks once more, for a single character, such as after you have changed your plan.
 
 Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
 
@@ -445,6 +486,59 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 
 The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.
 
+### Voices from others
+
+People share voices for the caller on GitHub, and administrators load one with a few taps:
+
+1. In the settings of the caller, under **Voice**, tap **Voices from others**.
+2. Paste the address of its page, such as `https://github.com/owner/repository`, and tap **Look at it**. You see who made the voice, its language, how large it is, what you may do with it, whether an AI or a person speaks, and whether it has sayings without a filter.
+3. Tap **Listen**, then **Load this voice**, and save.
+
+- **HomeDarts has not checked these voices.** Whoever shares one is responsible for what it says, so listen first. Nothing but sounds gets into your home: every file has to be one of a call of HomeDarts and a sound indeed, and anything else stays out. You hear and load only what you have seen: when the voice has changed since you looked at it, its card stands there once more.
+- **A voice with sounds that an engine has spoken** gets in only where everybody may use that voice, such as a free one of Piper. HomeDarts refuses the others, as nobody may pass them on.
+- **A voice without sounds** comes as a recipe: the engine, the voice and how it calls. **Record this voice** opens [your own recording](#a-better-voice) with all of that chosen. ElevenLabs then counts it to your account, within [your limit](#elevenlabs), and wants a paid plan for a voice from its library. The page says so before, and it says when ElevenLabs no longer has the voice, as far as HomeDarts knows that without asking.
+- **The names of your players:** Where Home Assistant has the same voice, **Add the names of your players** records them into it, and nothing else. Every sound that came with the voice stays as it is, and only a call that has no sound at all comes later by itself, as long as the engine is one at home that costs nothing. Without this tap, no name goes anywhere, and the caller leaves the names out. An engine on the internet, or one that may cost, asks first and says how many characters it is about, and says nothing more without another tap.
+- **A newer version:** Behind **More**, **Look for a newer version** asks GitHub. Your own files and the names of your players stay. A call that was recorded here stays until the new version has one of its own. Where somebody else shares the voice now, or under another licence, you read that before you load it, and another engine or another speaker by the same name is a new voice beside yours. HomeDarts never looks by itself.
+- **What GitHub learns:** the address of your internet connection, as from everybody who opens the page. HomeDarts sends no login, no name and nothing about your games.
+- **Home Assistant has no way to the internet?** Open the page with another device, take `voice.zip` from its latest release and unpack it into a folder of its own in `homedarts/voices`, as [below voice packs](#voice-packs).
+
+### Share a voice
+
+Behind **More** beside a voice stands **Share this voice**. It makes a file with everything that a page on GitHub needs, and says before what goes with it:
+
+| Where the voice comes from | What goes with it |
+| --- | --- |
+| A free voice of Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* and *mls* | The sounds, with the licence and the people behind the voice |
+| The other voices of Piper, those of Home Assistant Cloud, Google Gemini and Google Translate, and at ElevenLabs those that stand in its public library | The recipe alone. The terms of these services or of the voice don't allow you to pass the sounds on, and everybody can record the same voice with their own engine. For one from the library of ElevenLabs, they need a [paid plan](#elevenlabs) there |
+| A voice that somebody has made of a person, and every other one of which HomeDarts can't tell that everybody has it | Nothing. Its name or its number at the service alone may say who it is |
+| A *default voice* of ElevenLabs, which every account once had | Nothing: ElevenLabs [switches them off](#elevenlabs), and then nobody could record it |
+| Files that you have put there, as MP3 or WAV | The sounds of the calls, once you say that they are yours to share, with the licence that you choose |
+
+The names of your players, files of your own in a recorded voice, keys and the time of the recording never go into it. HomeDarts also takes out of each sound what programs write into it unseen, such as your name, a folder of your computer or the date, and leaves out a file of which it can't, such as OGG and FLAC. Everybody sees the name that you type as yours, so a nickname is enough.
+
+1. Fill in the name of the voice and your own, and tap **Make the file**. The browser downloads it, and Home Assistant keeps a copy in the folder of your [exports](entities.md#export-training-data-homedartsexport).
+2. Unpack it. Inside are `voice.json`, up to three samples and `voice.zip`, which stays packed.
+3. Create a public repository [on GitHub](https://github.com/new), with a few words on the voice and its licence in the README.
+4. In this repository, choose **Releases**, **Create a new release**, give it a tag such as `1`, drop the files of step 2 into it, and publish it.
+5. Try it: paste the address of the repository under **Voices from others**.
+
+A newer version is a new release with the files of a new download. Everybody has it after **Look for a newer version**.
+
+**Never share the voice of somebody who hasn't agreed,** and none of a film, a TV show or a known caller. A voice belongs to the person who speaks it.
+
+### Delete a voice
+
+Each voice in the settings of the caller says how much space it takes, and administrators find **Delete** behind **More** beside it. Before anything goes, the settings say what goes with it: how many files of your own are in it, also in its folders, such as walk-on songs, on which dashboards it speaks, which boards have it for all screens on the page [Sound & show](#sound-and-show), and which automations and scripts use it. Of a voice that you pay for, they also say about how many characters recording it again would cost, or that you can't record it again: ElevenLabs [switches some voices off](#elevenlabs).
+
+An automation that records the voice itself, with the action `homedarts.generate_voice_pack`, stands apart from the others. While the voice is there, its runs cost nothing, as they record only what is missing. After you have deleted the voice, the next run records all of it again, and an engine that costs something is paid for it a second time, within the limit that you have set.
+
+- **Afterwards,** the browser's voice speaks on these screens at once, the [speakers](speakers.md) of your home with the engine that you chose for them, and the callers of your automations speak with their text-to-speech engine. Their settings keep the name of the voice, so everything is as before once it is back.
+- **For 30 days,** the voice stands under **Deleted**, below the others, and **Bring back** puts it back with all its files, without the names of players whom you have deleted since. While a new voice has its name, delete that one first.
+- **After that,** it is gone for good. Only days on which Home Assistant runs count, so a wrong clock or a long holiday takes no voice away. A deleted voice takes its space until then; **Delete for good** frees it at once.
+- **If you go back to an older version of HomeDarts,** it doesn't know deleted voices: each stays in `homedarts/voices` as a hidden folder such as `.piper-en.deleted-1798365600`. Rename it to `piper-en` to have the voice back, or delete the folder.
+
+A voice that is being recorded has no **Delete** until the recording ends, and one that an automation records right now stays, with the reason. A voice whose folder is only a link to a folder elsewhere stays: remove the link yourself. For an automation, there is the action [`homedarts.delete_voice_pack`](entities.md#delete-a-voice-pack-homedartsdelete_voice_pack).
+
 ## Between games: idle mode
 
 When no game runs, or a match or training game is decided, and nobody throws or taps for `idle_after` seconds (3 minutes by default), the scoreboard shows its panels in turn: the table or bracket of a tournament, the leaderboard, the personal bests of the board, today's darts towards the daily goal, the last match and a clock.
@@ -468,7 +562,7 @@ The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) keeps its car
 
 Stream your games: the scoreboard alone, without its card, lies over the picture of your stream in OBS Studio, Streamlabs or any other software with a browser source. It shows the game and its format, every player's score, the checkout route of the player at the board, the darts of the visit, the winner and the confetti of the big moments, and between games nothing at all.
 
-<img src="images/en/scoreboard-overlay.png" alt="The stream overlay along the bottom of the picture of the board: Practice 501 with three legs to win a set, Alex at the board with 84 left and the route T20 D12, Sam with 375, and beside them the visit with T20 and 60 points" width="760">
+<img src="images/en/scoreboard-overlay.png" alt="The stream overlay along the bottom of the picture of the board: 501 with three legs to win a set, Alex at the board with 84 left and the route T20 D12, Sam with 375, and beside them the visit with T20 and 60 points" width="760">
 
 1. **A user for OBS.** In **Settings → People**, add a person with *Allow login*, without administrator rights and with *Can only log in from the local network*, so that OBS can't change your settings.
 2. **The view.** The [automatic dashboard](cards.md#automatic-dashboard) has a *Stream overlay* view that its tabs leave out. Its address is the one of the dashboard with `/overlay` at its end, such as `http://homeassistant.local:8123/dashboard-homedarts/overlay`; with several boards `/overlay-1`, `/overlay-2` and so on.
@@ -486,7 +580,7 @@ In the dashboard's settings, the section *Stream overlay view* chooses the rest:
 - ***Place in the picture* (`overlay_layout`):** `lower_third`, the players side by side along the bottom with the visit beside them; `corner`, a box in the top-left corner with a line for each of up to four players; or `full`, the whole picture, for a scene of its own, with the [match summary](cards.md#match-summary) and the table or the bracket of a [tournament](#tournaments) between matches.
 - ***Key colour* (`overlay_color`):** The colour under a `chroma` overlay, `#00FF00` by default. Take `#FF00FF` when your room is green.
 
-<img src="images/en/scoreboard-overlay-corner.png" alt="The stream overlay in the top-left corner on the key colour, before the chroma key filter of OBS takes the green out: Practice 501, Alex with 84 left and the route T20 D12, Sam with 375, and below them the visit with T20" width="760">
+<img src="images/en/scoreboard-overlay-corner.png" alt="The stream overlay in the top-left corner on the key colour, before the chroma key filter of OBS takes the green out: 501, Alex with 84 left and the route T20 D12, Sam with 375, and below them the visit with T20" width="760">
 
 For a view of your own, put the [scoreboard card](cards.md#scoreboard-card) with `overlay` into a view in panel mode, ideally a subview, but never the first view of a dashboard: leaving the overlay goes back to the first view.
 
@@ -522,6 +616,7 @@ overlay_color: "#FF00FF"
 - **The screen goes dark during a game:** In full screen the scoreboard keeps the screen on only at an `https://` address, in the browser and in the Companion app alike; elsewhere it says so once. Switch off the screen timeout of the tablet; see [full screen](#full-screen).
 - **The caller stays silent:** Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
 - **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**.
+- **A voice from others doesn't load:** Home Assistant itself has to reach `github.com` and `githubusercontent.com`, without a proxy. A firewall for devices of the smart home or a DNS filter may stop it. The message in the settings says what GitHub or the network answered. Without a way, [unpack the voice yourself](#voices-from-others).
 - **The new game screen does not open:** It never opens in the preview of the card editor, and not with `lobby: false`.
 - **The screen shows an old version of the card after an update:** It loads the new one by itself once nobody plays or taps, see [after an update](#after-an-update). Reload the page to have it at once. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
 - **Idle mode starts during a game:** Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`.

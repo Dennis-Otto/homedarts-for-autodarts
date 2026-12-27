@@ -37,6 +37,14 @@ test("what a skin says wrong is told to its author, with the word that was meant
     [{ issues: "me" }, /issues needs the page where people report/],
     [{ issues: undefined }, /issues needs the page where people report/],
     [{ file: "x.js" }, /file needs from: import\.meta\.url beside it/],
+    [{ about: { de: "Eine Tafel" } }, /about needs a sentence, or one for each language with en/],
+    [{ author: { name: "Sam" } }, /author has to be a name/],
+    [{ needs: "2.24" }, null],
+    [{ needs: 2.3 }, /needs has to be a version of HomeDarts as a text, such as "2\.24"/],
+    [{ needs: "the newest" }, /needs has to be a version of HomeDarts as a text, such as "2\.24"/],
+    [{ picture: ["a.webp"] }, /picture has to be the name of a file/],
+    [{ picture: "a.webp" }, /picture needs from: import\.meta\.url beside it/],
+    [{ picture: "data:image/svg+xml,<svg/>" }, null],
     [{ colors: () => null }, null],
     [{ styles: "@font-face {}" }, /@font-face in styles does nothing: use fonts/],
     [{ styles: "@property --turn {}" }, /@property in styles does nothing: move something that every browser knows/],
@@ -49,6 +57,16 @@ test("what a skin says wrong is told to its author, with the word that was meant
     [{ settings: [{ ...aim, type: "number", min: 1, max: 2, default: 3 }] }, /needs a default that it allows/],
     [{ settings: [{ ...aim, type: "color" }] }, /needs a default that it allows/],
     [{ settings: [null] }, /the setting undefined needs an id/],
+    [{ settings: [{ ...aim, id: "a".repeat(64), type: "switch", default: true }] }, null],
+    [{ settings: [{ ...aim, id: "a".repeat(65), type: "switch", default: true }] }, /needs an id of lower-case letters, digits and _, 64 at most/],
+    [{ settings: [{ ...aim, type: "select", values: ["b".repeat(200), 1.5, false].map((value) => ({ value })), default: false }] }, null],
+    ...[{ x: 1 }, ["a"], "b".repeat(201), NaN].map((value) => [{ settings: [{ ...aim, type: "select", values: [{ value: "a" }, { value }], default: "a" }] }, /needs its values, each a text of at most 200 letters, a number, true or false/]),
+    [{ settings: [{ ...aim, type: "text", default: "b".repeat(201) }] }, /needs a default that it allows/],
+    [{ settings: [{ ...aim, type: "constructor", default: {} }] }, /the setting aim has a type that this HomeDarts doesn't know: constructor/],
+    [{ settings: [{ ...aim, type: "select", values: [{ value: "a" }, null], default: "a" }] }, /needs its values/],
+    [{ fonts: {} }, /fonts has to be a list/],
+    [{ fonts: [null] }, /the font undefined can't be used/],
+    [{ file: "x.js", from: "here" }, /file needs from: import\.meta\.url beside it/],
     [{ settings: "aim" }, null],
   ]) {
     said.length = 0;
@@ -63,6 +81,49 @@ test("what a skin says wrong is told to its author, with the word that was meant
   for (const words of said) assert.match(words, /a skin needs an id of 2 to 32 lower-case letters/);
 });
 
+test("a skin that can't be read costs no other one of the page", async () => {
+  const own = { name: "Test", version: "1.0", api: 1, issues: ISSUES };
+  const trap = (name) => Object.defineProperty({}, name, { enumerable: true, get: () => assert.fail("a trap") });
+  const { homedartsSkins: before } = window;
+  window.homedartsSkins = [
+    { ...own, id: "fonts", fonts: {} },
+    { ...own, id: "font", fonts: [null] },
+    { ...own, id: "styles", styles: Symbol("x") },
+    { ...own, id: "interface", api: Symbol("x") },
+    { ...own, id: "version", version: Object.create(null) },
+    { ...own, id: "name", name: trap("en") },
+    { ...own, id: "about", about: trap("en") },
+    { ...own, id: "issues", issues: Symbol("x") },
+    { ...own, id: "thrown", get styles() { throw Object.create(null); } },
+    { ...own, id: 5n },
+    trap("id"),
+    { ...own, id: "whole" },
+  ];
+  const fresh = new Registry();
+  window.homedartsSkins.push({ ...own, id: "late", styles: Symbol("x") }, { ...own, id: "later" });
+  window.homedartsSkins = before;
+  assert.deepEqual(
+    [...fresh.known.values()].map(({ id, trouble }) => [id, trouble]),
+    [["fonts", null], ["font", null], ["styles", "failed"], ["interface", "failed"], ["about", "failed"], ["issues", null], ["thrown", "failed"], ["whole", null], ["late", "failed"], ["later", null]]
+  );
+  const told = said.map((words) => words.replace(/\(.*\)/, "(…)"));
+  assert.deepEqual(told.filter((words) => words.includes("can't be read")), [
+    `HomeDarts: the skin Test 1.0 can't be read (…). Report it at ${ISSUES}`,
+    `HomeDarts: the skin Test 1.0 can't be read (…). Report it at ${ISSUES}`,
+    "HomeDarts: the skin version can't be read (…)",
+    "HomeDarts: the skin name can't be read (…)",
+    `HomeDarts: the skin Test 1.0 can't be read (…). Report it at ${ISSUES}`,
+    `HomeDarts: the skin Test 1.0 can't be read (…). Report it at ${ISSUES}`,
+    "HomeDarts: a skin can't be read (…)",
+    "HomeDarts: a skin can't be read (…)",
+    `HomeDarts: the skin Test 1.0 can't be read (…). Report it at ${ISSUES}`,
+  ]);
+  // Whoever chose it sees the standard look, and why.
+  const card = play(register({ styles: Symbol("x"), scenes: { game: (_, ui) => ui.html`<i></i>` } }));
+  await settle();
+  assert.deepEqual([standard(card), card._look.trouble], [true, "failed"]);
+});
+
 test("a skin for a newer interface waits for a newer HomeDarts", async () => {
   const card = play(register({ api: 2, scenes: { game: (_, ui) => ui.html`<i></i>` } }));
   await settle();
@@ -70,6 +131,31 @@ test("a skin for a newer interface waits for a newer HomeDarts", async () => {
   assert.deepEqual(said, [
     `HomeDarts: the skin Test 1.0 is made for the interface 2, and this HomeDarts has 1. Report it at ${ISSUES}`,
   ]);
+});
+
+test("a skin says which HomeDarts it needs, and an older one shows the standard look", () => {
+  const before = window.homedartsSkins;
+  const at = (version, needs) => {
+    window.homedartsSkins = undefined;
+    const fresh = new Registry(undefined, { version });
+    window.homedartsSkins.push({ id: "night", name: "Night", version: "1.0", api: 1, issues: ISSUES, needs });
+    return fresh.known.get("night").trouble;
+  };
+  for (const [version, needs, trouble] of [
+    ["2.23.0", "2.24", "newer"],
+    ["2.23.0", "2.23.1", "newer"],
+    ["2.23.0", "3.0.0", "newer"],
+    ["2.23.0", "2.23", null],
+    ["2.24.0-beta1", "2.24", null],
+    ["10.0.0", "9.9.9", null],
+    ["2.23.0", undefined, null],
+    // Nobody knows the version on the website, and nobody what such words want.
+    [null, "99.0", null],
+    ["2.23.0", "tomorrow", null],
+  ]) assert.equal(at(version, needs), trouble, `${needs} on ${version}`);
+  assert.equal(said[0], `HomeDarts: the skin Night 1.0 needs HomeDarts 2.24, and this is 2.23.0. Report it at ${ISSUES}`);
+  assert.equal(new Registry().version, null);
+  window.homedartsSkins = before;
 });
 
 // Files ------------------------------------------------------------------------------------
@@ -310,7 +396,7 @@ test("the editor offers the looks that are installed, and the settings of the ch
   const id = register({ name: { en: "Chalk", de: "Kreide" }, settings: SETTINGS });
   const bare = register({ name: "Bare" });
   const form = await CARD.getConfigForm();
-  const field = form.schema[2];
+  const field = form.schema[3];
   assert.deepEqual([field.name, form.computeLabel(field), field.default], ["skin", "Look: Standard", "standard"]);
   // A form hands over what is chosen now, the editor of a card its translations: it says the choice before.
   assert.deepEqual([form.computeLabel(field, { skin: id }), form.computeLabel(field, {}), form.computeLabel(field, undefined)], ["Look", "Look: Standard", "Look: Standard"]);
@@ -350,9 +436,9 @@ test("the editor says beside its name why a look doesn't show", async () => {
   const words = async (skin) => {
     const form = await CARD.getConfigForm();
     // Below the list is the way to more of them.
-    const helper = form.computeHelper(form.schema[2]);
+    const helper = form.computeHelper(form.schema[3]);
     assert.deepEqual([helper.textContent, helper.querySelector("a").href], ["How the scoreboard looks. Get more looks", "https://dennis-otto.github.io/homedarts-for-autodarts/skins.html"]);
-    return form.schema[2].selector.select.options.find(({ value }) => value === skin).label;
+    return form.schema[3].selector.select.options.find(({ value }) => value === skin).label;
   };
   assert.equal(await words(register({})), "Test");
   assert.equal(await words(register({ api: 2 })), "Test (needs a newer HomeDarts)");
@@ -366,7 +452,7 @@ test("the editor says beside its name why a look doesn't show", async () => {
 
   // One that is gone stays in the list, only while it is the chosen one.
   const form = await CARD.getConfigForm();
-  const { options } = form.schema[2].selector.select;
+  const { options } = form.schema[3].selector.select;
   const installed = options.length;
   form.assertConfig({ skin: "gone" });
   assert.deepEqual(options.at(-1), { value: "gone", label: "gone (not installed)" });

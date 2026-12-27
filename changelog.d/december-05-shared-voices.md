@@ -1,0 +1,5 @@
+### Features
+
+- **You load a voice that somebody else has made.** Under *Voices from others* in the settings of the caller, you paste the address of its page on GitHub. You see who speaks, how large it is and what you may do with it, listen to it, and load it with a tap. Where Home Assistant has the same voice, it also learns the names of your players, and says first what that costs where it costs something.
+- **You share a voice of your own.** *Share this voice* makes a file for a page on GitHub. It has the sounds where that is allowed. With a voice of ElevenLabs, it has the recipe alone, with which others record the same voice with their own account. That goes for the voices of its library, which need a paid plan, and not for its default voices, which ElevenLabs switches off on December 31, 2026. The names of your players and files of your own never go with it, nor what programs have written into a sound, such as your name. A voice that somebody has made of a person stays at home.
+- **Each voice in the settings says where it comes from:** the engine that speaks it, the person who shared it, or files that somebody has put there.

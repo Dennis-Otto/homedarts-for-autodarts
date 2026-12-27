@@ -1101,6 +1101,99 @@
     "voice_pack_failed": {
       "message": "Impossible de générer le pack de voix {pack}\u00a0: {error}"
     },
+    "voice_pack_gone": {
+      "message": "Il n'y a pas de pack de voix {pack} dans homedarts/voices du dossier multimédia."
+    },
+    "voice_pack_over": {
+      "message": "Le pack de voix {pack} supprimé n'est plus là\u00a0: quelqu'un l'a récupéré ou retiré pour de bon entre-temps."
+    },
+    "voice_pack_speaks": {
+      "message": "Le pack de voix {pack} est en cours d'enregistrement. Arrêtez d'abord l'enregistrement, ou attendez qu'il soit terminé."
+    },
+    "voice_pack_link": {
+      "message": "Le pack de voix {pack} est un lien vers un dossier situé ailleurs, il reste donc. Supprimez vous-même le lien si vous n'en voulez plus."
+    },
+    "voice_pack_taken": {
+      "message": "Il y a maintenant un nouveau pack de voix {pack}. Supprimez d'abord celui-là, et celui-ci pourra revenir."
+    },
+    "voice_pack_stuck": {
+      "message": "Le dossier du pack de voix {pack} reste tel quel, car il est impossible de le déplacer ou de le supprimer : {error}"
+    },
+    "voice_shared_address": {
+      "message": "Ce n'est pas l'adresse d'une voix sur GitHub. Elle ressemble à propriétaire/dépôt ou à github.com/propriétaire/dépôt."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub mène à un autre serveur ({host}), depuis lequel HomeDarts ne charge rien."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant n'arrive pas à joindre GitHub, d'où il charge la voix. Il doit joindre github.com et githubusercontent.com lui-même, sans proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub ralentit les demandes en ce moment. Réessayez plus tard."
+    },
+    "voice_shared_status": {
+      "message": "GitHub ne peut pas fournir la voix en ce moment (HTTP {status}). Réessayez plus tard."
+    },
+    "voice_shared_missing": {
+      "message": "Il n'y a pas de voix dans {source}\u00a0: sa version sur GitHub n'a pas de fichier {file}."
+    },
+    "voice_shared_large": {
+      "message": "Le fichier {file} est plus grand que ce qu'une voix peut être, HomeDarts a donc arrêté de le charger."
+    },
+    "voice_shared_broken": {
+      "message": "Quelque chose ne va pas dans cette voix, rien n'en a donc été gardé. Dites-le à la personne qui la partage\u00a0: le journal de Home Assistant dit ce que c'est."
+    },
+    "voice_shared_paid": {
+      "message": "Cette voix contient des sons d'un moteur dont les conditions ne permettent à personne de les transmettre. HomeDarts ne la charge donc pas."
+    },
+    "voice_shared_endless": {
+      "message": "Décompresser cette voix prend beaucoup trop de temps, HomeDarts s'est donc arrêté. Rien n'en a été gardé."
+    },
+    "voice_shared_changed": {
+      "message": "Cette voix a changé depuis que HomeDarts l'a vérifiée. HomeDarts ne la charge donc pas."
+    },
+    "voice_shared_busy": {
+      "message": "Une autre voix est en cours de chargement. Réessayez quand elle sera là."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant n'arrive pas à enregistrer la voix. Son journal dit pourquoi."
+    },
+    "voice_shared_room": {
+      "message": "Il n'y a pas de place pour cette voix\u00a0: il lui faut {needed} Mo, et {free} Mo sont libres."
+    },
+    "voice_shared_full": {
+      "message": "Le disque de Home Assistant est plein, il n'y a donc pas de place pour la voix."
+    },
+    "voice_shared_link": {
+      "message": "Le pack de voix {pack} est un lien vers un dossier situé ailleurs, HomeDarts n'y change donc rien."
+    },
+    "voice_shared_engine": {
+      "message": "Aucun moteur de synthèse vocale ici n'a la voix {voice}, celle-ci ne peut donc pas continuer."
+    },
+    "voice_share_theirs": {
+      "message": "Cette voix appartient à quelqu'un d'autre. Transmettez plutôt son adresse\u00a0: {page}"
+    },
+    "voice_share_licence": {
+      "message": "Ces sons sont vos propres fichiers, il leur faut donc une licence de votre part."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts ne sait pas ce qui a parlé dans {pack}. Enregistrez la voix encore une fois pour la partager."
+    },
+    "voice_share_leaves": {
+      "message": "Cette voix reste ici : ElevenLabs la désactive le 31 décembre 2026, et ensuite personne ne pourrait plus l'enregistrer."
+    },
+    "voice_share_private": {
+      "message": "Tout le monde n'a pas cette voix, ou HomeDarts ne peut pas le savoir. Son nom seul peut dire de qui il s'agit, elle reste donc ici."
+    },
+    "voice_share_letters": {
+      "message": "Le nom de la voix ou le vôtre contient des caractères que personne ne voit. Tapez-les tous les deux à nouveau."
+    },
+    "voice_share_empty": {
+      "message": "Rien ici ne peut être partagé\u00a0: un son doit porter le nom d'une annonce et être en MP3 ou en WAV."
+    },
+    "voice_share_large": {
+      "message": "Cette voix est trop grande\u00a0: au plus 100 Mo en fichier et 250 Mo décompressée. Des sons plus petits aident, par exemple MP3 au lieu de WAV."
+    },
     "voice_pack_limit": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau, le mois prochain ou avec une limite plus haute."
     },
@@ -1127,6 +1220,15 @@
     },
     "voice_pack_key": {
       "message": "ElevenLabs n'accepte plus la clé que possède Home Assistant. Saisissez-en une nouvelle sous Paramètres, Appareils et services, ElevenLabs."
+    },
+    "voice_gone": {
+      "message": "ElevenLabs n'a plus cette voix. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs ne laisse pas votre compte utiliser cette voix. Les voix de sa bibliothèque y demandent un abonnement payant. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+    },
+    "voice_over": {
+      "message": "ElevenLabs a désactivé ses voix par défaut le 31 décembre 2026, et celle-ci en fait partie. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant n'a pas pu noter ce que coûte l'annonce suivante, donc rien d'autre n'est enregistré. Vérifiez si le stockage est plein."
@@ -1274,9 +1376,6 @@
     },
     "too_many_start_scores": {
       "message": "Les scores de départ comptent {scores} valeurs, mais seuls {players} joueurs jouent. Indiquez au plus un score de départ par joueur, dans l'ordre de lancer."
-    },
-    "team_start_scores": {
-      "message": "Les équipes partent des scores de départ des joueurs 1 et 2, un par équipe. Indiquez au plus deux scores de départ."
     },
     "unwinnable_start": {
       "message": "Un score de départ de 3 ne peut pas être fini avec une entrée et une sortie double ou master, sauf si les deux sont master\u00a0: les seules fléchettes qui l'ouvrent, D1 et T1, laissent 1 ou finissent sur un triple. Choisissez un autre score de départ, ou d'autres modes d'entrée et de sortie."
@@ -1720,6 +1819,22 @@
     "voice_unlimited": {
       "title": "Une voix de {engine} est enregistrée sans limite",
       "description": "Une automatisation ou un script enregistre un pack de voix avec {engine}. Cette voix peut coûter de l'argent, et personne n'a dit combien. Fixez une limite pour le mois\u00a0: dans le champ **Limite** de l'action *Générer un pack de voix* ou à côté du pack dans les réglages de l'annonceur. HomeDarts n'enregistre alors jamais plus de caractères en un mois."
+    },
+    "voice_gone": {
+      "title": "ElevenLabs n'a plus la voix {voice}",
+      "description": "ElevenLabs n'a plus la voix avec laquelle {voice} a été enregistrée. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCe qui est enregistré reste. Cet avis disparaît de lui-même dès qu'une autre voix y parle ou qu'ElevenLabs a de nouveau celle-ci."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs refuse la voix {voice}",
+      "description": "ElevenLabs ne laisse pas votre compte utiliser la voix avec laquelle {voice} a été enregistrée. Les voix de sa bibliothèque y demandent un abonnement payant. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nOu touchez **Réessayer** à côté de {voice} une fois que votre abonnement la permet. Ce qui est enregistré reste, et cet avis disparaît de lui-même dès qu'une autre voix y parle ou que celle-ci est permise."
+    },
+    "voice_over": {
+      "title": "ElevenLabs a désactivé la voix {voice}",
+      "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui les a désactivées le 31 décembre 2026. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus d'eux-mêmes\u00a0: ElevenLabs répond peut-être avec une autre voix.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCe qui est enregistré reste. Cet avis disparaît de lui-même dès qu'une autre voix y parle."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs désactive la voix {voice} le 31 décembre 2026",
+      "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui n'existent plus après le 31 décembre 2026. Ce qui est enregistré d'ici là reste et continue de parler.\n\nEnregistrez donc d'ici là ce qui manque, dans les réglages de l'annonceur\u00a0: ajoutez sous **Noms et mots** tous ceux qui joueront peut-être un jour, et touchez à côté de {voice} le bouton qui enregistre de nouvelles annonces. Pour ce qui vient plus tard, enregistrez une autre voix et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCet avis disparaît de lui-même dès qu'une autre voix y parle. Après ce jour, un autre le remplace et dit que la voix est désactivée."
     }
   },
   "services": {
@@ -2043,6 +2158,16 @@
         }
       }
     },
+    "delete_voice_pack": {
+      "name": "Supprimer un pack de voix",
+      "description": "Supprime un pack de voix de homedarts/voices du dossier multimédia, avec tout ce qu'il contient, vos propres fichiers compris. Il peut revenir pendant 30 jours dans les réglages de l'annonceur, puis disparaît pour de bon. Les tableaux de score qui l'utilisent parlent alors avec la voix du navigateur. Un pack en cours d'enregistrement reste. Réservée aux administrateurs ; les automatisations peuvent aussi l'utiliser.",
+      "fields": {
+        "pack": {
+          "name": "Pack de voix",
+          "description": "Le nom du pack, un dossier de homedarts/voices du dossier multimédia, par exemple piper-fr."
+        }
+      }
+    },
     "link_player": {
       "name": "Associer un joueur à une personne",
       "description": "Associe un joueur à une personne de Home Assistant\u00a0: la photo de la personne apparaît sur le tableau des scores, sur la carte des joueurs et dans l'écran Nouvelle partie, qui affiche aussi en premier les joueurs présents à la maison. Une personne correspond à un seul joueur\u00a0; une nouvelle association remplace l'ancienne. Réservée aux administrateurs\u00a0; les automatisations peuvent aussi l'utiliser.",
@@ -2221,7 +2346,7 @@
         },
         "player": {
           "name": "Joueur",
-          "description": "Le nom du joueur, sans distinction entre majuscules et minuscules. Un joueur sans nom est désigné par le numéro de sa place, par exemple 3."
+          "description": "Le nom du joueur, sans distinction entre majuscules et minuscules. Un joueur sans nom est désigné par son numéro sur le tableau des scores, par exemple 3."
         }
       }
     },

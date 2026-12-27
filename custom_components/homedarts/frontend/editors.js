@@ -20,12 +20,16 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
+import { CHOSEN_FIELD_TYPE } from "./chosen-note.js";
 import { SAYINGS_FIELD_TYPE } from "./sayings-picker.js";
+import { SPEAKER_FIELD_TYPE } from "./speaker-picker.js";
 import { VOICE_FIELD_TYPE } from "./voice-picker.js";
 import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf, TRICK_LEVELS } from "./showtime.js";
 
 const deviceField = { name: "device_id", selector: { device: { filter: { integration: "homedarts" } } } };
 const titleField = { name: "title", selector: { text: {} } };
+// What the scoreboard's page "Sound & show" says instead of these settings, where it does.
+const chosenField = { name: "chosen", type: CHOSEN_FIELD_TYPE, context: { device: "device_id" } };
 const toggles = (names, defaults) => ({
   type: "grid",
   name: "",
@@ -56,6 +60,8 @@ const accentField = colorField("accent_color", "primary");
 const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE };
 // What the caller has to say besides the numbers: the board keeps it, the form nothing.
 const sayingsField = { name: "caller_sayings", type: SAYINGS_FIELD_TYPE, context: { device: "device_id", pack: "caller_voice" } };
+// The speakers that the caller speaks from: the board keeps them, the form nothing.
+const speakerField = { name: "caller_speaker", type: SPEAKER_FIELD_TYPE, context: { device: "device_id", pack: "caller_voice" } };
 const volumeField = {
   name: "caller_volume",
   selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } },
@@ -135,7 +141,7 @@ const formFields = (schema) => schema.flatMap((field) => (field.schema ? formFie
 // The editor form of a card: its fields in the page language, labels and help,
 // and a check that sends options the form cannot show to the code editor.
 export function cardForm(schema, defaults) {
-  // The voice and the sayings have elements of their own instead of a selector.
+  // The voice, the sayings and the speakers have elements of their own instead of a selector.
   const fields = formFields(schema).filter((field) => field.selector);
   const options = new Map(
     fields
@@ -258,6 +264,7 @@ export const FORMS = {
   scoreboard: () => [
     deviceField,
     titleField,
+    chosenField,
     toggles(
       [
         "full_height",
@@ -267,6 +274,7 @@ export const FORMS = {
         "show_summary",
         "fullscreen_button",
         "keep_awake",
+        "sound_button",
       ],
       SCOREBOARD_DEFAULTS
     ),
@@ -285,6 +293,7 @@ export const FORMS = {
         voiceField,
         volumeField,
         sayingsField,
+        speakerField,
       ],
     },
     {
@@ -388,13 +397,15 @@ export const strategyForm = (hass) => [
   deviceField,
   titleField,
   { name: "theme", selector: { theme: {} } },
+  chosenField,
   {
     type: "expandable",
     name: "scoreboard",
     schema: [
-      toggles(["caller", "keypad", "corrections", "idle", "fullscreen_button", "keep_awake"], SCOREBOARD_DEFAULTS),
+      toggles(["caller", "keypad", "corrections", "idle", "fullscreen_button", "keep_awake", "sound_button"], SCOREBOARD_DEFAULTS),
       voiceField,
       volumeField,
+      speakerField,
       dartCallsField(),
       toggles(["call_match", "call_sayings", "call_show", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
       sayingsField,

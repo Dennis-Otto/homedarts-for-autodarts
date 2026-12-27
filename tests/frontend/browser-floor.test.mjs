@@ -43,7 +43,7 @@ const FEATURES = [
   { name: "overflow: clip", pattern: /overflow(?:-[xy])?: clip/, safari: 16, chrome: 90, firefox: 81 },
   {
     name: "<dialog>", pattern: /showModal\(/, safari: 15.4, chrome: 37, firefox: 98, script: true,
-    shows: "only the editors of training plans and of players open one, after a tap",
+    shows: "only the editors of training plans, of players and of darts open one after a tap, and the page of sound and show, which has no button without it",
   },
   {
     name: "a list in :not() of a selector", pattern: /(?:querySelector(?:All)?|closest|matches)[^\n]*:not\([^()\n]*,/,

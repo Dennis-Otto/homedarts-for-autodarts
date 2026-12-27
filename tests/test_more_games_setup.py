@@ -126,7 +126,9 @@ async def test_start_game_sets_up_teams_handicaps_and_rounds(hass, aioclient_moc
         blocking=True,
     )
     await hass.async_block_till_done()
-    assert practice.teams and practice.starts == [0, 201, 0, 0]
+    # Two are those of the teams, as an automation has always given them, and each partner
+    # keeps theirs.
+    assert practice.teams and practice.starts == [0, 201, 0, 201]
     assert [player.remaining for player in practice.players] == [301, 201, 301, 201]
     await throw(hass, coordinator, T20)
     turn = [attributes for kind, attributes in events if kind == "turn_changed"][-1]

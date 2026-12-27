@@ -1,7 +1,8 @@
 /*
  * The dashboard strategy "custom:homedarts": a complete dashboard with live, scoreboard,
- * training, players and board views for every board. Home Assistant offers no form for a
- * strategy, so it brings its own editor element.
+ * training, players and board views for every board, and "custom:homedarts-dashboard", the same
+ * for a dashboard that is added now. Home Assistant offers no form for a strategy, so it brings
+ * its own editor element.
  */
 
 import { language, translate } from "./texts.js";
@@ -13,6 +14,7 @@ import {
   homedartsDevices,
   knownDevice,
   LEADERBOARD_TYPE,
+  NEW_STRATEGY_ELEMENT,
   PLAYERS_TYPE,
   SCOREBOARD_TYPE,
   STATUS_TYPE,
@@ -269,8 +271,13 @@ const STRATEGY_SCOREBOARD = [
   "lobby_games",
   "idle_panels",
   "fullscreen_button",
+  "sound_button",
   "keep_awake",
 ];
+
+// What the scoreboard of a dashboard that is added now has from the start: the button of the
+// caller, who is silent until somebody taps it.
+const NEW_SCOREBOARD = { caller: true };
 
 // The look of the scoreboard, and the settings that each look has under a key of its own.
 const LOOK_OPTION = /^skin(?:_[a-z][a-z0-9-]*)?$/;
@@ -465,8 +472,9 @@ export async function boardControls(hass, config) {
 }
 
 // A complete dashboard for every board: live play, the scoreboard, training, players and
-// maintenance; `controls` holds the power and the light of each board by device.
-export function dashboardStrategy(hass, config = {}, controls = {}) {
+// maintenance; `controls` holds the power and the light of each board by device, `starts` what the
+// scoreboard has where the settings say nothing.
+export function dashboardStrategy(hass, config = {}, controls = {}, starts = {}) {
   const t = (key) => translate(hass, key);
   const title = config.title || "HomeDarts";
   const devices = strategyDevices(hass, config);
@@ -474,14 +482,17 @@ export function dashboardStrategy(hass, config = {}, controls = {}) {
     const content = t(config.device_id ? "strategy_board_missing" : "strategy_no_board");
     return { title, views: [{ title: "HomeDarts", cards: [{ type: "markdown", content }] }] };
   }
-  const options = scoreboardOptions(config);
+  const chosen = scoreboardOptions(config);
+  const options = { ...starts, ...chosen };
+  // The button says once what it is for where nobody has chosen it.
+  const tip = starts.caller && chosen.caller === undefined ? { caller_tip: true } : {};
   const overlay = overlayOptions(config);
   const theme = config.theme && typeof config.theme === "string" ? { theme: config.theme } : {};
   const views = devices.flatMap((deviceId, number) => {
     const board = boardContext(hass, t, deviceId, number, devices.length, controls[deviceId]);
     const tabs = [
       liveDashboardView(board),
-      scoreboardDashboardView(board, options),
+      scoreboardDashboardView(board, { ...options, ...tip }),
       trainingDashboardView(board),
       playersDashboardView(board),
       gamesDashboardView(board),
@@ -550,7 +561,8 @@ export function strategyElements(Base) {
         this._form = form;
       }
       this._form.hass = this._hass;
-      this._form.data = this._config;
+      const { starts } = this;
+      this._form.data = starts ? { ...this._config, scoreboard: { ...starts, ...this._config.scoreboard } } : this._config;
     }
   }
 
@@ -565,5 +577,19 @@ export function strategyElements(Base) {
     }
   }
 
-  return { [STRATEGY_ELEMENT]: AutodartsDashboardStrategy, [STRATEGY_EDITOR_TYPE]: AutodartsStrategyEditor };
+  class NewDashboardStrategy extends AutodartsDashboardStrategy {
+    static async generate(config, hass) {
+      return dashboardStrategy(hass, config, await boardControls(hass, config), NEW_SCOREBOARD);
+    }
+
+    static async getConfigElement() {
+      return Object.assign(await super.getConfigElement(), { starts: NEW_SCOREBOARD });
+    }
+  }
+
+  return {
+    [STRATEGY_ELEMENT]: AutodartsDashboardStrategy,
+    [NEW_STRATEGY_ELEMENT]: NewDashboardStrategy,
+    [STRATEGY_EDITOR_TYPE]: AutodartsStrategyEditor,
+  };
 }

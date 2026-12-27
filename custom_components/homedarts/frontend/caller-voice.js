@@ -18,7 +18,7 @@ import { keepHere, keptHere } from "./page.js";
 export const callerAudio = { unlocked: false, context: null, wanted: null, waits: false, voice: null };
 
 // What this device keeps: whether somebody wants the sound, and that it told of its poor voice.
-const SOUND = "homedarts-sound";
+export const SOUND = "homedarts-sound";
 const ROBOT = "homedarts-robot";
 // Within this time, a browser that lets a page sound without a tap has done so, in milliseconds.
 const SETTLED = 800;
@@ -254,8 +254,8 @@ export const SOUND_PATIENCE = 8000;
 // A call of several sounds is one sentence: each sound is played from its first tone to its
 // last, whatever silence the file has around them, and the next one comes after the short
 // pause of a comma. The next call waits as long as between two sentences.
-const COMMA = 0.12;
-const FULL_STOP = 0.35;
+export const COMMA = 0.12;
+export const FULL_STOP = 0.35;
 // Whatever is quieter than a hundredth of the loudest tone is silence, and the seconds kept of
 // it, so that no consonant is cut off.
 const SILENCE = 0.01;
@@ -467,7 +467,9 @@ export async function playCall(parts, words, { round, lang, fetch, context, even
 // The crowd ----------------------------------------------------------------------
 
 // How loud it is beside a voice of full volume.
-const CROWD = 0.9;
+export const CROWD = 0.9;
+// So many milliseconds before the words, it groans or hushes.
+export const CROWD_AHEAD = 500;
 
 // Makes the crowd before somebody needs it. A browser that can't gets along without one.
 export const readyCrowd = () => (callerVoice.crowd ??= makeCrowd().catch(() => null));
@@ -488,7 +490,8 @@ function shippedUrl(file, base = import.meta.url) {
 const shipped = (url) => window.fetch(url);
 
 // What it does besides: small sounds, made by the code of the skin Big Show as well (MIT).
-const reaction = (name) => loadSound(shippedUrl(`crowd-${name}.mp3`), shipped, callerAudio.context);
+export const reactionFile = (name) => `crowd-${name}.mp3`;
+const reaction = (name) => loadSound(shippedUrl(reactionFile(name)), shipped, callerAudio.context);
 
 const REACTIONS = ["laugh", "groan", "applause", "hush"];
 // Who laughs after so many milliseconds has not got the joke.

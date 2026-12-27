@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, switchSound, utter } =
+const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
   await loadCards();
 
 // A browser with a voice: what it is told to say, until somebody ends it.
@@ -170,6 +170,117 @@ test("a browser that wants a tap gets it from any tap on the card, and the card 
   assert.deepEqual(words(), [" "]);
   $(card, ".main").click();
   assert.deepEqual([on(button), words()], ["true", []]);
+});
+
+const TIP = "Tap Caller: it calls the scores and the winners.";
+const tip = (card) => ($(card, ".caller-tip").hidden ? null : text(card, ".caller-tip"));
+// A scoreboard before the first game of the page, with the button that nobody has chosen.
+const beforePlay = (states = {}, language = "en") =>
+  mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...states }, language }), { caller: true, caller_tip: true });
+const NEW_GAME = { "select.practice_game": { state: "off", attributes: { options: ["off", "501"] } } };
+const onBoard = (...throws) => ({ "sensor.local_visit_score": { state: "20", attributes: { throws } } });
+
+test("a button that nobody has chosen says once what it is for, before anything is played", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  loaded();
+  const card = beforePlay();
+  assert.deepEqual([tip(card), on($(card, ".caller-toggle")), words()], [TIP, "false", []]);
+  // It has the place of the title, which moves nothing.
+  assert.equal($(card, ".caller-tip").parentElement.className, "heading");
+  // A card that comes back shows it again, for as long as anew and no longer.
+  t.mock.timers.tick(19_000);
+  const place = card.parentElement;
+  card.remove();
+  assert.equal(tip(card), null);
+  place.append(card);
+  assert.equal(tip(card), TIP);
+  t.mock.timers.tick(19_999);
+  assert.equal(tip(card), TIP);
+  t.mock.timers.tick(1);
+  assert.equal(tip(card), null);
+  // Once on every screen.
+  assert.equal(tip(beforePlay()), null);
+  assert.equal(window.localStorage.getItem("homedarts-caller-tip"), "yes");
+  // Whoever has tapped the button before knows it, and a card without the tip has none.
+  loaded({ "homedarts-sound": "off" });
+  assert.equal(tip(beforePlay()), null);
+  assert.equal($(scoreboard().card, ".caller-tip"), null);
+  assert.equal($(mount("homedarts-scoreboard-card", makeHass({ states: READY }), { caller_tip: true }), ".caller-tip"), null);
+});
+
+test("the tip goes with any tap and with the first dart, and a game sends it away", () => {
+  // Wherever somebody taps, also on the tip itself.
+  for (const place of [".caller-tip", ".main", ".title", ".sound-open"]) {
+    loaded();
+    const card = beforePlay();
+    $(card, place).click();
+    assert.deepEqual([tip(card), words(), window.localStorage.getItem("homedarts-caller-tip")], [null, [], "yes"], place);
+  }
+  // The button does what it says as well.
+  loaded();
+  const tapped = beforePlay();
+  $(tapped, ".caller-toggle").click();
+  assert.deepEqual([tip(tapped), words()], [null, ["Caller on"]]);
+  // A dart that lands before a game.
+  loaded();
+  const thrown = beforePlay(onBoard());
+  thrown.hass = update(thrown._hass, onBoard({ number: 20, multiplier: 1 }));
+  assert.equal(tip(thrown), null);
+  thrown.hass = update(thrown._hass, onBoard());
+  assert.equal(tip(thrown), null);
+  // While something is played, there is none; it waits for the time after.
+  loaded();
+  const { card: playing } = scoreboard({ caller_tip: true });
+  assert.equal(tip(playing), null);
+  loaded();
+  const begins = beforePlay({ "sensor.practice_remaining": "unknown" });
+  begins.hass = update(begins._hass, x01(501));
+  assert.deepEqual([tip(begins), window.localStorage.getItem("homedarts-caller-tip")], [null, null]);
+  begins.hass = makeHass({ states: READY });
+  assert.equal(tip(begins), TIP);
+  loaded();
+  const tournament = { "sensor.tournament": { state: "round_1", attributes: { status: "playing" } }, "button.tournament_stop": "unknown" };
+  assert.equal(tip(beforePlay(tournament)), null);
+});
+
+test("where the caller speaks from the speakers of the home, no tip has somebody switch it off for everybody", async () => {
+  loaded();
+  let hears;
+  const connection = { subscribeMessage: async (told) => ((hears = told), () => {}) };
+  const shared = mount("homedarts-scoreboard-card", { ...makeHass({ states: READY }), connection }, { caller: true, caller_tip: true });
+  await settle();
+  assert.equal(tip(shared), null);
+  hears({ ...SILENT_SPEAKER, chosen: true, on: true });
+  assert.equal(tip(shared), null);
+  hears({ ...SILENT_SPEAKER });
+  assert.equal(tip(shared), TIP);
+  hears({ ...SILENT_SPEAKER, chosen: true });
+  assert.deepEqual([tip(shared), window.localStorage.getItem("homedarts-caller-tip")], [null, null]);
+  document.body.innerHTML = "";
+});
+
+test("the tip is there on the new game screen, in the language of the page", () => {
+  loaded();
+  const card = beforePlay(NEW_GAME, "de");
+  card._openLobby(false);
+  assert.deepEqual([$(card, ".lobby") !== null, tip(card)], [true, "Tippe auf Caller: Er sagt Punkte und Sieger an."]);
+  $(card, "[data-lobby='game']").click();
+  assert.deepEqual([$(card, ".lobby") !== null, tip(card)], [true, null]);
+});
+
+test("a television without anything to tap with never gets the tip", () => {
+  loaded();
+  window.matchMedia = (query) => ({ matches: query === "(any-pointer: none)" });
+  try {
+    const card = beforePlay(onBoard());
+    assert.equal(tip(card), null);
+    // Somebody taps all the same, and the board has news.
+    $(card, ".main").click();
+    card.hass = update(card._hass, onBoard());
+    assert.equal(tip(card), TIP);
+  } finally {
+    delete window.matchMedia;
+  }
 });
 
 test("a tap on Tap for sound gives back the sound, and does nothing else", async (t) => {
@@ -1038,25 +1149,19 @@ test("a call that is shortened ends with the sound that is heard", async () => {
 
 // -- who hears him ----------------------------------------------------------------------------
 
-// Home Assistant, as far as a page tells it that somebody hears the caller.
+// Home Assistant, as far as a page tells it who hears what the host says, see BoardSpeaker.heard.
 class Line extends window.EventTarget {
-  asked = [];
-  heard = 0;
-  fails = 0;
+  open = new Set();
 
-  async subscribeMessage(told, message, options) {
+  get heard() {
+    return [...this.open].filter(({ caller, sayings, sound, visible }) => caller && sayings && sound && visible).length;
+  }
+
+  async subscribeMessage(told, message) {
     if (message.type !== "homedarts/speaker") return async () => {};
-    // What Home Assistant might tell one day is nothing to this page.
-    assert.equal(told({}), undefined);
-    this.asked.push(message.device_id);
-    assert.deepEqual(options, { resubscribe: false });
-    if (this.fails > 0) {
-      this.fails -= 1;
-      throw { code: "unknown_command" };
-    }
-    this.heard += 1;
+    this.open.add(message);
     return async () => {
-      this.heard -= 1;
+      this.open.delete(message);
       throw { code: "not_found" };
     };
   }
@@ -1065,13 +1170,13 @@ class Line extends window.EventTarget {
 test("Home Assistant hears of a page only while somebody hears the caller there", async () => {
   const connection = new Line();
   const { card, shows, tap } = scoreboard({}, { connection });
-  const device = card._deviceId;
   await settle();
-  assert.deepEqual([connection.asked, connection.heard], [[], 0]);
+  assert.equal(connection.heard, 0);
   tap();
   await shows(x01(501, [], BEGINS));
   await shows(x01(501, [], BEGINS));
-  assert.deepEqual([connection.asked, connection.heard], [[device], 1]);
+  assert.deepEqual([connection.open.size, connection.heard], [1, 1]);
+  assert.equal([...connection.open][0].device_id, card._deviceId);
   // Nobody looks at the page, or he says only numbers.
   Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
   document.dispatchEvent(new window.Event("visibilitychange"));
@@ -1089,12 +1194,12 @@ test("Home Assistant hears of a page only while somebody hears the caller there"
   assert.equal(connection.heard, 1);
   card.remove();
   await settle();
-  assert.equal(connection.heard, 0);
+  assert.equal(connection.open.size, 0);
   for (const config of [{ call_sayings: false }, { caller: false }]) {
     const { card: quiet, tap: asks } = scoreboard(config, { connection: new Line() });
     if (config.caller !== false) asks();
     await settle();
-    assert.deepEqual(quiet._hass.connection.asked, []);
+    assert.equal(quiet._hass.connection.heard, 0);
     quiet.remove();
   }
 });
@@ -1112,39 +1217,4 @@ test("a voice pack without the words of the host is no reason to wait", async ()
     tap();
     card.remove();
   }
-});
-
-test("a page asks again while HomeDarts isn't there yet, and once Home Assistant is back", async (t) => {
-  const connection = new Line();
-  connection.fails = 2;
-  const { card, tap } = scoreboard({}, { connection });
-  await settle();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const wait = async (milliseconds) => {
-    t.mock.timers.tick(milliseconds);
-    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
-  };
-  tap();
-  await wait(0);
-  assert.equal(connection.asked.length, 1);
-  await wait(1999);
-  assert.equal(connection.asked.length, 1);
-  await wait(1);
-  assert.equal(connection.asked.length, 2);
-  await wait(4000);
-  assert.deepEqual([connection.asked.length, connection.heard], [3, 1]);
-  await wait(60_000);
-  assert.equal(connection.asked.length, 3);
-  // Everything is forgotten there, and nothing of before is ended any more.
-  connection.heard = 0;
-  connection.dispatchEvent(new window.Event("ready"));
-  connection.dispatchEvent(new window.Event("ready"));
-  await wait(0);
-  assert.deepEqual([connection.asked.length, connection.heard], [5, 1]);
-  card.remove();
-  await wait(0);
-  assert.equal(connection.heard, 0);
-  connection.dispatchEvent(new window.Event("ready"));
-  await wait(60_000);
-  assert.equal(connection.asked.length, 5);
 });

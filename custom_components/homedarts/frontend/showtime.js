@@ -111,6 +111,8 @@ export const loadShow = showLoader(import.meta.url);
 const BEST_STAYS = 6000;
 // How late the picture of the first trick may come, in milliseconds.
 const LATE = 3000;
+// Three doubles in one visit.
+const EXAMPLE = { type: "trick", trick: "three_doubles", mood: "cheer", level: "normal", seat: 1, times: 1, times_all: 1, golden: false, beds: ["D20", "D16", "D8"] };
 // Their titles are texts of the cards from then on, for skins as well.
 export const loadTricks = showLoader(import.meta.url, undefined, "homedarts-tricks.js", (made) => {
   const tricks = made.tricks();
@@ -139,6 +141,13 @@ function listFilms(hass, anew) {
 
 // The scoreboards that are on the page.
 const onPage = new Set();
+
+// What the page says about the network, where the browser knows it: a phone away from home loads no
+// films.
+const sparing = () => {
+  const { connection } = window.navigator;
+  return connection?.saveData === true || connection?.type === "cellular";
+};
 
 // The show of one card.
 export class Showtime {
@@ -191,6 +200,16 @@ export class Showtime {
     return level === "full" && small ? "light" : level;
   }
 
+  // Whether whoever sits here asks for less motion.
+  get calm() {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  }
+
+  // Whether nothing large may come: the settings, whoever sits here or the network asks for less.
+  get plain() {
+    return this.level !== "full" || this.calm || sparing();
+  }
+
   // The level of what happened, by the rules of the user.
   rule(fact) {
     return ruleOf(this.card._config, kindOfMoment(fact));
@@ -213,6 +232,11 @@ export class Showtime {
 
   get sounds() {
     return this.card._config.moments_sound !== false;
+  }
+
+  // The speakers of the board, see speaker.js.
+  get speaker() {
+    return this.card._caller.speaker;
   }
 
   get tense() {
@@ -373,6 +397,16 @@ export class Showtime {
     Object.assign(this, { late, surprised: true });
     await this.ask();
     if (this.late === late && this.show && this.stickers && Date.now() - began < LATE) this.show.follow(late);
+  }
+
+  // One of the surprises, for somebody who wants to know what they are: the one that the settings
+  // name as an example. Whether this scoreboard shows any now, `samples` says.
+  get samples() {
+    return this.tricks && this.rule(EXAMPLE) !== "off";
+  }
+
+  sample() {
+    return this.surprise({ facts: [EXAMPLE], clear: false, names: {}, stakes: null });
   }
 
   // A new best belongs to the 180 or the checkout that set it: one small line says it between the

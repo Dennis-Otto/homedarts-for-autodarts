@@ -188,6 +188,16 @@ def test_calendar_titles_and_descriptions_read_the_same_in_every_language():
                 ],
             ),
             match(
+                -80,
+                game="killer",
+                legs_to_win=1,
+                players=[
+                    {"name": "Alex", "legs": 0, "points": 3},
+                    # Player 2 has gone home, and the others keep their numbers.
+                    {"name": None, "legs": 0, "place": 3},
+                ],
+            ),
+            match(
                 -100,
                 game="cricket",
                 players=[
@@ -206,6 +216,7 @@ def test_calendar_titles_and_descriptions_read_the_same_in_every_language():
         ),
         ("501 · Alex 3:2 Sam", "Alex: Ø 62.4\nSam: Ø 55.1"),
         ("Cricket · Alex 3:1 Sam", "Alex: MPR 2.40\nSam: MPR 1.95"),
+        ("Killer · Alex 1:0 #3", "Alex: 3"),
         ("Training · 0 Darts", "180: 0 · 140+: 0 · 100+: 0 · Max: 0"),
         ("Killer · Alex 0 · #2 0 · Kim 1", "Alex: 1\nKim: 3"),
     ]

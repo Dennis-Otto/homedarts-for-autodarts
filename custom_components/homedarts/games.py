@@ -25,11 +25,12 @@ from .bull_log import BullOffLog
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
+from .household import Household
 from .lifecycle import GameLifecycle
 from .local_api import number
 from .manual import Extra, ManualDarts, stored_position
 from .modes import VisitRefused
-from .moments import stamp
+from .moments import parse_moment, stamp
 from .plans import PlanRunner
 from .practice import MAX_PLAYERS, TEAM_PLAYERS, PracticeGame
 from .profiles import clean_name, valid_name
@@ -169,6 +170,7 @@ class BoardGames:
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
+        self.household = Household(self.sayings, self._last_darts)
         self.progress = Progress()
         self.tournament = TournamentDirector()
         # The training plan on the board, which plays training games in a row.
@@ -233,6 +235,7 @@ class BoardGames:
         self.plans.restore(stored.get("plan"), self.practice, now)
         self.life.restore(stored.get("lifecycle"))
         self.sayings.restore(stored.get("sayings"))
+        self.household.restore(stored.get("household"))
         if isinstance(saved, dict) and "lifecycle" not in saved:
             self.life.adopt(
                 self.practice,
@@ -242,6 +245,13 @@ class BoardGames:
         practice = stored.get("practice")
         if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
             self._resume_visit(practice["visit"], now)
+
+    def _last_darts(self) -> list[datetime | None]:
+        """When the last dart of a game landed, and the last one at all."""
+        return [
+            self.practice.evening.last_at,
+            parse_moment(self.training.last_activity),
+        ]
 
     def _resume_visit(self, saved: dict[str, Any], now: datetime) -> None:
         """Go on with the visit that was on the board when the games were stored.
@@ -290,6 +300,7 @@ class BoardGames:
             "plan": self.plans.stored(),
             "lifecycle": self.life.stored(),
             "sayings": self.sayings.stored(),
+            "household": self.household.stored(),
         }
 
     # -- the darts on the board --------------------------------------------------
@@ -629,6 +640,7 @@ class BoardGames:
             "plan_result": self._plan_result(),
             "plan_of_the_day": self.plans.offer(),
             "weak_spot": self._weak_spot(),
+            "household": self.household.snapshot(),
         }
 
     def _plan_result(self) -> dict[str, Any] | None:
@@ -1233,6 +1245,8 @@ class BoardGames:
         level = practice.bot_level if bot_level is None and bot.wanted else bot_level
         invited = bot_adapts or bool(level)
         practice.play(game, len(names) if names else None, bot=invited)
+        if start_scores is not None:
+            practice.share_starts(len(start_scores))
         if practice.bot_name == bot_before:
             practice.name_bot()
         bot.wanted = None
