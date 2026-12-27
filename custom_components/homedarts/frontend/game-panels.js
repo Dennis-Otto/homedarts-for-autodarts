@@ -791,8 +791,8 @@ function howToPlay(game) {
   // The last double of a training is the bullseye, which has no ring.
   if (HOW_TO_PLAY[game.kind] === "doubles_hint" && game.target === "BULL") return "bullseye_hint";
   // Gotcha with Double or Master Out reaches the target only with such a dart.
-  if (game.kind === "gotcha" && game.outMode !== "straight") return `gotcha_${game.outMode}_hint`;
-  return HOW_TO_PLAY[game.kind];
+  const last = { double: "gotcha_double_hint", master: "gotcha_master_hint" };
+  return (game.kind === "gotcha" && last[game.outMode]) || HOW_TO_PLAY[game.kind];
 }
 
 // Title, format, winner banner and main markup of the scoreboard.
