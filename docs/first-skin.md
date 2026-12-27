@@ -56,7 +56,7 @@ At your own board, you see your own games. **Select *Check my skin***, further d
 
 **You have followed the steps so far?** Then it says *Nothing to complain about*, as here, and you can go on.
 
-**You change more later, and it finds something?** Then it looks like this. For the picture, we made a mistake on purpose: in the line of the styles that begins with `b {`, the size of the scores was `min(3.6em, 50cqw / var(--columns))`, so never wider than their place. Now it is `3em`.
+**You change more later, and it finds something?** Then it looks like this. For the picture, we made a mistake on purpose: in the line of the styles that begins with `b {`, the size of the scores was `min(3.6em, 46cqw / var(--columns))`, so never wider than their place. Now it is `3em`.
 
 <img src="images/en/first-skin-mistake.png" alt="Check my skin after the mistake made on purpose: with four players on a TV, scores such as 226 are cut off on the right. Each finding says what to do and has a button Show" width="760">
 

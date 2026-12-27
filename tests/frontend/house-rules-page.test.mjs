@@ -104,10 +104,11 @@ async function board({ rules = [], admin = true, mood = null, nice = mood === "c
     words: () => root.querySelector(".page").innerHTML.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
     async tap(...keys) {
       for (const key of keys) {
+        // What the tap before asked for may come a turn later on a busy computer.
+        for (let turn = 0; turn < 50 && !made.key(key); turn += 1) await settle();
         assert.ok(made.key(key), `${key}: ${made.words()}`);
         made.key(key).click();
-        await settle();
-        await settle();
+        for (let turn = 0; turn < 4; turn += 1) await settle();
       }
     },
     async type(key, value) {

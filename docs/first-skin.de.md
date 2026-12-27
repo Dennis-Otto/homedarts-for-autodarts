@@ -56,7 +56,7 @@ An deinem Board siehst du deine Spiele. **Wähle *Prüfe meinen Skin***, weiter 
 
 **Du bist den Schritten bis hier gefolgt?** Dann steht dort *Nichts zu beanstanden*, wie hier, und du kannst weitermachen.
 
-**Du änderst später mehr, und es findet etwas?** Dann sieht es so aus. Für das Bild haben wir absichtlich einen Fehler gemacht: In der Zeile der Styles, die mit `b {` beginnt, war die Größe der Punkte `min(3.6em, 50cqw / var(--columns))`, also nie breiter als ihr Platz. Jetzt ist sie `3em`.
+**Du änderst später mehr, und es findet etwas?** Dann sieht es so aus. Für das Bild haben wir absichtlich einen Fehler gemacht: In der Zeile der Styles, die mit `b {` beginnt, war die Größe der Punkte `min(3.6em, 46cqw / var(--columns))`, also nie breiter als ihr Platz. Jetzt ist sie `3em`.
 
 <img src="images/de/first-skin-mistake.png" alt="Prüfe meinen Skin nach dem absichtlichen Fehler: Mit vier Spielern auf einem Fernseher sind Punkte wie 226 rechts abgeschnitten. Jeder Fund sagt, was zu tun ist, und hat eine Schaltfläche Zeigen" width="760">
 

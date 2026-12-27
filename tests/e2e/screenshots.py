@@ -5196,7 +5196,7 @@ def first_skin(page: Page, address: str) -> str:
     code = page.evaluate("() => window.playground.files[window.playground.main]")
     # A mistake on purpose, which nobody sees at the own board: with four players, the
     # scores are too wide. The guide names it beside the picture.
-    page.evaluate(CODE, [["min(3.6em, 50cqw / var(--columns))", "3em"]])
+    page.evaluate(CODE, [["min(3.6em, 46cqw / var(--columns))", "3em"]])
     expect(good).to_be_visible()
     drawn(page)
     page.locator("#run").click()
