@@ -486,6 +486,19 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.
 
+### Eine Stimme löschen
+
+Jede Stimme in den Einstellungen des Callers sagt, wie viel Platz sie braucht, und Administratoren finden daneben **Löschen**. Bevor etwas verschwindet, sagen die Einstellungen, was mitgeht: wie viele eigene Dateien darin sind, auch in ihren Ordnern, etwa Walk-on-Songs, auf welchen Dashboards sie spricht und welche Automationen und Skripte sie benutzen. Bei einer Stimme, für die du bezahlst, sagen sie außerdem, wie viele Zeichen eine neue Aufnahme etwa kosten würde, oder dass du sie nicht mehr neu aufnehmen kannst: ElevenLabs [schaltet manche Stimmen ab](#elevenlabs).
+
+Eine Automation, die die Stimme selbst aufnimmt, mit der Aktion `homedarts.generate_voice_pack`, steht getrennt von den anderen. Solange die Stimme da ist, kosten ihre Läufe nichts, denn sie nehmen nur auf, was fehlt. Hast du die Stimme gelöscht, nimmt der nächste Lauf alles neu auf, und eine kostenpflichtige Engine wird ein zweites Mal dafür bezahlt, innerhalb des Limits, das du festgelegt hast.
+
+- **Danach** spricht auf diesen Bildschirmen sofort die Stimme des Browsers, und die Caller deiner Automationen sprechen mit ihrer Text-to-Speech-Engine. Der Name der Stimme bleibt in ihren Einstellungen, damit alles wie vorher ist, sobald sie zurück ist.
+- **30 Tage lang** steht die Stimme unter **Gelöscht** unterhalb der anderen, und **Zurückholen** bringt sie mit allen ihren Dateien zurück, ohne die Namen von Spielern, die du inzwischen gelöscht hast. Hat inzwischen eine neue Stimme ihren Namen, lösche zuerst diese.
+- **Danach** ist sie endgültig weg. Es zählen nur Tage, an denen Home Assistant läuft, sodass weder eine falsche Uhr noch ein langer Urlaub eine Stimme wegnimmt. Bis dahin braucht eine gelöschte Stimme ihren Platz; **Endgültig löschen** gibt ihn sofort frei.
+- **Gehst du auf eine ältere Version von HomeDarts zurück,** kennt sie keine gelöschten Stimmen: Jede bleibt als versteckter Ordner in `homedarts/voices`, etwa `.piper-en.deleted-1798365600`. Benenne ihn in `piper-en` um, um die Stimme zurückzuhaben, oder lösche den Ordner.
+
+Eine Stimme, die gerade aufgenommen wird, hat kein **Löschen**, bis die Aufnahme fertig ist, und eine, die gerade eine Automation aufnimmt, bleibt mit einer Begründung stehen. Eine Stimme, deren Ordner nur ein Link auf einen Ordner an anderer Stelle ist, bleibt: Entferne den Link selbst. Für eine Automation gibt es die Aktion [`homedarts.delete_voice_pack`](entities.de.md#ein-voice-pack-löschen-homedartsdelete_voice_pack).
+
 ## Zwischen den Spielen: Ruhemodus
 
 Läuft kein Spiel oder ist ein Match oder Trainingsspiel entschieden und wirft oder tippt `idle_after` Sekunden lang niemand (standardmäßig 3 Minuten), zeigt die Anzeigetafel ihre Seiten im Wechsel: Tabelle oder Turnierbaum eines Turniers, die Bestenliste, die Bestleistungen des Boards, die Darts von heute zum Tagesziel, das letzte Match und eine Uhr.

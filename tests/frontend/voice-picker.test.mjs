@@ -98,9 +98,11 @@ const PLAYERS = {
 // The element as the form of Home Assistant shows it, with the answers of the integration.
 async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false } = {}) {
   const asked = [];
-  const told = { tell: null, stopped: 0, packs };
+  const told = { tell: null, stopped: 0, packs, deleted: undefined, used: { dashboards: [], automations: [], records: [] } };
   const answers = {
-    "homedarts/voice_packs": () => ({ packs: told.packs }),
+    "homedarts/voice_packs": () => ({ packs: told.packs, deleted: told.deleted }),
+    "homedarts/voice_pack_use": () => told.used,
+    "homedarts/delete_voice_pack": () => null,
     "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off, elevenlabs_empty: empty }),
     "homedarts/voice_budget": () => null,
     "homedarts/stop_recording": () => null,
@@ -1150,6 +1152,145 @@ test("a pack without a limit gets one before its new calls", async () => {
   assert.deepEqual(asked.at(-1), { type: "homedarts/record_voice", language: "en", pack: "show" });
 });
 
+const SIZED = PACKS.map((pack, index) => ({ ...pack, size: [48_300_000, 4_000][index] }));
+const GONE = { folder: ".russ-bray.deleted-1798365600", pack: "russ-bray", size: 4_000, until: "2027-01-26T10:00:00+00:00" };
+const lines = (element) => $$(element, ".box strong, .box p").map(({ textContent }) => textContent);
+const deleting = (asked) => asked.filter(({ type }) => type === "homedarts/delete_voice_pack").map(({ type, language, ...what }) => [language, what]);
+
+test("whoever deletes a voice hears first what goes with it and where it speaks", async () => {
+  const { element, press, button, told, asked } = await picker({ data: "russ-bray", packs: SIZED });
+  assert.deepEqual(
+    rows(element).map(([, hint]) => hint.split(". ").at(-1)),
+    ["Sounds different on every device, and like a robot on many", "48 MB", "0.1 MB"],
+  );
+  told.used = { dashboards: ["Darts", "/lovelace"], automations: ["Caller <b>"], records: [] };
+  await press("Delete russ-bray");
+  assert.deepEqual(asked.at(-1), { type: "homedarts/voice_pack_use", pack: "russ-bray" });
+  assert.deepEqual(lines(element), [
+    "Delete russ-bray, 0.1 MB?",
+    "HomeDarts didn't record these files, so it can't make them again.",
+    "On these dashboards, the browser's voice speaks then: Darts, /lovelace",
+    "These automations and scripts go on without its sounds: Caller <b>",
+    "You can bring it back here for 30 days. After that, it is gone for good.",
+  ]);
+  assert.equal(button("Delete russ-bray").getAttribute("aria-expanded"), "true");
+  // Nothing has happened yet, and whoever keeps it goes on where they were.
+  await press("Keep");
+  assert.deepEqual([lines(element), deleting(asked)], [[], []]);
+  assert.equal(element.shadowRoot.activeElement, button("Delete russ-bray"));
+  await press("Delete russ-bray");
+  await press("Delete russ-bray");
+  assert.deepEqual([lines(element), deleting(asked)], [[], []]);
+
+  await press("Delete russ-bray");
+  told.packs = SIZED.slice(0, 1);
+  told.deleted = [GONE];
+  $(element, "[data-do=_delete]").click();
+  // A second tap finds nothing to tap any more.
+  assert.equal($(element, "[data-do=_delete]"), null);
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.deepEqual(deleting(asked), [["en", { pack: "russ-bray" }]]);
+  // The choice stays, for the case that it comes back.
+  assert.equal(element.data, "russ-bray");
+  assert.deepEqual(rows(element).at(-1), ["russ-bray", "Deleted, so the browser's voice speaks. Bring it back below, or choose another one", true]);
+  assert.equal(element.shadowRoot.activeElement, button("Bring back russ-bray"));
+});
+
+test("a recorded voice says which files of somebody's own go with it", async () => {
+  const { element, press } = await picker({ packs: [{ ...SIZED[0], own: 3, aside: 2 }] });
+  await press("Delete by");
+  assert.deepEqual(lines(element), [
+    'Delete by "me" <b>, 48 MB?',
+    "Files of your own in it go as well: 3",
+    "And sounds that an earlier recording replaced, some of which may be your own as well: 2",
+    "You can bring it back here for 30 days. After that, it is gone for good.",
+  ]);
+});
+
+test("whoever deletes a voice hears what recording it again would cost", async () => {
+  const { element, press, told } = await picker({ packs: [{ ...SIZED[1], recorded: true }] });
+  for (const [used, said] of [
+    [{ records: [], again: 10996 }, "Recording it again later would cost about 10,996 characters."],
+    [{ records: ["Nights"], again: 10996 }, "These automations and scripts record it again with their next run, which costs about 10,996 characters: Nights"],
+    // Nobody pays for a voice at home.
+    [{ records: ["Nights", "show"], again: null }, "These automations and scripts record it again with their next run: Nights, show"],
+  ]) {
+    told.used = { dashboards: [], automations: [], ...used };
+    await press("Delete russ-bray");
+    assert.deepEqual(lines(element).slice(1, -1), [said]);
+    await press("Keep");
+  }
+});
+
+test("whoever deletes a voice that its provider switches off hears that nobody records it again", async () => {
+  const voice = { ...SIZED[1], recorded: true, until: "2026-12-31" };
+  const used = { dashboards: [], automations: ["Show"], records: ["Nights"], again: 10996 };
+  const leaves = await picker({ packs: [voice] });
+  leaves.told.used = used;
+  await leaves.press("Delete russ-bray");
+  assert.deepEqual(lines(leaves.element).slice(1, -1), [
+    "These automations and scripts go on without its sounds: Show",
+    "These automations and scripts record it again with their next run, which costs about 10,996 characters: Nights",
+    "It can only be recorded again until December 31, 2026: then ElevenLabs switches it off.",
+  ]);
+  leaves.element.remove();
+  // Nobody pays for what doesn't come any more, and an automation gets none of it.
+  for (const voice_refused of ["gone", "over"]) {
+    const gone = await picker({ packs: [{ ...voice, voice_refused, until: "2026-12-31" }] });
+    gone.told.used = used;
+    await gone.press("Delete russ-bray");
+    assert.deepEqual(lines(gone.element).slice(1, -1), [
+      "These automations and scripts go on without its sounds: Nights, Show",
+      "ElevenLabs no longer speaks with this voice for you, so you can't record it again.",
+    ]);
+    gone.element.remove();
+  }
+});
+
+test("a deleted voice comes back with a tap, or goes for good after a question", async () => {
+  const { element, press, button, told, asked } = await picker();
+  told.deleted = [GONE];
+  element._loadPacks();
+  await settle();
+  assert.match($(element, "fieldset.feeling").textContent, /Deleted\s*russ-bray0\.1 MB, gone for good on 01\/26/);
+  await press("Delete russ-bray for good");
+  assert.deepEqual(lines(element), ["Delete russ-bray for good? Nobody can bring it back then."]);
+  await press("Delete russ-bray for good");
+  assert.deepEqual(lines(element), []);
+  await press("Delete russ-bray for good");
+  await press("Keep");
+  assert.equal(element.shadowRoot.activeElement, button("Delete russ-bray for good"));
+  await press("Bring back russ-bray");
+  assert.equal(element.shadowRoot.activeElement.value, "russ-bray");
+  await press("Delete russ-bray for good");
+  told.deleted = [];
+  $(element, "[data-do=_remove]").click();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.deepEqual(deleting(asked), [["en", { deleted: GONE.folder, back: true }], ["en", { deleted: GONE.folder }]]);
+  assert.equal(element.shadowRoot.activeElement.value, "");
+  assert.equal(button("Bring back"), undefined);
+});
+
+test("a voice that can't be deleted says why, and one that is being recorded has no button", async () => {
+  const refuse = { "homedarts/delete_voice_pack": { message: "It stays." } };
+  const { element, press, button, told } = await picker({ packs: SIZED, refuse });
+  await press("Delete russ-bray");
+  $(element, "[data-do=_delete]").click();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.equal($(element, ".error").textContent, "It stays.");
+  assert.equal(element.shadowRoot.activeElement, button("Delete russ-bray"));
+  told.tell({ pack: "russ-bray", state: "recording", done: 0, total: 9 });
+  assert.equal(button("Delete russ-bray"), undefined);
+  assert.ok(button("Delete by"));
+});
+
+test("a link to a pack elsewhere stays, and only administrators delete", async () => {
+  const linked = await picker({ packs: [{ ...PACKS[1], size: null }] });
+  assert.equal(linked.button("Delete"), undefined);
+  const { button } = await picker({ packs: SIZED, admin: false });
+  assert.equal(button("Delete"), undefined);
+});
+
 test("only administrators record, and everybody chooses", async () => {
   const { element } = await picker({ admin: false });
   assert.equal($$(element, "button").some((button) => /Record/.test(button.textContent)), false);
@@ -1177,8 +1318,12 @@ test("an integration that has none of it leaves the browser's voice", async () =
 });
 
 test("the voice passes axe-core's WCAG 2.1 A and AA rules", async () => {
-  const { element, press } = await picker({ data: "gone" });
+  const { element, press, told } = await picker({ data: "gone", packs: SIZED });
+  told.deleted = [GONE];
   await press("Record a better voice");
+  await press("Delete by");
+  element._loadPacks();
+  await settle();
   window.eval(readFileSync(new URL("../../node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
   const result = await window.axe.run(element.shadowRoot.querySelector("fieldset").parentNode.host, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },

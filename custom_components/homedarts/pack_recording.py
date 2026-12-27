@@ -21,6 +21,7 @@ from collections.abc import (
     Iterable,
     Mapping,
 )
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -51,6 +52,7 @@ from .export import ExportFolderError, export_folder
 from .moods import EXPRESSIVE, Feeling, Mood, Way, felt
 from .pack_calls import CALLS, NAME_MOOD, Call, pack_calls, pack_words
 from .pack_files import (
+    AUDIO_TYPES,
     BEFORE,
     MARK,
     RECIPE,
@@ -64,6 +66,7 @@ from .pack_files import (
     keep_sound,
     name_files,
     own_files,
+    own_paths,
     pack_sounds,
     read_mark,
     recorded_files,
@@ -75,6 +78,7 @@ from .voice_budget import PausedError, Purse, VoiceRefusedError, Why, books
 from .voice_names import spoken_as
 from .voices import (
     async_home,
+    async_mark,
     pack_name_error,
     printable,
     valid_pack,
@@ -82,6 +86,8 @@ from .voices import (
 )
 
 GENERATING: HassKey[asyncio.Lock] = HassKey(f"{DOMAIN}_voice_pack")
+# The pack that is being recorded or deleted, and whether that is over in a moment.
+RECORDED: HassKey[tuple[str, bool]] = HassKey(f"{DOMAIN}_recorded_pack")
 # Sent with the name of a pack once it has new sounds, for the scoreboards that play it.
 PACK_CHANGED = f"{DOMAIN}_voice_pack_changed"
 # Tells how many sounds of how many are recorded.
@@ -155,9 +161,34 @@ def _lock(hass: HomeAssistant) -> asyncio.Lock:
     return hass.data.setdefault(GENERATING, asyncio.Lock())
 
 
+@asynccontextmanager
+async def alone(
+    hass: HomeAssistant, pack: str, brief: bool = False
+) -> AsyncIterator[None]:
+    """While nothing else is recorded, for whatever changes the sounds of a pack. Whoever
+    comes meanwhile waits only for what is `brief`: deleting a pack, and what a pack gets by
+    itself, which steps aside after a sound."""
+    async with _lock(hass):
+        hass.data[RECORDED] = pack, brief
+        try:
+            yield
+        finally:
+            del hass.data[RECORDED]
+
+
 def recording(hass: HomeAssistant) -> bool:
     """Whether a pack is being recorded."""
     return _lock(hass).locked()
+
+
+def recorded_pack(hass: HomeAssistant) -> str | None:
+    """The pack that is being recorded."""
+    return hass.data.get(RECORDED, (None, False))[0]
+
+
+def over_soon(hass: HomeAssistant) -> bool:
+    """Whether what goes on with that pack is over in a moment."""
+    return hass.data.get(RECORDED, (None, False))[1]
 
 
 # -- errors ---------------------------------------------------------------------------
@@ -171,7 +202,7 @@ def _recorded_pack(pack: str) -> ServiceValidationError:
     )
 
 
-def _no_folder(folder: Path) -> ServiceValidationError:
+def no_folder(folder: Path) -> ServiceValidationError:
     return ServiceValidationError(
         translation_domain=DOMAIN,
         translation_key="voice_pack_folder",
@@ -264,10 +295,11 @@ async def _known(hass: HomeAssistant, voice: Voice, mark: Mark) -> Recipe:
 
 @dataclass(frozen=True)
 class State:
-    """What a recorded pack lacks, and how many files somebody has put there, which stay."""
+    """What a recorded pack lacks, and its sounds that a recording has made, without their
+    type: whatever else is there is somebody's own, and stays."""
 
     lacking: list[Call]
-    own: int
+    ours: set[str]
 
 
 async def async_state(
@@ -291,7 +323,7 @@ async def async_state(
     )
     names = set((mark.names or {}).values())
     names -= await hass.async_add_executor_job(own_files, folder, mark.spoken, ())
-    return State(lacking, len(files - known.keys() - names))
+    return State(lacking, known.keys() | names)
 
 
 # -- a complete pack beside the one before ----------------------------------------------
@@ -359,22 +391,39 @@ def _bring_along(before: Path, pack: Path, home: str) -> set[str]:
     if mark:
         # The names are those of the recording before; one that has none forgets them.
         known.update({file: mark.spoken.get(file, Sound("")) for file in names})
-    ours = known.keys() - own_files(before, known, known)
-    for file in names & ours:
+    own = own_paths(before, known, known)
+    for file in names - {path.stem for path in own}:
         for aside in files_of(before / BEFORE, file):
             aside.unlink()
-    brought = set()
-    for path in before.iterdir():
-        if path.name in (MARK, RECIPE) or (path.is_file() and path.stem in ours):
-            continue
-        for recorded in files_of(pack, path.stem) if path.is_file() else ():
+    ours = {path for file in known for path in files_of(before, file)} - own
+    return bring_along(before, pack, ours, (MARK, RECIPE))
+
+
+def bring_along(
+    before: Path, pack: Path, ours: Container[Path], but: Container[str]
+) -> set[str]:
+    """Copy the files of a pack into the one that takes its place, other than the sounds
+    that are `ours` and some files of ours by their names, and return the names of the sounds
+    among them without their type: each takes the place of the recorded one. Runs in the
+    executor."""
+    own = [
+        path for path in before.iterdir() if path not in ours and path.name not in but
+    ]
+    sounds = {
+        path.stem
+        for path in own
+        if path.suffix.lower() in AUDIO_TYPES and not path.is_dir()
+    }
+    # First they make room, and then they come: two files may differ only in their type.
+    for file in sounds:
+        for recorded in files_of(pack, file):
             recorded.unlink()
+    for path in own:
         if path.is_dir():
             shutil.copytree(path, pack / path.name, symlinks=True)
         else:
             shutil.copy2(path, pack / path.name, follow_symlinks=False)
-        brought.add(path.stem)
-    return brought
+    return sounds
 
 
 async def async_generate_voice_pack(
@@ -402,7 +451,7 @@ async def async_generate_voice_pack(
         )
     if await async_may_cost(hass, engine):
         return await _fill(hass, Voice(engine, language, voice), pack, feeling, limit)
-    async with _lock(hass):
+    async with alone(hass, pack):
         return await _generate(hass, Voice(engine, language, voice), pack, feeling)
 
 
@@ -456,7 +505,7 @@ async def _generate(
             _prepare, hass.config, folder / pack, home
         )
     except ExportFolderError as err:
-        raise _no_folder(folder) from err
+        raise no_folder(folder) from err
     except RecordedPackError as err:
         raise _recorded_pack(pack) from err
     try:
@@ -648,7 +697,7 @@ async def async_record_pack(
     either case. Without `players`, as from the action, a pack gets no names, and one of
     another voice loses those that it has with its first new sound, not before. An engine
     that may cost is paid from the `purse`, and says no more once `go_on` says no."""
-    async with _lock(hass):
+    async with alone(hass, pack):
         folder = packs_folder(hass) / pack
         require_engine(hass, voice.engine)
         calls = await async_calls(hass, voice, recipe)
@@ -693,7 +742,7 @@ async def async_record_pack(
                 _begin, hass.config, folder, before or mark, home
             )
         except ExportFolderError as err:
-            raise _no_folder(folder.parent) from err
+            raise no_folder(folder.parent) from err
         except RecordedPackError as err:
             raise _recorded_pack(pack) from err
         except OSError as err:
@@ -723,11 +772,7 @@ async def async_record_pack(
 
 async def async_voice_of(hass: HomeAssistant, pack: str) -> tuple[Voice, Recipe]:
     """The voice of a pack that was recorded here, and how it is asked."""
-    found = voice_folder(hass)
-    mark = None
-    if found is not None and valid_pack(pack):
-        home = await async_home(hass)
-        mark = await hass.async_add_executor_job(read_mark, found[1] / pack, home)
+    mark = await async_mark(hass, pack)
     if mark is None or mark.voice is None:
         raise _recorded_pack(printable(pack))
     return mark.voice, mark.recipe
@@ -754,7 +799,7 @@ async def async_complete_voice_pack(
     has chosen its engine for them. What comes `by_itself`, without a tap, an engine that
     may cost says only as far as somebody has allowed it. Without `say_names`, no new name
     comes at all."""
-    async with _lock(hass):
+    async with alone(hass, pack, brief=by_itself):
         found = voice_folder(hass)
         if found is None or not valid_pack(pack):
             raise _recorded_pack(printable(pack))

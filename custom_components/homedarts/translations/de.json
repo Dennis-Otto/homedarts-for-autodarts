@@ -1101,6 +1101,24 @@
     "voice_pack_failed": {
       "message": "Das Voice-Pack {pack} konnte nicht erzeugt werden: {error}"
     },
+    "voice_pack_gone": {
+      "message": "In homedarts/voices des Medienordners gibt es kein Voice-Pack {pack}."
+    },
+    "voice_pack_over": {
+      "message": "Das gelöschte Voice-Pack {pack} liegt nicht mehr bereit: Jemand hat es inzwischen zurückgeholt oder endgültig entfernt."
+    },
+    "voice_pack_speaks": {
+      "message": "Das Voice-Pack {pack} wird gerade aufgenommen. Halte die Aufnahme zuerst an, oder warte, bis sie fertig ist."
+    },
+    "voice_pack_link": {
+      "message": "Das Voice-Pack {pack} ist nur ein Link auf einen Ordner an anderer Stelle und bleibt deshalb. Entferne den Link selbst, wenn es weg soll."
+    },
+    "voice_pack_taken": {
+      "message": "Inzwischen gibt es ein neues Voice-Pack {pack}. Lösche zuerst das neue, dann kann dieses zurückkommen."
+    },
+    "voice_pack_stuck": {
+      "message": "Der Ordner des Voice-Packs {pack} bleibt, wie er ist, denn er lässt sich nicht verschieben oder entfernen: {error}"
+    },
     "voice_pack_limit": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst, nächsten Monat oder mit einem höheren Limit."
     },
@@ -2062,6 +2080,16 @@
         "limit": {
           "name": "Limit",
           "description": "Optional, für eine Engine, die Geld kosten kann, etwa ElevenLabs. Wie viele Zeichen sie in einem Monat sprechen darf, mit allen ihren Stimmen. Ein Limit, das es schon gibt, gilt ebenfalls, und bei 0 wird nichts aufgenommen."
+        }
+      }
+    },
+    "delete_voice_pack": {
+      "name": "Voice-Pack löschen",
+      "description": "Löscht ein Voice-Pack aus homedarts/voices des Medienordners, mit allem, was darin ist, auch deinen eigenen Dateien. In den Einstellungen des Callers lässt es sich 30 Tage lang zurückholen, danach ist es endgültig weg. Die Anzeigetafeln, die es benutzen, sprechen dann mit der Stimme des Browsers. Ein Pack, das gerade aufgenommen wird, bleibt. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
+      "fields": {
+        "pack": {
+          "name": "Voice-Pack",
+          "description": "Der Name des Packs, ein Ordner in homedarts/voices des Medienordners, zum Beispiel piper-de."
         }
       }
     },

@@ -30,6 +30,12 @@ from .calls import speaks
 from .card import CARD_RESOURCES
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
 from .darts import valid
+from .deleted_packs import (
+    async_delete_pack,
+    async_deleted_pack,
+    async_deleted_packs,
+    async_pack_use,
+)
 from .elevenlabs import is_off
 from .engines import lacks_voices
 from .evening import key_of
@@ -97,6 +103,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_match_summary)
     websocket_api.async_register_command(hass, ws_voice_pack)
     websocket_api.async_register_command(hass, ws_voice_packs)
+    websocket_api.async_register_command(hass, ws_voice_pack_use)
+    websocket_api.async_register_command(hass, ws_delete_voice_pack)
     websocket_api.async_register_command(hass, ws_voice_pack_changes)
     websocket_api.async_register_command(hass, ws_voice_take)
     websocket_api.async_register_command(hass, ws_voice_recording)
@@ -265,10 +273,14 @@ def ws_match_summary(
     connection.send_result(msg["id"], {"ended": msg["ended"], **summary})
 
 
+PACK = vol.All(str, vol.Length(min=1, max=PACK_LENGTH))
+LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/voice_pack",
-        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Required("pack"): PACK,
     }
 )
 @websocket_api.async_response
@@ -356,9 +368,56 @@ async def ws_voice_take(
 async def ws_voice_packs(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """The voice packs to choose from in the settings of the caller, for every user."""
-    packs = await async_voice_packs(hass, admin=connection.user.is_admin)
-    connection.send_result(msg["id"], {"packs": packs})
+    """The voice packs to choose from in the settings of the caller, for every user, and for
+    administrators those that somebody has deleted and can still bring back."""
+    admin = connection.user.is_admin
+    packs = await async_voice_packs(hass, admin=admin)
+    deleted = await async_deleted_packs(hass) if admin else []
+    connection.send_result(msg["id"], {"packs": packs, "deleted": deleted})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/voice_pack_use", vol.Required("pack"): PACK}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_voice_pack_use(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The dashboards, automations and scripts that use a voice pack, for whoever is about to
+    delete it."""
+    connection.send_result(msg["id"], await async_pack_use(hass, msg["pack"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/delete_voice_pack",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        # A pack, or one that is deleted already, by its folder, which comes back or goes for
+        # good.
+        vol.Exclusive("pack", "what"): PACK,
+        vol.Exclusive("deleted", "what"): vol.All(str, vol.Length(min=1, max=255)),
+        vol.Optional("back", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_delete_voice_pack(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Delete a voice pack, which can come back for a month, bring one back, or remove one
+    for good."""
+    try:
+        if folder := msg.get("deleted"):
+            await async_deleted_pack(hass, folder, msg["back"])
+        else:
+            await async_delete_pack(hass, msg.get("pack", ""))
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_recording"})
@@ -378,9 +437,6 @@ def ws_voice_recording(
     )
     connection.send_result(msg["id"])
     changed(recording_state(hass))
-
-
-LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
 
 
 @websocket_api.websocket_command(
@@ -479,7 +535,7 @@ async def ws_voice_sample(
         # The language of the user, for an error.
         vol.Required("language"): LANGUAGE,
         # A pack of the integration that gets what it lacks, or the voice of a new one.
-        vol.Exclusive("pack", "what"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Exclusive("pack", "what"): PACK,
         vol.Exclusive("voice", "what"): {
             **VOICE,
             vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
@@ -970,7 +1026,7 @@ async def ws_save_voice_names(
         vol.Required("type"): f"{DOMAIN}/voice_budget",
         # The language of the user, for an error.
         vol.Required("language"): LANGUAGE,
-        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        vol.Required("pack"): PACK,
         vol.Required("budget"): ALLOWS,
     }
 )

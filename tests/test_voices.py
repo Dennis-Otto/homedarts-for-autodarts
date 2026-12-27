@@ -5,6 +5,8 @@ import asyncio
 import json
 import sys
 import types
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import quote, unquote
@@ -506,6 +508,66 @@ async def test_a_generated_pack_replaces_the_one_before_and_nothing_else(
         "180.mp3"
     ]
     assert (voices_folder / "loose.mp3").read_bytes() == MP3
+
+
+# What people put into a pack: a sound and a picture of a player by the same name, a sound in
+# two formats, one beside a recorded call or in its place, notes on a call, and folders.
+OWN = (
+    *("kim.mp3", "kim.jpg", "sam.mp3", "sam.txt", "alex.mp3", "alex.wav"),
+    *("170.wav", "160.mp3", "140.MP3", "180.txt", "180.jpg", "gameshot+2.mp3"),
+    *("songs/kim.mp3", "songs/covers/kim.jpg", "100/180.mp3", ".notes", "README"),
+)
+
+
+@contextmanager
+def listed_in(order: Callable[[Iterable[Path]], list[Path]]) -> Iterator[None]:
+    """Folders list their files in an order that depends on the disk."""
+    real = Path.iterdir
+    with patch.object(Path, "iterdir", lambda self: iter(order(real(self)))):
+        yield
+
+
+def content_of(folder: Path, names: Iterable[str]) -> dict[str, bytes | None]:
+    files = {name: folder / name for name in names}
+    return {
+        name: path.read_bytes() if path.is_file() else None
+        for name, path in files.items()
+    }
+
+
+@pytest.mark.parametrize("order", [sorted, lambda paths: sorted(paths, reverse=True)])
+@pytest.mark.parametrize("voice", ["de_DE-thorsten-medium", "alan"])
+async def test_a_pack_that_is_recorded_anew_keeps_every_file_of_ones_own(
+    hass, tmp_path, engine, integration, order, voice
+):
+    """Also with another voice, for which the whole pack is made anew."""
+    pack = folders(hass, tmp_path) / "piper-en"
+    await generate(hass, voice="de_DE-thorsten-medium")
+    recorded(pack, *OWN)
+    before = content_of(pack, OWN)
+    with listed_in(order):
+        await generate(hass, voice=voice, feeling="party")
+    assert content_of(pack, OWN) == before
+    # A file that is no sound takes the place of none.
+    assert json.loads((pack / MARK).read_text())["voice"] == voice
+    assert (pack / "180.mp3").is_file() and "180" in recipe_of(pack)["sounds"]
+    assert not {"170", "160"} & recipe_of(pack)["sounds"].keys()
+
+
+async def test_a_link_in_a_pack_stays_one_when_it_is_recorded_anew(
+    hass, tmp_path, engine, integration
+):
+    """Also while what it leads to is out of reach, such as on another computer."""
+    pack = folders(hass, tmp_path) / "piper-en"
+    await generate(hass)
+    song, away = tmp_path / "elsewhere" / "song.mp3", tmp_path / "away" / "120.mp3"
+    recorded(song.parent, song.name)
+    (pack / "walk-on.mp3").symlink_to(song)
+    (pack / "120.mp3").unlink()
+    (pack / "120.mp3").symlink_to(away)
+    await generate(hass)
+    assert (pack / "walk-on.mp3").readlink() == song
+    assert (pack / "120.mp3").readlink() == away
 
 
 async def test_a_pack_copied_there_while_recording_stays_as_it_is(

@@ -1101,6 +1101,24 @@
     "voice_pack_failed": {
       "message": "The voice pack {pack} could not be generated: {error}"
     },
+    "voice_pack_gone": {
+      "message": "There is no voice pack {pack} in homedarts/voices of the media folder."
+    },
+    "voice_pack_over": {
+      "message": "The deleted voice pack {pack} is no longer there: somebody has brought it back or removed it for good by now."
+    },
+    "voice_pack_speaks": {
+      "message": "The voice pack {pack} is being recorded. Stop the recording first, or wait until it is done."
+    },
+    "voice_pack_link": {
+      "message": "The voice pack {pack} is a link to a folder elsewhere, so it stays. Remove the link yourself if you want it gone."
+    },
+    "voice_pack_taken": {
+      "message": "There is a new voice pack {pack} by now. Delete that one first, then this one can come back."
+    },
+    "voice_pack_stuck": {
+      "message": "The folder of the voice pack {pack} stays as it is, because it can't be moved or removed: {error}"
+    },
     "voice_pack_limit": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest waits until you record again, next month or with a higher limit."
     },
@@ -2062,6 +2080,16 @@
         "limit": {
           "name": "Limit",
           "description": "Optional, for an engine that may cost, such as ElevenLabs. How many characters it may say in a month, with all its voices. A limit that is set already holds as well, and 0 records nothing."
+        }
+      }
+    },
+    "delete_voice_pack": {
+      "name": "Delete voice pack",
+      "description": "Deletes a voice pack from homedarts/voices of the media folder, with whatever is in it, also files of your own. It can come back in the settings of the caller for 30 days, and is gone for good after that. The scoreboards that use it speak with the browser's voice from then on. A pack that is being recorded stays. For administrators; automations can use it, too.",
+      "fields": {
+        "pack": {
+          "name": "Voice pack",
+          "description": "The name of the pack, a folder in homedarts/voices of the media folder, for example piper-en."
         }
       }
     },

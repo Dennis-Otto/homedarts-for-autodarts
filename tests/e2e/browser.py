@@ -6088,6 +6088,7 @@ def better_voice(browser: Browser) -> None:
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     names_ahead(page, voice, pack)
     grows(page, voice)
+    voice_returns(voice, pack)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
@@ -6160,6 +6161,22 @@ def grows(page: Page, voice: Locator) -> None:
     )
     check(voice.locator(".error").count() == 0, "The settings show an error")
     page.evaluate(REMOVE_VOICE, entry)
+
+
+def voice_returns(voice: Locator, pack: str) -> None:
+    """A voice goes after a question, and comes back with everything that was in it."""
+    row = voice.locator(".voice", has_text=pack)
+    before = row.locator("small").inner_text()
+    row.locator("[data-do=_askDelete]").click()
+    question = voice.locator(".box[role=group]")
+    expect(question).to_contain_text(f"Delete {pack}, ")
+    question.locator("[data-do=_delete]").click()
+    gone = voice.locator(".engine", has_text=pack)
+    expect(gone).to_contain_text("gone for good on")
+    expect(row).to_have_count(0)
+    gone.locator("[data-do=_restore]").click()
+    expect(row.locator("small")).to_have_text(before)
+    expect(gone).to_have_count(0)
 
 
 def light_theme(browser: Browser) -> None:

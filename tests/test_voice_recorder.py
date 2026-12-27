@@ -43,8 +43,10 @@ from custom_components.homedarts.sayings import (
 from .local_helpers import setup_local, until
 from .test_voices import (
     ENGINE,
+    OWN,
     SOUNDS,
     Engine,
+    content_of,
     folders,
     generate,
     recipe_of,
@@ -304,13 +306,16 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
-    complete = {"missing": 0, "own": 0, "budget": None, "refused": False}
+    complete = {"missing": 0, "own": 0, "aside": 0, "budget": None, "refused": False}
     complete |= {"voice_refused": None, "until": None}
-    assert (await ask(client, "voice_packs"))["result"] == {
+    listed = (await ask(client, "voice_packs"))["result"]
+    assert all(one.pop("size") for one in listed["packs"])
+    assert listed == {
         "packs": [
             {"pack": PACK, "sounds": total, "recorded": True} | complete,
             {"pack": "russ-bray", "sounds": 2, "recorded": False} | complete,
-        ]
+        ],
+        "deleted": [],
     }
 
 
@@ -530,7 +535,7 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     client = await hass_ws_client(hass)
     answer = await ask(client, "record_voice", language="en", voice=VOICE)
     assert answer["error"]["message"].startswith("Home Assistant has no media folder")
-    assert (await ask(client, "voice_packs"))["result"] == {"packs": []}
+    assert (await ask(client, "voice_packs"))["result"] == {"packs": [], "deleted": []}
     assert await voices.async_mark(hass, PACK) is None
     await voice_recorder.async_keep_packs(hass)
     said = [{"language": "en", "voice": None, "name": None}]
@@ -538,7 +543,7 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     assert "recorded" not in said[0]
     # Nor before the first pack.
     hass.config.media_dirs = {"local": str(board.folder / "nowhere")}
-    assert (await ask(client, "voice_packs"))["result"] == {"packs": []}
+    assert (await ask(client, "voice_packs"))["result"] == {"packs": [], "deleted": []}
 
 
 @pytest.mark.expected_errors
@@ -729,6 +734,18 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
     assert before["180"][0].endswith("180.mp3")
     assert after["t20"][0].split("?")[0].endswith("t20.wav") and "?" in after["t20"][0]
+
+
+async def test_a_pack_recorded_anew_in_the_settings_keeps_every_file_of_ones_own(
+    hass, hass_ws_client, board, engine
+):
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = recorded(board.folder / PACK, *OWN)
+    before = content_of(pack, OWN)
+    engine.rendered.clear()
+    assert (await record(hass, client, voice=VOICE))["state"] == "done"
+    assert engine.rendered and content_of(pack, OWN) == before
 
 
 async def test_a_pack_of_2_20_gets_the_moods_of_its_voice_with_a_tap(

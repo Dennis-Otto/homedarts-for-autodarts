@@ -32,6 +32,7 @@ from .bot import ADAPTIVE, FIGURES, OFF, valid_level
 from .calls import speaks
 from .const import DOMAIN, LANGUAGES
 from .cricket import CRICKET_GAMES
+from .deleted_packs import async_delete_pack
 from .export import EXPORT_CONTENTS, EXPORT_FORMATS, async_export
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import KEPT_HIGHLIGHTS, MAX_KEPT, async_save_highlight
@@ -120,6 +121,7 @@ SERVICE_UNDO_VISIT = "undo_visit"
 SERVICE_SAVE_HIGHLIGHT = "save_highlight"
 SERVICE_VOICE_SOUND = "voice_sound"
 SERVICE_GENERATE_VOICE_PACK = "generate_voice_pack"
+SERVICE_DELETE_VOICE_PACK = "delete_voice_pack"
 
 
 # The longest bed name an error message repeats.
@@ -1189,6 +1191,20 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_GENERATE_VOICE_PACK,
         generate_voice_pack,
         schema=GENERATE_VOICE_PACK_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    # It takes a pack away from every scoreboard, so it is for administrators, too.
+    async def delete_voice_pack(call: ServiceCall) -> ServiceResponse:
+        deleted = await async_delete_pack(hass, call.data["pack"])
+        return deleted if call.return_response else None
+
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        SERVICE_DELETE_VOICE_PACK,
+        delete_voice_pack,
+        schema=vol.Schema({vol.Required("pack"): PACK}),
         supports_response=SupportsResponse.OPTIONAL,
     )
 

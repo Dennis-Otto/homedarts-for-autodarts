@@ -1101,6 +1101,24 @@
     "voice_pack_failed": {
       "message": "Het stempakket {pack} kon niet worden gemaakt: {error}"
     },
+    "voice_pack_gone": {
+      "message": "Er is geen stempakket {pack} in homedarts/voices van de mediamap."
+    },
+    "voice_pack_over": {
+      "message": "Het verwijderde stempakket {pack} is er niet meer: iemand heeft het inmiddels teruggehaald of voorgoed verwijderd."
+    },
+    "voice_pack_speaks": {
+      "message": "Het stempakket {pack} wordt net opgenomen. Stop eerst de opname, of wacht tot die klaar is."
+    },
+    "voice_pack_link": {
+      "message": "Het stempakket {pack} is een link naar een map ergens anders, dus het blijft. Verwijder de link zelf als het weg moet."
+    },
+    "voice_pack_taken": {
+      "message": "Er is inmiddels een nieuw stempakket {pack}. Verwijder dat eerst, dan kan dit terugkomen."
+    },
+    "voice_pack_stuck": {
+      "message": "De map van het stempakket {pack} blijft zoals hij is, want hij kan niet worden verplaatst of verwijderd: {error}"
+    },
     "voice_pack_limit": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt, volgende maand of met een hogere limiet."
     },
@@ -2062,6 +2080,16 @@
         "limit": {
           "name": "Limiet",
           "description": "Optioneel, voor een engine die geld kan kosten, zoals ElevenLabs. Hoeveel tekens hij in een maand mag zeggen, met al zijn stemmen. Een limiet die er al is geldt ook, en bij 0 wordt niets opgenomen."
+        }
+      }
+    },
+    "delete_voice_pack": {
+      "name": "Stempakket verwijderen",
+      "description": "Verwijdert een stempakket uit homedarts/voices van de mediamap, met alles wat erin zit, ook je eigen bestanden. In de instellingen van de caller kun je het 30 dagen lang terughalen, daarna is het voorgoed weg. De scoreborden die het gebruiken, spreken dan met de stem van de browser. Een pakket dat net wordt opgenomen, blijft. Alleen voor beheerders; automatiseringen kunnen de actie ook gebruiken.",
+      "fields": {
+        "pack": {
+          "name": "Stempakket",
+          "description": "De naam van het pakket, een map in homedarts/voices van de mediamap, bijvoorbeeld piper-nl."
         }
       }
     },

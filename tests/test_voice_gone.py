@@ -39,7 +39,7 @@ from .test_voice_recorder import (
     told,  # noqa: F401
 )
 from .test_voice_takes import said, take
-from .test_voices import generate, recipe_of, words
+from .test_voices import OWN, content_of, generate, recipe_of, recorded, words
 
 KNOWN, MODEL = Voice(ELEVEN, "de", "b1"), "eleven_v4"
 # While ElevenLabs still has its default voices, and once it has switched them off.
@@ -486,6 +486,23 @@ async def test_another_voice_deletes_nothing_before_it_speaks(
     assert recipe_of(pack)["voice"] == "a1"
     assert "names" not in json.loads((pack / MARK).read_text("utf-8"))
     assert words(pack).keys() == (kept[1].keys() - set(kept[2].values())) | {"alex"}
+
+
+@pytest.mark.usefixtures("client", "told")
+async def test_another_voice_keeps_every_file_of_ones_own(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Also those by the name of a player, whose recorded name goes with the voice of before."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget=ALLOWS)
+    pack = recorded(board.folder / PACK, *OWN)
+    before = content_of(pack, OWN)
+    await generate(hass, tts_entity=ELEVEN, language="de", voice="a1", pack=PACK)
+    assert recipe_of(pack)["voice"] == "a1"
+    assert content_of(pack, OWN) == before
 
 
 @pytest.mark.usefixtures("client")

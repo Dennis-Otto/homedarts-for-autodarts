@@ -16,10 +16,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import engines, voice_recorder, voices
 from custom_components.homedarts.const import DOMAIN
+from custom_components.homedarts.deleted_packs import async_delete_pack, async_pack_use
 from custom_components.homedarts.moods import Mood
 from custom_components.homedarts.pack_calls import Call
 from custom_components.homedarts.pack_files import MARK, Voice
@@ -27,6 +29,7 @@ from custom_components.homedarts.pack_recording import (
     Performer,
     async_complete_voice_pack,
 )
+from custom_components.homedarts.pack_use import RECORDS
 from custom_components.homedarts.voice_budget import (
     BOOKS,
     STANDARD,
@@ -695,6 +698,54 @@ async def test_the_action_and_the_settings_pay_for_a_pack_once(
     await generate(hass, **ACTION | {"feeling": "sober"})
     await generate(hass, **ACTION | {"feeling": "sober"})
     assert 0 < len(engine.rendered) < SOUNDS
+
+
+@pytest.mark.usefixtures("seconds", "few")
+async def test_whoever_deletes_a_voice_hears_what_it_would_cost_again(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """An automation that recorded it for nothing, as it was there, pays for it again."""
+    settings = await hass_ws_client(hass)
+    limit = allows(100_000)
+    await record(hass, settings, voice=VOICE, budget=limit)
+    record_it = {"action": RECORDS, "data": ACTION}
+    speak = {
+        "action": "homedarts.voice_sound",
+        "data": {"pack": "show", "keys": ["180"]},
+        "response_variable": "sound",
+    }
+    automations = [
+        {
+            "alias": alias,
+            "triggers": [{"trigger": "event", "event_type": "night"}],
+            "actions": [{"parallel": [step]}],
+        }
+        for alias, step in (("Nights", record_it), ("Caller", speak))
+    ]
+    assert await async_setup_component(hass, "automation", {"automation": automations})
+    await hass.async_block_till_done()
+    first = await generate(hass, **ACTION)
+    use = await async_pack_use(hass, "show")
+    assert (use["automations"], use["records"]) == (["Caller"], ["Nights"])
+    assert use["again"] == first["characters"] > 0
+    # While the pack is there, it costs nothing, and after deleting what was said.
+    assert (await generate(hass, **ACTION))["characters"] == 0
+    before = await spent(hass)
+    await async_delete_pack(hass, "show")
+    assert await spent(hass) == before
+    said = said_in_all(client, engine)
+    hass.bus.async_fire("night")
+    await until(lambda: (board.folder / "show").is_dir())
+    await until(lambda: not voice_recorder.recording(hass), seconds=60)
+    assert said_in_all(client, engine) - said == await spent(hass) - before
+    assert await spent(hass) - before == use["again"]
+    # One of the settings has the names as well.
+    paid = (await async_pack_use(hass, PACK))["again"]
+    assert paid > (await async_pack_use(hass, "show"))["again"]
 
 
 async def test_the_action_with_another_voice_leaves_nothing_of_the_one_before(

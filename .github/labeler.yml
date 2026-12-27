@@ -125,6 +125,7 @@
           - custom_components/homedarts/frontend/**
           - custom_components/homedarts/borrowed.py
           - custom_components/homedarts/card*.py
+          - custom_components/homedarts/deleted_packs.py
           - custom_components/homedarts/elevenlabs.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py

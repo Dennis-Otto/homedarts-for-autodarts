@@ -37,6 +37,9 @@ from .pack_files import AUDIO_TYPES, Mark, pack_sounds, read_mark
 # The folder of the voice packs inside the media directory.
 VOICES = Path("homedarts", "voices")
 PACK_LENGTH = 64
+# The most bytes of its name: a file system takes 255, also with what a recording or deleting
+# adds, and a letter may be four.
+PACK_BYTES = 200
 # A folder name of letters, digits, spaces, dots, dashes and underscores, that
 # starts and ends with a letter or a digit. Home Assistant serves no file of a
 # media folder whose path holds .., so a pack name has none either.
@@ -54,7 +57,13 @@ def printable(text: str) -> str:
 
 def valid_pack(pack: str) -> bool:
     """A plain folder name, nothing that leads elsewhere."""
-    return PACK_NAME.fullmatch(pack) is not None
+    return PACK_NAME.fullmatch(pack) is not None and len(pack.encode()) <= PACK_BYTES
+
+
+def shortened(pack: str, room: int) -> str:
+    """As much of a name as a folder can have, with room for so many characters more."""
+    kept = pack[: PACK_LENGTH - room].encode()[: PACK_BYTES - room]
+    return kept.decode(errors="ignore")
 
 
 def voice_folder(hass: HomeAssistant) -> tuple[str, Path] | None:

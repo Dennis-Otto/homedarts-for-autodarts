@@ -16,6 +16,7 @@ import os
 import re
 from collections import Counter
 from collections.abc import Container, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path, PurePath
@@ -241,6 +242,20 @@ def pack_sounds(folder: Path, home: str) -> dict[str, list[str]] | None:
     return sounds
 
 
+def pack_size(folder: Path) -> int | None:
+    """What a pack takes on the disk, in bytes, with whatever is in it; None for a link, as
+    that pack is elsewhere. Runs in the executor."""
+    if folder.is_symlink():
+        return None
+    size = 0
+    for top, _, files in os.walk(folder):
+        for name in files:
+            # One that a recording replaces meanwhile is gone.
+            with suppress(OSError):
+                size += os.lstat(os.path.join(top, name)).st_size
+    return size
+
+
 def recorded_files(sounds: Mapping[str, list[str]]) -> set[str]:
     """The names of the sounds in the pack itself, without their type: a recording puts
     none into a folder."""
@@ -250,6 +265,30 @@ def recorded_files(sounds: Mapping[str, list[str]]) -> set[str]:
         for file in files
         if "/" not in file
     }
+
+
+def others_files(folder: Path, ours: Container[str]) -> tuple[int, int]:
+    """How many files of a recorded pack aren't of HomeDarts, whatever they are and also in
+    its folders, besides `ours`, the sounds of the recording without their type. And how many
+    sounds a recording has put aside, of which nobody knows whether they were somebody's own.
+    Hidden files are those of a program. Runs in the executor."""
+    own = aside = 0
+    for top, _, files in os.walk(folder):
+        seen = [name for name in files if not name.startswith(".")]
+        inside = Path(top).relative_to(folder).parts
+        if inside[:1] == (BEFORE,):
+            aside += len(seen)
+        elif inside:
+            own += len(seen)
+        else:
+            own += sum(name != RECIPE and not _of(name, ours) for name in seen)
+    return own, aside
+
+
+def _of(name: str, sounds: Container[str]) -> bool:
+    """Whether a file is one of some sounds, in whatever format, see files_of."""
+    path = PurePath(name)
+    return path.suffix in AUDIO_TYPES and path.stem in sounds
 
 
 def sound_folder(name: str) -> bool:
@@ -484,23 +523,31 @@ def files_of(folder: Path, file: str) -> list[Path]:
 def own_files(
     folder: Path, sounds: Mapping[str, Sound], replaced: Container[str]
 ) -> set[str]:
-    """The sounds of a recording in whose place somebody has put a file of their own: by
-    their size, and those about to be `replaced` by what is in them. In a pack that didn't
-    keep what it had recorded, these are the ones in another format than the rest: an
-    engine speaks everything in the same. Runs in the executor."""
+    """The sounds of a recording in whose place, or beside which, somebody has put a file of
+    their own. Runs in the executor."""
+    return {path.stem for path in own_paths(folder, sounds, replaced)}
+
+
+def own_paths(
+    folder: Path, sounds: Mapping[str, Sound], replaced: Container[str]
+) -> set[Path]:
+    """The files of somebody's own among the sounds of a recording: by their size, and those
+    about to be `replaced` by what is in them. In a pack that didn't keep what it had
+    recorded, these are the ones in another format than the rest: an engine speaks everything
+    in the same. Runs in the executor."""
     own = set()
-    formats: dict[str, str] = {}
+    formats: dict[Path, str] = {}
     for file, sound in sounds.items():
         for path in files_of(folder, file):
             if sound.audio is None:
-                formats[file] = audio_format(path)
+                formats[path] = audio_format(path)
             elif not sound.audio.endswith(f"-{path.stat().st_size}") or (
                 file in replaced and checksum(path.read_bytes()) != sound.audio
             ):
-                own.add(file)
+                own.add(path)
     if formats:
         [(usual, _)] = Counter(formats.values()).most_common(1)
-        own |= {file for file, kind in formats.items() if kind != usual}
+        own |= {path for path, kind in formats.items() if kind != usual}
     return own
 
 

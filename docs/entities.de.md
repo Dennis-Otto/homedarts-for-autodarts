@@ -852,7 +852,7 @@ Im Einzelnen:
 
 ## Aktionen
 
-Mit den Aktionen kann jeder angemeldete Benutzer spielen. `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.link_player`, `homedarts.unlink_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.save_highlight` und `homedarts.generate_voice_pack` ändern die Daten der Spieler, geben sie heraus oder schreiben Dateien und sind Administratoren vorbehalten: Ein Benutzer ohne Administratorrechte, etwa der eines Wandtablets, bekommt eine Fehlermeldung. Automationen führen sie aus, ebenso Skripte, die ein Administrator oder eine Automation startet.
+Mit den Aktionen kann jeder angemeldete Benutzer spielen. `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.link_player`, `homedarts.unlink_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.save_highlight`, `homedarts.generate_voice_pack` und `homedarts.delete_voice_pack` ändern die Daten der Spieler, geben sie heraus oder schreiben oder löschen Dateien und sind Administratoren vorbehalten: Ein Benutzer ohne Administratorrechte, etwa der eines Wandtablets, bekommt eine Fehlermeldung. Automationen führen sie aus, ebenso Skripte, die ein Administrator oder eine Automation startet.
 
 ### Übungsspiel starten: `homedarts.start_game`
 
@@ -1282,6 +1282,24 @@ data:
 Das Pack hat die Punkte `0`, gesagt als „Keine Punkte“, bis `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` bis `yr_170` und jeden Dart für den Dart caller: `s1` bis `s20`, `d1` bis `d20`, `t1` bis `t20`, `bull`, `bullseye` und `outside` sowie `bs_target_is` und `bs_any_double` für die Ziele der Trainings- und Partyspiele, dazu [die Ansagen, für die darts-caller keine Datei hat](scoreboard.de.md#voice-packs). Die Namen von Spielern hat nur ein Pack aus [den Einstellungen des Callers](scoreboard.de.md#eine-bessere-stimme), die auch die Engines zur Wahl stellen. Es dauert so lange, wie die Engine für so viele kurze Sätze braucht, einige Minuten. Es wird immer nur ein Pack aufgenommen; ein zweiter Aufruf in der Zeit wird abgelehnt. Die Sounds entstehen neben dem Pack und ersetzen es erst, wenn alle fertig sind, sodass ein Pack, das mittendrin scheitert, das vorige lässt, wie es war. Die Aktion ersetzt nur ein Pack, das sie selbst aufgenommen hat, und Dateien, die jemand dort hineingelegt hat, bleiben darin: Ein Ordner dieses Namens mit anderen Dateien, etwa ein Pack von darts-caller, bleibt, wie er ist, und die Aktion bittet um einen anderen Namen.
 
 **Antwort:** Mit `response_variable` ist `pack` der Name des Packs, `folder` sein Ordner und `sounds` die Zahl seiner Sounds. Bei einer Engine, die etwas kosten kann, ist `characters`, was die Aktion gezählt hat.
+
+### Ein Voice-Pack löschen: `homedarts.delete_voice_pack`
+
+Löscht ein [Voice-Pack](scoreboard.de.md#voice-packs) aus `homedarts/voices` des Medienordners, mit allem, was darin ist, auch deinen eigenen Dateien. [In den Einstellungen des Callers](scoreboard.de.md#eine-stimme-löschen) lässt es sich 30 Tage lang zurückholen, danach ist es endgültig weg; bis dahin braucht es seinen Platz. Nur für Administratoren; Automationen können sie ebenfalls nutzen.
+
+| Feld | Werte | Beschreibung |
+| --- | --- | --- |
+| `pack` | Ordnername | Der Ordner des Packs in `homedarts/voices` des Medienordners, etwa `piper-de`; erforderlich |
+
+```yaml
+action: homedarts.delete_voice_pack
+data:
+  pack: piper-de
+```
+
+Ein Pack, das gerade aufgenommen wird, bleibt, und die Aktion sagt es; was ein Pack von selbst bekommt, etwa der Name eines neuen Spielers, macht Platz. Auch ein Pack, das nur ein Link auf einen Ordner an anderer Stelle ist, bleibt.
+
+**Antwort:** Mit `response_variable` ist `pack` der Name des Packs, `size`, was es auf dem Speicher belegt, in Bytes, und `until`, wann es endgültig weg ist, etwa `2027-01-26T10:00:00+00:00`.
 
 ### Spieler mit einer Person verknüpfen: `homedarts.link_player`
 

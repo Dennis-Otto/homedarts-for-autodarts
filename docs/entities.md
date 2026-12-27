@@ -852,7 +852,7 @@ In detail:
 
 ## Actions
 
-Every logged-in user can play with the actions. `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.link_player`, `homedarts.unlink_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.save_highlight` and `homedarts.generate_voice_pack` change or write out the players' data or write files and are for administrators: a user who is no administrator, such as the user of a wall tablet, gets an error. Automations run them, and so do scripts that an administrator or an automation starts.
+Every logged-in user can play with the actions. `homedarts.delete_player`, `homedarts.rename_player`, `homedarts.link_player`, `homedarts.unlink_player`, `homedarts.export`, `homedarts.backup`, `homedarts.restore`, `homedarts.save_highlight`, `homedarts.generate_voice_pack` and `homedarts.delete_voice_pack` change or write out the players' data or write or delete files and are for administrators: a user who is no administrator, such as the user of a wall tablet, gets an error. Automations run them, and so do scripts that an administrator or an automation starts.
 
 ### Start a practice game: `homedarts.start_game`
 
@@ -1282,6 +1282,24 @@ data:
 The pack has the points `0`, said as "No score", to `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` to `yr_170`, and every dart for the dart caller: `s1` to `s20`, `d1` to `d20`, `t1` to `t20`, `bull`, `bullseye` and `outside`, and `bs_target_is` and `bs_any_double` for the targets of the training and party games, and [the calls that darts-caller has no file for](scoreboard.md#voice-packs). The names of players are only in a pack recorded in [the settings of the caller](scoreboard.md#a-better-voice), which list the engines to choose from. It takes as long as the engine needs for so many short sentences, a few minutes. One pack is recorded at a time; a second call meanwhile is refused. The sounds are recorded next to the pack and replace it only when all of them are done, so a pack that fails halfway leaves the one before as it was. The action replaces only a pack it recorded itself, and files that somebody has put into that one stay in it: a folder of that name with other files, such as a pack of darts-caller, stays as it is, and the action asks for another name.
 
 **Response:** with `response_variable`, `pack` is the name of the pack, `folder` its folder and `sounds` the number of its sounds. For an engine that may cost, `characters` is what the action has counted.
+
+### Delete a voice pack: `homedarts.delete_voice_pack`
+
+Deletes a [voice pack](scoreboard.md#voice-packs) from `homedarts/voices` of the media folder, with whatever is in it, also files of your own. It can come back [in the settings of the caller](scoreboard.md#delete-a-voice) for 30 days and is gone for good after that; until then, it takes its space. For administrators; automations can use it, too.
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `pack` | folder name | The folder of the pack in `homedarts/voices` of the media folder, such as `piper-en`; required |
+
+```yaml
+action: homedarts.delete_voice_pack
+data:
+  pack: piper-en
+```
+
+A pack that is being recorded stays, and the action says so; what a pack gets by itself, such as the name of a new player, steps aside. A pack that is a link to a folder elsewhere stays as well.
+
+**Response:** with `response_variable`, `pack` is the name of the pack, `size` what it takes on the disk, in bytes, and `until` when it goes for good, such as `2027-01-26T10:00:00+00:00`.
 
 ### Link a player to a person: `homedarts.link_player`
 

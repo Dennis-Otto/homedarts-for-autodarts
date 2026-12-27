@@ -486,6 +486,19 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 
 The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.
 
+### Delete a voice
+
+Each voice in the settings of the caller says how much space it takes, and administrators find **Delete** beside it. Before anything goes, the settings say what goes with it: how many files of your own are in it, also in its folders, such as walk-on songs, on which dashboards it speaks, and which automations and scripts use it. Of a voice that you pay for, they also say about how many characters recording it again would cost, or that you can't record it again: ElevenLabs [switches some voices off](#elevenlabs).
+
+An automation that records the voice itself, with the action `homedarts.generate_voice_pack`, stands apart from the others. While the voice is there, its runs cost nothing, as they record only what is missing. After you have deleted the voice, the next run records all of it again, and an engine that costs something is paid for it a second time, within the limit that you have set.
+
+- **Afterwards,** the browser's voice speaks on these screens at once, and the callers of your automations speak with their text-to-speech engine. Their settings keep the name of the voice, so everything is as before once it is back.
+- **For 30 days,** the voice stands under **Deleted**, below the others, and **Bring back** puts it back with all its files, without the names of players whom you have deleted since. While a new voice has its name, delete that one first.
+- **After that,** it is gone for good. Only days on which Home Assistant runs count, so a wrong clock or a long holiday takes no voice away. A deleted voice takes its space until then; **Delete for good** frees it at once.
+- **If you go back to an older version of HomeDarts,** it doesn't know deleted voices: each stays in `homedarts/voices` as a hidden folder such as `.piper-en.deleted-1798365600`. Rename it to `piper-en` to have the voice back, or delete the folder.
+
+A voice that is being recorded has no **Delete** until the recording ends, and one that an automation records right now stays, with the reason. A voice whose folder is only a link to a folder elsewhere stays: remove the link yourself. For an automation, there is the action [`homedarts.delete_voice_pack`](entities.md#delete-a-voice-pack-homedartsdelete_voice_pack).
+
 ## Between games: idle mode
 
 When no game runs, or a match or training game is decided, and nobody throws or taps for `idle_after` seconds (3 minutes by default), the scoreboard shows its panels in turn: the table or bracket of a tournament, the leaderboard, the personal bests of the board, today's darts towards the daily goal, the last match and a clock.

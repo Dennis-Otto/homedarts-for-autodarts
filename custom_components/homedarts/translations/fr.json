@@ -1101,6 +1101,24 @@
     "voice_pack_failed": {
       "message": "Impossible de générer le pack de voix {pack}\u00a0: {error}"
     },
+    "voice_pack_gone": {
+      "message": "Il n'y a pas de pack de voix {pack} dans homedarts/voices du dossier multimédia."
+    },
+    "voice_pack_over": {
+      "message": "Le pack de voix {pack} supprimé n'est plus là\u00a0: quelqu'un l'a récupéré ou retiré pour de bon entre-temps."
+    },
+    "voice_pack_speaks": {
+      "message": "Le pack de voix {pack} est en cours d'enregistrement. Arrêtez d'abord l'enregistrement, ou attendez qu'il soit terminé."
+    },
+    "voice_pack_link": {
+      "message": "Le pack de voix {pack} est un lien vers un dossier situé ailleurs, il reste donc. Supprimez vous-même le lien si vous n'en voulez plus."
+    },
+    "voice_pack_taken": {
+      "message": "Il y a maintenant un nouveau pack de voix {pack}. Supprimez d'abord celui-là, et celui-ci pourra revenir."
+    },
+    "voice_pack_stuck": {
+      "message": "Le dossier du pack de voix {pack} reste tel quel, car il est impossible de le déplacer ou de le supprimer : {error}"
+    },
     "voice_pack_limit": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau, le mois prochain ou avec une limite plus haute."
     },
@@ -2062,6 +2080,16 @@
         "limit": {
           "name": "Limite",
           "description": "Facultatif, pour un moteur qui peut coûter de l'argent, comme ElevenLabs. Combien de caractères il peut dire en un mois, avec toutes ses voix. Une limite déjà fixée compte aussi, et avec 0, rien n'est enregistré."
+        }
+      }
+    },
+    "delete_voice_pack": {
+      "name": "Supprimer un pack de voix",
+      "description": "Supprime un pack de voix de homedarts/voices du dossier multimédia, avec tout ce qu'il contient, vos propres fichiers compris. Il peut revenir pendant 30 jours dans les réglages de l'annonceur, puis disparaît pour de bon. Les tableaux de score qui l'utilisent parlent alors avec la voix du navigateur. Un pack en cours d'enregistrement reste. Réservée aux administrateurs ; les automatisations peuvent aussi l'utiliser.",
+      "fields": {
+        "pack": {
+          "name": "Pack de voix",
+          "description": "Le nom du pack, un dossier de homedarts/voices du dossier multimédia, par exemple piper-fr."
         }
       }
     },

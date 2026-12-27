@@ -1101,6 +1101,24 @@
     "voice_pack_failed": {
       "message": "No se ha podido generar el paquete de voz {pack}: {error}"
     },
+    "voice_pack_gone": {
+      "message": "No hay ningún paquete de voz {pack} en homedarts/voices de la carpeta multimedia."
+    },
+    "voice_pack_over": {
+      "message": "El paquete de voz {pack} eliminado ya no está: alguien lo ha recuperado o quitado para siempre entretanto."
+    },
+    "voice_pack_speaks": {
+      "message": "El paquete de voz {pack} se está grabando. Para antes la grabación o espera a que termine."
+    },
+    "voice_pack_link": {
+      "message": "El paquete de voz {pack} es un enlace a una carpeta de otro sitio, así que se queda. Quita tú el enlace si ya no lo quieres."
+    },
+    "voice_pack_taken": {
+      "message": "Ya hay un paquete de voz {pack} nuevo. Elimina primero ese y este podrá volver."
+    },
+    "voice_pack_stuck": {
+      "message": "La carpeta del paquete de voz {pack} se queda como está, porque no se puede mover ni eliminar: {error}"
+    },
     "voice_pack_limit": {
       "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto espera a que vuelvas a grabar, el mes que viene o con un límite más alto."
     },
@@ -2062,6 +2080,16 @@
         "limit": {
           "name": "Límite",
           "description": "Opcional, para un motor que puede costar dinero, como ElevenLabs. Cuántos caracteres puede decir en un mes, con todas sus voces. Un límite que ya existe también vale, y con 0 no se graba nada."
+        }
+      }
+    },
+    "delete_voice_pack": {
+      "name": "Eliminar paquete de voz",
+      "description": "Elimina un paquete de voz de homedarts/voices de la carpeta multimedia, con todo lo que contiene, también tus propios archivos. Durante 30 días puede volver en los ajustes del locutor; después desaparece para siempre. Los marcadores que lo usan hablan entonces con la voz del navegador. Un paquete que se está grabando se queda. Solo para administradores; las automatizaciones también pueden usarla.",
+      "fields": {
+        "pack": {
+          "name": "Paquete de voz",
+          "description": "El nombre del paquete, una carpeta de homedarts/voices de la carpeta multimedia, por ejemplo piper-es."
         }
       }
     },

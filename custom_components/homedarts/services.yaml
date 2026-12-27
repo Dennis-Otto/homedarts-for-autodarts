@@ -466,6 +466,14 @@ generate_voice_pack:
           step: 1
           mode: box
 
+delete_voice_pack:
+  fields:
+    pack:
+      required: true
+      example: "piper-en"
+      selector:
+        text:
+
 link_player:
   fields:
     config_entry_id:
