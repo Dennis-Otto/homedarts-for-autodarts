@@ -168,7 +168,7 @@ class BoardGames:
         self.progress = Progress()
         self.tournament = TournamentDirector()
         # The training plan on the board, which plays training games in a row.
-        self.plans = PlanRunner(now.date())
+        self.plans = PlanRunner(now.date(), self.records, self.progress)
         # The start and the end of the games, for game_started and game_ended.
         self.life = GameLifecycle()
         # The key of the board, the ID of its entry in Home Assistant, by which
@@ -218,11 +218,13 @@ class BoardGames:
         self.training.restore(saved if isinstance(saved, dict) else None)
         self.practice.restore(stored.get("practice"))
         self.records.restore(stored.get("records"))
-        self.progress.restore(stored.get("progress"), self.practice.profiles, now)
+        self.progress.restore(
+            stored.get("progress"), self.practice.profiles, now, self.records
+        )
         self.tournament.restore(stored.get("tournament"))
         self.practice.hold = self.tournament.waiting
         self.plans.day = now.date()
-        self.plans.restore(stored.get("plan"), self.practice)
+        self.plans.restore(stored.get("plan"), self.practice, now)
         self.life.restore(stored.get("lifecycle"))
         self.sayings.restore(stored.get("sayings"))
         if isinstance(saved, dict) and "lifecycle" not in saved:
@@ -441,7 +443,6 @@ class BoardGames:
         """Book the pulled darts in the practice game and the players' progress;
         with empty, the player at the board passes, see PracticeGame.finish_visit."""
         pending = self.progress.before(self.practice)
-        thrown = len(pending.booking.darts)
         # The bot's darts are nobody's training.
         if self.training.active and not bot:
             self.progress.session_visit(pending.booking)
@@ -450,7 +451,7 @@ class BoardGames:
         booked = self._booked(pending.legs_total, decided)
         events += self.progress.after(pending, self.practice, now)
         # The step of a training plan may be over, once its game booked the visit.
-        events += self._plan_moved(self.plans.booked(self.practice, thrown, now), now)
+        events += self._plan_moved(self.plans.booked(self.practice, pending, now), now)
         # A won game ends before a tournament starts its next match.
         ended = self._game_events(now)
         # A tournament takes the result once the practice game booked it; the
@@ -589,9 +590,24 @@ class BoardGames:
             **practice,
             "undo": undo,
             "plan": self.plans.snapshot(),
+            "plan_result": self._plan_result(),
             "plan_of_the_day": self.plans.offer(),
             "weak_spot": self._weak_spot(),
         }
+
+    def _plan_result(self) -> dict[str, Any] | None:
+        """What the last training plan brought, with the days in a row on which its
+        player, or without a name anybody, has trained."""
+        result, today = self.plans.result, self.plans.day
+        if result is None:
+            return None
+        name = result["player"]
+        streak = (
+            self.progress.streak_of(name, today)
+            if name
+            else self.records.snapshot(today)["streak"]
+        )
+        return {**result, "streak": streak}
 
     def _weak_spot(self) -> dict[str, Any] | None:
         """The training for the weakest skill of whoever practised alone last, which
@@ -1046,6 +1062,7 @@ class BoardGames:
             self.practice.forget(name)
             self.records.forget(name)
             self.progress.forget(name)
+            self.plans.rename(name, None)
             self._reports.forget(name)
             self.sayings.spare(name, False)
         return deleted
@@ -1077,6 +1094,7 @@ class BoardGames:
         merged = profiles.rename(old, spelled) is True
         self.tournament.rename(old, spelled)
         self.progress.rename(old, spelled, profiles, now)
+        self.plans.rename(old, spelled)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
         self.sayings.rename(old, spelled)

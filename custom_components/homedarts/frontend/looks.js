@@ -25,7 +25,7 @@ import {
   worthText,
   worthView,
 } from "./games.js";
-import { planName } from "./plans.js";
+import { planName, planOfferWords, planResultWords } from "./plans.js";
 
 const LOOK_TOOLS = {
   aimBeds,
@@ -52,6 +52,8 @@ const LOOK_TOOLS = {
   over,
   pageText,
   planName,
+  planOfferWords,
+  planResultWords,
   styles,
   targetText,
   tileWords,

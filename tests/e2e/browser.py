@@ -4505,6 +4505,89 @@ def party_fun(browser: Browser) -> None:
         page.close()
 
 
+# The rows of the result of a training plan, whether all of it stands in its card, whether its
+# buttons are in sight, and whether no game has a smaller name than the line below it.
+PLAN_RESULT = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const table = root.querySelector('.plan-result');
+  if (!table) return null;
+  const words = (element) => [...element.childNodes].map((node) => node.textContent.trim());
+  const box = table.getBoundingClientRect();
+  const card = root.querySelector('.scoreboard').getBoundingClientRect();
+  const size = (element) => parseFloat(getComputedStyle(element).fontSize);
+  return {{
+    said: root.querySelector('.banner').textContent.trim(),
+    rows: [...table.rows].map((row) => [...row.cells].map((cell) => words(cell).filter(Boolean))),
+    fits: box.left >= card.left && box.right <= card.right && table.scrollWidth <= table.clientWidth,
+    taps: [...root.querySelectorAll('.idle-actions button')].every((button) => button.getBoundingClientRect().bottom <= innerHeight),
+    names: [...table.querySelectorAll('th')].every((name) => size(name) > size(name.querySelector('small'))),
+  }};
+}}
+"""
+
+
+def training_plan(browser: Browser) -> None:
+    """A training plan of two steps, twice: the scoreboard says how each went and which was
+    better than ever, until somebody closes it or the next dart lands."""
+    tablet = browser.new_page(locale="de-DE", viewport={"width": 1280, "height": 800})
+    phone = browser.new_page(locale="de-DE", viewport={"width": 390, "height": 844})
+    lying = browser.new_page(locale="de-DE", viewport={"width": 640, "height": 320})
+    pages = [tablet, phone, lying]
+    for page in pages:
+        page.add_init_script(CAPTURE_ERRORS)
+        page.goto(f"{HA}/homedarts-auto/scoreboard")
+        page.locator("homedarts-scoreboard-card .scoreboard").wait_for(timeout=30000)
+    steps = [{"drill": "singles", "rounds": 1}, {"drill": "treble_20", "rounds": 1}]
+    plan = {"name": "Feierabend", "player": "Alex", "steps": steps}
+
+    def played(*visits: list[dict]) -> list[dict]:
+        tablet.evaluate(CALL_ACTION, ["start_plan", plan])
+        for page in pages:
+            page.locator("homedarts-scoreboard-card .plan-buttons").wait_for()
+        for darts in visits:
+            for count in range(1, 4):
+                control({"event": "Throw detected", "throws": darts[:count]})
+            control({"status": "Takeout in progress", "event": "Takeout started"})
+            control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        found = []
+        for page in pages:
+            page.locator("homedarts-scoreboard-card .plan-result").wait_for()
+            found.append(page.evaluate(PLAN_RESULT))
+        check(all(one["fits"] for one in found), f"It stands over the edge: {found}")
+        check(all(one["taps"] for one in found), f"A button is out of sight: {found}")
+        check(all(one["names"] for one in found), f"A name is too small: {found}")
+        said = {one["said"] for one in found}
+        check(said == {"Alex hat das Training geschafft!"}, f"What it says: {said}")
+        same = all(one["rows"] == found[0]["rows"] for one in found)
+        check(same, f"Several results: {found}")
+        return found[0]["rows"]
+
+    rows = played([SINGLE_1] * 3, [T20, T1, T1])
+    # Alex may have played the two games before, but never these steps.
+    check(
+        all(row[2] in ([], ["Zum ersten Mal"]) for row in rows),
+        f"The first result of a plan: {rows}",
+    )
+    rows = played([SINGLE_1, T20, T20], [T20] * 3)
+    check(
+        [row[2] for row in rows] == [["Bestwert 3"], ["Neuer Rekord", "vorher 66"]],
+        f"The second result of a plan: {rows}",
+    )
+    # Closed on one screen, it stays on the other until the next dart.
+    tablet.locator("homedarts-scoreboard-card .plan-close").click()
+    tablet.wait_for_function(f"() => ({PLAN_RESULT})() === null", timeout=2000)
+    check(phone.evaluate(PLAN_RESULT) is not None, "It closed on the other screen")
+    control({"event": "Throw detected", "throws": [T20]})
+    phone.wait_for_function(f"() => ({PLAN_RESULT})() === null", timeout=5000)
+    control({"status": "Takeout in progress", "event": "Takeout started"})
+    control({"status": "Throw", "event": "Takeout finished", "throws": []})
+    errors = [error for page in pages for error in page_errors(page, [])]
+    check(not errors, f"Console problems: {errors}")
+    for page in pages:
+        page.close()
+
+
 def strategy(browser: Browser) -> None:
     """The generated dashboard shows each card in its view."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
@@ -5688,6 +5771,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("sayings of the caller", 1, lambda: sayings(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
+        Step("training plan", 1, lambda: training_plan(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(
             "correcting with the keypad and the bot", 1, lambda: play_comfort(browser)

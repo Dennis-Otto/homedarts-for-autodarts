@@ -7,13 +7,13 @@
  * card (show/stage.js), which asks celebrate() for it.
  */
 
-import { changeOf, changesTo, lastTold } from "./change.js";
+import { calmChange, changeOf, changesTo, lastTold } from "./change.js";
 import { paint, readColors, schemeOf } from "./colors.js";
 import { helpers, helpersWith, livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
 import { CALM_CSS, filmOf, momentOf } from "./moment.js";
 import { settingsOf } from "./settings.js";
-import { skinState } from "./state.js";
+import { planState, skinState } from "./state.js";
 
 // The entities of the board come one by one: after this many milliseconds, one of the two
 // that tell a dart comes alone.
@@ -137,7 +137,7 @@ export class Look {
     if (registry.off) return null;
     if (!skin) return registry.sought.get(id)?.trouble ?? null;
     if (skin.trouble) return skin.trouble;
-    return middle && !this.stage && skin.failures.has(kindOf(middle.data.view)) ? "failed" : null;
+    return middle && !this.stage && skin.failures.has(kindOf(middle)) ? "failed" : null;
   }
 
   // One quiet line below the header says so, once for each page and never in the middle of a visit. A
@@ -274,7 +274,7 @@ export class Look {
   dress(skin) {
     const colors = skin?.parts?.colors;
     if (typeof colors !== "function") this.wear(skin, colors);
-    else if (!this.middle || !skin.parts.scenes?.game) this.wear(skin, this.colorless(skin));
+    else if (this.middle?.scene !== "game" || !skin.parts.scenes?.game) this.wear(skin, this.colorless(skin));
     else if (!this.scheme) this.wear(skin, null);
   }
 
@@ -502,8 +502,8 @@ export class Look {
     const { skin, middle, registry } = this;
     this.dress(skin);
     if (!skin ? !registry.off : !skin.parts && !skin.trouble) return this.wait();
-    const scene = skin?.trouble ? undefined : skin?.parts.scenes?.game;
-    const kind = kindOf(middle.data.view);
+    const scene = skin?.trouble ? undefined : skin?.parts.scenes?.[middle.scene];
+    const kind = kindOf(middle);
     if (!scene || registry.gaveUp(skin, kind)) return this.standard();
     if (!this.host.isConnected) return middle.empty();
     if (!this.size) this.build(skin);
@@ -549,7 +549,7 @@ export class Look {
   }
 
   input(said = this.middle) {
-    const { card, host, size } = this;
+    const { card, host } = this;
     const { data, ui, pad } = said;
     const { plan } = data.view;
     return {
@@ -560,21 +560,32 @@ export class Look {
       planName: plan ? card.planName(plan, ui) : null,
       tournament: data.label,
       board: { name: host._deviceName(), status: host._status()[0], byHand: host._manualBoard() },
-      room: {
-        width: 0,
-        height: 0,
-        ...size,
-        keypad: pad ? (pad.board ? "board" : "keys") : null,
-        screen: card.onCast() ? "cast" : host._fullscreen ? "full" : "card",
-        preview: host.preview,
-      },
+      room: this.place(pad),
+    };
+  }
+
+  place(pad) {
+    const { card, host, size } = this;
+    return {
+      width: 0,
+      height: 0,
+      ...size,
+      keypad: pad ? (pad.board ? "board" : "keys") : null,
+      screen: card.onCast() ? "cast" : host._fullscreen ? "full" : "card",
+      preview: host.preview,
     };
   }
 
   // The state now. A shape that follows it gives the scene another size, which is part of it.
   make(skin, ui) {
-    const made = skinState(this.card, this.input());
     const { shape } = skin.parts;
+    const { scene, data } = this.middle;
+    if (scene === "planResult") {
+      // A shape that follows the game has none to follow.
+      if (this.stage && typeof shape === "function") this.shape(null);
+      return { state: planState(this.card, { ...data, ui: this.middle.ui, room: this.place(null) }), told: [] };
+    }
+    const made = skinState(this.card, this.input());
     if (!made || typeof shape !== "function") return made;
     if (!this.stage) this.build(skin);
     const { width, height } = this.size;
@@ -590,7 +601,8 @@ export class Look {
   // Draws a state, or says that this game looks standard.
   scene(skin, scene, { state, told }, ui, text) {
     const { colors } = skin.parts;
-    if (typeof colors === "function") this.wear(skin, this.asked(colors, state, ui));
+    const game = state.scene === "game";
+    if (game && typeof colors === "function") this.wear(skin, this.asked(colors, state, ui));
     const drawing = scene(state, ui);
     if (drawing === null) return false;
     if (!(drawing instanceof Html) && typeof drawing?.mount !== "function") throw new TypeError(nonsense(drawing));
@@ -610,7 +622,10 @@ export class Look {
       const { eye } = this.living;
       const still = ui.motion === "reduced" || document.hidden || eye.away;
       const known = fresh ? null : before;
-      const steps = changesTo(known, state, { told, seen: this.seen, settings: facts !== shown?.facts, still });
+      const settings = facts !== shown?.facts;
+      const steps = game
+        ? changesTo(known, state, { told, seen: this.seen, settings, still })
+        : [{ state, change: calmChange(known, state, settings) }];
       this.living.drawn = false;
       for (const step of steps) this.living.live.update(step.state, step.change, this.living.ui);
       if (eye.away) eye.once();
@@ -633,6 +648,7 @@ export class Look {
     // Whether it is scrolled away, and a way to one picture there, see livingHelpers().
     const eye = { away: false, flush: () => this.flush() };
     const living = { scene, ended, sounds, eye, live: null };
+    const kind = kindOf(this.middle);
     this.living = living;
     const run = (action) => {
       try {
@@ -641,7 +657,7 @@ export class Look {
         living.drawn = true;
         return this.registry.guarded(skin, action);
       } catch (error) {
-        this.registry.failed(skin, state.game.kind, error);
+        this.registry.failed(skin, kind, error);
         this.refused = this.shown.text;
         this.standard();
         return false;
@@ -749,7 +765,11 @@ function highlightOf({ id, seat, points, checkout, label, film }, made) {
   return player && Object.freeze({ id, type: "highlight", player, points, checkout, label, film });
 }
 
-const kindOf = ({ drill, bullOff, cricket, party }) => (bullOff ? "bull_off" : ((drill ?? cricket ?? party)?.kind ?? "x01"));
+function kindOf({ scene, data }) {
+  const { drill, bullOff, cricket, party } = data.view;
+  if (scene !== "game") return scene;
+  return bullOff ? "bull_off" : ((drill ?? cricket ?? party)?.kind ?? "x01");
+}
 
 // What to do about something that a scene must not return.
 function nonsense(drawing) {

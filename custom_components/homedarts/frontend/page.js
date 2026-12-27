@@ -200,6 +200,13 @@ export function chooseKeypad(deviceId, shown) {
   window.dispatchEvent(new CustomEvent("homedarts-keypad", { detail: deviceId }));
 }
 
+// The result of a training plan that somebody closed on this screen, by board: the moment when the
+// plan ended. Home Assistant builds a dashboard anew at any time, and a closed result stays closed.
+const planKey = (deviceId) => `homedarts-plan-closed-${deviceId}`;
+
+export const closedPlan = (deviceId) => keptHere(planKey(deviceId));
+export const closePlan = (deviceId, ended) => keepHere(planKey(deviceId), ended);
+
 // The controls of the scoreboard, whose taps never count as a double tap that leaves
 // full screen: the keypad, the darts of the visit, the new game screen and its fields.
 export const FULLSCREEN_CONTROLS = "button, a, input, select, textarea, label, [role=button], .tappable, .pad-area, .loupe";

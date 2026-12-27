@@ -41,6 +41,7 @@ TO_REDACT = {
     "plan_of_the_day",
     # The name of a player and how well they play.
     "weak_spot",
+    "plan_result",
 }
 
 

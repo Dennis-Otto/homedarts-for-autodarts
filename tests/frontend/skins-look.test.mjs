@@ -6,12 +6,13 @@ import { beforeEach, mock, test } from "node:test";
 
 import { $, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 import { browser, frame, ISSUES, look, media, observers, resize, wishes } from "./skins-browser.mjs";
-import { MOMENTS, recorded, throwsOf } from "./skins.mjs";
+import { MOMENTS, PLAN_RESULT, recorded, throwsOf } from "./skins.mjs";
 
 const { registry, register } = look;
 const said = [];
 for (const kind of ["info", "warn"]) mock.method(console, kind, (words) => said.push(words));
 beforeEach(() => {
+  window.localStorage.clear();
   said.length = 0;
   resize(800, 450);
 });
@@ -610,6 +611,70 @@ test("colors hold for the whole card, and only what a color is", async () => {
     await settle();
     assert.match(said.join(), words);
   }
+});
+
+const planned = (result = PLAN_RESULT) => ({
+  ...NOTHING,
+  "sensor.practice_remaining": { state: "unknown", attributes: { plan_result: result } },
+  "sensor.local_visit_score": { state: "0", attributes: { throws: [], recent_visits: [] } },
+});
+
+test("a scene of its own draws the result of a training plan, with the buttons of the card below it", async () => {
+  const planResult = ({ note, steps, room }, ui) => ui.html`<b>${note} ${steps.length} ${room.width}</b>`;
+  const asked = [];
+  const colors = (state) => asked.push(state) && { accent: "gold" };
+  const card = play(register({ colors, shape: () => ({ narrow: 0.5 }), scenes: { game: () => ({ html: "" }), planResult } }), planned());
+  await settle();
+  assert.equal(inScene(card), "<b>Alex has done the training! 2 800</b>");
+  // The colors of a skin get no state, as with every surface but the game.
+  assert.deepEqual(asked, [null]);
+  assert.match($(card, ".scene-buttons").innerHTML, /data-plan="close"/);
+  assert.match(text(card, ".main > .visually-hidden"), /Doubles training.*18/);
+  // Closed, the board without a game shows as ever.
+  $(card, ".plan-close").click();
+  assert.equal(scene(card), null);
+  assert.notEqual($(card, ".single"), null);
+});
+
+test("without its scene, or where that fails, the result of a plan looks standard", async () => {
+  const game = (_, ui) => ui.html`<i></i>`;
+  const failing = () => {
+    throw new Error("no plan");
+  };
+  for (const planResult of [undefined, () => null, failing]) {
+    const card = play(register({ scenes: { game, ...(planResult ? { planResult } : {}) } }), planned());
+    await settle();
+    assert.equal(scene(card), null);
+    assert.notEqual($(card, ".plan-result"), null);
+  }
+  assert.match(said.join(), /planResult.*no plan/);
+});
+
+test("a living scene goes from the game to the result of a plan and hears of what changes there", async () => {
+  const seen = [];
+  const living = (name) => ({
+    mount: (root, state) => {
+      seen.push(`${name} ${state.scene}`);
+      return { update: (now, { cause, events, before, animate }) => seen.push([now.scene, cause, events.length, before === null, animate]) };
+    },
+  });
+  const [game, planResult] = [living("game"), living("plan")];
+  const card = play(register({ shape: () => null, scenes: { game: () => game, planResult: () => planResult } }));
+  await settle();
+  next(card, planned());
+  assert.deepEqual(seen.splice(0), ["game game", ["game", "first", 0, true, false], "plan planResult", ["planResult", "first", 0, true, false]]);
+  next(card, planned({ ...PLAN_RESULT, streak: 4 }));
+  resize(400, 300);
+  frame();
+  wishes.reduce = true;
+  card._update();
+  frame();
+  wishes.reduce = false;
+  assert.deepEqual(seen, [
+    ["planResult", "other", 0, true, false],
+    ["planResult", "size", 0, true, false],
+    ["planResult", "settings", 0, true, false],
+  ]);
 });
 
 test("a scene knows whether it lies on light or dark, however a color is written", async () => {

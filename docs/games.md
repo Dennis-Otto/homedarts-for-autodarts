@@ -665,6 +665,14 @@ With `options`, the checkout training stays among the finishes from `low` to `hi
 
 When a list is not valid, the options of the board keep it in the form and say which plan and which step is at fault and why, such as *Plan 2 (Tuesday evening), step 3: darts_at_bull is not a training game*, followed by the games that are. The same text comes in the editor of the training card.
 
+**What a plan brought** stays on the scoreboard after its last step, until the next dart or game, or until you tap *Close*: how each step went, with its number, the darts and the hit rate, and what your best was before. A step that beats it says *New record*, and below it is one tap to what you can practise next. It has at least a minute before the [new game screen](scoreboard.md#choose-the-next-game) opens by itself, and it goes with the evening: six hours later it is gone. With the keypad on the scoreboard, the next dart is one tap away, also on a board without Autodarts.
+
+- **A step with a limit,** such as ten rounds of doubles, compares with your own best at the same step: the same training game with the same limit. Without a name, all guests of the board share one.
+- **A game played to its end** compares with your own best in that game, with a plan or without one. As long as there is none, or without a name, it is the [best of the board](statistics.md#personal-bests-streak-and-daily-goal), and it says *Board record*.
+- **A training game that is new to you** says *First time*. Whoever trained with an earlier version of HomeDarts may have played it before, so it says nothing there.
+- **A step that was skipped or broken off** counts for no best, and *2 of 4 steps done!* says so for the plan.
+- **The minutes** are those between your visits, and of a pause only the first three.
+
 A plan is for one player, like every training game, and goes on after a restart of Home Assistant in the middle of a step. A visit that ended a step cannot be [undone](#corrections-and-darts-entered-by-hand), as the next game is on the board by then. Another game that you start on the board ends the plan, and no plan starts during a tournament. [`plan_step_finished` and `plan_finished`](entities.md#board-events) announce the results, the [weekly report](entities.md#weekly-report) and the [training calendar](entities.md#training-calendar) count the finished plans, and the [achievement](entities.md#achievements) *Training plans* has its tiers at 1, 10 and 100.
 
 ## Statistics

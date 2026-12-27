@@ -443,6 +443,27 @@ function eveningOf(evening, players, ui) {
 // How many can play: in the party games more than in X01 and Cricket (practice.py).
 const [MOST_IN_MATCH, MOST_IN_PARTY] = [4, 8];
 
+// What a training plan brought (plans.py), for scenes.planResult: no game is on the board then.
+const STEP_WORDS = { darts: "darts", hits: "hits", successes: "checkouts", score: "points" };
+export function planState(card, { result, offer, ui, room }) {
+  const { title: name, banner: note } = card.planResultWords(result, ui);
+  const next = offer && card.planOfferWords(offer, ui);
+  return frozen({
+    scene: "planResult",
+    name,
+    note,
+    player: result.player === null ? null : { name: result.player, avatar: ui.avatar(result.player) },
+    completed: result.completed,
+    darts: result.darts,
+    minutes: result.minutes,
+    streak: result.streak,
+    count: result.count,
+    steps: result.steps.map(({ drill, unit, ...step }) => ({ kind: drill, name: ui.t(`drill_${drill}`), unit: STEP_WORDS[unit], ...step })),
+    next: next && { name: next.label, note: next.line },
+    room,
+  });
+}
+
 // `card` holds the functions of the cards, `input` what the scoreboard knows. Null where
 // there is no game that can be played.
 export function skinState(card, input) {

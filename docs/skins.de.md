@@ -12,7 +12,7 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 **Du willst einen eigenen?** Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) läuft schon einer in deinem Browser: Ändere etwas, und du siehst es sofort. [Dein erster Skin in zehn Minuten](first-skin.de.md) führt dich von dort bis zu deiner Anzeigetafel, allein oder mit einer KI.
 
-**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Das Ergebnis eines Trainingsplans](#das-ergebnis-eines-trainingsplans) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Zwei für den Anfang
 
@@ -189,6 +189,17 @@ Das sind echte Räume, in Pixeln, allein und mit den *Tasten* oder der *Scheibe*
 | Fernseher, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
 
 Ein Ergebnis darüber, etwa *Alex gewinnt das Match*, nimmt noch einmal rund 50: Ein Handy quer lässt dann 810 × 140. Weniger als 96 in der Höhe bekommt eine Szene nie.
+
+## Das Ergebnis eines Trainingsplans
+
+`scenes.planResult` ist eine zweite Szene, für das, was ein [Trainingsplan](games.de.md#trainingspläne) gebracht hat. Sie bekommt einen eigenen Stand: `name` und `note` sagen in Worten, welcher Plan es war und wie er ausging, `steps` hat eine Zeile für jeden Schritt mit seinem `value`, dem Bestwert davor in `best` und `newBest`, und `next` sagt, was als Nächstes dran ist. Eine Szene für bis zu zwölf Schritte passt immer:
+
+```js
+planResult: ({ steps }, ui) =>
+  ui.html`<div>${steps.map((step) => ui.html`<p class=${step.newBest ? "best" : ""}>${step.name} <b>${ui.number(step.value)}</b></p>`)}</div>`,
+```
+
+Die Karte behält über der Szene ihren Titel und diesen Satz und darunter die Knöpfe für das nächste Training und ein neues Spiel. Ohne diese Szene, oder wo sie `null` zurückgibt, sieht das Ergebnis aus wie im Standard, in deinen Farben. Dieser Teil ist neu und kann sich noch ändern.
 
 ## Farben
 
@@ -368,5 +379,5 @@ Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 - **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
 - **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
 - **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
-- `scenes.game`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- `scenes`, `colors`, `moment`, `prepare` und `sounds` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
 - **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

@@ -14,7 +14,7 @@ import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { loadCards } from "./dom.mjs";
-import { made, STATES } from "./skins.mjs";
+import { made, plan, PLAN_RESULT, STATES } from "./skins.mjs";
 import { TEXT } from "../../custom_components/homedarts/frontend/texts.js";
 import { TEXTS } from "../../custom_components/homedarts/frontend/skins/helpers.js";
 
@@ -42,7 +42,8 @@ test("TypeScript takes the types, the examples and the state of every game", () 
   const states = STATES.map((item) => made(item)?.state).filter(Boolean);
   const lines = states.map((state, index) => `export const s${index}: GameState = ${JSON.stringify(state, literal)};`);
   const file = join(folder, "states.ts");
-  writeFileSync(file, `import type { GameState } from ${JSON.stringify(from)};\n${lines.join("\n")}\n`);
+  const result = `export const result: PlanResult = ${JSON.stringify(plan(PLAN_RESULT))};`;
+  writeFileSync(file, `import type { GameState, PlanResult } from ${JSON.stringify(from)};\n${[...lines, result].join("\n")}\n`);
   writeFileSync(join(folder, "package.json"), '{ "type": "module" }');
   const examples = readdirSync(SKINS).filter((name) => name.endsWith(".js"));
   assert.ok(states.length > 60 && examples.length >= 2);
