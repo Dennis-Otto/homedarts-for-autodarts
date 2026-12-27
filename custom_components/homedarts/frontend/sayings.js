@@ -49,7 +49,7 @@ export function forgetBooks() {
 
 // Those that ask for somebody at the board, or for another game: not while the screen shows that
 // somebody is busy with it.
-export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye"];
+export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye", "host_break", "host_ceremony"];
 // What the host says before the first throw of a match or of a leg: before "Game on!", and gone with
 // that throw.
 export const OPENING = ["host_welcome", "host_match", "host_between"];
@@ -72,14 +72,14 @@ export function sayingOf(news, states) {
   return over || serverTime(states) - told.id > TOLD_LATE ? null : told;
 }
 
-const NAMES = /\{(name|other|room)\}/;
+const PLACES = /\{(\w+)\}/;
 const LETTER = /\p{L}/u;
 
 // The sounds of a saying in a voice pack: one, or the parts around the names of the players, each of
-// which has a sound of its own, as has the room. As sayings.py names them. `who` are the names, by
-// their places.
+// which has a sound of its own, as have the room and a number. As sayings.py names them. `who` is
+// what stands in the places.
 export function sayingSounds({ id, say }, who) {
-  const parts = say.split(NAMES);
+  const parts = say.split(PLACES);
   if (parts.length < 2) return [`say_${id}`];
   let spoken = 0;
   // Every second part is a place.
@@ -89,7 +89,7 @@ export function sayingSounds({ id, say }, who) {
   });
 }
 
-export const sayingWords = ({ say }, who) => say.replace(new RegExp(NAMES, "g"), (_, place) => who[place] ?? "…");
+export const sayingWords = ({ say }, who) => say.replace(new RegExp(PLACES, "g"), (_, place) => who[place] ?? "…");
 
 // How the browser's own voice says it: it knows no moods, only how fast, how high and how loud.
 export const TONES = {

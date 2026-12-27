@@ -468,6 +468,8 @@ export default {
   "saying_host_between": "Der Moderator zwischen den Legs",
   "saying_host_next": "Der Moderator fragt nach noch einem Spiel",
   "saying_host_bye": "Der Moderator sagt Gute Nacht",
+  "saying_host_break": "Der Moderator in der Pause eines Turniers",
+  "saying_host_ceremony": "Der Moderator bei der Siegerehrung",
   "saying_host_crowd": "Der Moderator zum Publikum",
   "saying_bot_won": "Der Bot gewinnt",
   "saying_bot_lost": "Der Bot verliert",

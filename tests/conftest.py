@@ -261,7 +261,7 @@ def no_sayings():
     module = "custom_components.homedarts"
     with (
         patch(f"{module}.sayings.Sayings.of", lambda self, scene: None),
-        patch(f"{module}.facts.Teller.due", lambda self, now: None),
+        patch(f"{module}.facts.Teller.due", lambda self, now, *_: None),
         patch(f"{module}.facts.Teller._host", lambda *args: None),
         patch(f"{module}.host.walk_ons", lambda *args, **more: []),
     ):

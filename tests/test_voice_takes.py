@@ -20,7 +20,7 @@ from custom_components.homedarts.sayings import (
     HOST,
     NAME,
     OTHER,
-    ROOM,
+    PLACES,
     SAYINGS,
     UNFILTERED,
 )
@@ -105,7 +105,7 @@ def line_with(*marks: str) -> tuple[str, str]:
         for moment, sayings in SAYINGS["en"].items()
         for one in sayings
         if moment.startswith(HOST)
-        and {mark for mark in (NAME, OTHER, ROOM) if mark in one.say} == set(marks)
+        and {f"{{{place}}}" for place in PLACES.findall(one.say)} == set(marks)
     )
 
 
@@ -117,16 +117,32 @@ def test_the_host_names_both_and_the_room():
     line = line_of(fact, seats, "en", {"sam": "Samm"})
     words = EVERY[saying].say.replace(NAME, "Samm").replace(OTHER, "Alex")
     assert (line.text, line.names) == (words, ("sam", "alex"))
-    saying, moment = line_with(ROOM)
+    saying, moment = line_with("{room}")
     fact = told(moment, saying) | {"places": {"room": "Party cellar"}}
     line = line_of(fact, seats, "en", {})
-    assert line.text == EVERY[saying].say.replace(ROOM, "Party cellar")
+    assert line.text == EVERY[saying].say.replace("{room}", "Party cellar")
     assert line.names == ()
     # Somebody without a name, whom the page leaves out as well.
     saying, moment = line_with(NAME, OTHER)
     assert line_of(told(moment, saying, 3) | {"other": 1}, seats, "en", {}) is None
     # And a match of others, with fewer of them.
     assert line_of(told(moment, saying, 4) | {"other": 1}, seats, "en", {}) is None
+
+
+def test_a_prize_goes_to_somebody_who_plays_no_more():
+    """The host says a number and a name that no seat has, and whose the name is."""
+    seats = [Seat(0, "Alex")]
+    saying, moment = line_with(NAME, "{visit}")
+    fact = told(moment, saying, 3) | {"places": {"name": "Sam", "visit": "140"}}
+    line = line_of(fact, seats, "en", {"sam": "Samm"})
+    words = EVERY[saying].say.replace(NAME, "Samm").replace("{visit}", "140")
+    assert (line.text, line.names, line.bot) == (words, ("sam",), False)
+    # A number alone is a sentence in one go as well, and nobody's.
+    saying, moment = line_with("{legs}")
+    fact = told(moment, saying) | {"places": {"legs": "17"}}
+    line = line_of(fact, seats, "en", {})
+    assert line.text == EVERY[saying].say.replace("{legs}", "17")
+    assert line.names == ()
 
 
 def test_no_name_is_a_stage_direction():

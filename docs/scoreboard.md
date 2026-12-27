@@ -201,7 +201,7 @@ For a [tournament](games.md#tournaments) of three to 32 players, the screen at t
 
 **Tournament** on the new game screen sets up the players, the game, the format and the rules:
 
-<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players, knockout with the match for third place, and the start button" width="560">
+<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players with their start scores, knockout with the match for third place, and the start button" width="560">
 
 Between two matches, the next match waits with its countdown above the table of a round robin:
 
@@ -278,14 +278,22 @@ The caller also has something to say besides the numbers: he teases three darts 
 - **He is fair.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, whoever leads gets a share, and after several weak visits comes something kind. No saying comes twice in an evening while others of its kind are left.
 - **The crowd plays along:** it groans, claps or goes "shh", and laughs at a joke now and then. `call_sounds: false` leaves it out, together with the cheers for a 180.
 
-**He hosts the evening, too.** He welcomes everybody to the first game and says who plays whom, and what is special about it: a rematch, somebody who keeps winning, or two who have never met at your board. Between two legs he knows where the match stands, and whoever comes back from far behind is welcomed back. Once a match is over and nobody begins another one, he asks for it after a while. A break is not the end: whoever plays on after one is welcomed back, and only after a quarter of an hour without a dart does a long evening end with a good night, or as soon as you tap *New evening* on the players card. Each of these lines comes once in an evening, and towards the end of a match he is as tense as you are: he says less, and more quietly.
+**He hosts the evening, too.** He welcomes everybody to the first game and says who plays whom, and what is special about it: a rematch, somebody who keeps winning, or two who have never met at your board. Between two legs he knows where the match stands, and whoever comes back from far behind is welcomed back. Once a match is over and nobody begins another one, he asks for it after a while. A break is not the end: whoever plays on after one is welcomed back, and only after a quarter of an hour without a dart does a long evening end with a [prize giving](#the-prize-giving) and a good night, or as soon as you tap *New evening* on the players card. Each of these lines comes once in an evening, and towards the end of a match he is as tense as you are: he says less, and more quietly.
 
-- **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? The match that does it, or the end of the evening, gives the answer. Whoever plays at your board for the first time hears a welcome of their own.
+- **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? Until somebody does, he comes back to it, and the match that does it, or the end of the evening, gives the answer. Whoever has lost to the same player again and again and wins at last hears that, too, and whoever plays at your board for the first time hears a welcome of their own.
 - **Jokes grow.** The first breakfast of an evening is explained, the next one is funnier with somebody else, and after many a 26, the kitchen is open again. Whoever wins with it at last gets the last word on it.
 - **A bot waits for him:** where it throws first in a leg, he takes a short line, and it gives him up to six seconds, as long as a screen on which somebody sees and hears him is open. Whoever throws at the board waits for nobody.
 - **He knows the room.** Give the board an area in Home Assistant, such as *Darts room*, on the page of its device, and he greets it by its name. A [recorded voice](#a-better-voice) records that name with those of the players.
 
 > "Good evening, everyone! I'm the voice. You're the entertainment."
+
+#### The prize giving
+
+After at least three matches in at least 45 minutes, he calls you all to the front, from the last place to the first. **Nobody goes home without a prize, and each one has a reason that is true:** the highest visit of the day, the most breakfasts, the most darts in the wall, the comeback that nobody expected, or the one dart that was missing. Then he crowns whoever won, says what he has counted, and good night. It comes when you tap *New evening* on the players card within half an hour of the last dart, or by itself after a quarter of an hour without one. It happens once in an evening, and a game that somebody begins ends it at once. He calls only players with a name, and at least two; whoever hears only nice things hears them here as well. Where a guest or the bot did better than all of you, there is no prize for that, and nobody gets a prize for what went wrong twice in a row, or right after hearing about a lost match.
+
+**A tournament has its own,** right after its last match, with third, second and first place. A tournament on several boards has one for everybody, at the board where it ends. It also comes when somebody has to go home before the last match, or in the middle of the final, and that decides the tournament. Whoever has left gets their place on the podium and a friendly line, but isn't called to the front. The final is announced as one, and in a break of a minute or more he sends you to get a drink and, in a break of at least three minutes, calls you back one minute before it ends. [*Tournament pause*](entities.md#tournaments) sets how long the break is.
+
+> "The prize for interior design: Sam. That wall will never be the same."
 
 What he says is about the throwing, never about you. How much of it you want to hear is in the settings of the caller, under **Sayings**. The board keeps it for all its screens:
 
@@ -313,7 +321,7 @@ The first match of an evening begins as on television. Once the host has said wh
 - **Then the name.** An [ElevenLabs voice](#elevenlabs) draws it out like a hall announcer, once somebody has allowed it something for the evening. Any other recorded voice calls the name as it always does, and a voice without the name leaves the player out. A guest without a name is "Player 3", as on the scoreboard.
 - **And the [nickname](tricks.md#nicknames), for whoever has one:** "RUUUUBEN! The Kettle!" The voice of the browser says it, and a recorded voice where it may say [sentences with your names](#sentences-with-your-names-in-one-go); otherwise the name stands alone. The bot has none.
 - **Once in an evening,** for two to four players. When somebody new plays later, they alone walk on, and after them the caller only names whoever is there already. So at a party where the winner stays on, the band plays once for everybody.
-- **In a [tournament](#tournaments)** everybody is called once as well, before their first match. When several boards begin at the same moment, only one of them has the march, as two would be nothing but noise; at the others, the names come with the hit of the band alone, without nicknames. The final gets another walk-on.
+- **In a [tournament](#tournaments)** everybody is called once as well, before their first match. When several boards begin at the same moment, only one of them has the march, as two would be nothing but noise; at the others, the names come with the hit of the band alone, without nicknames. The final gets another walk-on, once the host has announced it.
 - **Too long today?** Throw. The first dart ends it at once, and the game counts it like any other. A bot that begins waits until everybody has walked on, but only while somebody hears it, from a screen with the caller on or from a [speaker](speakers.md).
 
 It takes about half a minute. It belongs to the sayings: whoever has chosen *Never*, or switched off `call_sayings` or `call_show`, begins with "Game on!".
@@ -416,10 +424,10 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | --- | --- |
 | **Plain**, only what a referee says | 4,400 |
 | **Lively**, without sayings | 6,600 |
-| with the nice sayings | 21,000 |
-| with the cheeky ones as well | 26,500 |
-| with no filter | 30,000 |
-| **Party** instead of **Lively**, on top | 1,400 |
+| with the nice sayings | 24,500 |
+| with the cheeky ones as well | 30,500 |
+| with no filter | 34,000 |
+| **Party** instead of **Lively**, on top | 1,600 |
 
 So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 

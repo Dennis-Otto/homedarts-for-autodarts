@@ -30,6 +30,7 @@ from .test_voice_gone import (
     OTHER,
     comes,
     earlier,  # noqa: F401
+    few,  # noqa: F401
     refuse,
     restart,
     voices_of,

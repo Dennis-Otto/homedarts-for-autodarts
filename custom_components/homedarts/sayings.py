@@ -150,6 +150,10 @@ MOMENTS = {
     "host_between": Moment(5, apart=True, once=True),
     "host_next": Moment(5, apart=True, once=True),
     "host_bye": Moment(5, apart=True, once=True),
+    # In the break of a tournament, and at its end or at that of an evening, see
+    # ceremony.py.
+    "host_break": Moment(5, apart=True, once=True),
+    "host_ceremony": Moment(5, apart=True, once=True),
     "host_crowd": Moment(1, apart=True, once=True),
     "bot_won": Moment(4, teases=True),
     "bot_lost": Moment(5),
@@ -220,6 +224,7 @@ HEARD = {
     "host_walkon": 6,
     "host_welcome": 2,
     "host_bye": 2,
+    "host_ceremony": 2,
     "host_crowd": 2,
     "bot_good": 3,
     "bot_next": 3,
@@ -243,15 +248,18 @@ EVERY = {
     for saying in sayings
 }
 IDS = frozenset(EVERY)
-# Who a saying is about, and the room where the board hangs.
-NAME, OTHER, ROOM = "{name}", "{other}", "{room}"
-_PLACES = re.compile(f"{NAME}|{OTHER}|{ROOM}")
+# Who a saying is about. The host has more places in his words, such as {room} or a number
+# like {visit}: each has a sound of its own in a voice pack, as a name does.
+NAME, OTHER = "{name}", "{other}"
+PLACES = re.compile(r"\{(\w+)\}")
 # What is true in few evenings, matches or legs. An engine may stop at the limit of a month,
 # and then the pack lacks what asks for it before anything else.
 RARELY = frozenset(
     {
         *("still", "returned", "new", "never", "teams", "room"),
-        *("back", "far", "quick", "slow", "stopped", "near"),
+        *("back", "far", "quick", "slow", "stopped", "near", "turned", "final"),
+        *("rest", "tied", "machine", "nameless", "shared", "prize=promised"),
+        *("away=first", "away=second", "away=third"),
         *(
             "beaten",
             "defended",
@@ -300,7 +308,8 @@ def recordings(language: str, cheek: str = NICE) -> list[Recording]:
 
 
 def _parts(saying: Saying) -> list[tuple[str, str]]:
-    key, around = f"say_{saying.id}", _PLACES.split(saying.say)
+    # Every second part is a place.
+    key, around = f"say_{saying.id}", PLACES.split(saying.say)[::2]
     if len(around) == 1:
         return [(key, saying.say)]
     # The marks behind a name belong to it: a voice would stumble over them.
@@ -703,6 +712,19 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
 }
 
 
+def _for_a_prize(seen: Seen) -> dict[str, int]:
+    """What a visit adds to what a prize is given for, see ceremony.py."""
+    x01 = isinstance(seen.kind, int)
+    return {
+        "visit": (seen.scored or 0) if x01 else 0,
+        "finish": (seen.start or 0) if x01 and seen.won else 0,
+        "kitchen": int(seen.fair and seen.points == BREAKFAST),
+        "wall": seen.beds.count("MISS"),
+        "bust": int(seen.bust),
+        "doubles": seen.off_doubles,
+    }
+
+
 class Sayings:
     """The sayings of a board: which one a visit brings, and what it takes to know."""
 
@@ -795,7 +817,8 @@ class Sayings:
         where the player has heard enough, or everything."""
         if not MOMENTS[moment].apart and self._enough(moment, seats, seat, now):
             return None
-        level, tight = self.level(moment, seats, seat, now), tension >= TENSE
+        level = self.level(moment, seats, seat, self.listening(now))
+        tight = tension >= TENSE
         say = {}
         for language in LANGUAGES:
             if saying := self._pick(
@@ -811,21 +834,21 @@ class Sayings:
         return [*self.evening.names(now), *self.company()]
 
     def level(
-        self, moment: str, seats: Sequence[Seat], seat: int, now: datetime
+        self, moment: str, seats: Sequence[Seat], seat: int, others: Iterable[str]
     ) -> str:
         """How far a saying of this moment may go. What the host says is for everybody, so
-        whoever has played this evening counts as well: they are still in the room."""
+        the others who have played this evening count as well: they are still in the room."""
         if moment.startswith(HOST):
-            return self.settings.level_of_all(seats, self.listening(now))
+            return self.settings.level_of_all(seats, others)
         return self.settings.level(seats, seat)
 
     def allows(
-        self, told: dict[str, Any], seats: Sequence[Seat], now: datetime
+        self, told: dict[str, Any], seats: Sequence[Seat], others: Iterable[str]
     ) -> bool:
         """Whether a saying that was told may still be said: in every language, as each
         screen speaks its own."""
         settings = self.settings
-        level = CHEEK.index(self.level(told["moment"], seats, told["seat"], now))
+        level = CHEEK.index(self.level(told["moment"], seats, told["seat"], others))
         return settings.pace != OFF and all(
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
@@ -903,7 +926,7 @@ class Sayings:
             self.tales = [Tale() for _ in scene.seats]
             self.behind = []
         # Whoever threw came first, also to a leg that somebody else loses.
-        self.evening.of(scene.seats[seen.seat - 1])
+        self.evening.of(scene.seats[seen.seat - 1]).does(_for_a_prize(seen))
         for moment, seat in occasions(scene):
             if not MOMENTS[moment].apart:
                 self.evening.of(scene.seats[seat - 1]).came_to(moment)
@@ -923,9 +946,15 @@ class Sayings:
             shares = [self.evening.of(seat) for seat in scene.seats]
             self.evening.won(shares, shares[scene.leg["seat"] - 1])
 
-    def heard(self, told: dict[str, Any], seats: Sequence[Seat]) -> None:
-        """A saying was said: the evening remembers it, and so does who heard it."""
-        evening = self.evening
+    def heard(
+        self,
+        told: dict[str, Any],
+        seats: Sequence[Seat],
+        evening: Evening | None = None,
+    ) -> None:
+        """A saying was said: the evening remembers it, or this one that has just ended,
+        and so does who heard it."""
+        evening = evening or self.evening
         for saying in said_in(told):
             evening.said[saying] = evening.said.get(saying, 0) + 1
         for walk in told.get("walks", ()):

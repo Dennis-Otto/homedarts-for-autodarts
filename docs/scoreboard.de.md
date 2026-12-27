@@ -201,7 +201,7 @@ Für ein [Turnier](games.de.md#turniere) mit drei bis 32 Spielern führt der Bil
 
 **Turnier** in der Spielauswahl legt Spieler, Spiel, Format und Regeln fest:
 
-<img src="images/de/tournament-lobby.png" alt="Die Spielauswahl im Turniermodus: X01 und die Cricket-Spiele, sechs Spieler, K.-o.-System mit Spiel um Platz 3 und die Starttaste" width="560">
+<img src="images/de/tournament-lobby.png" alt="Die Spielauswahl im Turniermodus: X01 und die Cricket-Spiele, sechs Spieler mit ihren Startpunkten, K.-o.-System mit Spiel um Platz 3 und die Starttaste" width="560">
 
 Zwischen zwei Matches wartet das nächste Match mit seinem Countdown über der Tabelle des Turniers jeder gegen jeden:
 
@@ -278,14 +278,22 @@ Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Da
 - **Er ist fair.** Niemand wird zweimal geneckt, ohne dass dazwischen etwas Nettes kommt, niemand hört mehr als zwei hintereinander, solange andere mitspielen, auch wer führt, bekommt etwas ab, und nach mehreren schwachen Aufnahmen kommt etwas Freundliches. Kein Spruch kommt an einem Abend zweimal, solange noch andere seiner Art da sind.
 - **Das Publikum macht mit:** Es raunt, klatscht oder macht „psst“, und ab und zu lacht es über einen Spruch. `call_sounds: false` lässt es weg, zusammen mit dem Jubel bei einer 180.
 
-**Er moderiert auch den Abend.** Er begrüßt alle zum ersten Spiel und sagt an, wer gegen wen spielt und was daran besonders ist: eine Revanche, jemand, der immer gewinnt, oder zwei, die an deinem Board noch nie gegeneinander gespielt haben. Zwischen zwei Legs weiß er, wie das Match steht, und wer sich von weit hinten zurückkämpft, wird willkommen geheißen. Ist ein Match vorbei und beginnt niemand ein neues, fragt er nach einer Weile danach. Eine Pause ist noch kein Ende: Wer danach weiterspielt, wird wieder begrüßt, und erst nach einer Viertelstunde ohne Dart endet ein langer Abend mit einem „Gute Nacht“, oder sobald du auf der Spielerkarte *Neuer Abend* antippst. Jeder dieser Sätze kommt an einem Abend nur einmal, und gegen Ende eines Matches ist er so angespannt wie ihr: Er sagt weniger, und das leiser.
+**Er moderiert auch den Abend.** Er begrüßt alle zum ersten Spiel und sagt an, wer gegen wen spielt und was daran besonders ist: eine Revanche, jemand, der immer gewinnt, oder zwei, die an deinem Board noch nie gegeneinander gespielt haben. Zwischen zwei Legs weiß er, wie das Match steht, und wer sich von weit hinten zurückkämpft, wird willkommen geheißen. Ist ein Match vorbei und beginnt niemand ein neues, fragt er nach einer Weile danach. Eine Pause ist noch kein Ende: Wer danach weiterspielt, wird wieder begrüßt, und erst nach einer Viertelstunde ohne Dart endet ein langer Abend mit einer [Siegerehrung](#die-siegerehrung) und einem „Gute Nacht“, oder sobald du auf der Spielerkarte *Neuer Abend* antippst. Jeder dieser Sätze kommt an einem Abend nur einmal, und gegen Ende eines Matches ist er so angespannt wie ihr: Er sagt weniger, und das leiser.
 
-- **Jeder Abend hat eine Frage.** Am Anfang geht es um den Sieg vom letzten Mal: Wer hält Alex heute auf? Das Match, in dem es gelingt, oder das Ende des Abends gibt die Antwort. Wer zum ersten Mal an deinem Board spielt, wird eigens begrüßt.
+- **Jeder Abend hat eine Frage.** Am Anfang geht es um den Sieg vom letzten Mal: Wer hält Alex heute auf? Bis es jemandem gelingt, kommt er darauf zurück, und das Match, in dem es so weit ist, oder das Ende des Abends gibt die Antwort. Auch wer immer wieder gegen dieselbe Person verloren hat und endlich gewinnt, bekommt das zu hören, und wer zum ersten Mal an deinem Board spielt, wird eigens begrüßt.
 - **Witze wachsen.** Das erste Frühstück eines Abends wird erklärt, das nächste ist bei jemand anderem lustiger, und nach vielen 26ern hat die Küche wieder geöffnet. Wer am Ende damit gewinnt, bekommt auch den letzten Satz dazu.
 - **Ein Bot wartet auf ihn:** Wirft in einem Leg der Bot zuerst, nimmt er einen kurzen Satz, und der Bot lässt ihm dafür bis zu sechs Sekunden Zeit, solange eine Anzeige offen ist, auf der man ihn sieht und hört. Wer selbst am Board steht, wartet auf niemanden.
 - **Er kennt den Raum.** Gib dem Board auf der Seite seines Geräts in Home Assistant einen Bereich, etwa *Dartkeller*, und er begrüßt ihn beim Namen. Eine [aufgenommene Stimme](#eine-bessere-stimme) nimmt ihn mit den Namen der Spieler auf.
 
 > „Guten Abend zusammen! Ich bin die Stimme, ihr seid das Programm.“
+
+#### Die Siegerehrung
+
+Nach mindestens drei Matches in mindestens 45 Minuten ruft er euch alle nach vorn, vom letzten Platz bis zum ersten. **Niemand geht ohne Preis nach Hause, und jeder Preis hat einen Grund, der stimmt:** die höchste Aufnahme des Tages, die meisten Frühstücke, die meisten Darts in der Wand, das Comeback, mit dem niemand gerechnet hat, oder der eine Dart, der gefehlt hat. Dann kürt er, wer gewonnen hat, sagt, was er gezählt hat, und wünscht eine gute Nacht. Sie kommt, wenn du innerhalb einer halben Stunde nach dem letzten Dart auf der Spielerkarte *Neuer Abend* antippst, oder von selbst nach einer Viertelstunde ohne Dart. Das gibt es einmal an einem Abend, und ein Spiel, das jemand beginnt, beendet es sofort. Er ruft nur Spieler mit einem Namen auf, und mindestens zwei; wer nur Nettes hören soll, hört auch hier nur Nettes. War ein Gast oder der Bot bei etwas besser als ihr alle, gibt es dafür keinen Preis, und einen Preis für etwas, das danebenging, bekommt niemand zweimal hintereinander oder direkt nach dem Spruch über ein verlorenes Match.
+
+**Ein Turnier hat seine eigene,** gleich nach dem letzten Match, mit dem dritten, dem zweiten und dem ersten Platz. Ein Turnier auf mehreren Boards hat eine für alle, an dem Board, an dem es endet. Sie kommt auch, wenn jemand vor dem letzten Match oder mitten im Finale nach Hause muss und das Turnier damit entschieden ist. Wer schon weg ist, bekommt den Platz auf dem Treppchen und einen freundlichen Satz, wird aber nicht nach vorn gerufen. Das Finale sagt er als solches an, und in einer Pause ab einer Minute schickt er euch etwas zu trinken holen; dauert sie mindestens drei Minuten, ruft er euch eine Minute vor dem Ende zurück. Wie lang die Pause ist, sagt die [*Turnierpause*](entities.de.md#turniere).
+
+> „Der Preis für Innenarchitektur: Sam. Die Wand sieht jetzt ganz anders aus.“
 
 Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, steht in den Einstellungen des Callers unter **Sprüche**. Das Board merkt es sich für alle seine Bildschirme:
 
@@ -313,7 +321,7 @@ Das erste Match eines Abends beginnt wie im Fernsehen. Hat der Moderator gesagt,
 - **Dann der Name.** Eine [Stimme von ElevenLabs](#elevenlabs) zieht ihn lang wie ein Hallensprecher, sobald ihr jemand etwas für den Abend erlaubt hat. Jede andere aufgenommene Stimme ruft den Namen, wie sie es immer tut, und wo einer Stimme der Name fehlt, lässt sie diesen Spieler aus. Ein Gast ohne Namen ist „Spieler 3“, wie auf der Anzeigetafel.
 - **Und der [Spitzname](tricks.de.md#spitznamen), wenn jemand einen hat:** „RUUUUBEN! Der Teekessel!“ Die Stimme des Browsers sagt ihn, und eine aufgenommene Stimme dort, wo sie [Sätze mit euren Namen](#sätze-mit-euren-namen-am-stück) sagen darf; sonst steht der Name allein. Der Bot hat keinen.
 - **Einmal am Abend,** bei zwei bis vier Spielern. Spielt später jemand Neues mit, läuft nur diese Person ein, und danach nennt der Moderator noch die Namen derer, die schon da sind. Wenn auf einer Party der Sieger stehen bleibt, spielt die Band also für alle genau einmal.
-- **In einem [Turnier](#turniere)** werden auch alle einmal ausgerufen, vor ihrem ersten Match. Beginnen mehrere Boards im selben Moment, spielt der Marsch nur an einem, denn zwei wären bloß Lärm; an den anderen kommen die Namen ohne Spitznamen und nur mit dem Schlag der Band. Vor dem Finale gibt es einen zweiten Einmarsch.
+- **In einem [Turnier](#turniere)** werden auch alle einmal ausgerufen, vor ihrem ersten Match. Beginnen mehrere Boards im selben Moment, spielt der Marsch nur an einem, denn zwei wären bloß Lärm; an den anderen kommen die Namen ohne Spitznamen und nur mit dem Schlag der Band. Vor dem Finale gibt es einen zweiten Einmarsch, sobald der Moderator es angekündigt hat.
 - **Heute zu lang?** Wirf. Der erste Dart beendet ihn sofort und zählt wie jeder andere. Ein Bot, der anfängt, wartet, bis alle eingelaufen sind, aber nur, solange ihn auch jemand hört, von einem Bildschirm mit eingeschaltetem Caller oder aus einem [Lautsprecher](speakers.de.md).
 
 Er dauert etwa eine halbe Minute. Er gehört zu den Sprüchen: Wer dort *Nie* gewählt oder `call_sayings` oder `call_show` ausgeschaltet hat, beginnt mit „Game on!“.
@@ -416,10 +424,10 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 4.800 |
 | **Lebendig**, ohne Sprüche | 7.000 |
-| mit den netten Sprüchen | 23.000 |
-| auch mit den frechen | 30.000 |
-| ohne Filter | 33.500 |
-| **Party** statt **Lebendig**, dazu | 1.500 |
+| mit den netten Sprüchen | 26.500 |
+| auch mit den frechen | 34.000 |
+| ohne Filter | 38.000 |
+| **Party** statt **Lebendig**, dazu | 1.700 |
 
 Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die ersten Sprüche, und den Rest in den Monaten danach. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 

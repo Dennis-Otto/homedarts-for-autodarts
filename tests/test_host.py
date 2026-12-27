@@ -12,7 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.homedarts import host, listeners
+from custom_components.homedarts import ceremony, host, listeners
 from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.sayings import (
@@ -24,6 +24,7 @@ from custom_components.homedarts.sayings import (
     NICE,
     OFF,
     OFTEN,
+    PLACES,
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
@@ -319,7 +320,7 @@ def test_the_room_is_greeted_where_somebody_named_it():
     assert party.lines()["evening company room"] == (1, None)
     facts = [party.open(float(seed)) for seed in range(60)]
     for fact in facts:
-        named = any(host.ROOM in BY_ID[line].say for line in fact["say"].values())
+        named = any("{room}" in BY_ID[line].say for line in fact["say"].values())
         assert fact.get("places") == ({"room": "Dartkeller"} if named else None)
     assert any("places" in fact for fact in facts)
 
@@ -442,7 +443,8 @@ def test_a_draw_stops_nobody():
 
 
 def test_a_winner_whom_nobody_stopped_and_a_new_one():
-    for winner, true in ((1, "defended"), (2, "crowned")):
+    # Whoever was crowned at the ceremony is the question of the next evening.
+    for winner, true in ((1, "defended"), (2, "asks")):
         party = asked()
         for _ in range(2):
             party.match(winner)
@@ -640,9 +642,12 @@ def test_whoever_played_tonight_and_sits_out_counts_as_well():
 
     def cheek(after: int | None) -> set[str]:
         """How far he goes: after the match, or as another one begins."""
+        good_night = evening.good_night if after is None else None
         found: set[str] = set()
         for seed in range(80):
             evening.said, game.tricks.seed = {}, float(seed)
+            # The ceremony was held, and what comes now is not over yet.
+            evening.honoured, evening.good_night = [], good_night
             if after is None:
                 told = party.open(float(seed))
             else:
@@ -651,14 +656,15 @@ def test_whoever_played_tonight_and_sits_out_counts_as_well():
             found |= {BY_ID[line].cheek for line in told["say"].values()}
         return found
 
-    after = range(len(host.AFTER))
-    assert [cheek(moment) for moment in after] == [{NICE, CHEEKY, UNFILTERED}] * 2
+    # He asks for another game, and says good night.
+    assert [cheek(0), cheek(1)] == [{NICE, CHEEKY, UNFILTERED}] * 2
     party.settings.spare("Lea", True)
-    assert [cheek(moment) for moment in after] == [{NICE}] * 2
+    assert [cheek(0), cheek(1)] == [{NICE}] * 2
     # Whoever chooses that now silences what is still to be heard.
     party.settings.spare("Lea", False)
     while {BY_ID[line].cheek for line in facts.told[-1]["say"].values()} == {NICE}:
         game.tricks.seed, facts.after = game.tricks.seed + 1, 1
+        evening.good_night = None
         assert facts.call(facts.due(party.now))
     told = facts.told[-1]
     party.settings.spare("Lea", True)
@@ -877,8 +883,13 @@ def test_a_long_evening_ends_with_a_good_night():
         party.match(seat)
     party.now += timedelta(hours=1)
     party.leg(1)
-    # A break is no end: only after a long rest he says good night.
-    assert silence(party) == [(host.NEXT, 20.0), (host.BYE, 900.0)]
+    # A break is no end: only after a long rest he ends the evening.
+    [asks, *ceremony, bye] = silence(party)
+    assert asks == (host.NEXT, 20.0)
+    assert ceremony[0] == (host.CEREMONY, 900.0)
+    assert {moment for moment, _ in ceremony} == {host.CEREMONY}
+    # Never before he is done with the last one.
+    assert bye[0] == host.BYE and bye[1] > ceremony[-1][1] + 5
     # Whoever goes on after that hears that he is surprised, and another good night.
     party.game.new_match()
     assert "still" in when(party.open())
@@ -906,7 +917,7 @@ def test_who_comes_back_after_a_break_is_welcomed_once_in_a_while():
     assert returns(10)
 
 
-def test_whoever_ends_a_long_evening_hears_a_good_night():
+def test_whoever_ends_a_long_evening_hears_its_end_at_once():
     def ended(minutes: float = 2, matches: int = 3, hours: int = 1, **more) -> list:
         """What he says as somebody ends the evening, so long after its last dart."""
         party = Party()
@@ -922,16 +933,23 @@ def test_whoever_ends_a_long_evening_hears_a_good_night():
             party.game.play(0)
         if more.get("off"):
             party.settings.often = OFF
-        if more.get("goes_on"):
+        if more.get("waits") or more.get("goes_on"):
             party.game.new_match()
+        if more.get("goes_on"):
+            party.aim("S1")
         party.game.facts.end_evening(party.now)
         party.game.new_evening()
+        silence(party)
         assert (evening.began, evening.matches, evening.good_night) == (None, 0, None)
-        assert party.game.facts.due(party.now) is None
         assert party.game.facts.evening().began is None
         return [fact["moment"] for fact in party.facts()[told:]]
 
-    assert ended() == ended(stopped=True) == [host.BYE]
+    [*steps, bye] = ended()
+    # The evening is over, and its ceremony is held all the same.
+    assert set(steps) == {host.CEREMONY} and bye == host.BYE
+    assert ended(stopped=True) == [*steps, bye]
+    # Also where the board has set up the next match by itself, and nobody has thrown in it.
+    assert ended(waits=True) == [*steps, bye]
     # Everybody has gone, he has said it, it was short, there is a match, or nobody wants
     # to hear anything.
     assert ended(off=True) == []
@@ -1361,10 +1379,17 @@ def test_every_line_of_the_host_can_come(language):
     """What a line asks for is something that he can know."""
     facts = {*host.COMMON, *host.SURE, *host.TEASES, "last", "never", "front", "level"}
     facts |= {"same", "bot"} | {f"gag={moment}" for moment in host.GAGS}
-    facts |= {*host.RARE, "room", "quick", "slow", "teams"}
+    facts |= {*host.RARE, "room", "quick", "slow", "teams", "open", "starts", "minute"}
+    facts |= {"begins", "rest", "first", "second", "third", "speech"}
+    facts |= {"tied", "machine", "nameless", "shared", "prize=there", "prize=promised"}
+    facts |= {f"prize={prize}" for prize in ceremony.LEAST}
+    facts |= {f"away={place}" for place in ("first", "second", "third")}
+    places = {"name", "other", "room", "legs", "breakfasts", "minutes"}
+    places |= {"visit", "finish", "wins"}
     for moment in HOSTED:
         for line in SAYINGS[language][moment]:
             assert set(line.when.split()) <= facts, line
+            assert set(PLACES.findall(line.say)) <= places, line
             # Whoever is named is known.
             if "{name}" in line.say:
                 nobody = {"company", "evening", "three", "each", "teams", "room"}
@@ -1459,9 +1484,10 @@ def test_whoever_ends_an_evening_says_so_to_the_board(plays):
     made.practice.evening.restore(party.game.evening.stored())
     before = len(made.practice.facts.told)
     made.new_evening(party.now)
-    told = [fact["moment"] for fact in made.practice.facts.told[before:]]
-    assert told == ([] if plays else [host.BYE])
     assert made.practice.evening.began is None
+    assert made.break_silence(party.now) is not plays
+    told = [fact["moment"] for fact in made.practice.facts.told[before:]]
+    assert told == ([] if plays else [host.CEREMONY])
 
 
 def device_of(hass, entry) -> dr.DeviceEntry:

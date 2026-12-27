@@ -468,6 +468,8 @@ export default {
   "saying_host_between": "L'animateur entre les legs",
   "saying_host_next": "L'animateur demande encore une partie",
   "saying_host_bye": "L'animateur dit bonne nuit",
+  "saying_host_break": "L'animateur pendant la pause d'un tournoi",
+  "saying_host_ceremony": "L'animateur à la remise des prix",
   "saying_host_crowd": "L'animateur s'adresse au public",
   "saying_bot_won": "Le bot gagne",
   "saying_bot_lost": "Le bot perd",

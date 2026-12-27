@@ -6,6 +6,7 @@
 import { onCast } from "./page.js";
 import { documentation, escapeHtml, fill, language, voiceLanguage } from "./texts.js";
 import {
+  asidesOf,
   callNames,
   callerCalls,
   callerSounds,
@@ -506,7 +507,7 @@ export class CardCaller {
     const calls = callerCalls(previous, current, this.config, news);
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
-    const saying = this.saying(news, current);
+    const saying = this.saying(news ?? (previous && asidesOf(previous, current)), current);
     // The host speaks before the game begins, all others once everything is said.
     const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
     if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);

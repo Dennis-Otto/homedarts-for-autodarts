@@ -2444,12 +2444,14 @@ class PracticeGame:
         self.mode = GameMode(self)
         # Whoever dressed a dart or chose a nickname since then keeps it.
         named = list(self.profiles.players.values())
-        dresses, nicknames = self.evening.dresses(), self.nicknames.stored()
+        dresses, given = self.evening.dresses(), self.evening.given()
+        nicknames = self.nicknames.stored()
         self.restore(checkpoint)
         for one in named:
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
         self.evening.dress_again(dresses, now)
+        self.evening.give_again(given)
         self.nicknames.go_on(nicknames)
         self.resume_visit(checkpoint, visit, positions, now)
 

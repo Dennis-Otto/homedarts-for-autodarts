@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 from .bot import BOT_DARTS, MIN_LEVEL, Bot
 from .bull_log import BullOffLog
+from .ceremony import Tour
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
@@ -40,7 +41,6 @@ from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
 from .scoring import BULL_25_50, points
 from .tournament import (
-    FINALS,
     FINISHED,
     MAX_BOARDS,
     TournamentCheckpoint,
@@ -604,13 +604,17 @@ class BoardGames:
         ]
 
     def silence(self, now: datetime) -> datetime | None:
-        """When the caller asks for the player at the board next, or for another game,
-        see Teller.due. Neither a tournament nor a training plan needs that: they go on by
-        themselves."""
-        director, _ = self._seat()
-        if self.practice.over and (director.running or self.plans.plan is not None):
+        """When the caller asks for the player at the board next, or the host has
+        something to say after a match, see Teller.due. A training plan needs neither: it
+        goes on by itself."""
+        if self.practice.over and self.plans.plan is not None:
             return None
-        return self.practice.facts.due(now)
+        return self.practice.facts.due(now, self._tour())
+
+    def _tour(self) -> Tour:
+        """What the host has to know of the tournament that the board plays."""
+        director, board = self._seat()
+        return director.tour(board)
 
     def new_evening(self, now: datetime) -> None:
         """Begins the evening of the board anew. The host says good night to the one that
@@ -623,7 +627,7 @@ class BoardGames:
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""
         due = self.silence(now)
-        if due is None or due > now or not self.practice.facts.call(now):
+        if due is None or due > now or not self.practice.facts.call(now, self._tour()):
             return False
         self.revision += 1
         return True
@@ -755,8 +759,8 @@ class BoardGames:
         ):
             facts = self.practice.facts
             if plays:
-                # The board announces it as a match of the tournament.
-                final = director.state(board) in FINALS
+                # The board announces it as such, and the host has the final.
+                final = director.final(board)
                 facts.walk_on(now, director.hall, board, final=final)
             else:
                 facts.open(now)
@@ -872,12 +876,47 @@ class BoardGames:
             # A player's visit decided the match, never the bot's or a pass.
             self._undo[-1].tournament = before
             self._undo[-1].standing = director.standing()
+            if not director.running:
+                (self.host or self)._crown(self)
             self.fixtures += 1
         elif director.due(utc, board) and self.board_free():
             # The last visit was thrown in the pause and belongs to no match.
             self._next_match(utc, board)
             self.fixtures += 1
         return events
+
+    @property
+    def _boards(self) -> list[BoardGames]:
+        """The boards of the tournament that this one holds, as far as they are loaded."""
+        return [self, *self.guests.values()]
+
+    def _crown(self, games: BoardGames, now: datetime | None = None) -> None:
+        """The tournament that this board holds is over: the host crowns the winner at one of
+        its boards, for everybody on each of them. See Teller.crown for `now`."""
+        tournament = self.tournament.tournament
+        assert tournament is not None
+        games.practice.facts.crown(
+            [name for name in tournament.podium() if name],
+            [other.practice for other in self._boards if other is not games],
+            self.tournament.withdrawn(tournament),
+            now,
+        )
+
+    def _ends_at(self) -> BoardGames:
+        """The board where a tournament that nobody plays to its end is over: the one of
+        its last match, unless another game is on it and one of the others is free."""
+        tournament = self.tournament.tournament
+        assert tournament is not None
+        last = tournament.last_played()
+        number = None if last is None else tournament.matches[last].board
+        key = tournament.seats[number].key if number else None
+
+        def busy(games: BoardGames) -> tuple[bool, bool]:
+            practice = games.practice
+            plays = practice.mode.playing and not practice.over
+            return plays, games is not self.guests.get(key or "", self)
+
+        return min(self._boards, key=busy)
 
     def _next_match(self, now: datetime, board: str | None) -> None:
         """The next match of the tournament starts at the board. A wrong result of
@@ -969,21 +1008,34 @@ class BoardGames:
     ) -> tuple[list[Event], list[BoardGames]]:
         """A player leaves the tournament this board holds, see
         TournamentDirector.withdraw: the events it brings, and the other boards
-        where a match of the player ended. Nobody won it, so its game stops."""
+        where a match of the player ended. Nobody won it, so its game stops. Where the
+        tournament is over with it, its ceremony comes all the same, unless nobody has
+        thrown a dart in it."""
         director = self.tournament
         events, freed = director.withdraw(name, now.astimezone(UTC))
         self.fixtures += 1
-        others = []
+        for board in self._boards:
+            board.practice.evening.leaves(name)
+        others: list[BoardGames] = []
+        begun = director.begun
         for key in freed:
             games = self if key is None else self.guests.get(key)
             if games is None:
                 # A board that is not loaded stops its game once it is back, see
                 # TournamentDirector.attach.
                 continue
+            begun = begun or not games.practice.fresh
             director.clear(games.practice, key)
             if games is not self:
                 games.moved()
                 others.append(games)
+        evenings = [board.practice.evening for board in self._boards]
+        if not (director.running or all(one.new(now) for one in evenings)) and begun:
+            ends = self._ends_at()
+            self._crown(ends, now)
+            if ends is not self and ends not in others:
+                ends.moved()
+                others.append(ends)
         if not director.running and not self.several_boards:
             director.release(self.practice)
         return events, others
@@ -992,6 +1044,8 @@ class BoardGames:
         """A player comes back into the tournament this board holds, or joins it
         late, see TournamentDirector.admit."""
         events = self.tournament.admit(name, now.astimezone(UTC), self.practice)
+        for games in self._boards:
+            games.practice.evening.leaves(name, gone=False)
         self.fixtures += 1
         return events
 

@@ -106,7 +106,8 @@ def test_a_bot_waits_until_everybody_has_walked_on():
     [told] = party.facts()
     speaks = party.game.facts.speaks
     line = speaks(party.now)
-    assert line == pytest.approx(host.takes(told["say"].values()), abs=0.01)
+    takes = min(host.WAITS, host.takes(told["say"].values()))
+    assert line == pytest.approx(takes, abs=0.01)
     # A page that can't say a name doesn't call it.
     one, show = speaks(party.now, {2}), speaks(party.now, {1, 2, 3, 4})
     assert line + host.WALKS < one < line + host.WALKS + 10
@@ -555,10 +556,13 @@ async def test_the_players_of_a_tournament_walk_on(hass, aioclient_mock):
         told = opened()[-1]
         assert told["id"] > last
         last = told["id"]
-        assert (told["moment"], told["say"], told["seat"]) == (host.MATCH, {}, 1)
+        assert (told["moment"], told["seat"]) == (host.MATCH, 1)
+        # Only the final is opened by the host, and everybody walks on after his line.
+        lines = {BY_ID[line].when for line in told["say"].values()}
+        assert all("final" in when for when in lines)
+        assert bool(lines) == (stage in FINALS)
         assert [walk["seat"] for walk in told["walks"]] == [1, 2]
         await wins()
-    assert "final" in FINALS
     assert played.tournament.state() == FINISHED
     assert opened()[-1]["id"] == last
 
@@ -655,10 +659,14 @@ def test_the_mildest_of_a_tournament_counts():
     party = Party()
     party.settings.cheek = UNFILTERED
     sayings, seats = party.game.sayings, party.game.seats_taken
-    assert sayings.level(host.MATCH, seats, 1, party.now) == UNFILTERED
+    listening = sayings.listening(party.now)
+    assert sayings.level(host.MATCH, seats, 1, listening) == UNFILTERED
     party.settings.spare("Kim", True)
     sayings.company = lambda: ["Alex", "Sam", "Kim"]
-    assert sayings.level(host.MATCH, seats, 1, party.now) == NICE
+    listening = sayings.listening(party.now)
+    assert sayings.level(host.MATCH, seats, 1, listening) == NICE
+    # As well once the match is over, where the host speaks of its end or of the evening.
+    assert "Kim" in party.game.facts._in_the_room(party.now)
     cheeks = {
         BY_ID[one].cheek
         for seed in range(60)

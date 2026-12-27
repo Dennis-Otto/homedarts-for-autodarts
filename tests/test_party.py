@@ -416,10 +416,12 @@ def test_a_bull_off_decides_who_starts():
         )
     ]
     game.track([dart("BULL")], now=NOW)
-    throws = game.snapshot()["bull_off"]["throws"]
-    assert throws == [
-        {"player": 1, "name": None, "distance": None, "hit": "25"},
-        {"player": 2, "name": None, "distance": None, "hit": "BULL"},
+    snapshot = game.snapshot()
+    # Both are guests, whom the scoreboard and the bull-off call the same.
+    one, two = ({"nickname": seat["nickname"]} for seat in snapshot["scores"])
+    assert snapshot["bull_off"]["throws"] == [
+        {"player": 1, "name": None, "distance": None, "hit": "25", **one},
+        {"player": 2, "name": None, "distance": None, "hit": "BULL", **two},
     ]
     events = throw(game, "BULL")
     assert events[0] == (
@@ -511,6 +513,7 @@ def test_the_bull_off_rule_and_a_rethrow_show_in_the_snapshot():
     assert snapshot["throws"][1] == {
         "player": 2,
         "name": None,
+        "nickname": game.snapshot()["scores"][1]["nickname"],
         "distance": 3.4,
         "hit": "BULL",
     }

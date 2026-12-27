@@ -405,6 +405,13 @@ class Seen:
             if (aimed or "").startswith(DOUBLES)
         ]
 
+    @property
+    def off_doubles(self) -> int:
+        """The darts at one that missed, also in a visit that another dart ended."""
+        aims = zip(self.aims, self.beds, strict=False)
+        thrown = sum(bool(bed) and (aim or "").startswith(DOUBLES) for aim, bed in aims)
+        return max(0, thrown - self.won) if self.start is not None else 0
+
     @cached_property
     def wire(self) -> bool:
         """A dart just beside the double that it was thrown at."""

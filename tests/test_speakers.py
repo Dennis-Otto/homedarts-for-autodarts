@@ -6,6 +6,7 @@ import re
 from datetime import timedelta
 
 import pytest
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
@@ -784,9 +785,12 @@ async def test_who_walks_on_where_somebody_hears_it(hass, world):
     a change, and of nothing else."""
     changes = []
     entry_id = world.entry.entry_id
-    async_follow_listeners(
-        hass, entry_id, lambda: changes.append(shown(hass, entry_id))
-    )
+
+    @callback
+    def changed() -> None:
+        changes.append(shown(hass, entry_id))
+
+    async_follow_listeners(hass, entry_id, changed)
     page, other = object(), object()
     _, leave = listens(world, show=frozenset({1}), page=page)
     _, away = listens(world, show=frozenset({2}), page=other, words=False)

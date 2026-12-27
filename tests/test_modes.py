@@ -146,13 +146,13 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     restored.restore(json.loads(saved))
     # The number of the match came after the modes, and starts at 0; a match
     # that ends in a draw came with version 2.8, and 99 at treble 20 and the facts
-    # of the visits with 2.12, as the tricks.
+    # of the visits with 2.12, as the tricks; since when nobody plays with 2.26.
     stored = json.loads(text(restored))
     assert stored["drills"].pop("treble_20") == TrebleDrill().stored()
     assert stored.pop("serial") == 0
     assert stored.pop("draws") is False
     assert stored.pop("tied") is False
-    empty = {"last": 0, "told": [], "landed": [0, 0, 0]}
+    empty = {"last": 0, "told": [], "landed": [0, 0, 0], "closed": None}
     assert stored.pop("moments") == empty
     assert stored.pop("places") == list(range(1, len(stored["players"]) + 1))
     assert stored.pop("last_leg") is None

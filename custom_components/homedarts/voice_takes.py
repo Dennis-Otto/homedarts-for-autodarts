@@ -51,7 +51,7 @@ from .export import ExportFolderError, export_folder
 from .highlights import media_folder
 from .moods import Mood, Way, felt, pointed
 from .pack_files import AUDIO_TYPES, Mark, Voice
-from .sayings import EVERY, HOST, NAME, OTHER, ROOM
+from .sayings import EVERY, HOST, PLACES
 from .spelling import plain, spelled
 from .voice_budget import PausedError, VoiceRefusedError, Why, books, counted
 
@@ -107,25 +107,30 @@ def line_of(
         told["moment"] in AT_REST or told["moment"].startswith(HOST)
     ):
         return None
-    places = {NAME: told["seat"], OTHER: told.get("other", 1)}
-    if max(places.values()) > len(seats):
+    # Whom the host calls to the front need not play, and a number or the room is nobody.
+    given: Mapping[str, str] = told.get("places", {})
+    asked = PLACES.findall(saying.say)
+    at_board = {"name": told["seat"], "other": told.get("other", 1)}
+    playing = {
+        place: seat
+        for place, seat in at_board.items()
+        if place in asked and place not in given
+    }
+    if max(playing.values(), default=1) > len(seats):
         # Others play by now.
         return None
-    people = {
-        mark: seats[place - 1] for mark, place in places.items() if mark in saying.say
-    }
-    names = {mark: one.name or "" for mark, one in people.items()}
-    if ROOM in saying.say:
-        names[ROOM] = told["places"]["room"]
-    said = {mark: plain(spoken.get(_key(name), name)) for mark, name in names.items()}
+    people = {place: seats[seat - 1] for place, seat in playing.items()}
+    names = {place: one.name or "" for place, one in people.items()}
+    names |= {place: name for place, name in given.items() if place in asked}
+    said = {place: plain(spoken.get(_key(name), name)) for place, name in names.items()}
     if not all(said.values()) or not said:
         return None
-    text = saying.say
-    for mark, name in said.items():
-        text = text.replace(mark, name)
-    whose = tuple(_key(names[mark]) for mark, one in people.items() if not one.bot)
-    bot = len(whose) < len(people)
-    return Line(text, Mood(saying.mood), whose, bot=bot)
+    text = PLACES.sub(lambda place: said[place[1]], saying.say)
+    bots = [place for place, one in people.items() if one.bot]
+    whose = tuple(
+        _key(names[place]) for place in at_board if place in names and place not in bots
+    )
+    return Line(text, Mood(saying.mood), whose, bot=bool(bots))
 
 
 def walk_on_of(

@@ -34,10 +34,9 @@ from custom_components.homedarts.sayings import (
     NICE,
     OFF,
     OFTEN,
-    OTHER,
     PACE,
+    PLACES,
     RARELY,
-    ROOM,
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
@@ -113,11 +112,10 @@ def test_the_words_of_a_language_can_be_said(language):
         hosted = saying.moment.startswith(HOST)
         # In about five seconds between two visits, and in ten where nobody can throw.
         assert 3 <= len(saying.say) <= (125 if hosted else 75), saying
-        # Only the host asks for somebody, and names both who play, and the room.
+        # Only the host asks for somebody, and names both who play, the room or a number.
         assert saying.say.count(NAME) <= 1 + hosted
-        assert saying.say.count(OTHER) + saying.say.count(ROOM) <= int(hosted), saying
-        words = saying.say.replace(NAME, "").replace(OTHER, "").replace(ROOM, "")
-        assert "{" not in words, saying
+        assert len(PLACES.findall(saying.say.replace(NAME, ""))) <= int(hosted), saying
+        assert "{" not in PLACES.sub("", saying.say), saying
         assert saying.say == saying.say.strip() and "  " not in saying.say
         if language == "fr":
             assert not re.search(r"\S[;?!]| [:;?!]|\w:", saying.say), saying
@@ -136,8 +134,11 @@ def test_no_identifier_is_given_twice():
 def test_every_moment_has_something_nice(language):
     for moment, some in SAYINGS[language].items():
         nice = [saying for saying in some if saying.cheek == NICE]
-        # Who plays, and whether anybody looks on, is never nothing.
-        asks = moment in ("first", "host_welcome", "host_match", "host_crowd")
+        # Who plays, whether anybody looks on, and where the ceremony is, is never nothing.
+        asks = moment in (
+            *("first", "host_welcome", "host_match", "host_crowd"),
+            *("host_break", "host_ceremony"),
+        )
         assert asks or any(not saying.when for saying in nice), moment
     # The evening begins alone or not.
     for moment in ("first", "host_welcome"):

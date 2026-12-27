@@ -468,6 +468,8 @@ export default {
   "saying_host_between": "De presentator tussen de legs",
   "saying_host_next": "De presentator vraagt om nog een spel",
   "saying_host_bye": "De presentator zegt welterusten",
+  "saying_host_break": "De presentator in de pauze van een toernooi",
+  "saying_host_ceremony": "De presentator bij de prijsuitreiking",
   "saying_host_crowd": "De presentator tegen het publiek",
   "saying_bot_won": "De bot wint",
   "saying_bot_lost": "De bot verliest",

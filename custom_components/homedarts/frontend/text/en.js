@@ -471,6 +471,8 @@ export default {
   "saying_host_between": "The host between the legs",
   "saying_host_next": "The host asks for another game",
   "saying_host_bye": "The host says good night",
+  "saying_host_break": "The host in the break of a tournament",
+  "saying_host_ceremony": "The host at the prize giving",
   "saying_host_crowd": "The host to the crowd",
   "saying_bot_won": "The bot wins",
   "saying_bot_lost": "The bot loses",

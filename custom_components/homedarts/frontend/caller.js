@@ -58,10 +58,16 @@ function toldState(state, previous) {
 // those before. What came back with an undo is no news. Null where the two states have to tell:
 // between games, and without the facts.
 export function newsOf(previous, current) {
-  if (current.mode === "idle" || !current.told) return null;
-  const seen = previous.told?.last ?? current.told.last;
-  return current.told.facts.filter((fact) => fact.id > seen);
+  return current.mode === "idle" || !current.told ? null : since(previous, current);
 }
+
+function since(previous, { told }) {
+  const seen = previous.told?.last ?? told.last;
+  return told.facts.filter((fact) => fact.id > seen);
+}
+
+// What the caller still says where nobody plays any more: the host ends an evening there as well.
+export const asidesOf = (previous, current) => (current.mode === "idle" && current.told ? since(previous, current).filter(({ type }) => type === "saying") : null);
 
 // The same for the show of the scoreboard, and between games, where nobody tells it, a visit
 // of three darts by its points.

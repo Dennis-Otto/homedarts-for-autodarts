@@ -242,7 +242,7 @@ Jedes Match ist ein X01-Match, auf Wunsch mit Startpunkten als Handicap, oder ei
 
 **Turnier** in der Spielauswahl der Anzeigetafel legt Spieler, Spiel, Format und Regeln fest:
 
-<img src="images/de/tournament-lobby.png" alt="Die Spielauswahl im Turniermodus: X01 und die Cricket-Spiele, sechs Spieler, K.-o.-System mit Spiel um Platz 3 und die Starttaste" width="560">
+<img src="images/de/tournament-lobby.png" alt="Die Spielauswahl im Turniermodus: X01 und die Cricket-Spiele, sechs Spieler mit ihren Startpunkten, K.-o.-System mit Spiel um Platz 3 und die Starttaste" width="560">
 
 Zwischen zwei Matches zeigt die Anzeigetafel das nächste Match mit seinem Countdown und die Tabelle des Turniers jeder gegen jeden:
 
