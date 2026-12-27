@@ -76,6 +76,9 @@ BUTTONS = {
     "fr": ("Ajouter", "Ajouter une carte", "Redémarrer Home Assistant", "Installer"),
     "es": ("Añadir", "Añadir tarjeta", "Reiniciar Home Assistant", "Instalar"),
 }
+# The menu at the top of the scoreboard, whose paths have the texts of the cards.
+CARD_MENU = "card.menu_open"
+CARD_STEPS = {"card.fullscreen", "card.caller"}
 PATH = re.compile(r"\*\*([^*\n]*→[^*\n]*)\*\*")
 
 # What each page quotes from the integration, with the marks it quotes it in, by the
@@ -255,17 +258,16 @@ def targets(text: str, page: str) -> set[str]:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_a_path_through_the_menus_says_what_home_assistant_says(language):
+def test_a_path_through_the_menus_says_what_the_screen_says(language):
     texts = [
         *pages(language).values(),
         integration(language)["config.create_entry.default"],
     ]
-    steps = {
-        step
-        for text in texts
-        for path in PATH.findall(text)
-        for step in path.split(" → ")
-    }
+    paths = {tuple(path.split(" → ")) for text in texts for path in PATH.findall(text)}
+    card = integration(language)
+    on_the_card = {path for path in paths if path[0] == card[CARD_MENU]}
+    assert on_the_card == {(card[CARD_MENU], card[step]) for step in CARD_STEPS}
+    steps = {step for path in paths - on_the_card for step in path}
     assert steps == MENU_STEPS[language]
 
 

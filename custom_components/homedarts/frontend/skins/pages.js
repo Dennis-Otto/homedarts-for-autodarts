@@ -172,6 +172,8 @@ export class Pages {
     const page = Object.keys(skin.parts.pages).includes(id) ? skin.parts.pages[id] : null;
     if (!page) return look.registry.hint(skin, `ui.open("${id}") is none of the pages`);
     const choosing = leads || page.newGame === true;
+    // It lies over the menu, which may be open where a page opens by itself.
+    host._openMenu(false);
     const before = this.open?.before ?? host.shadowRoot.activeElement;
     // Whoever types elsewhere on the dashboard goes on, where a page opens by itself.
     const types = (by || auto) && !before ? focused() : null;

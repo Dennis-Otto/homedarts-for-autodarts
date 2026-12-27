@@ -612,7 +612,10 @@ export interface LivingUi extends Ui {
  * after ten, so that nobody is caught before a touch screen. The game goes on below. A page that fails goes, and the console names the skin.
  */
 export interface Page {
-  /** With a name, the card has a button for the page at its top. Without one, only `ui.open` opens it. */
+  /**
+   * With a name, the menu at the top of the card has a button for the page, before all others; where somebody switched
+   * the menu off, the top itself has it. Without a name, only `ui.open` opens the page.
+   */
   name?: LocalText;
   /**
    * Opens by itself with a new game, before its first dart, unless a page is open, and goes with that dart. Not

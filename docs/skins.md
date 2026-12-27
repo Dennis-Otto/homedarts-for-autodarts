@@ -42,7 +42,7 @@ Home Assistant 2026.10 and older have no Marketplace yet: there, [HACS](#install
 
 ## Choose a look
 
-**At the scoreboard:** [**Sound & show**](scoreboard.md#sound-and-show) → **Look** shows every skin that you have installed, with its picture and who made it, and where one can't run here, why. **Try for 10 seconds** puts it on the scoreboard before you decide.
+**At the scoreboard:** **Menu → [Sound & show](scoreboard.md#sound-and-show) → Look** shows every skin that you have installed, with its picture and who made it, and where one can't run here, why. **Try for 10 seconds** puts it on the scoreboard before you decide.
 
 **In the settings,** where a skin has its own settings, too: open the editor of the scoreboard card, or in the [automatic dashboard](cards.md#automatic-dashboard) the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. **Look** offers *Standard* and every skin that you have installed. The settings of the skin, if it has any, show right below.
 
@@ -382,7 +382,7 @@ const pages = {
 };
 ```
 
-- **`name`** gives the page a button at the top of the scoreboard. Without one, only `ui.open("rules")` in another page opens it.
+- **`name`** gives the page a button in the [menu](scoreboard.md#the-menu-at-the-top) of the scoreboard, the first one there, or at its top with `menu: false`. Without one, only `ui.open("rules")` in another page opens it.
 - **`intro: true`** opens the page with every new game. It goes with the first dart, so nobody has to close it to play.
 - **`outro: true`** opens the page once a game is over, such as for the next game of a party. It goes when that starts. Without a ground of its own, the result shows through.
 - **`newGame: true`** opens the page in the place of the new game screen: for a tap on *New game*, here or on the card *Live*, and by itself a while after a game. One that opened by itself goes with the next dart, and each goes when a game starts elsewhere, also where it has led to another page of yours. Only the new game screen of HomeDarts has tournaments and ends a game, so give your page a button with `ui.newGame()`, which opens it. It also opens where your page fails.

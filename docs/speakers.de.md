@@ -18,7 +18,7 @@ Es ist aus, bis du einen Lautsprecher wählst, und vorher ändert sich nichts.
 
 Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einstellungen → Geräte & Dienste**, und einen Administrator, der ihn wählt. Hören können ihn alle.
 
-1. Tippe auf der Anzeigetafel auf [**Ton & Show**](scoreboard.de.md#ton-und-show), dann auf **Lautsprecher**. Dasselbe steht in den Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Die Anzeigetafel muss die Taste **Caller** haben.
+1. Tippe auf der Anzeigetafel auf **Menü → [Ton & Show](scoreboard.de.md#ton-und-show)**, dann auf **Lautsprecher**. Dasselbe steht in den Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Die Anzeigetafel muss die Taste **Caller** haben.
 2. Setze den Haken bei einem oder mehreren. Die Wahl gilt sofort, für alle Bildschirme dieses Boards.
 3. Tippe auf **Testen**. Aus dem Lautsprecher kommen vier Pieptöne; tippe bei jedem auf die große Taste. HomeDarts weiß danach, wie spät dieser Lautsprecher ist, und richtet sich danach.
 4. Wähle eine Stimme. Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Deshalb braucht der Caller eine [aufgenommene Stimme](scoreboard.de.md#eine-bessere-stimme) oder, unter *Stimme für alles, was der aufgenommenen fehlt*, eine Sprachausgabe von Home Assistant.
@@ -27,7 +27,7 @@ Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einste
 
 Eine Seite mit der Anzeigetafel muss irgendwo offen sein, auch als Home Assistant Cast auf dem Fernseher: Sie entscheidet, was gesagt wird. Ohne sie bleiben die Lautsprecher stumm.
 
-**Caller** auf der Anzeigetafel oder auf ihrer Seite *Ton & Show* schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
+**Menü → Caller** auf der Anzeigetafel oder **Caller** auf ihrer Seite *Ton & Show* schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
 
 ## Wie spät ist er?
 
@@ -89,7 +89,7 @@ Mit *Nur die Ansagen* bekommen die Lautsprecher die Worte, und Publikum, Band, F
 ## Welcher Lautsprecher passt
 
 - **Du willst jeden Dart hören:** ein Lautsprecher mit ESPHome oder einer am Kabel des Computers von Home Assistant. Oder du lässt die einzelnen Darts beim Tablet und den Rest beim Lautsprecher.
-- **Du hast einen HomePod:** Er ist gut für die Punkte einer Aufnahme, das Publikum, die Legs und das Match, denn in diesen zwei Sekunden wirft niemand. Lass ein Tablet am Board jeden einzelnen Dart sagen: Tippe dort zweimal auf **Caller**, aus und wieder an. Der zweite Tipp schaltet auch den Ton des Tablets ein.
+- **Du hast einen HomePod:** Er ist gut für die Punkte einer Aufnahme, das Publikum, die Legs und das Match, denn in diesen zwei Sekunden wirft niemand. Lass ein Tablet am Board jeden einzelnen Dart sagen: Tippe dort zweimal auf **Menü → Caller**, aus und wieder an. Der zweite Tipp schaltet auch den Ton des Tablets ein.
 - **Du hast eine Bluetooth-Box am Computer von Home Assistant:** Ist sie dort schon ein Mediaplayer, dann wähle den. Wenn nicht, ist es etwas Arbeit: Home Assistant hat noch keine Seite, die eine Bluetooth-Box koppelt. Viele koppeln sie im Terminal mit `bluetoothctl` und spielen über die App **VLC** oder **MPD** aus dem App-Store von Home Assistant; der Weg hängt vom Computer ab, und das [Forum](https://community.home-assistant.io/t/bluetooth-speaker-as-media-player/194673) kennt ihn. Viele Bluetooth-Boxen schlafen nach einigen Minuten Stille ein und verschlucken beim Aufwachen das erste Wort.
 - **Du hast einen Chromecast am Fernseher:** Wähle den Mediaplayer eines *Lautsprechers*, nicht den Chromecast, der die Anzeigetafel zeigt. Ein Chromecast macht nur eine Sache: Ein Ton auf ihm nähme den Platz der Anzeigetafel ein.
 
@@ -131,7 +131,7 @@ Ein Lautsprecher kann sich nicht bei Home Assistant anmelden. Deshalb bekommt je
 ## Wenn etwas nicht stimmt
 
 - **Der Lautsprecher bleibt stumm, auch beim Test:** Er muss Home Assistant in deinem Netz erreichen. Unter **Einstellungen → System → Netzwerk** muss die Adresse für das *lokale Netzwerk* eine sein, die der Lautsprecher öffnen kann: Eine einfache `http://`-Adresse mit der Nummer des Computers geht überall, ein Name wie `homeassistant.local` nicht bei jedem Lautsprecher. Das Protokoll von Home Assistant sagt, wenn ein Lautsprecher seinen Ton nie geholt hat.
-- **Der Test geht, aber der Caller sagt nichts:** Ist die Anzeigetafel offen, ist **Caller** gedrückt, und ist gerade Ruhezeit? Ohne aufgenommene Stimme und ohne Sprachausgabe gibt es nur das Publikum; die Einstellungen sagen es in Rot.
+- **Der Test geht, aber der Caller sagt nichts:** Ist die Anzeigetafel offen, ist der Lautsprecher auf ihrer Taste **Menü** nicht durchgestrichen, und ist gerade Ruhezeit? Ohne aufgenommene Stimme und ohne Sprachausgabe gibt es nur das Publikum; die Einstellungen sagen es in Rot.
 - **Der Caller sagt keine Namen:** Die fertigen [Voice-Packs](scoreboard.de.md#voice-packs) von anderen haben meist keine, deshalb sagt der Caller „du brauchst 40“ ohne den Namen. Die Einstellungen der Lautsprecher sagen es. Wähle unter *Stimme für alles, was der aufgenommenen fehlt* eine Sprachausgabe oder eine Stimme, die die Namen deiner Spieler lernt. Spielst du allein, lässt er deinen Namen dabei weg: Dann ist ja niemand anderes gemeint.
 - **Einzelne Darts fehlen:** Der Lautsprecher braucht länger als 0,7 Sekunden. Schalte den Ton eines Tablets am Board ein oder nimm einen schnelleren Lautsprecher.
 - **Das erste Wort fehlt:** Der Lautsprecher hat geschlafen. HomeDarts setzt vor jede Ansage eine kurze Stille, aber manche Bluetooth-Boxen und Chromecasts brauchen länger. Stelle ihn so ein, dass er nicht einschläft, wenn er das kann.

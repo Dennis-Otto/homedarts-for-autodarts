@@ -224,7 +224,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     form.schema[4].schema.slice(5).map((field) => [form.computeLabel(field), field.default]),
     [
       ["Full-screen button", true],
-      ["One Menu button", false],
+      ["One Menu button", true],
       ["Keep the screen on in full screen", true],
       ["“Sound & show” button", true],
     ]
@@ -516,7 +516,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["corrections", true],
       ["idle", true],
       ["fullscreen_button", true],
-      ["menu", false],
+      ["menu", true],
       ["keep_awake", true],
       ["sound_button", true],
     ]

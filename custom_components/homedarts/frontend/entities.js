@@ -110,8 +110,8 @@ export const SCOREBOARD_DEFAULTS = {
   show_status: true,
   // A button that shows the scoreboard alone on the whole screen, which then stays on.
   fullscreen_button: true,
-  // One button in place of those of the header, which wait behind it.
-  menu: false,
+  // One button in place of those of the header, which wait behind it; false brings them back.
+  menu: true,
   keep_awake: true,
   // A button beside that of the caller, for everything that somebody hears and sees.
   sound_button: true,

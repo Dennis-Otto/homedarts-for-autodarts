@@ -18,7 +18,7 @@ It is off until you choose a speaker, and nothing changes before.
 
 You need a speaker in Home Assistant, as a media player under **Settings → Devices & services**, and an administrator who chooses it. Everybody else hears it.
 
-1. On the scoreboard, tap [**Sound & show**](scoreboard.md#sound-and-show), then **Speakers**. The same stands in the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**. The scoreboard must have the button **Caller**.
+1. On the scoreboard, tap **Menu → [Sound & show](scoreboard.md#sound-and-show)**, then **Speakers**. The same stands in the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**. The scoreboard must have the button **Caller**.
 2. Tick one or several speakers. The choice counts at once, for all screens of this board.
 3. Tap **Test**. Four beeps come from the speaker; tap the large button with each of them. HomeDarts then knows how late this speaker is, and goes by it.
 4. Choose a voice. The browser's voice can't come from a speaker, so the caller needs a [recorded voice](scoreboard.md#a-better-voice) or, under *Voice for what the recorded one lacks*, a text-to-speech engine of Home Assistant.
@@ -27,7 +27,7 @@ You need a speaker in Home Assistant, as a media player under **Settings → Dev
 
 A page with the scoreboard has to be open somewhere, also as Home Assistant Cast on the TV: it decides what is said. Without one, the speakers stay silent.
 
-**Caller** on the scoreboard, or on its page *Sound & show*, switches the speakers on and off for everybody, and with them the sound of the screen that you tap.
+**Menu → Caller** on the scoreboard, or **Caller** on its page *Sound & show*, switches the speakers on and off for everybody, and with them the sound of the screen that you tap.
 
 ## How late is it?
 
@@ -89,7 +89,7 @@ With *Only the calls*, the speakers get the words, and the crowd, the band, the 
 ## Which speaker fits
 
 - **You want every dart called:** an ESPHome speaker or one on a cable to the computer of Home Assistant. Or leave the single darts to the tablet and the rest to the speaker.
-- **You have a HomePod:** it is fine for the score of a visit, the crowd, the legs and the match, as nobody throws in these two seconds. Let a tablet at the board say each dart: tap **Caller** there twice, off and on again. The second tap switches on the sound of the tablet, too.
+- **You have a HomePod:** it is fine for the score of a visit, the crowd, the legs and the match, as nobody throws in these two seconds. Let a tablet at the board say each dart: tap **Menu → Caller** there twice, off and on again. The second tap switches on the sound of the tablet, too.
 - **You have a Bluetooth speaker on the computer of Home Assistant:** if it is a media player there already, choose that. If not, it takes some work: Home Assistant has no page yet that pairs a Bluetooth speaker. People pair it in the terminal with `bluetoothctl` and play through the app **VLC** or **MPD** from the app store of Home Assistant; how, differs with the computer, and the [forum](https://community.home-assistant.io/t/bluetooth-speaker-as-media-player/194673) has it. Many Bluetooth speakers go to sleep after some minutes of silence and swallow the first word when they wake.
 - **You have a Chromecast behind the TV:** choose the media player of a *speaker*, not the Chromecast that shows the scoreboard. A Chromecast does one thing at a time: a sound on it would take the place of the scoreboard.
 
@@ -131,7 +131,7 @@ A speaker can't sign in to Home Assistant. So every sound gets an address of its
 ## If something is off
 
 - **The speaker stays silent, and the test, too:** the speaker must reach Home Assistant in your network. Under **Settings → System → Network**, the *local network* address has to be one that the speaker can open: a plain `http://` address with the number of the computer works everywhere, a name such as `homeassistant.local` not on every speaker. The log of Home Assistant says when a speaker never fetched its sound.
-- **The test works, but the caller says nothing:** is the scoreboard open, is **Caller** pressed, and is it a quiet hour? Without a recorded voice and without an engine there is only the crowd; the settings say so in red.
+- **The test works, but the caller says nothing:** is the scoreboard open, is the speaker on its button **Menu** not crossed out, and is it a quiet hour? Without a recorded voice and without an engine there is only the crowd; the settings say so in red.
 - **The caller says no names:** the ready-made [voice packs](scoreboard.md#voice-packs) of others mostly have none, so the caller says "you require 40" without the name. The settings of the speakers say so. Choose an engine under *Voice for what the recorded one lacks*, or a voice that learns the names of your players. If you play alone, the caller leaves your name out of it: nobody else could be meant.
 - **Single darts are missing:** the speaker is slower than 0.7 seconds. Switch on the sound of a tablet at the board, or take a faster speaker.
 - **The first word is missing:** the speaker was asleep. HomeDarts puts a short silence before each call, but some Bluetooth speakers and Chromecasts need longer. Set the speaker not to fall asleep, if it can.

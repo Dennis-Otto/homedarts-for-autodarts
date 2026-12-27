@@ -325,7 +325,7 @@ const pages = {
 };
 ```
 
-- **`name`** gives the page a button at the top of the scoreboard. Without one, only `ui.open("rules")` in another page opens it.
+- **`name`** gives the page a button in the menu of the scoreboard, the first one there, or at its top with `menu: false`. Without one, only `ui.open("rules")` in another page opens it.
 - **`intro: true`** opens the page with every new game. It goes with the first dart, so nobody has to close it to play.
 - **`outro: true`** opens the page once a game is over, such as for the next game of a party. It goes when that starts. Without a ground of its own, the result shows through.
 - **`newGame: true`** opens the page in the place of the new game screen: for a tap on *New game*, here or on the card *Live*, and by itself a while after a game. One that opened by itself goes with the next dart, and each goes when a game starts elsewhere, also where it has led to another page of yours. Only the new game screen of HomeDarts has tournaments and ends a game, so give your page a button with `ui.newGame()`, which opens it. It also opens where your page fails.
@@ -1025,7 +1025,10 @@ export interface LivingUi extends Ui {
  * after ten, so that nobody is caught before a touch screen. The game goes on below. A page that fails goes, and the console names the skin.
  */
 export interface Page {
-  /** With a name, the card has a button for the page at its top. Without one, only `ui.open` opens it. */
+  /**
+   * With a name, the menu at the top of the card has a button for the page, before all others; where somebody switched
+   * the menu off, the top itself has it. Without a name, only `ui.open` opens the page.
+   */
   name?: LocalText;
   /**
    * Opens by itself with a new game, before its first dart, unless a page is open, and goes with that dart. Not

@@ -385,8 +385,10 @@ export class CardCaller {
     if (button) {
       button.setAttribute("aria-pressed", String(on));
       button.title = this.t(dumb ? "caller_no_voice_hint" : told.on ? "caller_speaker_hint" : "caller_hint");
+      button.classList.toggle("wrong", dumb);
       this.card._setHtml(icon, sign(on ? "speaker" : "muted"));
       label.textContent = this.t(dumb ? "caller_no_voice" : "caller");
+      this.card._menuTells();
     }
     this.tip.show();
     hint.hidden = !this.hint;

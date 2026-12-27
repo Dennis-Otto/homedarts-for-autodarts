@@ -209,6 +209,11 @@ export class Showtime {
     return { board, main, pad, fullscreen, actions: fullscreen.parentElement };
   }
 
+  // The buttons of the show changed: where they wait in the menu, its button tells of them.
+  shown() {
+    this.card._menuTells();
+  }
+
   get preview() {
     return this.card.preview;
   }
@@ -382,6 +387,17 @@ export class Showtime {
   // Whether the caller has a button, which is the switch of every sound.
   get caller() {
     return Boolean(this.card._config.caller);
+  }
+
+  // A moment starts, maybe over the open menu: a tap on it ends it then, and closes no menu that nobody sees.
+  starts() {
+    this.card._openMenu(false);
+  }
+
+  // The keyboard goes back to a button of the show. One that waits in the closed menu can't have it: that of
+  // the menu has it then.
+  goBack(button) {
+    (button?.closest(".menu") ? this.card._el.menuToggle : button)?.focus();
   }
 
   // What the card tells ------------------------------------------------------------------------

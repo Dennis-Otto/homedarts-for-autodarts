@@ -71,6 +71,7 @@ export class Show {
       fills: () => time.fills,
       types: () => !time.parts.pad.hidden,
       alone: () => time.only,
+      starts: () => time.starts(),
       // A speaker takes the sound of a moment from here, and the picture waits for it.
       ahead: (heard, key) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`) ?? null) : null),
       play: (sound, options) => {
@@ -284,6 +285,7 @@ export class Show {
     this.button = iconButton("mdi:filmstrip", this.t("films"));
     this.button.addEventListener("click", () => this.panel.open());
     this.sound = iconButton("mdi:volume-off", this.t("show_sound"));
+    this.sound.classList.add("show-sound");
     this.sound.addEventListener("click", () => {
       this.card.switchSound(!this.card.callerAudio.unlocked);
       this.shown();
@@ -322,6 +324,7 @@ export class Show {
     if (on) this.sounds.awake();
     this.sound.setAttribute("aria-pressed", String(on));
     this.sound.firstElementChild.setAttribute("icon", on ? "mdi:volume-high" : "mdi:volume-off");
+    time.shown();
     this.panel.draw();
   }
 

@@ -42,7 +42,7 @@ Home Assistant 2026.10 und älter haben noch keinen Marketplace: Dort installier
 
 ## Aussehen wählen
 
-**An der Anzeigetafel:** [**Ton & Show**](scoreboard.de.md#ton-und-show) → **Aussehen** zeigt jeden Skin, den du installiert hast, mit seinem Bild und wer ihn gemacht hat, und wo einer hier nicht läuft, warum. **10 Sekunden ausprobieren** legt ihn auf die Anzeigetafel, bevor du dich entscheidest.
+**An der Anzeigetafel:** **Menü → [Ton & Show](scoreboard.de.md#ton-und-show) → Aussehen** zeigt jeden Skin, den du installiert hast, mit seinem Bild und wer ihn gemacht hat, und wo einer hier nicht läuft, warum. **10 Sekunden ausprobieren** legt ihn auf die Anzeigetafel, bevor du dich entscheidest.
 
 **In den Einstellungen,** wo ein Skin auch seine eigenen Einstellungen hat: Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
 
@@ -382,7 +382,7 @@ const pages = {
 };
 ```
 
-- **`name`** gibt der Seite eine Schaltfläche oben auf der Anzeigetafel. Ohne ihn öffnet sie nur `ui.open("rules")` in einer anderen Seite.
+- **`name`** gibt der Seite eine Schaltfläche im [Menü](scoreboard.de.md#das-menü-oben) der Anzeigetafel, dort die erste, oder mit `menu: false` oben auf ihr. Ohne ihn öffnet sie nur `ui.open("rules")` in einer anderen Seite.
 - **`intro: true`** öffnet die Seite mit jedem neuen Spiel. Sie geht mit dem ersten Dart, also muss sie niemand schließen, um zu spielen.
 - **`outro: true`** öffnet die Seite, sobald ein Spiel vorbei ist, etwa für das nächste Spiel einer Party. Sie geht, wenn das beginnt. Ohne eigenen Hintergrund scheint das Ergebnis durch.
 - **`newGame: true`** öffnet die Seite anstelle der Spielauswahl: nach einem Tipp auf *Neues Spiel*, hier oder auf der Karte *Live*, und von selbst einige Zeit nach einem Spiel. Hat sie sich von selbst geöffnet, geht sie mit dem nächsten Dart. Startet woanders ein Spiel, geht sie immer, auch wenn sie zu einer anderen deiner Seiten geführt hat. Nur die Spielauswahl von HomeDarts hat Turniere und beendet ein Spiel, also gib deiner Seite eine Schaltfläche mit `ui.newGame()`, die sie öffnet. Sie öffnet sich auch, wenn deine Seite scheitert.

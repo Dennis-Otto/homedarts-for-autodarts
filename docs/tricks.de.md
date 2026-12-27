@@ -21,7 +21,7 @@ Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fern
 - **Höchstens einer je Aufnahme,** und erst nach ihrem letzten Dart. Ein größerer Moment kommt ohne: ein Leg, 140 oder mehr, oder ein Spieler, der raus ist.
 - **Einer von zwanzig kommt in Gold,** so groß wie die Anzeigetafel und mit Sternen ringsum. Glückspilz.
 - **Manche Gags wachsen** mit dem Abend: Die zweite 26 ist nicht mehr dasselbe Frühstück wie die erste, egal wer sie wirft, und mehr Darts in der Wand bedeuten mehr Pflaster. Jeder ist größer als der davor. Ein Abend geht über die Matches hinweg weiter und endet nach sechs Stunden ohne Dart.
-- **Mit eingeschaltetem Ton** hat jeder eine kleine Melodie von einer Sekunde. Der Lautsprecher dafür erscheint mit dem ersten Kunststück oben auf der Anzeigetafel; mit dem Caller ist *Caller* der Knopf für beides.
+- **Mit eingeschaltetem Ton** hat jeder eine kleine Melodie von einer Sekunde. Die Taste dafür, *Menü → Ton*, kommt mit dem ersten Kunststück; mit dem Caller ist *Menü → Caller* die Taste für beides.
 - **Wo ein Gerät weniger Bewegung wünscht,** steht der Sticker still und gibt die Punkte genauso früh wieder frei.
 - **Über einem Stream** kommt keiner, außer du setzt `tricks` für das Overlay selbst. Dann kommt er nur im Layout *full*, und über dem Video wird nichts dunkel.
 

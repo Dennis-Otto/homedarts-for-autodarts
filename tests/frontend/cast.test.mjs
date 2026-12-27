@@ -55,6 +55,14 @@ test("on the TV, where nobody taps, the keypad of a dartboard without Autodarts 
   assert.equal($(card, ".scoreboard").classList.contains("with-pad"), false);
 });
 
+test("on the TV, where nobody taps, the top of the scoreboard has no menu and says whether the caller is on", async () => {
+  if (!customElements.get("hc-main")) customElements.define("hc-main", class extends HTMLElement {});
+  await customElements.whenDefined("homedarts-scoreboard-card");
+  const card = mount("homedarts-scoreboard-card", makeHass({ states: READY }), { caller: true });
+  assert.equal($(card, ".menu-toggle"), null);
+  assert.equal($(card, ".header-actions > .caller-toggle").getAttribute("aria-pressed"), "false");
+});
+
 test("on the TV the keypad stays away, also where the card asks for it", async () => {
   if (!customElements.get("hc-main")) customElements.define("hc-main", class extends HTMLElement {});
   await customElements.whenDefined("homedarts-scoreboard-card");

@@ -1029,7 +1029,7 @@ test("more players than a game has seats see on the new game screen who would si
 
 test("behind the button of the menu, the pages come first in it and close it", async () => {
   const { got, page: rules } = kept();
-  const { card } = await wear({ rules }, X01, { menu: true });
+  const { card } = await wear({ rules }, X01);
   assert.equal($(card, "header .header-actions > .pages"), null);
   assert.ok($(card, ".menu").firstElementChild.matches(".pages"));
   $(card, ".menu-toggle").click();
@@ -1038,4 +1038,8 @@ test("behind the button of the menu, the pages come first in it and close it", a
   assert.ok(page(card));
   assert.equal(got.states.length, 1);
   assert.equal($(card, ".menu").hidden, true);
+  // Without the menu, they stand at the top beside the new game.
+  const { card: plain } = await wear({ rules: kept().page }, X01, { menu: false });
+  assert.ok($(plain, ".header-actions > .lobby-toggle").nextElementSibling.matches(".pages"));
+  assert.equal($(plain, ".page-button").className, "page-button");
 });

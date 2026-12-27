@@ -49,6 +49,10 @@ const FEATURES = [
     name: "a list in :not() of a selector", pattern: /(?:querySelector(?:All)?|closest|matches)[^\n]*:not\([^()\n]*,/,
     safari: 9, chrome: 88, firefox: 84, script: true,
   },
+  {
+    name: ":is() and :where() in a selector of a script", pattern: /(?:querySelector(?:All)?|closest|matches)[^\n]*:(?:is|where)\(/,
+    safari: 14, chrome: 88, firefox: 78, script: true,
+  },
   { name: "Array.prototype.at()", pattern: /\.at\(/, safari: 15.4, chrome: 92, firefox: 90, script: true },
   { name: "Object.hasOwn()", pattern: /Object\.hasOwn\(/, safari: 15.4, chrome: 93, firefox: 92, script: true },
   { name: "Array.prototype.findLast()", pattern: /\.findLast(?:Index)?\(/, safari: 15.4, chrome: 97, firefox: 104, script: true },
@@ -161,6 +165,11 @@ test("the check finds a feature that is newer than the floor", () => {
   assert.ok(hasOwn.pattern.test("const target = Object.hasOwn(NUMBER_LOCALES, locale.number_format)"));
   assert.deepEqual(newerThan(hasOwn, LOADS), ["safari", "chrome", "firefox"]);
   assert.equal(used(hasOwn), false);
+  // The menu asked for the state of the caller that way, and Chrome 85 to 87 showed no scoreboard at all.
+  const is = FEATURES.find((feature) => feature.name === ":is() and :where() in a selector of a script");
+  assert.ok(is.pattern.test('const heard = menu.querySelector(":is(.caller-toggle, .show-sound):not([hidden])");'));
+  assert.ok(!is.pattern.test("  :is(.menu-toggle, .menu)[hidden] { display: none; }"));
+  assert.deepEqual([newerThan(is, LOADS), used(is)], [["chrome"], false]);
   const assignment = FEATURES.find((feature) => feature.name === "logical assignment");
   assert.ok(assignment.pattern.test("cached ??= new Map();"));
   assert.ok(!assignment.pattern.test("a !== b && c >= d"));

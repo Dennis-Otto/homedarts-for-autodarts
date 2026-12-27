@@ -10,7 +10,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [Sound and show](#sound-and-show) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
+**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [The menu at the top](#the-menu-at-the-top) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [Sound and show](#sound-and-show) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
 
 ## What you need
 
@@ -28,8 +28,8 @@ An older browser, such as that of an iPad that ends at iPadOS 15 (iPad Air 2, iP
 
 1. **Create the dashboard.** Go to **Settings → Dashboards → Add dashboard → HomeDarts**. The [automatic dashboard](cards.md#automatic-dashboard) has a *Scoreboard* view that shows the [scoreboard card](cards.md#scoreboard-card) across the whole screen.
 2. **Open the view on the screen.** Sign in as the screen's user and open the dashboard's *Scoreboard* view. Its address ends in `/scoreboard`, with several boards in `/scoreboard-1`, `/scoreboard-2` and so on; bookmark it or put it on the home screen of the tablet.
-3. **Go full screen.** Tap the full-screen button at the top right of the scoreboard, the last one of its top bar: the bars of the browser, Home Assistant's header and its sidebar disappear, and the screen stays on while the scoreboard fills it. The button, Escape or a double tap leaves full screen again. [Full screen](#full-screen) says which browsers keep the screen on, and what helps in the others.
-4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. The button of the [caller](#the-caller) is there from the start. In the section *Scoreboard view*, switch on the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
+3. **Go full screen.** Tap **Menu** at the top right of the scoreboard, then **Full screen**: the bars of the browser, Home Assistant's header and its sidebar disappear, and the screen stays on while the scoreboard fills it. The same button, Escape or a double tap leaves full screen again. [Full screen](#full-screen) says which browsers keep the screen on, and what helps in the others.
+4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. The [caller](#the-caller) waits in the menu from the start. In the section *Scoreboard view*, switch on the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -42,11 +42,23 @@ idle_panels: [leaderboard, today, last_match, clock]
 
 The [card guide](cards.md#scoreboard-card) lists every option.
 
+## The menu at the top
+
+What you need now and then waits behind one button, **Menu** at the top right of the scoreboard, so that the scores have the room and the top stays calm: the [caller](#the-caller), [Sound & show](#sound-and-show), [full screen](#full-screen), the [films](films.md) and the [pages of a skin](skins.md#pages). Below them, it says how the running game is played, with a link to all of its rules.
+
+<img src="images/en/scoreboard-menu.png" alt="The open menu of the scoreboard on a landscape tablet, over a game of 501 between Alex and Sam: Caller, Sound & show and the pressed Full screen, and below them how the game is played. The button of the menu has a small speaker that is crossed out, as the caller is off; New game stays beside it" width="760">
+
+- **One tap away as before:** **New game**, the keypad's switch and the 👎 for a saying of the caller stay at the top.
+- **The caller at a glance:** a small speaker on the button says whether he is on, crossed out when he isn't. Without the caller, it is the sound of the films. An orange dot on the button, and in the menu on what it is about, says that a film needs a look or this device has no voice.
+- **It gets out of the way:** a tap beside the open menu only closes it and presses nothing below it. Escape closes it as well, and with a keyboard or the remote of a TV, Enter opens it. Whoever leaves it open sees the scores again with the next dart, half a minute after the last tap in it.
+- **The first time,** a line at the top says once on each screen what waits there, before a game and never over one.
+- **Your choice:** `menu: false`, or *One Menu button* in the card editor and in the section *Scoreboard view* of the [automatic dashboard](cards.md#automatic-dashboard), switched off, brings each button back to the top. On a TV [through Home Assistant Cast](#on-a-tv-with-home-assistant-cast), where nobody taps, there is no menu.
+
 ## Full screen
 
-The full-screen button at the top right of the scoreboard puts the scoreboard alone on the screen, from edge to edge: without the bars of the browser, without Home Assistant's header and sidebar. The scores take the whole height, as with `full_height`, and the button stays pressed. The button, Escape or a double tap on the scoreboard leaves full screen; a tap on one of its buttons, such as those of the keypad, never counts as half of a double tap.
+**Menu → Full screen** at the top right of the scoreboard puts the scoreboard alone on the screen, from edge to edge: without the bars of the browser, without Home Assistant's header and sidebar. The scores take the whole height, as with `full_height`, and the button stays pressed. The button, Escape or a double tap on the scoreboard leaves full screen; a tap on one of its buttons, such as those of the keypad, never counts as half of a double tap.
 
-<img src="images/en/scoreboard-fullscreen.png" alt="The scoreboard in full screen on a landscape tablet, without Home Assistant's header and sidebar: 501, Alex at the board with 301 left after a T20, Sam with 417, and the pressed full-screen button at the top right. Below the title, the hint of a browser that can't keep the screen on at an http:// address, with the link How to keep it on" width="760">
+<img src="images/en/scoreboard-fullscreen.png" alt="The scoreboard in full screen on a landscape tablet, without Home Assistant's header and sidebar: 501, Alex at the board with 301 left after a T20, Sam with 417, and at the top right New game and the button of the menu, with a crossed-out speaker for the caller that is off. Below the title, the hint of a browser that can't keep the screen on at an http:// address, with the link How to keep it on" width="760">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/fullscreen-dark.png">
@@ -211,7 +223,7 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 ## Sound and show
 
-**Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than three taps away. On a phone, the button is the picture of a speaker with a star.
+**Menu → Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than four taps away.
 
 <img src="images/en/sound-and-show.png" alt="The page Sound and show on a phone. This screen: the caller, off, with the volume at 100%. Tonight: the moods As usual, Party, Calm and With children. How it should always be: Voice, Sayings, Effects, Look, Calls and Speakers, and below them the switch Everybody may change this" width="380">
 
@@ -244,8 +256,8 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
 With the caller, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant, but it can [use them](#speakers-in-the-room).
 
-1. A dashboard that you add has the button **Caller** on its scoreboard from the start, and before the first game, a line at the top says once what it does, for twenty seconds or until somebody taps. Where the button is missing, as on a dashboard from before or a card of your own, switch on `caller`: in the card's editor, or for the automatic dashboard in its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*. To have no button, switch it off there.
-2. Nobody speaks until you tap, as browsers play sound only then: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it. The page [Sound & show](#sound-and-show) beside it has the same switch, with the volume below.
+1. A dashboard that you add has the button **Caller** in the [menu](#the-menu-at-the-top) of its scoreboard from the start, and before the first game, a line at the top says once what it does, for twenty seconds or until somebody taps. Where the button is missing, as on a dashboard from before or a card of your own, switch on `caller`: in the card's editor, or for the automatic dashboard in its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*. To have no button, switch it off there.
+2. Nobody speaks until you tap, as browsers play sound only then: tap **Menu → Caller** on the scoreboard once. The pressed button and the speaker on that of the menu show that it is on; tap again to mute it. The page [Sound & show](#sound-and-show) beside it has the same switch, with the volume below.
 
 The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted, in every tab of the device. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
 
@@ -266,7 +278,7 @@ It calls only what counts, in the language of the screen's user: English, German
 
 A screen that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile, such as a match that ended in the minutes before; it calls the game again from its return.
 
-Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
+Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Menu → Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
 `call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_turn`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#before-a-match-everybody-walks-on) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
@@ -310,7 +322,7 @@ What he says is about the throwing, never about you. How much of it you want to 
 
 <img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of the sayings" width="520">
 
-**Heard enough of one?** The 👎 beside the button of the caller, or at the top with the *Menu* button, shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
+**Heard enough of one?** The 👎 at the top of the scoreboard shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
@@ -549,7 +561,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 
 1. Put the pack in a folder of `homedarts/voices` in the media folder, for example `/media/homedarts/voices/russ-bray/` on Home Assistant OS, with the *Samba share* or the *File editor* app. Or [record one](#a-better-voice); for an automation, the action [`homedarts.generate_voice_pack`](entities.md#record-a-voice-pack-homedartsgenerate_voice_pack) does it, without the names of players.
 2. Choose the folder under **Voice** in the settings of the caller, in YAML `caller_voice: russ-bray`.
-3. Tap **Caller**. Each tap that switches it on asks for the pack again, so files you added since count from then on.
+3. Tap **Menu → Caller**. Each tap that switches it on asks for the pack again, so files you added since count from then on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/voice-packs-dark.png">
@@ -704,8 +716,8 @@ overlay_color: "#FF00FF"
 - ***Board unreachable* during a game:** The board PC or its network is away. The game keeps its scores and waits. To go on meanwhile, tap **Enter the darts by hand**: the keypad shows on this screen, and *Practice manual entry* is switched on. Once the board is back, its darts count again; **Keypad** at the top puts the keypad away.
 - ***The board is still waiting for the takeout* during a game:** For 15 seconds the board has seen a hand or a takeout that doesn't end, and counts no dart. Pull all darts and step back from the board. If the band stays, tap **Restart detection**: that takes a few seconds, and the game keeps its scores. A visit that is still on the board ends with it. More in [Darts are not counted after a takeout](troubleshooting.md#darts-are-not-counted-after-a-takeout).
 - **The screen goes dark during a game:** In full screen the scoreboard keeps the screen on only at an `https://` address, in the browser and in the Companion app alike; elsewhere it says so once. Switch off the screen timeout of the tablet; see [full screen](#full-screen).
-- **The caller stays silent:** Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
-- **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**.
+- **The caller stays silent:** Tap **Menu → Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
+- **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Menu → Caller**.
 - **A voice from others doesn't load:** Home Assistant itself has to reach `github.com` and `githubusercontent.com`, without a proxy. A firewall for devices of the smart home or a DNS filter may stop it. The message in the settings says what GitHub or the network answered. Without a way, [unpack the voice yourself](#voices-from-others).
 - **The new game screen does not open:** It never opens in the preview of the card editor, and not with `lobby: false`.
 - **The screen shows an old version of the card after an update:** It loads the new one by itself once nobody plays or taps, see [after an update](#after-an-update). Reload the page to have it at once. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.

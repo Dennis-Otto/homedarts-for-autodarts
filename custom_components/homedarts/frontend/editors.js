@@ -117,6 +117,7 @@ const FORM_HELPERS = {
   idle_section: "idle_section_helper",
   idle_panels: "idle_panels_helper",
   keypad: "keypad_helper",
+  menu: "menu_helper",
   keep_awake: "keep_awake_helper",
   input_section: "input_section_helper",
   summary_seconds: "summary_seconds_helper",

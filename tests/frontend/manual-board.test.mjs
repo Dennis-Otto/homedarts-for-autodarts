@@ -225,9 +225,9 @@ test("a dartboard with Bluetooth enters its own darts, so the keypad waits for i
   assert.equal(toggle.querySelector("ha-icon").getAttribute("icon"), "mdi:dialpad");
   assert.equal(toggle.title, "Show or hide the keypad for darts entered by hand on this screen");
   assert.match($(card, "style").textContent, /@media \(any-pointer: coarse\) \{ \.keypad-toggle \{ min-height: 40px; \} \}/);
-  // It comes before the scoreboard's buttons, so that on a phone, where they follow in a row
-  // of their own, it stays in the title's row.
-  const header = $(card, "header");
+  // Without the menu, it comes before the scoreboard's buttons, so that on a phone, where they
+  // follow in a row of their own, it stays in the title's row.
+  const header = $(mount("homedarts-scoreboard-card", hass, { menu: false }), "header");
   assert.deepEqual([...header.children].map((child) => child.className).slice(0, 3), ["heading", "keypad-toggle", "header-actions"]);
   assert.equal(header.classList.contains("keypad-switch"), true);
   assert.match($(card, "style").textContent, /\.scoreboard > header\.keypad-switch > \.keypad-toggle \{ margin-inline-start: auto; \}/);

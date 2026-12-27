@@ -65,11 +65,11 @@ export const SOUND_BUTTON_CSS = `
   /* On one that lies down as well, so that the buttons stay in the title's row. */
   @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) { .sound-open:not(.item) span { display: none; } }
   @container (max-width: 430px) {
-    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu) .sound-open {
+    .scoreboard:not(.only) > header:not(.keypad-switch):not(.with-menu) .sound-open {
       position: absolute; inset-block-start: 0; inset-inline-end: 52px; width: 44px; height: 44px; min-height: 0; padding: 0;
     }
-    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu):has(.fullscreen-toggle[hidden]) .sound-open { inset-inline-end: 0; }
-    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu):has(.sound-open):has(.fullscreen-toggle:not([hidden])) > .heading { padding-inline-end: 104px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch):not(.with-menu):has(.fullscreen-toggle[hidden]) .sound-open { inset-inline-end: 0; }
+    .scoreboard:not(.only) > header:not(.keypad-switch):not(.with-menu):has(.sound-open):has(.fullscreen-toggle:not([hidden])) > .heading { padding-inline-end: 104px; }
   }
 `;
 

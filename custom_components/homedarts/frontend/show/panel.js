@@ -86,7 +86,7 @@ export class Panel {
   close() {
     if (!this.box) return;
     this.gone();
-    this.show.button?.focus();
+    this.show.time.goBack(this.show.button);
   }
 
   gone() {
